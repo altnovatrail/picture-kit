@@ -37,8 +37,8 @@ const halfWords: Record<string, string> = {
 export type Mat = readonly [number, number, number, number, number, number];
 export const identity: Mat = [1, 0, 0, 1, 0, 0];
 
-/** then is the map that does m first and k after it. */
-export function then(m: Mat, k: Mat): Mat {
+/** andThen is the map that does m first and k after it. */
+export function andThen(m: Mat, k: Mat): Mat {
   return [
     k[0] * m[0] + k[2] * m[1],
     k[1] * m[0] + k[3] * m[1],

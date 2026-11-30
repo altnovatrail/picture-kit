@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
-import { type P, poly } from "../svg.ts";
+import { byCodeUnit, type P, poly } from "../svg.ts";
 import {
   area,
   around,
@@ -209,8 +209,10 @@ function lines(f: CountfigScene): string[][] {
       .map((p, k) => ({ p, k }))
       .filter(({ p }) => mine.some(([a, b]) => toSegment(p, a, b) <= near));
     // From the leftmost point, or the topmost of a line that goes straight down.
-    const start = on.reduce((s, q) =>
-      q.p.x < s.p.x - near || (Math.abs(q.p.x - s.p.x) <= near && q.p.y < s.p.y) ? q : s,
+    const start = on.reduce(
+      (s, q) =>
+        q.p.x < s.p.x - near || (Math.abs(q.p.x - s.p.x) <= near && q.p.y < s.p.y) ? q : s,
+      on[0]!,
     );
     on.sort((q, r2) => distance(q.p, start.p) - distance(r2.p, start.p));
     out.push(on.map(({ k }) => f.points[k]!.name));
@@ -258,7 +260,7 @@ export const countfig: Kind = {
         if (!known.has(name)) problems.push(`${path}[${k}]: ${name} is no point of the scene`);
       });
       if (a === b) problems.push(`${path}: joins ${a} to itself; a segment joins two points`);
-      const key = [a, b].sort().join(" ");
+      const key = [a, b].sort(byCodeUnit).join(" ");
       if (pairs.has(key))
         problems.push(`${path}: joins ${a} and ${b} as segments[${pairs.get(key)}] does`);
       else pairs.set(key, i);

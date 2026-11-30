@@ -618,7 +618,7 @@ export const tiles: Kind = {
     const touch = typed.apart ? "apart" : "touching";
     if (typed.layout === "row") {
       const named = (t: Tile, i: number) => say(t, t.label ? `Tile ${t.label}` : `Tile ${i + 1}`);
-      return `A row of ${k} ${noun}${k === 1 ? "" : "s"}, ${touch}, from left to right. ${typed.tiles.map(named).join(" ")}`;
+      return `A row of ${k} ${noun}${k === 1 ? "" : "s"}, ${touch}, from left to right. ${typed.tiles.map((t, i) => named(t, i)).join(" ")}`;
     }
     if (typed.layout === "grid") {
       const cols = typed.columns ?? 3;

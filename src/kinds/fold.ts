@@ -7,6 +7,7 @@ import { n, type P, poly } from "../svg.ts";
 import { shapePath } from "../things.ts";
 import {
   type Atom,
+  andThen,
   article,
   atomsOf,
   type Box,
@@ -24,7 +25,6 @@ import {
   partWords,
   pieceCount,
   sheetAtoms,
-  then,
   transposed,
   turnMat,
   turnOf,
@@ -203,7 +203,7 @@ function foldSheet(
     pos.forEach((a, j) => {
       if (!moves[name](centreOf(a), line.k)) return;
       pos[j] = mapAtom(a, line.mirror);
-      maps[j] = then(maps[j]!, line.mirror);
+      maps[j] = andThen(maps[j]!, line.mirror);
     });
     region = staying;
   }
@@ -245,7 +245,7 @@ function unfold(scene: FoldScene, folded: Folded): { atoms: Atom[]; holes: Image
       // The hole was punched upright, turned by its turn, on the folded sheet;
       // on the flat sheet it lies as the folds that took this square there,
       // undone, make it.
-      const pose = then(turnMat(hole.turn ?? 0), transposed(folded.maps[i]!));
+      const pose = andThen(turnMat(hole.turn ?? 0), transposed(folded.maps[i]!));
       const way = holeWay[hole.shape];
       holes.push({ r, c, shape: hole.shape, turn: way === undefined ? 0 : turnOf(pose, way) });
     }

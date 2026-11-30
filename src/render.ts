@@ -4,7 +4,7 @@ import { kinds } from "./kinds/index.ts";
 import { Pen } from "./pen.ts";
 import { isObj, type Problems } from "./read.ts";
 import { ground } from "./style.ts";
-import { esc, n } from "./svg.ts";
+import { byCodeUnit, esc, n } from "./svg.ts";
 
 export type Rendered = { svg: string; width: number; height: number; alt: string };
 
@@ -59,7 +59,7 @@ export function render(scene: unknown, emoji: EmojiSource): Rendered {
   const { width, height } = drawScene(scene, pen);
   const alt = describe(scene);
   const defs = [...pen.codes]
-    .sort()
+    .sort(byCodeUnit)
     .map((code) => symbolOf(code, emoji(code)))
     .join("");
   const svg =

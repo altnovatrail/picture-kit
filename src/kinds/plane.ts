@@ -627,8 +627,8 @@ export const plane: Kind = {
       }
     if (comparable && lengths.length >= 2) {
       const ratios = lengths.map((l) => ({ l, r: l.side.len / mm(l) }));
-      const lo = ratios.reduce((x, y) => (y.r < x.r ? y : x));
-      const hi = ratios.reduce((x, y) => (y.r > x.r ? y : x));
+      const lo = ratios.reduce((x, y) => (y.r < x.r ? y : x), ratios[0]!);
+      const hi = ratios.reduce((x, y) => (y.r > x.r ? y : x), ratios[0]!);
       if (hi.r > 1.75 * lo.r)
         problems.push(
           `${hi.l.side.at}.label: says ${hi.l.side.label} and is drawn ${say(hi.l.side.len)} long, but ${lo.l.side.at} says ${lo.l.side.label} and is drawn ${say(lo.l.side.len)}; draw the sides closer to the scale of their labels`,

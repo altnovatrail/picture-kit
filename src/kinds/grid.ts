@@ -84,7 +84,7 @@ function linesOf(cells: Cell[][], s: number): Map<string, Line> {
         const [i, j] = key.slice(1).split(",").map(Number) as [number, number];
         out.set(key, {
           key,
-          a: h ? { x: j * s, y: i * s } : { x: j * s, y: i * s },
+          a: { x: j * s, y: i * s },
           b: h ? { x: (j + 1) * s, y: i * s } : { x: j * s, y: (i + 1) * s },
           cells: h ? [at(i - 1, j), at(i, j)] : [at(i, j - 1), at(i, j)],
         });

@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
-import { n, type P, poly } from "../svg.ts";
+import { byCodeUnit, n, type P, poly } from "../svg.ts";
 
 /**
  * Gears: toothed gears and smooth wheels on a board, each but the first set
@@ -406,7 +406,7 @@ function checkScene(scene: Obj, problems: Problems): GearsScene | undefined {
         }
       if (ok && b.from === b.to) problems.push(`${path}.to: a belt joins two different wheels`);
       else if (ok) {
-        const key = [b.from, b.to].sort().join(" ");
+        const key = [String(b.from), String(b.to)].sort(byCodeUnit).join(" ");
         if (pairs.has(key)) problems.push(`${path}: another belt joins ${b.from} and ${b.to}`);
         pairs.add(key);
       }

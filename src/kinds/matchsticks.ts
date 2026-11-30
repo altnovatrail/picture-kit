@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
-import { n, type P } from "../svg.ts";
+import { byCodeUnit, n, type P } from "../svg.ts";
 
 /**
  * Matchsticks: matches laid on a table. Either a text — digits as on a digital
@@ -282,7 +282,7 @@ function checkSticks(scene: Obj, problems: Problems): void {
           `${path}: its points are off the grid of the first stick; in a row the points stand a whole step apart, and each row is shifted half a step from the next`,
         );
     }
-    const key = [`${x1},${y1}`, `${x2},${y2}`].sort().join(" ");
+    const key = [`${x1},${y1}`, `${x2},${y2}`].sort(byCodeUnit).join(" ");
     const first = seen.get(key);
     if (first !== undefined) problems.push(`${path}: lies where sticks[${first}] lies`);
     else seen.set(key, i);

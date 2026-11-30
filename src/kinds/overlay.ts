@@ -16,6 +16,7 @@ import { n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
 import {
   type Atom,
+  andThen,
   article,
   atomsOf,
   cellWords,
@@ -26,7 +27,6 @@ import {
   mapAtom,
   type Part,
   parts,
-  then,
   turnMat,
   turnOf,
   ways,
@@ -106,9 +106,9 @@ function moveOf(card: Card, rows: number, cols: number): Mat {
   if (flip === "horizontal") m = [-1, 0, 0, 1, cols, 0];
   if (flip === "vertical") m = [1, 0, 0, -1, 0, rows];
   const turn = card.turn ?? 0;
-  if (turn === 90) m = then(m, [0, 1, -1, 0, rows, 0]);
-  if (turn === 180) m = then(m, [-1, 0, 0, -1, cols, rows]);
-  if (turn === 270) m = then(m, [0, -1, 1, 0, 0, cols]);
+  if (turn === 90) m = andThen(m, [0, 1, -1, 0, rows, 0]);
+  if (turn === 180) m = andThen(m, [-1, 0, 0, -1, cols, rows]);
+  if (turn === 270) m = andThen(m, [0, -1, 1, 0, 0, cols]);
   return m;
 }
 
@@ -127,7 +127,7 @@ function lay(card: Card, m: Mat): Laid {
     if (isShape(mark)) {
       const to = mapAtom({ r, c, q: 0 }, m);
       const way = shapeWay[mark.shape];
-      const pose = then(turnMat(mark.turn ?? 0), [m[0], m[1], m[2], m[3], 0, 0]);
+      const pose = andThen(turnMat(mark.turn ?? 0), [m[0], m[1], m[2], m[3], 0, 0]);
       shapes.set(`${to.r},${to.c}`, {
         shape: mark.shape,
         color: mark.color ?? "black",

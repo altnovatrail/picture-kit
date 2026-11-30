@@ -2,6 +2,16 @@
 // of a pixel, so that the same scene always gives the same bytes.
 
 /** n writes a coordinate: a tenth of a pixel, no "-0", no trailing zeros. */
+/**
+ * byCodeUnit orders strings by their UTF-16 code units, as sort() does with no compare function,
+ * but said outright: the order must not depend on a locale, or the same scene would give other
+ * bytes on another machine.
+ */
+export function byCodeUnit(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 export function n(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Object.is(rounded, -0) ? "0" : String(rounded);

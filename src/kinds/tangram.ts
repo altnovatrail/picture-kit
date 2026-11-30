@@ -393,7 +393,7 @@ const cornerWords: Record<string, string> = {
 /** poseWords says how a piece lies, so that its pose can be drawn again from the words. */
 function poseWords(name: PieceName, pts: readonly P[]): string {
   const all = sides(pts);
-  const longest = all.reduce((a, b) => (b.len > a.len + near ? b : a));
+  const longest = all.reduce((a, b) => (b.len > a.len + near ? b : a), all[0]!);
   const centre = {
     x: pts.reduce((sum, p) => sum + p.x, 0) / pts.length,
     y: pts.reduce((sum, p) => sum + p.y, 0) / pts.length,
