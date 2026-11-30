@@ -133,5 +133,142 @@
     "days": 30,
     "askWeekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "marks": [{ "day": 1, "color": "yellow" }, { "day": 15, "color": "green" }]
-  }
+  },
+  {
+    "kind": "calendar",
+    "month": "June",
+    "first": "Mon",
+    "days": 30,
+    "color": "green",
+    "blots": [
+      8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "blue",
+    "sheets": [
+      { "month": "March", "day": 1, "weekday": "Tue" },
+      { "month": "April", "day": 1, "ask": "weekday" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "pink",
+    "sheets": [
+      { "month": "February", "day": 14, "weekday": "Wed" },
+      { "month": "March", "day": 14, "ask": "weekday" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "month": "November",
+    "first": "Sun",
+    "days": 30,
+    "askWeekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "marks": [{ "day": 13, "color": "red" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "orange",
+    "sheets": [
+      { "month": "September", "day": 2, "weekday": "Mon" },
+      { "day": 2, "weekday": "Wed", "ask": "month" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "first": "Sat",
+    "days": 30,
+    "askWeekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "blots": [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27,
+      28, 29, 30
+    ],
+    "ask": [20]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "purple",
+    "sheets": [
+      { "month": "February", "day": 28, "weekday": "Sat" },
+      { "month": "March", "day": 1, "ask": "weekday" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "month": "May – June",
+    "start": 25,
+    "count": 14,
+    "days": 31,
+    "marks": [{ "day": 25, "color": "yellow", "thing": "animal.fish" }]
+  },
+  {
+    "kind": "calendar",
+    "first": "Fri",
+    "days": 31,
+    "askWeekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "color": "yellow"
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "first": "Mon",
+    "start": 28,
+    "count": 10,
+    "days": 31,
+    "blots": [29, 30, 31, 1, 2, 3, 4, 5],
+    "color": "green"
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "red",
+    "sheets": [
+      { "month": "September", "day": 1, "weekday": "Mon" },
+      { "month": "December", "day": 25, "ask": "weekday" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "green",
+    "sheets": [
+      { "month": "January", "day": 1, "ask": "weekday" },
+      { "month": "March", "day": 15, "weekday": "Wed" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "purple",
+    "sheets": [
+      { "month": "January", "day": 13, "weekday": "Fri" },
+      { "day": 13, "weekday": "Fri", "ask": "month" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "start": 30,
+    "count": 7,
+    "days": 31,
+    "ask": [30, 31, 1, 2, 3, 4, 5],
+    "color": "orange"
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "blue",
+    "sheets": [
+      { "month": "February", "day": 29, "weekday": "Sat" },
+      { "month": "February", "day": 29, "ask": "weekday" }
+    ]
+  },
+  { "kind": "calendar", "month": "March", "first": "Wed", "days": 31, "color": "blue" }
 ]

@@ -9,5 +9,22 @@
   { "grade": 4, "why": "three times a number gives a repdigit" },
   { "grade": 4, "why": "times table, restore hidden digits" },
   { "grade": 5, "why": "long multiplication with partial products restored" },
-  { "grade": 6, "why": "classic cryptarithm, eight letters, carries reasoning" }
+  { "grade": 6, "why": "classic cryptarithm, eight letters, carries reasoning" },
+  { "grade": 3, "why": "three empty boxes in a sum with two carries" },
+  { "grade": 3, "why": "two fruits for digits: a number plus its last digit" },
+  { "grade": 4, "why": "a three-digit number times 6, stars for digits" },
+  { "grade": 4, "why": "three equal numbers make a number ending in itself" },
+  { "grade": 4, "why": "a two-digit number times a digit gives three equal digits" },
+  { "grade": 4, "why": "borrowing across two zeros in a four-digit subtraction" },
+  { "grade": 5, "why": "a word added to itself gives a word" },
+  { "grade": 5, "why": "two words make a four-letter word: the carry gives 1" },
+  { "grade": 5, "why": "a letter number times a digit reuses its letters" },
+  { "grade": 5, "why": "long multiplication with six digits shown, the rest stars" },
+  { "grade": 5, "why": "a number minus its reverse is 45: count the solutions" },
+  { "grade": 6, "why": "three equal words add up to a word, nine letters" },
+  { "grade": 6, "why": "two four-letter words make a five-letter one, nine letters" },
+  { "grade": 6, "why": "a word doubled is a word, eight different letters" },
+  { "grade": 6, "why": "a word times 6 is a word with shared letters" },
+  { "grade": 6, "why": "three-digit by two-digit multiplication, nearly every digit a star" },
+  { "grade": 6, "why": "a number plus its reverse: the largest four-digit sum" }
 ]
