@@ -45,5 +45,11 @@
   { "grade": 1, "why": "five times on the hour as answers", "skills": ["clocks"] },
   { "grade": 1, "why": "small counts of ways as answers", "skills": ["enumeration"] },
   { "grade": 1, "why": "four small pieces of squares as answers", "skills": ["pieces"] },
-  { "grade": 1, "why": "a dot in each corner, the mirrored card", "skills": ["mirror-and-turn"] }
+  { "grade": 1, "why": "a dot in each corner, the mirrored card", "skills": ["mirror-and-turn"] },
+  { "grade": 1, "why": "programs with a repeat frame, its count legible", "skills": ["paths"] },
+  {
+    "grade": 1,
+    "why": "pieces at the scale of the wall whose hole they fill",
+    "skills": ["pieces"]
+  }
 ]

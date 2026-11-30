@@ -602,5 +602,31 @@
         }
       }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "commands", "commands": [{ "repeat": 3, "do": ["right", "down"] }] },
+      { "kind": "commands", "commands": ["down", { "repeat": 2, "do": ["right", "down"] }] },
+      { "kind": "commands", "commands": ["right", "right", "right", "down", "down", "down"] },
+      { "kind": "commands", "commands": ["right", { "repeat": 3, "do": ["down", "right"] }] },
+      { "kind": "commands", "commands": [{ "repeat": 2, "do": ["down", "down", "right"] }] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "unit": 86,
+    "options": [
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [0, 1], [1, 1], [1, 2]], "color": "green" }]
+      },
+      { "kind": "pieces", "pieces": [{ "cells": [[0, 0], [1, 0], [1, 1]], "color": "green" }] },
+      { "kind": "pieces", "pieces": [{ "cells": [[0, 0], [0, 1], [0, 2]], "color": "green" }] },
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [1, 0], [1, 1], [2, 1]], "color": "green" }]
+      }
+    ]
   }
 ]

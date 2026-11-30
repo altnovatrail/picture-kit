@@ -63,6 +63,8 @@ const diamond = 50;
 const ifThing = 27;
 const mark = 22;
 const lineGap = 12;
+/** countSize is the size of a repeat's count in its badge. */
+export const countSize = 17;
 /** lead is the room the walker takes before a program that has no board. */
 const lead = tile + 14;
 /** wide is the widest the contents go: about 640 px less the margins. */
@@ -102,6 +104,15 @@ function each(cmds: readonly Command[], visit: (c: Command) => void): void {
       if (c.no) each(c.no, visit);
     }
   }
+}
+
+/** repeats tells whether a program holds a repeat, whose count is the smallest text of its strip. */
+export function repeats(cmds: readonly Command[]): boolean {
+  let found = false;
+  each(cmds, (c) => {
+    if (typeof c !== "string" && "repeat" in c) found = true;
+  });
+  return found;
 }
 
 type Box = { w: number; h: number };
@@ -329,7 +340,7 @@ function loopBadge(pen: Pen, c: P, times: number | Ask): void {
       "stroke-dasharray": "3 2.5",
     });
     pen.text(c.x, c.y, "?", { size: 14 });
-  } else pen.text(c.x, c.y + 1, String(times), { size: 17 });
+  } else pen.text(c.x, c.y + 1, String(times), { size: countSize });
 }
 
 function yesNo(pen: Pen, c: P, yes: boolean): void {

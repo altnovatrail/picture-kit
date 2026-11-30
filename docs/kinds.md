@@ -49,6 +49,7 @@ A task's statement leans on these meanings; the words say what a model needs of 
 - `gears`: a ring of wheels that locks, with an odd number of meshes and crossed belts round it, is drawn: a gear set apart from the others — the first, or one with a gap — is turned so that every tooth fits, and teeth that no turn can fit, as round some even rings, are refused. The words name each wheel and each mesh, never whether a train turns: a task's solver decides. Such a train shows one arrow at most, the way it is pushed.
 - `calendar`: `askWeekdays`, on a month page, shows "?" in place of the names above those columns, as a torn-off sheet's `ask` does in place of its weekday; the words then name every column by its place, never by its weekday.
 - `groups`: a box whose things stand in `rows` is a box seen from above, a cell for each thing inside its walls, the rows from the top.
+- `choices`: the options stand in one row of small cells while that keeps each legible; strips of commands that one row would shrink stand in fewer columns, down to one strip a line, the count of a repeat never smaller than the options' letters. `unit`, for options that are all pieces, is the side of a square of the task's own picture, as the package's `unitOf` gives it for that picture's scene — square tiles or a board of pieces —: the pieces are drawn with squares of that side, the size of the hole they fill, in rows as long as the width lets them.
 
 ## A topic's solver
 

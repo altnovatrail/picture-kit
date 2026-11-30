@@ -135,6 +135,7 @@ test("the entry point gives the drawing, the check, the words, the lists and the
     "solveBalance",
     "solvers",
     "targetSolver",
+    "unitOf",
     "unread",
     "wordOf",
   ]);

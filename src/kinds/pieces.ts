@@ -1,4 +1,4 @@
-import type { Kind } from "../kind.ts";
+import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
@@ -130,7 +130,8 @@ const forms: Record<Half | "full", { points: P[]; sides: Side[]; cut?: [P, P] }>
   },
 };
 
-const size = 36;
+/** The side of a square of a piece, at the picture's own size. */
+export const square = 36;
 const most = { pieces: 10, squares: 12, extent: 6, boardExtent: 12, boardSquares: 144 };
 const halfWords: Record<Half, string> = {
   nw: "top-left",
@@ -253,12 +254,13 @@ function outlineOf(squares: readonly Sq[]): P[][] {
   return loops;
 }
 
-/** drawShape draws a shape's squares at x, y: fills, inner lines, then the outline. */
+/** drawShape draws a shape's squares, each size pixels square, at x, y: fills, lines, outline. */
 function drawShape(
   pen: Pen,
   squares: readonly Sq[],
   x: number,
   y: number,
+  size: number,
   fill: string,
   lines: string,
   what: string,
@@ -353,6 +355,69 @@ export function sayShape(squares: readonly Sq[]): string {
   } from the top left (${byRow.join("; ")})`;
 }
 
+/**
+ * drawPieces draws a scene of pieces with squares size pixels square, the outlines as wide at
+ * every size: a picture of choices draws pieces at the scale of the task's own picture so.
+ */
+export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
+  const typed = scene as unknown as PiecesScene;
+  const room = 640 - 2 * margin;
+  const gap = 30;
+  const shapes = typed.pieces.map((p) => {
+    const squares = squaresOf(p.cells);
+    const { rows, cols } = extent(squares);
+    return { piece: p, squares, w: cols * size, h: rows * size };
+  });
+  const rows: (typeof shapes)[] = [];
+  let width = 0;
+  for (const shape of shapes) {
+    const row = rows[rows.length - 1];
+    const used = row ? row.reduce((sum, s) => sum + s.w + gap, -gap) : 0;
+    if (row && used + gap + shape.w <= room) row.push(shape);
+    else rows.push([shape]);
+  }
+  const rowWidth = (row: typeof shapes) => row.reduce((sum, s) => sum + s.w + gap, -gap);
+  width = Math.max(...rows.map(rowWidth));
+  const board = typed.board ? boardSquares(typed.board) : undefined;
+  const boardSize = board ? extent(board) : undefined;
+  if (boardSize) width = Math.max(width, boardSize.cols * size);
+  let y = margin + outline;
+  for (const row of rows) {
+    const h = Math.max(...row.map((s) => s.h));
+    const labelled = row.some((s) => s.piece.label);
+    let x = margin + (width - rowWidth(row)) / 2;
+    for (const s of row) {
+      const c = colors[s.piece.color];
+      drawShape(pen, s.squares, x, y + (h - s.h) / 2, size, c.fill, c.dark, "square");
+      if (s.piece.label) pen.text(x + s.w / 2, y + h + 20, s.piece.label, { size: 18 });
+      x += s.w + gap;
+    }
+    y += h + (labelled ? 36 : 0) + gap;
+  }
+  if (board && boardSize && typed.board) {
+    y += 6;
+    const color = typed.board.color;
+    drawShape(
+      pen,
+      board,
+      margin + (width - boardSize.cols * size) / 2,
+      y,
+      size,
+      color ? colors[color].fill : ground,
+      color ? colors[color].dark : faint,
+      "board",
+      !color,
+    );
+    y += boardSize.rows * size;
+    if (typed.board.label) {
+      pen.text(margin + width / 2, y + 20, typed.board.label, { size: 18 });
+      y += 36;
+    }
+    y += gap;
+  }
+  return { width: width + 2 * margin, height: y - gap + outline + margin };
+}
+
 export const pieces: Kind = {
   kind: "pieces",
   members: ["kind", "pieces", "board"],
@@ -399,61 +464,7 @@ export const pieces: Kind = {
     if (board.label !== undefined) text(board.label, "board.label", problems, 12);
   },
   draw(scene: Obj, pen: Pen) {
-    const typed = scene as unknown as PiecesScene;
-    const room = 640 - 2 * margin;
-    const gap = 30;
-    const shapes = typed.pieces.map((p) => {
-      const squares = squaresOf(p.cells);
-      const { rows, cols } = extent(squares);
-      return { piece: p, squares, w: cols * size, h: rows * size };
-    });
-    const rows: (typeof shapes)[] = [];
-    let width = 0;
-    for (const shape of shapes) {
-      const row = rows[rows.length - 1];
-      const used = row ? row.reduce((sum, s) => sum + s.w + gap, -gap) : 0;
-      if (row && used + gap + shape.w <= room) row.push(shape);
-      else rows.push([shape]);
-    }
-    const rowWidth = (row: typeof shapes) => row.reduce((sum, s) => sum + s.w + gap, -gap);
-    width = Math.max(...rows.map(rowWidth));
-    const board = typed.board ? boardSquares(typed.board) : undefined;
-    const boardSize = board ? extent(board) : undefined;
-    if (boardSize) width = Math.max(width, boardSize.cols * size);
-    let y = margin + outline;
-    for (const row of rows) {
-      const h = Math.max(...row.map((s) => s.h));
-      const labelled = row.some((s) => s.piece.label);
-      let x = margin + (width - rowWidth(row)) / 2;
-      for (const s of row) {
-        const c = colors[s.piece.color];
-        drawShape(pen, s.squares, x, y + (h - s.h) / 2, c.fill, c.dark, "square");
-        if (s.piece.label) pen.text(x + s.w / 2, y + h + 20, s.piece.label, { size: 18 });
-        x += s.w + gap;
-      }
-      y += h + (labelled ? 36 : 0) + gap;
-    }
-    if (board && boardSize && typed.board) {
-      y += 6;
-      const color = typed.board.color;
-      drawShape(
-        pen,
-        board,
-        margin + (width - boardSize.cols * size) / 2,
-        y,
-        color ? colors[color].fill : ground,
-        color ? colors[color].dark : faint,
-        "board",
-        !color,
-      );
-      y += boardSize.rows * size;
-      if (typed.board.label) {
-        pen.text(margin + width / 2, y + 20, typed.board.label, { size: 18 });
-        y += 36;
-      }
-      y += gap;
-    }
-    return { width: width + 2 * margin, height: y - gap + outline + margin };
+    return drawPieces(scene, pen);
   },
   describe(scene: Obj) {
     const typed = scene as unknown as PiecesScene;
