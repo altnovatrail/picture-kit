@@ -31,11 +31,14 @@ import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
 import { overlay } from "./overlay.ts";
 import { pieces } from "./pieces.ts";
+import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
 import { pyramid } from "./pyramid.ts";
 import { ropes } from "./ropes.ts";
+import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
+import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
@@ -86,4 +89,7 @@ export const kinds: readonly Kind[] = [
   ropes,
   matchsticks,
   choices,
+  round,
+  signs,
+  piles,
 ];
