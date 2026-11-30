@@ -1,0 +1,730 @@
+[
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben"
+      },
+      {
+        "thing": "person.girl",
+        "label": "Kim"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ivy",
+        "weight": 30
+      },
+      {
+        "thing": "person.boy",
+        "label": "Max",
+        "weight": 30
+      },
+      {
+        "thing": "animal.dog",
+        "weight": 20
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "limit": 50
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann",
+        "rows": true
+      },
+      {
+        "thing": "animal.fox"
+      },
+      {
+        "thing": "animal.hen"
+      },
+      {
+        "thing": "veg.corn"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben"
+      },
+      {
+        "thing": "person.girl",
+        "label": "Kim"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "log": [[0, 1], [0]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ada",
+        "time": 2
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "time": 3
+      },
+      {
+        "thing": "animal.dog",
+        "time": 4
+      }
+    ],
+    "boat": {
+      "seats": 2
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "rows": true
+      },
+      {
+        "thing": "animal.fox"
+      },
+      {
+        "thing": "animal.rabbit"
+      },
+      {
+        "thing": "veg.carrot"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "rows": true
+      },
+      {
+        "thing": "animal.fox"
+      },
+      {
+        "thing": "animal.rabbit"
+      },
+      {
+        "thing": "veg.carrot"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ],
+    "log": [[0, 2], [0], [0, 1]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.bear",
+        "weight": 80
+      },
+      {
+        "thing": "person.boy",
+        "label": "Max",
+        "weight": 40
+      },
+      {
+        "thing": "person.girl",
+        "label": "Ivy",
+        "weight": 40
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "limit": 80
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben"
+      },
+      {
+        "thing": "person.girl",
+        "label": "Kim"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Leo"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "log": [[0, 1], [0], [0, 2], [1]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Mia",
+        "rows": true
+      },
+      {
+        "thing": "animal.dog"
+      },
+      {
+        "thing": "animal.cat"
+      },
+      {
+        "thing": "animal.mouse"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ],
+    "log": [[0, 2], [0], [0, 3], [0], [0, 1]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ivy",
+        "rows": true,
+        "weight": 40
+      },
+      {
+        "thing": "person.boy",
+        "label": "Max",
+        "rows": true,
+        "weight": 40
+      },
+      {
+        "thing": "animal.bear",
+        "weight": 80
+      },
+      {
+        "thing": "animal.dog",
+        "weight": 20
+      }
+    ],
+    "boat": {
+      "seats": 3,
+      "limit": 80
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ada",
+        "time": 1
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "time": 2
+      },
+      {
+        "thing": "animal.turtle",
+        "time": 5
+      },
+      {
+        "thing": "animal.snail",
+        "time": 10
+      }
+    ],
+    "boat": {
+      "seats": 2
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "rows": true,
+        "bank": "right"
+      },
+      {
+        "thing": "animal.fox"
+      },
+      {
+        "thing": "animal.rabbit",
+        "bank": "right"
+      },
+      {
+        "thing": "veg.carrot"
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "side": "right"
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ivy",
+        "weight": 50
+      },
+      {
+        "thing": "person.boy",
+        "label": "Max",
+        "weight": 40
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "weight": 30
+      },
+      {
+        "thing": "animal.dog",
+        "weight": 20
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "limit": 70
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ],
+    "log": [[0, 3], [0], [0, 1], [0]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 3
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 3
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ada",
+        "time": 1
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "time": 3
+      },
+      {
+        "thing": "animal.rabbit",
+        "time": 6
+      },
+      {
+        "thing": "animal.turtle",
+        "time": 8
+      },
+      {
+        "thing": "animal.snail",
+        "time": 12
+      }
+    ],
+    "boat": {
+      "seats": 2
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "rows": true
+      },
+      {
+        "thing": "animal.fox"
+      },
+      {
+        "thing": "animal.rabbit"
+      },
+      {
+        "thing": "veg.carrot"
+      },
+      {
+        "thing": "animal.hen"
+      },
+      {
+        "thing": "veg.corn"
+      }
+    ],
+    "boat": {
+      "seats": 3
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      },
+      {
+        "apart": [1, 4],
+        "unless": 0
+      },
+      {
+        "apart": [4, 5],
+        "unless": 0
+      }
+    ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.goat"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      },
+      {
+        "thing": "animal.lion"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "more": "animal.lion",
+        "than": "animal.goat"
+      }
+    ],
+    "log": [[3, 4], [3]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ada",
+        "time": 1
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "time": 2
+      },
+      {
+        "thing": "animal.turtle",
+        "time": 5
+      },
+      {
+        "thing": "animal.snail",
+        "time": 10
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "log": [[0, 1], [0]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann",
+        "rows": true
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "rows": true
+      },
+      {
+        "thing": "animal.dog"
+      },
+      {
+        "thing": "animal.cat"
+      },
+      {
+        "thing": "animal.mouse"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [2, 3],
+        "unless": 1
+      },
+      {
+        "apart": [3, 4],
+        "unless": 0
+      }
+    ]
+  }
+]
