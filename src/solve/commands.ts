@@ -50,7 +50,7 @@ const delta: Record<Facing, At> = { up: [-1, 0], right: [0, 1], down: [1, 0], le
 const clockwise: readonly Facing[] = ["up", "right", "down", "left"];
 
 const key = (at: At) => `${at[0]},${at[1]}`;
-const between = (a: At, b: At) => [key(a), key(b)].sort().join("|");
+const between = (a: At, b: At) => [key(a), key(b)].sort((a, b) => a.localeCompare(b)).join("|");
 const name = (at: At) => `row ${at[0]}, column ${at[1]}`;
 
 /**

@@ -441,7 +441,7 @@ function key(at: At): string {
 
 /** wallKey names the wall between two cells, whichever is named first. */
 function wallKey(a: At, b: At): string {
-  return [key(a), key(b)].sort().join(" ");
+  return [key(a), key(b)].sort((a, b) => a.localeCompare(b)).join(" ");
 }
 
 function walkerOf(s: CommandsScene): string {

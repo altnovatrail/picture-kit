@@ -52,7 +52,7 @@ const members = {
 const symbolsOf = (scene: MatchsticksScene) =>
   [...(scene.text ?? "")].map((c) => (c === "−" ? "-" : c));
 const isDigit = (c: string) => /[0-9]/.test(c);
-const key = (places: readonly string[]) => [...places].sort().join(" ");
+const key = (places: readonly string[]) => [...places].sort((a, b) => a.localeCompare(b)).join(" ");
 
 /** symbolOf names the symbol the matches at places make, where a symbol of that sort once was. */
 function symbolOf(was: string, places: readonly string[]): string | undefined {
