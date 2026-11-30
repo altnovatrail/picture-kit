@@ -42,6 +42,7 @@ import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
+import { spinner } from "./spinner.ts";
 import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
@@ -100,4 +101,5 @@ export const kinds: readonly Kind[] = [
   features,
   streets,
   discs,
+  spinner,
 ];

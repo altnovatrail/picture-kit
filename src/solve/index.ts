@@ -43,6 +43,7 @@ import { pyramidSolver } from "./pyramid.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
+import { spinnerSolver } from "./spinner.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
 import { tubesSolver } from "./tubes.ts";
@@ -84,6 +85,7 @@ export const solvers: readonly Solver[] = [
   featuresSolver,
   streetsSolver,
   discsSolver,
+  spinnerSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
