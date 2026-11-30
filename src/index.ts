@@ -23,12 +23,26 @@ export {
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
 export {
+  type GapsGivens,
+  type GapsQuestion,
+  type GapsScene,
+  gapsSolver,
+} from "./solve/gaps.ts";
+export { type GearsQuestion, gearsSolver, type Spin } from "./solve/gears.ts";
+export {
   type GroupsQuestion,
   groupsSolver,
   type HolderRef,
   type Selection,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
+export { type ParityGivens, type ParityQuestion, paritySolver } from "./solve/parity.ts";
+export {
+  type PatternGivens,
+  type PatternQuestion,
+  type PatternScene,
+  patternSolver,
+} from "./solve/pattern.ts";
 export {
   matches,
   type Option,

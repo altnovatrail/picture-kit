@@ -3,7 +3,11 @@ import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
 import { coinsSolver } from "./coins.ts";
 import { countfigSolver } from "./countfig.ts";
+import { gapsSolver } from "./gaps.ts";
+import { gearsSolver } from "./gears.ts";
 import { groupsSolver } from "./groups.ts";
+import { paritySolver } from "./parity.ts";
+import { patternSolver } from "./pattern.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -12,6 +16,10 @@ export const solvers: readonly Solver[] = [
   groupsSolver,
   coinsSolver,
   countfigSolver,
+  patternSolver,
+  gapsSolver,
+  gearsSolver,
+  paritySolver,
 ];
 
 function problemsOf(

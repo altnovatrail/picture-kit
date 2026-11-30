@@ -152,7 +152,7 @@ test("prove refuses an unknown solver, a missing scene, a scene of another kind 
     assert.fail("the task was not refused");
   };
   assert.deepEqual(problems("ropes", undefined, {}), [
-    "solver: must be one of balance, groups, coins, countfig",
+    "solver: must be one of balance, groups, coins, countfig, pattern, gaps, gears, parity",
   ]);
   assert.deepEqual(problems("groups", undefined, { ask: "how-many" }), [
     "scene: the solver groups reads a scene of groups",
@@ -169,7 +169,7 @@ test("prove refuses an unknown solver, a missing scene, a scene of another kind 
   ]);
   assert.deepEqual(
     solvers.map((s) => s.name),
-    ["balance", "groups", "coins", "countfig"],
+    ["balance", "groups", "coins", "countfig", "pattern", "gaps", "gears", "parity"],
   );
 });
 

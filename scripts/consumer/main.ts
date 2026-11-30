@@ -17,15 +17,21 @@ import {
   countfigSolver,
   describe,
   type EmojiSource,
+  type GapsQuestion,
+  type GearsQuestion,
   type GroupsQuestion,
   type GroupsScene,
+  gearsSolver,
   groupsSolver,
   kinds,
   matches,
   noto,
   type Option,
   objects,
+  type PatternGivens,
+  type PatternQuestion,
   type Proof,
+  paritySolver,
   prove,
   provesKey,
   type Rendered,
@@ -111,6 +117,19 @@ const figure: CountfigScene = {
 };
 const segments: CountfigQuestion = { ask: "count-segments" };
 export const lines: Proof = countfigSolver.solve(figure, segments, {});
+const posts: GapsQuestion = { ask: "gaps" };
+export const fence: Proof = prove("gaps", { kind: "line", style: "fence", count: 5 }, posts);
+const turnOf: GearsQuestion = { ask: "turn-of", of: "B" };
+export const turning: string[] = gearsSolver.check(turnOf, undefined, undefined);
+const next: PatternQuestion = { ask: "next-in-row" };
+const told: PatternGivens = {};
+export const lamps: Proof = prove(
+  "pattern",
+  { kind: "line", style: "row", things: ["thing.bulb", "thing.bulb", { ask: true }] },
+  next,
+  told,
+);
+export const plates: Proof = paritySolver.solve(undefined, { ask: "ring-size" }, { count: 7 });
 export const heavy: Proof = balanceSolver.solve(scene, { ask: "heaviest" }, {});
 
 // @ts-expect-error A question of groups asks one of its questions.
