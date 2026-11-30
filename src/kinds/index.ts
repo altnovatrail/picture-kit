@@ -10,6 +10,7 @@ import { chart } from "./chart.ts";
 import { chess } from "./chess.ts";
 import { choices } from "./choices.ts";
 import { circuit } from "./circuit.ts";
+import { chords } from "./chords.ts";
 import { clock } from "./clock.ts";
 import { codes } from "./codes.ts";
 import { coins } from "./coins.ts";
@@ -56,6 +57,7 @@ import { river } from "./river.ts";
 import { rooms } from "./rooms.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
+import { sections } from "./sections.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
@@ -70,6 +72,7 @@ import { tournament } from "./tournament.ts";
 import { trihex } from "./trihex.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
+import { views } from "./views.ts";
 
 /** kinds is the closed list of the kinds of scenes, in the order they came. */
 export const kinds: readonly Kind[] = [
@@ -144,4 +147,7 @@ export const kinds: readonly Kind[] = [
   circuit,
   pairs,
   rooms,
+  sections,
+  views,
+  chords,
 ];
