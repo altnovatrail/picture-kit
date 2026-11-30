@@ -1,6 +1,6 @@
 # picture-kit — architecture
 
-> Status: the first release, 2026-11-30: the package, its kinds and objects, the solver of balances and the gallery are built and released; what the card left to decide is still open.
+> Status: the first release, 2026-11-30: the package, its kinds and objects, the solver of balances and the gallery are built and released. Of what the card left to decide, how a picture reaches the learner and where the topics' solvers live are decided; the rest is still open.
 >
 > What the component does, what it does not do, and what is still to decide about it. This is the detail of its card in `spec/docs/architecture.md`, the one its heading names `picture-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «В реестр spec».
 >
@@ -12,55 +12,41 @@
 
 - **Does:** draws the picture of a task from its scene. A scene names a kind of picture from a closed list — balances, groups of things in holders, a grid of cells, pieces of squares, structures of cubes, dice, nets of a cube, tiles, shapes with signs, a card turned or mirrored, a line, a map, clocks and the options of an answer — and gives its members as JSON. The library checks the scene against its kind and refuses it with the path of each problem, draws it as SVG, the same scene always the same bytes, and words it as the picture's text alternative, which a screen reader reads and a model solves from with no picture. The words say what the picture shows, never what a task asks.
 - **Does not:** it calls no AI and does not go to the network; it writes no task and gives no verdict. A model or an author writes the scene; a topic's solver reads it to prove the key. It holds no learner's data.
-- **Data and links:** its data are its kinds, its list of objects — each an emoji of Noto Emoji's SVGs, taken at a tag under Apache-2.0 ([2D/svg/LICENSE](https://github.com/googlefonts/noto-emoji/blob/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/2D/svg/LICENSE)), never its fonts — and its palette, whose every colour has a word. Its consumers are the pictures of the tasks of `modules`, and later a module's task generator and `app`; it calls no component. It is a TypeScript package with no dependency at run time, `@altnovatrail/picture-kit` on npm, released with the signature of the shared release of `.github`, and it belongs to stage 2.
+- **Data and links:** its data are its kinds, its list of objects — each an emoji of Noto Emoji's SVGs, taken at a tag under Apache-2.0 ([2D/svg/LICENSE](https://github.com/googlefonts/noto-emoji/blob/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/2D/svg/LICENSE)), never its fonts — and its palette, whose every colour has a word. Its consumer is the writer of tasks in `modules`, which draws the pictures of a module's tasks and proves their keys with it when the module is prepared; it calls no component. It is a TypeScript package with no dependency at run time, `@altnovatrail/picture-kit` on npm, released with the signature of the shared release of `.github`, and it belongs to stage 2.
 
 ## 2. To decide when detailed
 
 The points of the card's *To decide when detailed* — a subsection for each. Each is decided by a task of its own in epic E1 of [RUN.md](../RUN.md). A decided point leaves for the design below, and its why goes into the log. A question that goes beyond this repository goes «в реестр spec».
 
-### 2.1. How a picture reaches the learner
-
-- **Gist:** whether a module carries a picture as a file drawn at its build — a PNG, or SVG once the format allows it — or carries the scene, which the device draws. It decides what the first consumer, `modules`, needs, and what the package must do in a browser.
-- **What is known:** the module format's media are PNG, JPEG, WebP and MP3; no part of the format holds a scene. The question concerns the format, `modules` and `app`, so it is spec's open question Т-43, whose recommendation is SVG for the first pictures and the scene on the device once a generator writes tasks at run time.
-- **What the code does:** `render` gives one SVG document with its emoji inside, and it runs in Node and in a browser alike, so the package serves either answer.
-- **Options:** empty for now — the task brings them.
-
-### 2.2. The home of the scene's contract
+### 2.1. The home of the scene's contract
 
 - **Gist:** where the kinds, their members and limits, the objects and the colour words are defined: a JSON Schema of spec beside the module format, or the package's own TypeScript types and checks.
 - **What is known:** spec keeps the formats and contracts that more than one repository reads; a scene is written by a model or an author and read by this library and by a topic's solver. The checks of a scene that a schema cannot say — a balance's tilt against its weights, a net that folds into a cube — stay code.
 - **What the code does:** the package holds the contract for now: each kind's members and limits are its `check` in TypeScript, and the closed lists are `src/kinds/index.ts`, `src/objects.ts` and the palette of `src/style.ts`.
 - **Options:** empty for now — the task brings them.
 
-### 2.3. The language of the words
+### 2.2. The language of the words
 
 - **Gist:** in which language the text alternative and a picture's own texts are written, and where the words of objects, colours and kinds are translated.
 - **What is known:** a module has an explanation language; the platform's interface is translated by its shared rules of words. A picture's own texts — a label, a day of a calendar — come from the scene.
 - **What the code does:** the words are English: each kind's `describe`, and the words of the objects and the colours.
 - **Options:** empty for now — the task brings them.
 
-### 2.4. Text in a picture
+### 2.3. Text in a picture
 
-- **Gist:** the font that a number or a label of a picture is drawn with, the same on every device.
-- **What is known:** an SVG shown as an image loads no font of the page; a picture drawn at a build and one drawn on the device may differ in what fonts they can use, so the answer follows how a picture reaches the learner.
+- **Gist:** the font that a number or a label of a picture is drawn with, the same on every machine.
+- **What is known:** the PNG a learner sees is drawn by the writer of tasks in `modules` with a font file it pins, so its bytes do not depend on the fonts of the machine that prepares the module. Still open: which font, with its license by a link to its version; how the package's SVG names it, so that the writer's rasteriser takes the pinned file; and what the gallery shows in a browser, where an SVG shown as an image loads no font of the page.
 - **What the code does:** a label is SVG text in a stack of the device's own fonts, `font` of `src/style.ts`; a picture carries no font file.
 - **Options:** empty for now — the task brings them.
 
-### 2.5. The dark theme
+### 2.4. The dark theme
 
-- **Gist:** whether a picture keeps its own white ground in the dark theme of `app` or takes its colours from the theme.
-- **What is known:** `app` has a light and a dark theme; the colours of a picture carry words that a task may name, so a theme may change their tone but not their name. A file drawn at a build has one look; a picture drawn on the device can follow the theme, so the answer follows how a picture reaches the learner.
+- **Gist:** whether a picture's own white ground is all the dark theme of `app` needs.
+- **What is known:** `app` has a light and a dark theme; the colours of a picture carry words that a task may name, so their names never change. The learner sees a PNG drawn on a white ground, which has one look and takes no colour of a theme.
 - **What the code does:** a picture is drawn on a white ground of its own.
 - **Options:** empty for now — the task brings them.
 
-### 2.6. The topics' solvers
-
-- **Gist:** whether a topic's solver — of balances, for one, which proves the heaviest thing or a weight from the scene — lives in this package beside its kind or in the module beside its topic.
-- **What is known:** a solver reads only the scene and what the statement gives; a module is data, not code, and the module format's solvers are Starlark of task templates.
-- **What the code does:** the solver of balances is in the package for now, `src/solve/balance.ts`, exported as `solveBalance`; its tests hold it to scenes of balances.
-- **Options:** empty for now — the task brings them.
-
-### 2.7. How a kind or an object comes into the list
+### 2.5. How a kind or an object comes into the list
 
 - **Gist:** what a new kind or object needs to enter the list — its examples, its tests, its words — and which version of the package it is.
 - **What is known:** a scene's kinds, objects and colours are closed lists, so that a model writes only what the program draws; the version of the package follows semantic versioning, and the answer depends on the home of the scene's contract.
@@ -69,7 +55,7 @@ The points of the card's *To decide when detailed* — a subsection for each. Ea
 
 ## 3. Design
 
-What the code is as built. The points above that it has not settled stay open there, and what the code does for now is named beside each.
+What the code is as built, and what is decided for it where the code is still to follow. The points above that are not settled stay open there, and what the code does for now is named beside each.
 
 ### 3.1. The package
 
@@ -91,15 +77,26 @@ What the code is as built. The points above that it has not settled stay open th
 - **The list**, `src/objects.ts`: each object an id, as a scene writes it — `fruit.apple` —, the code of its Noto Emoji, and its word, singular and plural. A scene names nothing outside it.
 - **The emoji**, `src/noto.ts`: the SVG file of each object's emoji, byte for byte as Noto Emoji's folder `2D/svg` gives it at the tag and commit `scripts/noto.ts` pins, and only those of the list. `just noto` writes it and `NOTICE` from GitHub at that commit; `ci-lint` runs the same script with `--check` and fails unless both are what it would write, and the script holds the folder's license to its sha256, so that files under other terms fail too. The package reads the emoji from its own module, with no file system and no network. `render` takes the source of the emoji as an argument, so a consumer may pass its own, one that loads an emoji when a picture needs it.
 
-### 3.4. The solver of balances
+### 3.4. The topics' solvers
 
-`src/solve/balance.ts` reads a balance scene and a question — the heaviest, the lightest, which weighs so much, how many of one thing balance another, which of two is heavier — and the weights a statement gives, if any. It tries every assignment of whole weights to the things, or every order of the weights given, that agrees with every balance, and an answer is proved when it holds in all of them; otherwise the picture does not decide, and the solver says so with the candidates. Without given weights the search is bounded, so a proof stands beside a model's solving with no picture, not alone.
+- **One interface:** every topic's solver is under `src/solve/`, behind one programming interface for every topic, by which the writer of tasks in `modules` proves the key of every task. A solver reads a scene — the same one `render` draws —, or, for a task with no picture of its kind — the order of children, the ways to choose, what one is sure to get —, only the givens of its statement, and answers a question of its topic with every fact it read, or says that the scene does not decide. The writer lets a task in only when exactly one of its five options matches the answer and that option is its key, whatever the order of the options, and when the solver read every fact of the scene. A solver's tests hold it to its kind's scenes, beside that kind's own tests.
+- **No skills:** a solver, like every export of the package, names no skill of a course; the list of skills is the module's.
+- **What the code does for now:** the solver of balances alone, `solveBalance`, not yet behind the shared interface.
+
+**The solver of balances**, `src/solve/balance.ts`, reads a balance scene and a question — the heaviest, the lightest, which weighs so much, how many of one thing balance another, which of two is heavier — and the weights a statement gives, if any. It tries every assignment of whole weights to the things, or every order of the weights given, that agrees with every balance, and an answer is proved when it holds in all of them; otherwise the picture does not decide, and the solver says so with the candidates. Without given weights the search is bounded, so a proof stands beside a model's solving with no picture, not alone.
 
 ### 3.5. The examples and the gallery
 
 - **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why. All of them are synthetic, written for the package.
 - **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
+- **Skills:** beside each example scene the gallery names the skills of the course "Olympiad tasks" that the scene suits, as examples for whoever writes the course's tasks, as it names the scene's grade; the package's programming interface names none, and the module keeps the list. For now the gallery names no skill.
 
-### 3.6. The checks
+### 3.6. How a picture reaches the learner
+
+- **The path:** the writer of tasks in `modules`, in TypeScript with this package as its library, draws each picture when the module is prepared. `render` gives the SVG, and the writer turns it into a PNG file in the module's `media/`, at twice the picture's size, on a white ground, with a font file the writer pins, so that the same source gives the same bytes on any machine. The module format takes PNG, JPEG and WebP and holds no scene, and the model that reads a learner's work reads no SVG, so the learner and that model see the same file. The picture's text alternative is the package's words, the `alt` that `render` gives.
+- **What the package does not do:** it rasterises nothing and holds no font file, so it keeps no dependency at run time and draws in a browser as in Node. Nothing draws a scene on the device: neither `app` nor a module draws with the package while a learner works, since a module's tasks are written when it is prepared.
+- **Text and theme:** a number or a label in the PNG takes the writer's pinned font, not the machine's; which font, and how the SVG names it, is still to decide, under text in a picture. The PNG has one look, its white ground, in either theme of `app`; whether that is all the dark theme needs is still to decide too.
+
+### 3.7. The checks
 
 `just ci` runs what CI runs, each a job of `.github`'s shared `typescript.yml` in a stage of `.devcontainer/Dockerfile`: `ci-lint` — Biome, the types of the package's sources and of the tests and scripts, and the emoji against Noto Emoji; `ci-test` — the build, the tests by Node's test runner with the coverage of `src/`, which goes to Codecov from `coverage/lcov.info`, and the package as a consumer takes it; `ci-vuln` — the advisories of what the package ships with; `ci-licenses` — the licenses of the lock file by spec's `licenses-check-repo`, with the exceptions of `licenses.json`, and each package of `@altnovatrail` by `release-verify-npm`. `ci-lint` and `ci-licenses` need the network, and `ci-licenses` needs `spec/`.
