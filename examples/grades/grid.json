@@ -26,7 +26,7 @@
   { "grade": 2, "why": "area of a heart, sixteen cells to count" },
   { "grade": 2, "why": "hundred square, jumps of thirty" },
   { "grade": 1, "why": "follow a drawn path, count the moves", "skills": ["paths"] },
-  { "grade": 1, "why": "count ladybugs on green squares", "skills": ["count-objects"] },
+  { "grade": 1, "why": "count ladybirds on green squares", "skills": ["count-objects"] },
   { "grade": 2, "why": "a month's calendar, weekdays and weekends" },
   { "grade": 1, "why": "flowers on brown and green beds, count", "skills": ["count-objects"] },
   { "grade": 2, "why": "coins in a three by three, rows and columns" },

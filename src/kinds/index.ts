@@ -14,6 +14,7 @@ import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
+import { display } from "./display.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { features } from "./features.ts";
@@ -37,6 +38,7 @@ import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
+import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
 import { river } from "./river.ts";
 import { ropes } from "./ropes.ts";
@@ -48,6 +50,7 @@ import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { trihex } from "./trihex.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
 
@@ -101,6 +104,9 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  display,
+  puzzlegrid,
+  trihex,
   codes,
   bits,
   river,

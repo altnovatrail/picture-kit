@@ -187,7 +187,7 @@ test("without an icon each bar is drawn with its own thing, and an asked key hid
   assert.equal(uses(b, code("food.cookie")), 2 + 1 + 1 + 1);
   assert.equal(asks(b), 1);
   const words = chart.describe(asked);
-  assert.match(words, /one cookie stands for \?/);
+  assert.match(words, /one biscuit stands for \?/);
   assert.doesNotMatch(words, /stands for 4/);
 });
 

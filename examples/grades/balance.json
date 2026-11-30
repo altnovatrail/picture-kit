@@ -11,7 +11,7 @@
   { "grade": 2, "why": "chain of two tipped balances, three fruits" },
   { "grade": 1, "why": "one level balance, add 5 kg and 2 kg", "skills": ["balance"] },
   { "grade": 2, "why": "a pineapple between 1 kg and 2 kg" },
-  { "grade": 3, "why": "four cookies and six sweets balance one cake" },
+  { "grade": 3, "why": "four biscuits and six sweets balance one cake" },
   { "grade": 2, "why": "compare two things by the pencils balancing them" },
   { "grade": 1, "why": "one tipped balance, an elephant against monkeys", "skills": ["balance"] },
   { "grade": 2, "why": "a tipped and a level balance, count penguins" },

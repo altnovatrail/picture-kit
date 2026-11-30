@@ -466,7 +466,7 @@ test("the words give every place, name, colour, line, length and mark, and never
   );
   assert.equal(
     round.describe(examples("round")[2] as Obj),
-    "A round plate cut into 6 equal parts, the first at the top. Clockwise from the top: a cookie; a strawberry; a doughnut; a cupcake; a lollipop; a chocolate bar. On the right, the same plate after it turned: the 2nd part clockwise from the top holds a cookie and the 4th part holds a question mark; the other parts are drawn empty.",
+    "A round plate cut into 6 equal parts, the first at the top. Clockwise from the top: a biscuit; a strawberry; a doughnut; a cupcake; a lollipop; a chocolate bar. On the right, the same plate after it turned: the 2nd part clockwise from the top holds a biscuit and the 4th part holds a question mark; the other parts are drawn empty.",
   );
   assert.match(
     round.describe(examples("round")[25] as Obj),

@@ -7,7 +7,7 @@
   },
   {
     "grade": 1,
-    "why": "plates growing by one cookie a day",
+    "why": "plates growing by one biscuit a day",
     "skills": ["count-objects", "patterns"]
   },
   { "grade": 2, "why": "three baskets of seven, five, nine to even out" },
@@ -31,7 +31,7 @@
     "why": "three kinds of flowers, nine in all",
     "skills": ["count-objects", "enumeration"]
   },
-  { "grade": 1, "why": "seven ladybugs in a jar, count", "skills": ["count-objects"] },
+  { "grade": 1, "why": "seven ladybirds in a jar, count", "skills": ["count-objects"] },
   { "grade": 1, "why": "ten crayons against six pencils, compare", "skills": ["compare-groups"] },
   { "grade": 2, "why": "nine chicks shared among three hens" },
   { "grade": 1, "why": "four birds and six peaches, one each", "skills": ["compare-groups"] },
