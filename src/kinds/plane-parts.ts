@@ -398,7 +398,7 @@ export function many(k: number, one: string, more = `${one}s`): string {
   return `${k} ${k === 1 ? one : more}`;
 }
 
-/** runs says a sequence of words by runs: "2 gray, then 1 white, then 3 gray". */
+/** runs says a sequence of words by runs: "2 grey, then 1 white, then 3 grey". */
 export function runs(items: readonly string[]): string {
   const out: { word: string; k: number }[] = [];
   for (const word of items) {

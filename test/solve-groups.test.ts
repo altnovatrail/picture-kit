@@ -40,7 +40,7 @@ const trees = gallery[9]; // 1, 2, 3: 5 apples each
 const hens = gallery[18]; // 3 hens, 9 chicks
 const birds = gallery[19]; // a tree: 4 birds, 6 peaches
 const plate = gallery[20]; // 2 bananas, 1 bunch of grapes, 3 kiwis
-const bugs = gallery[28]; // 2 snails, 6 ants, 3 ladybugs
+const bugs = gallery[28]; // 2 snails, 6 ants, 3 ladybirds
 const moreJars = gallery[32]; // Ann: 18 sweets, Ben: 6
 
 test("how-many counts the things of a selection, and reads every item of its holders", () => {
