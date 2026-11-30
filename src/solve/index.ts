@@ -2,8 +2,11 @@ import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
 import { coinsSolver } from "./coins.ts";
+import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
+import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
+import { piecesSolver } from "./pieces.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -12,6 +15,9 @@ export const solvers: readonly Solver[] = [
   groupsSolver,
   coinsSolver,
   countfigSolver,
+  gridSolver,
+  commandsSolver,
+  piecesSolver,
 ];
 
 function problemsOf(

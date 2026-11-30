@@ -1,0 +1,243 @@
+import { type At, type Cell, edgeKey, type GridScene, sides } from "../kinds/grid.ts";
+import { isObj, only, type Problems } from "../read.ts";
+import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
+import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { askOf } from "./question.ts";
+
+/**
+ * The questions about a maze or a board of squares, a grid with things in
+ * its cells. The walker moves one cell up, down, left or right at a step: to
+ * a cell of the board beside its own, never through a wall but through a
+ * door in it, and never onto a rock, the thing `nature.rock`; every other
+ * thing it may walk over. The statement names the walker, and the goal, in
+ * the givens: each must stand in exactly one cell.
+ *
+ * - `reaches`: which of the things on the board, the walker and the rocks
+ *   aside, the walker can reach, a thing; exactly one must be reached, and
+ *   none or two different things have no answer. Givens: the walker.
+ * - `fewest-steps`: the fewest steps from the walker to the goal, a number;
+ *   a goal the walker cannot reach has no answer. Givens: the walker and the
+ *   goal.
+ *
+ * Both read every cell that holds a thing or is left out of the board, the
+ * walls and the doors: the way is found by trying every cell. A cell that
+ * holds a text or a "?" is refused, as is a drawn path, which would show the
+ * way.
+ */
+export type GridQuestion = { ask: "reaches" } | { ask: "fewest-steps" };
+
+/** The givens of a grid: the thing that walks, and for fewest-steps the thing it walks to. */
+export type GridGivens = { walker: Thing; goal?: Thing };
+
+const members = { reaches: [], "fewest-steps": [] } as const;
+
+const rock = "nature.rock";
+
+const cellAt = (scene: GridScene, at: At): Cell => scene.cells[at[0] - 1]![at[1] - 1]!;
+
+function thingOf(cell: Cell): Thing | undefined {
+  return cell !== null && typeof cell === "object" ? cell.thing : undefined;
+}
+
+/** placesOf lists the places of the cells that hold a thing, in the order of the rows. */
+function placesOf(scene: GridScene, thing: Thing): At[] {
+  const out: At[] = [];
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const t = thingOf(cell);
+      if (t !== undefined && sameThing(t, thing)) out.push([r + 1, c + 1]);
+    });
+  });
+  return out;
+}
+
+function checkGiven(
+  value: unknown,
+  path: string,
+  scene: GridScene | undefined,
+  problems: Problems,
+): void {
+  const before = problems.length;
+  checkThing(value, path, problems);
+  if (problems.length > before || !scene) return;
+  const thing = value as Thing;
+  if (sameThing(thing, rock))
+    problems.push(`${path}: is a rock, which only stands in the way; it is no ${path.slice(7)}`);
+  const at = placesOf(scene, thing).length;
+  if (at === 0) problems.push(`${path}: no cell holds ${wordOf(thing)}`);
+  if (at > 1) problems.push(`${path}: ${at} cells hold ${wordOf(thing, 2)}; it stands in one`);
+}
+
+function check(question: unknown, givens: unknown, scene: GridScene | undefined): string[] {
+  const problems: Problems = [];
+  const read = askOf(question, members, problems);
+  if (!read) return problems;
+  const { ask } = read;
+  const wanted = ask === "reaches" ? ["walker"] : ["walker", "goal"];
+  if (!isObj(givens)) {
+    problems.push(
+      `givens: must be an object with ${wanted.join(" and ")}, as {"walker": "animal.mouse"}`,
+    );
+    return problems;
+  }
+  only(givens, wanted, "givens", problems, `the givens of ${ask}`);
+  for (const member of wanted) checkGiven(givens[member], `givens.${member}`, scene, problems);
+  if (!scene) return problems;
+  if (
+    ask === "fewest-steps" &&
+    problems.length === 0 &&
+    sameThing(givens.walker as Thing, givens.goal as Thing)
+  )
+    problems.push("givens.goal: is the walker itself");
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      if (cell === null) return;
+      const o = typeof cell === "string" ? (cell === "" ? {} : { text: cell }) : cell;
+      if (o.text !== undefined)
+        problems.push(
+          `cells[${r}][${c}]: holds the text "${o.text}"; ${ask} reads things, rocks, walls and doors`,
+        );
+      const asked = o.ask === true || (isObj(o.thing) && "ask" in o.thing);
+      if (asked) problems.push(`cells[${r}][${c}]: holds a "?", which would show the answer`);
+    });
+  });
+  if (
+    ask === "reaches" &&
+    problems.length === 0 &&
+    targetsOf(scene, givens.walker as Thing).length === 0
+  )
+    problems.push("question.ask: reaches needs a thing on the board besides the walker and rocks");
+  return problems;
+}
+
+/** targetsOf lists the cells whose thing is neither the walker nor a rock. */
+function targetsOf(scene: GridScene, walker: Thing): { at: At; thing: Thing }[] {
+  const out: { at: At; thing: Thing }[] = [];
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const t = thingOf(cell);
+      if (t !== undefined && !sameThing(t, walker) && !sameThing(t, rock))
+        out.push({ at: [r + 1, c + 1], thing: t });
+    });
+  });
+  return out;
+}
+
+const steps: Record<(typeof sides)[number], At> = {
+  top: [-1, 0],
+  right: [0, 1],
+  bottom: [1, 0],
+  left: [0, -1],
+};
+
+/** distances walks out from a place, every way at once, and gives each cell's fewest steps. */
+function distances(scene: GridScene, from: At): Map<string, number> {
+  const walls = scene.walls;
+  const listed = new Set(
+    walls === "all" || !walls ? [] : walls.map((w) => edgeKey(w.cell, w.side)),
+  );
+  const doors = new Set((scene.doors ?? []).map((d) => edgeKey(d.cell, d.side)));
+  const shut = (key: string) => (walls === "all" || listed.has(key)) && !doors.has(key);
+  const name = (at: At) => `${at[0]},${at[1]}`;
+  const out = new Map([[name(from), 0]]);
+  const todo = [from];
+  for (let i = 0; i < todo.length; i++) {
+    const here = todo[i]!;
+    for (const side of sides) {
+      const next: At = [here[0] + steps[side][0], here[1] + steps[side][1]];
+      const row = scene.cells[next[0] - 1];
+      if (!row || next[1] < 1 || next[1] > row.length) continue;
+      const cell = cellAt(scene, next);
+      const t = thingOf(cell);
+      if (cell === null || (t !== undefined && sameThing(t, rock))) continue;
+      if (shut(edgeKey(here, side)) || out.has(name(next))) continue;
+      out.set(name(next), out.get(name(here))! + 1);
+      todo.push(next);
+    }
+  }
+  return out;
+}
+
+/** readsOf names every cell that holds a thing or is left out, and the walls and the doors. */
+function readsOf(scene: GridScene): string[] {
+  const cells = scene.cells.flatMap((row, r) =>
+    row.flatMap((cell, c) =>
+      cell === null || thingOf(cell) !== undefined ? [`cells[${r}][${c}]`] : [],
+    ),
+  );
+  return [
+    ...cells,
+    ...(scene.walls === undefined ? [] : ["walls"]),
+    ...(scene.doors === undefined ? [] : ["doors"]),
+  ];
+}
+
+function solve(scene: GridScene | undefined, question: GridQuestion, givens: GridGivens): Proof {
+  if (!scene) return noScene;
+  const reads = readsOf(scene);
+  const start = placesOf(scene, givens.walker)[0]!;
+  const dist = distances(scene, start);
+  const key = (at: At) => `${at[0]},${at[1]}`;
+  if (question.ask === "fewest-steps") {
+    const goal = placesOf(scene, givens.goal!)[0]!;
+    const d = dist.get(key(goal));
+    if (d === undefined)
+      return unsolved(
+        `no way leads from ${wordOf(givens.walker)} to ${wordOf(givens.goal!)}`,
+        reads,
+      );
+    return solved({ number: d }, reads);
+  }
+  const reached: Thing[] = [];
+  for (const t of targetsOf(scene, givens.walker))
+    if (dist.has(key(t.at)) && !reached.some((r) => sameThing(r, t.thing))) reached.push(t.thing);
+  if (reached.length === 1) return solved({ thing: reached[0]! }, reads);
+  if (reached.length === 0)
+    return unsolved(`${wordOf(givens.walker)} reaches none of the things on the board`, reads);
+  return unsolved(
+    `${wordOf(givens.walker)} reaches ${reached.map((t) => article(wordOf(t))).join(" and ")}`,
+    reads,
+  );
+}
+
+/**
+ * The facts of a grid are its cells that hold a text, a thing or a "?", or
+ * are left out of the board; its walls, its doors and its path; and the
+ * labels beside its rows and columns on the right and below, such as sums.
+ */
+function facts(scene: GridScene): string[] {
+  const cells = scene.cells.flatMap((row, r) =>
+    row.flatMap((cell, c) => {
+      const fact =
+        cell === null ||
+        (typeof cell === "string"
+          ? cell !== ""
+          : cell.text !== undefined || cell.thing !== undefined || cell.ask === true);
+      return fact ? [`cells[${r}][${c}]`] : [];
+    }),
+  );
+  const listed = (member: "walls" | "doors") => {
+    const value = scene[member];
+    if (value === undefined) return [];
+    return value === "all" ? [member] : value.map((_, i) => `${member}[${i}]`);
+  };
+  return [
+    ...cells,
+    ...listed("walls"),
+    ...listed("doors"),
+    ...(scene.path ? ["path"] : []),
+    ...(scene.rightLabels ? ["rightLabels"] : []),
+    ...(scene.bottomLabels ? ["bottomLabels"] : []),
+  ];
+}
+
+/** gridSolver walks a maze or a board of squares: the questions of GridQuestion. */
+export const gridSolver: Solver<GridScene, GridQuestion, GridGivens> = {
+  name: "grid",
+  kinds: ["grid"],
+  questions: Object.keys(members),
+  check,
+  facts,
+  solve,
+};

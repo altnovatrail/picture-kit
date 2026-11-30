@@ -8,24 +8,36 @@ import {
   type CoinsQuestion,
   type CoinsScene,
   type ColorName,
+  type CommandsGivens,
+  type CommandsQuestion,
+  type CommandsScene,
   type CountfigQuestion,
   type CountfigScene,
   check,
   checkTask,
   coinsSolver,
   colorNames,
+  commandsSolver,
   countfigSolver,
   describe,
   type EmojiSource,
+  type GridGivens,
+  type GridQuestion,
+  type GridScene,
   type GroupsQuestion,
   type GroupsScene,
+  gridSolver,
   groupsSolver,
   kinds,
   matches,
   noto,
   type Option,
   objects,
+  type PiecesGivens,
+  type PiecesQuestion,
+  type PiecesScene,
   type Proof,
+  piecesSolver,
   prove,
   provesKey,
   type Rendered,
@@ -38,8 +50,10 @@ import {
   shapeNames,
   solveBalance,
   solvers,
+  type TangramScene,
   type Task,
   type Thing,
+  type TilesScene,
   unread,
   type Value,
   wordOf,
@@ -112,6 +126,44 @@ const figure: CountfigScene = {
 const segments: CountfigQuestion = { ask: "count-segments" };
 export const lines: Proof = countfigSolver.solve(figure, segments, {});
 export const heavy: Proof = balanceSolver.solve(scene, { ask: "heaviest" }, {});
+const maze: GridScene = {
+  kind: "grid",
+  cells: [[{ thing: "animal.mouse" }, "", { thing: "food.cheese" }]],
+};
+const walk: GridQuestion = { ask: "fewest-steps" };
+const ends: GridGivens = { walker: "animal.mouse", goal: "food.cheese" };
+export const steps: Proof = gridSolver.solve(maze, walk, ends);
+const board: CommandsScene = {
+  kind: "commands",
+  start: { at: [2, 1] },
+  board: { rows: 2, cols: 2, target: { at: [1, 2], thing: "toy.gift" } },
+};
+const which: CommandsQuestion = { ask: "which-program" };
+const programs: CommandsGivens = { options: [{ kind: "commands", commands: ["up", "right"] }] };
+export const program: Proof = commandsSolver.solve(board, which, programs);
+const domino: PiecesScene = {
+  kind: "pieces",
+  pieces: [
+    {
+      cells: [
+        [0, 0],
+        [0, 1],
+      ],
+      color: "red",
+    },
+  ],
+  board: { rows: 2, cols: 2 },
+};
+const cover: PiecesQuestion = { ask: "how-many-cover" };
+const none: PiecesGivens = {};
+export const copies: Proof = piecesSolver.solve(domino, cover, none);
+export const tangram: TangramScene = { kind: "tangram", apart: [{ piece: "square" }] };
+export const floor: TilesScene = {
+  kind: "tiles",
+  shape: "square",
+  layout: "row",
+  tiles: [{ empty: true }],
+};
 
 // @ts-expect-error A question of groups asks one of its questions.
 export const wrongAsk: GroupsQuestion = { ask: "how-much" };

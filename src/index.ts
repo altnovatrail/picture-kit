@@ -8,9 +8,14 @@ export { type EmojiSource, noto } from "./emoji.ts";
 export type { Kind } from "./kind.ts";
 export type { BalanceScene, Scale } from "./kinds/balance.ts";
 export type { CoinsScene, Good, Money, Purse } from "./kinds/coins.ts";
+export type { CommandsScene } from "./kinds/commands.ts";
 export type { Countable, CountfigScene, FigPoint, Highlight } from "./kinds/countfig.ts";
+export type { GridScene } from "./kinds/grid.ts";
 export type { Group, GroupsScene } from "./kinds/groups.ts";
 export { kinds } from "./kinds/index.ts";
+export type { PiecesScene } from "./kinds/pieces.ts";
+export type { TangramScene } from "./kinds/tangram.ts";
+export type { TilesScene } from "./kinds/tiles.ts";
 export { type ObjectEntry, objects } from "./objects.ts";
 export { check, describe, type Rendered, render, SceneError } from "./render.ts";
 export {
@@ -21,7 +26,9 @@ export {
   solve as solveBalance,
 } from "./solve/balance.ts";
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
+export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
 export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
+export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
   type GroupsQuestion,
   groupsSolver,
@@ -29,6 +36,7 @@ export {
   type Selection,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
+export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
 export {
   matches,
   type Option,

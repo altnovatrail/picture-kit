@@ -1,0 +1,385 @@
+import type { Board, Half, PiecesScene, Square } from "../kinds/pieces.ts";
+import type { Apart, Placed, TangramScene } from "../kinds/tangram.ts";
+import type { TilesScene } from "../kinds/tiles.ts";
+import { isObj, list, only, type Problems } from "../read.ts";
+import { check as checkScene } from "../render.ts";
+import { colors } from "../style.ts";
+import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { askOf, flagOf } from "./question.ts";
+
+/**
+ * The questions about pieces cut from squared paper or from a tangram. A
+ * piece may be laid turned and is still the same piece; flipped over, a
+ * mirror image, it is the same only when the question says flip, as the
+ * statement does when pieces may be turned over. Pieces of squared paper lie
+ * square on square, a half square — a square cut along a diagonal — on a
+ * half square; the colour of a piece is never its shape.
+ *
+ * - `fills-gap`: which of the options covers the gap exactly, the one that
+ *   fits. In a tangram figure the gap is its missing piece and the options
+ *   are its pieces apart, each with a label, the answer a text; a piece fits
+ *   when it is the same piece, the parallelogram the same way round unless
+ *   flip. On a floor of square tiles in a grid, its tiles plain, the gap is
+ *   its empty places and the options the givens, `{"options": [scene, …]}`,
+ *   pieces scenes of one piece each with no board, as the picture of choices
+ *   shows them, the answer a letter: the first option is A. None or two
+ *   options that fit have no answer.
+ * - `how-many-cover`: how many copies of the one piece of a scene of pieces
+ *   cover its board with no gap and no overlap, a number; a board they
+ *   cannot cover has no answer. The search tries every way to lay the
+ *   copies, and runs on a board of at most 36 squares.
+ * - `which-pair`: the two pieces, of a scene of labelled pieces and a board,
+ *   that together cover the board with no gap and no overlap, as a text,
+ *   their labels in the order of the scene joined by "and": "A and B". Every
+ *   pair is tried, and none or two pairs that cover it have no answer.
+ * - `odd-one-out`: the one piece, of three labelled pieces or more, whose
+ *   shape is not that of the others, which all have one shape, as a text,
+ *   its label; otherwise no answer. Pieces of more than one colour are
+ *   refused unless the question says anyColor, as the statement does when
+ *   the colour does not count.
+ *
+ * Every question reads every piece, and the board or the gap.
+ */
+export type PiecesQuestion =
+  | { ask: "fills-gap"; flip?: boolean }
+  | { ask: "how-many-cover"; flip?: boolean }
+  | { ask: "which-pair"; flip?: boolean }
+  | { ask: "odd-one-out"; flip?: boolean; anyColor?: boolean };
+
+/** The givens of fills-gap on a floor of tiles: the options' scenes, one piece each. */
+export type PiecesGivens = { options?: PiecesScene[] };
+
+type Scene = PiecesScene | TangramScene | TilesScene;
+
+const members = {
+  "fills-gap": ["flip"],
+  "how-many-cover": ["flip"],
+  "which-pair": ["flip"],
+  "odd-one-out": ["flip", "anyColor"],
+} as const;
+
+/** The largest board how-many-cover lays copies on, in squares. */
+const mostCovered = 36;
+const letters = "ABCDEF";
+
+// A shape is a set of quarters of squares: each square is cut along both diagonals into its top,
+// right, bottom and left quarter, so that a half square is two quarters and a turned or flipped
+// shape is again a set of quarters on the same squares.
+
+/** A quarter: [row, column, side], the side 0 top, 1 right, 2 bottom, 3 left. */
+type Quarter = [number, number, number];
+type Shape = Quarter[];
+
+const quartersOf: Record<Half | "full", number[]> = {
+  full: [0, 1, 2, 3],
+  nw: [0, 3],
+  ne: [0, 1],
+  sw: [2, 3],
+  se: [1, 2],
+};
+
+function shapeOf(cells: readonly Square[]): Shape {
+  return cells.flatMap((s) => quartersOf[s[2] ?? "full"].map((q): Quarter => [s[0], s[1], q]));
+}
+
+function boardShape(board: Board): Shape {
+  if (board.cells) return shapeOf(board.cells);
+  const out: Square[] = [];
+  for (let r = 0; r < board.rows!; r++) for (let c = 0; c < board.cols!; c++) out.push([r, c]);
+  return shapeOf(out);
+}
+
+const order = (a: Quarter, b: Quarter) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const keyOf = (q: Quarter) => `${q[0]},${q[1]},${q[2]}`;
+
+/** normal moves a shape so that its top row and left column are 0, and sorts its quarters. */
+function normal(shape: Shape): Shape {
+  const r0 = Math.min(...shape.map((q) => q[0]));
+  const c0 = Math.min(...shape.map((q) => q[1]));
+  return shape.map((q): Quarter => [q[0] - r0, q[1] - c0, q[2]]).sort(order);
+}
+
+const turned = (shape: Shape): Shape => shape.map((q): Quarter => [q[1], -q[0], (q[2] + 1) % 4]);
+const mirrored = (shape: Shape): Shape =>
+  shape.map((q): Quarter => [q[0], -q[1], q[2] % 2 === 1 ? 4 - q[2] : q[2]]);
+
+/** poses lists the different ways a shape lies, each normal: turned, and flipped too if flip. */
+function poses(shape: Shape, flip: boolean): Shape[] {
+  const out = new Map<string, Shape>();
+  for (const start of flip ? [shape, mirrored(shape)] : [shape]) {
+    let s = start;
+    for (let k = 0; k < 4; k++) {
+      const n = normal(s);
+      out.set(n.map(keyOf).join(" "), n);
+      s = turned(s);
+    }
+  }
+  return [...out.values()];
+}
+
+/** sameShape tells whether a shape lies as another, turned, and flipped too if flip. */
+function sameShape(a: Shape, b: Shape, flip: boolean): boolean {
+  if (a.length !== b.length) return false;
+  const target = normal(b).map(keyOf).join(" ");
+  return poses(a, flip).some((p) => p.map(keyOf).join(" ") === target);
+}
+
+/**
+ * cover tells whether copies of the pieces, each of its poses, lay on the board with no gap and
+ * no overlap: the first quarter still bare, in the order of rows, columns and sides, is always a
+ * piece's own first quarter, so every way of laying is tried once. counts says how many of each
+ * piece to lay, or undefined for as many as it takes.
+ */
+function cover(board: Shape, pieces: readonly Shape[][], counts?: number[]): boolean {
+  const bare = new Set(board.map(keyOf));
+  const sorted = [...board].sort(order);
+  const left = counts ? [...counts] : undefined;
+  const lay = (): boolean => {
+    const first = sorted.find((q) => bare.has(keyOf(q)));
+    if (!first) return !left || left.every((k) => k === 0);
+    for (let i = 0; i < pieces.length; i++) {
+      if (left && left[i] === 0) continue;
+      for (const pose of pieces[i]!) {
+        const a = pose[0]!;
+        if (a[2] !== first[2]) continue;
+        const at = pose.map((q) => keyOf([q[0] - a[0] + first[0], q[1] - a[1] + first[1], q[2]]));
+        if (!at.every((k) => bare.has(k))) continue;
+        for (const k of at) bare.delete(k);
+        if (left) left[i]!--;
+        const done = lay();
+        if (left) left[i]!++;
+        for (const k of at) bare.add(k);
+        if (done) return true;
+      }
+    }
+    return false;
+  };
+  return lay();
+}
+
+const isPieces = (scene: Scene): scene is PiecesScene => scene.kind === "pieces";
+const isTangram = (scene: Scene): scene is TangramScene => scene.kind === "tangram";
+
+/** The only piece of a tangram whose mirror image no turn gives. */
+const handed = "parallelogram";
+
+function fitsGap(gap: Placed, piece: Apart, flip: boolean): boolean {
+  if (gap.piece !== piece.piece) return false;
+  return flip || gap.piece !== handed || (gap.flip === true) === (piece.flip === true);
+}
+
+/** holeOf is the shape of the empty places of a floor of tiles in a grid. */
+function holeOf(scene: TilesScene): Shape {
+  const cols = scene.columns ?? 3;
+  return shapeOf(
+    scene.tiles.flatMap((t, i): Square[] => (t.empty ? [[Math.floor(i / cols), i % cols]] : [])),
+  );
+}
+
+function checkLabels(
+  labels: readonly (string | undefined)[],
+  list_: string,
+  ask: string,
+  problems: Problems,
+): void {
+  const bare = labels.indexOf(undefined);
+  if (bare >= 0) problems.push(`${list_}[${bare}].label: ${ask} names a piece by its label`);
+  else if (new Set(labels).size < labels.length)
+    problems.push(`${list_}: ${ask} names a piece by its label, and two pieces share one`);
+}
+
+function checkTiles(scene: TilesScene, givens: unknown, problems: Problems): void {
+  if (scene.shape !== "square" || scene.layout !== "grid")
+    problems.push("scene: fills-gap reads a floor of square tiles in a grid");
+  const plain = ["fill", "empty"];
+  scene.tiles.forEach((t, i) => {
+    for (const m of Object.keys(t))
+      if (!plain.includes(m))
+        problems.push(`tiles[${i}].${m}: fills-gap reads a floor of plain tiles and its gap`);
+  });
+  if (!scene.tiles.some((t) => t.empty))
+    problems.push("tiles: fills-gap needs the gap, empty places of the floor");
+  if (!isObj(givens)) {
+    problems.push('givens: must be an object with options, as {"options": [scene, …]}');
+    return;
+  }
+  only(givens, ["options"], "givens", problems, "the givens of fills-gap");
+  list(givens.options, "givens.options", problems, 2, letters.length).forEach((o, i) => {
+    const path = `givens.options[${i}]`;
+    if (!isObj(o) || o.kind !== "pieces") {
+      problems.push(`${path}: must be a pieces scene of one piece`);
+      return;
+    }
+    const known = checkScene(o);
+    for (const p of known) problems.push(`${path}.${p}`);
+    if (known.length > 0) return;
+    if ((o as PiecesScene).pieces.length !== 1)
+      problems.push(`${path}.pieces: an option is one piece`);
+    if (o.board !== undefined) problems.push(`${path}.board: an option is a piece with no board`);
+  });
+}
+
+function checkFor(ask: string, scene: Scene, givens: unknown, q: Record<string, unknown>) {
+  const problems: Problems = [];
+  if (ask === "fills-gap") {
+    if (isPieces(scene)) {
+      problems.push("scene.kind: fills-gap reads a tangram figure or a floor of tiles");
+      return problems;
+    }
+    if (!isTangram(scene)) {
+      checkTiles(scene, givens, problems);
+      return problems;
+    }
+    if (givens !== undefined)
+      problems.push("givens: fills-gap on a tangram figure takes none; its options are apart");
+    const gaps = (scene.pieces ?? []).filter((p) => p.missing).length;
+    if (gaps !== 1) problems.push(`pieces: fills-gap needs exactly one missing piece, not ${gaps}`);
+    const apart = scene.apart ?? [];
+    if (apart.length < 2) problems.push("apart: fills-gap needs two pieces apart or more");
+    else
+      checkLabels(
+        apart.map((p) => p.label),
+        "apart",
+        ask,
+        problems,
+      );
+    return problems;
+  }
+  if (givens !== undefined) problems.push(`givens: ${ask} takes none`);
+  if (!isPieces(scene)) {
+    problems.push(`scene.kind: ${ask} reads a scene of pieces`);
+    return problems;
+  }
+  const pieces = scene.pieces;
+  const labels = pieces.map((p) => p.label);
+  if (ask === "how-many-cover") {
+    if (pieces.length !== 1) problems.push("pieces: how-many-cover counts copies of one piece");
+    if (!scene.board) problems.push("board: how-many-cover needs the board to cover");
+    else if (boardShape(scene.board).length > 4 * mostCovered)
+      problems.push(
+        `board: how-many-cover lays copies on a board of at most ${mostCovered} squares`,
+      );
+  }
+  if (ask === "which-pair") {
+    if (pieces.length < 2) problems.push("pieces: which-pair needs two pieces or more");
+    if (!scene.board) problems.push("board: which-pair needs the board the two pieces cover");
+    checkLabels(labels, "pieces", ask, problems);
+  }
+  if (ask === "odd-one-out") {
+    if (pieces.length < 3) problems.push("pieces: odd-one-out needs three pieces or more");
+    checkLabels(labels, "pieces", ask, problems);
+    const first = pieces[0]!.color;
+    const other = pieces.findIndex((p) => p.color !== first);
+    if (other >= 0 && q.anyColor !== true)
+      problems.push(
+        `pieces[${other}].color: is ${colors[pieces[other]!.color].word}, not ${colors[first].word}; a piece of another colour stands out, unless the question says anyColor`,
+      );
+  }
+  return problems;
+}
+
+function check(question: unknown, givens: unknown, scene: Scene | undefined): string[] {
+  const problems: Problems = [];
+  const read = askOf(question, members, problems);
+  if (!read) return problems;
+  flagOf(read.q.flip, "question.flip", problems);
+  flagOf(read.q.anyColor, "question.anyColor", problems);
+  if (scene) problems.push(...checkFor(read.ask, scene, givens, read.q));
+  return problems;
+}
+
+/** fitting proves the one option that fits the gap; none, or two or more, have no answer. */
+function fitting(fit: readonly string[], reads: string[], value: "text" | "letter"): Proof {
+  if (fit.length === 1)
+    return solved(value === "text" ? { text: fit[0]! } : { letter: fit[0]! }, reads);
+  if (fit.length === 0) return unsolved("no option fills the gap exactly", reads);
+  return unsolved(`${fit.join(" and ")} all fill the gap exactly`, reads);
+}
+
+function solve(scene: Scene | undefined, question: PiecesQuestion, givens: PiecesGivens): Proof {
+  if (!scene) return noScene;
+  const flip = question.flip === true;
+  if (isTangram(scene)) {
+    const figure = scene.pieces ?? [];
+    const apart = scene.apart ?? [];
+    const gap = figure.find((p) => p.missing)!;
+    const reads = [...figure.map((_, i) => `pieces[${i}]`), ...apart.map((_, j) => `apart[${j}]`)];
+    const fit = apart.filter((p) => fitsGap(gap, p, flip)).map((p) => p.label!);
+    return fitting(fit, reads, "text");
+  }
+  if (!isPieces(scene)) {
+    const hole = holeOf(scene);
+    const reads = scene.tiles.map((_, i) => `tiles[${i}]`);
+    const fit = (givens.options ?? []).flatMap((o, i) =>
+      sameShape(shapeOf(o.pieces[0]!.cells), hole, flip) ? [letters[i]!] : [],
+    );
+    return fitting(fit, reads, "letter");
+  }
+  const shapes = scene.pieces.map((p) => shapeOf(p.cells));
+  const reads = [...scene.pieces.map((_, i) => `pieces[${i}]`), ...(scene.board ? ["board"] : [])];
+  const labels = scene.pieces.map((p) => p.label!);
+  switch (question.ask) {
+    case "how-many-cover": {
+      const board = boardShape(scene.board!);
+      const piece = shapes[0]!;
+      if (board.length % piece.length !== 0 || !cover(board, [poses(piece, flip)]))
+        return unsolved("copies of the piece cannot cover the board with no gap", reads);
+      return solved({ number: board.length / piece.length }, reads);
+    }
+    case "which-pair": {
+      const board = boardShape(scene.board!);
+      const pairs: string[] = [];
+      shapes.forEach((a, i) => {
+        shapes.forEach((b, j) => {
+          if (j <= i || a.length + b.length !== board.length) return;
+          if (cover(board, [poses(a, flip), poses(b, flip)], [1, 1]))
+            pairs.push(`${labels[i]} and ${labels[j]}`);
+        });
+      });
+      if (pairs.length === 1) return solved({ text: pairs[0]! }, reads);
+      if (pairs.length === 0) return unsolved("no two pieces cover the board with no gap", reads);
+      return unsolved(`${pairs.join("; ")} each cover the board`, reads);
+    }
+    default: {
+      const kinds: number[][] = [];
+      shapes.forEach((s, i) => {
+        const same = kinds.find((k) => sameShape(shapes[k[0]!]!, s, flip));
+        if (same) same.push(i);
+        else kinds.push([i]);
+      });
+      const odd = kinds.length === 2 ? kinds.find((k) => k.length === 1) : undefined;
+      if (odd) return solved({ text: labels[odd[0]!]! }, reads);
+      if (kinds.length === 1) return unsolved("every piece has the same shape", reads);
+      const each = kinds.map((k) => k.map((i) => labels[i]).join(" ")).join("; ");
+      return unsolved(
+        `the pieces have ${kinds.length} shapes (${each}); no one piece alone differs`,
+        reads,
+      );
+    }
+  }
+}
+
+/**
+ * The facts of a scene of pieces are its pieces and its board; of a tangram, the pieces of its
+ * figure and those apart; of a floor of tiles, its tiles and its centre.
+ */
+function facts(scene: Scene): string[] {
+  if (isPieces(scene))
+    return [...scene.pieces.map((_, i) => `pieces[${i}]`), ...(scene.board ? ["board"] : [])];
+  if (isTangram(scene))
+    return [
+      ...(scene.pieces ?? []).map((_, i) => `pieces[${i}]`),
+      ...(scene.apart ?? []).map((_, j) => `apart[${j}]`),
+    ];
+  return [...scene.tiles.map((_, i) => `tiles[${i}]`), ...(scene.centre ? ["centre"] : [])];
+}
+
+/** piecesSolver fits pieces of squared paper and of a tangram: the questions of PiecesQuestion. */
+export const piecesSolver: Solver<Scene, PiecesQuestion, PiecesGivens> = {
+  name: "pieces",
+  kinds: ["pieces", "tangram", "tiles"],
+  questions: Object.keys(members),
+  check,
+  facts,
+  solve,
+};
