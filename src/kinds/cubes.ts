@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * Cubes: one to four structures of unit cubes, side by side, drawn in
@@ -12,14 +13,17 @@ import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
  * to the front, z up from the table. A structure gives its cubes by place, or
  * as a height map: rows from the back, places from the left, the number of
  * cubes stacked in each. Each cube is one colour of the palette; its top is
- * the colour itself, its front a darker tone, its right side the darkest.
+ * the colour itself, its front a darker tone, its right side the darkest. A
+ * cube given by place may paint a face of its own, top, front or right, in
+ * another colour, on a face in sight.
  * A face shows exactly where no nearer cube covers it, so the picture is the
  * structure seen from the front, the right and above.
  */
 export type At = [number, number, number];
-export type CubeItem = At | { at: At; color?: ColorName };
 export const faces = ["top", "front", "right"] as const;
 export type Face = (typeof faces)[number];
+export type Painted = Partial<Record<Face, ColorName>>;
+export type CubeItem = At | { at: At; color?: ColorName; faces?: Painted };
 export type Mark = { cube: At; face: Face; thing: Thing };
 export type Structure = {
   cubes?: CubeItem[];
@@ -29,7 +33,7 @@ export type Structure = {
   label?: string;
 };
 export type CubesScene = { kind: "cubes"; structures: Structure[] };
-export type Cube = { x: number; y: number; z: number; color: ColorName };
+export type Cube = { x: number; y: number; z: number; color: ColorName; faces?: Painted };
 
 const most = 30;
 const reach = 9;
@@ -78,8 +82,10 @@ export function cubesOf(st: Structure): Cube[] {
   }
   return (st.cubes ?? []).map((item) => {
     const [x, y, z] = Array.isArray(item) ? item : item.at;
-    const color = Array.isArray(item) ? base : (item.color ?? base);
-    return { x, y, z, color };
+    if (Array.isArray(item)) return { x, y, z, color: base };
+    const cube: Cube = { x, y, z, color: item.color ?? base };
+    if (item.faces) cube.faces = item.faces;
+    return cube;
   });
 }
 
@@ -191,10 +197,20 @@ function checkStructure(st: Obj, path: string, problems: Problems): void {
     list(st.cubes, `${path}.cubes`, problems, 1, most).forEach((item, j) => {
       const p = `${path}.cubes[${j}]`;
       if (isObj(item)) {
-        only(item, ["at", "color"], p, problems);
+        only(item, ["at", "color", "faces"], p, problems);
         checkAt(item.at, `${p}.at`, problems);
         if (item.color !== undefined && !isColor(item.color))
           problems.push(`${p}.color: must be a colour: ${colorNames.join(", ")}`);
+        if (item.faces !== undefined) {
+          if (!isObj(item.faces) || Object.keys(item.faces).length === 0)
+            problems.push(`${p}.faces: must give a colour for any of top, front and right`);
+          else {
+            only(item.faces, faces, `${p}.faces`, problems);
+            for (const f of faces)
+              if (item.faces[f] !== undefined && !isColor(item.faces[f]))
+                problems.push(`${p}.faces.${f}: must be a colour: ${colorNames.join(", ")}`);
+          }
+        }
       } else checkAt(item, p, problems);
       named.push(p);
     });
@@ -240,8 +256,15 @@ function checkStructure(st: Obj, path: string, problems: Problems): void {
     problems.push(
       `${named[apart]}: the cubes of a structure must hold together face to face; this one is apart`,
     );
-  if (st.marks === undefined) return;
   const seen = sight(cubes);
+  cubes.forEach((c, j) => {
+    for (const f of faces)
+      if (c.faces?.[f] !== undefined && seen[j]![f] < 2)
+        problems.push(
+          `${named[j]}.faces.${f}: the ${f} face of this cube is not wholly in sight; paint a face no cube covers`,
+        );
+  });
+  if (st.marks === undefined) return;
   const taken = new Set<string>();
   list(st.marks, `${path}.marks`, problems, 1, 6).forEach((m, j) => {
     const p = `${path}.marks[${j}]`;
@@ -279,13 +302,12 @@ function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Proj
     });
   for (const i of order) {
     const c = cubes[i]!;
-    const fill = tones(c.color);
     for (const face of faces) {
       if (seen[i]![face] === 0) continue;
       const corners = cornersOf(c, face, at);
       pen.el("path", {
         d: poly(corners),
-        fill: fill[face],
+        fill: tones(c.faces?.[face] ?? c.color)[face],
         stroke: ink,
         "stroke-width": outline,
         "stroke-linejoin": "round",
@@ -301,11 +323,8 @@ function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Proj
 }
 
 const ordinal = (k: number) => String(k + 1);
-
-/** article is "a" or "an" before a word. */
-export function article(word: string): string {
-  return /^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`;
-}
+const andList = (words: string[]) =>
+  words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words.join("");
 
 function where(c: { x: number; y: number; z: number }, o: { x: number; y: number }): string {
   return `row ${ordinal(c.y - o.y)}, place ${ordinal(c.x - o.x)}, level ${ordinal(c.z)}`;
@@ -358,6 +377,18 @@ function sayStructure(st: Structure): string {
   }
   if (!one)
     out += `. In all, ${used.map((name) => plural(cubes.filter((c) => c.color === name).length, `${colors[name].word} cube`)).join(" and ")}`;
+  const painted = cubes.filter((c) => c.faces);
+  if (painted.length > 0)
+    out += `. Painted faces: ${painted
+      .map(
+        (c) =>
+          `the cube at ${where(c, o)} has ${andList(
+            faces
+              .filter((f) => c.faces![f])
+              .map((f) => `its ${f} face ${colors[c.faces![f]!].word}`),
+          )}`,
+      )
+      .join("; ")}`;
   for (const m of st.marks ?? [])
     out += `. On the ${m.face} face of the cube at ${where({ x: m.cube[0], y: m.cube[1], z: m.cube[2] }, o)}: ${typeof m.thing === "object" && "ask" in m.thing ? "a question mark" : article(wordOf(m.thing))}`;
   return `${out}.`;

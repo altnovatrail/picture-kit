@@ -5,6 +5,7 @@ import { isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n } from "../svg.ts";
 import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 import { ordinal, plural, sayList } from "./magic-parts.ts";
 
 /**
@@ -235,16 +236,13 @@ function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
   }
 }
 
-/** a puts "a" or "an" before a word. */
-const a = (word: string) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
-
 function sayCell(c: string, masks: Record<string, Thing> | undefined): string {
   if (/[0-9]/.test(c)) return c;
   if (c === "_") return "an empty box";
   if (c === "*") return "a star";
   if (c === "?") return "a question mark";
   const thing = masks?.[c];
-  return thing === undefined ? `the letter ${c}` : a(wordOf(thing));
+  return thing === undefined ? `the letter ${c}` : article(wordOf(thing));
 }
 
 /** drawCell draws one cell of a row, centred at x, y. */

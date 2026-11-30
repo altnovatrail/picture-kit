@@ -13,6 +13,7 @@ import {
   outline,
 } from "../style.ts";
 import { type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Pieces: polyomino pieces cut from squared paper, drawn apart in a row, each
@@ -333,7 +334,7 @@ export function sayShape(squares: readonly Sq[]): string {
     if (whole === 1) return "1 square";
     if (rows === 1) return `${whole} squares in a row`;
     if (cols === 1) return `${whole} squares in a column`;
-    return `a ${rows} by ${cols} rectangle of ${whole} squares (${rows} rows of ${cols})`;
+    return `${article(String(rows))} by ${cols} rectangle of ${whole} squares (${rows} rows of ${cols})`;
   }
   const byRow: string[] = [];
   for (let r = 0; r < rows; r++) {
@@ -476,7 +477,7 @@ export const pieces: Kind = {
             ? `a strip of ${rows} squares in a column`
             : sayShape(squares);
       out.push(
-        `Below them, a ${b.color ? `${colors[b.color].word} ` : ""}board to cover${
+        `Below them, ${article(`${b.color ? `${colors[b.color].word} ` : ""}board`)} to cover${
           b.label ? `, labelled "${b.label}"` : ""
         }: ${shape}.`,
       );

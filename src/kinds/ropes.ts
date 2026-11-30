@@ -5,6 +5,7 @@ import { isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ground, ink, isColor, outline } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * Ropes: ropes and strings laid on a table, each a smooth line through points
@@ -62,10 +63,6 @@ type Laid = {
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 const keyOf = (x: number, y: number) => `${x},${y}`;
 const sayPoint = (x: number, y: number) => `(${x}, ${y})`;
-
-function article(words: string): string {
-  return /^[aeiou]/.test(words) ? `an ${words}` : `a ${words}`;
-}
 
 /** bezier is the smooth line through the points, a cubic piece between each two. */
 function pieces(points: readonly P[], closed: boolean): [P, P, P, P][] {

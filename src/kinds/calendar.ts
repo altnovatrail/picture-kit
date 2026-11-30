@@ -14,6 +14,7 @@ import {
 } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * A calendar: a month page, its dates in rows of weeks under the names of
@@ -445,15 +446,11 @@ function sheetsPage(pen: Pen, c: CalendarScene): Drawn {
 
 // --- words ------------------------------------------------------------------
 
-function an(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 function sayMarks(c: CalendarScene, place: (day: number) => string): string[] {
   return (c.marks ?? []).map((m) => {
     const what: string[] = [];
     if (m.color) what.push(`is coloured ${colors[m.color].word}`);
-    if (m.thing !== undefined) what.push(`has ${an(wordOf(m.thing))} drawn on it`);
+    if (m.thing !== undefined) what.push(`has ${article(wordOf(m.thing))} drawn on it`);
     return `${place(m.day)} ${what.join(" and ")}.`;
   });
 }

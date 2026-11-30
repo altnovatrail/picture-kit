@@ -14,10 +14,19 @@ import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
  * die is a standard one, opposite faces adding up to 7, so no two faces that
  * add up to 7 show together; with same, the views are all of one and the
  * same die, and the check proves that one die can show them all.
+ * The pips of 2, 3 and 6 lie one way or the other: a face turned 90 is the
+ * same face a quarter turn clockwise, so a die can be drawn as it lies.
  */
 export type Value = number | "?";
-export type View = { top: Value; front: Value; right: Value; label?: string };
-export type Flat = { face: Value; label?: string };
+export type Turn = (typeof turnings)[number];
+export type View = {
+  top: Value;
+  front: Value;
+  right: Value;
+  label?: string;
+  turns?: Partial<Record<(typeof shown)[number], Turn>>;
+};
+export type Flat = { face: Value; label?: string; turn?: Turn };
 export type Die = View | Flat;
 export type DieScene = {
   kind: "die";
@@ -28,6 +37,9 @@ export type DieScene = {
 };
 
 const shown = ["top", "front", "right"] as const;
+export const turnings = [0, 90] as const;
+/** The values whose pips look different turned a quarter turn. */
+const turnable = [2, 3, 6];
 const biggest = 62;
 const room = 640 - 2 * margin;
 const across = Math.cos(Math.PI / 6);
@@ -142,7 +154,7 @@ function shows(l: Labelling, view: View): boolean {
 }
 
 /** drawFlat draws one face of a die, flat, its top left at x, y, size across. */
-function drawFlat(pen: Pen, value: Value, x: number, y: number, size: number): void {
+function drawFlat(pen: Pen, value: Value, turn: Turn, x: number, y: number, size: number): void {
   pen.el("rect", {
     x,
     y,
@@ -154,18 +166,21 @@ function drawFlat(pen: Pen, value: Value, x: number, y: number, size: number): v
     "stroke-width": outline,
   });
   const sub = pen.sub();
-  facePrint(sub, value);
+  facePrint(sub, value, turn);
   const k = size / box;
   pen.add(`<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(4)})">${sub.markup()}</g>`);
 }
 
-/** facePrint draws the pips of a value, or a "?", on a box × box face. */
-function facePrint(pen: Pen, value: Value): void {
+/** facePrint draws the pips of a value, or a "?", on a box × box face, turned 90 a quarter turn clockwise. */
+function facePrint(pen: Pen, value: Value, turn: Turn = 0): void {
   if (value === "?") {
     pen.text(box / 2, box / 2, "?", { size: 40 });
     return;
   }
-  for (const [x, y] of pips[value]!) pen.el("circle", { cx: x, cy: y, r: spot, fill: ink });
+  for (const [x, y] of pips[value]!) {
+    const [cx, cy] = turn === 90 ? [box - y, x] : [x, y];
+    pen.el("circle", { cx, cy, r: spot, fill: ink });
+  }
 }
 
 /** rounded is the outline of a polygon whose corners are rounded r pixels back. */
@@ -222,7 +237,7 @@ function drawView(pen: Pen, view: View, x: number, y: number, s: number): void {
       "stroke-linejoin": "round",
     });
     const sub = pen.sub();
-    facePrint(sub, view[face]);
+    facePrint(sub, view[face], view.turns?.[face]);
     pen.add(`<g transform="${onFace(corners_)}">${sub.markup()}</g>`);
   }
 }
@@ -233,7 +248,58 @@ function sizeOf(dice: readonly Die[], arrows: boolean): number {
   return Math.min(biggest, (room - gap * (dice.length - 1)) / units);
 }
 
+function checkTurn(turn: unknown, value: unknown, path: string, problems: Problems): void {
+  if (!(turnings as readonly unknown[]).includes(turn))
+    problems.push(`${path}: must be 0 or 90, a quarter turn clockwise`);
+  else if (!turnable.includes(value as number))
+    problems.push(
+      value === "?"
+        ? `${path}: a question mark has no pips to turn`
+        : `${path}: only the pips of 2, 3 and 6 lie one way or another; ${value === 1 ? "1 pip looks" : `${String(value)} pips look`} the same turned`,
+    );
+}
+
 const say = (v: Value) => (v === "?" ? "a question mark" : `${v} pip${v === 1 ? "" : "s"}`);
+
+// Where the pips of 2, 3 and 6 lie, on a face seen square on and on the top
+// of a die, whose corner nearest the eye is its front-right one.
+const lie: Record<"flat" | "top", Record<Turn, { line: string; rows: string }>> = {
+  flat: {
+    0: {
+      line: "from the top-left corner to the bottom-right corner",
+      rows: "in two columns of three",
+    },
+    90: {
+      line: "from the top-right corner to the bottom-left corner",
+      rows: "in two rows of three",
+    },
+  },
+  top: {
+    0: {
+      line: "from the back-left corner to the front-right corner",
+      rows: "in two lines of three from back to front",
+    },
+    90: {
+      line: "from the back-right corner to the front-left corner",
+      rows: "in two lines of three from left to right",
+    },
+  },
+};
+
+/** lies says how the pips of a face lie, when the scene gives their turn: ", in two rows of three". */
+function lies(v: Value, turn: Turn | undefined, on: "flat" | "top"): string {
+  if (turn === undefined) return "";
+  const how = lie[on][turn];
+  return `, ${v === 6 ? how.rows : `in a line ${how.line}`}`;
+}
+
+/** sayView says the three faces of a view, each with how its pips lie when it is turned. */
+function sayView(d: View): string {
+  if (d.turns === undefined)
+    return `${say(d.top)} on top, ${say(d.front)} on the front and ${say(d.right)} on the right`;
+  const t = d.turns;
+  return `${say(d.top)} on top${lies(d.top, t.top, "top")}; ${say(d.front)} on the front${lies(d.front, t.front, "flat")}; and ${say(d.right)} on the right${lies(d.right, t.right, "flat")}`;
+}
 
 export const die: Kind = {
   kind: "die",
@@ -252,12 +318,21 @@ export const die: Kind = {
       }
       if (d.label !== undefined) text(d.label, `${path}.label`, problems, 10);
       if ("face" in d) {
-        only(d, ["face", "label"], path, problems);
+        only(d, ["face", "label", "turn"], path, problems);
         checkValue(d.face, `${path}.face`, problems);
+        if (d.turn !== undefined) checkTurn(d.turn, d.face, `${path}.turn`, problems);
         return;
       }
-      only(d, ["top", "front", "right", "label"], path, problems);
+      only(d, ["top", "front", "right", "label", "turns"], path, problems);
       for (const f of shown) checkValue(d[f], `${path}.${f}`, problems);
+      if (d.turns === undefined) return;
+      if (!isObj(d.turns)) {
+        problems.push(`${path}.turns: must give a turn, 0 or 90, for any of top, front and right`);
+        return;
+      }
+      only(d.turns, shown, `${path}.turns`, problems);
+      for (const f of shown)
+        if (d.turns[f] !== undefined) checkTurn(d.turns[f], d[f], `${path}.turns.${f}`, problems);
     });
     if (problems.length > 0) return;
     const typed = scene as unknown as DieScene;
@@ -306,7 +381,7 @@ export const die: Kind = {
       const bw = Math.max(w, d.label ? textWidth(d.label, 18) : 0);
       const left = x + (bw - w) / 2;
       if (isView(d)) drawView(pen, d, left, margin, s);
-      else drawFlat(pen, d.face, left, margin + (high - w) / 2, w);
+      else drawFlat(pen, d.face, d.turn ?? 0, left, margin + (high - w) / 2, w);
       if (d.label) pen.text(x + bw / 2, margin + high + 22, d.label, { size: 18 });
       x += bw;
       if (arrows && i < typed.dice.length - 1) {
@@ -333,9 +408,7 @@ export const die: Kind = {
   describe(scene: Obj) {
     const typed = scene as unknown as DieScene;
     const one = (d: Die) =>
-      isView(d)
-        ? `${say(d.top)} on top, ${say(d.front)} on the front and ${say(d.right)} on the right`
-        : `one face, flat, with ${say(d.face)}`;
+      isView(d) ? sayView(d) : `one face, flat, with ${say(d.face)}${lies(d.face, d.turn, "flat")}`;
     const notes = [
       typed.standard ? "Every die is a standard die: opposite faces add up to 7." : "",
       typed.same && typed.dice.length > 1 ? "All the pictures show one and the same die." : "",

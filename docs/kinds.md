@@ -22,6 +22,7 @@ A kind uses them as they are; a change to one changes every kind, and comes with
 - `src/things.ts` — a `Thing`: an object id of `src/objects.ts` (a Noto Emoji), a `ball`, a `shape`, a `card`, a `weight`, `ask` ("?"), `empty`. `checkThing`, `drawThing(pen, thing, cx, cy, size)`, `wordOf`, `count`, `shapePath`.
 - `src/pen.ts` — `pen.el(tag, attrs)`, `pen.text(x, y, words, { size, weight, fill, anchor })`, `pen.emoji(code, cx, cy, size)`, `pen.sub()` and `pen.place(sub, x, y, scale)` for a part drawn apart and then placed.
 - `src/svg.ts` — `n`, `poly`, `el`; `src/read.ts` — `only`, `list`, `int`, `text`, `oneOf`, `isObj`.
+- `src/words.ts` — `article` puts "a" or "an" before words by their sound ("an orange ball", "a unicorn", "an 8 by 3 rectangle"), and `capital` starts a sentence. `describe` writes no bare "a" before a word it does not know in advance — a colour, an object, a number, a label —, but `article(...)`.
 
 The library runs wherever JavaScript does: nothing under `src/` imports a module of Node or uses the DOM, which the type check of `tsconfig.build.json` holds, since it sees neither.
 

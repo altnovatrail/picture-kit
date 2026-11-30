@@ -1070,5 +1070,20 @@
       [{ "fill": "yellow" }, { "fill": "yellow" }],
       [{ "fill": "yellow" }, { "fill": "yellow" }]
     ]
+  },
+  {
+    "kind": "grid",
+    "cells": [["1", "2", "3"], ["2", "2", "1"], ["4", { "ask": true }, "1"]],
+    "rightLabels": ["6", "5", "7"]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "thing": "fruit.apple" }, { "thing": "fruit.apple" }, { "thing": "fruit.pear" }],
+      [{ "thing": "fruit.pear" }, { "thing": "fruit.lemon" }, { "thing": "fruit.apple" }],
+      [{ "thing": "fruit.lemon" }, { "thing": "fruit.lemon" }, { "thing": "fruit.apple" }]
+    ],
+    "rightLabels": ["7", "10", "12"],
+    "bottomLabels": ["10", "12", "?"]
   }
 ]

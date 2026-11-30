@@ -201,5 +201,15 @@
     },
     "flip": "horizontal",
     "show": "both"
+  },
+  {
+    "kind": "figure",
+    "card": {
+      "shape": "square",
+      "colors": ["white"],
+      "marks": [{ "at": "top-left", "arrow": "orange" }, { "at": "bottom-right", "dot": "orange" }]
+    },
+    "turn": 180,
+    "show": "ask"
   }
 ]

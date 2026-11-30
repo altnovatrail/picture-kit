@@ -33,5 +33,7 @@
     "grade": 1,
     "why": "two small builds, which has more cubes",
     "skills": ["cubes-and-dice", "compare-groups"]
-  }
+  },
+  { "grade": 1, "why": "count the painted faces in sight", "skills": ["cubes-and-dice"] },
+  { "grade": 3, "why": "a painted block: count its painted faces side by side" }
 ]

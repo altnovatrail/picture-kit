@@ -17,5 +17,6 @@
   { "grade": 6, "why": "nine parts and marks through a flip, a turn, two swaps" },
   { "grade": 1, "why": "a half-red card in a mirror", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a half turn puts the top at the bottom", "skills": ["mirror-and-turn"] },
-  { "grade": 1, "why": "a dot in the corner seen in a mirror", "skills": ["mirror-and-turn"] }
+  { "grade": 1, "why": "a dot in the corner seen in a mirror", "skills": ["mirror-and-turn"] },
+  { "grade": 2, "why": "a half turn moves each mark to the opposite corner" }
 ]

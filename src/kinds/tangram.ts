@@ -4,6 +4,7 @@ import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Tangram: a figure laid from the pieces of a tangram — two large triangles,
@@ -444,10 +445,6 @@ function number(v: number): string {
   return String(Math.round(v * 100) / 100);
 }
 
-function article(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 // Checking.
 
 function checkPose(p: Obj, path: string, problems: Problems): void {
@@ -655,7 +652,7 @@ export const tangram: Kind = {
     if (pieces.length > 0) {
       const shapes = pieces.map(placed);
       const box = boxOf(shapes.flat());
-      const name = typed.name ? `a ${typed.name}` : "a figure";
+      const name = typed.name ? article(typed.name) : "a figure";
       const from =
         set === "tangram"
           ? pieces.length === 7

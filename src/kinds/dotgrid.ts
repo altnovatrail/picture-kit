@@ -14,6 +14,7 @@ import {
   textOn,
 } from "../style.ts";
 import { type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 import {
   area,
   boxAt,
@@ -465,8 +466,8 @@ export const dotgrid: Kind = {
       const band = (s.style ?? "fill") === "band";
       const how = band
         ? look === "board"
-          ? `a ${colors[s.color].word} rubber band stretched round`
-          : `a ${colors[s.color].word} outline, not shaded, with corners at`
+          ? `${article(colors[s.color].word)} rubber band stretched round`
+          : `${article(colors[s.color].word)} outline, not shaded, with corners at`
         : `shaded ${colors[s.color].word}, with corners at`;
       out.push(
         `${name}${s.label ? " (the letter stands inside it)" : ""}: ${how} ${s.corners.length} ${point}s, in order round it: ${listOf(s.corners.map(sayPoint))}.`,

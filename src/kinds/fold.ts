@@ -5,10 +5,10 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { shapePath } from "../things.ts";
+import { article } from "../words.ts";
 import {
   type Atom,
   andThen,
-  article,
   atomsOf,
   type Box,
   boxOf,

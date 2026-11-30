@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colors, faint, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, capital } from "../words.ts";
 
 /**
  * A line: points along a line and the gaps between them, in one of six
@@ -585,10 +586,7 @@ function ordinal(i: number): string {
   return `${i}${tail}`;
 }
 
-function a(thing: Thing): string {
-  const word = wordOf(thing);
-  return /^[aeiou]/.test(word) ? `an ${word}` : `a ${word}`;
-}
+const a = (thing: Thing) => article(wordOf(thing));
 
 function sayGaps(gaps: readonly string[] | undefined, what: string): string {
   if (!gaps?.some((g) => g !== "")) return "";
@@ -769,7 +767,7 @@ export const line: Kind = {
       : "";
     switch (s.style) {
       case "fence":
-        return `A ${color("brown")} fence of ${p} posts in a row, every two neighbouring posts joined by rails.${sayLabels(s.labels, "posts")}${sayGaps(s.gaps, "gaps between neighbouring posts")}${total.replace("whole length", "length from the first post to the last")}`;
+        return `${capital(article(color("brown")))} fence of ${p} posts in a row, every two neighbouring posts joined by rails.${sayLabels(s.labels, "posts")}${sayGaps(s.gaps, "gaps between neighbouring posts")}${total.replace("whole length", "length from the first post to the last")}`;
       case "row": {
         const things = s.things!.map(
           (t, i) => `${a(t)}${s.labels?.[i] ? ` (${s.labels[i]})` : ""}`,
@@ -783,9 +781,9 @@ export const line: Kind = {
         return `${p} things in a row, from left to right: ${things.join(", ")}.${sayGaps(s.gaps, "distances between neighbours")}${total.replace("whole length", "distance from the first to the last")}${jumps}`;
       }
       case "log":
-        return `A ${color("brown")} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${total.replace("whole length", "whole log")}`;
+        return `${capital(article(color("brown")))} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${total.replace("whole length", "whole log")}`;
       case "belt":
-        return `A ${color("yellow")} strip with ${p} holes in a row.${sayLabels(s.labels, "holes")}${sayGaps(s.gaps, "distances between neighbouring holes")}${total.replace("whole length", "distance from the first hole to the last")}`;
+        return `${capital(article(color("yellow")))} strip with ${p} holes in a row.${sayLabels(s.labels, "holes")}${sayGaps(s.gaps, "distances between neighbouring holes")}${total.replace("whole length", "distance from the first hole to the last")}`;
       case "numbers": {
         const by = s.by ?? 1;
         const changed = (s.labels ?? [])

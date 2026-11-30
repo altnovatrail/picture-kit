@@ -91,5 +91,20 @@
     "kind": "die",
     "dice": [{ "face": 2, "label": "A" }, { "face": 5, "label": "B" }, { "face": 3, "label": "C" }]
   },
-  { "kind": "die", "dice": [{ "top": 2, "front": 1, "right": 3 }] }
+  { "kind": "die", "dice": [{ "top": 2, "front": 1, "right": 3 }] },
+  {
+    "kind": "die",
+    "dice": [
+      { "face": 2, "turn": 0 },
+      { "face": 2, "turn": 90 },
+      { "face": 3, "turn": 90 },
+      { "face": 6, "turn": 90 },
+      { "face": 6, "turn": 0 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [{ "top": 3, "front": 2, "right": 6, "turns": { "top": 90, "front": 0, "right": 90 } }]
+  }
 ]

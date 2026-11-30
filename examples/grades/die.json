@@ -21,5 +21,11 @@
   { "grade": 5, "why": "three views of one die give its opposite faces" },
   { "grade": 6, "why": "standard die turned; only its handedness fixes the hidden face" },
   { "grade": 1, "why": "which die shows the most pips", "skills": ["cubes-and-dice", "dominoes"] },
-  { "grade": 1, "why": "counting the pips on three faces in sight", "skills": ["cubes-and-dice"] }
+  { "grade": 1, "why": "counting the pips on three faces in sight", "skills": ["cubes-and-dice"] },
+  {
+    "grade": 1,
+    "why": "count the pips, however a face lies",
+    "skills": ["cubes-and-dice", "dominoes"]
+  },
+  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned" }
 ]

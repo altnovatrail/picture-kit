@@ -62,5 +62,7 @@
   { "grade": 6, "why": "move candies between jars to make a ratio two to one" },
   { "grade": 1, "why": "one fruit and one drink, how many choices", "skills": ["enumeration"] },
   { "grade": 1, "why": "pairs of treats from four, listed in order", "skills": ["enumeration"] },
-  { "grade": 1, "why": "taking out enough to be sure of gloves", "skills": ["sure-to-get"] }
+  { "grade": 1, "why": "taking out enough to be sure of gloves", "skills": ["sure-to-get"] },
+  { "grade": 1, "why": "count apples standing in three rows of four", "skills": ["count-objects"] },
+  { "grade": 1, "why": "boxes of sweets in rows, which holds more", "skills": ["compare-groups"] }
 ]

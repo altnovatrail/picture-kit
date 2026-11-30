@@ -193,3 +193,69 @@ test("the examples pass the check and draw", () => {
   assert.ok(scenes.length >= 10);
   for (const scene of scenes) draw(scene);
 });
+
+test("a painted face is drawn in its colour's tone for that face, and the words say it", () => {
+  const scene = one({
+    color: "white",
+    cubes: [
+      { at: [0, 0, 0], faces: { front: "red" } },
+      [0, 0, 1],
+      { at: [1, 0, 0], color: "yellow", faces: { top: "blue", right: "green" } },
+    ],
+  });
+  const svg = draw(scene);
+  assert.equal(fills(svg, tones("red").front), 1);
+  assert.equal(fills(svg, tones("blue").top), 1);
+  assert.equal(fills(svg, tones("green").right), 1);
+  // the yellow cube keeps its own colour on the face it does not paint
+  assert.equal(fills(svg, tones("yellow").front), 1);
+  assert.equal(fills(svg, tones("yellow").top), 0);
+  // the white cube on top shows its own three faces; the one below paints its front
+  assert.equal(fills(svg, white.top), 1);
+  assert.equal(fills(svg, white.front), 1);
+  assert.equal(fills(svg, white.right), 1);
+  assert.match(
+    cubes.describe(scene),
+    /\. Painted faces: the cube at row 1, place 1, level 1 has its front face red; the cube at row 1, place 2, level 1 has its top face blue and its right face green\.$/,
+  );
+  const all = one({
+    cubes: [{ at: [0, 0, 0], faces: { top: "red", front: "blue", right: "pink" } }],
+  });
+  assert.match(
+    cubes.describe(all),
+    /has its top face red, its front face blue and its right face pink\.$/,
+  );
+  // a structure with nothing painted says nothing of it
+  assert.doesNotMatch(cubes.describe(one({ cubes: [[0, 0, 0]] })), /Painted/);
+});
+
+test("a painted face is a colour on a face in sight", () => {
+  const cases: [Obj, string][] = [
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { back: "red" } }] }),
+      "structures[0].cubes[0].faces.back: not a member of this kind",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { top: "teal" } }] }),
+      "structures[0].cubes[0].faces.top: must be a colour: red, orange, yellow, green, blue, purple, pink, brown, gray, white, black",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: {} }] }),
+      "structures[0].cubes[0].faces: must give a colour for any of top, front and right",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: "red" }] }),
+      "structures[0].cubes[0].faces: must give a colour for any of top, front and right",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { top: "red" } }, [0, 0, 1]] }),
+      "structures[0].cubes[0].faces.top: the top face of this cube is not wholly in sight; paint a face no cube covers",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { right: "red" } }, [1, 0, 0]] }),
+      "structures[0].cubes[0].faces.right: the right face of this cube is not wholly in sight; paint a face no cube covers",
+    ],
+  ];
+  for (const [scene, problem] of cases)
+    assert.ok(check(scene).includes(problem), `${problem}\n got ${check(scene).join("\n")}`);
+});

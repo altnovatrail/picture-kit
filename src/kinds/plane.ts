@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 import {
   area,
   around,
@@ -414,7 +415,6 @@ function kindOf(sh: PlaneShape, p: readonly P[]): string {
 
 const counts = ["no", "one", "two", "three"];
 const countWord = (k: number) => counts[k] ?? String(k);
-const article = (word: string) => (/^[aeiou]/.test(word) ? "an" : "a");
 const placeWords = (at: string) => (at === "middle" ? "in the middle" : `at the ${at}`);
 
 export const plane: Kind = {
@@ -747,8 +747,8 @@ export const plane: Kind = {
       const color = colors[sh.color ?? "white"].word;
       const what = kindOf(sh, p);
       const head = several
-        ? `Shape ${i + 1}, ${placeWords(where(centroid(p), whole))} of the figure, is ${article(color)} ${color} ${what}`
-        : `${capital(article(color))} ${color} ${what}`;
+        ? `Shape ${i + 1}, ${placeWords(where(centroid(p), whole))} of the figure, is ${article(color)} ${what}`
+        : `${capital(article(color))} ${what}`;
       const square = p.every((a, k) => a.x === p[(k + 1) % K]!.x || a.y === p[(k + 1) % K]!.y);
       let shape = head;
       if (square && K > 4) {

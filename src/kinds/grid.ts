@@ -15,6 +15,7 @@ import {
 } from "../style.ts";
 import { esc, n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, capital } from "../words.ts";
 
 /**
  * A grid of square cells, up to 10 by 10, given row by row from the top: a
@@ -24,6 +25,9 @@ import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
  * "all", and doors are gaps in them; a path runs over the cells, as a line
  * through their centres or as jumps from cell to cell with labels. A place
  * is [row, column], counted from 1 at the top left, so cells[0][0] is [1, 1].
+ * Rows and columns may have labels on any side: rowLabels on the left and
+ * colLabels on top name them, and rightLabels and bottomLabels stand beside
+ * them on the right and below, as the sums of each row and column do.
  */
 export type At = [number, number];
 export type CellObj = { fill?: ColorName; text?: string; thing?: Thing; ask?: true };
@@ -46,6 +50,8 @@ export type GridScene = {
   path?: GridPath;
   rowLabels?: string[];
   colLabels?: string[];
+  rightLabels?: string[];
+  bottomLabels?: string[];
 };
 
 const most = 10;
@@ -302,7 +308,17 @@ function sayLine(g: GridScene, line: Line): string {
 
 export const grid: Kind = {
   kind: "grid",
-  members: ["kind", "cells", "walls", "doors", "path", "rowLabels", "colLabels"],
+  members: [
+    "kind",
+    "cells",
+    "walls",
+    "doors",
+    "path",
+    "rowLabels",
+    "colLabels",
+    "rightLabels",
+    "bottomLabels",
+  ],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -366,6 +382,8 @@ export const grid: Kind = {
     for (const [member, count] of [
       ["rowLabels", cells.length],
       ["colLabels", cols],
+      ["rightLabels", cells.length],
+      ["bottomLabels", cols],
     ] as const) {
       if (scene[member] === undefined) continue;
       const labels = list(scene[member], member, problems, count, count);
@@ -580,6 +598,21 @@ export const grid: Kind = {
       sub.text((c + 0.5) * s, top, label, { size: 20 });
       grow({ x: (c + 0.5) * s, y: top }, 10, 14);
     });
+    // labels on the right of the rows and below the columns, outside everything drawn so far
+    const right = Math.max(box.x1, cols * s + wallWidth / 2) + 12;
+    g.rightLabels?.forEach((label, r) => {
+      sub.text(right, (r + 0.5) * s, label, { size: 20, anchor: "start" });
+      grow(
+        { x: right + textWidth(label, 20) / 2, y: (r + 0.5) * s },
+        textWidth(label, 20) / 2 + 4,
+        12,
+      );
+    });
+    const bottom = Math.max(box.y1, rows * s + wallWidth / 2) + 20;
+    g.bottomLabels?.forEach((label, c) => {
+      sub.text((c + 0.5) * s, bottom, label, { size: 20 });
+      grow({ x: (c + 0.5) * s, y: bottom }, textWidth(label, 20) / 2 + 4, 14);
+    });
     const pad = wallWidth / 2;
     box.x0 = Math.min(box.x0, -pad);
     box.y0 = Math.min(box.y0, -pad);
@@ -608,6 +641,9 @@ export const grid: Kind = {
     );
     if (g.rowLabels) out.push(`The rows are labelled ${g.rowLabels.join(", ")} from the top.`);
     if (g.colLabels) out.push(`The columns are labelled ${g.colLabels.join(", ")} from the left.`);
+    if (g.rightLabels)
+      out.push(`On the right of the rows, from the top: ${g.rightLabels.join(", ")}.`);
+    if (g.bottomLabels) out.push(`Below the columns, from the left: ${g.bottomLabels.join(", ")}.`);
     const shown = g.cells.some((row) => row.some((c) => c !== null && sayCell(c) !== "empty"));
     if (shown)
       g.cells.forEach((row, r) => {
@@ -644,7 +680,7 @@ export const grid: Kind = {
       const through = g.path.through;
       if ((g.path.style ?? "line") === "line")
         out.push(
-          `A ${color} line with an arrow goes from ${name(g, through[0]!)}${
+          `${capital(article(color))} line with an arrow goes from ${name(g, through[0]!)}${
             through.length > 2
               ? ` through ${through
                   .slice(1, -1)

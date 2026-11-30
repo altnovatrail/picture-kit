@@ -4,6 +4,7 @@ import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 import { capital, runs } from "./plane-parts.ts";
 
 /**
@@ -344,12 +345,16 @@ function checkCut(
   const k = triangles[cut];
   const items = list(parts, `${path}.parts`, problems, 0);
   if (Array.isArray(parts) && items.length !== k)
-    problems.push(`${path}.parts: a ${cut} cut makes ${k} triangles; give a colour for each`);
+    problems.push(
+      `${path}.parts: ${article(cut)} cut makes ${k} triangles; give a colour for each`,
+    );
   items.forEach((c, i) => {
     checkPart(c, `${path}.parts[${i}]`, problems, depth, true);
   });
   if (sizes !== undefined)
-    problems.push(`${path}.sizes: a ${cut} cut has no sizes; its triangles are what they are`);
+    problems.push(
+      `${path}.sizes: ${article(cut)} cut has no sizes; its triangles are what they are`,
+    );
 }
 
 const cutWords: Record<

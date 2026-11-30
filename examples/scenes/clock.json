@@ -96,5 +96,17 @@
       { "time": "4:00", "label": "C", "color": "purple" },
       { "ask": true, "label": "D", "color": "purple" }
     ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "3:00", "mirror": true, "label": "mirror" },
+      { "ask": true, "label": "real" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [{ "time": "10:30", "mirror": true, "color": "green" }]
   }
 ]

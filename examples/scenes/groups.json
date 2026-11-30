@@ -738,5 +738,26 @@
         "items": [{ "thing": "thing.sock", "count": 5 }, { "thing": "thing.gloves", "count": 3 }]
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "rows": 3, "items": [{ "thing": "fruit.apple", "count": 12 }] }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "rows": 2,
+        "items": [{ "thing": "food.chocolate", "count": 10 }],
+        "label": "Ann"
+      },
+      {
+        "holder": "box",
+        "rows": 3,
+        "items": [{ "thing": "food.chocolate", "count": 9 }],
+        "label": "Ben"
+      }
+    ]
   }
 ]

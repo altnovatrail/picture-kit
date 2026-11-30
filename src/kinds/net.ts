@@ -4,7 +4,8 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article, box } from "./cubes.ts";
+import { article } from "../words.ts";
+import { box } from "./cubes.ts";
 import { pips } from "./die.ts";
 
 /**

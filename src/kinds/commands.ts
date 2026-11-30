@@ -6,6 +6,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { colors, ground, ink, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 
 /**
@@ -715,10 +716,6 @@ function checkBoard(b: Obj, start: unknown, problems: Problems): void {
   });
 }
 
-function article(words: string): string {
-  return /^(?:uni|use|eu)/i.test(words) ? "a" : /^[aeiou]/i.test(words) ? "an" : "a";
-}
-
 function capital(words: string): string {
   return `${words[0]?.toUpperCase() ?? ""}${words.slice(1)}`;
 }
@@ -736,7 +733,7 @@ function sayOne(c: Command): string {
     return isAsk(c.repeat)
       ? `a repeat whose count is a question mark (${sayAll(c.do)})`
       : `repeat ${c.repeat} times (${sayAll(c.do)})`;
-  const thing = isAsk(c.if) ? "a question mark" : `${article(wordOf(c.if))} ${wordOf(c.if)}`;
+  const thing = isAsk(c.if) ? "a question mark" : article(wordOf(c.if));
   return `check for ${thing}: if yes (${sayAll(c.yes)}), if no (${c.no ? sayAll(c.no) : "nothing"})`;
 }
 
@@ -760,7 +757,7 @@ function sayGroups(spots: readonly Spot[]): string {
     .map((g) => {
       const word = wordOf(g.thing, g.at.length);
       return g.at.length === 1
-        ? `${article(word)} ${word} at ${name(g.at[0]!)}`
+        ? `${article(word)} at ${name(g.at[0]!)}`
         : `${word} at ${g.at.map(name).join("; ")}`;
     })
     .join("; ");
@@ -870,7 +867,7 @@ export const commands: Kind = {
         );
       if (b.target) {
         const word = wordOf(b.target.thing);
-        out.push(`The target, ${article(word)} ${word}, is at ${name(b.target.at)}.`);
+        out.push(`The target, ${article(word)}, is at ${name(b.target.at)}.`);
       }
       if (b.obstacles)
         out.push(

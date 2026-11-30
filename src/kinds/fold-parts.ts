@@ -331,8 +331,3 @@ export function turnMat(turn: number): Mat {
 export function transposed(m: Mat): Mat {
   return [m[0], m[2], m[1], m[3], 0, 0];
 }
-
-/** article puts "a" or "an" before words. */
-export function article(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}

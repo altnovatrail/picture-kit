@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Layers: two to eight flat sheets of paper — rectangles, circles, triangles,
@@ -468,10 +469,6 @@ export const layers: Kind = {
     return out.join(" ");
   },
 };
-
-function article(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
 
 function cap(words: string): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)}`;
