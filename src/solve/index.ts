@@ -3,8 +3,14 @@ import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
 import { coinsSolver } from "./coins.ts";
 import { countfigSolver } from "./countfig.ts";
+import { dieSolver } from "./die.ts";
+import { dominoSolver } from "./domino.ts";
 import { groupsSolver } from "./groups.ts";
+import { magicSolver } from "./magic.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
+import { pyramidSolver } from "./pyramid.ts";
+import { shapesSolver } from "./shapes.ts";
+import { targetSolver } from "./target.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -12,6 +18,12 @@ export const solvers: readonly Solver[] = [
   groupsSolver,
   coinsSolver,
   countfigSolver,
+  shapesSolver,
+  pyramidSolver,
+  magicSolver,
+  targetSolver,
+  dominoSolver,
+  dieSolver,
 ];
 
 function problemsOf(
