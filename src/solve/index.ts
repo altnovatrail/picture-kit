@@ -1,5 +1,7 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
+import { anglesSolver } from "./angles.ts";
+import { automatonSolver } from "./automaton.ts";
 import { balanceSolver } from "./balance.ts";
 import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
@@ -60,6 +62,7 @@ import { streetsSolver } from "./streets.ts";
 import { stripsSolver } from "./strips.ts";
 import { tanksSolver } from "./tanks.ts";
 import { targetSolver } from "./target.ts";
+import { tournamentSolver } from "./tournament.ts";
 import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
 
@@ -116,6 +119,9 @@ export const solvers: readonly Solver[] = [
   countersSolver,
   chessSolver,
   cutSolver,
+  anglesSolver,
+  tournamentSolver,
+  automatonSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

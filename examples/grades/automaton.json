@@ -1,0 +1,46 @@
+[
+  {
+    "grade": 6,
+    "why": "a growing triangle, each cell from its two neighbours"
+  },
+  {
+    "grade": 6,
+    "why": "cells moving round a ring, the state after seven steps"
+  },
+  {
+    "grade": 6,
+    "why": "filling spreads to the sides, steps until the field is full"
+  },
+  {
+    "grade": 6,
+    "why": "the game of life, a blinking row of three"
+  },
+  {
+    "grade": 6,
+    "why": "cells sliding off the edge, when the row stops changing"
+  },
+  {
+    "grade": 6,
+    "why": "illness spreading to cells with two ill neighbours"
+  },
+  {
+    "grade": 6,
+    "why": "a cell filled when one or three were, a count"
+  },
+  {
+    "grade": 6,
+    "why": "a cross growing by single filled neighbours, a count"
+  },
+  {
+    "grade": 6,
+    "why": "a row that blinks for ever, when does it stop"
+  },
+  {
+    "grade": 6,
+    "why": "the game of life, a block and a lone cell"
+  },
+  {
+    "grade": 6,
+    "why": "a ring filling both ways, steps until all are filled"
+  }
+]
