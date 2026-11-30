@@ -469,5 +469,266 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "####", "#..."],
+        "faces": [
+          { "thing": "fruit.pear" },
+          { "thing": "fruit.apple" },
+          { "thing": "fruit.banana" },
+          { "thing": "fruit.grapes" },
+          { "thing": "fruit.lemon" },
+          { "thing": "fruit.strawberry" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": [".#.", "###", ".#.", ".#."],
+        "faces": [
+          { "text": "4" },
+          { "text": "1" },
+          { "text": "3" },
+          { "text": "6" },
+          { "text": "2" },
+          { "text": "5" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".###", "...#"],
+        "faces": [
+          { "color": "red" },
+          { "color": "blue" },
+          { "color": "green" },
+          { "color": "red" },
+          { "color": "green" },
+          { "color": "blue" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": [".#..", "####", ".#.."],
+        "faces": [
+          { "thing": "animal.cat" },
+          { "thing": "animal.mouse" },
+          { "thing": "animal.dog" },
+          { "thing": "animal.rabbit" },
+          { "thing": "animal.fox" },
+          { "thing": "animal.frog" }
+        ],
+        "label": "A"
+      },
+      {
+        "rows": ["##..", ".###", "...#"],
+        "faces": [
+          { "thing": "animal.cat" },
+          { "thing": "animal.mouse" },
+          { "thing": "animal.rabbit" },
+          { "thing": "animal.dog" },
+          { "thing": "animal.fox" },
+          { "thing": "animal.frog" }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "####", "..#."],
+        "faces": [
+          { "text": "3" },
+          { "text": "8" },
+          { "text": "6" },
+          { "text": "2" },
+          { "ask": true },
+          { "text": "7" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#..", "###", ".#.", ".#."],
+        "faces": [
+          { "color": "red" },
+          { "color": "white" },
+          { "color": "blue" },
+          { "color": "white" },
+          { "color": "yellow" },
+          { "color": "white" }
+        ],
+        "label": "A"
+      },
+      {
+        "rows": [".#.", "###", ".#.", ".#."],
+        "faces": [
+          { "color": "white" },
+          { "color": "red" },
+          { "color": "blue" },
+          { "color": "white" },
+          { "color": "white" },
+          { "color": "yellow" }
+        ],
+        "label": "B"
+      },
+      {
+        "rows": ["##.", ".#.", ".##", "..#"],
+        "faces": [
+          { "color": "yellow" },
+          { "color": "white" },
+          { "color": "red" },
+          { "color": "white" },
+          { "color": "blue" },
+          { "color": "white" }
+        ],
+        "label": "C"
+      },
+      {
+        "rows": ["#..", "##.", ".##", "..#"],
+        "faces": [
+          { "color": "blue" },
+          { "color": "white" },
+          { "color": "yellow" },
+          { "color": "white" },
+          { "color": "red" },
+          { "color": "white" }
+        ],
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["..#", "###", ".#.", ".#."],
+        "faces": [
+          { "color": "red" },
+          { "color": "blue" },
+          { "color": "yellow" },
+          { "ask": true, "color": "white" },
+          { "color": "white" },
+          { "color": "white" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": [".#..", "####", ".#.."],
+        "faces": [
+          { "pips": 1 },
+          { "pips": 3 },
+          { "pips": 2 },
+          { "pips": 4 },
+          { "pips": 5 },
+          { "pips": 6 }
+        ],
+        "label": "A",
+        "standard": true
+      },
+      {
+        "rows": ["##..", ".###", "..#."],
+        "faces": [{ "pips": 1 }, { "pips": 2 }, { "ask": true }, {}, {}, {}],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#..", "###", ".#.", ".#."],
+        "faces": [
+          { "pips": 1 },
+          { "pips": 2 },
+          { "pips": 3 },
+          { "pips": 5 },
+          { "pips": 6 },
+          { "pips": 4 }
+        ],
+        "label": "A",
+        "standard": true
+      },
+      {
+        "rows": [".#.", "###", ".#.", ".#."],
+        "faces": [
+          { "pips": 1 },
+          { "pips": 2 },
+          { "pips": 3 },
+          { "pips": 5 },
+          { "pips": 6 },
+          { "pips": 4 }
+        ],
+        "label": "B",
+        "standard": true
+      },
+      {
+        "rows": ["#..", "##.", ".##", "..#"],
+        "faces": [
+          { "pips": 3 },
+          { "pips": 1 },
+          { "pips": 5 },
+          { "pips": 4 },
+          { "pips": 6 },
+          { "pips": 2 }
+        ],
+        "label": "C",
+        "standard": true
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["###..", "..###"],
+        "faces": [
+          { "text": "9" },
+          { "text": "14" },
+          { "text": "10" },
+          { "ask": true },
+          { "text": "5" },
+          { "text": "8" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".##.", "..##"],
+        "faces": [
+          { "text": "2" },
+          { "text": "9" },
+          { "text": "6" },
+          { "text": "3" },
+          { "text": "8" },
+          { "text": "4" }
+        ]
+      }
+    ]
   }
 ]

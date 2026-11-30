@@ -20,5 +20,19 @@
     "why": "counting five whole squares of a corner shape",
     "skills": ["figure-counting"]
   },
-  { "grade": 1, "why": "a band round four squares of a pegboard", "skills": ["figure-counting"] }
+  { "grade": 1, "why": "a band round four squares of a pegboard", "skills": ["figure-counting"] },
+  { "grade": 3, "why": "a rectangle, a triangle and a slanted shape: compare their areas" },
+  { "grade": 3, "why": "two shapes of nine squares: which has the longer outline" },
+  { "grade": 4, "why": "a slanted triangle band: its area from the box round it" },
+  { "grade": 4, "why": "three corners of a tilted square: the peg for the fourth" },
+  { "grade": 4, "why": "three shapes on triangle paper: which two have equal areas" },
+  { "grade": 5, "why": "a triangle inside a square band: the fraction it covers" },
+  { "grade": 5, "why": "three tilted squares: each area from the box round it" },
+  { "grade": 5, "why": "an octagon band: the square less its four corners" },
+  { "grade": 5, "why": "a hexagon and a triangle on triangle paper: which is larger" },
+  { "grade": 6, "why": "a hexagon with slanted sides: Pick's rule or the box" },
+  { "grade": 6, "why": "a square and a tilted square band cross: the shared area" },
+  { "grade": 6, "why": "a slanted triangle on triangle paper: its area in small triangles" },
+  { "grade": 6, "why": "a tilted square in a six by six band: the fraction" },
+  { "grade": 6, "why": "an arrow with slanted sides: its area by cutting it up" }
 ]

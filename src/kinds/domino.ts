@@ -228,31 +228,46 @@ function drawPips(
   }
 }
 
-// A cloud: puffs over a half, a unit square centred at 0, 0, each a circle
-// x, y, r. They cover every place a pip could take and reach no more than a
-// few pixels past the half, well short of the pips of the half beside it.
+// A cloud: puffs over a half, each a circle x, y, r, in a unit square centred at 0, 0. Together
+// they reach 0.45 from the centre each way, outline and all scaled to fit, so a cloud covers most
+// of its half and stays inside it, clear of the line across the tile and of the half beside it.
 const puffs: [number, number, number][] = [
-  [-0.26, 0.16, 0.3],
-  [0.26, 0.16, 0.3],
-  [0, 0.2, 0.3],
-  [-0.16, -0.14, 0.32],
-  [0.2, -0.12, 0.28],
+  [-0.2, 0.14, 0.25],
+  [0.2, 0.14, 0.25],
+  [0, 0.16, 0.26],
+  [-0.13, -0.15, 0.27],
+  [0.17, -0.13, 0.25],
 ];
+const puffsReach = 0.45;
+
+/**
+ * cloudScale is how many pixels a unit of the puffs takes over a half h pixels square: the puffs
+ * and their outline end clear of the tile's edge, which a grid insets, and of the line across it.
+ */
+function cloudScale(h: number, inset: number): number {
+  return (h / 2 - inset - outline - 3) / puffsReach;
+}
 
 /**
  * drawClouds draws a cloud over each half h pixels square centred at a
  * point: every puff outlined first, then every puff filled over the
- * outlines, so that clouds side by side make one cloud with one outline.
+ * outlines, so that a cloud has one outline round it.
  */
-function drawClouds(pen: Pen, centres: readonly { x: number; y: number }[], h: number): void {
+function drawClouds(
+  pen: Pen,
+  centres: readonly { x: number; y: number }[],
+  h: number,
+  inset: number,
+): void {
+  const u = cloudScale(h, inset);
   for (const pass of [0, 1])
     for (const c of centres)
       puffs.forEach(([x, y, r], i) => {
         pen.el("circle", {
           class: pass === 0 && i === 0 ? "cloud" : undefined,
-          cx: c.x + x * h,
-          cy: c.y + y * h,
-          r: r * h,
+          cx: c.x + x * u,
+          cy: c.y + y * u,
+          r: r * u,
           fill: soft,
           stroke: pass === 0 ? ink : undefined,
           "stroke-width": pass === 0 ? outline * 2 : undefined,
@@ -442,7 +457,7 @@ export const domino: Kind = {
       width = columns * h + 2 * margin;
       height = rows * h + 2 * margin;
     }
-    drawClouds(pen, clouds, h);
+    drawClouds(pen, clouds, h, s.layout === "row" ? 0 : 2);
     return { width, height };
   },
   describe(scene: Obj) {

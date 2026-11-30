@@ -1,6 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { type Pen, textWidth } from "../pen.ts";
+import { Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
@@ -319,38 +319,73 @@ function drawHand(
   return { width: left + pw + 6, height: top + ph + 4, left, top };
 }
 
-/** drawGroup draws a holder and its money, its top left at 0, 0. */
-function drawGroup(pen: Pen, group: Purse): Box {
+/** The height of a piggy bank's window, of its width. */
+const piggyK = 0.7;
+
+/** The room a holder makes for its money: the block's width and height, and a piggy bank's window. */
+type Fit = { w: number; h: number; a: number };
+
+function fitOne(group: Purse): Fit {
+  const { laid, w, h } = lay(group);
+  return { w, h, a: Math.max(64, reach(laid, h, piggyK, 3)) };
+}
+
+/**
+ * fitsOf gives each group the room its holder makes: as much as the fullest holder of its kind
+ * in the scene needs, so that every holder of a kind is drawn the same size and none looks
+ * bigger for holding more.
+ */
+function fitsOf(groups: readonly Purse[]): Fit[] {
+  const own = groups.map((g) => fitOne(g));
+  return groups.map((g) => {
+    const same = own.filter((_, i) => (groups[i]!.holder ?? "none") === (g.holder ?? "none"));
+    return {
+      w: Math.max(...same.map((f) => f.w)),
+      h: Math.max(...same.map((f) => f.h)),
+      a: Math.max(...same.map((f) => f.a)),
+    };
+  });
+}
+
+/** drawGroup draws a holder and its money, its top left at 0, 0, the holder made for fit. */
+function drawGroup(pen: Pen, group: Purse, fit: Fit): Box {
   const holder = group.holder ?? "none";
   const { laid, w, h } = lay(group);
   const c = colors[group.color ?? defaultColor[holder]];
   const put = (cx: number, top: number) => {
     for (const p of laid) drawPiece(pen, p.piece, cx + p.x, top + p.y);
   };
+  // The money stands in the middle of the room the holder makes for the fullest of its kind.
+  const down = (fit.h - h) / 2;
   switch (holder) {
     case "none": {
       put(w / 2 + 4, 4);
       return { width: w + 8, height: h + 8 };
     }
     case "purse": {
-      const box = drawPurse(pen, c, w, h);
-      put(box.width / 2, 26 + 25);
+      const box = drawPurse(pen, c, fit.w, fit.h);
+      put(box.width / 2, 26 + 25 + down);
       return box;
     }
     case "piggy": {
       // The money lies in a window of the body: the smallest ellipse round it, a pig's shape.
-      const k = 0.7;
-      const a = Math.max(64, reach(laid, h, k, 3));
-      const box = drawPiggy(pen, c, a, a * k);
+      const box = drawPiggy(pen, c, fit.a, fit.a * piggyK);
       put(box.cx, box.cy - h / 2);
       return box;
     }
     case "hand": {
-      const box = drawHand(pen, c, w, h);
-      put(box.left + Math.max(128, w + 34) / 2, box.top + 17);
+      const box = drawHand(pen, c, fit.w, fit.h);
+      put(box.left + Math.max(128, fit.w + 34) / 2, box.top + 17 + down);
       return box;
     }
   }
+}
+
+/** holderBoxes gives the size of each group of money as the picture draws it, its holder round it. */
+export function holderBoxes(scene: CoinsScene): Box[] {
+  const groups = scene.groups ?? [];
+  const fits = fitsOf(groups);
+  return groups.map((g, i) => drawGroup(new Pen(), g, fits[i]!));
 }
 
 // --- goods on a shelf ----------------------------------------------------------
@@ -552,9 +587,10 @@ export const coins: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as CoinsScene;
     type Part = { sub: Pen; box: Box; label?: string | undefined };
-    const parts: Part[] = (s.groups ?? []).map((g) => {
+    const fits = fitsOf(s.groups ?? []);
+    const parts: Part[] = (s.groups ?? []).map((g, i) => {
       const sub = pen.sub();
-      return { sub, box: drawGroup(sub, g), label: g.label };
+      return { sub, box: drawGroup(sub, g, fits[i]!), label: g.label };
     });
     // The groups flow in rows as wide as the picture, their bottoms on one line.
     const lines: Part[][] = [];

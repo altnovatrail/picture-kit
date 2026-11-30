@@ -35,5 +35,17 @@
     "skills": ["cubes-and-dice", "compare-groups"]
   },
   { "grade": 1, "why": "count the painted faces in sight", "skills": ["cubes-and-dice"] },
-  { "grade": 3, "why": "a painted block: count its painted faces side by side" }
+  { "grade": 3, "why": "a painted block: count its painted faces side by side" },
+  { "grade": 4, "why": "a drop of glue wherever two cubes touch, count the drops" },
+  { "grade": 4, "why": "two builds, which needs fewer cubes to become a cuboid" },
+  { "grade": 4, "why": "which cubes touch the red one face to face, hidden ones too" },
+  { "grade": 5, "why": "a painted block three by four by two, sort cubes by faces" },
+  { "grade": 5, "why": "painted on top and front only, count small cubes left white" },
+  { "grade": 5, "why": "a tunnel front to back, its walls count in the surface" },
+  { "grade": 5, "why": "the smallest whole cube it fits in, then the cubes missing" },
+  { "grade": 6, "why": "painted all over but its base, cubes with one painted face" },
+  { "grade": 6, "why": "towers of different heights, the whole surface, base included" },
+  { "grade": 6, "why": "eight corner cubes taken away, does the surface shrink" },
+  { "grade": 6, "why": "which green piece completes the yellow to a two-by-two-by-three block" },
+  { "grade": 6, "why": "the fewest and the most glue drops holding eleven cubes together" }
 ]

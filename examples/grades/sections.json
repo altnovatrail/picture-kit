@@ -1,0 +1,17 @@
+[
+  { "grade": 6, "why": "a cube cut through three corners; name the cut's shape" },
+  { "grade": 6, "why": "a cube cut through three midpoints; count the cut's sides" },
+  { "grade": 6, "why": "a cuboid cut along its diagonal; name the cut's shape" },
+  { "grade": 6, "why": "every corner of a cube cut off; count the corners" },
+  { "grade": 6, "why": "corners cut off at the middles of edges; count edges" },
+  { "grade": 6, "why": "a pyramid cut level halfway; count the faces below" },
+  { "grade": 6, "why": "one corner cut off a triangular prism; count its edges" },
+  { "grade": 6, "why": "a hexagonal prism; how many edges it has" },
+  { "grade": 6, "why": "a cylinder cut by a slanting plane; name the cut" },
+  { "grade": 6, "why": "a cone cut upright through its axis; name the cut" },
+  { "grade": 6, "why": "a cube cut through two midpoints and a corner; a pentagon" },
+  { "grade": 6, "why": "a cube cut through a diagonal and a midpoint; name it" },
+  { "grade": 6, "why": "a pyramid cut through its apex and a diagonal; count faces" },
+  { "grade": 6, "why": "a cylinder as tall as it is wide, cut upright; name it" },
+  { "grade": 6, "why": "a hexagonal pyramid cut level; name the cut's shape" }
+]

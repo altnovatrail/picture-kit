@@ -1,0 +1,18 @@
+[
+  { "grade": 5, "why": "a walk through every door once ends at the other odd room" },
+  { "grade": 5, "why": "three animals round a ring of four rooms: the fewest moves" },
+  { "grade": 5, "why": "closed doors cut the plan: count the rooms one reaches" },
+  { "grade": 5, "why": "the fewest doors to close to shut a room off" },
+  { "grade": 5, "why": "count the rooms with an odd number of doors" },
+  { "grade": 5, "why": "two guards watch their rooms and the rooms next door" },
+  { "grade": 5, "why": "four places with odd doors: no walk through every door once" },
+  { "grade": 6, "why": "five counters, one empty room: turn three of them round" },
+  { "grade": 6, "why": "long rooms, two doors out: where a walk from outside ends" },
+  { "grade": 6, "why": "the fewest guards for nine rooms with few doors" },
+  { "grade": 6, "why": "a full grid of nine rooms: the fewest doors to close" },
+  { "grade": 6, "why": "two animals cannot swap round a ring of four rooms" },
+  { "grade": 6, "why": "a car and a bus swap through a hall and side rooms" },
+  { "grade": 6, "why": "closed doors change which rooms have odd doors" },
+  { "grade": 6, "why": "rooms reached through the outside as well as the doors" },
+  { "grade": 6, "why": "rooms of different sizes: the fewest guards that watch all" }
+]

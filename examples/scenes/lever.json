@@ -1,0 +1,527 @@
+[
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -2,
+            "things": [
+              {
+                "weight": "6"
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "weight": "?"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 5,
+        "loads": [
+          {
+            "at": -4,
+            "things": [
+              {
+                "weight": "3"
+              },
+              {
+                "weight": "3"
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "weight": "5"
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "things": [
+              {
+                "weight": "2"
+              }
+            ]
+          }
+        ],
+        "tilt": "ask"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -3,
+            "things": [
+              {
+                "weight": "5"
+              }
+            ]
+          },
+          {
+            "at": 2,
+            "things": [
+              {
+                "weight": "3"
+              }
+            ]
+          }
+        ],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 6,
+        "loads": [
+          {
+            "at": -2,
+            "things": ["animal.cat"]
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "weight": "4"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 3,
+        "loads": [
+          {
+            "at": -3,
+            "things": ["fruit.apple"]
+          },
+          {
+            "at": 1,
+            "things": [
+              {
+                "weight": "6"
+              }
+            ]
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -2,
+            "things": ["fruit.apple", "fruit.apple", "fruit.apple"]
+          },
+          {
+            "at": 4,
+            "things": [
+              {
+                "weight": "?"
+              }
+            ]
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 5,
+        "loads": [
+          {
+            "at": -3,
+            "things": [
+              {
+                "weight": "10"
+              }
+            ]
+          }
+        ],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 3,
+        "support": "string",
+        "numbers": false,
+        "loads": [
+          {
+            "at": -2,
+            "beam": {
+              "hooks": 2,
+              "numbers": false,
+              "loads": [
+                {
+                  "at": -2,
+                  "things": [
+                    {
+                      "shape": "star",
+                      "color": "yellow"
+                    }
+                  ]
+                },
+                {
+                  "at": 1,
+                  "things": [
+                    {
+                      "shape": "heart",
+                      "color": "red"
+                    },
+                    {
+                      "shape": "heart",
+                      "color": "red"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "shape": "moon",
+                "color": "blue"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 4,
+        "support": "string",
+        "loads": [
+          {
+            "at": -2,
+            "things": [
+              {
+                "weight": "9"
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "beam": {
+              "hooks": 2,
+              "loads": [
+                {
+                  "at": -1,
+                  "things": [
+                    {
+                      "weight": "?"
+                    }
+                  ]
+                },
+                {
+                  "at": 2,
+                  "things": [
+                    {
+                      "weight": "2"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 3,
+        "support": "string",
+        "loads": [
+          {
+            "at": -3,
+            "things": [
+              {
+                "weight": "x"
+              }
+            ]
+          },
+          {
+            "at": 1,
+            "beam": {
+              "hooks": 2,
+              "loads": [
+                {
+                  "at": -1,
+                  "beam": {
+                    "hooks": 1,
+                    "loads": [
+                      {
+                        "at": -1,
+                        "things": [
+                          {
+                            "weight": "2"
+                          }
+                        ]
+                      },
+                      {
+                        "at": 1,
+                        "things": [
+                          {
+                            "weight": "2"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "at": 2,
+                  "things": [
+                    {
+                      "weight": "y"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -2,
+            "things": ["fruit.pear", "fruit.pear", "fruit.pear"]
+          },
+          {
+            "at": 4,
+            "things": [
+              {
+                "weight": "9"
+              }
+            ]
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "hooks": 3,
+        "loads": [
+          {
+            "at": -3,
+            "things": ["fruit.pear"]
+          },
+          {
+            "at": 2,
+            "things": ["fruit.apple"]
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 3,
+        "loads": [
+          {
+            "at": -3,
+            "things": ["animal.cat"]
+          },
+          {
+            "at": 2,
+            "things": [
+              {
+                "weight": "6"
+              }
+            ]
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "hooks": 3,
+        "loads": [
+          {
+            "at": -2,
+            "things": ["animal.cat", "animal.cat"]
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "weight": "5"
+              }
+            ]
+          }
+        ],
+        "label": "B",
+        "tilt": "ask"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 6,
+        "loads": [
+          {
+            "at": -5,
+            "things": [
+              {
+                "weight": "4"
+              }
+            ]
+          },
+          {
+            "at": -2,
+            "things": [
+              {
+                "weight": "2"
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "things": [
+              {
+                "weight": "3"
+              }
+            ]
+          }
+        ],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -4,
+            "things": ["fruit.apple"]
+          },
+          {
+            "at": 1,
+            "things": [
+              {
+                "weight": "8"
+              }
+            ]
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "hooks": 4,
+        "loads": [
+          {
+            "at": -4,
+            "things": [
+              {
+                "weight": "6"
+              }
+            ]
+          }
+        ],
+        "label": "B",
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "lever",
+    "beams": [
+      {
+        "hooks": 3,
+        "support": "string",
+        "tilt": "ask",
+        "loads": [
+          {
+            "at": -2,
+            "beam": {
+              "hooks": 2,
+              "loads": [
+                {
+                  "at": -2,
+                  "things": [
+                    {
+                      "shape": "star",
+                      "color": "yellow"
+                    }
+                  ]
+                },
+                {
+                  "at": 1,
+                  "things": [
+                    {
+                      "shape": "heart",
+                      "color": "red"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "at": 3,
+            "things": [
+              {
+                "weight": "5"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

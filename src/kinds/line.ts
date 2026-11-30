@@ -171,7 +171,7 @@ function checkLabels(
 // --- drawing helpers ---------------------------------------------------------
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
+export function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
   const ask = label === "?";
   const w = Math.max(ask ? 26 : 0, textWidth(label, size) + 10);
   pen.el("rect", {
@@ -232,7 +232,7 @@ function dims(
 }
 
 /** arrowHead is a filled head with its tip at x, y, pointing along dx, dy. */
-function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number, size = 11): void {
+export function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number, size = 11): void {
   const l = Math.hypot(dx, dy) || 1;
   const ux = dx / l;
   const uy = dy / l;
@@ -250,7 +250,7 @@ function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number, size 
 }
 
 /** arc draws a jump from x1 to x2, rising h above y (or falling, h < 0), its head at x2. */
-function arc(pen: Pen, x1: number, x2: number, y: number, h: number, label?: string): void {
+export function arc(pen: Pen, x1: number, x2: number, y: number, h: number, label?: string): void {
   const dx = x2 - x1;
   const k = h * 1.33;
   const c1 = { x: x1 + dx * 0.12, y: y - k };
@@ -267,7 +267,7 @@ function arc(pen: Pen, x1: number, x2: number, y: number, h: number, label?: str
   if (label) tag(pen, (x1 + x2) / 2, y - h - (h > 0 ? 14 : -14), label);
 }
 
-function arcHeight(dx: number): number {
+export function arcHeight(dx: number): number {
   return Math.min(70, 22 + Math.abs(dx) * 0.18);
 }
 
@@ -630,7 +630,7 @@ function drawStairs(scene: LineScene, pen: Pen): Drawn {
 
 // --- words -------------------------------------------------------------------
 
-function ordinal(i: number): string {
+export function ordinal(i: number): string {
   const tail = i % 100 >= 11 && i % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][i % 10] ?? "th");
   return `${i}${tail}`;
 }

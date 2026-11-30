@@ -1,0 +1,929 @@
+[
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A",
+        "piece": "animal.cat",
+        "goal": "animal.rabbit"
+      },
+      {
+        "at": [1, 0],
+        "label": "B",
+        "piece": "animal.dog",
+        "goal": "animal.cat"
+      },
+      {
+        "at": [0, 1],
+        "label": "C",
+        "piece": "animal.rabbit"
+      },
+      {
+        "at": [1, 1],
+        "label": "D",
+        "goal": "animal.dog"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "D"]
+      },
+      {
+        "rooms": ["C", "D"]
+      },
+      {
+        "rooms": ["A", "C"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"],
+        "closed": true
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["B", "E"],
+        "closed": true
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"],
+        "closed": true
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A"],
+        "side": "north"
+      },
+      {
+        "rooms": ["C"],
+        "side": "east"
+      },
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"]
+      },
+      {
+        "rooms": ["C", "F"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "size": [2, 1],
+        "label": "A"
+      },
+      {
+        "at": [2, 0],
+        "label": "B"
+      },
+      {
+        "at": [0, 1],
+        "label": "C"
+      },
+      {
+        "at": [1, 1],
+        "label": "D"
+      },
+      {
+        "at": [2, 1],
+        "label": "E"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A"],
+        "side": "west"
+      },
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["A", "C"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "D"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E"],
+        "side": "south"
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A",
+        "guard": true
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F",
+        "guard": true
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "F"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [0, 1],
+        "label": "C"
+      },
+      {
+        "at": [1, 1],
+        "label": "D"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A"],
+        "side": "west"
+      },
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["A", "C"]
+      },
+      {
+        "rooms": ["B", "D"]
+      },
+      {
+        "rooms": ["C", "D"]
+      },
+      {
+        "rooms": ["D"],
+        "side": "east"
+      },
+      {
+        "rooms": ["B"],
+        "side": "north"
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A",
+        "piece": 1,
+        "goal": 2
+      },
+      {
+        "at": [1, 0],
+        "label": "B",
+        "piece": 2,
+        "goal": 3
+      },
+      {
+        "at": [2, 0],
+        "label": "C",
+        "piece": 3,
+        "goal": 5
+      },
+      {
+        "at": [0, 1],
+        "label": "D",
+        "piece": 4,
+        "goal": 1
+      },
+      {
+        "at": [1, 1],
+        "label": "E",
+        "piece": 5,
+        "goal": 4
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "size": [1, 2],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "size": [2, 1],
+        "label": "B"
+      },
+      {
+        "at": [1, 1],
+        "label": "C"
+      },
+      {
+        "at": [2, 1],
+        "label": "D"
+      },
+      {
+        "at": [3, 0],
+        "size": [1, 2],
+        "label": "E"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["B"],
+        "side": "north"
+      },
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["A", "C"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["B", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E"],
+        "side": "east"
+      },
+      {
+        "rooms": ["E"],
+        "side": "east"
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      },
+      {
+        "at": [0, 2],
+        "label": "G"
+      },
+      {
+        "at": [1, 2],
+        "label": "H"
+      },
+      {
+        "at": [2, 2],
+        "label": "I"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "G"]
+      },
+      {
+        "rooms": ["E", "F"]
+      },
+      {
+        "rooms": ["F", "I"]
+      },
+      {
+        "rooms": ["G", "H"]
+      },
+      {
+        "rooms": ["H", "I"]
+      },
+      {
+        "rooms": ["E", "H"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      },
+      {
+        "at": [0, 2],
+        "label": "G"
+      },
+      {
+        "at": [1, 2],
+        "label": "H"
+      },
+      {
+        "at": [2, 2],
+        "label": "I"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"]
+      },
+      {
+        "rooms": ["D", "G"]
+      },
+      {
+        "rooms": ["E", "H"]
+      },
+      {
+        "rooms": ["F", "I"]
+      },
+      {
+        "rooms": ["G", "H"]
+      },
+      {
+        "rooms": ["H", "I"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A",
+        "piece": "animal.cat",
+        "goal": "animal.dog"
+      },
+      {
+        "at": [1, 0],
+        "label": "B",
+        "piece": "animal.dog",
+        "goal": "animal.cat"
+      },
+      {
+        "at": [0, 1],
+        "label": "C",
+        "piece": "animal.rabbit",
+        "goal": "animal.rabbit"
+      },
+      {
+        "at": [1, 1],
+        "label": "D"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "D"]
+      },
+      {
+        "rooms": ["C", "D"]
+      },
+      {
+        "rooms": ["A", "C"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A",
+        "piece": "transport.car",
+        "goal": "transport.bus"
+      },
+      {
+        "at": [1, 0],
+        "size": [2, 1],
+        "label": "B"
+      },
+      {
+        "at": [3, 0],
+        "label": "C",
+        "piece": "transport.bus",
+        "goal": "transport.car"
+      },
+      {
+        "at": [1, 1],
+        "label": "D",
+        "piece": "transport.bicycle",
+        "goal": "transport.bicycle"
+      },
+      {
+        "at": [2, 1],
+        "label": "E"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["B", "D"]
+      },
+      {
+        "rooms": ["B", "E"]
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "label": "E"
+      },
+      {
+        "at": [2, 1],
+        "label": "F"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A"],
+        "side": "west"
+      },
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["A", "D"],
+        "closed": true
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "F"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["E", "F"],
+        "closed": true
+      },
+      {
+        "rooms": ["F"],
+        "side": "east"
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "label": "A"
+      },
+      {
+        "at": [1, 0],
+        "label": "B"
+      },
+      {
+        "at": [2, 0],
+        "label": "C"
+      },
+      {
+        "at": [3, 0],
+        "label": "D"
+      },
+      {
+        "at": [0, 1],
+        "label": "E"
+      },
+      {
+        "at": [1, 1],
+        "label": "F"
+      },
+      {
+        "at": [2, 1],
+        "label": "G"
+      },
+      {
+        "at": [3, 1],
+        "label": "H"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["B", "C"],
+        "closed": true
+      },
+      {
+        "rooms": ["C", "D"]
+      },
+      {
+        "rooms": ["E", "F"]
+      },
+      {
+        "rooms": ["F", "G"],
+        "closed": true
+      },
+      {
+        "rooms": ["G", "H"]
+      },
+      {
+        "rooms": ["A", "E"]
+      },
+      {
+        "rooms": ["D", "H"],
+        "closed": true
+      },
+      {
+        "rooms": ["E"],
+        "side": "south"
+      },
+      {
+        "rooms": ["H"],
+        "side": "south"
+      },
+      {
+        "rooms": ["B", "F"],
+        "closed": true
+      }
+    ]
+  },
+  {
+    "kind": "rooms",
+    "rooms": [
+      {
+        "at": [0, 0],
+        "size": [2, 1],
+        "label": "A"
+      },
+      {
+        "at": [2, 0],
+        "label": "B"
+      },
+      {
+        "at": [3, 0],
+        "size": [1, 2],
+        "label": "C"
+      },
+      {
+        "at": [0, 1],
+        "label": "D"
+      },
+      {
+        "at": [1, 1],
+        "size": [2, 1],
+        "label": "E"
+      },
+      {
+        "at": [0, 2],
+        "size": [3, 1],
+        "label": "F"
+      },
+      {
+        "at": [3, 2],
+        "label": "G"
+      }
+    ],
+    "doors": [
+      {
+        "rooms": ["A", "B"]
+      },
+      {
+        "rooms": ["A", "D"]
+      },
+      {
+        "rooms": ["A", "E"]
+      },
+      {
+        "rooms": ["B", "C"]
+      },
+      {
+        "rooms": ["B", "E"]
+      },
+      {
+        "rooms": ["C", "E"]
+      },
+      {
+        "rooms": ["C", "G"]
+      },
+      {
+        "rooms": ["D", "E"]
+      },
+      {
+        "rooms": ["D", "F"]
+      },
+      {
+        "rooms": ["E", "F"]
+      },
+      {
+        "rooms": ["F", "G"]
+      }
+    ]
+  }
+]

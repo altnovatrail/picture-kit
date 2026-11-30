@@ -7,7 +7,9 @@ import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
 
 /**
  * Choices: the options of a question drawn in a row, (A) to (F), each a thing
- * or a whole scene of another kind, scaled to one cell. The format may keep
+ * or a whole scene of another kind in a cell. Every scene is drawn at one
+ * scale, the one that lets the largest fit its cell, so that a short strip of
+ * commands looks short beside a long one and size reads as size. The format may keep
  * each option as its own picture; this kind draws them together, as a booklet
  * does.
  */
@@ -37,13 +39,21 @@ export const choices: Kind = {
     const options = (scene as unknown as ChoicesScene).options;
     let x = margin;
     const top = margin + 30;
+    const scenes = options.map((option) => {
+      if (!isScene(option)) return undefined;
+      const sub = pen.sub();
+      return { sub, drawn: drawScene(option, sub) };
+    });
+    const scale = Math.min(
+      1,
+      ...scenes.map((d) => (d ? Math.min(cellW / d.drawn.width, cellH / d.drawn.height) : 1)),
+    );
     options.forEach((option, i) => {
       const cx = x + cellW / 2;
       pen.text(cx, margin + 12, `(${letters[i]})`, { size: 18 });
-      if (isScene(option)) {
-        const sub = pen.sub();
-        const drawn = drawScene(option, sub);
-        const scale = Math.min(1, cellW / drawn.width, cellH / drawn.height);
+      const made = scenes[i];
+      if (made) {
+        const { sub, drawn } = made;
         pen.place(
           sub,
           cx - (drawn.width * scale) / 2,

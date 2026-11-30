@@ -1,0 +1,737 @@
+[
+  {
+    "kind": "pairs",
+    "titles": ["children", "gifts"],
+    "left": [
+      {
+        "label": "Ann",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Ben",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Cat",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "thing": "toy.kite"
+      },
+      {
+        "thing": "toy.teddy"
+      },
+      {
+        "thing": "toy.drum"
+      }
+    ],
+    "links": [
+      ["Ann", "toy.kite"],
+      ["Ann", "toy.teddy"],
+      ["Ben", "toy.kite"],
+      ["Ben", "toy.drum"],
+      ["Cat", "toy.teddy"],
+      ["Cat", "toy.drum"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["boys", "girls"],
+    "left": [
+      {
+        "label": "Tom",
+        "thing": "person.boy",
+        "count": 2
+      },
+      {
+        "label": "Sam",
+        "thing": "person.boy",
+        "count": 3
+      },
+      {
+        "label": "Raj",
+        "thing": "person.boy",
+        "count": 1
+      }
+    ],
+    "right": [
+      {
+        "label": "Mia",
+        "thing": "person.girl",
+        "count": 2
+      },
+      {
+        "label": "Zoe",
+        "thing": "person.girl",
+        "count": "?"
+      },
+      {
+        "label": "Lily",
+        "thing": "person.girl",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["animals", "food"],
+    "left": [
+      {
+        "thing": "animal.rabbit"
+      },
+      {
+        "thing": "animal.monkey"
+      },
+      {
+        "thing": "animal.dog"
+      }
+    ],
+    "right": [
+      {
+        "thing": "veg.carrot"
+      },
+      {
+        "thing": "fruit.banana"
+      },
+      {
+        "thing": "fruit.apple"
+      }
+    ],
+    "links": [
+      ["animal.rabbit", "veg.carrot"],
+      ["animal.rabbit", "fruit.apple"],
+      ["animal.monkey", "fruit.banana"],
+      ["animal.monkey", "fruit.apple"],
+      ["animal.dog", "fruit.apple"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["pupils", "clubs"],
+    "left": [
+      {
+        "label": "Ella",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Finn",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Gus",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Hana",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "label": "chess"
+      },
+      {
+        "label": "art"
+      },
+      {
+        "label": "music"
+      },
+      {
+        "label": "drama"
+      }
+    ],
+    "links": [
+      ["Ella", "chess"],
+      ["Finn", "chess"],
+      ["Gus", "art"],
+      ["Gus", "music"],
+      ["Hana", "music"],
+      ["Hana", "drama"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["children", "pets"],
+    "left": [
+      {
+        "label": "Ivy",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Jack",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Kim",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "thing": "animal.cat"
+      },
+      {
+        "thing": "animal.dog"
+      },
+      {
+        "thing": "animal.rabbit"
+      }
+    ],
+    "links": [
+      ["Ivy", "animal.cat", 1],
+      ["Ivy", "animal.dog", 2],
+      ["Jack", "animal.dog", 1],
+      ["Jack", "animal.cat", 2],
+      ["Kim", "animal.cat", 1],
+      ["Kim", "animal.rabbit", 2]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["children", "clothes"],
+    "left": [
+      {
+        "label": "Leo",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Max",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Nia",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "thing": "thing.hat"
+      },
+      {
+        "thing": "thing.scarf"
+      },
+      {
+        "thing": "thing.gloves"
+      },
+      {
+        "thing": "thing.cap"
+      }
+    ],
+    "links": [
+      ["Leo", "thing.hat"],
+      ["Leo", "thing.scarf"],
+      ["Max", "thing.hat"],
+      ["Max", "thing.gloves"],
+      ["Max", "thing.cap"],
+      ["Nia", "thing.scarf"],
+      ["Nia", "thing.cap"]
+    ],
+    "chosen": [["Leo", "thing.hat"]]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["band", "instruments"],
+    "left": [
+      {
+        "label": "Uma",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Vic",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Wes",
+        "thing": "person.boy"
+      }
+    ],
+    "right": [
+      {
+        "thing": "toy.drum"
+      },
+      {
+        "thing": "toy.guitar"
+      },
+      {
+        "thing": "toy.trumpet"
+      }
+    ],
+    "links": [
+      ["Uma", "toy.guitar"],
+      ["Uma", "toy.trumpet"],
+      ["Vic", "toy.guitar"],
+      ["Wes", "toy.drum"],
+      ["Wes", "toy.guitar"],
+      ["Wes", "toy.trumpet"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["sailors", "boats"],
+    "left": [
+      {
+        "label": "Ada"
+      },
+      {
+        "label": "Bo"
+      },
+      {
+        "label": "Cy"
+      },
+      {
+        "label": "Dee"
+      },
+      {
+        "label": "Eli"
+      }
+    ],
+    "right": [
+      {
+        "label": "1",
+        "thing": "transport.sailboat"
+      },
+      {
+        "label": "2",
+        "thing": "transport.sailboat"
+      },
+      {
+        "label": "3",
+        "thing": "transport.sailboat"
+      },
+      {
+        "label": "4",
+        "thing": "transport.sailboat"
+      },
+      {
+        "label": "5",
+        "thing": "transport.sailboat"
+      }
+    ],
+    "links": [
+      ["Ada", "1"],
+      ["Ada", "2"],
+      ["Bo", "1"],
+      ["Bo", "2"],
+      ["Cy", "3"],
+      ["Cy", "4"],
+      ["Dee", "4"],
+      ["Dee", "5"],
+      ["Eli", "3"],
+      ["Eli", "5"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["children", "gifts"],
+    "left": [
+      {
+        "label": "Fay",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Gil",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Hal",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Ida",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "thing": "toy.robot"
+      },
+      {
+        "thing": "toy.rocket"
+      },
+      {
+        "thing": "toy.yo-yo"
+      },
+      {
+        "thing": "toy.balloon"
+      },
+      {
+        "thing": "toy.puzzle"
+      }
+    ],
+    "links": [
+      ["Fay", "toy.robot", 1],
+      ["Fay", "toy.yo-yo", 2],
+      ["Gil", "toy.rocket", 1],
+      ["Gil", "toy.robot", 2],
+      ["Hal", "toy.rocket", 1],
+      ["Hal", "toy.balloon", 2],
+      ["Ida", "toy.yo-yo", 1],
+      ["Ida", "toy.puzzle", 2]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["campers", "tents"],
+    "left": [
+      {
+        "label": "Jo",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Kit",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Lou",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Mo",
+        "thing": "person.boy"
+      }
+    ],
+    "right": [
+      {
+        "label": "red"
+      },
+      {
+        "label": "blue"
+      },
+      {
+        "label": "green"
+      },
+      {
+        "label": "yellow"
+      }
+    ],
+    "links": [
+      ["Jo", "red", 1],
+      ["Jo", "blue", 2],
+      ["Kit", "red", 1],
+      ["Kit", "green", 2],
+      ["Lou", "blue", 1],
+      ["Lou", "yellow", 2],
+      ["Mo", "blue", 1],
+      ["Mo", "red", 2]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["readers", "books"],
+    "left": [
+      {
+        "label": "Nell",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Otto",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Pia",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Rex",
+        "thing": "person.boy"
+      }
+    ],
+    "right": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      },
+      {
+        "label": "D"
+      }
+    ],
+    "links": [
+      ["Nell", "A", 1],
+      ["Nell", "B", 2],
+      ["Otto", "A", 1],
+      ["Otto", "C", 2],
+      ["Pia", "B", 1],
+      ["Pia", "D", 2],
+      ["Rex", "C", 1],
+      ["Rex", "A", 2]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["team A", "team B"],
+    "left": [
+      {
+        "label": "Ali",
+        "count": 3
+      },
+      {
+        "label": "Bea",
+        "count": 2
+      },
+      {
+        "label": "Cal",
+        "count": "?"
+      },
+      {
+        "label": "Dot",
+        "count": 4
+      }
+    ],
+    "right": [
+      {
+        "label": "Eve",
+        "count": 3
+      },
+      {
+        "label": "Fox",
+        "count": 2
+      },
+      {
+        "label": "Guy",
+        "count": 4
+      },
+      {
+        "label": "Hope",
+        "count": 1
+      },
+      {
+        "label": "Ian",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["pupils", "jobs"],
+    "left": [
+      {
+        "label": "Ari"
+      },
+      {
+        "label": "Bel"
+      },
+      {
+        "label": "Cas"
+      },
+      {
+        "label": "Dan"
+      },
+      {
+        "label": "Eda"
+      },
+      {
+        "label": "Fen"
+      }
+    ],
+    "right": [
+      {
+        "thing": "nature.seedling"
+      },
+      {
+        "thing": "thing.book"
+      },
+      {
+        "thing": "thing.bucket"
+      },
+      {
+        "thing": "thing.key"
+      },
+      {
+        "thing": "toy.bell"
+      },
+      {
+        "thing": "animal.fish"
+      }
+    ],
+    "links": [
+      ["Ari", "nature.seedling"],
+      ["Ari", "thing.book"],
+      ["Bel", "nature.seedling"],
+      ["Bel", "animal.fish"],
+      ["Cas", "thing.book"],
+      ["Cas", "animal.fish"],
+      ["Dan", "nature.seedling"],
+      ["Dan", "thing.book"],
+      ["Dan", "animal.fish"],
+      ["Eda", "thing.bucket"],
+      ["Eda", "thing.key"],
+      ["Fen", "thing.key"],
+      ["Fen", "toy.bell"]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["riders", "horses"],
+    "left": [
+      {
+        "label": "Gwen",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Hugo",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Iris",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Jon",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Kay",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "label": "Ash",
+        "thing": "animal.horse"
+      },
+      {
+        "label": "Bay",
+        "thing": "animal.horse"
+      },
+      {
+        "label": "Cob",
+        "thing": "animal.horse"
+      },
+      {
+        "label": "Dun",
+        "thing": "animal.horse"
+      },
+      {
+        "label": "Elm",
+        "thing": "animal.horse"
+      }
+    ],
+    "links": [
+      ["Gwen", "Ash", 1],
+      ["Gwen", "Bay", 2],
+      ["Hugo", "Ash", 1],
+      ["Hugo", "Cob", 2],
+      ["Iris", "Bay", 1],
+      ["Iris", "Dun", 2],
+      ["Jon", "Bay", 1],
+      ["Jon", "Elm", 2],
+      ["Kay", "Cob", 1],
+      ["Kay", "Ash", 2]
+    ]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["children", "seats"],
+    "left": [
+      {
+        "label": "Liv",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Mat",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Ned",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Ola",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Pam",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "label": "seat 1"
+      },
+      {
+        "label": "seat 2"
+      },
+      {
+        "label": "seat 3"
+      },
+      {
+        "label": "seat 4"
+      },
+      {
+        "label": "seat 5"
+      }
+    ],
+    "links": [
+      ["Liv", "seat 1"],
+      ["Liv", "seat 2"],
+      ["Mat", "seat 1"],
+      ["Mat", "seat 3"],
+      ["Ned", "seat 2"],
+      ["Ned", "seat 3"],
+      ["Ned", "seat 4"],
+      ["Ola", "seat 3"],
+      ["Ola", "seat 5"],
+      ["Pam", "seat 4"],
+      ["Pam", "seat 5"]
+    ],
+    "chosen": [["Ned", "seat 3"]]
+  },
+  {
+    "kind": "pairs",
+    "titles": ["gardeners", "plots"],
+    "left": [
+      {
+        "label": "Rob",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Sue",
+        "thing": "person.girl"
+      },
+      {
+        "label": "Ted",
+        "thing": "person.boy"
+      },
+      {
+        "label": "Una",
+        "thing": "person.girl"
+      }
+    ],
+    "right": [
+      {
+        "thing": "nature.sunflower"
+      },
+      {
+        "thing": "nature.tulip"
+      },
+      {
+        "thing": "nature.rose"
+      },
+      {
+        "thing": "veg.carrot"
+      },
+      {
+        "thing": "veg.tomato"
+      }
+    ],
+    "links": [
+      ["Rob", "nature.sunflower"],
+      ["Rob", "nature.tulip"],
+      ["Sue", "nature.sunflower"],
+      ["Sue", "nature.rose"],
+      ["Ted", "nature.tulip"],
+      ["Ted", "veg.carrot"],
+      ["Una", "nature.sunflower"],
+      ["Una", "veg.carrot"],
+      ["Una", "veg.tomato"]
+    ],
+    "chosen": [["Una", "veg.tomato"]]
+  }
+]

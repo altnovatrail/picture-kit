@@ -1,0 +1,82 @@
+[
+  {
+    "grade": 3,
+    "why": "two frogs pass two turtles by slides and jumps"
+  },
+  {
+    "grade": 3,
+    "why": "fewest swaps of neighbours that put four cards in order"
+  },
+  {
+    "grade": 3,
+    "why": "swap neighbours until each colour stands together"
+  },
+  {
+    "grade": 3,
+    "why": "which jump first leaves one counter of four"
+  },
+  {
+    "grade": 4,
+    "why": "three rabbits pass three hedgehogs: the fewest moves"
+  },
+  {
+    "grade": 4,
+    "why": "eight coins into piles of two, each jump over two"
+  },
+  {
+    "grade": 4,
+    "why": "the gap off the middle: which animal moves first"
+  },
+  {
+    "grade": 4,
+    "why": "counters on a ring swap places by slides and jumps"
+  },
+  {
+    "grade": 4,
+    "why": "the fewest counters left when each jump takes one"
+  },
+  {
+    "grade": 5,
+    "why": "move two together: sort black and white in fewest moves"
+  },
+  {
+    "grade": 5,
+    "why": "fewest swaps of any two: cycles of a shuffle"
+  },
+  {
+    "grade": 5,
+    "why": "three pass two: unequal sides, the fewest moves"
+  },
+  {
+    "grade": 5,
+    "why": "ten biscuits into piles of two in five moves"
+  },
+  {
+    "grade": 5,
+    "why": "reverse four numbered balls with one gap"
+  },
+  {
+    "grade": 6,
+    "why": "four frogs pass four turtles: the rule for n"
+  },
+  {
+    "grade": 6,
+    "why": "two rows of three: the fewest pegs left"
+  },
+  {
+    "grade": 6,
+    "why": "a ring with slides alone keeps the cyclic order"
+  },
+  {
+    "grade": 6,
+    "why": "fewest neighbour swaps count the pairs out of order"
+  },
+  {
+    "grade": 6,
+    "why": "four pairs of colours sorted by moving two together"
+  },
+  {
+    "grade": 6,
+    "why": "three and three on a ring of eight"
+  }
+]

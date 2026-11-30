@@ -1,0 +1,58 @@
+[
+  {
+    "grade": 6,
+    "why": "three halvings of a strip: track the top cell"
+  },
+  {
+    "grade": 6,
+    "why": "folds over and under change which cell ends on top"
+  },
+  {
+    "grade": 6,
+    "why": "four halvings of sixteen cells: the bottom cell"
+  },
+  {
+    "grade": 6,
+    "why": "uneven folds: find a cell's place in the stack"
+  },
+  {
+    "grade": 6,
+    "why": "a fan then a half fold: the order of letters"
+  },
+  {
+    "grade": 6,
+    "why": "a zigzag cut once: count the pieces by its layers"
+  },
+  {
+    "grade": 6,
+    "why": "cuts through stacks of different thickness: add their layers plus one"
+  },
+  {
+    "grade": 6,
+    "why": "a longer part folded past the end: what lies under"
+  },
+  {
+    "grade": 6,
+    "why": "a punched hole through layers: which cells get holes"
+  },
+  {
+    "grade": 6,
+    "why": "folds read off a stack: the third cell from the top"
+  },
+  {
+    "grade": 6,
+    "why": "holes through a fan of three: count them all"
+  },
+  {
+    "grade": 6,
+    "why": "five folds, some uneven: the top cell"
+  },
+  {
+    "grade": 6,
+    "why": "a strip folded thrice and cut once: nine pieces"
+  },
+  {
+    "grade": 6,
+    "why": "days of the week folded as a fan: the order"
+  }
+]
