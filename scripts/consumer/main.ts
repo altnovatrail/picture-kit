@@ -17,6 +17,8 @@ import {
   type CommandsScene,
   type CountfigQuestion,
   type CountfigScene,
+  type CubesGivens,
+  type CubesQuestion,
   calendarSolver,
   check,
   checkTask,
@@ -25,6 +27,7 @@ import {
   colorNames,
   commandsSolver,
   countfigSolver,
+  cubesSolver,
   type DieQuestion,
   type DieScene,
   type DominoGivens,
@@ -37,6 +40,10 @@ import {
   type EnumerateGivens,
   type EnumerateQuestion,
   enumerateSolver,
+  type FigureQuestion,
+  type FoldQuestion,
+  figureSolver,
+  foldSolver,
   type GapsQuestion,
   type GearsQuestion,
   type GridGivens,
@@ -48,18 +55,25 @@ import {
   gridSolver,
   groupsSolver,
   kinds,
+  type LayersGivens,
+  layersSolver,
   type MagicGivens,
   type MagicQuestion,
   type MagicScene,
+  type MatchsticksGivens,
+  type MatchsticksQuestion,
   magicSolver,
   matches,
+  matchsticksSolver,
   noto,
   type Option,
   type OrderEvent,
   type OrderGivens,
   type OrderQuestion,
+  type OverlayQuestion,
   objects,
   orderSolver,
+  overlaySolver,
   type PatternGivens,
   type PatternQuestion,
   type PiecesGivens,
@@ -285,6 +299,30 @@ export const cloud: Proof = dominoSolver.solve(tiles, hidden, dots);
 const dice: DieScene = { kind: "die", standard: true, dice: [{ top: 1, front: 2, right: 3 }] };
 const bottom: DieQuestion = { ask: "opposite-face", face: "bottom" };
 export const under: Proof = dieSolver.solve(dice, bottom, {});
+const tower = { kind: "cubes", structures: [{ heights: [[2, 3, 1]] }] };
+const cubes: CubesQuestion = { ask: "how-many-cubes" };
+const ground: CubesGivens = { on: "row" };
+export const built: Proof = prove("cubes", tower, cubes, ground);
+const sticks: MatchsticksQuestion = { ask: "move-one" };
+const offered: MatchsticksGivens = { options: [{ number: 9 }, { number: 8 }] };
+export const moved: Proof = prove(
+  "matchsticks",
+  { kind: "matchsticks", text: "6" },
+  sticks,
+  offered,
+);
+export const pile: LayersGivens = { place: "first" };
+export const mirrors: FigureQuestion["ask"][] = ["mirror-image", "turned"];
+export const opened: FoldQuestion["ask"] = "unfolded";
+export const seen: OverlayQuestion["ask"] = "seen-together";
+export const more: string[] = [
+  cubesSolver,
+  figureSolver,
+  foldSolver,
+  overlaySolver,
+  layersSolver,
+  matchsticksSolver,
+].map((s) => s.name);
 
 // @ts-expect-error A question of groups asks one of its questions.
 export const wrongAsk: GroupsQuestion = { ask: "how-much" };

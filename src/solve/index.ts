@@ -6,15 +6,21 @@ import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
+import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
+import { figureSolver } from "./figure.ts";
+import { foldSolver } from "./fold.ts";
 import { gapsSolver } from "./gaps.ts";
 import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
+import { layersSolver } from "./layers.ts";
 import { magicSolver } from "./magic.ts";
+import { matchsticksSolver } from "./matchsticks.ts";
 import { orderSolver } from "./order.ts";
+import { overlaySolver } from "./overlay.ts";
 import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { piecesSolver } from "./pieces.ts";
@@ -48,6 +54,12 @@ export const solvers: readonly Solver[] = [
   gapsSolver,
   gearsSolver,
   paritySolver,
+  cubesSolver,
+  figureSolver,
+  foldSolver,
+  overlaySolver,
+  layersSolver,
+  matchsticksSolver,
 ];
 
 function problemsOf(

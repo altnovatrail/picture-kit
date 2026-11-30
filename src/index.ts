@@ -42,6 +42,13 @@ export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
 export { type CountfigQuestion, countfigSolver, type Figure } from "./solve/countfig.ts";
+export {
+  type CubesGivens,
+  type CubesQuestion,
+  cubesSolver,
+  type Ground,
+  type StructureRef,
+} from "./solve/cubes.ts";
 export { type DieQuestion, type DieRef, dieSolver, type HiddenFace } from "./solve/die.ts";
 export { type DominoGivens, type DominoQuestion, dominoSolver } from "./solve/domino.ts";
 export {
@@ -50,6 +57,8 @@ export {
   enumerateSolver,
   type ShelfRule,
 } from "./solve/enumerate.ts";
+export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
+export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
 export {
   type GapsGivens,
   type GapsQuestion,
@@ -69,7 +78,13 @@ export {
   type Things,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
+export { type LayersGivens, type LayersQuestion, layersSolver } from "./solve/layers.ts";
 export { type MagicGivens, type MagicQuestion, magicSolver } from "./solve/magic.ts";
+export {
+  type MatchsticksGivens,
+  type MatchsticksQuestion,
+  matchsticksSolver,
+} from "./solve/matchsticks.ts";
 export {
   type OrderClue,
   type OrderEvent,
@@ -78,6 +93,7 @@ export {
   orderSolver,
   type Who,
 } from "./solve/order.ts";
+export { type OverlayQuestion, overlaySolver } from "./solve/overlay.ts";
 export { type ParityGivens, type ParityQuestion, paritySolver } from "./solve/parity.ts";
 export {
   type PatternGivens,
