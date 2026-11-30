@@ -1,0 +1,1205 @@
+[
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "items": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "yellow"
+          }
+        ],
+        "capacity": 5
+      }
+    ],
+    "ops": [
+      {
+        "do": "take"
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "green"
+        }
+      },
+      {
+        "do": "take"
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "red"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "C",
+        "items": [],
+        "capacity": 3
+      }
+    ],
+    "goal": [
+      {
+        "items": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "red"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "blue"
+          }
+        ]
+      },
+      {
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "piles",
+    "stacks": [
+      {
+        "items": [
+          {
+            "card": "D",
+            "color": "yellow"
+          },
+          {
+            "card": "C",
+            "color": "blue"
+          },
+          {
+            "card": "B",
+            "color": "red"
+          },
+          {
+            "card": "A",
+            "color": "green"
+          }
+        ]
+      }
+    ],
+    "ops": [
+      {
+        "do": "take",
+        "who": "Tom"
+      },
+      {
+        "do": "take",
+        "who": "Mia"
+      },
+      {
+        "do": "put",
+        "item": {
+          "card": "E",
+          "color": "orange"
+        }
+      },
+      {
+        "do": "take",
+        "who": "Leo"
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          "fruit.apple",
+          "fruit.pear",
+          "fruit.banana"
+        ],
+        "capacity": 4
+      },
+      {
+        "label": "B",
+        "items": [
+          "fruit.lemon"
+        ],
+        "capacity": 4
+      }
+    ],
+    "ops": [
+      {
+        "do": "move",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "do": "move",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "do": "move",
+        "from": "B",
+        "to": "A"
+      },
+      {
+        "do": "move",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "do": "move",
+        "from": "B",
+        "to": "A"
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "piles",
+    "slab": "box",
+    "stacks": [
+      {
+        "items": [
+          {
+            "card": "1",
+            "color": "red"
+          },
+          {
+            "card": "2",
+            "color": "blue"
+          },
+          {
+            "card": "3",
+            "color": "green"
+          }
+        ]
+      }
+    ],
+    "ops": [
+      {
+        "do": "take"
+      },
+      {
+        "do": "put",
+        "item": {
+          "card": "4",
+          "color": "yellow"
+        }
+      },
+      {
+        "do": "put",
+        "item": {
+          "card": "5",
+          "color": "pink"
+        }
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "take"
+      },
+      {
+        "do": "undo"
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "ball": "yellow"
+          },
+          {
+            "ball": "green"
+          },
+          {
+            "ball": "yellow"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "ball": "green"
+          },
+          {
+            "ball": "yellow"
+          },
+          {
+            "ball": "green"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "C",
+        "items": [],
+        "capacity": 3
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "L",
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "M",
+        "items": []
+      },
+      {
+        "label": "R",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 4,
+            "color": "blue"
+          },
+          {
+            "disc": 3,
+            "color": "green"
+          },
+          {
+            "disc": 2,
+            "color": "yellow"
+          },
+          {
+            "disc": 1,
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "piles",
+    "slab": "box",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "card": "2",
+            "color": "blue"
+          },
+          {
+            "card": "1",
+            "color": "red"
+          },
+          {
+            "card": "3",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": [
+          {
+            "card": "3",
+            "color": "green"
+          },
+          {
+            "card": "2",
+            "color": "blue"
+          },
+          {
+            "card": "1",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "items": []
+      },
+      {
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "items": [
+          "toy.teddy",
+          "toy.robot",
+          "toy.doll",
+          "toy.kite"
+        ],
+        "capacity": 6
+      }
+    ],
+    "ops": [
+      {
+        "do": "take",
+        "who": "Ada"
+      },
+      {
+        "do": "put",
+        "item": "toy.drum"
+      },
+      {
+        "do": "take",
+        "who": "Ben"
+      },
+      {
+        "do": "take",
+        "who": "Cy"
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "take",
+        "who": "Dot"
+      },
+      {
+        "do": "take",
+        "who": "Eve"
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "C",
+        "items": [],
+        "capacity": 3
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "1",
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "2",
+        "items": []
+      },
+      {
+        "label": "3",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "items": [
+          {
+            "ball": "pink"
+          },
+          {
+            "ball": "pink"
+          },
+          {
+            "ball": "blue"
+          }
+        ],
+        "capacity": 7
+      }
+    ],
+    "ops": [
+      {
+        "do": "put",
+        "item": {
+          "ball": "yellow"
+        }
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "green"
+        }
+      },
+      {
+        "do": "take"
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "red"
+        }
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "blue"
+        }
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "take"
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "purple"
+        }
+      },
+      {
+        "do": "put",
+        "item": {
+          "ball": "orange"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "1",
+        "items": [
+          {
+            "ball": "green"
+          },
+          {
+            "ball": "purple"
+          },
+          {
+            "ball": "orange"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "2",
+        "items": [
+          {
+            "ball": "orange"
+          },
+          {
+            "ball": "green"
+          },
+          {
+            "ball": "purple"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "3",
+        "items": [
+          {
+            "ball": "purple"
+          },
+          {
+            "ball": "orange"
+          },
+          {
+            "ball": "green"
+          }
+        ],
+        "capacity": 3
+      },
+      {
+        "label": "4",
+        "items": [],
+        "capacity": 3
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      },
+      {
+        "label": "D",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 5
+          },
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 5
+          },
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 6
+          },
+          {
+            "disc": 5
+          },
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      },
+      {
+        "label": "D",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          }
+        ],
+        "capacity": 4
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          },
+          {
+            "ball": "red"
+          }
+        ],
+        "capacity": 4
+      },
+      {
+        "label": "C",
+        "items": [],
+        "capacity": 4
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "piles",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "card": "1",
+            "color": "red"
+          },
+          {
+            "card": "2",
+            "color": "orange"
+          },
+          {
+            "card": "3",
+            "color": "green"
+          },
+          {
+            "card": "4",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": [
+          {
+            "card": "4",
+            "color": "blue"
+          },
+          {
+            "card": "3",
+            "color": "green"
+          },
+          {
+            "card": "2",
+            "color": "orange"
+          },
+          {
+            "card": "1",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "items": []
+      },
+      {
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          "animal.frog",
+          "animal.fish",
+          "animal.bee"
+        ],
+        "capacity": 4
+      },
+      {
+        "label": "B",
+        "items": [
+          "animal.snail"
+        ],
+        "capacity": 4
+      },
+      {
+        "label": "C",
+        "items": [
+          "animal.ladybug",
+          "animal.crab"
+        ],
+        "capacity": 4
+      }
+    ],
+    "ops": [
+      {
+        "do": "move",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "do": "move",
+        "from": "C",
+        "to": "A"
+      },
+      {
+        "do": "move",
+        "from": "B",
+        "to": "C"
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "move",
+        "from": "A",
+        "to": "C"
+      },
+      {
+        "do": "move",
+        "from": "B",
+        "to": "A"
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "undo"
+      },
+      {
+        "do": "move",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "do": "move",
+        "from": "A",
+        "to": "C"
+      },
+      {
+        "do": "move",
+        "from": "B",
+        "to": "A"
+      },
+      {
+        "do": "move",
+        "from": "C",
+        "to": "B"
+      }
+    ]
+  },
+  {
+    "kind": "tubes",
+    "style": "pegs",
+    "stacks": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 3
+          },
+          {
+            "disc": 2
+          },
+          {
+            "disc": 1
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": []
+      },
+      {
+        "label": "C",
+        "items": []
+      }
+    ],
+    "goal": [
+      {
+        "items": []
+      },
+      {
+        "items": [
+          {
+            "disc": 4
+          },
+          {
+            "disc": 2
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "disc": 3
+          },
+          {
+            "disc": 1
+          }
+        ]
+      }
+    ]
+  }
+]

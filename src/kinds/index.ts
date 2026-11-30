@@ -14,6 +14,7 @@ import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
+import { features } from "./features.ts";
 import { figure } from "./figure.ts";
 import { fold } from "./fold.ts";
 import { fraction } from "./fraction.ts";
@@ -40,6 +41,7 @@ import { solids } from "./solids.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
 
 /** kinds is the closed list of the kinds of scenes, in the order they came. */
@@ -86,4 +88,6 @@ export const kinds: readonly Kind[] = [
   ropes,
   matchsticks,
   choices,
+  tubes,
+  features,
 ];

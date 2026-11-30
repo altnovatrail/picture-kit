@@ -29,6 +29,7 @@ import { checkOption, type Option, type Proof, provesKey, type Solver, unread } 
 import { pyramidSolver } from "./pyramid.ts";
 import { shapesSolver } from "./shapes.ts";
 import { targetSolver } from "./target.ts";
+import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -60,6 +61,7 @@ export const solvers: readonly Solver[] = [
   overlaySolver,
   layersSolver,
   matchsticksSolver,
+  tubesSolver,
 ];
 
 function problemsOf(

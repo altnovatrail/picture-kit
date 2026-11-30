@@ -1,0 +1,59 @@
+[
+  {
+    "kind": "features",
+    "rules": [{ "feature": "eyes", "is": 3 }, { "feature": "hat", "is": true, "not": true }],
+    "cards": [
+      { "label": "A", "color": "green", "eyes": 3, "hat": true, "legs": 4 },
+      { "label": "B", "color": "blue", "eyes": 2, "legs": 6, "horns": 2, "pattern": "spots" },
+      { "label": "C", "color": "orange", "body": "square", "eyes": 3, "legs": 3, "horns": 1, "tail": true },
+      { "label": "D", "color": "purple", "body": "triangle", "eyes": 1, "legs": 5, "pattern": "stripes", "mouth": "open" },
+      { "label": "E", "color": "pink", "body": "oval", "eyes": 3, "legs": 0, "horns": 3, "mouth": "sad", "pattern": "stripes" },
+      { "label": "F", "color": "yellow", "body": "round", "eyes": 2, "legs": 2, "horns": 2, "hat": true, "pattern": "spots" }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      { "title": "These are Zogs", "cards": [
+        { "color": "red", "horns": 2, "legs": 4 },
+        { "color": "blue", "body": "square", "horns": 2, "legs": 2 },
+        { "color": "green", "body": "oval", "horns": 2, "legs": 3, "pattern": "spots" }
+      ] },
+      { "title": "These are not Zogs", "cards": [
+        { "color": "red", "horns": 1, "legs": 4 },
+        { "color": "yellow", "body": "triangle", "legs": 2 },
+        { "color": "blue", "horns": 3, "legs": 3 }
+      ] },
+      { "title": "Which is a Zog?", "cards": [
+        { "label": "A", "color": "purple", "horns": 1, "legs": 2 },
+        { "label": "B", "color": "orange", "body": "square", "horns": 3, "legs": 4 },
+        { "label": "C", "color": "pink", "body": "oval", "horns": 2, "legs": 1 },
+        { "label": "D", "color": "gray", "body": "triangle", "legs": 6 }
+      ] }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 3,
+    "cards": [
+      { "color": "red", "eyes": 1, "legs": 2 },
+      { "color": "blue", "eyes": 2, "legs": 4 },
+      { "color": "green", "eyes": 3, "legs": 6 },
+      { "color": "blue", "eyes": 1, "legs": 4, "body": "square" },
+      { "color": "green", "eyes": 2, "legs": 6, "body": "square" },
+      { "color": "red", "eyes": 3, "legs": 2, "body": "square" },
+      { "color": "green", "eyes": 1, "legs": 6, "body": "triangle" },
+      { "color": "red", "eyes": 2, "legs": 2, "body": "triangle" },
+      { "ask": true }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      { "label": "1", "color": "black", "tail": true, "mouth": "open" },
+      { "label": "2", "color": "white", "pattern": "stripes", "tail": true },
+      { "label": "3", "color": "brown", "pattern": "stripes", "body": "square", "tail": true, "hat": true, "horns": 2 },
+      { "label": "4", "color": "gray", "pattern": "spots", "body": "triangle", "tail": true, "legs": 6, "hat": true, "horns": 1 }
+    ]
+  }
+]
