@@ -12,6 +12,7 @@ import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
+import { display } from "./display.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { figure } from "./figure.ts";
@@ -33,6 +34,7 @@ import { overlay } from "./overlay.ts";
 import { pieces } from "./pieces.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
+import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
 import { ropes } from "./ropes.ts";
 import { shapes } from "./shapes.ts";
@@ -40,6 +42,7 @@ import { solids } from "./solids.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { trihex } from "./trihex.ts";
 import { venn } from "./venn.ts";
 
 /** kinds is the closed list of the kinds of scenes, in the order they came. */
@@ -86,4 +89,7 @@ export const kinds: readonly Kind[] = [
   ropes,
   matchsticks,
   choices,
+  display,
+  puzzlegrid,
+  trihex,
 ];

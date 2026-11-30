@@ -1,0 +1,23 @@
+[
+  { "grade": 3, "why": "count the red small triangles in a big triangle" },
+  { "grade": 3, "why": "how many triangles of every size hide in a big triangle?" },
+  { "grade": 3, "why": "add the two hexagons below to fill the top of the pyramid" },
+  { "grade": 3, "why": "count the hexagons that touch a bee" },
+  { "grade": 4, "why": "count the sides round a yellow figure of hexagons" },
+  { "grade": 4, "why": "work down a pyramid of sums from its top" },
+  { "grade": 4, "why": "the bee’s shortest flight to the sunflower round the drops" },
+  { "grade": 4, "why": "colour a pyramid of hexagons up from its bottom row" },
+  { "grade": 4, "why": "are the four parts of the cut triangle the same?" },
+  { "grade": 5, "why": "count the triangles of every size in a hexagon" },
+  { "grade": 5, "why": "does a star hide under the question mark?" },
+  { "grade": 5, "why": "build a pyramid of differences up to its top" },
+  { "grade": 5, "why": "how many triangles are wholly red?" },
+  { "grade": 5, "why": "how many stars hide in the hexagon of hexagons?" },
+  { "grade": 6, "why": "the perimeter of a zigzag strip of small triangles" },
+  { "grade": 6, "why": "find a bottom colour from the top of the pyramid" },
+  { "grade": 6, "why": "find a hidden bottom number from the top and three more" },
+  { "grade": 6, "why": "are the two halves of the hexagon the same shape?" },
+  { "grade": 6, "why": "the number of stars decides the question mark" },
+  { "grade": 6, "why": "the bee’s shortest way round the thick walls" },
+  { "grade": 6, "why": "cut into four parts: are they all the same shape?" }
+]

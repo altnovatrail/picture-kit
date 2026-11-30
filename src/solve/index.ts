@@ -8,6 +8,7 @@ import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
+import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { figureSolver } from "./figure.ts";
@@ -36,9 +37,11 @@ import {
   type Solver,
   unread,
 } from "./proof.ts";
+import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { shapesSolver } from "./shapes.ts";
 import { targetSolver } from "./target.ts";
+import { trihexSolver } from "./trihex.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -70,6 +73,9 @@ export const solvers: readonly Solver[] = [
   overlaySolver,
   layersSolver,
   matchsticksSolver,
+  displaySolver,
+  puzzlegridSolver,
+  trihexSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
