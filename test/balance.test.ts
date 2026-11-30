@@ -20,12 +20,15 @@ type Pan = {
   hook: { x: number; y: number };
   rim: number;
   things: Box[];
+  /** Where in its balance's markup the strings are drawn. */
+  at: number;
 };
-type Box = { x: number; y: number; w: number };
+type Box = { x: number; y: number; w: number; at: number };
 
 /**
  * pans reads each balance of a picture, in order, as its two pans: where the strings meet the rim,
- * the hook they hang from, where the rim is, and the boxes of the things placed between.
+ * the hook they hang from, where the rim is, and the boxes of the things placed between; each with
+ * where in the markup it is drawn.
  */
 function pans(svg: string): Pan[][] {
   return svg
@@ -39,13 +42,14 @@ function pans(svg: string): Pan[][] {
       ];
       const things = [
         ...part.matchAll(/<use href="#e[\da-f-]+" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g),
-      ].map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
+      ].map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), at: m.index }));
       return strings.map((m) => {
         const pan = {
           left: Number(m[1]),
           rim: Number(m[2]),
           hook: { x: Number(m[3]), y: Number(m[4]) },
           right: Number(m[5]),
+          at: m.index,
         };
         return { ...pan, things: things.filter((t) => t.x >= pan.left && t.x < pan.right) };
       });
@@ -53,15 +57,6 @@ function pans(svg: string): Pan[][] {
 }
 
 const fruit = (thing: string, k: number) => Array.from({ length: k }, () => thing);
-
-/** inside tells whether a point lies between a pan's two strings, at least 2 px from each. */
-function inside(pan: Pan, x: number, y: number): boolean {
-  const down = (y - pan.hook.y) / (pan.rim - pan.hook.y);
-  return (
-    x > pan.hook.x + (pan.left - pan.hook.x) * down + 2 &&
-    x < pan.hook.x + (pan.right - pan.hook.x) * down - 2
-  );
-}
 
 /** stand reads each balance of a picture as where it stands: its pivot and the top of its foot. */
 function stand(svg: string): { x: number; y: number; foot: number }[] {
@@ -80,7 +75,7 @@ function stand(svg: string): { x: number; y: number; foot: number }[] {
     });
 }
 
-test("every row of things on a pan lies inside its strings", () => {
+test("a pan's things stand within its rim, in front of its strings", () => {
   for (const [j, k] of [1, 2].flatMap((j) => [1, 2, 3, 4, 5, 6, 7, 8].map((k) => [j, k]))) {
     const svg = drawn({
       kind: "balance",
@@ -92,12 +87,16 @@ test("every row of things on a pan lies inside its strings", () => {
     assert.equal(left!.things.length + right!.things.length, j! + k!, `${k} things`);
     for (const pan of [left!, right!])
       for (const t of pan.things) {
-        assert.ok(
-          inside(pan, t.x, t.y) && inside(pan, t.x + t.w, t.y),
-          `${k}: a thing crosses a string`,
-        );
+        assert.ok(t.at > pan.at, `${k}: a thing drawn under its strings`);
+        assert.ok(t.x >= pan.left && t.x + t.w <= pan.right, `${k}: a thing past the rim`);
         assert.ok(t.y + t.w <= pan.rim + 1, `${k}: a thing sinks below the rim`);
+        assert.ok(t.y > pan.hook.y, `${k}: a thing above the hook`);
       }
+    // The hook of the fullest pan stands about a thing's height above its top row.
+    const fullest = Math.min(
+      ...[left!, right!].map((pan) => Math.min(...pan.things.map((t) => t.y)) - pan.hook.y),
+    );
+    assert.ok(fullest >= 40 && fullest <= 52, `${k}: the hook ${fullest} above the top row`);
   }
 });
 

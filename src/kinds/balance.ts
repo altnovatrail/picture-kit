@@ -16,9 +16,10 @@ import { listOf } from "../words.ts";
  * Every balance of a scene is drawn the same size, its pans as wide and as deep
  * as the fullest pan of the scene needs, so that none looks heavier for being
  * larger. A pan hangs by two straight strings from a hook at the beam's end to
- * the ends of its rim, high and wide enough that every row of things stands
- * below them and no string crosses a thing. A tipped beam leans far enough that
- * the lower pan hangs plainly lower.
+ * the ends of its rim, a thing's height above its top row of things; its things
+ * stand within the rim, in front of the strings, as a child would draw them. A
+ * tipped beam leans far enough that the lower pan hangs plainly lower, and no pan
+ * comes near the stand's pole.
  */
 export type Scale = {
   left: Thing[];
@@ -37,14 +38,8 @@ const size = 46;
 const perRow = 4;
 /** The tilt of a tipped beam: steep enough that the lower pan shows at a glance. */
 export const angle = (18 * Math.PI) / 180;
-/**
- * How much wider than its rows of things a pan reaches on either side, at least: little, so that a
- * picture stays narrow and the strings hang the higher to clear the top row. A wide row takes a
- * quarter of its reach more, or its strings would hang more than five times as high as its things.
- */
-const spare = 16;
-/** The least room between a thing and a string. */
-const clear = 4;
+/** How much further than its rows of things a pan's rim reaches on either side. */
+const spare = 12;
 /** Half the width of the stand's pole at its foot, and the least room between it and a pan. */
 const pole = 9;
 const apart = 8;
@@ -106,21 +101,17 @@ type Frame = {
 
 /**
  * frameOf sizes the balances of a scene: each pan as wide as the fullest pan's rows of things and
- * a little more; its rim far enough below its hook that the top row of things, at its outer
- * corners, stays clear inside the two strings from the hook to the rim; and the beam long enough
+ * a little more; its hook a thing's height above the top row of things; and the beam long enough
  * that at full tilt no pan comes nearer the pole than apart.
  */
 export function frameOf(scales: readonly Scale[]): Frame {
   const { across, rows } = room(scales);
   // The things of a full row reach this far either side of the middle, and the top row this high
   // above the rim.
-  const out = (across * size) / 2 - 2 + clear;
+  const out = (across * size) / 2 - 2;
   const high = size - 1 + (rows - 1) * (size - 4);
-  const side = out + Math.max(spare, out / 4);
-  // A string is side wide at the rim and narrows to nothing at the hook, so at the top row's height
-  // it is side * (1 - high / hang) from the middle: as far out as the things for this hang.
-  // The other rows are lower, and none is wider.
-  const hang = (high * side) / (side - out);
+  const side = out + spare;
+  const hang = high + size;
   const tipped = scales.some((s) => s.tilt !== "level");
   const half = (side + lip + pole + apart) / Math.cos(tipped ? angle : 0);
   return {
@@ -203,6 +194,7 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
     const rim = end.y + hang;
     const l = end.x - panW / 2;
     const r = end.x + panW / 2;
+    // The strings first, so that the things stand in front of them.
     pen.el("path", {
       d: `M${n(l)} ${n(rim)}L${n(end.x)} ${n(end.y)}L${n(r)} ${n(rim)}`,
       fill: "none",
