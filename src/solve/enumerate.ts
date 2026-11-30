@@ -363,10 +363,7 @@ function solve(
     }
     case "how-many-routes": {
       const map = scene as MapScene;
-      const reads = [
-        ...map.places.map((_, i) => `places[${i}]`),
-        ...map.roads.map((_, i) => `roads[${i}]`),
-      ];
+      const reads = [...placeReads(map), ...map.roads.map((_, i) => `roads[${i}]`)];
       return solved({ number: routes(map, g.from!, g.to!, g.via) }, reads);
     }
     case "how-many-pairs-within": {
@@ -402,13 +399,26 @@ function solve(
 }
 
 /**
- * The facts of a scene of groups are its items; of a map, its places, its
- * roads and its highlighted way.
+ * What a map's places say: each place's name and look. Where a place stands
+ * only draws it — the roads join places by their names —, so its `at` is no
+ * fact.
+ */
+function placeReads(map: MapScene): string[] {
+  return map.places.flatMap((p, i) =>
+    (["id", "look", "label", "color"] as const)
+      .filter((m) => p[m] !== undefined)
+      .map((m) => `places[${i}].${m}`),
+  );
+}
+
+/**
+ * The facts of a scene of groups are its items; of a map, its places' names
+ * and looks, its roads and its highlighted way.
  */
 function facts(scene: Scene): string[] {
   if (scene.kind === "groups") return itemReads(scene);
   return [
-    ...scene.places.map((_, i) => `places[${i}]`),
+    ...placeReads(scene),
     ...scene.roads.map((_, i) => `roads[${i}]`),
     ...(scene.route ? ["route"] : []),
   ];

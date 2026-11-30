@@ -60,6 +60,16 @@ const dedendum = 7;
 const toothHalf = 4.6;
 const flank = 0.12;
 const pitch = Math.PI * step;
+/**
+ * The room between the tips of two wheels a gap of 1 apart: wide enough that a child sees at
+ * once that they do not touch. Each more step of gap adds step pixels.
+ */
+const leastApart = 18;
+
+/** spaceOf is the room drawn between the tips of two wheels a gap apart. */
+export function spaceOf(gap: number): number {
+  return gap <= 0 ? 0 : leastApart + (gap - 1) * step;
+}
 /** How far, along the pitch circles, the teeth of meshing gears may miss each other and still fit. */
 const fits = 1.2;
 const most = 10;
@@ -543,7 +553,7 @@ function plan(s: GearsScene, problems: Problems): Plan | undefined {
     if (index > 0) {
       const by = spots[byId.get(wheel.next!)!]!;
       const gap = wheel.gap ?? 0;
-      const reach = gap === 0 ? by.r + spot.r : by.outer + spot.outer + gap * step;
+      const reach = gap === 0 ? by.r + spot.r : by.outer + spot.outer + spaceOf(gap);
       const a = angleOf(wheel.at!);
       spot.x = by.x + reach * Math.cos(a);
       spot.y = by.y + reach * Math.sin(a);
@@ -590,7 +600,7 @@ function plan(s: GearsScene, problems: Problems): Plan | undefined {
     }
     const room = dist(a, b) - a.outer - b.outer;
     const need = belt.crossed ? 4 : 2;
-    if (room < need * step - 0.5) {
+    if (room < spaceOf(need) - 0.5) {
       problems.push(
         `${path}: ${nameOf(a.wheel)} and ${nameOf(b.wheel)} stand too close for ${belt.crossed ? "a crossed" : "a"} belt; keep a gap of at least ${need} between them`,
       );

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { necklace } from "../src/kinds/necklace.ts";
+import { metal, necklace } from "../src/kinds/necklace.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { colors } from "../src/style.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -272,4 +273,23 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
+});
+
+test("a clasp is drawn in lines of metal alone, a colour and a shape no bead has", () => {
+  const palette: string[] = Object.values(colors).flatMap((c) => [c.fill, c.dark]);
+  assert.ok(!palette.includes(metal));
+  for (const color of Object.keys(colors))
+    for (const open of [false, true]) {
+      const { svg } = drawn({
+        kind: "necklace",
+        necklaces: [{ open, clasp: true, beads: Array(5).fill({ ball: color }) }],
+      });
+      const clasp = /<g class="clasp">(.*?)<\/g>/.exec(svg)![1]!;
+      const parts = [...clasp.matchAll(/<(\w+) ([^>]*)\/>/g)];
+      assert.equal(parts.length, 2, color);
+      for (const [, , attrs] of parts) {
+        assert.match(attrs!, /fill="none"/, `${color}: no filled part`);
+        assert.match(attrs!, new RegExp(`stroke="${metal}"`), `${color}: metal`);
+      }
+    }
 });
