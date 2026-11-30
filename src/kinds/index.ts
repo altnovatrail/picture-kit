@@ -1,10 +1,13 @@
 import type { Kind } from "../kind.ts";
 import { balance } from "./balance.ts";
+import { bins } from "./bins.ts";
+import { bits } from "./bits.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
 import { choices } from "./choices.ts";
 import { clock } from "./clock.ts";
+import { codes } from "./codes.ts";
 import { coins } from "./coins.ts";
 import { column } from "./column.ts";
 import { commands } from "./commands.ts";
@@ -12,6 +15,7 @@ import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
+import { display } from "./display.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { features } from "./features.ts";
@@ -30,21 +34,28 @@ import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
 import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
+import { numberline } from "./numberline.ts";
 import { overlay } from "./overlay.ts";
+import { pie } from "./pie.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
+import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
+import { river } from "./river.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
 import { streets } from "./streets.ts";
+import { strips } from "./strips.ts";
 import { tangram } from "./tangram.ts";
+import { tanks } from "./tanks.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { trihex } from "./trihex.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
 
@@ -98,4 +109,15 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  display,
+  puzzlegrid,
+  trihex,
+  codes,
+  bits,
+  river,
+  tanks,
+  strips,
+  pie,
+  bins,
+  numberline,
 ];

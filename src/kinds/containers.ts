@@ -327,7 +327,7 @@ function drawVessel(
 }
 
 /** drawTap draws a tap whose spout opens at x, y. */
-function drawTap(pen: Pen, x: number, y: number): void {
+export function drawTap(pen: Pen, x: number, y: number): void {
   const pipe = `M${n(x - 30)} ${n(y - 16)}H${n(x)}V${n(y - 2)}`;
   for (const [stroke, width] of [
     [ink, 13],
@@ -399,7 +399,7 @@ function along(a: P, b: P, c: number): P[] {
   });
 }
 
-function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number): void {
+export function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number): void {
   const l = Math.hypot(dx, dy) || 1;
   const ux = dx / l;
   const uy = dy / l;
@@ -417,7 +417,7 @@ function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number): void
 }
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-function tag(pen: Pen, x: number, y: number, label: string): void {
+export function tag(pen: Pen, x: number, y: number, label: string): void {
   const ask = label === "?";
   const w = Math.max(ask ? 26 : 0, textWidth(label, 15) + 10);
   pen.el("rect", {
