@@ -1,89 +1,79 @@
-// A question asked of picture options: the options are scenes of one kind, which the gate names by
-// letter and the writer of tasks draws together as a picture of choices, so the question itself
-// carries them for the solver to read.
+// A question answered among the task's picture options: scenes the gate gives a solver as the
+// choices of what the task offers, lettered A, B, … by their places, as the writer of tasks draws
+// them together in one picture of choices.
 
-import { isObj, list, type Obj, type Problems } from "../read.ts";
-import { check as checkScene } from "../render.ts";
-import { type Proof, solved, unsolved, type Value } from "./proof.ts";
-
-/** The letters of the options, as the kind choices draws them. */
-const letters = "ABCDEF";
+import { isObj, type Obj, type Problems } from "../read.ts";
+import { letters, type Offered, type Proof, solved, unsolved, type Value } from "./proof.ts";
 
 /**
- * Asked is how a question gives the picture options it asks about: choices,
- * the scenes of the options in the order of their letters, A first, the
- * answer the letter of the one that is right; or option, one scene, the
- * answer whether it is right.
+ * choicesOf reads the picture options a question answers among: two or
+ * more, each a scene of kind that each finds nothing wrong with, a problem
+ * at the choice's path, choices[1]. The gate has checked each scene as
+ * render does. It gives the choices typed, every one of them even where one
+ * is refused, so a caller reads them only once the problems are none.
  */
-export type Asked<S> = { choices: S[]; option?: never } | { option: S; choices?: never };
-
-/**
- * checkAsked records what is wrong with the options of a question: one of
- * choices and option; each a scene of the kind that passes its check and
- * shows as show says, fallback being the kind's show for a scene that names
- * none; and, where keyOf is given, no two that look alike. keyOf names what
- * an option shows, one name for options that look the same; it runs only on
- * options that passed their check and show as they should.
- */
-export function checkAsked(
-  q: Obj,
+export function choicesOf<S>(
+  offered: Offered | undefined,
+  ask: string,
   kind: string,
-  show: string,
-  fallback: string,
-  keyOf: ((option: Obj) => string) | undefined,
+  each: (choice: S, path: string, problems: Problems) => void,
+  problems: Problems,
+): S[] {
+  const choices = offered?.choices ?? [];
+  if (choices.length < 2)
+    problems.push(
+      `choices: ${ask} answers by the letter of a picture option, and the task has ${choices.length === 0 ? "none" : "one"}; give two or more`,
+    );
+  choices.forEach((c, i) => {
+    const path = `choices[${i}]`;
+    if (!isObj(c) || c.kind !== kind) problems.push(`${path}: must be a scene of ${kind}`);
+    else each(c as S, path, problems);
+  });
+  return choices as S[];
+}
+
+/** alike refuses two choices that look the same: keyOf names what a choice shows. */
+export function alike<S>(
+  choices: readonly S[],
+  keyOf: (choice: S) => string,
   problems: Problems,
 ): void {
-  if ((q.choices === undefined) === (q.option === undefined)) {
-    problems.push(
-      `question: give choices, the scenes of the options in order, or option, one of them`,
-    );
-    return;
-  }
-  const named: [unknown, string][] =
-    q.option !== undefined
-      ? [[q.option, "question.option"]]
-      : list(q.choices, "question.choices", problems, 2, letters.length).map(
-          (o, i) => [o, `question.choices[${i}]`] as [unknown, string],
-        );
-  const keys: (string | undefined)[] = [];
-  for (const [option, path] of named) {
-    if (!isObj(option) || option.kind !== kind) {
-      problems.push(`${path}: must be a scene of ${kind}`);
-      keys.push(undefined);
-      continue;
-    }
-    const own = checkScene(option);
-    for (const p of own) problems.push(`${path}.${p}`);
-    const shows = (option.show ?? fallback) === show;
-    if (!shows) problems.push(`${path}.show: an option shows "${show}"`);
-    keys.push(own.length === 0 && shows && keyOf ? keyOf(option) : undefined);
-  }
+  const keys = choices.map(keyOf);
   keys.forEach((k, i) => {
     const first = keys.indexOf(k);
-    if (k !== undefined && first < i)
-      problems.push(`${named[i]![1]}: looks the same as ${named[first]![1]}`);
+    if (first < i) problems.push(`choices[${i}]: looks the same as choices[${first}]`);
   });
 }
 
+/** shows refuses a choice whose show is not the one its question reads, fallback when it names none. */
+export function shows(
+  choice: Obj,
+  path: string,
+  show: string,
+  fallback: string,
+  problems: Problems,
+): void {
+  if ((choice.show ?? fallback) !== show)
+    problems.push(`${path}.show: a picture option shows "${show}"`);
+}
+
 /**
- * pick answers a question asked of options: the letter of the option whose
- * key is the answer's, or, of one option, whether it is. No option that is
- * right has no answer; checkAsked refuses options that look alike, so two
- * cannot both be.
+ * pick answers a question asked of picture options: the letter of the one
+ * choice whose key is the answer's. None that is right has no answer, and
+ * two or more have their letters as candidates.
  */
 export function pick<S>(
-  asked: Asked<S>,
+  choices: readonly S[],
   answer: string,
-  keyOf: (option: S) => string,
+  keyOf: (choice: S) => string,
   reads: string[],
   what: string,
 ): Proof {
-  if (asked.option !== undefined) return solved({ truth: keyOf(asked.option) === answer }, reads);
-  const right = (asked.choices ?? []).flatMap((o, i) => (keyOf(o) === answer ? [i] : []));
+  const right = choices.flatMap((o, i) => (keyOf(o) === answer ? [i] : []));
   if (right.length === 1) return solved({ letter: letters[right[0]!]! }, reads);
   const candidates: Value[] = right.map((i) => ({ letter: letters[i]! }));
   return unsolved(
-    right.length === 0 ? `no option shows ${what}` : `options alike all show ${what}`,
+    right.length === 0 ? `no picture option shows ${what}` : `options alike all show ${what}`,
     reads,
     candidates,
   );

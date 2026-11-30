@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { enumerateSolver } from "../src/solve/enumerate.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { alone, examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const groups = examples("groups");
 const maps = examples("map");
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, choices?: unknown[]) => {
   try {
-    prove("enumerate", scene, question, givens);
+    prove("enumerate", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -21,11 +21,7 @@ const answer = (scene: unknown, question: unknown, givens?: unknown) => {
   return proof.proved ? proof.answer : proof;
 };
 /** told answers a question with no scene, from its givens alone. */
-const told = (ask: string, givens: unknown) => {
-  assert.deepEqual(enumerateSolver.check({ ask }, givens, undefined), []);
-  const proof = enumerateSolver.solve(undefined, { ask } as never, givens as never);
-  return proof.proved ? proof.answer : proof;
-};
+const told = (ask: string, givens: unknown) => answer(undefined, { ask }, givens);
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 const letters = (...ls: string[]) => ls.map((letter) => ({ letter }));
 const once = (holder: string, things: string[]) => ({
@@ -79,19 +75,21 @@ const outfits = {
     once("none", ["thing.crown", "thing.dress"]),
   ],
 };
+/** way is a picture option of a way: a scene of one group, the things it takes. */
+const way = (...things: string[]) => ({ kind: "groups", groups: [once("none", things)] });
 const dressUp = {
   kinds: [
     ["thing.cap", "thing.hat", "thing.crown"],
     ["thing.t-shirt", "thing.dress"],
   ],
-  options: [
-    ["thing.hat", "thing.dress"],
-    ["thing.cap", "thing.dress"],
-    ["thing.hat", "thing.crown"],
-    ["thing.t-shirt", "thing.dress"],
-    ["thing.crown", "thing.t-shirt"],
-  ],
 };
+const dressUpWays = [
+  way("thing.hat", "thing.dress"),
+  way("thing.cap", "thing.dress"),
+  way("thing.hat", "thing.crown"),
+  way("thing.t-shirt", "thing.dress"),
+  way("thing.crown", "thing.t-shirt"),
+];
 const shelf = {
   things: ["drum", "kite", "teddy"],
   rules: [
@@ -119,31 +117,25 @@ test("the topic's examples prove their keys under every order of the options", (
       scene: outfits,
       question: { ask: "which-is-missing" },
       givens: dressUp,
-      options: letters("A", "B", "C", "D", "E"),
+      ...pictures(dressUpWays),
       key: 0,
+    },
+    {
+      question: { ask: "how-many-pairs-within" },
+      givens: { count: 4, eachWay: true },
+      options: numbers(3, 4, 6, 12, 16),
+      key: 3,
+    },
+    {
+      question: { ask: "how-many-orders" },
+      givens: shelf,
+      options: numbers(2, 3, 4, 5, 6),
+      key: 1,
     },
   ];
   for (const task of withScene)
     for (const turned of turns({ solver: "enumerate", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
-  assert.deepEqual(
-    alone(enumerateSolver, {
-      question: { ask: "how-many-pairs-within" },
-      givens: { count: 4, eachWay: true },
-      options: numbers(3, 4, 6, 12, 16),
-      key: 3,
-    }),
-    [],
-  );
-  assert.deepEqual(
-    alone(enumerateSolver, {
-      question: { ask: "how-many-orders" },
-      givens: shelf,
-      options: numbers(2, 3, 4, 5, 6),
-      key: 1,
-    }),
-    [],
-  );
 });
 
 test("pairs from two groups: each thing of one with each of the other", () => {
@@ -207,7 +199,7 @@ test("routes through a stop: every way along the roads, an arrow taken its way",
     "givens.to: is the same place as givens.from",
   ]);
   assert.deepEqual(enumerateSolver.check({ ask: "how-many-routes" }, {}, undefined), [
-    "scene: how-many-routes reads a map",
+    "scene: how-many-routes reads a map, and the task has none",
   ]);
   assert.deepEqual(enumerateSolver.facts(maps[3] as never).at(-1), "route");
 });
@@ -225,20 +217,16 @@ test("pairs within one group, once in all or once from each side", () => {
 });
 
 test("the missing way is the letter of the option that shows it", () => {
-  const proof = prove("enumerate", outfits, { ask: "which-is-missing" }, dressUp);
+  const missing = { ask: "which-is-missing" };
+  const proof = prove("enumerate", outfits, missing, dressUp, pictures(dressUpWays));
   assert.deepEqual(proof.proved && proof.answer, { letter: "A" });
   assert.equal(proof.reads.length, 10);
   const none = prove(
     "enumerate",
     outfits,
-    { ask: "which-is-missing" },
-    {
-      ...dressUp,
-      options: [
-        ["thing.cap", "thing.dress"],
-        ["thing.hat", "thing.crown"],
-      ],
-    },
+    missing,
+    dressUp,
+    pictures([way("thing.cap", "thing.dress"), way("thing.hat", "thing.crown")]),
   );
   assert.equal(none.proved, false);
   assert.match(
@@ -248,16 +236,18 @@ test("the missing way is the letter of the option that shows it", () => {
   const two = prove(
     "enumerate",
     { kind: "groups", groups: outfits.groups.slice(0, 3) },
-    { ask: "which-is-missing" },
+    missing,
     dressUp,
+    pictures(dressUpWays),
   );
   assert.equal(two.proved, false);
   assert.deepEqual(!two.proved && two.candidates, letters("A", "E"));
   const all = prove(
     "enumerate",
     { kind: "groups", groups: [...outfits.groups, once("none", ["thing.hat", "thing.dress"])] },
-    { ask: "which-is-missing" },
+    missing,
     dressUp,
+    pictures(dressUpWays),
   );
   assert.match(!all.proved ? all.why : "", /the groups show every way/);
   assert.deepEqual(
@@ -270,8 +260,9 @@ test("the missing way is the letter of the option that shows it", () => {
           once("none", ["thing.dress", "thing.cap"]),
         ],
       },
-      { ask: "which-is-missing" },
+      missing,
       dressUp,
+      dressUpWays,
     ),
     [
       "groups[0]: is not a way, one thing of each kind",
@@ -279,35 +270,38 @@ test("the missing way is the letter of the option that shows it", () => {
     ],
   );
   assert.deepEqual(
-    refused(
-      outfits,
-      { ask: "which-is-missing" },
-      {
-        kinds: [["thing.cap", "thing.cap"], ["thing.cap"]],
-        options: [["thing.hat"]],
-      },
-    ),
+    refused(outfits, missing, { kinds: [["thing.cap", "thing.cap"], ["thing.cap"]] }, [
+      way("thing.hat"),
+      { kind: "groups", groups: [once("none", ["thing.cap"]), once("none", ["thing.hat"])] },
+    ]),
     [
       "givens.kinds[0][1]: cap is named twice",
       "givens.kinds[1]: must hold at least 2",
       "givens.kinds: cap is in two kinds",
-      "givens.options: must hold at least 2",
+      "choices[1]: must be a scene of one group, a way",
     ],
   );
+  assert.deepEqual(refused(outfits, missing, { ...dressUp, options: [] }, dressUpWays), [
+    "givens.options: not a member of the givens of which-is-missing",
+  ]);
+  assert.deepEqual(refused(outfits, missing, dressUp, [dressUpWays[0], maps[0]]), [
+    "choices[1]: must be a scene of groups",
+  ]);
+  assert.deepEqual(refused(outfits, missing, dressUp), [
+    "choices: which-is-missing answers by the letter of a picture option, and the task has none; give two or more",
+  ]);
   const many = ["animal.cat", "animal.dog", "animal.cow", "animal.pig"];
   assert.deepEqual(
     refused(
       outfits,
-      { ask: "which-is-missing" },
-      {
-        kinds: [many, ["thing.cap", "thing.hat", "thing.crown", "thing.dress"]],
-        options: dressUp.options,
-      },
+      missing,
+      { kinds: [many, ["thing.cap", "thing.hat", "thing.crown", "thing.dress"]] },
+      dressUpWays,
     ).at(-1),
     "givens.kinds: at most 12 ways for the solver",
   );
-  assert.deepEqual(enumerateSolver.check({ ask: "which-is-missing" }, dressUp, undefined), [
-    "scene: which-is-missing reads the groups of the ways shown",
+  assert.deepEqual(refused(undefined, missing, dressUp, dressUpWays), [
+    "scene: which-is-missing reads the ways shown, a scene of groups, and the task has none",
   ]);
 });
 

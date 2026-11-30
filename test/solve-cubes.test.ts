@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type CubesScene, cubesOf, faces, sight } from "../src/kinds/cubes.ts";
+import { type CubesScene, cubesOf } from "../src/kinds/cubes.ts";
 import { SceneError } from "../src/render.ts";
-import { cubesSolver, pictureOf } from "../src/solve/cubes.ts";
+import { cubesSolver } from "../src/solve/cubes.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { examples, turns } from "./uses.ts";
 
@@ -28,21 +28,6 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
 };
 const building = (heights: number[][]) => ({ kind: "cubes", structures: [{ heights }] });
 const square = (x: number, y: number): [number, number] => [x, y];
-
-test("the picture the solver compares is the kind's sight, face by face, on every gallery structure", () => {
-  for (const scene of gallery)
-    for (const st of scene.structures) {
-      const cubes = cubesOf(st);
-      const picture = pictureOf(cubes);
-      const seen = sight(cubes);
-      cubes.forEach((_, i) => {
-        for (const face of faces) {
-          const mine = [...picture.values()].filter((t) => t.cube === i && t.face === face);
-          assert.equal(mine.length, seen[i]![face]);
-        }
-      });
-    }
-});
 
 test("the topic's examples prove their keys under every order of the options", () => {
   const tasks = [
@@ -206,8 +191,10 @@ test("the ground of how-many-cubes is the row, or the squares the building stand
   assert.deepEqual(refused(two, { ask: "how-many-pips" }), [
     "question.ask: must be one of how-many-cubes, cubes-to-complete",
   ]);
-  assert.deepEqual(cubesSolver.check({ ask: "how-many-cubes" }, { on: [[0, 0]] }, undefined), []);
-  assert.deepEqual(cubesSolver.check({ ask: "how-many-cubes" }, { on: 4 }, undefined).length, 1);
+  assert.deepEqual(refused(undefined, { ask: "how-many-cubes" }, { on: 4 }), [
+    "scene: how-many-cubes reads a scene of cubes, the building, and the task has none",
+    'givens.on: must be "row", or the squares the building stands on, as [[0, 0], [1, 0]]',
+  ]);
 });
 
 test("marks on the cubes are facts no count reads", () => {

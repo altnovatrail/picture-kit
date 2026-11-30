@@ -10,7 +10,7 @@ import {
 } from "../kinds/calendar.ts";
 import { int, isObj, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /** A day a count starts from on a month page or a strip: a date, or the nth of a weekday. */
 export type DayRef = number | { weekday: Weekday; nth: number };
@@ -256,6 +256,7 @@ function check(question: unknown, givens: unknown, scene: CalendarScene | undefi
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (read && scene) work(read.ask, givens, scene, problems);
+  else if (read) sceneless(read.ask, "a scene of calendar", problems);
   return problems;
 }
 

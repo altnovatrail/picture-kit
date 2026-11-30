@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { orderSolver } from "../src/solve/order.ts";
-import { alone, examples, turns } from "./uses.ts";
+import { examples, turns } from "./uses.ts";
 
 const gallery = examples("line");
 const refused = (scene: unknown, question: unknown, givens?: unknown) => {
@@ -16,12 +16,8 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   assert.fail("the question was not refused");
 };
 /** told answers a question with no scene, the order told in the givens alone. */
-const told = (question: unknown, givens: unknown) => {
-  assert.deepEqual(orderSolver.check(question, givens, undefined), []);
-  return orderSolver.solve(undefined, question as never, givens as never);
-};
-const toldRefused = (question: unknown, givens: unknown) =>
-  orderSolver.check(question, givens, undefined);
+const told = (question: unknown, givens: unknown) => prove("order", undefined, question, givens);
+const toldRefused = (question: unknown, givens: unknown) => refused(undefined, question, givens);
 const undecided = { undecided: true };
 const names = (...ns: string[]) => ns.map((text) => ({ text }));
 
@@ -91,24 +87,22 @@ test("the topic's examples prove their keys under every order of the options", (
   for (const task of withScene)
     for (const turned of turns({ solver: "order", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
-  assert.deepEqual(
-    alone(orderSolver, {
+  const told = [
+    {
       question: { ask: "line-length" },
       givens: { fromFront: 2, fromBack: 4 },
       options: [{ number: 2 }, { number: 4 }, { number: 5 }, { number: 6 }, { number: 7 }],
       key: 2,
-    }),
-    [],
-  );
-  assert.deepEqual(
-    alone(orderSolver, {
+    },
+    {
       question: { ask: "first" },
       givens: { children: ["Ana", "Mei", "Ali", "Raj"], clues: heights },
       options: [...names("Ana", "Ali", "Mei", "Raj"), undecided],
       key: 4,
-    }),
-    [],
-  );
+    },
+  ];
+  for (const task of told)
+    assert.deepEqual(checkTask({ solver: "order", ...task }), [], JSON.stringify(task.question));
 });
 
 test("the row is read whole: every thing and every label", () => {

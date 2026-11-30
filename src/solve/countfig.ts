@@ -5,7 +5,7 @@ import { distance, dot, edgesOf, meet, overlap, sub } from "../kinds/plane-parts
 import { isObj, type Problems } from "../read.ts";
 import type { P } from "../svg.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
-import { askOf, noGivens } from "./question.ts";
+import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about a figure, each how many shapes of one sort it holds,
@@ -152,7 +152,11 @@ function check(question: unknown, givens: unknown, scene: Figure | undefined): s
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
+  if (!scene) {
+    sceneless(read.ask, "a figure: a scene of countfig, grid or dotgrid", problems);
+    return problems;
+  }
   const sort = sorts[read.ask];
   if (scene.kind === "grid") checkGrid(scene, sort, problems);
   if (scene.kind === "dotgrid") checkDotgrid(scene, sort, problems);

@@ -1,8 +1,16 @@
 import { type CountfigScene, countShapes } from "../kinds/countfig.ts";
-import type { MatchsticksScene, Stick } from "../kinds/matchsticks.ts";
-import { int, isObj, list, only, type Problems, text } from "../read.ts";
-import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { type MatchsticksScene, placesOf, type Stick, shapes } from "../kinds/matchsticks.ts";
+import { int, isObj, only, type Problems } from "../read.ts";
+import {
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The questions about matches laid on a table.
@@ -16,10 +24,10 @@ import { askOf } from "./question.ts";
  *   counted as countfig counts the squares of a figure, small and big, along
  *   the matches that lie there; an empty place is no match. It takes no
  *   givens.
- * - `move-one`: which of the options the givens offer, `{"options":
- *   [{"number": 9}, …]}` or `[{"text": "5 + 2 = 7"}, …]`, one match of a
- *   text moved to an empty place reaches: a digit or a number for a text of
- *   digits, a true sum for a text with "=". Every match of every symbol is
+ * - `move-one`: which of the task's options, each a number, `{"number": 9}`,
+ *   or a text, `{"text": "5 + 2 = 7"}`, one match of a text moved to an
+ *   empty place reaches: a digit or a number for a text of digits, a true
+ *   sum, a text, for a text with "=". Every match of every symbol is
  *   tried in every empty place of every symbol, signs too, and a symbol that
  *   is then no digit or sign makes no text; a move adds no symbol. The
  *   answer is the one offered option reached, the offered value itself, and
@@ -32,8 +40,8 @@ import { askOf } from "./question.ts";
  */
 export type MatchsticksQuestion = { ask: "how-many-matches" | "count-squares" | "move-one" };
 
-/** The givens of matches: the length of the longer row, or the options move-one tries. */
-export type MatchsticksGivens = { length?: number; options?: Value[] };
+/** The givens of matches: the length of the longer row. */
+export type MatchsticksGivens = { length?: number };
 
 const members = {
   "how-many-matches": [],
@@ -41,29 +49,9 @@ const members = {
   "move-one": [],
 } as const;
 
-/** The places of each symbol, as the kind lays a digit out on a digital clock. */
-const shapes: Record<string, readonly string[]> = {
-  "0": ["top", "upper-left", "upper-right", "lower-left", "lower-right", "bottom"],
-  "1": ["upper-right", "lower-right"],
-  "2": ["top", "upper-right", "middle", "lower-left", "bottom"],
-  "3": ["top", "upper-right", "middle", "lower-right", "bottom"],
-  "4": ["upper-left", "upper-right", "middle", "lower-right"],
-  "5": ["top", "upper-left", "middle", "lower-right", "bottom"],
-  "6": ["top", "upper-left", "middle", "lower-left", "lower-right", "bottom"],
-  "7": ["top", "upper-right", "lower-right"],
-  "8": ["top", "upper-left", "upper-right", "middle", "lower-left", "lower-right", "bottom"],
-  "9": ["top", "upper-left", "upper-right", "middle", "lower-right", "bottom"],
-  "+": ["middle", "upright"],
-  "-": ["middle"],
-  "=": ["upper", "lower"],
-};
-const digitPlaces = shapes["8"]!;
-
 const symbolsOf = (scene: MatchsticksScene) =>
   [...(scene.text ?? "")].map((c) => (c === "−" ? "-" : c));
 const isDigit = (c: string) => /[0-9]/.test(c);
-const placesOf = (c: string) =>
-  isDigit(c) ? digitPlaces : c === "=" ? shapes["="]! : ["middle", "upright"];
 const key = (places: readonly string[]) => [...places].sort().join(" ");
 
 /** symbolOf names the symbol the matches at places make, where a symbol of that sort once was. */
@@ -157,28 +145,36 @@ function figureOf(scene: MatchsticksScene): CountfigScene {
   return { kind: "countfig", points, segments };
 }
 
-function checkOptions(value: unknown, symbols: readonly string[], problems: Problems): void {
-  const sum = symbols.includes("=");
+/** said is an option of move-one as the text it names, its spaces left out. */
+const said = (o: Value) => ("number" in o ? String(o.number) : plain((o as { text: string }).text));
+
+function checkOptions(offered: Offered | undefined, sum: boolean, problems: Problems): void {
+  const options = offered?.options ?? [];
+  if (options.length === 0)
+    problems.push("options: move-one asks which option one match moved reaches; offer them");
   const seen = new Map<string, number>();
-  list(value, "givens.options", problems, 2, 6).forEach((o, i) => {
-    const path = `givens.options[${i}]`;
-    if (!isObj(o) || (o.number === undefined) === (o.text === undefined)) {
-      problems.push(`${path}: must be {"number": …} or {"text": …}, as the task's option`);
+  options.forEach((o, i) => {
+    const path = `options[${i}]`;
+    if (!("number" in o) && !("text" in o)) {
+      problems.push(`${path}: move-one offers a number or a text`);
       return;
     }
-    only(o, ["number", "text"], path, problems, "an option of move-one");
-    let said: string;
-    if (o.number !== undefined) {
-      said = String(int(o.number, `${path}.number`, problems, 0, 99_999));
-      if (sum) problems.push(`${path}: a sum's options are texts, as {"text": "5 + 2 = 7"}`);
-    } else said = plain(text(o.text, `${path}.text`, problems, 40));
-    const other = seen.get(said);
-    if (other !== undefined) problems.push(`${path}: is the same as givens.options[${other}]`);
-    seen.set(said, i);
+    if ("number" in o && (!Number.isInteger(o.number) || o.number < 0))
+      problems.push(`${path}.number: must be a whole number, as a text of digits shows`);
+    if ("number" in o && sum)
+      problems.push(`${path}: a sum's options are texts, as {"text": "5 + 2 = 7"}`);
+    const other = seen.get(said(o));
+    if (other !== undefined) problems.push(`${path}: is the same as options[${other}]`);
+    seen.set(said(o), i);
   });
 }
 
-function check(question: unknown, givens: unknown, scene: MatchsticksScene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: MatchsticksScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (givens !== undefined && !isObj(givens)) {
@@ -188,13 +184,17 @@ function check(question: unknown, givens: unknown, scene: MatchsticksScene | und
   const g = isObj(givens) ? givens : {};
   if (!read) return problems;
   const { ask } = read;
-  const grid = scene !== undefined && scene.text === undefined;
+  only(g, ask === "how-many-matches" ? ["length"] : [], "givens", problems, `the givens of ${ask}`);
+  if (!scene) {
+    sceneless(ask, "a scene of matchsticks", problems);
+    return problems;
+  }
+  const grid = scene.text === undefined;
   if (ask === "how-many-matches") {
-    only(g, ["length"], "givens", problems, "the givens of how-many-matches");
     if (g.length === undefined) return problems;
     const before = problems.length;
     const length = int(g.length, "givens.length", problems, 2, 20);
-    if (!scene || problems.length > before) return problems;
+    if (problems.length > before) return problems;
     const k = grid ? rowOf(scene) : undefined;
     if (k === undefined)
       problems.push(
@@ -205,16 +205,12 @@ function check(question: unknown, givens: unknown, scene: MatchsticksScene | und
     return problems;
   }
   if (ask === "count-squares") {
-    only(g, [], "givens", problems, "the givens of count-squares, which takes none");
-    if (scene && (!grid || (scene.grid ?? "square") !== "square"))
+    if (!grid || (scene.grid ?? "square") !== "square")
       problems.push("question.ask: count-squares counts the squares of sticks on a square grid");
     return problems;
   }
-  only(g, ["options"], "givens", problems, "the givens of move-one");
-  if (scene && grid) problems.push("question.ask: move-one moves a match of a text of digits");
-  if (g.options === undefined)
-    problems.push('givens.options: give the options offered, as [{"number": 9}, …]');
-  else checkOptions(g.options, scene && !grid ? symbolsOf(scene) : [], problems);
+  if (grid) problems.push("question.ask: move-one moves a match of a text of digits");
+  else checkOptions(offered, symbolsOf(scene).includes("="), problems);
   return problems;
 }
 
@@ -222,6 +218,7 @@ function solve(
   scene: MatchsticksScene | undefined,
   question: MatchsticksQuestion,
   givens: MatchsticksGivens = {},
+  offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
   const sticks = sticksOf(scene);
@@ -243,9 +240,7 @@ function solve(
   const symbols = symbolsOf(scene);
   const sum = symbols.includes("=");
   const made = reached(symbols);
-  const options = givens.options ?? [];
-  const said = (o: Value) =>
-    "number" in o ? String(o.number) : plain((o as { text: string }).text);
+  const options = (offered?.options ?? []).filter((o): o is Value => !("undecided" in o));
   const hits = options.filter((o) => {
     const t = said(o);
     return made.has(t) && (!sum || trueSum(t));

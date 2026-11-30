@@ -1,8 +1,18 @@
 import type { ChoicesScene } from "../kinds/choices.ts";
 import { type Clock, type ClockScene, parse } from "../kinds/clock.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
-import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, noGivens, refOf } from "./question.ts";
+import { choicesOf } from "./choice-scenes.ts";
+import {
+  letters,
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
+import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /** A clock of a scene, by its index in clocks or by its label. */
 export type ClockRef = number | string;
@@ -21,8 +31,9 @@ export type ClockGivens = { hours?: number[]; time?: string };
  *
  * - `read-time`: the time the clock shows, a time; clock names it where the
  *   scene has more than one.
- * - `which-clock`: of a scene of choices, each option a clock, the letter of
- *   the one that shows givens.time.
+ * - `which-clock`: the letter of the clock that shows givens.time, of clocks
+ *   offered as options: the options of a scene of choices or, with no scene,
+ *   the task's picture options, each a clock scene of one clock.
  * - `later-by`, `earlier-by`: the time givens.hours after or before the time
  *   of the clock, a time; it reads the clock that asks, if one does, as the
  *   place of the answer.
@@ -31,6 +42,10 @@ export type ClockGivens = { hours?: number[]; time?: string };
  *   differ have no answer in whole hours.
  * - `next-clock`: the time of the clock after the last of a row that moves
  *   on by one step, every clock read, the last one the asked one if it asks.
+ *
+ * A question that answers with a time answers instead, when the task's
+ * options are pictures, by the letter of the picture option whose clock
+ * shows that time, each a clock scene of one clock.
  *
  * A clock that shows its time in digits, or in a mirror, is refused: digits
  * read the clock for the learner, and a mirror is a turn of a figure.
@@ -49,7 +64,6 @@ const members = {
   "next-clock": [],
 } as const;
 
-const letters = "ABCDEF";
 const round = 12 * 60;
 type Scene = ClockScene | ChoicesScene;
 
@@ -148,33 +162,68 @@ function checkClocks(
     problems.push(`clocks[${asking[0]}]: asks a time that read-time does not answer`);
 }
 
-function check(question: unknown, givens: unknown, scene: Scene | undefined): string[] {
+/** oneClock refuses an option that is not a clock scene of one plain clock that shows its time. */
+function oneClock(option: unknown, path: string, problems: Problems): void {
+  const o = option as Obj;
+  if (!isObj(o) || o.kind !== "clock" || !Array.isArray(o.clocks) || o.clocks.length !== 1) {
+    problems.push(`${path}: must be a clock scene of one clock`);
+    return;
+  }
+  const c = o.clocks[0] as Clock;
+  plain(c, `${path}.clocks[0]`, problems);
+  if (c.ask) problems.push(`${path}.clocks[0]: asks its time, and shows none`);
+}
+
+function checkWhich(
+  givens: unknown,
+  scene: Scene | undefined,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  if (!isObj(givens)) problems.push('givens: must give the time, as {"time": "4:00"}');
+  else {
+    only(givens, ["time"], "givens", problems, "the givens of which-clock");
+    if (typeof givens.time !== "string" || parse(givens.time) === undefined)
+      problems.push('givens.time: must be a time "H:MM"');
+  }
+  const offers = offered?.choices ?? [];
+  if (!scene) {
+    if (offers.length === 0)
+      sceneless(
+        "which-clock",
+        "clocks offered as options, a scene of choices or the task's picture options",
+        problems,
+      );
+    else choicesOf(offered, "which-clock", "clock", oneClock, problems);
+    return;
+  }
+  if (scene.kind !== "choices") {
+    problems.push("scene.kind: which-clock reads a scene of choices, each option a clock");
+    return;
+  }
+  if (offers.length > 0)
+    problems.push("choices: the scene of choices draws the clocks; offer them once");
+  scene.options.forEach((option, i) => {
+    oneClock(option, `options[${i}]`, problems);
+  });
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: Scene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
   const { q, ask } = read;
   if (ask === "which-clock") {
-    if (scene.kind !== "choices") {
-      problems.push("scene.kind: which-clock reads a scene of choices, each option a clock");
-      return problems;
-    }
-    if (!isObj(givens)) problems.push('givens: must give the time, as {"time": "4:00"}');
-    else {
-      only(givens, ["time"], "givens", problems, "the givens of which-clock");
-      if (typeof givens.time !== "string" || parse(givens.time) === undefined)
-        problems.push('givens.time: must be a time "H:MM"');
-    }
-    scene.options.forEach((option, i) => {
-      const o = option as Obj;
-      const path = `options[${i}]`;
-      if (!isObj(o) || o.kind !== "clock" || !Array.isArray(o.clocks) || o.clocks.length !== 1) {
-        problems.push(`${path}: must be a clock scene of one clock`);
-        return;
-      }
-      const c = o.clocks[0] as Clock;
-      plain(c, `${path}.clocks[0]`, problems);
-      if (c.ask) problems.push(`${path}.clocks[0]: asks its time, and shows none`);
-    });
+    checkWhich(givens, scene, offered, problems);
+    return problems;
+  }
+  if (!scene) {
+    sceneless(ask, "a scene of clocks", problems);
     return problems;
   }
   if (scene.kind !== "clock") {
@@ -182,28 +231,55 @@ function check(question: unknown, givens: unknown, scene: Scene | undefined): st
     return problems;
   }
   checkClocks(q, ask, givens, scene, problems);
+  if ((offered?.choices ?? []).length > 0) {
+    if (ask === "how-long")
+      problems.push("choices: how-long answers with a number of hours, not a picture option");
+    else choicesOf(offered, ask, "clock", oneClock, problems);
+  }
   return problems;
 }
 
-function solve(scene: Scene | undefined, question: ClockQuestion, givens: ClockGivens): Proof {
-  if (!scene) return noScene;
+/** shows answers by the letter of the one clock offered that shows a time, minutes round the face. */
+function shows(clocks: readonly ClockScene[], want: number, reads: string[]): Proof {
+  const hits: Value[] = clocks.flatMap((o, i) =>
+    minutesOf(o.clocks[0]!.time!) === want ? [{ letter: letters[i]! }] : [],
+  );
+  if (hits.length === 1) return solved(hits[0]!, reads);
+  return unsolved(
+    hits.length === 0
+      ? `no option shows ${timeOf(want)}`
+      : `${hits.length} options show ${timeOf(want)}`,
+    reads,
+    hits,
+  );
+}
+
+function solve(
+  scene: Scene | undefined,
+  question: ClockQuestion,
+  givens: ClockGivens,
+  offered?: Offered,
+): Proof {
+  const offers = (offered?.choices ?? []) as ClockScene[];
   if (question.ask === "which-clock") {
-    const options = (scene as ChoicesScene).options as unknown as ClockScene[];
-    const reads = options.map((_, i) => `options[${i}]`);
-    const want = minutesOf(givens.time!);
-    const hits: Value[] = options.flatMap((o, i) =>
-      minutesOf(o.clocks[0]!.time!) === want ? [{ letter: letters[i]! }] : [],
-    );
-    if (hits.length === 1) return solved(hits[0]!, reads);
-    return unsolved(
-      hits.length === 0
-        ? `no option shows ${timeOf(want)}`
-        : `${hits.length} options show ${timeOf(want)}`,
-      reads,
-      hits,
-    );
+    if (scene?.kind === "choices") {
+      const options = scene.options as unknown as ClockScene[];
+      return shows(
+        options,
+        minutesOf(givens.time!),
+        options.map((_, i) => `options[${i}]`),
+      );
+    }
+    if (offers.length === 0) return noScene;
+    return shows(offers, minutesOf(givens.time!), []);
   }
-  const s = scene as ClockScene;
+  if (!scene) return noScene;
+  const proof = solveClocks(scene as ClockScene, question, givens);
+  if (offers.length === 0 || !proof.proved || !("text" in proof.answer)) return proof;
+  return shows(offers, minutesOf(proof.answer.text), proof.reads);
+}
+
+function solveClocks(s: ClockScene, question: ClockQuestion, givens: ClockGivens): Proof {
   const labels = s.clocks.map((c) => c.label);
   const indexOf = (ref: ClockRef | undefined, fallback: number) =>
     ref === undefined ? fallback : typeof ref === "number" ? ref : labels.indexOf(ref);
@@ -226,7 +302,7 @@ function solve(scene: Scene | undefined, question: ClockQuestion, givens: ClockG
       const reads = [`clocks[${from}]`, `clocks[${to}]`];
       return solved({ number: ((((at(to) - at(from)) % round) + round) % round) / 60 }, reads);
     }
-    case "next-clock": {
+    default: {
       const reads = s.clocks.map((_, i) => `clocks[${i}]`);
       const times = shown.map(at);
       const steps = times.slice(1).map((t, i) => (((t - times[i]!) % round) + round) % round);

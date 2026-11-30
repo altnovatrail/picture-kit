@@ -1,9 +1,18 @@
 import type { At, Command, CommandsScene, Facing } from "../kinds/commands.ts";
-import { isObj, list, only, type Problems } from "../read.ts";
-import { check as checkScene } from "../render.ts";
+import type { Problems } from "../read.ts";
 import { wordOf } from "../things.ts";
-import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, noGivens } from "./question.ts";
+import { choicesOf } from "./choice-scenes.ts";
+import {
+  letters,
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
+import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about a program of commands run on a board. The walker
@@ -18,13 +27,12 @@ import { askOf, noGivens } from "./question.ts";
  *   letter of a mark, as a text, or the target or a thing, as a thing; a
  *   cell with nothing on it has no answer. It takes no givens, and refuses a
  *   program that breaks a rule of moving, has a "?" or holds an if.
- * - `which-program`: which of the options, each a commands scene of a
- *   program with no board, brings the walker from its start to the target
- *   with no move through a wall or onto an obstacle, a letter: the first
- *   option is A. The options are the givens, `{"options": [scene, …]}`, the
- *   scenes of the picture of choices in its order; an option that leaves the
- *   board is refused, and none or two options that bring it there have no
- *   answer. The board's scene holds no program of its own.
+ * - `which-program`: which of the task's picture options, each a commands
+ *   scene of a program with no board, brings the walker from its start to
+ *   the target with no move through a wall or onto an obstacle, a letter. An
+ *   option that leaves the board is refused, and none or two options that
+ *   bring it there have no answer. The board's scene holds no program of its
+ *   own. It takes no givens.
  *
  * ends-at reads the start, the program and everything on the board but a
  * drawn path; which-program the start, the target, the obstacles and the
@@ -33,12 +41,10 @@ import { askOf, noGivens } from "./question.ts";
  */
 export type CommandsQuestion = { ask: "ends-at" } | { ask: "which-program" };
 
-/** The givens of which-program: the options' scenes, each a program with no board. */
-export type CommandsGivens = { options?: CommandsScene[] };
+/** The givens of commands: none. */
+export type CommandsGivens = Record<string, never>;
 
 const members = { "ends-at": [], "which-program": [] } as const;
-
-const letters = "ABCDEF";
 
 const delta: Record<Facing, At> = { up: [-1, 0], right: [0, 1], down: [1, 0], left: [0, -1] };
 const clockwise: readonly Facing[] = ["up", "right", "down", "left"];
@@ -132,35 +138,30 @@ function whatIsAt(scene: CommandsScene, at: At): Value | undefined {
   return thing ? { thing: thing.thing } : undefined;
 }
 
-function checkOptions(givens: unknown, problems: Problems): CommandsScene[] {
-  if (!isObj(givens)) {
-    problems.push('givens: must be an object with options, as {"options": [scene, …]}');
-    return [];
-  }
-  only(givens, ["options"], "givens", problems, "the givens of which-program");
-  const options = list(givens.options, "givens.options", problems, 2, letters.length);
-  options.forEach((o, i) => {
-    const path = `givens.options[${i}]`;
-    if (!isObj(o) || o.kind !== "commands") {
-      problems.push(`${path}: must be a commands scene, a program with no board`);
-      return;
-    }
-    for (const p of checkScene(o)) problems.push(`${path}.${p}`);
-    if (o.board !== undefined) problems.push(`${path}.board: an option is a program with no board`);
-    if (o.start !== undefined)
-      problems.push(`${path}.start: the walker starts where the board's scene puts it`);
-    if (o.commands === undefined) problems.push(`${path}: must hold a program, commands`);
-  });
-  return options as CommandsScene[];
+/** program refuses a picture option that is not a program with no board. */
+function program(o: CommandsScene, path: string, problems: Problems): void {
+  if (o.board !== undefined) problems.push(`${path}.board: an option is a program with no board`);
+  if (o.start !== undefined)
+    problems.push(`${path}.start: the walker starts where the board's scene puts it`);
+  if (o.commands === undefined) problems.push(`${path}: must hold a program, commands`);
 }
 
-function check(question: unknown, givens: unknown, scene: CommandsScene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: CommandsScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
-  const options = read.ask === "which-program" ? checkOptions(givens, problems) : [];
-  if (read.ask === "ends-at") noGivens(givens, problems);
-  if (!scene) return problems;
+  noGivens(givens, problems);
+  const options =
+    read.ask === "which-program" ? choicesOf(offered, read.ask, "commands", program, problems) : [];
+  if (!scene) {
+    sceneless(read.ask, "a scene of commands, the board", problems);
+    return problems;
+  }
   if (!scene.board) {
     problems.push(`board: ${read.ask} runs a program on a board, and the scene has none`);
     return problems;
@@ -183,7 +184,7 @@ function check(question: unknown, givens: unknown, scene: CommandsScene | undefi
     );
   if (problems.length > 0) return problems;
   options.forEach((o, i) => {
-    const r = run(scene, o.commands!, `givens.options[${i}].commands`);
+    const r = run(scene, o.commands!, `choices[${i}].commands`);
     if (!r.ok) problems.push(`${r.path}: ${r.why}`);
   });
   return problems;
@@ -198,7 +199,8 @@ function safeEnd(scene: CommandsScene, program: readonly Command[]): At | undefi
 function solve(
   scene: CommandsScene | undefined,
   question: CommandsQuestion,
-  givens: CommandsGivens,
+  _givens: CommandsGivens,
+  offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
   const b = scene.board!;
@@ -221,7 +223,7 @@ function solve(
   }
   const reads = ["start", "board.target", ...listed("obstacles"), ...listed("walls")];
   const target = b.target!;
-  const good = (givens.options ?? []).flatMap((o, i) => {
+  const good = ((offered?.choices ?? []) as CommandsScene[]).flatMap((o, i) => {
     const end = safeEnd(scene, o.commands!);
     return end && key(end) === key(target.at) ? [letters[i]!] : [];
   });

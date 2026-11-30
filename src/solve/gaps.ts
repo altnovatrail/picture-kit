@@ -2,7 +2,7 @@ import type { LineScene } from "../kinds/line.ts";
 import type { NecklaceScene } from "../kinds/necklace.ts";
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The questions of points and the gaps between them: posts of a fence,
@@ -282,7 +282,10 @@ function check(question: unknown, givens: unknown, scene: GapsScene | undefined)
   if (!read) return problems;
   const { q, ask } = read;
   const g = givensOf(givens, ask, problems);
-  if (!scene) return problems;
+  if (!scene) {
+    sceneless(ask, "a line, a necklace or a log", problems);
+    return problems;
+  }
   if (ask === "gaps") checkGaps(scene, g, problems);
   else if (ask === "points") checkPoints(scene, q, g, problems);
   else checkLog(scene, ask, g, problems);

@@ -3,7 +3,7 @@ import { tiltOf } from "../kinds/balance.ts";
 import { int, isObj, list, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { noScene, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * What a picture of balances proves. The solver reads only the scene — the
@@ -194,6 +194,7 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
         });
     }
   }
+  if (read && !scene) sceneless(read.ask, "a scene of balances", problems);
   if (scene) {
     const k = thingsOf(scene).length;
     if (k > most) problems.push(`scales: at most ${most} different things for the solver`);
