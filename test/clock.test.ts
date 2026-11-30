@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import type { Kind } from "../src/kind.ts";
-import { angles, clock, mirrored } from "../src/kinds/clock.ts";
+import { angles, clock, hourColor, mirrored } from "../src/kinds/clock.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { ink } from "../src/style.ts";
 
 /** checked lists the problems a kind finds in a scene. */
 function checked(kind: Kind, scene: Obj): string[] {
@@ -248,4 +249,56 @@ test("the numbers of a face keep apart and inside its hour marks, at every size 
       }
     }
   }
+});
+
+/** contrast is the WCAG contrast ratio of two colours "#rrggbb". */
+function contrast(a: string, b: string): number {
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+}
+
+/** shape reads a hand of a class: its fill, its width at the middle and its reach from the middle. */
+function shape(svg: string, name: string): { fill: string; width: number; reach: number } {
+  const m = new RegExp(
+    `<path d="M([\\d.]+) [\\d.]+L[\\d.]+ [\\d.]+Q[\\d.]+ ([\\d.]+) [\\d.]+ [\\d.]+L([\\d.]+) [^"]*" fill="([^"]+)"[^>]*rotate\\([-\\d.]+ [\\d.]+ ([\\d.]+)\\)" class="${name}"`,
+  ).exec(svg)!;
+  return { fill: m[4]!, width: Number(m[3]) - Number(m[1]), reach: Number(m[5]) - Number(m[2]) };
+}
+
+test("the hour hand is shorter, wider and of its own colour, and the numbers lie over both hands", () => {
+  assert.ok(contrast(hourColor, "#ffffff") >= 3, "hour hand against the face");
+  assert.ok(contrast(hourColor, ink) >= 3, "hour hand against the minute hand");
+  for (const face of ["numbers", "quarters", "ticks"])
+    for (const k of [1, 4, 6]) {
+      const clocks = Array.from({ length: k }, (_, i) => ({ time: `${i + 5}:30` }));
+      const { svg } = drawn(clock, { kind: "clock", face, clocks });
+      const hour = shape(svg, "hour");
+      const minute = shape(svg, "minute");
+      const at = `${face}, ${k} clocks`;
+      assert.equal(hour.fill, hourColor, at);
+      assert.equal(minute.fill, ink, at);
+      assert.ok(
+        hour.reach < minute.reach * 0.65,
+        `${at}: hour ${hour.reach}, minute ${minute.reach}`,
+      );
+      assert.ok(
+        hour.width >= minute.width * 2.5,
+        `${at}: hour ${hour.width}, minute ${minute.width}`,
+      );
+      if (face === "ticks") continue;
+      // Each number has a white rim and is drawn after the hands, so the 6 shows at half past.
+      assert.ok(svg.lastIndexOf('class="minute"') < svg.lastIndexOf('<g class="numbers">'), at);
+      assert.equal(
+        svg.split('stroke="#ffffff" stroke-width="4"').length - 1,
+        k * (face === "numbers" ? 12 : 4),
+        at,
+      );
+    }
 });

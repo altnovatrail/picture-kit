@@ -246,3 +246,17 @@ test("the words name every place, road, distance and the route", () => {
     "A map with 4 places: Ann (house), B, C, Isle (island). 4 roads: between Ann and B (3 km); from B to C, one way only; between C and Isle (?); between Isle and Ann. The highlighted way goes Ann – B – C.",
   );
 });
+
+test("labels: false leaves out the names beside dots and things, and the words keep them", () => {
+  const named = drawn(map, square).svg;
+  const { svg } = drawn(map, { ...square, labels: false });
+  const shown = (picture: string) =>
+    [...picture.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]).sort();
+  assert.deepEqual(shown(named), ["3 km", "?", "Ann", "B", "C", "Isle"]);
+  // The circle keeps the name it holds, and the roads their distances.
+  assert.deepEqual(shown(svg), ["3 km", "?", "C"]);
+  assert.equal(parts(svg, "place"), 4);
+  assert.equal(map.describe({ ...square, labels: false }), map.describe(square));
+  assert.deepEqual(drawn(map, { ...square, labels: true }).svg, named);
+  assert.deepEqual(checked(map, { ...square, labels: "no" }), ["labels: must be true or false"]);
+});

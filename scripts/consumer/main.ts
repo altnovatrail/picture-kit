@@ -7,6 +7,7 @@ import {
   balanceSolver,
   type CalendarGivens,
   type CalendarQuestion,
+  type ChoicesScene,
   type ClockGivens,
   type ClockQuestion,
   type CoinsQuestion,
@@ -112,6 +113,7 @@ import {
   type Thing,
   type TilesScene,
   targetSolver,
+  unitOf,
   unread,
   type Value,
   wordOf,
@@ -134,6 +136,27 @@ export function drawn(): Rendered | string[] {
     throw error;
   }
 }
+
+// Pieces offered as choices beside a wall of tiles are drawn at the wall's scale.
+const tiled: unknown = JSON.parse(
+  '{"kind":"tiles","shape":"square","layout":"grid","columns":2,"tiles":[{"fill":"blue"},{"empty":true}]}',
+);
+const piece = (cells: [number, number][]) => ({
+  kind: "pieces",
+  pieces: [{ cells, color: "yellow" }],
+});
+const unit: number | undefined = unitOf(tiled);
+export const offered: ChoicesScene = {
+  kind: "choices",
+  options: [
+    piece([[0, 0]]),
+    piece([
+      [0, 0],
+      [0, 1],
+    ]),
+  ],
+  ...(unit === undefined ? {} : { unit }),
+};
 
 // The closed lists.
 export const kindNames: string[] = kinds.map((kind) => kind.kind);

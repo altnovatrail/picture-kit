@@ -5,7 +5,7 @@ import { grid } from "../src/kinds/grid.ts";
 import { groups } from "../src/kinds/groups.ts";
 import { lanes } from "../src/kinds/lanes.ts";
 import { colors } from "../src/style.ts";
-import { wordOf } from "../src/things.ts";
+import { count, wordOf } from "../src/things.ts";
 import { article, capital, listOf } from "../src/words.ts";
 
 test("the article follows the sound of the first word", () => {
@@ -110,4 +110,19 @@ test("the words are British: grey, and a football", () => {
   assert.equal(colors.gray.word, "grey");
   assert.equal(wordOf("toy.soccer-ball"), "football");
   assert.equal(wordOf("toy.soccer-ball", 2), "footballs");
+});
+
+test("an emoji that shows a pair is counted in pairs", () => {
+  assert.equal(count("thing.sock", 3), "3 pairs of socks");
+  assert.equal(article(wordOf("thing.glasses")), "a pair of glasses");
+  for (const id of [
+    "thing.scissors",
+    "thing.glasses",
+    "thing.sock",
+    "thing.gloves",
+    "fruit.cherries",
+  ]) {
+    assert.match(wordOf(id), /^pair of /, id);
+    assert.match(wordOf(id, 2), /^pairs of /, id);
+  }
 });

@@ -13,6 +13,10 @@ import { esc, n } from "../svg.ts";
  * on a real clock. A clock may show its time in digits below, and a label.
  * A mirrored clock is the clock as a mirror shows it: the face, its numbers
  * and its hands turned left for right, its time the time of the real clock.
+ * The hour hand is short, wide and red, the minute hand long, thin and ink, so
+ * that a child tells them apart at half past, when both point down; both lie
+ * under the numbers, each number in a white rim, so that no hand hides the
+ * number it points at.
  */
 export const faces = ["numbers", "quarters", "ticks"] as const;
 export type Face = (typeof faces)[number];
@@ -32,6 +36,11 @@ const gap = 12;
 /** Half a digit's width on a face, and half its height, for each pixel of the numbers' size. */
 const digitWidth = 0.3;
 const digitHeight = 0.37;
+/**
+ * The hour hand's colour: red, at least 3:1 against both the white face and the ink of the
+ * minute hand, so that the two hands differ by colour as well as by size.
+ */
+export const hourColor = colors.red.fill;
 
 /** parse reads "H:MM", H from 0 to 23 and MM from 00 to 59. */
 export function parse(time: string): { h: number; m: number } | undefined {
@@ -66,12 +75,13 @@ function hand(
   width: number,
   turn: number,
   name: string,
+  fill: string,
 ): void {
   const w = width / 2;
   const tail = length * 0.16;
   pen.el("path", {
     d: `M${n(cx - w)} ${n(cy + tail)}L${n(cx - w * 0.7)} ${n(cy - length + w)}Q${n(cx)} ${n(cy - length - w * 0.6)} ${n(cx + w * 0.7)} ${n(cy - length + w)}L${n(cx + w)} ${n(cy + tail)}Z`,
-    fill: ink,
+    fill,
     stroke: ink,
     "stroke-width": 1.5,
     "stroke-linejoin": "round",
@@ -102,6 +112,7 @@ function drawClock(pen: Pen, clock: Clock, face: Face, cx: number, cy: number, r
       class: "tick",
     });
   }
+  let numbers = "";
   if (face !== "ticks") {
     const size = Math.max(14, r * 0.2);
     // Each number stands as near the hour marks as its box lets it, the box as wide as its
@@ -109,18 +120,21 @@ function drawClock(pen: Pen, clock: Clock, face: Face, cx: number, cy: number, r
     // and 1, and the two-digit numbers at the top keep apart at every size a face is drawn at.
     const ring = inner - Math.max(6, r * 0.11) - 6;
     const shown = face === "numbers" ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [12, 3, 6, 9];
-    let numbers = "";
     for (const h of shown) {
       const a = (h * Math.PI) / 6;
       const half = { x: String(h).length * digitWidth * size, y: digitHeight * size };
       const rn = ring - half.x * Math.abs(Math.sin(a)) - half.y * Math.abs(Math.cos(a));
       const x = cx + rn * Math.sin(a);
       const y = cy - rn * Math.cos(a) + size * 0.36;
-      numbers += `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-weight="700" text-anchor="middle" fill="${ink}" font-family="${esc(font)}">${h}</text>`;
+      numbers += `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-weight="700" text-anchor="middle" fill="${ink}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="${esc(font)}">${h}</text>`;
     }
-    pen.add(`<g class="numbers">${numbers}</g>`);
   }
+  // The numbers lie over the hands, a white rim round each, so that a hand never hides one.
+  const showNumbers = () => {
+    if (numbers) pen.add(`<g class="numbers">${numbers}</g>`);
+  };
   if (clock.ask) {
+    showNumbers();
     if (clock.mirror) pen.add("</g>");
     const q = r * 0.3;
     pen.el("circle", {
@@ -136,16 +150,17 @@ function drawClock(pen: Pen, clock: Clock, face: Face, cx: number, cy: number, r
     return;
   }
   const turn = angles(clock.time!);
-  hand(pen, cx, cy, r * 0.5, Math.max(6, r * 0.09), turn.hour, "hour");
-  hand(pen, cx, cy, inner * 0.86, Math.max(4, r * 0.055), turn.minute, "minute");
+  hand(pen, cx, cy, r * 0.46, Math.max(8, r * 0.12), turn.hour, "hour", hourColor);
+  hand(pen, cx, cy, inner * 0.86, Math.max(3, r * 0.04), turn.minute, "minute", ink);
   pen.el("circle", {
     cx,
     cy,
-    r: Math.max(4, r * 0.06),
-    fill: colors.red.fill,
+    r: Math.max(4, r * 0.05),
+    fill: ink,
     stroke: ink,
     "stroke-width": 2,
   });
+  showNumbers();
   if (clock.mirror) pen.add("</g>");
 }
 

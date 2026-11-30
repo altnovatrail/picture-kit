@@ -440,6 +440,16 @@ function across(scene: TilesScene): number {
   return scene.shape === "hexagon" && scene.tiles.length > cols ? cols + 0.5 : cols;
 }
 
+/** side is a tile's side at the picture's own size: as large as the widest line lets it. */
+export function side(scene: TilesScene): number {
+  const wide = across(scene);
+  const gapRatio = scene.apart ? 0.22 : 0;
+  return Math.min(
+    scene.layout === "row" ? 90 : 86,
+    600 / (wide + gapRatio * Math.max(0, wide - 1)),
+  );
+}
+
 // Words for the text that reads the picture.
 
 const squareCorners = ["top-left", "top-right", "bottom-right", "bottom-left"];
@@ -557,12 +567,7 @@ export const tiles: Kind = {
   draw(scene: Obj, pen: Pen) {
     const typed = scene as unknown as TilesScene;
     const shape = typed.shape;
-    const wide = across(typed);
-    const gapRatio = typed.apart ? 0.22 : 0;
-    const s = Math.min(
-      typed.layout === "row" ? 90 : 86,
-      600 / (wide + gapRatio * Math.max(0, wide - 1)),
-    );
+    const s = side(typed);
     const placed = places(typed, s);
     // The box round every tile, so the picture starts at the margin.
     const half = shape === "square" ? s / 2 : s / Math.sqrt(3);

@@ -128,3 +128,4 @@ export {
 } from "./solve/target.ts";
 export { type ColorName, colorNames } from "./style.ts";
 export { type ShapeName, sameThing, shapeNames, type Thing, wordOf } from "./things.ts";
+export { unitOf } from "./unit.ts";
