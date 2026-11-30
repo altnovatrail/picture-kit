@@ -1,0 +1,22 @@
+[
+  { "grade": 3, "why": "fill a four by four square so no number repeats" },
+  { "grade": 3, "why": "place four animals so each row and column has one" },
+  { "grade": 3, "why": "shapes once in each row, column and box" },
+  { "grade": 3, "why": "how many ways to fill a three by three letter square" },
+  { "grade": 4, "why": "fill a square of numbers that keeps every sign" },
+  { "grade": 4, "why": "no repeats in rows, columns or the odd-shaped regions" },
+  { "grade": 4, "why": "towers of different heights: count how many are seen" },
+  { "grade": 4, "why": "numbers count the hidden stars around them" },
+  { "grade": 4, "why": "number the path from 1 to 12 step by step" },
+  { "grade": 5, "why": "each cage adds up to its number, no repeats" },
+  { "grade": 5, "why": "a six by six sudoku with boxes of six" },
+  { "grade": 5, "why": "one coin in every two by two window: how many ways?" },
+  { "grade": 5, "why": "find the hidden stars from the counts and the total" },
+  { "grade": 5, "why": "a king walks the board, numbering each square it visits" },
+  { "grade": 6, "why": "the most ladybirds with no two touching" },
+  { "grade": 6, "why": "a six by six square that keeps every sign" },
+  { "grade": 6, "why": "how many fillings keep every cage sum?" },
+  { "grade": 6, "why": "stars counted by row and column, none touching" },
+  { "grade": 6, "why": "a numbered path around four holes" },
+  { "grade": 6, "why": "towers seen from the sides fix a five by five square" }
+]
