@@ -642,7 +642,7 @@ function nameOf(card: Card, at: number): string {
 
 function sayCards(scene: FeaturesScene): string[] {
   const all = cardsOf(scene);
-  const looks = all.filter((c): c is Creature => !isAsk(c)).map(lookOf);
+  const looks = all.filter((c): c is Creature => !isAsk(c)).map((c) => lookOf(c));
   const shared = featureNames.filter(
     (f) => looks.length > 0 && looks.every((l) => l[f] === looks[0]![f]),
   );
@@ -675,7 +675,7 @@ function sayCards(scene: FeaturesScene): string[] {
   if (scene.cards) {
     const per = scene.perRow ?? scene.cards.length;
     const rows = Math.ceil(scene.cards.length / per);
-    const named = scene.cards.map(one);
+    const named = scene.cards.map((c, i) => one(c, i));
     if (rows === 1) out.push(`From left to right: ${named.join("; ")}.`);
     else
       for (let r = 0; r < rows; r++)

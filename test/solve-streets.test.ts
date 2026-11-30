@@ -247,7 +247,7 @@ test("the walks agree with a count of every walk on random grids", () => {
       piecesOf(g.cols, g.rows)
         .filter(([a, b]) => !g.missing.some((s) => joins(s, a, b)))
         .flat()
-        .map(String),
+        .map((at) => String(at)),
     );
     const goal = g.places[1]!.at;
     const gap = (p: At) => Math.abs(p[0] - goal[0]) + Math.abs(p[1] - goal[1]);

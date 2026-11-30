@@ -203,7 +203,9 @@ function checkMoves(
     );
   if (own && scene.goal) {
     const all = (stacks: readonly { items: Item[] }[]) =>
-      stacks.flatMap((s) => s.items.map((i) => JSON.stringify(answerOf(i)))).sort();
+      stacks
+        .flatMap((s) => s.items.map((i) => JSON.stringify(answerOf(i))))
+        .sort((a, b) => a.localeCompare(b));
     if (JSON.stringify(all(scene.stacks)) !== JSON.stringify(all(scene.goal)))
       problems.push("goal: holds other things than the stacks, and moves keep the same things");
   }
@@ -270,7 +272,7 @@ function itemKey(item: Item): string {
 }
 
 function keyOf(stacks: Position): string {
-  return stacks.map((s) => s.map(itemKey).join(",")).join("|");
+  return stacks.map((s) => s.map((i) => itemKey(i)).join(",")).join("|");
 }
 
 type Move = { from: number; to: number; next: Position };
@@ -330,7 +332,7 @@ function movedOn(
   const byLevel: Position[][] = Array.from({ length: found.fewest + 1 }, () => []);
   for (const [key, d] of found.level) if (d <= found.fewest) byLevel[d]!.push(found.at.get(key)!);
   // on[d] are the positions at d moves that lie on a way of fewest moves.
-  let on = new Set(byLevel[found.fewest]!.filter(goal).map(keyOf));
+  let on = new Set(byLevel[found.fewest]!.filter((p) => goal(p)).map((p) => keyOf(p)));
   const items: Item[] = [];
   for (let d = found.fewest - 1; d >= k - 1; d--) {
     const back = new Set<string>();
@@ -368,7 +370,7 @@ function solveMoves(
   return unsolved(
     `the ways of fewest moves move ${items.map((i) => itemWord(scene, i)).join(" or ")} on move ${question.move}`,
     reads,
-    items.map(answerOf),
+    items.map((i) => answerOf(i)),
   );
 }
 

@@ -208,7 +208,7 @@ export function itemWord(scene: TubesScene, item: Item): string {
 
 function sayItems(scene: TubesScene, items: readonly Item[]): string {
   if (items.length === 0) return "nothing";
-  if (items.every(isDisc)) {
+  if (items.every((i) => isDisc(i))) {
     const sizes = items.map((d) => {
       const own = d.color === undefined ? "" : ` (${colors[d.color].word})`;
       return `${d.disc}${own}`;
@@ -252,7 +252,7 @@ function topWord(scene: TubesScene): string {
   if (style === "pegs") return "disc";
   const all = everything(scene);
   if (all.every((i) => typeof i === "object" && "ball" in i)) return "ball";
-  if (style === "piles" && all.every(isSlab)) return scene.slab ?? "book";
+  if (style === "piles" && all.every((i) => isSlab(i))) return scene.slab ?? "book";
   return "thing";
 }
 
@@ -768,7 +768,7 @@ function worded(item: Item): boolean {
  * texts keeps its full size, so that the texts keep theirs.
  */
 function goalScale(scene: TubesScene, stacksWidth: number): { scale: number; beside: boolean } {
-  const full = (scene.goal ?? []).some((g) => g.items.some(worded));
+  const full = (scene.goal ?? []).some((g) => g.items.some((i) => worded(i)));
   if (full) return { scale: 1, beside: 2 * stacksWidth + 72 <= widest };
   for (let k = 70; k >= 50; k -= 5)
     if (stacksWidth * (1 + k / 100) + 72 <= widest) return { scale: k / 100, beside: true };
@@ -872,7 +872,7 @@ export const tubes: Kind = {
     const rooms = new Set(s.stacks.map((t) => t.capacity));
     const same = style === "tubes" && rooms.size === 1;
     const all = everything(s);
-    const slabbed = all.filter(isSlab).length;
+    const slabbed = all.filter((i) => isSlab(i)).length;
     const slabs = plural[s.slab ?? "book"]!;
     const on = slabbed === 0 ? "things" : slabbed === all.length ? slabs : `${slabs} and things`;
     const kinds = {

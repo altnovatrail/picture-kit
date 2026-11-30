@@ -412,8 +412,11 @@ function drawPlace(pen: Pen, p: Place): void {
 function drawStreets(pen: Pen, s: StreetsScene & { cols: number; rows: number }): void {
   drawBlocks(pen, s);
   const walks = walksOf(s);
-  for (const piece of [...walks.pieces].sort()) {
-    const [a, b] = piece.split("-").map((k) => k.split(",").map(Number) as At) as [At, At];
+  for (const piece of walks.pieces) {
+    const [a, b] = piece.split("-").map((k) => k.split(",").map((v) => Number(v)) as At) as [
+      At,
+      At,
+    ];
     const p = point(a);
     const q = point(b);
     pen.el("line", {
@@ -428,7 +431,7 @@ function drawStreets(pen: Pen, s: StreetsScene & { cols: number; rows: number })
     });
   }
   if (s.route) {
-    const pts = s.route.map(point);
+    const pts = s.route.map((at) => point(at));
     pen.el("path", {
       d: poly(pts, false),
       fill: "none",
@@ -547,23 +550,25 @@ function describeStreets(s: StreetsScene & { cols: number; rows: number }): stri
   ];
   if (s.places)
     out.push(
-      `${s.places.length === 1 ? "A named place" : "Named places"} at crossings: ${listOf(s.places.map(sayPlace))}.`,
+      `${s.places.length === 1 ? "A named place" : "Named places"} at crossings: ${listOf(s.places.map((p) => sayPlace(p)))}.`,
     );
   if (s.missing)
     out.push(
-      `There is no street between ${s.missing.map(saidStreet).join("; nor between ")}; the blocks there join.`,
+      `There is no street between ${s.missing.map((m) => saidStreet(m)).join("; nor between ")}; the blocks there join.`,
     );
   if (s.closed)
     out.push(
-      `${s.closed.length === 1 ? "The street" : "The streets"} between ${s.closed.map(saidStreet).join("; and between ")} ${s.closed.length === 1 ? "is" : "are"} closed, with a barrier.`,
+      `${s.closed.length === 1 ? "The street" : "The streets"} between ${s.closed.map((c) => saidStreet(c)).join("; and between ")} ${s.closed.length === 1 ? "is" : "are"} closed, with a barrier.`,
     );
   if (s.oneway)
     out.push(
       `One way only, along the arrow: ${s.oneway.map((o) => `from ${said(o[0])} to ${said(o[1])}`).join("; ")}.`,
     );
-  if (s.things) out.push(`${capital(s.things.map(sayThing).join("; "))}.`);
+  if (s.things) out.push(`${capital(s.things.map((t) => sayThing(t)).join("; "))}.`);
   if (s.route)
-    out.push(`A route is drawn along the streets through ${s.route.map(said).join(", ")}.`);
+    out.push(
+      `A route is drawn along the streets through ${s.route.map((at) => said(at)).join(", ")}.`,
+    );
   return out.join(" ");
 }
 

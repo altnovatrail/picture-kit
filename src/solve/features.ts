@@ -235,7 +235,7 @@ function checkGroups(
       problems.push(`groups[${k}]: ${ask} reads no more groups than it names; leave it out`);
     });
   for (const k of [yes, no])
-    if (k !== undefined && scene.groups![k]!.cards.some(isAsk))
+    if (k !== undefined && scene.groups![k]!.cards.some((c) => isAsk(c)))
       problems.push(`groups[${k}]: the creatures of the name show no question mark`);
 }
 
@@ -310,7 +310,7 @@ function check(
   if (!need.rules && scene.rules) problems.push(`rules: ${ask} reads no rules; leave them out`);
   if (need.tree && !scene.tree) problems.push(`tree: ${ask} reads a tree, and there is none`);
   if (!need.tree && scene.tree) problems.push(`tree: ${ask} reads no tree; leave it out`);
-  const asks = (scene.cards ?? []).filter(isAsk).length;
+  const asks = (scene.cards ?? []).filter((c) => isAsk(c)).length;
   if (need.askCard && asks === 0)
     problems.push(`cards: ${ask} asks of the card with a question mark, and there is none`);
   if (!need.askCard && !need.groups && asks > 0)
@@ -340,7 +340,7 @@ function keepsAll(look: Look, rule: Rule): boolean {
 }
 
 function ruleWords(rule: Rule): string {
-  return rule.map(conditionWords).join(" and ");
+  return rule.map((c) => conditionWords(c)).join(" and ");
 }
 
 /**
@@ -351,17 +351,17 @@ function rulesOf(yes: readonly Look[], no: readonly Look[]): Rule[] {
   const fits = (rule: Rule) =>
     yes.every((l) => keepsAll(l, rule)) && !no.some((l) => keepsAll(l, rule));
   const one = singles();
-  const found = one.map((c) => [c]).filter(fits);
+  const found = one.map((c) => [c]).filter((r) => fits(r));
   if (found.length > 0) return found;
   const pairs: Rule[] = [];
   for (let i = 0; i < one.length; i++)
     for (let j = i + 1; j < one.length; j++)
       if (one[i]!.feature !== one[j]!.feature) pairs.push([one[i]!, one[j]!]);
-  return pairs.filter(fits);
+  return pairs.filter((r) => fits(r));
 }
 
 function looksOf(cards: readonly Card[]): Look[] {
-  return cards.filter((c): c is Creature => !isAsk(c)).map(lookOf);
+  return cards.filter((c): c is Creature => !isAsk(c)).map((c) => lookOf(c));
 }
 
 function solveGroups(
@@ -380,7 +380,7 @@ function solveGroups(
   if (question.ask === "rule-of") {
     if (rules.length === 1) return solved({ text: ruleWords(rules[0]!) }, reads);
     return unsolved(
-      `the rules ${rules.map(ruleWords).join(", ")} all fit`,
+      `the rules ${rules.map((r) => ruleWords(r)).join(", ")} all fit`,
       reads,
       rules.map((r) => ({ text: ruleWords(r) })),
     );
@@ -404,7 +404,7 @@ function solveGroups(
   if (picked.length === 1) return solved(picked[0]!, reads);
   if (picked.length === 0)
     return unsolved("no rule that fits picks one creature among them", reads);
-  return unsolved(`rules that fit pick ${picked.map(words).join(" or ")}`, reads, picked);
+  return unsolved(`rules that fit pick ${picked.map((p) => words(p)).join(" or ")}`, reads, picked);
 }
 
 // --- the card with a question mark ------------------------------------------------------------
@@ -414,8 +414,8 @@ function told(scene: FeaturesScene, feature: Feature): FeatureValue | undefined 
   const cards = scene.cards!;
   const per = scene.perRow ?? cards.length;
   const value = (c: Card) => (isAsk(c) ? undefined : lookOf(c)[feature]);
-  const values = cards.map(value);
-  const ask = cards.findIndex(isAsk);
+  const values = cards.map((c) => value(c));
+  const ask = cards.findIndex((c) => isAsk(c));
   if (cards.length <= per) {
     for (let part = 1; part <= 4 && 2 * part <= cards.length; part++) {
       const same = (i: number, j: number) =>
@@ -440,7 +440,8 @@ function told(scene: FeaturesScene, feature: Feature): FeatureValue | undefined 
     const known = all.map((l) => l.filter((v) => v !== undefined));
     if (known.every((l) => l.every((v) => v === l[0]))) return known[mine(across)]![0];
     const full = known.filter((l) => l.length === all[0]!.length);
-    const set = (l: readonly unknown[]) => JSON.stringify([...l].map(String).sort());
+    const set = (l: readonly unknown[]) =>
+      JSON.stringify([...l].map((v) => String(v)).sort((a, b) => a.localeCompare(b)));
     const distinct = known.every((l) => new Set(l).size === l.length);
     if (distinct && full.length > 0 && full.every((l) => set(l) === set(full[0]!))) {
       const missing = full[0]!.filter((v) => !known[mine(across)]!.includes(v));
@@ -507,7 +508,7 @@ function solve(
   if (question.ask === "feature-of-ask" || question.ask === "which-ask")
     return solveAsk(scene, question, offered);
   const cards = scene.cards! as Creature[];
-  const looks = cards.map(lookOf);
+  const looks = cards.map((c) => lookOf(c));
   if (question.ask === "box-of" || question.ask === "count-in-box") {
     const reads = ["cards", "tree"];
     const tree = scene.tree!;
@@ -537,7 +538,7 @@ function solve(
       question.either
         ? question.with.some((c) => keeps(l, c))
         : question.with.every((c) => keeps(l, c));
-    return solved({ number: looks.filter(keep).length }, reads);
+    return solved({ number: looks.filter((l) => keep(l)).length }, reads);
   }
   if (question.ask === "every") {
     const some = looks.filter((l) => keepsAll(l, question.with));

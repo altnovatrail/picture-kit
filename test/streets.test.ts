@@ -178,7 +178,10 @@ test("the walks go along open streets, one way only with the arrow", () => {
   const at = (x: number, y: number) => indexOf(4, [x, y]);
   assert.deepEqual(atOf(4, at(3, 2)), [3, 2]);
   // From (2, 2): to (2, 1) and (1, 2), and along the one-way street to (3, 2).
-  assert.deepEqual(walks.next[at(2, 2)]!.sort(), [at(1, 2), at(2, 1), at(3, 2)].sort());
+  assert.deepEqual(
+    walks.next[at(2, 2)]!.sort((a, b) => a - b),
+    [at(1, 2), at(2, 1), at(3, 2)].sort((a, b) => a - b),
+  );
   // Against the arrow, and through the barrier, there is no step.
   assert.ok(!walks.next[at(3, 2)]!.includes(at(2, 2)));
   assert.ok(!walks.next[at(1, 1)]!.includes(at(2, 1)));

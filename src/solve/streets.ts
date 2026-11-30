@@ -303,10 +303,10 @@ function tryWalks(scene: Grid, walks: Walks, from: number, to: number): Tried {
   const met = walks.next.map(() => false);
   for (const piece of walks.pieces)
     for (const end of piece.split("-")) {
-      const [x, y] = end.split(",").map(Number) as [number, number];
+      const [x, y] = end.split(",").map((v) => Number(v)) as [number, number];
       met[indexOf(scene.cols, [x, y])] = true;
     }
-  const every = met.filter(Boolean).length;
+  const every = met.filter((m) => m).length;
   const seen = walks.next.map(() => false);
   let steps = 0;
   let longest = -1;
@@ -332,7 +332,7 @@ function fewestWatchers(scene: Grid, walks: Walks): number {
   const around: number[][] = walks.next.map(() => []);
   for (const piece of walks.pieces) {
     const [a, b] = piece.split("-").map((k) => {
-      const [x, y] = k.split(",").map(Number) as [number, number];
+      const [x, y] = k.split(",").map((v) => Number(v)) as [number, number];
       return indexOf(scene.cols, [x, y]);
     }) as [number, number];
     around[a]!.push(b);
@@ -423,7 +423,7 @@ function solveWalks(scene: Grid, question: StreetsQuestion, reads: string[]): Pr
 function solveRoute(scene: Grid, question: StreetsQuestion, reads: string[]): Proof {
   const route = scene.route!;
   if (question.ask === "route-length") return solved({ number: route.length - 1 }, reads);
-  const crossings = new Set(route.map(keyOf));
+  const crossings = new Set(route.map((at) => keyOf(at)));
   const pieces = new Set(route.slice(1).map((at, k) => pieceOf(route[k]!, at)));
   const got = (scene.things ?? []).filter((t) =>
     isStreet(t.at) ? pieces.has(pieceOf(...t.at)) : crossings.has(keyOf(t.at as At)),
