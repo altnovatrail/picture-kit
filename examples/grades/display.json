@@ -1,0 +1,22 @@
+[
+  { "grade": 3, "why": "count the lit segments of a four-digit year" },
+  { "grade": 3, "why": "read a card of digits turned upside down" },
+  { "grade": 3, "why": "which digits stay digits when turned upside down" },
+  { "grade": 3, "why": "count the segments a clock lights for one time" },
+  { "grade": 4, "why": "count the segments that switch as the hour turns" },
+  { "grade": 4, "why": "a clock seen in a mirror: what time is it really?" },
+  { "grade": 4, "why": "add the numbers on the pieces of a cut strip" },
+  { "grade": 4, "why": "which of four times lights the fewest segments" },
+  { "grade": 4, "why": "which digits still read as digits in a mirror" },
+  { "grade": 5, "why": "broken segments marked: how many times can the clock show?" },
+  { "grade": 5, "why": "dark segments may be broken: the largest number shown" },
+  { "grade": 5, "why": "a number reflected in water: read the real one" },
+  { "grade": 5, "why": "add four two-digit numbers cut from a long strip" },
+  { "grade": 5, "why": "dark segments may be broken: count the two-digit readings" },
+  { "grade": 6, "why": "cut the strip so that its numbers add up to a sum" },
+  { "grade": 6, "why": "many broken segments: count the valid times of the day" },
+  { "grade": 6, "why": "any dark segment may be broken: the latest time" },
+  { "grade": 6, "why": "a 12-hour clock with broken segments: the earliest time" },
+  { "grade": 6, "why": "digits that stay digits when reflected in water" },
+  { "grade": 6, "why": "a clock turned upside down: which time does it show?" }
+]

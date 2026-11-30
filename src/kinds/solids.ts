@@ -62,7 +62,7 @@ export type SolidsScene = {
 };
 
 /** q is how far one unit of depth runs to the right, and up, on the page. */
-const q = Math.SQRT1_2 / 2;
+export const q = Math.SQRT1_2 / 2;
 const room = 640 - 2 * margin;
 const biggest = 56;
 const smallest = 20;

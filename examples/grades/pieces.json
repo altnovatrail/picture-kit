@@ -18,5 +18,16 @@
   { "grade": 5, "why": "six pentominoes fit together into a five by six rectangle" },
   { "grade": 5, "why": "which pieces cover the board with four copies each" },
   { "grade": 6, "why": "corners cut off; chessboard colouring shows dominoes cannot cover" },
-  { "grade": 6, "why": "five different tetrominoes, chessboard parity rules the rectangle out" }
+  { "grade": 6, "why": "five different tetrominoes, chessboard parity rules the rectangle out" },
+  { "grade": 3, "why": "four small corners make one big corner, turn them to fit" },
+  { "grade": 3, "why": "which blue piece fills the square with the yellow one" },
+  { "grade": 5, "why": "five corners of three squares cover a cut four by four" },
+  { "grade": 5, "why": "which three of five pentominoes make a three by five rectangle" },
+  { "grade": 5, "why": "four T-pieces cover a four by four square, find how" },
+  { "grade": 5, "why": "dominoes cover a two by eight strip, count the ways" },
+  { "grade": 6, "why": "eight corners and one single square, where can the square go" },
+  { "grade": 6, "why": "can strips of four squares cover a ten by ten board" },
+  { "grade": 6, "why": "count the ways corners of three cover a three by six" },
+  { "grade": 6, "why": "can zigzag pieces of four cover a four by six board" },
+  { "grade": 6, "why": "the most crosses of five squares that fit without overlapping" }
 ]
