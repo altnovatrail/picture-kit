@@ -1,0 +1,133 @@
+[
+  { "kind": "display", "panels": [{ "text": "2026" }] },
+  { "kind": "display", "style": "card", "panels": [{ "text": "1968" }] },
+  { "kind": "display", "style": "card", "color": "blue", "panels": [{ "text": "0123456789" }] },
+  { "kind": "display", "color": "green", "panels": [{ "text": "07:48" }] },
+  {
+    "kind": "display",
+    "panels": [{ "label": "before", "text": "09:59" }, { "label": "after", "text": "10:00" }]
+  },
+  {
+    "kind": "display",
+    "color": "orange",
+    "panels": [
+      {
+        "label": "in a mirror",
+        "cells": [
+          { "lit": ["upper-left", "lower-left"] },
+          "2",
+          ":",
+          "0",
+          { "lit": ["upper-left", "lower-left"] }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "display",
+    "style": "card",
+    "color": "red",
+    "panels": [{ "text": "20195", "cuts": [2, 3] }]
+  },
+  {
+    "kind": "display",
+    "color": "yellow",
+    "panels": [
+      { "label": "A", "text": "11:11" },
+      { "label": "B", "text": "17:17" },
+      { "label": "C", "text": "10:01" },
+      { "label": "D", "text": "14:41" }
+    ]
+  },
+  { "kind": "display", "style": "card", "color": "purple", "panels": [{ "text": "25836" }] },
+  {
+    "kind": "display",
+    "panels": [
+      {
+        "cells": [
+          "1",
+          { "digit": "3", "broken": ["upper-left", "lower-left"] },
+          ":",
+          { "digit": "5", "broken": ["upper-right"] },
+          { "digit": "0", "broken": ["middle"] }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "display",
+    "color": "green",
+    "panels": [
+      {
+        "cells": [
+          { "lit": ["upper-right", "lower-right"] },
+          { "lit": ["top", "upper-left"] },
+          { "lit": ["lower-left"] }
+        ]
+      }
+    ]
+  },
+  { "kind": "display", "color": "blue", "panels": [{ "label": "in water", "text": "2153" }] },
+  { "kind": "display", "color": "yellow", "panels": [{ "text": "31415926", "cuts": [2, 4, 6] }] },
+  {
+    "kind": "display",
+    "color": "pink",
+    "panels": [
+      {
+        "cells": [
+          { "lit": ["top", "upper-right", "middle"] },
+          { "lit": ["upper-left", "middle", "lower-right", "bottom"] }
+        ]
+      }
+    ]
+  },
+  { "kind": "display", "style": "card", "color": "green", "panels": [{ "text": "123456" }] },
+  {
+    "kind": "display",
+    "color": "red",
+    "panels": [
+      {
+        "cells": [
+          { "digit": "1", "broken": ["top", "middle"] },
+          { "digit": "5", "broken": ["upper-right", "lower-left"] },
+          ":",
+          { "digit": "3", "broken": ["upper-left"] },
+          { "digit": "7", "broken": ["bottom", "upper-left"] }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "display",
+    "color": "green",
+    "panels": [
+      {
+        "cells": [
+          { "lit": ["upper-right"] },
+          { "lit": ["top", "lower-right"] },
+          ":",
+          { "lit": ["middle", "lower-left"] },
+          { "lit": ["upper-right", "bottom"] }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "display",
+    "style": "card",
+    "color": "brown",
+    "panels": [
+      {
+        "cells": [
+          " ",
+          { "digit": "9", "broken": ["lower-left"] },
+          ":",
+          { "digit": "0", "broken": ["middle"] },
+          { "digit": "6", "broken": ["upper-right"] }
+        ]
+      }
+    ]
+  },
+  { "kind": "display", "style": "card", "color": "orange", "panels": [{ "text": "0123456789" }] },
+  { "kind": "display", "color": "white", "panels": [{ "text": "20:51" }] }
+]

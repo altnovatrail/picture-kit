@@ -19,5 +19,20 @@
   { "grade": 5, "why": "triangles of several sizes, some upside down, in a cut triangle" },
   { "grade": 6, "why": "overlapping triangles of a rectangle with its diagonals and a rhombus" },
   { "grade": 1, "why": "a square cut once makes two triangles", "skills": ["figure-counting"] },
-  { "grade": 1, "why": "a small triangle inside a big one", "skills": ["figure-counting"] }
+  { "grade": 1, "why": "a small triangle inside a big one", "skills": ["figure-counting"] },
+  { "grade": 3, "why": "small and large squares in a two by three grid" },
+  { "grade": 3, "why": "a line from each of two corners, count the triangles" },
+  { "grade": 4, "why": "lines from the top corner and one across, count the triangles" },
+  { "grade": 4, "why": "rectangles in a strip of five squares, by pairs of lines" },
+  { "grade": 4, "why": "squares of two sizes in a staircase of six cells" },
+  { "grade": 5, "why": "squares of every size in a four by four grid" },
+  { "grade": 5, "why": "rectangles in an L-shaped figure, not a rectangle itself" },
+  { "grade": 5, "why": "a square with diagonals and midlines, triangles of three sizes" },
+  { "grade": 5, "why": "two lines from one corner, one from another, count triangles" },
+  { "grade": 6, "why": "a pentagon with all its diagonals, count every triangle" },
+  { "grade": 6, "why": "two lines from each of two corners, count every triangle" },
+  { "grade": 6, "why": "a six-pointed star inside its hexagon, count the triangles" },
+  { "grade": 6, "why": "lines from a corner cut by two across, count the segments" },
+  { "grade": 6, "why": "a square halved, each half crossed by diagonals, count triangles" },
+  { "grade": 6, "why": "a strip of four squares with both long diagonals, count triangles" }
 ]

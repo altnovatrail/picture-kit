@@ -130,6 +130,15 @@ test("the words say where each hand points", () => {
   );
 });
 
+test("the words say how the clocks stand when they fill two rows", () => {
+  const times = ["1:00", "2:00", "3:00", "4:00", "5:00", "6:00"];
+  const words = clock.describe({ kind: "clock", clocks: times.map((time) => ({ time })) });
+  assert.match(
+    words,
+    /^6 clocks in 2 rows, read row by row, from the left, each with the numbers 1 to 12\. Clock 1: 1:00/,
+  );
+});
+
 test("a mirrored clock is drawn left for right, its hands and numbers too", () => {
   const { svg } = drawn(clock, { kind: "clock", clocks: [{ time: "3:00", mirror: true }] });
   const mirror = svg.indexOf('<g class="mirror" transform="translate(');

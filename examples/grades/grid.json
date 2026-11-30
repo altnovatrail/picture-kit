@@ -49,5 +49,23 @@
     "why": "sums of each row on the right, find the missing number",
     "skills": ["number-puzzles"]
   },
-  { "grade": 2, "why": "fruits stand for numbers, sums of rows and columns" }
+  { "grade": 2, "why": "fruits stand for numbers, sums of rows and columns" },
+  { "grade": 3, "why": "any three neighbours add to fifteen, two numbers given, one asked" },
+  { "grade": 4, "why": "fewest coins to move so each line holds two" },
+  { "grade": 4, "why": "a snail visits every cell once, can it end at the flag" },
+  { "grade": 4, "why": "a path of tiles round the pool, corners counted once" },
+  { "grade": 4, "why": "numbers snake along rows of five, where does 47 go" },
+  { "grade": 5, "why": "a figure with a hole, its inside edge counts too" },
+  { "grade": 5, "why": "operations in the cells, right or down, the largest result" },
+  { "grade": 5, "why": "each number counts the coins round it, place six coins" },
+  { "grade": 5, "why": "fewest doors to lock between the gem and every way out" },
+  { "grade": 5, "why": "one to sixteen, each next beside the last, three given" },
+  { "grade": 5, "why": "numbers fill the diagonals in turn, find a far cell" },
+  { "grade": 6, "why": "a round robin of four, totals known, most results erased" },
+  { "grade": 6, "why": "steps from the start through a hidden maze, rebuild its walls" },
+  { "grade": 6, "why": "four-digit codes, each key beside the last, count them all" },
+  { "grade": 6, "why": "a king numbers every cell in turn, five numbers given" },
+  { "grade": 6, "why": "most cars with no three in any row or column" },
+  { "grade": 6, "why": "cross out any two rows and two columns, does a star survive" },
+  { "grade": 6, "why": "termites ate four cells, can dominoes still cover the board" }
 ]

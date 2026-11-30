@@ -354,7 +354,7 @@ function drawLabel(pen: Pen, s: Score, l: Label, fill: ColorName): void {
   else pen.text(l.at.x, l.at.y, String(score), { size: l.size, fill: textOn(fill) });
 }
 
-function sectorPath(r0: number, r1: number, a0: number, a1: number): string {
+export function sectorPath(r0: number, r1: number, a0: number, a1: number): string {
   const p0 = polar(r1, a0);
   const p1 = polar(r1, a1);
   const large = a1 - a0 > 180 ? 1 : 0;

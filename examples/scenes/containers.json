@@ -147,5 +147,200 @@
       { "type": "bucket", "capacity": 15, "color": "blue" }
     ],
     "steps": [{ "levels": [60, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": true,
+    "vessels": [
+      { "type": "bucket", "capacity": 9 },
+      { "type": "jug", "capacity": 2, "label": "A" },
+      { "type": "jug", "capacity": 5, "label": "B" }
+    ],
+    "steps": [{ "levels": [0, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "dl",
+    "liquid": "orange",
+    "vessels": [
+      { "type": "bottle", "capacity": 10, "color": "green" },
+      { "type": "glass", "capacity": 3, "label": "A" },
+      { "type": "glass", "capacity": 3, "label": "B" },
+      { "type": "glass", "capacity": 3, "label": "C" }
+    ],
+    "steps": [
+      { "levels": [10, 0, 0, 0] },
+      {
+        "pours": [{ "from": 1, "to": 2 }, { "from": 1, "to": 3 }, { "from": 1, "to": 4 }],
+        "levels": ["?", 3, 3, 3]
+      }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "jug", "capacity": 9, "label": "A" },
+      { "type": "jug", "capacity": 4, "label": "B" }
+    ],
+    "steps": [{ "levels": [0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "dl",
+    "liquid": "pink",
+    "marks": true,
+    "vessels": [
+      { "type": "glass", "capacity": 8, "label": "A" },
+      { "type": "glass", "capacity": 8, "label": "B" },
+      { "type": "glass", "capacity": 8, "label": "C" },
+      { "type": "glass", "capacity": 8, "label": "D" }
+    ],
+    "steps": [{ "levels": [1, 3, 5, 7] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": 6,
+    "vessels": [
+      { "type": "tank", "capacity": 30 },
+      { "type": "jug", "capacity": 3, "color": "red" }
+    ],
+    "steps": [{ "levels": [12, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "liquid": "green",
+    "vessels": [
+      { "type": "jug", "capacity": 16, "label": "A" },
+      { "type": "jug", "capacity": 16, "label": "B" }
+    ],
+    "steps": [
+      { "levels": [16, 0] },
+      { "pours": [{ "from": 1, "to": 2, "amount": 8, "label": "half" }], "levels": [8, 8] },
+      { "pours": [{ "from": 2, "to": 1, "amount": 4, "label": "half" }], "levels": [12, 4] },
+      { "pours": [{ "from": 1, "to": 2, "amount": 6, "label": "half" }], "levels": [6, 10] },
+      { "pours": [{ "from": 2, "to": 1, "amount": 5, "label": "half" }], "levels": ["?", "?"] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "jug", "capacity": 7, "label": "A" },
+      { "type": "jug", "capacity": 4, "label": "B", "color": "purple" }
+    ],
+    "steps": [{ "levels": [0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "liquid": "yellow",
+    "vessels": [
+      { "type": "jug", "capacity": 12, "label": "A" },
+      { "type": "jug", "capacity": 12, "label": "B" },
+      { "type": "jug", "capacity": 12, "label": "C" }
+    ],
+    "steps": [
+      { "levels": ["?", "?", "?"] },
+      { "pours": [{ "from": 1, "to": 2, "amount": 3 }], "levels": ["?", "?", "?"] },
+      { "pours": [{ "from": 2, "to": 3, "amount": 5 }], "levels": [4, 6, 8] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "bucket", "capacity": 12, "label": "A" },
+      { "type": "jug", "capacity": 8, "label": "B" },
+      { "type": "jug", "capacity": 5, "label": "C" }
+    ],
+    "steps": [{ "levels": [12, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "vessels": [
+      { "type": "jug", "capacity": 6, "label": "A", "ask": true },
+      { "type": "bucket", "capacity": 10, "label": "B" }
+    ],
+    "steps": [
+      { "levels": [0, 0] },
+      { "pours": [{ "from": "tap", "to": 1 }, { "from": 1, "to": 2 }], "levels": ["?", "?"] },
+      { "pours": [{ "from": "tap", "to": 1 }, { "from": 1, "to": 2 }], "levels": [2, 10] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "liquid": "purple",
+    "vessels": [
+      { "type": "bucket", "capacity": 10, "label": "A" },
+      { "type": "jug", "capacity": 7, "label": "B" },
+      { "type": "jug", "capacity": 3, "label": "C" }
+    ],
+    "steps": [{ "levels": [10, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "jug", "capacity": 6, "label": "A", "color": "green" },
+      { "type": "jug", "capacity": 9, "label": "B", "color": "green" }
+    ],
+    "steps": [{ "levels": [0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "tank", "capacity": 24, "label": "A" },
+      { "type": "bucket", "capacity": 13, "label": "B" },
+      { "type": "jug", "capacity": 11, "label": "C" },
+      { "type": "jug", "capacity": 5, "label": "D" }
+    ],
+    "steps": [{ "levels": [24, 0, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "dl",
+    "amounts": true,
+    "liquid": "red",
+    "vessels": [
+      { "type": "glass", "capacity": 16, "label": "A" },
+      { "type": "glass", "capacity": 16, "label": "B" },
+      { "type": "glass", "capacity": 16, "label": "C" }
+    ],
+    "steps": [
+      { "levels": ["?", "?", "?"] },
+      { "pours": [{ "from": 1, "to": 2, "amount": 7, "label": "×2" }], "levels": ["?", "?", "?"] },
+      { "pours": [{ "from": 2, "to": 3, "amount": 6, "label": "×2" }], "levels": ["?", "?", "?"] },
+      { "pours": [{ "from": 3, "to": 1, "amount": 4, "label": "×2" }], "levels": [8, 8, 8] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "jug", "capacity": 3, "label": "A" },
+      { "type": "jug", "capacity": 7, "label": "B" },
+      { "type": "bucket", "capacity": 10, "label": "C" }
+    ],
+    "steps": [{ "levels": [0, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "tank", "capacity": 100 },
+      { "type": "bucket", "capacity": 8, "label": "A", "color": "blue" },
+      { "type": "bucket", "capacity": 5, "label": "B", "color": "red" }
+    ],
+    "steps": [{ "levels": [0, 0, 0] }]
   }
 ]

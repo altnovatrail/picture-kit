@@ -117,5 +117,88 @@
       { "time": "2:00", "label": "B" },
       { "time": "4:00", "label": "C" }
     ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "2:50", "label": "A", "color": "blue" },
+      { "time": "4:25", "label": "B", "color": "blue" },
+      { "time": "3:10", "label": "C", "color": "blue" },
+      { "time": "3:00", "label": "D", "color": "blue" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "7:00", "label": "set", "color": "green" },
+      { "ask": true, "label": "noon", "color": "green" }
+    ]
+  },
+  { "kind": "clock", "clocks": [{ "time": "3:30", "color": "orange" }] },
+  {
+    "kind": "clock",
+    "face": "quarters",
+    "clocks": [
+      { "time": "1:25", "mirror": true, "label": "mirror", "color": "purple" },
+      { "ask": true, "label": "real", "color": "purple" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "10:55", "label": "Ann", "color": "pink" },
+      { "time": "11:05", "label": "Bo", "color": "yellow" },
+      { "time": "10:45", "label": "Cy", "color": "green" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [
+      { "time": "1:40", "label": "A", "color": "red" },
+      { "time": "9:25", "label": "B", "color": "red" },
+      { "time": "4:15", "label": "C", "color": "red" },
+      { "time": "7:10", "label": "D", "color": "red" },
+      { "time": "11:20", "label": "E", "color": "red" },
+      { "time": "3:55", "label": "F", "color": "red" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "3:00", "label": "now", "color": "blue" },
+      { "ask": true, "label": "next", "color": "blue" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "8:20", "label": "A", "color": "orange" },
+      { "time": "4:25", "label": "B", "color": "orange" },
+      { "time": "10:15", "label": "C", "color": "orange" },
+      { "time": "6:35", "label": "D", "color": "orange" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "9:00", "digital": true, "label": "from", "color": "green" },
+      { "time": "15:00", "digital": true, "label": "to", "color": "green" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [
+      { "time": "8:10", "mirror": true, "label": "mirror", "color": "blue" },
+      { "ask": true, "label": "later", "color": "blue" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "12:05", "label": "Kim", "color": "pink" },
+      { "time": "11:50", "label": "Lee", "color": "purple" }
+    ]
   }
 ]
