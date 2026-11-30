@@ -1,0 +1,243 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { type Card, change, cuts, figure } from "../src/kinds/figure.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+
+function refuse(scene: Obj): string[] {
+  const problems: string[] = [];
+  figure.check(scene, problems);
+  return problems;
+}
+
+function paint(scene: Obj): string {
+  assert.deepEqual(refuse(scene), []);
+  const pen = new Pen();
+  const { width } = figure.draw(scene, pen);
+  assert.ok(width <= 660);
+  return pen.markup();
+}
+
+const one = (card: Card) => paint({ kind: "figure", card });
+
+const parts: Record<string, number> = {
+  none: 1,
+  cross: 4,
+  horizontal: 2,
+  vertical: 2,
+  diagonals: 4,
+  diagonal: 2,
+  "anti-diagonal": 2,
+  stripes: 3,
+  bands: 3,
+  grid: 9,
+};
+const palette = [
+  "red",
+  "blue",
+  "yellow",
+  "green",
+  "white",
+  "purple",
+  "orange",
+  "pink",
+  "gray",
+] as const;
+
+/** cards are a card of every cut and shape, with marks of every sort on it. */
+const cards: Card[] = cuts.flatMap((cut) =>
+  (cut === "grid" ? ["square"] : ["square", "circle"]).map(
+    (shape): Card => ({
+      shape: shape as Card["shape"],
+      cut,
+      colors: palette.slice(0, parts[cut]),
+      marks: [
+        { at: "top-left", dot: "black" },
+        { at: "top", arrow: "red" },
+        { at: "right", letter: "F", color: "blue" },
+        { at: "bottom-left", thing: "animal.cat", turn: 90 },
+        { at: "bottom", thing: { shape: "triangle", color: "red" }, mirror: true },
+      ],
+    }),
+  ),
+);
+
+test("every example scene passes the check and draws", () => {
+  const scenes = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "../examples/scenes/figure.json"), "utf8"),
+  ) as Obj[];
+  assert.ok(scenes.length >= 11);
+  for (const scene of scenes) paint(scene);
+});
+
+test("four quarter turns give the card back, to the byte", () => {
+  for (const card of cards) {
+    let turned = card;
+    for (let i = 0; i < 4; i++) {
+      turned = change(turned, { turn: 90 });
+      if (i < 3) assert.notDeepEqual(turned, card);
+    }
+    assert.deepEqual(turned, card);
+    assert.equal(one(turned), one(card));
+    assert.deepEqual(
+      change(card, { turn: 270 }),
+      change(change(card, { turn: 180 }), { turn: 90 }),
+    );
+  }
+});
+
+test("a flip twice gives the card back; both flips are a half turn", () => {
+  for (const card of cards) {
+    for (const flip of ["horizontal", "vertical"] as const)
+      assert.equal(one(change(change(card, { flip }), { flip })), one(card));
+    assert.equal(
+      one(change(change(card, { flip: "horizontal" }), { flip: "vertical" })),
+      one(change(card, { turn: 180 })),
+    );
+  }
+});
+
+test("a scene that turns a card draws exactly the turned card", () => {
+  for (const card of cards)
+    assert.equal(
+      paint({ kind: "figure", card, flip: "vertical", turn: 90 }),
+      one(change(card, { flip: "vertical", turn: 90 })),
+    );
+});
+
+test("the moves put every part and mark where it goes", () => {
+  const card: Card = { shape: "square", cut: "cross", colors: ["red", "white", "blue", "white"] };
+  assert.deepEqual(change(card, { turn: 90 }).colors, ["white", "red", "white", "blue"]);
+  assert.deepEqual(change(card, { flip: "horizontal" }).colors, ["white", "red", "white", "blue"]);
+  assert.deepEqual(change(card, { swap: [["red", "blue"]] }).colors, [
+    "blue",
+    "white",
+    "red",
+    "white",
+  ]);
+  const halves = change(
+    { shape: "circle", cut: "horizontal", colors: ["green", "white"] },
+    { turn: 90 },
+  );
+  assert.deepEqual(halves, { shape: "circle", cut: "vertical", colors: ["white", "green"] });
+  const marked = change(
+    {
+      shape: "square",
+      colors: ["white"],
+      marks: [
+        { at: "top-left", arrow: "red" },
+        { at: "centre", letter: "F" },
+      ],
+    },
+    { flip: "horizontal", turn: 90 },
+  );
+  assert.deepEqual(marked.marks, [
+    { at: "bottom-right", arrow: "red", turn: 90 },
+    { at: "centre", letter: "F", turn: 90, mirror: true },
+  ]);
+  assert.equal(
+    figure.describe({
+      kind: "figure",
+      card: { shape: "square", colors: ["white"], marks: [{ at: "top", arrow: "red" }] },
+      turn: 90,
+    }),
+    "A white square card; on it a red arrow at the right pointing right.",
+  );
+});
+
+test("the picture holds every part of the cut and every mark", () => {
+  for (const card of cards) {
+    const svg = one(card);
+    const fills = svg.match(/stroke-width="1\.5" stroke-linejoin="round"\/>/g) ?? [];
+    assert.equal(fills.length, parts[card.cut ?? "none"]);
+    assert.equal(svg.split("<text").length - 1, 1);
+    assert.equal(svg.split('href="#e1f408"').length - 1, 1);
+  }
+});
+
+test("the words say the move and both cards", () => {
+  const words = figure.describe({
+    kind: "figure",
+    card: { shape: "square", cut: "vertical", colors: ["red", "white"] },
+    flip: "vertical",
+    turn: 270,
+    swap: [["red", "blue"]],
+    show: "ask",
+  });
+  assert.equal(
+    words,
+    "On the left, a square card cut down the middle into a left half and a right half: the left half is red, the right half is white. An arrow shows that it is flipped over from top to bottom, as in a mirror, then turned a quarter turn anticlockwise, then its red and blue switched. On the right, a question mark: what does the card look like then?",
+  );
+});
+
+test("every limit refuses with its path", () => {
+  const card = { shape: "square", cut: "cross", colors: ["red", "white", "blue", "white"] };
+  const scene = (more: Obj) => ({ kind: "figure", card, ...more });
+  assert.deepEqual(refuse(scene({ card: { ...card, colors: ["red"] } })), [
+    "card.colors: must hold at least 4",
+    'card.colors: a card cut "cross" has 4 parts: top-left quarter, top-right quarter, bottom-right quarter, bottom-left quarter',
+  ]);
+  assert.deepEqual(
+    refuse(scene({ card: { shape: "circle", cut: "grid", colors: Array(9).fill("red") } })),
+    ["card.cut: a round card is not cut into a grid"],
+  );
+  assert.deepEqual(
+    refuse(scene({ card: { ...card, cut: "spiral" } }))[0]?.startsWith("card.cut: must be one of"),
+    true,
+  );
+  assert.deepEqual(refuse(scene({ turn: 45 })), [
+    "turn: must be one of 0, 90, 180, 270, clockwise",
+  ]);
+  assert.deepEqual(refuse(scene({ flip: "diagonal" })), [
+    "flip: must be one of none, horizontal, vertical",
+  ]);
+  assert.deepEqual(
+    refuse(
+      scene({
+        swap: [
+          ["red", "blue"],
+          ["blue", "green"],
+        ],
+      }),
+    ),
+    ["swap[1][0]: blue is switched already"],
+  );
+  assert.deepEqual(refuse(scene({ swap: [["red"]] })), ["swap[0]: must hold at least 2"]);
+  assert.deepEqual(refuse(scene({ show: "both" })), [
+    'show: "both" shows a move; give a turn, a flip or a swap',
+  ]);
+  const marks = (list: unknown[]) => scene({ card: { ...card, marks: list } });
+  assert.deepEqual(
+    refuse(
+      marks([
+        { at: "top", dot: "red" },
+        { at: "top", arrow: "blue" },
+      ]),
+    ),
+    ["card.marks[1].at: another mark is at the top already"],
+  );
+  assert.deepEqual(
+    refuse(marks([{ at: "middle", dot: "red" }]))[0]?.startsWith(
+      "card.marks[0].at: must be one of",
+    ),
+    true,
+  );
+  assert.deepEqual(refuse(marks([{ at: "top", letter: "ABC" }])), [
+    "card.marks[0].letter: at most 2 characters",
+  ]);
+  assert.deepEqual(refuse(marks([{ at: "top", thing: "fruit.pear", turn: 45 }])), [
+    "card.marks[0].turn: must be one of 0, 90, 180, 270",
+  ]);
+  assert.deepEqual(refuse(marks([{ at: "top", dot: "red", turn: 90 }])), [
+    "card.marks[0].turn: not a member of this kind",
+  ]);
+  assert.deepEqual(refuse(marks([{ at: "top", thing: { ask: true } }])), [
+    "card.marks[0].thing: a mark is something on the card, not ask or empty",
+  ]);
+  assert.deepEqual(
+    refuse(marks(Array(10).fill({ at: "top", dot: "red" })))[0],
+    "card.marks: must hold at most 9",
+  );
+});

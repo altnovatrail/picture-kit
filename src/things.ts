@@ -1,0 +1,286 @@
+import { isObject, objects } from "./objects.ts";
+import type { Pen } from "./pen.ts";
+import { isObj, type Problems, text } from "./read.ts";
+import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "./style.ts";
+import { n, type P, poly } from "./svg.ts";
+
+/**
+ * A thing is what stands in a place of a scene: an object of the list, drawn
+ * as its emoji; or something the picture draws itself in the palette — a
+ * ball, a shape, a card with a number or a letter —; or a "?" where the
+ * question asks; or nothing, an empty place.
+ */
+export type Thing =
+  | string
+  | { ball: ColorName; label?: string }
+  | { shape: ShapeName; color: ColorName; label?: string }
+  | { card: string; color?: ColorName }
+  | { weight: string }
+  | { ask: true }
+  | { empty: true };
+
+export const shapeNames = [
+  "circle",
+  "square",
+  "triangle",
+  "star",
+  "heart",
+  "diamond",
+  "hexagon",
+  "pentagon",
+  "oval",
+  "cross",
+  "moon",
+] as const;
+export type ShapeName = (typeof shapeNames)[number];
+
+/** checkThing records what is wrong with a thing at a path. */
+export function checkThing(value: unknown, path: string, problems: Problems): void {
+  if (typeof value === "string") {
+    if (!isObject(value)) problems.push(`${path}: "${value}" is not an object of the list`);
+    return;
+  }
+  if (!isObj(value)) {
+    problems.push(`${path}: must be an object id or a thing`);
+    return;
+  }
+  if ("ball" in value) {
+    if (!isColor(value.ball))
+      problems.push(`${path}.ball: must be a colour: ${colorNames.join(", ")}`);
+    if (value.label !== undefined) text(value.label, `${path}.label`, problems, 3);
+    return;
+  }
+  if ("shape" in value) {
+    if (!(shapeNames as readonly unknown[]).includes(value.shape))
+      problems.push(`${path}.shape: must be one of ${shapeNames.join(", ")}`);
+    if (!isColor(value.color)) problems.push(`${path}.color: must be a colour`);
+    if (value.label !== undefined) text(value.label, `${path}.label`, problems, 3);
+    return;
+  }
+  if ("card" in value) {
+    text(value.card, `${path}.card`, problems, 3);
+    if (value.color !== undefined && !isColor(value.color))
+      problems.push(`${path}.color: must be a colour`);
+    return;
+  }
+  if ("weight" in value) {
+    text(value.weight, `${path}.weight`, problems, 6);
+    return;
+  }
+  if (value.ask === true || value.empty === true) return;
+  problems.push(`${path}: must be an object id, a ball, a shape, a card, a weight, ask or empty`);
+}
+
+/** wordOf names a thing, one or many, for the text that reads a picture. */
+export function wordOf(thing: Thing, count = 1): string {
+  const many = count !== 1;
+  if (typeof thing === "string") {
+    const entry = objects[thing];
+    return entry ? (many ? entry.words : entry.word) : thing;
+  }
+  if ("ball" in thing)
+    return `${colors[thing.ball].word} ball${many ? "s" : ""}${thing.label ? ` ${thing.label}` : ""}`;
+  if ("shape" in thing)
+    return `${colors[thing.color].word} ${thing.shape}${many ? "s" : ""}${thing.label ? ` ${thing.label}` : ""}`;
+  if ("card" in thing) return `card${many ? "s" : ""} "${thing.card}"`;
+  if ("weight" in thing) return `weight${many ? "s" : ""} of ${thing.weight}`;
+  if ("ask" in thing) return "question mark";
+  return "empty place";
+}
+
+/** count says how many: "3 pears", "1 pear". */
+export function count(thing: Thing, how: number): string {
+  return `${how} ${wordOf(thing, how)}`;
+}
+
+function star(cx: number, cy: number, r: number, points = 5, inner = 0.45): P[] {
+  const out: P[] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 === 0 ? r : r * inner;
+    const angle = -Math.PI / 2 + (i * Math.PI) / points;
+    out.push({ x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
+  }
+  return out;
+}
+
+function regular(cx: number, cy: number, r: number, sides: number, turn = -Math.PI / 2): P[] {
+  return Array.from({ length: sides }, (_, i) => ({
+    x: cx + r * Math.cos(turn + (2 * Math.PI * i) / sides),
+    y: cy + r * Math.sin(turn + (2 * Math.PI * i) / sides),
+  }));
+}
+
+/** shapePath is the outline of a shape centred at cx, cy, about size across. */
+export function shapePath(shape: ShapeName, cx: number, cy: number, size: number): string {
+  const r = size / 2;
+  switch (shape) {
+    case "circle":
+      return `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
+    case "oval":
+      return `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r * 0.66)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r * 0.66)} 0 1 0 ${n(-2 * r)} 0Z`;
+    case "square":
+      return poly([
+        { x: cx - r * 0.86, y: cy - r * 0.86 },
+        { x: cx + r * 0.86, y: cy - r * 0.86 },
+        { x: cx + r * 0.86, y: cy + r * 0.86 },
+        { x: cx - r * 0.86, y: cy + r * 0.86 },
+      ]);
+    case "triangle":
+      return poly(regular(cx, cy + r * 0.18, r * 1.05, 3));
+    case "diamond":
+      return poly(regular(cx, cy, r, 4));
+    case "pentagon":
+      return poly(regular(cx, cy + r * 0.06, r, 5));
+    case "hexagon":
+      return poly(regular(cx, cy, r, 6, 0));
+    case "star":
+      return poly(star(cx, cy + r * 0.06, r * 1.04));
+    case "cross": {
+      const a = r * 0.34;
+      return poly([
+        { x: cx - a, y: cy - r },
+        { x: cx + a, y: cy - r },
+        { x: cx + a, y: cy - a },
+        { x: cx + r, y: cy - a },
+        { x: cx + r, y: cy + a },
+        { x: cx + a, y: cy + a },
+        { x: cx + a, y: cy + r },
+        { x: cx - a, y: cy + r },
+        { x: cx - a, y: cy + a },
+        { x: cx - r, y: cy + a },
+        { x: cx - r, y: cy - a },
+        { x: cx - a, y: cy - a },
+      ]);
+    }
+    case "heart": {
+      const t = cy - r * 0.45;
+      return `M${n(cx)} ${n(cy + r * 0.9)}C${n(cx - r * 1.25)} ${n(cy + r * 0.1)} ${n(cx - r * 0.95)} ${n(t - r * 0.75)} ${n(cx)} ${n(t)}C${n(cx + r * 0.95)} ${n(t - r * 0.75)} ${n(cx + r * 1.25)} ${n(cy + r * 0.1)} ${n(cx)} ${n(cy + r * 0.9)}Z`;
+    }
+    case "moon":
+      // A crescent: the outer circle from tip to tip round the left, and back
+      // along a wider, shallower arc whose centre lies to the right.
+      return `M${n(cx + r * 0.5)} ${n(cy - r * 0.866)}A${n(r)} ${n(r)} 0 1 0 ${n(cx + r * 0.5)} ${n(cy + r * 0.866)}A${n(r * 0.9)} ${n(r * 0.9)} 0 0 1 ${n(cx + r * 0.5)} ${n(cy - r * 0.866)}Z`;
+  }
+}
+
+/** drawThing draws a thing centred at cx, cy, size pixels across. */
+export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: number): void {
+  if (typeof thing === "string") {
+    const entry = objects[thing];
+    if (entry) pen.emoji(entry.code, cx, cy, size);
+    return;
+  }
+  if ("ball" in thing) {
+    const r = size * 0.44;
+    const c = colors[thing.ball];
+    pen.el("circle", { cx, cy, r, fill: c.fill, stroke: ink, "stroke-width": outline });
+    pen.el("ellipse", {
+      cx: cx - r * 0.38,
+      cy: cy - r * 0.42,
+      rx: r * 0.26,
+      ry: r * 0.16,
+      fill: "#ffffff",
+      "fill-opacity": 0.55,
+      transform: `rotate(-35 ${n(cx - r * 0.38)} ${n(cy - r * 0.42)})`,
+    });
+    if (thing.label)
+      pen.text(cx, cy + r * 0.06, thing.label, { size: r * 0.95, fill: textOn(thing.ball) });
+    return;
+  }
+  if ("shape" in thing) {
+    pen.el("path", {
+      d: shapePath(thing.shape, cx, cy, size * 0.9),
+      fill: colors[thing.color].fill,
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+    });
+    if (thing.label) {
+      // A moon is hollow at its centre: its label goes in the thick of the crescent.
+      const moon = thing.shape === "moon";
+      pen.text(moon ? cx - size * 0.24 : cx, cy + size * 0.04, thing.label, {
+        size: size * (moon ? 0.26 : 0.36),
+        fill: textOn(thing.color),
+      });
+    }
+    return;
+  }
+  if ("card" in thing) {
+    const color = thing.color ?? "white";
+    const w = size * 0.74;
+    const h = size * 0.92;
+    pen.el("rect", {
+      x: cx - w / 2,
+      y: cy - h / 2,
+      width: w,
+      height: h,
+      rx: size * 0.1,
+      fill: colors[color].fill,
+      stroke: ink,
+      "stroke-width": outline,
+    });
+    pen.text(cx, cy, thing.card, {
+      size: size * (thing.card.length > 2 ? 0.32 : 0.46),
+      fill: textOn(color),
+    });
+    return;
+  }
+  if ("weight" in thing) {
+    const w = size * 0.86;
+    const top = cy - size * 0.18;
+    const bottom = cy + size * 0.42;
+    pen.el("circle", {
+      cx,
+      cy: top - size * 0.1,
+      r: size * 0.14,
+      fill: "none",
+      stroke: ink,
+      "stroke-width": outline * 1.4,
+    });
+    pen.el("path", {
+      d: poly([
+        { x: cx - w * 0.36, y: top },
+        { x: cx + w * 0.36, y: top },
+        { x: cx + w / 2, y: bottom },
+        { x: cx - w / 2, y: bottom },
+      ]),
+      fill: "#5d6676",
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+    });
+    pen.text(cx, (top + bottom) / 2 + 1, thing.weight, {
+      size: Math.min(size * 0.38, (w * 1.7) / Math.max(2, thing.weight.length)),
+      fill: "#ffffff",
+    });
+    return;
+  }
+  if ("ask" in thing) {
+    const r = size * 0.42;
+    pen.el("circle", {
+      cx,
+      cy,
+      r,
+      fill: "#ffffff",
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-dasharray": "5 4",
+    });
+    pen.text(cx, cy, "?", { size: r * 1.3 });
+    return;
+  }
+  pen.el("circle", {
+    cx,
+    cy,
+    r: size * 0.36,
+    fill: "none",
+    stroke: "#c9d0dc",
+    "stroke-width": outline,
+    "stroke-dasharray": "4 4",
+  });
+}
+
+/** sameThing tells whether two things are the same, as a scene names them. */
+export function sameThing(a: Thing, b: Thing): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}

@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { noto, symbolOf } from "../src/emoji.ts";
+import type { Kind } from "../src/kind.ts";
+import { tiles } from "../src/kinds/tiles.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+import { uses } from "./uses.ts";
+
+const emoji = noto;
+
+/** paint checks and draws a scene of a kind the way render does. */
+function paint(kind: Kind, scene: Obj): string {
+  const problems: string[] = [];
+  kind.check(scene, problems);
+  assert.deepEqual(problems, []);
+  const pen = new Pen();
+  const { width, height } = kind.draw(scene, pen);
+  assert.ok(width <= 660, `width ${width}`);
+  const defs = [...pen.codes].map((c) => symbolOf(c, emoji(c))).join("");
+  return `<svg viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>${pen.markup()}</svg>`;
+}
+
+function refuse(scene: Obj): string[] {
+  const problems: string[] = [];
+  tiles.check(scene, problems);
+  return problems;
+}
+
+/** faces counts the tiles drawn whole; dashed counts the missing ones. */
+const faces = (svg: string) => (svg.match(/<path d="[^"]*" fill="#[0-9a-f]{6}"\/>/g) ?? []).length;
+const dashed = (svg: string) => svg.split('stroke-dasharray="6 5"').length - 1;
+const links = (svg: string) =>
+  (svg.match(/fill="none" stroke="#1d2433" stroke-width="(?!2\.5")/g) ?? []).length;
+
+const link = { from: "top", to: "left", color: "red" };
+
+test("every example scene passes the check and draws", () => {
+  const scenes = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "../examples/scenes/tiles.json"), "utf8"),
+  ) as Obj[];
+  assert.ok(scenes.length >= 12);
+  for (const scene of scenes) paint(tiles, scene);
+});
+
+test("the picture holds exactly the tiles of the scene, whole or missing", () => {
+  for (const shape of ["square", "hexagon"]) {
+    for (const k of [1, 4, 7, 13, 24]) {
+      const list = Array.from({ length: k }, (_, i) =>
+        i % 5 === 4 ? { ask: true } : { fill: "blue" },
+      );
+      const svg = paint(tiles, { kind: "tiles", shape, layout: "grid", columns: 5, tiles: list });
+      const asked = list.filter((t) => "ask" in t).length;
+      assert.equal(faces(svg), k - asked, `${shape} ${k}`);
+      assert.equal(dashed(svg), asked, `${shape} ${k} asked`);
+    }
+  }
+  const ring = paint(tiles, {
+    kind: "tiles",
+    shape: "square",
+    layout: "ring",
+    columns: 5,
+    rows: 4,
+    tiles: Array.from({ length: 14 }, () => ({ fill: "red" })),
+  });
+  assert.equal(faces(ring), 14);
+});
+
+test("lines, dots and things are drawn as many as the tile says", () => {
+  const svg = paint(tiles, {
+    kind: "tiles",
+    shape: "hexagon",
+    layout: "row",
+    tiles: [
+      {
+        links: [
+          { from: "top-right", to: "left", color: "red" },
+          { from: "right", to: "bottom-left", color: "blue" },
+          { from: "bottom-right", to: "top-left", color: "green", straight: true },
+        ],
+      },
+      { dots: { count: 7 } },
+      { thing: "fruit.pear" },
+    ],
+  });
+  assert.equal(links(svg), 3);
+  assert.equal(svg.split("<circle").length - 1, 7);
+  assert.equal(uses(svg, "1f350"), 1);
+});
+
+test("a turned tile is exactly the tile whose pattern sits a step on", () => {
+  const one = (tile: Obj, shape = "square") =>
+    paint(tiles, { kind: "tiles", shape, layout: "row", tiles: [tile] });
+  assert.equal(
+    one({ turn: 1, links: [link] }),
+    one({ links: [{ ...link, from: "right", to: "top" }] }),
+  );
+  assert.equal(
+    one({ turn: 2, parts: [{ part: "quarter", color: "blue" }] }),
+    one({ parts: [{ part: "quarter", color: "blue", at: 2 }] }),
+  );
+  assert.equal(
+    one({ turn: 3, parts: [{ part: "corner", color: "blue", at: 1 }] }),
+    one({ parts: [{ part: "corner", color: "blue" }] }),
+  );
+  const hex = { from: "top-right", to: "bottom-right", color: "red" };
+  assert.equal(
+    one({ turn: 4, links: [hex] }, "hexagon"),
+    one({ links: [{ ...hex, from: "left", to: "top-right" }] }, "hexagon"),
+  );
+  assert.equal(
+    one({ turn: 2, parts: [{ part: "third", color: "red", at: 5 }] }, "hexagon"),
+    one({ parts: [{ part: "third", color: "red", at: 1 }] }, "hexagon"),
+  );
+});
+
+test("the words say every tile, as it is seen", () => {
+  const words = tiles.describe({
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    apart: true,
+    tiles: [
+      { turn: 1, links: [link], label: "A" },
+      { dots: { count: 3, color: "red" }, label: "B" },
+      { ask: true, label: "C" },
+    ],
+  });
+  assert.match(words, /^A row of 3 square tiles, apart/);
+  assert.match(words, /Tile A: white, with a red arc joining the right and top edges\./);
+  assert.match(words, /Tile B: white, with 3 red dots\./);
+  assert.match(words, /Tile C: a question mark\./);
+});
+
+test("every limit refuses with its path", () => {
+  const row = (list: unknown[], more: Obj = {}) => ({
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    tiles: list,
+    ...more,
+  });
+  assert.deepEqual(refuse(row(Array.from({ length: 9 }, () => ({})))), [
+    "tiles: must hold at most 8",
+  ]);
+  assert.deepEqual(refuse(row([{ turn: 4 }])), ["tiles[0].turn: must be from 0 to 3"]);
+  assert.deepEqual(refuse({ ...row([{ turn: 6 }]), shape: "hexagon" }), [
+    "tiles[0].turn: must be from 0 to 5",
+  ]);
+  assert.deepEqual(
+    refuse(row([{ links: [link, { from: "left", to: "bottom", color: "blue" }] }])),
+    ["tiles[0].links[1].from: the left edge already has a line"],
+  );
+  assert.deepEqual(refuse(row([{ links: [{ from: "top", to: "top", color: "red" }] }])), [
+    "tiles[0].links[0].to: the top edge already has a line",
+    "tiles[0].links[0].to: a line joins two different edges",
+  ]);
+  assert.match(
+    refuse({ ...row([{ links: [link] }]), shape: "hexagon" })[0]!,
+    /^tiles\[0\]\.links\[0\]\.from: must be one of top-right/,
+  );
+  assert.deepEqual(refuse(row([{ dots: { count: 10 } }])), [
+    "tiles[0].dots.count: must be from 1 to 9",
+  ]);
+  assert.deepEqual(refuse(row([{ dots: { count: 2 }, thing: "fruit.pear" }])), [
+    "tiles[0].thing: a tile holds dots or a thing, not both",
+  ]);
+  assert.deepEqual(refuse(row([{ ask: true, fill: "red" }])), [
+    "tiles[0].fill: a tile that is ask or empty has no pattern",
+  ]);
+  assert.deepEqual(refuse(row([{ parts: [{ part: "third", color: "red" }] }])), [
+    "tiles[0].parts[0].part: must be one of half, diagonal, quarter, wedge, corner",
+  ]);
+  assert.deepEqual(
+    refuse(row([{ fill: "teal" }]))[0]?.startsWith("tiles[0].fill: must be a colour"),
+    true,
+  );
+  assert.deepEqual(refuse({ ...row([{ label: "A" }]), layout: "grid" }), [
+    "tiles[0].label: a label goes only under a row",
+  ]);
+  assert.deepEqual(refuse({ ...row(Array.from({ length: 7 }, () => ({}))), layout: "ring" }), [
+    "tiles: a ring of 3 by 3 squares holds exactly 8, clockwise from the top left",
+  ]);
+  assert.deepEqual(
+    refuse({
+      ...row(Array.from({ length: 6 }, () => ({}))),
+      shape: "hexagon",
+      layout: "ring",
+      columns: 3,
+    }),
+    ["columns: a ring of hexagons is always 6 round one"],
+  );
+  assert.deepEqual(
+    refuse({ ...row(Array.from({ length: 21 }, () => ({}))), layout: "grid", columns: 3 }),
+    ["tiles: a grid holds at most 6 rows"],
+  );
+  assert.deepEqual(refuse({ ...row([{}]), centre: {} }), ["centre: only a ring has a centre"]);
+  assert.deepEqual(refuse({ ...row([{}]), colour: "red" }), [
+    "scene.colour: not a member of this kind",
+  ]);
+});

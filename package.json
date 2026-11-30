@@ -1,0 +1,30 @@
+{
+  "name": "@altnovatrail/picture-kit",
+  "version": "0.0.0",
+  "description": "Draws the pictures of tasks from scenes: a closed list of kinds, objects from Noto Emoji, the same scene always the same SVG.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/altnovatrail/picture-kit.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "lib",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

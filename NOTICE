@@ -1,0 +1,7 @@
+@altnovatrail/picture-kit
+
+The package embeds emoji of Noto Emoji, by Google, under the Apache License, Version 2.0,
+the license in LICENSE: https://github.com/googlefonts/noto-emoji. They are SVG files of its
+folder 2D/svg at the tag v2026-09-24-unicode18_0, commit
+e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e, and the package holds only the emoji of its list of
+objects. The fonts of Noto Emoji are not taken.
