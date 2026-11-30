@@ -241,18 +241,12 @@
     "stacks": [
       {
         "label": "A",
-        "items": [
-          "fruit.apple",
-          "fruit.pear",
-          "fruit.banana"
-        ],
+        "items": ["fruit.apple", "fruit.pear", "fruit.banana"],
         "capacity": 4
       },
       {
         "label": "B",
-        "items": [
-          "fruit.lemon"
-        ],
+        "items": ["fruit.lemon"],
         "capacity": 4
       }
     ],
@@ -525,12 +519,7 @@
     "kind": "tubes",
     "stacks": [
       {
-        "items": [
-          "toy.teddy",
-          "toy.robot",
-          "toy.doll",
-          "toy.kite"
-        ],
+        "items": ["toy.teddy", "toy.robot", "toy.doll", "toy.kite"],
         "capacity": 6
       }
     ],
@@ -1066,26 +1055,17 @@
     "stacks": [
       {
         "label": "A",
-        "items": [
-          "animal.frog",
-          "animal.fish",
-          "animal.bee"
-        ],
+        "items": ["animal.frog", "animal.fish", "animal.bee"],
         "capacity": 4
       },
       {
         "label": "B",
-        "items": [
-          "animal.snail"
-        ],
+        "items": ["animal.snail"],
         "capacity": 4
       },
       {
         "label": "C",
-        "items": [
-          "animal.ladybug",
-          "animal.crab"
-        ],
+        "items": ["animal.ladybug", "animal.crab"],
         "capacity": 4
       }
     ],

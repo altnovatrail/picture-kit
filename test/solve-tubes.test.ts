@@ -372,6 +372,10 @@ test("a task whose picture shows what its question does not read is refused", ()
     "ops[2]",
     "ops[3]",
   ]);
+  assert.deepEqual(tubesSolver.check({ ask: "fewest-moves", sorted: true }, undefined, undefined), [
+    "scene: fewest-moves reads a scene of tubes, the stacks, and the task has none",
+  ]);
+  assert.deepEqual(tubesSolver.check({ ask: "nothing" }, undefined, undefined).length, 1);
   assert.deepEqual(tubesSolver.solve(undefined, { ask: "count-after" }, {}), {
     proved: false,
     candidates: [],

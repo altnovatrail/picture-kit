@@ -456,13 +456,9 @@ function columnWidth(scene: TubesScene): number {
   return slabbed ? slabSize(scene).w : thingSize + 6;
 }
 
+/** itemHeight is how much an item adds to a pile: a book or a box its slab, a thing its square. */
 function itemHeight(scene: TubesScene, item: Item): number {
-  if (isDisc(item)) return discH;
-  if (styleOf(scene) === "piles") {
-    if (typeof item === "object" && "card" in item) return slabSize(scene).h;
-    return thingSize + 4;
-  }
-  return slot;
+  return typeof item === "object" && "card" in item ? slabSize(scene).h : thingSize + 4;
 }
 
 /** standHeight is the height of the stacks' tallest part above their ground line. */

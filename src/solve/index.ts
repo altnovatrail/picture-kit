@@ -10,6 +10,7 @@ import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
+import { featuresSolver } from "./features.ts";
 import { figureSolver } from "./figure.ts";
 import { foldSolver } from "./fold.ts";
 import { gapsSolver } from "./gaps.ts";
@@ -38,6 +39,7 @@ import {
 } from "./proof.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { shapesSolver } from "./shapes.ts";
+import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
 import { tubesSolver } from "./tubes.ts";
 
@@ -72,6 +74,8 @@ export const solvers: readonly Solver[] = [
   layersSolver,
   matchsticksSolver,
   tubesSolver,
+  featuresSolver,
+  streetsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

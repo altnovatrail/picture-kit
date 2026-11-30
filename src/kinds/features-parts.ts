@@ -248,8 +248,14 @@ export function drawCreature(pen: Pen, look: Look, cx: number, cy: number): void
     for (const s of spotsAt[look.body])
       pen.el("circle", { cx: cx + s.x, cy: cy + s.y, r: 4.2, fill: c.dark, class: "spot" });
   if (look.pattern === "stripes")
+    // Ink over the fill, not its dark shade: on red or yellow the shade is too faint to see.
     for (const [y1, y2] of bands[look.body])
-      pen.el("path", { d: band(look.body, cx, cy, y1, y2), fill: c.dark, class: "stripe" });
+      pen.el("path", {
+        d: band(look.body, cx, cy, y1, y2),
+        fill: ink,
+        "fill-opacity": 0.3,
+        class: "stripe",
+      });
   if (look.pattern !== "plain")
     pen.el("path", { d: bodyPath(look.body, cx, cy), fill: "none", ...line });
   const ey = cy + eyeY(look.body);

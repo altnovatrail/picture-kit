@@ -38,6 +38,7 @@ import { pyramid } from "./pyramid.ts";
 import { ropes } from "./ropes.ts";
 import { shapes } from "./shapes.ts";
 import { solids } from "./solids.ts";
+import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
@@ -90,4 +91,5 @@ export const kinds: readonly Kind[] = [
   choices,
   tubes,
   features,
+  streets,
 ];

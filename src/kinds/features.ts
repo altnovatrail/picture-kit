@@ -2,8 +2,18 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
-import { article, listOf } from "../words.ts";
+import {
+  type ColorName,
+  colorNames,
+  colors,
+  faint,
+  ink,
+  isColor,
+  outline,
+  soft,
+} from "../style.ts";
+import { n } from "../svg.ts";
+import { article, capital, listOf } from "../words.ts";
 import {
   type Body,
   bodies,
@@ -24,8 +34,10 @@ import {
  * stripes, a hat and a tail. The cards stand in rows, or in framed groups
  * each with a title ("These are Zogs"), and a card may be a "?" where the
  * question asks. Beside them may stand rules, each a feature with a tick, to
- * keep, or a cross, to avoid. Every eye, horn and leg is drawn apart from the
- * others, so that it can be counted.
+ * keep, or a cross, to avoid. Or under the cards stands a tree of questions,
+ * each about one feature, whose answers, yes or no, lead each creature down
+ * to a box. Every eye, horn and leg is drawn apart from the others, so that
+ * it can be counted.
  */
 export type Creature = Partial<Omit<Look, "color">> & { color: ColorName; label?: string };
 export type Card = Creature | { ask: true; label?: string };
@@ -45,18 +57,26 @@ export type FeatureValue = string | number | boolean;
 /** A condition on a feature: it is the value, or with not, it is not. */
 export type Condition = { feature: Feature; is: FeatureValue; not?: boolean };
 export type Group = { title?: string; cards: Card[] };
+/** A question of a tree, about one feature: a creature that has it goes on to yes, else to no. */
+export type Branch = { feature: Feature; is: FeatureValue; yes: TreeNode; no: TreeNode };
+/** The end of a way down a tree: a box with a label. */
+export type Box = { box: string };
+export type TreeNode = Branch | Box;
 export type FeaturesScene = {
   kind: "features";
   cards?: Card[];
   perRow?: number;
   groups?: Group[];
   rules?: Condition[];
+  tree?: TreeNode;
 };
 
 const mostCards = 12;
 const mostInGroup = 5;
 const mostGroups = 4;
 const mostRules = 4;
+const mostQuestions = 5;
+const deepest = 3;
 const cardW = 86;
 const gap = 8;
 const widest = 616;
@@ -82,14 +102,19 @@ export function lookOf(card: Creature): Look {
   return { ...defaults, ...card } as Look;
 }
 
-/** featureOf is what a creature has of a feature. */
-export function featureOf(look: Look, feature: Feature): FeatureValue {
-  return look[feature];
-}
-
 /** keeps tells whether a creature keeps a condition. */
 export function keeps(look: Look, c: Condition): boolean {
   return (look[c.feature] === c.is) !== (c.not === true);
+}
+
+export function isBox(node: TreeNode): node is Box {
+  return "box" in node;
+}
+
+/** boxOf is the label of the box a creature reaches down a tree. */
+export function boxOf(node: TreeNode, look: Look): string {
+  while (!isBox(node)) node = keeps(look, node) ? node.yes : node.no;
+  return node.box;
 }
 
 /** The values a feature may take, in their order. */
@@ -169,11 +194,9 @@ export function conditionWords(c: Condition): string {
   return `not ${hasWords(c.feature, c.is)}`;
 }
 
-/** The words of a feature's value said of every card at once: "is red", "has 2 eyes". */
-function sharedWords(feature: Feature, value: FeatureValue): string {
-  if (feature === "color") return `is ${colors[value as ColorName].word}`;
-  if (feature === "body") return `is ${bodyWords[value as Body]}`;
-  return `has ${hasWords(feature, value)}`;
+/** The word of a colour or a body said of a creature: "red", "triangular". */
+function isWord(feature: "color" | "body", value: FeatureValue): string {
+  return feature === "color" ? colors[value as ColorName].word : bodyWords[value as Body];
 }
 
 // --- the check --------------------------------------------------------------------------------
@@ -203,6 +226,48 @@ export function checkCondition(value: unknown, path: string, problems: Problems)
   checkValue(feature, value.is, `${path}.is`, problems);
   if (value.not !== undefined && typeof value.not !== "boolean")
     problems.push(`${path}.not: must be true or false`);
+}
+
+/**
+ * checkTree records what is wrong with a node of a tree at a path, and
+ * counts its questions; depth is how many questions stand above it.
+ */
+function checkTree(
+  value: unknown,
+  path: string,
+  problems: Problems,
+  depth: number,
+  count: { questions: number; asked: Set<string> },
+): void {
+  if (!isObj(value)) {
+    problems.push(
+      `${path}: must be a question, as {"feature": "eyes", "is": 3, "yes": …, "no": …}, or a box, as {"box": "A"}`,
+    );
+    return;
+  }
+  if ("box" in value) {
+    only(value, ["box"], path, problems, "a box");
+    text(value.box, `${path}.box`, problems, 6);
+    if (depth === 0) problems.push(`${path}: a tree starts with a question`);
+    return;
+  }
+  only(value, ["feature", "is", "yes", "no"], path, problems, "a question of a tree");
+  if (depth === deepest) {
+    problems.push(`${path}: a way down the tree asks ${deepest} questions at most; put a box here`);
+    return;
+  }
+  count.questions++;
+  const before = problems.length;
+  const feature = oneOf(value.feature, featureNames, `${path}.feature`, problems);
+  if (problems.length === before) checkValue(feature, value.is, `${path}.is`, problems);
+  if (problems.length === before) {
+    const words = questionWords(value as Branch);
+    if (count.asked.has(words))
+      problems.push(`${path}: another question of the tree asks "${words}" too; ask each once`);
+    count.asked.add(words);
+  }
+  checkTree(value.yes, `${path}.yes`, problems, depth + 1, count);
+  checkTree(value.no, `${path}.no`, problems, depth + 1, count);
 }
 
 const cardMembers = ["label", ...featureNames];
@@ -271,31 +336,86 @@ function checkCards(scene: Obj, problems: Problems): void {
     if (total > 16) problems.push(`groups: ${total} cards in all, more than 16`);
   }
   if (asks > 1) problems.push(`cards: ${asks} cards show a question mark; one at most`);
+  if (scene.tree !== undefined) {
+    if (scene.cards === undefined) problems.push("tree: a tree sorts loose cards, not groups");
+    if (scene.rules !== undefined)
+      problems.push("rules: a tree asks its own questions; leave out the rules");
+    if (asks > 0) problems.push("tree: a tree sorts creatures, and a card shows a question mark");
+    const count = { questions: 0, asked: new Set<string>() };
+    checkTree(scene.tree, "tree", problems, 0, count);
+    if (count.questions > mostQuestions)
+      problems.push(`tree: ${count.questions} questions, more than ${mostQuestions}`);
+  }
 }
 
 // --- the layout -------------------------------------------------------------------------------
 
-type Placed = { card: Card; x: number; y: number; path: string };
+type Placed = { card: Card; x: number; y: number };
 type Frame = { title?: string; x: number; y: number; w: number; h: number };
+/** A node of a tree where it is drawn, its top middle, and where its yes and no are. */
+type Spot = { node: TreeNode; x: number; y: number; yes?: Spot; no?: Spot };
 type Layout = {
   cards: Placed[];
   frames: Frame[];
   rules: { x: number; w: number }[];
-  rulesY: number;
+  tree: Spot[];
   width: number;
   height: number;
   cardH: number;
   above: number;
 };
 
-function cardsOf(scene: FeaturesScene): { card: Card; path: string }[] {
-  if (scene.cards) return scene.cards.map((card, i) => ({ card, path: `cards[${i}]` }));
-  return scene.groups!.flatMap((g, k) =>
-    g.cards.map((card, i) => ({ card, path: `groups[${k}].cards[${i}]` })),
-  );
+/** cardsOf lists every card, the loose ones or those of each group in turn. */
+function cardsOf(scene: FeaturesScene): Card[] {
+  return scene.cards ?? scene.groups!.flatMap((g) => g.cards);
 }
 
 const ruleH = 34;
+const slot = 96;
+const chipH = 32;
+const step = 82;
+const boxH = 40;
+const treeGap = 28;
+
+/** questionWords is what a question of a tree asks: "3 eyes?", "A hat?", "Red?". */
+export function questionWords(b: Branch): string {
+  return `${capital(hasWords(b.feature, b.is))}?`;
+}
+
+function chipWidth(b: Branch): number {
+  return textWidth(questionWords(b), 15) + 26;
+}
+
+function boxWidth(b: Box): number {
+  return Math.max(52, textWidth(b.box, 17) + 24);
+}
+
+/**
+ * spotsOf places a tree from its top down: each box in a slot of its own,
+ * left to right, and each question over the middle of its yes and its no.
+ */
+function spotsOf(tree: TreeNode): { spots: Spot[]; width: number; height: number } {
+  const spots: Spot[] = [];
+  let boxes = 0;
+  let lowest = 0;
+  const place = (node: TreeNode, depth: number): Spot => {
+    const y = depth * step;
+    lowest = Math.max(lowest, y + (isBox(node) ? boxH : chipH));
+    if (isBox(node)) {
+      const spot = { node, x: boxes * slot + slot / 2, y };
+      boxes++;
+      spots.push(spot);
+      return spot;
+    }
+    const yes = place(node.yes, depth + 1);
+    const no = place(node.no, depth + 1);
+    const spot = { node, x: (yes.x + no.x) / 2, y, yes, no };
+    spots.push(spot);
+    return spot;
+  };
+  place(tree, 0);
+  return { spots, width: boxes * slot, height: lowest };
+}
 
 function ruleWidth(c: Condition): number {
   return 38 + textWidth(hasWords(c.feature, c.is), 16) + 12;
@@ -304,12 +424,11 @@ function ruleWidth(c: Condition): number {
 /** layoutOf places the rules on top, then the cards in rows, or the groups in lines. */
 function layoutOf(scene: FeaturesScene): Layout {
   const creatures = cardsOf(scene)
-    .map((c) => c.card)
     .filter((c): c is Creature => !isAsk(c))
     .map((c) => extent(lookOf(c)));
   const above = Math.max(40, ...creatures.map((e) => e.above));
   const below = Math.max(30, ...creatures.map((e) => e.below));
-  const labelled = cardsOf(scene).some((c) => c.card.label !== undefined);
+  const labelled = cardsOf(scene).some((c) => c.label !== undefined);
   const cardH = 8 + above + below + (labelled ? 26 : 8);
   const rules: { x: number; w: number }[] = [];
   let x = 0;
@@ -328,7 +447,7 @@ function layoutOf(scene: FeaturesScene): Layout {
     scene.cards.forEach((card, i) => {
       const r = Math.floor(i / per);
       const c = i % per;
-      placed.push({ card, x: c * (cardW + gap), y: y + r * (cardH + gap), path: `cards[${i}]` });
+      placed.push({ card, x: c * (cardW + gap), y: y + r * (cardH + gap) });
     });
     const across = Math.min(per, scene.cards.length);
     width = Math.max(width, across * cardW + (across - 1) * gap);
@@ -338,7 +457,7 @@ function layoutOf(scene: FeaturesScene): Layout {
     const frameH = cardH + 20 + (titled ? 28 : 0);
     let lineX = 0;
     let lineY = y;
-    scene.groups!.forEach((g, k) => {
+    for (const g of scene.groups!) {
       const inner = g.cards.length * cardW + (g.cards.length - 1) * gap;
       const titleW = g.title === undefined ? 0 : textWidth(g.title, 16) + 4;
       const w = Math.max(inner, titleW) + 20;
@@ -359,15 +478,34 @@ function layoutOf(scene: FeaturesScene): Layout {
           card,
           x: cx + i * (cardW + gap),
           y: lineY + 10 + (titled ? 28 : 0),
-          path: `groups[${k}].cards[${i}]`,
         });
       });
       lineX += w + 14;
       width = Math.max(width, lineX - 14);
-    });
+    }
     y = lineY + frameH;
   }
-  return { cards: placed, frames, rules, rulesY: 0, width, height: y, cardH, above };
+  if (!scene.tree)
+    return { cards: placed, frames, rules, tree: [], width, height: y, cardH, above };
+  const tree = spotsOf(scene.tree);
+  const across = Math.max(width, tree.width);
+  const shift = (across - width) / 2;
+  const top = y + treeGap;
+  const left = (across - tree.width) / 2;
+  for (const spot of tree.spots) {
+    spot.x += left;
+    spot.y += top;
+  }
+  return {
+    cards: placed.map((p) => ({ ...p, x: p.x + shift })),
+    frames,
+    rules,
+    tree: tree.spots,
+    width: across,
+    height: top + tree.height,
+    cardH,
+    above,
+  };
 }
 
 function drawCard(pen: Pen, p: Placed, layout: Layout): void {
@@ -413,14 +551,97 @@ function drawRule(pen: Pen, c: Condition, x: number, y: number, w: number): void
   pen.text(x + 34, y + ruleH / 2, hasWords(c.feature, c.is), { size: 16, anchor: "start" });
 }
 
+/** drawTree draws the lines of a tree with their yes and no, then its questions and boxes. */
+function drawTree(pen: Pen, spots: readonly Spot[], x0: number, y0: number): void {
+  for (const spot of spots)
+    for (const [way, to] of [
+      ["yes", spot.yes],
+      ["no", spot.no],
+    ] as const) {
+      if (!to) continue;
+      const x1 = x0 + spot.x;
+      const y1 = y0 + spot.y + chipH;
+      const x2 = x0 + to.x;
+      const y2 = y0 + to.y;
+      const bend = y1 + 12;
+      pen.el("path", {
+        d: `M${n(x1)} ${n(y1)}V${n(bend)}H${n(x2)}V${n(y2)}`,
+        fill: "none",
+        stroke: ink,
+        "stroke-width": 2,
+        "stroke-linejoin": "round",
+        class: "way",
+      });
+      const my = (bend + y2) / 2;
+      const w = textWidth(way, 14) + 8;
+      pen.el("rect", { x: x2 - w / 2, y: my - 10, width: w, height: 20, rx: 4, fill: "#ffffff" });
+      pen.text(x2, my, way, {
+        size: 14,
+        weight: 600,
+        fill: way === "yes" ? colors.green.dark : colors.red.dark,
+      });
+    }
+  for (const spot of spots) {
+    const x = x0 + spot.x;
+    const y = y0 + spot.y;
+    const node = spot.node;
+    if (isBox(node)) {
+      const w = boxWidth(node);
+      pen.el("rect", {
+        x: x - w / 2,
+        y,
+        width: w,
+        height: boxH,
+        rx: 6,
+        fill: soft,
+        stroke: ink,
+        "stroke-width": outline,
+        class: "box",
+      });
+      pen.text(x, y + boxH / 2, node.box, { size: 17, weight: 600 });
+      continue;
+    }
+    const w = chipWidth(node);
+    pen.el("rect", {
+      x: x - w / 2,
+      y,
+      width: w,
+      height: chipH,
+      rx: chipH / 2,
+      fill: "#ffffff",
+      stroke: ink,
+      "stroke-width": 2,
+      class: "question",
+    });
+    pen.text(x, y + chipH / 2, questionWords(node), { size: 15 });
+  }
+}
+
 // --- the words --------------------------------------------------------------------------------
+
+/**
+ * sayTree words a tree question by question, from the top: "3 eyes?": yes
+ * leads to "A hat?", no to box C. Each question is asked once in a tree, so
+ * its words name it.
+ */
+function sayTree(tree: Branch): string[] {
+  const to = (node: TreeNode) => (isBox(node) ? `box ${node.box}` : `"${questionWords(node)}"`);
+  const out: string[] = [];
+  const todo: Branch[] = [tree];
+  for (let i = 0; i < todo.length; i++) {
+    const b = todo[i]!;
+    out.push(`"${questionWords(b)}": yes leads to ${to(b.yes)}, no to ${to(b.no)}.`);
+    for (const next of [b.yes, b.no]) if (!isBox(next)) todo.push(next);
+  }
+  return out;
+}
 
 function nameOf(card: Card, at: number): string {
   return card.label ?? `card ${at + 1}`;
 }
 
 function sayCards(scene: FeaturesScene): string[] {
-  const all = cardsOf(scene).map((c) => c.card);
+  const all = cardsOf(scene);
   const looks = all.filter((c): c is Creature => !isAsk(c)).map(lookOf);
   const shared = featureNames.filter(
     (f) => looks.length > 0 && looks.every((l) => l[f] === looks[0]![f]),
@@ -428,13 +649,15 @@ function sayCards(scene: FeaturesScene): string[] {
   const varying = featureNames.filter((f) => !shared.includes(f));
   const out: string[] = [];
   if (shared.length > 0 && looks.length > 1) {
-    const is = shared.filter((f) => f === "color" || f === "body");
-    const has = shared.filter((f) => f !== "color" && f !== "body");
-    const said = [
-      ...is.map((f) => sharedWords(f, looks[0]![f])),
-      ...(has.length > 0 ? [`has ${listOf(has.map((f) => hasWords(f, looks[0]![f])))}`] : []),
-    ];
-    out.push(`Every creature ${listOf(said)}.`);
+    const is = (["color", "body"] as const).flatMap((f) =>
+      shared.includes(f) ? [isWord(f, looks[0]![f])] : [],
+    );
+    const has = shared.flatMap((f) =>
+      f === "color" || f === "body" ? [] : [hasWords(f, looks[0]![f])],
+    );
+    const isPart = is.length > 0 ? `is ${listOf(is)}` : "";
+    const hasPart = has.length > 0 ? `has ${listOf(has)}` : "";
+    out.push(`Every creature ${[isPart, hasPart].filter((p) => p).join("; each ")}.`);
   }
   const one = (card: Card, at: number) => {
     if (isAsk(card)) return `${nameOf(card, at)}: a card with a question mark`;
@@ -472,7 +695,7 @@ function sayCards(scene: FeaturesScene): string[] {
 
 export const features: Kind = {
   kind: "features",
-  members: ["kind", "cards", "perRow", "groups", "rules"],
+  members: ["kind", "cards", "perRow", "groups", "rules", "tree"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     checkCards(scene, problems);
@@ -481,14 +704,13 @@ export const features: Kind = {
         checkCondition(r, `rules[${i}]`, problems);
       });
     if (problems.length > 0) return;
-    const layout = layoutOf(scene as unknown as FeaturesScene);
-    if (layout.width > widest)
+    // Six cards in a row, a group of five with its title and a tree of six boxes all fit; only
+    // the rules, side by side, may not.
+    const rules = (scene.rules ?? []) as Condition[];
+    const across = rules.reduce((w, r) => w + ruleWidth(r) + 10, -10);
+    if (across > widest)
       problems.push(
-        scene.rules !== undefined &&
-          layout.rules.length > 0 &&
-          layout.width === Math.max(0, ...layout.rules.map((r) => r.x + r.w))
-          ? `rules: the rules are ${Math.round(layout.width)} px across, more than ${widest}; give fewer`
-          : `perRow: the cards are ${Math.round(layout.width)} px across, more than ${widest}`,
+        `rules: the rules are ${Math.round(across)} px across, more than ${widest}; give fewer`,
       );
   },
   draw(scene: Obj, pen: Pen) {
@@ -516,28 +738,39 @@ export const features: Kind = {
         pen.text(x0 + f.x + 12, y0 + f.y + 19, f.title, { size: 16, anchor: "start" });
     }
     for (const p of layout.cards) drawCard(pen, { ...p, x: x0 + p.x, y: y0 + p.y }, layout);
+    drawTree(pen, layout.tree, x0, y0);
     return { width: layout.width + 2 * x0, height: layout.height + 2 * y0 };
   },
   describe(scene: Obj) {
     const s = scene as unknown as FeaturesScene;
     const k = cardsOf(s).length;
+    const some = k === 1 ? "A card with a creature" : `${k} cards of creatures`;
     let head: string;
     if (s.cards) {
       const per = s.perRow ?? k;
       const rows = Math.ceil(k / per);
       head =
         rows === 1
-          ? `${k === 1 ? "A card" : `${k} cards`} of creatures in a row.`
+          ? `${some}${k === 1 ? "" : " in a row"}.`
           : `${k} cards of creatures in ${rows} rows of ${per}${k % per === 0 ? "" : ", the last row shorter"}.`;
-    } else
-      head = `${k} cards of creatures in ${s.groups!.length === 1 ? "a group" : `${s.groups!.length} groups`}, each in a frame${s.groups!.some((g) => g.title) ? " with its title" : ""}.`;
+    } else {
+      const g = s.groups!.length;
+      const titled = s.groups!.some((group) => group.title) ? " with its title" : "";
+      head = `${some} in ${g === 1 ? "a group, in a frame" : `${g} groups, each in a frame`}${titled}.`;
+    }
     const rules = s.rules
       ? [
-          `${s.rules.length === 1 ? "A rule" : `${s.rules.length} rules`} above them, a tick for a feature to have and a cross for one not to have: ${s.rules
+          `${s.rules.length === 1 ? "A rule" : `${s.rules.length} rules`} above ${k === 1 ? "it" : "them"}, a tick for a feature to have and a cross for one not to have: ${s.rules
             .map((r) => `${r.not ? "a cross" : "a tick"} by ${hasWords(r.feature, r.is)}`)
             .join("; ")}.`,
         ]
       : [];
-    return [head, ...rules, ...sayCards(s)].join(" ");
+    const tree = s.tree
+      ? [
+          `Under the cards, a tree of questions sorts the creatures into boxes: a creature starts at the question at the top and follows "yes" or "no" by its answer to each question, down to a box.`,
+          ...sayTree(s.tree as Branch),
+        ]
+      : [];
+    return [head, ...rules, ...sayCards(s), ...tree].join(" ");
   },
 };

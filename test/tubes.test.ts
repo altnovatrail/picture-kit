@@ -87,7 +87,7 @@ test("every stack, item, card and goal is drawn once", () => {
   assert.equal(drawn(piles, "item"), 3);
   assert.equal(uses(piles, "1f381"), 1);
   for (const k of [1, 5, 8]) {
-    const scene = {
+    const scene: { kind: string; stacks: Obj[]; ops: Obj[] } = {
       kind: "tubes",
       stacks: [{ items: Array.from({ length: k }, () => "fruit.apple"), capacity: 8 }],
       ops: Array.from({ length: 8 - k }, () => ({ do: "put", item: "fruit.pear" })),
@@ -273,7 +273,7 @@ test("every limit refuses with its path", () => {
       "stacks: the pegs hold no disc",
     ],
     [
-      variant(balls, (s) => ((s.stacks as Obj[])[0] = "tube")),
+      variant(balls, (s) => ((s.stacks as unknown[])[0] = "tube")),
       "stacks[0]: must be a stack with items",
     ],
     [
@@ -377,7 +377,7 @@ test("every limit refuses with its path", () => {
       ),
       "goal[0].items: 5 things do not fit in a tube with room for 4",
     ],
-    [variant(balls, (s) => ((s.goal as Obj[])[0] = 3)), "goal[0]: must be a stack with items"],
+    [variant(balls, (s) => ((s.goal as unknown[])[0] = 3)), "goal[0]: must be a stack with items"],
     [
       variant(balls, (s) => ((s.goal as Obj[])[0]!.capacity = 3)),
       "goal[0].capacity: not a member of a stack of the goal",

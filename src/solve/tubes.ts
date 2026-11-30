@@ -14,7 +14,7 @@ import {
 import { int, isObj, only, type Problems, text } from "../read.ts";
 import { checkThing, type Thing } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, flagOf, noGivens, refOf } from "./question.ts";
+import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
  * The questions about stacks: tubes, pegs or piles, filled from the bottom
@@ -213,8 +213,12 @@ function check(question: unknown, givens: unknown, scene: TubesScene | undefined
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
   const { q, ask } = read;
+  if (!scene) {
+    sceneless(ask, "a scene of tubes, the stacks", problems);
+    return problems;
+  }
   if (ofCards.includes(ask)) {
     if (!scene.ops) {
       problems.push(`question.ask: ${ask} reads the cards, and the scene has none`);
