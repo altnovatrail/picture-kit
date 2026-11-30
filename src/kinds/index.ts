@@ -1,5 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { balance } from "./balance.ts";
+import { bins } from "./bins.ts";
 import { bits } from "./bits.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
@@ -33,7 +34,9 @@ import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
 import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
+import { numberline } from "./numberline.ts";
 import { overlay } from "./overlay.ts";
+import { pie } from "./pie.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
@@ -114,4 +117,7 @@ export const kinds: readonly Kind[] = [
   river,
   tanks,
   strips,
+  pie,
+  bins,
+  numberline,
 ];
