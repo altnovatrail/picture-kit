@@ -36,7 +36,7 @@ An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word,
 - Colours come only from the palette, so that a statement can name them.
 - The answer is never written on the picture; the place a question asks about is `ask` ("?").
 - The same scene always gives the same bytes: no randomness, no time, no environment.
-- No text overlaps other text: a clock's numbers stand each as near its hour marks as its box lets it, so that 11, 12 and 1 keep apart at every size, and in a mirror.
+- No text overlaps other text: a clock's numbers stand each as near its hour marks as its box lets it, so that 11, 12 and 1 keep apart at every size, and in a mirror. Its hour hand is short, wide and red, its minute hand long, thin and ink, and both lie under the numbers, each number in a white rim: half past five never looks like half past six, and no hand hides the number it points at.
 - A picture is read one way, by a child too. What a holder holds lies whole inside it, below a box's or a basket's rim, and a holder grows rather than letting a thing out; holders of a kind in one scene are drawn the same size, so that none looks like more; loose things stand clear of every holder. A dart lies whole inside the ring or part it scored, a cloud inside its half of a domino, a clasp is drawn in lines of metal, not as a bead, and wheels set apart stand plainly apart. A turn is drawn as the part of a circle it sweeps, never in degrees, and the scenes of one picture of choices share one scale, so that size reads as size.
 - A picture keeps within 640 px: groups put their holders on more lines when one would be wider — drawn a little smaller first, down to 0.8 —, and their words name them left to right, line by line from the top.
 
