@@ -338,7 +338,7 @@ test("the words say the board, the walker, every thing and every command, and no
   };
   assert.equal(
     commands.describe(scene),
-    "A board of 3 rows and 4 columns. The rabbit stands at row 3, column 1, facing right. The target, a carrot, is at row 1, column 4. Obstacles: rocks at row 2, column 2; row 2, column 3. An apple at row 3, column 4. Cells marked with letters: A at row 1, column 2. A red line with an arrow goes from the rabbit through row 3, column 2 to row 3, column 3. The program, read from the left: step forward, repeat 2 times (turn left, a question mark), check for a rock: if yes (jump), if no (step forward), a repeat whose count is a question mark (step forward).",
+    "A board of 3 rows and 4 columns. The rabbit stands at row 3, column 1, facing right. The target, a carrot, is at row 1, column 4. Obstacles: rocks at row 2, column 2; row 2, column 3. An apple at row 3, column 4. Cells marked with letters: A at row 1, column 2. A red line with an arrow goes from the rabbit through row 3, column 2 to row 3, column 3. The program, read from the left: step forward, repeat 2 times (turn left, a question mark), check for a rock: if yes (jump two cells forward, over the cell ahead), if no (step forward), a repeat whose count is a question mark (step forward).",
   );
   assert.equal(
     commands.describe({ kind: "commands", walker: "animal.cat", commands: ["up", "left"] }),
@@ -357,7 +357,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/commands.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(scenes.length, 11);
+  assert.ok(scenes.length >= 11);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const a = drawn(scene);
@@ -372,4 +372,117 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
+});
+
+test("walls stand on the edges between cells, a path goes round them, and the words name each", () => {
+  const scene = {
+    kind: "commands",
+    walker: "animal.mouse",
+    start: { at: [3, 1] },
+    board: {
+      rows: 3,
+      cols: 4,
+      target: { at: [1, 4], thing: "food.cheese" },
+      walls: [
+        [
+          [3, 1],
+          [3, 2],
+        ],
+        [
+          [2, 3],
+          [2, 2],
+        ],
+        [
+          [2, 4],
+          [3, 4],
+        ],
+      ],
+      path: [
+        [2, 1],
+        [2, 2],
+        [1, 2],
+        [1, 3],
+        [1, 4],
+      ],
+    },
+  };
+  const { svg } = drawn(scene);
+  assert.equal(parts(svg, "wall"), 3);
+  // Each wall is the whole edge two cells share: the cells are 56 px, the board's corner at 12.
+  const walls = [
+    ...svg.matchAll(/<path d="([^"]+)" stroke="#1d2433" stroke-width="7" class="wall"/g),
+  ].map((m) => m[1]);
+  assert.deepEqual(walls, ["M68 124V180", "M124 68V124", "M180 124H236"]);
+  assert.equal(
+    commands.describe(scene),
+    "A board of 3 rows and 4 columns. The mouse stands at row 3, column 1. The target, a piece of cheese, is at row 1, column 4. Walls stand between row 3, column 1 and row 3, column 2; between row 2, column 3 and row 2, column 2; between row 2, column 4 and row 3, column 4. A red line with an arrow goes from the mouse through row 2, column 1, then row 2, column 2, then row 1, column 2, then row 1, column 3 to row 1, column 4.",
+  );
+  const board = (walls: unknown, path?: unknown) => ({
+    kind: "commands",
+    start: { at: [1, 1] },
+    board: { rows: 2, cols: 3, walls, ...(path ? { path } : {}) },
+  });
+  const cases: [Obj, string][] = [
+    [
+      board([[[1, 1]]]),
+      "board.walls[0]: must be two cells beside each other, [[row, column], [row, column]]",
+    ],
+    [board("wall"), "board.walls: must be a list"],
+    [
+      board([
+        [
+          [1, 1],
+          [2, 2],
+        ],
+      ]),
+      "board.walls[0]: row 1, column 1 and row 2, column 2 are not beside each other; a wall stands between two cells that share a side",
+    ],
+    [
+      board([
+        [
+          [1, 1],
+          [1, 4],
+        ],
+      ]),
+      "board.walls[0][1][1]: must be from 1 to 3",
+    ],
+    [
+      board([
+        [
+          [1, 1],
+          [1, 2],
+        ],
+        [
+          [1, 2],
+          [1, 1],
+        ],
+      ]),
+      "board.walls[1]: another wall stands between row 1, column 2 and row 1, column 1",
+    ],
+    [
+      board(
+        [
+          [
+            [1, 2],
+            [1, 3],
+          ],
+        ],
+        [
+          [1, 2],
+          [1, 3],
+        ],
+      ),
+      "board.path[1]: a wall stands between row 1, column 2 and row 1, column 3; a path goes round walls",
+    ],
+  ];
+  for (const [s, problem] of cases)
+    assert.ok(checked(s).includes(problem), `${problem}\n got: ${checked(s).join(" | ")}`);
+});
+
+test("a jump's tile shows a hop from a cell over the next, with a bar on it, to the cell after", () => {
+  const { svg } = drawn({ kind: "commands", commands: ["jump"] });
+  // the floor of three cells, the bar on the middle one, and the hop's arrow landing on the last
+  assert.match(svg, /<path d="M15 51H53M27.5 47V51M40.5 47V51"/);
+  assert.match(svg, /<rect x="30.5" y="39" width="7" height="12"/);
+  assert.match(svg, /C21 17 47 17 47 35/);
 });

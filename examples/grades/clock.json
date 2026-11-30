@@ -1,5 +1,5 @@
 [
-  { "grade": 1, "why": "a time on the hour" },
+  { "grade": 1, "why": "a time on the hour", "skills": ["clocks"] },
   { "grade": 2, "why": "half hours in a row, the next time" },
   { "grade": 3, "why": "quarter past and quarter to, three clocks" },
   { "grade": 3, "why": "quarter past on a face with four numbers" },
@@ -12,5 +12,15 @@
   { "grade": 5, "why": "a clock without numbers seen in a mirror" },
   { "grade": 5, "why": "gaps growing by ten minutes, the next time" },
   { "grade": 6, "why": "the angle between the hands, the hour hand moves too" },
-  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" }
+  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" },
+  { "grade": 1, "why": "two times on the hour", "skills": ["clocks"] },
+  { "grade": 1, "why": "a half hour on a clock face", "skills": ["clocks"] },
+  { "grade": 1, "why": "hours going up by one, the next clock", "skills": ["clocks", "patterns"] },
+  { "grade": 2, "why": "a clock seen in a mirror, whole hours, the real time" },
+  { "grade": 3, "why": "a mirrored face without numbers, half past, the real time" },
+  {
+    "grade": 1,
+    "why": "a clock in a mirror beside three real ones",
+    "skills": ["clocks", "mirror-and-turn"]
+  }
 ]

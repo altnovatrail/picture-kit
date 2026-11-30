@@ -296,7 +296,7 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     ) as Obj[];
   const scenes = read("scenes");
   const grades = read("grades");
-  assert.equal(scenes.length, 11);
+  assert.ok(scenes.length >= 11);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const { svg, width } = draw(scene);
@@ -307,4 +307,48 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     assert.ok(Number.isInteger(g.grade) && (g.grade as number) >= 1 && (g.grade as number) <= 6);
     assert.ok(String(g.why).split(" ").length <= 12, `grade ${i + 1}: why too long`);
   }
+});
+
+test("a month page may ask the names of weekdays: a question mark heads their columns, and the words name columns by place", () => {
+  const all = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const scene = {
+    kind: "calendar",
+    month: "May",
+    first: "Wed",
+    days: 31,
+    askWeekdays: all,
+    ask: [20],
+    marks: [{ day: 20, color: "yellow" }],
+  };
+  const { svg } = draw(scene);
+  for (const w of all) assert.equal(written(svg, w), 0, w);
+  // seven heads and one date, each a question mark in a dashed ring
+  assert.equal(svg.split('stroke-dasharray="5 4"').length - 1, 8);
+  const words = calendar.describe(scene);
+  assert.equal(
+    words,
+    "A calendar page for May: 31 days in 5 rows of weeks, in 7 columns headed, from left to right: ?, ?, ?, ?, ?, ?, ?. Row 1: empty, empty, 1, 2, 3, 4, 5. Row 2: 6, 7, 8, 9, 10, 11, 12. Row 3: 13, 14, 15, 16, 17, 18, 19. Row 4: ?, 21, 22, 23, 24, 25, 26. Row 5: 27, 28, 29, 30, 31, empty, empty. The question mark in row 4 in the 1st column is coloured yellow.",
+  );
+  assert.doesNotMatch(words, /day\b|Mon|Wed/);
+  const one = { kind: "calendar", first: "Sat", days: 30, weekStart: "Sun", askWeekdays: ["Sat"] };
+  const drawnOne = draw(one).svg;
+  assert.equal(written(drawnOne, "Sat"), 0);
+  assert.equal(written(drawnOne, "Sun"), 1);
+  assert.equal(
+    calendar.describe(one),
+    "A calendar page: 30 days in 6 rows of weeks, in 7 columns headed, from left to right: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, ?. The 1st is in the first row in the 7th column, and the dates follow in order, a row for each week, up to the 30th.",
+  );
+  assert.deepEqual(problems({ ...one, askWeekdays: ["Sat", "Sat"] }), [
+    "askWeekdays[1]: names Sat twice",
+  ]);
+  assert.deepEqual(problems({ ...one, askWeekdays: ["Caturday"] }), [
+    "askWeekdays[0]: must be one of Mon, Tue, Wed, Thu, Fri, Sat, Sun",
+  ]);
+  assert.deepEqual(problems({ ...one, askWeekdays: [] }), ["askWeekdays: must hold at least 1"]);
+  assert.deepEqual(
+    problems({ kind: "calendar", style: "strip", start: 1, count: 5, askWeekdays: ["Mon"] }),
+    [
+      'askWeekdays: a calendar of style "strip" has no askWeekdays; it has month, first, days, start, count, marks, ask, blots, color',
+    ],
+  );
 });

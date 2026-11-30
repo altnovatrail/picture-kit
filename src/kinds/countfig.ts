@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { byCodeUnit, type P, poly } from "../svg.ts";
+import { listOf } from "../words.ts";
 import {
   area,
   around,
@@ -15,7 +16,6 @@ import {
   distance,
   dot,
   gap,
-  listOf,
   many,
   meet,
   pointOf,
@@ -108,6 +108,11 @@ function directions(fig: Figure, k: number): number[] {
 /** alone tells which points lie on no segment: they show as dots, or they would not show. */
 function alone(fig: Figure): boolean[] {
   return fig.at.map((p) => fig.segs.every(([a, b]) => toSegment(p, a, b) > near));
+}
+
+/** lonePoints tells which points of a scene lie on no segment, so that no shape has them. */
+export function lonePoints(f: CountfigScene): boolean[] {
+  return alone(figureOf(f));
 }
 
 /** letterPlaces finds a place for each point's letter, in pixels from the figure's top left. */

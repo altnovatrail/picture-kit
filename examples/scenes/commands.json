@@ -163,5 +163,61 @@
         "do": [{ "if": "nature.tulip", "yes": ["turn-left", "step"], "no": ["step"] }]
       }
     ]
+  },
+  {
+    "kind": "commands",
+    "walker": "animal.dog",
+    "start": { "at": [3, 1] },
+    "board": { "rows": 3, "cols": 4, "target": { "at": [1, 4], "thing": "food.cookie" } },
+    "commands": ["right", "right", "up", { "ask": true }, "up"]
+  },
+  {
+    "kind": "commands",
+    "walker": "animal.penguin",
+    "start": { "at": [1, 1] },
+    "board": {
+      "rows": 3,
+      "cols": 3,
+      "marks": [
+        { "at": [3, 3], "label": "A" },
+        { "at": [2, 3], "label": "B" },
+        { "at": [3, 2], "label": "C" }
+      ]
+    },
+    "commands": ["down", "right", "down", "right"]
+  },
+  {
+    "kind": "commands",
+    "walker": "animal.mouse",
+    "start": { "at": [3, 1] },
+    "board": {
+      "rows": 3,
+      "cols": 4,
+      "target": { "at": [1, 4], "thing": "food.cheese" },
+      "walls": [
+        [[3, 1], [3, 2]],
+        [[2, 2], [2, 3]],
+        [[1, 3], [1, 4]],
+        [[2, 4], [3, 4]],
+        [[2, 1], [1, 1]]
+      ]
+    },
+    "commands": ["up", "right", "up", "right", { "ask": true }, "right", "up"]
+  },
+  {
+    "kind": "commands",
+    "walker": "animal.frog",
+    "start": { "at": [1, 1], "facing": "right" },
+    "board": {
+      "rows": 1,
+      "cols": 7,
+      "obstacles": [{ "at": [1, 3] }],
+      "marks": [
+        { "at": [1, 5], "label": "A" },
+        { "at": [1, 6], "label": "B" },
+        { "at": [1, 7], "label": "C" }
+      ]
+    },
+    "commands": ["step", "jump", "step"]
   }
 ]

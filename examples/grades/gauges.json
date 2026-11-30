@@ -1,5 +1,5 @@
 [
-  { "grade": 1, "why": "reading a length from 0 on a ruler" },
+  { "grade": 1, "why": "reading a length from 0 on a ruler", "skills": ["posts-and-gaps"] },
   { "grade": 2, "why": "length on a broken ruler, subtracting two marks" },
   { "grade": 2, "why": "comparing two lengths that do not start at 0" },
   { "grade": 3, "why": "length on a ruler broken at 5, subtraction" },

@@ -223,5 +223,28 @@
       ["G", "H"],
       ["H", "E"]
     ]
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [6, 0] },
+      { "name": "C", "at": [6, 6] },
+      { "name": "D", "at": [0, 6] }
+    ],
+    "segments": [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"]],
+    "facts": { "triangles": 2 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [4, 0] },
+      { "name": "B", "at": [2, 4] },
+      { "name": "C", "at": [6, 4] },
+      { "name": "D", "at": [0, 8] },
+      { "name": "E", "at": [8, 8] }
+    ],
+    "segments": [["A", "D"], ["A", "E"], ["B", "C"], ["D", "E"]],
+    "facts": { "triangles": 2 }
   }
 ]

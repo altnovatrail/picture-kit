@@ -7,4 +7,9 @@ Open tasks outside the current epic, each as its body, in Russian.
 
 ## Tasks outside an epic
 
-None yet.
+#### T20. Выпуск 0.2.0
+
+- **Цель:** `@altnovatrail/picture-kit` 0.2.0 — решатели тем, навыки в галерее, пробелы 1 класса — на GitHub и в npm, его берёт `modules`.
+- **Сделать:** по пути T10: PR в `main`, мерж, выпуск по OIDC; `release-verify` файла релиза; следующие выпуски — по мере пачек решателей, если `modules` нужен решатель раньше.
+- **Как проверить:** `just -f spec/justfile release-verify` файла релиза; архив в npm байт в байт файл релиза.
+- **Разделы:** R01.

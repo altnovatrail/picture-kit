@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
+import { article, listOf } from "../words.ts";
 import {
   area,
   around,
@@ -20,7 +21,6 @@ import {
   inside,
   labelSize,
   lerp,
-  listOf,
   meet,
   overlap,
   pointOf,
@@ -414,7 +414,6 @@ function kindOf(sh: PlaneShape, p: readonly P[]): string {
 
 const counts = ["no", "one", "two", "three"];
 const countWord = (k: number) => counts[k] ?? String(k);
-const article = (word: string) => (/^[aeiou]/.test(word) ? "an" : "a");
 const placeWords = (at: string) => (at === "middle" ? "in the middle" : `at the ${at}`);
 
 export const plane: Kind = {
@@ -747,8 +746,8 @@ export const plane: Kind = {
       const color = colors[sh.color ?? "white"].word;
       const what = kindOf(sh, p);
       const head = several
-        ? `Shape ${i + 1}, ${placeWords(where(centroid(p), whole))} of the figure, is ${article(color)} ${color} ${what}`
-        : `${capital(article(color))} ${color} ${what}`;
+        ? `Shape ${i + 1}, ${placeWords(where(centroid(p), whole))} of the figure, is ${article(color)} ${what}`
+        : `${capital(article(color))} ${what}`;
       const square = p.every((a, k) => a.x === p[(k + 1) % K]!.x || a.y === p[(k + 1) % K]!.y);
       let shape = head;
       if (square && K > 4) {
@@ -784,7 +783,7 @@ export const plane: Kind = {
         if (marked.length === 0) out.push("Its sides carry no marks.");
         else
           out.push(
-            `${capital(marked.map((x) => `its ${at(x.k)} side is ${x.words.join(" and ")}`).join("; "))}${marked.length < 4 ? "; the other sides carry no marks" : ""}.`,
+            `${capital(marked.map((x) => `its ${at(x.k)} side is ${listOf(x.words)}`).join("; "))}${marked.length < 4 ? "; the other sides carry no marks" : ""}.`,
           );
       } else {
         const marked = p.some((_, k) => sideWords(k).length > 0);
@@ -793,7 +792,7 @@ export const plane: Kind = {
           const to = k + 1 === K ? `back to ${name(0)}` : `to ${name(k + 1)}`;
           const way = `${to} going ${heading(a, p[(k + 1) % K]!)}`;
           if (!marked) return way;
-          return `${way}, ${words.length ? words.join(" and ") : "unlabelled"}`;
+          return `${way}, ${words.length ? listOf(words) : "unlabelled"}`;
         });
         out.push(
           `Going round from ${name(0)} at the ${where(p[0]!, box)}: ${steps.join("; ")}.${marked ? "" : " Its sides carry no marks."}`,

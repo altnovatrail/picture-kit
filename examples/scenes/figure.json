@@ -174,5 +174,42 @@
     "turn": 90,
     "swap": [["yellow", "green"], ["red", "blue"]],
     "show": "ask"
+  },
+  {
+    "kind": "figure",
+    "card": { "shape": "square", "cut": "vertical", "colors": ["red", "white"] },
+    "flip": "horizontal",
+    "show": "ask"
+  },
+  {
+    "kind": "figure",
+    "card": {
+      "shape": "circle",
+      "cut": "horizontal",
+      "colors": ["blue", "yellow"],
+      "marks": [{ "at": "top", "thing": "animal.fish" }]
+    },
+    "turn": 180,
+    "show": "both"
+  },
+  {
+    "kind": "figure",
+    "card": {
+      "shape": "square",
+      "colors": ["white"],
+      "marks": [{ "at": "top-left", "dot": "red" }]
+    },
+    "flip": "horizontal",
+    "show": "both"
+  },
+  {
+    "kind": "figure",
+    "card": {
+      "shape": "square",
+      "colors": ["white"],
+      "marks": [{ "at": "top-left", "arrow": "orange" }, { "at": "bottom-right", "dot": "orange" }]
+    },
+    "turn": 180,
+    "show": "ask"
   }
 ]

@@ -33,9 +33,9 @@ test("a die shows exactly the pips of its three faces", () => {
     assert.equal(pips(draw(scene)), top! + front! + right!);
     assert.equal(
       die.describe(scene),
-      `A die showing ${top} pip${top === 1 ? "" : "s"} on top, ${front} pips on the front and ${right} pips on the right. Every die is a standard die: opposite faces add up to 7.`.replace(
-        "1 pips",
-        "1 pip",
+      `A die showing ${top} dot${top === 1 ? "" : "s"} on top, ${front} dots on the front and ${right} dots on the right. Every die is a standard die: opposite faces add up to 7.`.replace(
+        "1 dots",
+        "1 dot",
       ),
     );
   }
@@ -52,7 +52,7 @@ test("flat faces show their pips, and a question mark shows none", () => {
   assert.equal(svg.split(">?</text>").length - 1, 1);
   assert.match(
     die.describe(scene),
-    /^6 dice in a row, an arrow from each to the next\. Die 1: one face, flat, with 1 pip\./,
+    /^6 dice in a row, an arrow from each to the next\. Die 1: one face, flat, with 1 dot\./,
   );
   const view = { kind: "die", dice: [{ top: "?", front: 4, right: 5 }] };
   assert.equal(pips(draw(view)), 9);
@@ -143,4 +143,93 @@ test("the examples pass the check and draw", () => {
   ) as Obj[];
   assert.ok(scenes.length >= 8);
   for (const scene of scenes) draw(scene);
+});
+
+/** spots reads the centres of the pips a picture draws, in order. */
+const spots = (svg: string) =>
+  [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+  ]);
+
+test("a face turned 90 lies a quarter turn clockwise, and its words say how", () => {
+  const flat = (face: number, turn?: number) =>
+    spots(draw({ kind: "die", dice: [turn === undefined ? { face } : { face, turn }] }));
+  // drawn on a face of 64 scaled into the picture: compare the shapes, not the pixels
+  const shape = (at: number[][]) => {
+    const [x0, y0] = at[0]!;
+    return at.map(([x, y]) => [Math.sign(Math.round(x! - x0!)), Math.sign(Math.round(y! - y0!))]);
+  };
+  assert.deepEqual(shape(flat(2)), [
+    [0, 0],
+    [1, 1],
+  ]);
+  assert.deepEqual(shape(flat(2, 90)), [
+    [0, 0],
+    [-1, 1],
+  ]);
+  assert.deepEqual(shape(flat(2, 0)), shape(flat(2)));
+  const six = flat(6, 90);
+  assert.equal(six.length, 6);
+  assert.equal(new Set(six.map(([, y]) => y)).size, 2, "two rows");
+  assert.equal(new Set(flat(6).map(([x]) => x)).size, 2, "two columns");
+  assert.equal(
+    die.describe({
+      kind: "die",
+      dice: [{ face: 2, turn: 0 }, { face: 3, turn: 90 }, { face: 6, turn: 90 }, { face: 6 }],
+    }),
+    "4 dice in a row. Die 1: one face, flat, with 2 dots, in a line from the top-left corner to the bottom-right corner. Die 2: one face, flat, with 3 dots, in a line from the top-right corner to the bottom-left corner. Die 3: one face, flat, with 6 dots, in two rows of three. Die 4: one face, flat, with 6 dots.",
+  );
+  const view = {
+    kind: "die",
+    standard: true,
+    dice: [{ top: 6, front: 2, right: 3, turns: { top: 0, front: 90, right: 0 } }],
+  };
+  assert.equal(pips(draw(view)), 11);
+  assert.notDeepEqual(
+    spots(draw(view)),
+    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3 }] })),
+  );
+  assert.equal(
+    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3, turns: { top: 0 } }] })).join(),
+    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3 }] })).join(),
+  );
+  assert.equal(
+    die.describe(view),
+    "A die showing 6 dots on top, in two lines of three from back to front; 2 dots on the front, in a line from the top-right corner to the bottom-left corner; and 3 dots on the right, in a line from the top-left corner to the bottom-right corner. Every die is a standard die: opposite faces add up to 7.",
+  );
+  assert.match(
+    die.describe({ kind: "die", dice: [{ top: 2, front: 1, right: 6, turns: { top: 90 } }] }),
+    /^A die showing 2 dots on top, in a line from the back-right corner to the front-left corner; 1 dot on the front; and 6 dots on the right\./,
+  );
+  assert.match(
+    die.describe({ kind: "die", dice: [{ top: 6, front: 1, right: 2, turns: { top: 90 } }] }),
+    /^A die showing 6 dots on top, in two lines of three from left to right;/,
+  );
+});
+
+test("only 2, 3 and 6 turn, by 0 or 90", () => {
+  assert.deepEqual(check({ kind: "die", dice: [{ face: 4, turn: 90 }] }), [
+    "dice[0].turn: only the pips of 2, 3 and 6 lie one way or another; 4 pips look the same turned",
+  ]);
+  assert.deepEqual(check({ kind: "die", dice: [{ face: "?", turn: 0 }] }), [
+    "dice[0].turn: a question mark has no pips to turn",
+  ]);
+  assert.deepEqual(check({ kind: "die", dice: [{ face: 2, turn: 180 }] }), [
+    "dice[0].turn: must be 0 or 90, a quarter turn clockwise",
+  ]);
+  assert.deepEqual(check({ kind: "die", dice: [{ top: 1, front: 2, right: 3, turns: 90 }] }), [
+    "dice[0].turns: must give a turn, 0 or 90, for any of top, front and right",
+  ]);
+  assert.deepEqual(
+    check({
+      kind: "die",
+      dice: [{ top: 1, front: 2, right: 3, turns: { top: 90, back: 0, front: 45 } }],
+    }),
+    [
+      "dice[0].turns.back: not a member of this kind",
+      "dice[0].turns.top: only the pips of 2, 3 and 6 lie one way or another; 1 pip looks the same turned",
+      "dice[0].turns.front: must be 0 or 90, a quarter turn clockwise",
+    ],
+  );
 });

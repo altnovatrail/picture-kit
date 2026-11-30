@@ -1,6 +1,9 @@
 import type { BalanceScene } from "../kinds/balance.ts";
 import { tiltOf } from "../kinds/balance.ts";
-import { sameThing, type Thing, wordOf } from "../things.ts";
+import { int, isObj, list, only, type Problems } from "../read.ts";
+import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { noScene, type Solver, solved, unsolved, type Value } from "./proof.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * What a picture of balances proves. The solver reads only the scene — the
@@ -143,3 +146,113 @@ export function solve(scene: BalanceScene, question: Question, givens: Givens = 
     }
   }
 }
+
+const asks = {
+  heaviest: [],
+  lightest: [],
+  weighs: ["weight"],
+  "how-many": ["of", "balance"],
+  heavier: ["a", "b"],
+} as const;
+
+/** The reasons solve gives in place of candidates, when no value stands for them. */
+const reasons = new Set([
+  "the balances contradict each other",
+  "a tie is possible",
+  "nothing weighs that",
+]);
+
+function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene | undefined) {
+  const problems: Problems = [];
+  const read = askOf(question, asks, problems);
+  if (read) {
+    const { q, ask } = read;
+    if (ask === "weighs") int(q.weight, "question.weight", problems, 1, 1000);
+    const named: [unknown, string][] = [];
+    if (ask === "how-many") {
+      named.push([q.of, "question.of"]);
+      list(q.balance, "question.balance", problems, 1, 8).forEach((t, i) => {
+        named.push([t, `question.balance[${i}]`]);
+      });
+    }
+    if (ask === "heavier") named.push([q.a, "question.a"], [q.b, "question.b"]);
+    const on = scene ? thingsOf(scene) : [];
+    for (const [t, path] of named) {
+      const before = problems.length;
+      checkThing(t, path, problems);
+      if (scene && problems.length === before && !on.some((o) => sameThing(o, t as Thing)))
+        problems.push(`${path}: ${wordOf(t as Thing)} is on no balance`);
+    }
+  }
+  if (givens !== undefined) {
+    if (!isObj(givens)) problems.push("givens: must be an object");
+    else {
+      only(givens, ["weights"], "givens", problems, "the givens of balances");
+      if (givens.weights !== undefined)
+        list(givens.weights, "givens.weights", problems, 1, 12).forEach((w, i) => {
+          int(w, `givens.weights[${i}]`, problems, 1, 1000);
+        });
+    }
+  }
+  if (read && !scene) sceneless(read.ask, "a scene of balances", problems);
+  if (scene) {
+    const k = thingsOf(scene).length;
+    if (k > most) problems.push(`scales: at most ${most} different things for the solver`);
+    const pool = isObj(givens) && Array.isArray(givens.weights) ? givens.weights.length : k;
+    if (pool < k) problems.push(`givens.weights: ${pool} weights for ${k} different things`);
+  }
+  return problems;
+}
+
+function valueFor(question: Question, v: Thing | number | string): Value {
+  if (question.ask === "how-many") return { number: v as number };
+  if (question.ask === "heavier") return { truth: v === "yes" };
+  return { thing: v as Thing };
+}
+
+/**
+ * balanceSolver is solve as a topic's solver: every balance is read, its
+ * answer a thing, a number, or a truth for heavier. Where a tie for the
+ * heaviest or the lightest is possible, the candidates are every thing that
+ * is the heaviest or the lightest in some assignment of weights. Where solve
+ * gives another reason rather than candidates — balances that contradict
+ * each other, a weight nothing may have — or a number of things that is not
+ * whole, the proof has no candidates, so no option matches it.
+ */
+export const balanceSolver: Solver<BalanceScene, Question, Givens> = {
+  name: "balance",
+  kinds: ["balance"],
+  questions: Object.keys(asks),
+  check: checkQuestion,
+  facts: (scene) => scene.scales.map((_, i) => `scales[${i}]`),
+  solve(scene, question, givens) {
+    if (!scene) return noScene;
+    const reads = scene.scales.map((_, i) => `scales[${i}]`);
+    const answer = solve(scene, question, givens);
+    if (answer.proved) return solved(valueFor(question, answer.answer), reads);
+    if (answer.candidates[0] === "a tie is possible") {
+      const at: Thing[] = [];
+      for (const world of worlds(scene, givens)) {
+        const ws = [...world.values()];
+        const best = question.ask === "heaviest" ? Math.max(...ws) : Math.min(...ws);
+        for (const [t, w] of world) if (w === best && !at.some((o) => sameThing(o, t))) at.push(t);
+      }
+      const candidates = at.map((thing) => ({ thing }));
+      return unsolved("a tie is possible, and the balances allow each of them", reads, candidates);
+    }
+    const told = answer.candidates.filter((c) => typeof c !== "string" || !reasons.has(c));
+    const whole = told.filter((c) => question.ask !== "how-many" || Number.isInteger(c));
+    if (whole.length < 2) {
+      const why =
+        told.length < answer.candidates.length
+          ? answer.candidates.join(", ")
+          : "no whole number of things balances";
+      return unsolved(why, reads);
+    }
+    return unsolved(
+      "the balances allow each of them",
+      reads,
+      whole.map((c) => valueFor(question, c)),
+    );
+  },
+};

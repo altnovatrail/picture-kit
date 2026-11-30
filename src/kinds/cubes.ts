@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, listOf } from "../words.ts";
 
 /**
  * Cubes: one to four structures of unit cubes, side by side, drawn in
@@ -12,14 +13,17 @@ import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
  * to the front, z up from the table. A structure gives its cubes by place, or
  * as a height map: rows from the back, places from the left, the number of
  * cubes stacked in each. Each cube is one colour of the palette; its top is
- * the colour itself, its front a darker tone, its right side the darkest.
+ * the colour itself, its front a darker tone, its right side the darkest. A
+ * cube given by place may paint a face of its own, top, front or right, in
+ * another colour, on a face in sight.
  * A face shows exactly where no nearer cube covers it, so the picture is the
  * structure seen from the front, the right and above.
  */
 export type At = [number, number, number];
-export type CubeItem = At | { at: At; color?: ColorName };
 export const faces = ["top", "front", "right"] as const;
 export type Face = (typeof faces)[number];
+export type Painted = Partial<Record<Face, ColorName>>;
+export type CubeItem = At | { at: At; color?: ColorName; faces?: Painted };
 export type Mark = { cube: At; face: Face; thing: Thing };
 export type Structure = {
   cubes?: CubeItem[];
@@ -29,7 +33,7 @@ export type Structure = {
   label?: string;
 };
 export type CubesScene = { kind: "cubes"; structures: Structure[] };
-export type Cube = { x: number; y: number; z: number; color: ColorName };
+export type Cube = { x: number; y: number; z: number; color: ColorName; faces?: Painted };
 
 const most = 30;
 const reach = 9;
@@ -78,8 +82,10 @@ export function cubesOf(st: Structure): Cube[] {
   }
   return (st.cubes ?? []).map((item) => {
     const [x, y, z] = Array.isArray(item) ? item : item.at;
-    const color = Array.isArray(item) ? base : (item.color ?? base);
-    return { x, y, z, color };
+    if (Array.isArray(item)) return { x, y, z, color: base };
+    const cube: Cube = { x, y, z, color: item.color ?? base };
+    if (item.faces) cube.faces = item.faces;
+    return cube;
   });
 }
 
@@ -110,12 +116,15 @@ export function onFace(corners: readonly P[]): string {
   return `matrix(${f((tr.x - tl.x) / box)} ${f((tr.y - tl.y) / box)} ${f((bl.x - tl.x) / box)} ${f((bl.y - tl.y) / box)} ${f(tl.x)} ${f(tl.y)})`;
 }
 
+/** A place of the building: x along a row, y the row from the back, z the height, from 0. */
+export type Place = { x: number; y: number; z: number };
+
 /**
  * The picture is a grid of small triangles, and each face of a cube covers
  * two of them. triangles names them; a triangle shows the face of the cube
  * nearest the eye, the one whose x + y + z is greatest.
  */
-function triangles(c: Cube, face: Face): string[] {
+export function triangles(c: Place, face: Face): string[] {
   const u = 3 * (c.x - c.y);
   const v = c.x + c.y - 2 * c.z;
   if (face === "top") return [`${u - 1},${v - 1}`, `${u + 1},${v - 1}`];
@@ -123,23 +132,29 @@ function triangles(c: Cube, face: Face): string[] {
   return [`${u + 1},${v + 1}`, `${u + 2},${v}`];
 }
 
-/** sight says, for each cube and face, how many of its two triangles are in sight. */
-export function sight(cubes: readonly Cube[]): Record<Face, number>[] {
-  const owner = new Map<string, number>();
-  const depth = (c: Cube) => c.x + c.y + c.z;
+/**
+ * pictureOf is what cubes show: each small triangle in sight, by its name, and the face of the
+ * cube it shows, top, front or right, with the cube's index. Two buildings with the same picture,
+ * face for face, are drawn alike but for their colours.
+ */
+export function pictureOf(cubes: readonly Place[]): Map<string, { face: Face; cube: number }> {
+  const out = new Map<string, { face: Face; cube: number }>();
+  const depth = (c: Place) => c.x + c.y + c.z;
   cubes.forEach((c, i) => {
     for (const face of faces)
       for (const t of triangles(c, face)) {
-        const was = owner.get(t);
-        if (was === undefined || depth(cubes[was]!) < depth(c)) owner.set(t, i);
+        const was = out.get(t);
+        if (was === undefined || depth(cubes[was.cube]!) < depth(c)) out.set(t, { face, cube: i });
       }
   });
-  return cubes.map((c, i) => {
-    const seen = { top: 0, front: 0, right: 0 };
-    for (const face of faces)
-      seen[face] = triangles(c, face).filter((t) => owner.get(t) === i).length;
-    return seen;
-  });
+  return out;
+}
+
+/** sight says, for each cube and face, how many of its two triangles are in sight. */
+export function sight(cubes: readonly Cube[]): Record<Face, number>[] {
+  const seen = cubes.map(() => ({ top: 0, front: 0, right: 0 }));
+  for (const { face, cube } of pictureOf(cubes).values()) seen[cube]![face]++;
+  return seen;
 }
 
 type Bounds = { uMin: number; uMax: number; vMin: number; vMax: number };
@@ -191,10 +206,20 @@ function checkStructure(st: Obj, path: string, problems: Problems): void {
     list(st.cubes, `${path}.cubes`, problems, 1, most).forEach((item, j) => {
       const p = `${path}.cubes[${j}]`;
       if (isObj(item)) {
-        only(item, ["at", "color"], p, problems);
+        only(item, ["at", "color", "faces"], p, problems);
         checkAt(item.at, `${p}.at`, problems);
         if (item.color !== undefined && !isColor(item.color))
           problems.push(`${p}.color: must be a colour: ${colorNames.join(", ")}`);
+        if (item.faces !== undefined) {
+          if (!isObj(item.faces) || Object.keys(item.faces).length === 0)
+            problems.push(`${p}.faces: must give a colour for any of top, front and right`);
+          else {
+            only(item.faces, faces, `${p}.faces`, problems);
+            for (const f of faces)
+              if (item.faces[f] !== undefined && !isColor(item.faces[f]))
+                problems.push(`${p}.faces.${f}: must be a colour: ${colorNames.join(", ")}`);
+          }
+        }
       } else checkAt(item, p, problems);
       named.push(p);
     });
@@ -240,8 +265,15 @@ function checkStructure(st: Obj, path: string, problems: Problems): void {
     problems.push(
       `${named[apart]}: the cubes of a structure must hold together face to face; this one is apart`,
     );
-  if (st.marks === undefined) return;
   const seen = sight(cubes);
+  cubes.forEach((c, j) => {
+    for (const f of faces)
+      if (c.faces?.[f] !== undefined && seen[j]![f] < 2)
+        problems.push(
+          `${named[j]}.faces.${f}: the ${f} face of this cube is not wholly in sight; paint a face no cube covers`,
+        );
+  });
+  if (st.marks === undefined) return;
   const taken = new Set<string>();
   list(st.marks, `${path}.marks`, problems, 1, 6).forEach((m, j) => {
     const p = `${path}.marks[${j}]`;
@@ -279,13 +311,12 @@ function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Proj
     });
   for (const i of order) {
     const c = cubes[i]!;
-    const fill = tones(c.color);
     for (const face of faces) {
       if (seen[i]![face] === 0) continue;
       const corners = cornersOf(c, face, at);
       pen.el("path", {
         d: poly(corners),
-        fill: fill[face],
+        fill: tones(c.faces?.[face] ?? c.color)[face],
         stroke: ink,
         "stroke-width": outline,
         "stroke-linejoin": "round",
@@ -301,18 +332,38 @@ function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Proj
 }
 
 const ordinal = (k: number) => String(k + 1);
-
-/** article is "a" or "an" before a word. */
-export function article(word: string): string {
-  return /^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`;
-}
+const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
 
 function where(c: { x: number; y: number; z: number }, o: { x: number; y: number }): string {
   return `row ${ordinal(c.y - o.y)}, place ${ordinal(c.x - o.x)}, level ${ordinal(c.z)}`;
 }
 
+/**
+ * said lists the cubes the words give: the cubes in sight, with whether each is, and — when every
+ * cube stands on the table or on another — the cubes under one in sight, which hold it up. A cube
+ * hidden from sight with none in sight above it is left out, so the words never give its place,
+ * its height or its count.
+ */
+function said(cubes: readonly Cube[]): { cube: Cube; shows: boolean }[] {
+  const seen = sight(cubes);
+  const shows = cubes.map((_, i) => faces.some((f) => seen[i]![f] > 0));
+  const upright = cubes.every(
+    (c) => c.z === 0 || cubes.some((d) => d.x === c.x && d.y === c.y && d.z === c.z - 1),
+  );
+  return cubes
+    .map((cube, i) => ({ cube, shows: shows[i]! }))
+    .filter(
+      ({ cube, shows: own }) =>
+        own ||
+        (upright &&
+          cubes.some((d, j) => shows[j] && d.x === cube.x && d.y === cube.y && d.z > cube.z)),
+    );
+}
+
 function sayStructure(st: Structure): string {
-  const cubes = cubesOf(st);
+  const told = said(cubesOf(st));
+  const cubes = told.map((t) => t.cube);
+  const unseen = new Set(told.filter((t) => !t.shows).map((t) => t.cube));
   const o = { x: Math.min(...cubes.map((c) => c.x)), y: Math.min(...cubes.map((c) => c.y)) };
   const rows = Math.max(...cubes.map((c) => c.y)) - o.y + 1;
   const places = Math.max(...cubes.map((c) => c.x)) - o.x + 1;
@@ -321,14 +372,15 @@ function sayStructure(st: Structure): string {
   const upright = cubes.every(
     (c) => c.z === 0 || stack(c.x - o.x, c.y - o.y)[c.z - 1]?.z === c.z - 1,
   );
-  const used = colorNames.filter((name) => cubes.some((c) => c.color === name));
+  const inSight = cubes.filter((c) => !unseen.has(c));
+  const used = colorNames.filter((name) => inSight.some((c) => c.color === name));
   const one = used.length === 1;
-  const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  const color = (c: Cube) => (unseen.has(c) ? "not in sight" : colors[c.color].word);
   let out: string;
   if (upright && rows === 1 && places === 1) {
-    out = `one stack of ${cubes.length} cubes; from the bottom up: ${cubes
+    out = `one stack of ${plural(cubes.length, "cube")}; from the bottom up: ${cubes
       .sort((a, b) => a.z - b.z)
-      .map((c) => colors[c.color].word)
+      .map(color)
       .join(", ")}`;
   } else if (upright) {
     const lines = Array.from({ length: rows }, (_, y) =>
@@ -336,10 +388,10 @@ function sayStructure(st: Structure): string {
         const s = stack(x, y);
         return one || s.length === 0
           ? String(s.length)
-          : `${s.length} (${s.map((c) => colors[c.color].word).join(", ")})`;
+          : `${s.length} (${s.map(color).join(", ")})`;
       }).join(", "),
     );
-    out = `stacks of ${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(rows, "row")} of ${plural(places, "place")}; seen from above, from the back row to the front row and from left to right, the number of cubes in each place${one ? "" : " (their colours from the bottom up)"}: ${lines.join("; ")}`;
+    out = `stacks of ${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(rows, "row")} of ${plural(places, "place")}; seen from above, from the back row to the front row and from left to right, how many cubes high each place shows${one ? "" : " (their colours from the bottom up)"}: ${lines.join("; ")}`;
   } else {
     const levels = Math.max(...cubes.map((c) => c.z)) + 1;
     const say = Array.from({ length: levels }, (_, z) => {
@@ -349,15 +401,27 @@ function sayStructure(st: Structure): string {
           .sort((a, b) => a.x - b.x)
           .map((c) => `${ordinal(c.x - o.x)}${one ? "" : ` ${colors[c.color].word}`}`);
         return here.length
-          ? `row ${ordinal(y)}: ${plural(here.length, "cube")} at place ${here.join(", ")}`
+          ? `row ${ordinal(y)}: ${plural(here.length, "cube")} at place${here.length === 1 ? "" : "s"} ${listOf(here)}`
           : "";
       }).filter(Boolean);
-      return `level ${ordinal(z)} — ${rowsAt.join("; ")}`;
+      return `${z === 0 ? "level" : "Level"} ${ordinal(z)} — ${rowsAt.join("; ")}`;
     });
-    out = `${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(levels, "level")} from the table up, rows from the back to the front, places from left to right: ${say.join(". ")}`;
+    out = `${one ? `${colors[used[0]!].word} ` : ""}cubes in sight on ${plural(levels, "level")} from the table up, rows from the back to the front, places from left to right: ${say.join(". ")}`;
   }
   if (!one)
-    out += `. In all, ${used.map((name) => plural(cubes.filter((c) => c.color === name).length, `${colors[name].word} cube`)).join(" and ")}`;
+    out += `. In sight, ${listOf(used.map((name) => plural(inSight.filter((c) => c.color === name).length, `${colors[name].word} cube`)))}`;
+  const painted = cubes.filter((c) => c.faces);
+  if (painted.length > 0)
+    out += `. Painted faces: ${painted
+      .map(
+        (c) =>
+          `the cube at ${where(c, o)} has ${listOf(
+            faces
+              .filter((f) => c.faces![f])
+              .map((f) => `its ${f} face ${colors[c.faces![f]!].word}`),
+          )}`,
+      )
+      .join("; ")}`;
   for (const m of st.marks ?? [])
     out += `. On the ${m.face} face of the cube at ${where({ x: m.cube[0], y: m.cube[1], z: m.cube[2] }, o)}: ${typeof m.thing === "object" && "ask" in m.thing ? "a question mark" : article(wordOf(m.thing))}`;
   return `${out}.`;

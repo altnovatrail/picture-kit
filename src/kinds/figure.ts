@@ -5,6 +5,7 @@ import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * Figure: a square or round card with a pattern — its face cut into parts of
@@ -525,13 +526,13 @@ const placeWords = (at: Position) => (at === "centre" ? "in the centre" : `at th
 const directions = ["up", "right", "down", "left"];
 
 function markWords(mark: Mark): string {
-  if ("dot" in mark) return `a ${colors[mark.dot].word} dot ${placeWords(mark.at)}`;
+  if ("dot" in mark) return `${article(colors[mark.dot].word)} dot ${placeWords(mark.at)}`;
   if ("arrow" in mark)
-    return `a ${colors[mark.arrow].word} arrow ${placeWords(mark.at)} pointing ${directions[(mark.turn ?? 0) / 90]}`;
+    return `${article(colors[mark.arrow].word)} arrow ${placeWords(mark.at)} pointing ${directions[(mark.turn ?? 0) / 90]}`;
   if ("letter" in mark)
     return `the ${mark.color ? `${colors[mark.color].word} ` : ""}letter ${mark.letter} ${placeWords(mark.at)}${lookWords(mark)}`;
   const word = wordOf(mark.thing);
-  return `${/^[aeiou]/.test(word) ? "an" : "a"} ${word} ${placeWords(mark.at)}${lookWords(mark)}`;
+  return `${article(word)} ${placeWords(mark.at)}${lookWords(mark)}`;
 }
 
 /** sayCard says a card in words. */
@@ -539,7 +540,7 @@ export function sayCard(card: Card): string {
   const cut = card.cut ?? "none";
   const shape = card.shape === "square" ? "square card" : "round card";
   let words: string;
-  if (cut === "none") words = `a ${colors[card.colors[0]!].word} ${shape}`;
+  if (cut === "none") words = article(`${colors[card.colors[0]!].word} ${shape}`);
   else {
     const named = pieces[cut]
       .map((piece, i) => `the ${piece.name} is ${colors[card.colors[i]!].word}`)

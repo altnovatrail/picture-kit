@@ -4,7 +4,8 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { article, mix, tones } from "./cubes.ts";
+import { article } from "../words.ts";
+import { mix, tones } from "./cubes.ts";
 
 /**
  * Solids: one to five solids on a table — cubes, cuboids, cylinders, cones,
@@ -1068,7 +1069,7 @@ function sayPanel(pl: PanelLay, shadows: boolean): string {
   const content = v.shape
     ? shadows
       ? `a shadow shaped like ${article(shapeOf(v.shape).words)}`
-      : article(`gray ${shapeOf(v.shape).words}`)
+      : article(`${colors.gray.word} ${shapeOf(v.shape).words}`)
     : shadows
       ? `a shadow shaped like ${sayView(pl.pieces, v.from!, false)}`
       : sayView(pl.pieces, v.from!, true);

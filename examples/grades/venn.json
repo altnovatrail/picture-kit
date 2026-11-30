@@ -1,6 +1,14 @@
 [
-  { "grade": 1, "why": "sorting objects inside and outside one circle" },
-  { "grade": 1, "why": "two separate groups, counting animals in each" },
+  {
+    "grade": 1,
+    "why": "sorting objects inside and outside one circle",
+    "skills": ["count-objects"]
+  },
+  {
+    "grade": 1,
+    "why": "two separate groups, counting animals in each",
+    "skills": ["count-objects", "compare-groups"]
+  },
   { "grade": 2, "why": "two overlapping sets, counting children in each part" },
   { "grade": 2, "why": "the class total minus the parts gives the overlap" },
   { "grade": 3, "why": "sorting numbers to twenty by two properties" },

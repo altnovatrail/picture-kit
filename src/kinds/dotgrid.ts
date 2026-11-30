@@ -14,6 +14,7 @@ import {
   textOn,
 } from "../style.ts";
 import { type P, poly } from "../svg.ts";
+import { article, listOf } from "../words.ts";
 import {
   area,
   boxAt,
@@ -25,7 +26,6 @@ import {
   distance,
   edgesOf,
   inside,
-  listOf,
   meet,
   ordinal,
   overlap,
@@ -88,7 +88,9 @@ function spot(d: DotgridScene, x: number, y: number): P {
   return { x: x + (y % 2 === 1 ? 0.5 : 0), y: y * tall };
 }
 
-const cornersOf = (d: DotgridScene, s: DotShape): P[] => s.corners.map(([x, y]) => spot(d, x, y));
+/** cornersOf are the places of the corners of a shape, in steps between neighbouring points. */
+export const cornersOf = (d: DotgridScene, s: DotShape): P[] =>
+  s.corners.map(([x, y]) => spot(d, x, y));
 
 /** areaOf is the area of a shape: unit squares on a square lattice, small triangles on a triangular one. */
 export function areaOf(d: DotgridScene, s: DotShape): number {
@@ -465,8 +467,8 @@ export const dotgrid: Kind = {
       const band = (s.style ?? "fill") === "band";
       const how = band
         ? look === "board"
-          ? `a ${colors[s.color].word} rubber band stretched round`
-          : `a ${colors[s.color].word} outline, not shaded, with corners at`
+          ? `${article(colors[s.color].word)} rubber band stretched round`
+          : `${article(colors[s.color].word)} outline, not shaded, with corners at`
         : `shaded ${colors[s.color].word}, with corners at`;
       out.push(
         `${name}${s.label ? " (the letter stands inside it)" : ""}: ${how} ${s.corners.length} ${point}s, in order round it: ${listOf(s.corners.map(sayPoint))}.`,

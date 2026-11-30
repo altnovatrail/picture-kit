@@ -1,23 +1,33 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import type { Pen } from "../pen.ts";
+import { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { colors, ink, outline } from "../style.ts";
+import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
 
 /**
  * Groups: things in groups, each group in a holder the picture draws itself —
  * a tree, a bush, a plate, a basket, a box, a pond, a jar — or in none. The
  * holder has places, and the picture puts each thing in a place of its own,
- * so a group shows exactly as many things as the scene says.
+ * so a group shows exactly as many things as the scene says. A group with no
+ * holder or in a box may stand in rows: an array of equal rows, as "3 rows of 4".
  */
 export const holders = ["none", "tree", "bush", "plate", "basket", "box", "pond", "jar"] as const;
 export type Holder = (typeof holders)[number];
-export type Group = { holder?: Holder; items: { thing: Thing; count: number }[]; label?: string };
+export type Group = {
+  holder?: Holder;
+  items: { thing: Thing; count: number }[];
+  label?: string;
+  rows?: number;
+};
 export type GroupsScene = { kind: "groups"; groups: Group[] };
 
 const most = 24;
+/** The holders whose things may stand in rows, and the most things a row holds. */
+const rowHolders: readonly Holder[] = ["none", "box"];
+const mostInRow = 8;
 
 /** rowsIn lays k places out in rows that fit a shape, given each row's width. */
 function rowsIn(k: number, height: number, widthAt: (y: number) => number, size: number): P[] {
@@ -67,6 +77,53 @@ function expand(group: Group): Thing[] {
 }
 
 type Box = { width: number; height: number };
+
+/** The side of a cell of a box whose things stand in rows, and the width of the box's walls. */
+const cell = 42;
+const wall = 12;
+
+/**
+ * drawTray draws a box whose things stand in rows as a box seen from above, a cell for each
+ * thing inside its walls, as sweets lie in a box of sweets: the rows from the top, each from the
+ * left.
+ */
+function drawTray(pen: Pen, things: readonly Thing[], rows: number): Box {
+  const cols = things.length / rows;
+  const x = 4;
+  const y = 4;
+  const w = cols * cell + 2 * wall;
+  const h = rows * cell + 2 * wall;
+  const color = colors.brown;
+  pen.el("rect", {
+    x,
+    y,
+    width: w,
+    height: h,
+    rx: 8,
+    fill: color.fill,
+    stroke: ink,
+    "stroke-width": outline,
+  });
+  pen.el("rect", {
+    x: x + wall,
+    y: y + wall,
+    width: cols * cell,
+    height: rows * cell,
+    fill: soft,
+    stroke: color.dark,
+    "stroke-width": 2,
+  });
+  let lines = "";
+  for (let c = 1; c < cols; c++) lines += `M${x + wall + c * cell} ${y + wall}v${rows * cell}`;
+  for (let r = 1; r < rows; r++) lines += `M${x + wall} ${y + wall + r * cell}h${cols * cell}`;
+  if (lines) pen.el("path", { d: lines, stroke: faint, "stroke-width": 1.5, fill: "none" });
+  things.forEach((t, i) => {
+    const cx = x + wall + ((i % cols) + 0.5) * cell;
+    const cy = y + wall + (Math.floor(i / cols) + 0.5) * cell;
+    drawThing(pen, t, cx, cy, cell - 8);
+  });
+  return { width: w + 8, height: h + 8 };
+}
 
 /** drawGroup draws one holder with its things, its top left at 0, 0. */
 function drawGroup(pen: Pen, group: Group, fit: number): Box {
@@ -182,9 +239,9 @@ function drawGroup(pen: Pen, group: Group, fit: number): Box {
     case "basket":
     case "box":
     case "jar": {
+      if (group.rows) return drawTray(pen, things, group.rows);
       const s = 36;
       const cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(room * 1.4))));
-      const rows = Math.ceil(k / cols);
       const fitRows = Math.ceil(room / cols);
       const w = cols * s + 30;
       const cx = w / 2 + 17;
@@ -270,12 +327,13 @@ function drawGroup(pen: Pen, group: Group, fit: number): Box {
             "stroke-width": 2,
           });
       }
-      void rows;
       return { width: w + 34, height: bottom + 4 };
     }
     case "none": {
       const s = 44;
-      const cols = Math.min(6, Math.max(1, Math.ceil(Math.sqrt(k * 1.6))));
+      const cols = group.rows
+        ? k / group.rows
+        : Math.min(6, Math.max(1, Math.ceil(Math.sqrt(k * 1.6))));
       const rows = Math.ceil(k / cols);
       things.forEach((t, i) => {
         const row = Math.floor(i / cols);
@@ -293,6 +351,45 @@ function drawGroup(pen: Pen, group: Group, fit: number): Box {
   }
 }
 
+/** The room between two holders, and the widest a line of holders goes. */
+const between = 18;
+const widest = 640 - 2 * margin;
+const leastScale = 0.8;
+
+/** fitOf is how many things each holder of a kind makes room for: as many as the fullest has. */
+function fitOf(list_: readonly Group[], g: Group): number {
+  const holder = g.holder ?? "none";
+  return Math.max(
+    ...list_.filter((o) => (o.holder ?? "none") === holder).map((o) => expand(o).length),
+  );
+}
+
+/**
+ * linesOf splits the holders, by their widths, into the fewest lines that keep within the
+ * picture's width, as even as can be — the upper lines hold one more than the lower when the
+ * count does not divide —, the holders drawn smaller, down to a least scale, rather than on one
+ * more line.
+ */
+function linesOf(widths: readonly number[]): { lines: number[][]; scale: number } {
+  const k = widths.length;
+  for (let count = 1; ; count++) {
+    const lines: number[][] = [];
+    for (let l = 0, at = 0; l < count; l++) {
+      const take = Math.floor(k / count) + (l < k % count ? 1 : 0);
+      lines.push(Array.from({ length: take }, (_, j) => at + j));
+      at += take;
+    }
+    const scale = Math.min(
+      1,
+      ...lines.map(
+        (line) =>
+          (widest - between * (line.length - 1)) / line.reduce((sum, i) => sum + widths[i]!, 0),
+      ),
+    );
+    if (scale >= leastScale || count === k) return { lines, scale: Math.min(1, scale) };
+  }
+}
+
 export const groups: Kind = {
   kind: "groups",
   members: ["kind", "groups"],
@@ -304,7 +401,7 @@ export const groups: Kind = {
         problems.push(`${path}: must be a group`);
         return;
       }
-      only(g, ["holder", "items", "label"], path, problems);
+      only(g, ["holder", "items", "label", "rows"], path, problems);
       if (g.holder !== undefined) oneOf(g.holder, holders, `${path}.holder`, problems);
       let total = 0;
       list(g.items, `${path}.items`, problems, 1, 4).forEach((item, j) => {
@@ -318,39 +415,70 @@ export const groups: Kind = {
       });
       if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
       if (g.label !== undefined) text(g.label, `${path}.label`, problems, 10);
+      if (g.rows !== undefined) {
+        const before = problems.length;
+        const rows = int(g.rows, `${path}.rows`, problems, 1, 6);
+        const holder = g.holder ?? "none";
+        if (holders.includes(holder as Holder) && !rowHolders.includes(holder as Holder))
+          problems.push(
+            `${path}.rows: things stand in rows with no holder or in a box, not in ${article(String(holder))}`,
+          );
+        if (problems.length === before && total > 0) {
+          if (total % rows !== 0)
+            problems.push(`${path}.rows: ${total} things do not make ${rows} equal rows`);
+          else if (total / rows > mostInRow)
+            problems.push(`${path}.rows: at most ${mostInRow} things in a row; use more rows`);
+        }
+      }
     });
   },
   draw(scene: Obj, pen: Pen) {
     const list_ = (scene as unknown as GroupsScene).groups;
-    const fitOf = (h: Holder) =>
-      Math.max(...list_.filter((g) => (g.holder ?? "none") === h).map((g) => expand(g).length));
     const drawn = list_.map((g) => {
       const sub = pen.sub();
-      return { sub, label: g.label, ...drawGroup(sub, g, fitOf(g.holder ?? "none")) };
+      return { sub, label: g.label, ...drawGroup(sub, g, fitOf(list_, g)) };
     });
+    const { lines, scale } = linesOf(drawn.map((d) => d.width));
     const labelled = drawn.some((d) => d.label);
-    const height = Math.max(...drawn.map((d) => d.height));
-    let x = margin;
-    for (const d of drawn) {
-      pen.place(d.sub, x, margin + height - d.height);
-      if (d.label) pen.text(x + d.width / 2, margin + height + 18, d.label, { size: 18 });
-      x += d.width + 18;
-    }
-    return { width: x - 18 + margin, height: margin + height + (labelled ? 34 : 0) + margin };
+    const lineW = lines.map(
+      (line) =>
+        line.reduce((sum, i) => sum + drawn[i]!.width * scale, 0) + between * (line.length - 1),
+    );
+    const width = Math.max(...lineW);
+    let y = margin;
+    lines.forEach((line, l) => {
+      const height = Math.max(...line.map((i) => drawn[i]!.height * scale));
+      let x = margin + (width - lineW[l]!) / 2;
+      for (const i of line) {
+        const d = drawn[i]!;
+        pen.place(d.sub, x, y + height - d.height * scale, scale);
+        if (d.label) pen.text(x + (d.width * scale) / 2, y + height + 18, d.label, { size: 18 });
+        x += d.width * scale + between;
+      }
+      y += height + (labelled ? 34 : 0) + between;
+    });
+    return { width: width + 2 * margin, height: y - between + margin };
   },
   describe(scene: Obj) {
     const list_ = (scene as unknown as GroupsScene).groups;
-    return list_
-      .map((g, i) => {
-        const what = g.items.map((item) => count(item.thing, item.count)).join(" and ");
-        const holder = g.holder && g.holder !== "none" ? g.holder : "group";
-        const name = g.label
-          ? `${holder[0]!.toUpperCase()}${holder.slice(1)} ${g.label}`
-          : list_.length > 1
-            ? `${holder[0]!.toUpperCase()}${holder.slice(1)} ${i + 1}`
-            : `A ${holder}`;
-        return `${name}: ${what}.`;
-      })
-      .join(" ");
+    const one = (g: Group, alone: boolean) => {
+      const things = listOf(g.items.map((item) => count(item.thing, item.count)));
+      const k = g.items.reduce((sum, item) => sum + item.count, 0);
+      const what = g.rows
+        ? `${things}, in ${g.rows === 1 ? "a row" : `${g.rows} rows`} of ${k / g.rows}${g.items.length > 1 ? ", in that order row by row from the top, each row from the left" : ""}`
+        : things;
+      const holder = g.holder && g.holder !== "none" ? g.holder : "group";
+      if (alone)
+        return `${g.label ? `${capital(holder)} ${g.label}` : capital(article(holder))}: ${what}.`;
+      return `${g.label ? `${holder} ${g.label}` : article(holder)} with ${what}`;
+    };
+    if (list_.length === 1) return one(list_[0]!, true);
+    const { lines } = linesOf(list_.map((g) => drawGroup(new Pen(), g, fitOf(list_, g)).width));
+    const say = (line: number[]) => line.map((i) => one(list_[i]!, false)).join("; ");
+    if (lines.length === 1) return `${list_.length} groups, from left to right: ${say(lines[0]!)}.`;
+    return [
+      `${list_.length} groups in ${lines.length} lines, one under another.`,
+      ...lines.map((line, l) => `Line ${l + 1} from the top, from left to right: ${say(line)}.`),
+    ].join(" ");
   },
 };

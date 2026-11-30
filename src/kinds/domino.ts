@@ -297,10 +297,10 @@ function drawTile(
   });
 }
 
-const sayPips = (v: Half): string =>
-  v === "?" ? "a question mark" : v === "cloud" ? "a cloud" : v === 0 ? "blank" : plural(v, "pip");
+const sayDots = (v: Half): string =>
+  v === "?" ? "a question mark" : v === "cloud" ? "a cloud" : v === 0 ? "blank" : plural(v, "dot");
 
-/** sayTile says a tile's halves: "3 pips on the top half and the bottom half hidden under a cloud". */
+/** sayTile says a tile's halves: "3 dots on the top half and the bottom half hidden under a cloud". */
 function sayTile(halves: Tile, upright: boolean): string {
   const sides = upright ? ["top", "bottom"] : ["left", "right"];
   return halves
@@ -309,7 +309,7 @@ function sayTile(halves: Tile, upright: boolean): string {
         ? `the ${sides[i]} half hidden under a cloud`
         : v === 0
           ? `the ${sides[i]} half blank`
-          : `${sayPips(v)} on the ${sides[i]} half`,
+          : `${sayDots(v)} on the ${sides[i]} half`,
     )
     .join(" and ");
 }

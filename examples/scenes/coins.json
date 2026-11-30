@@ -149,5 +149,21 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "food.lollipop", "price": "5" },
+      { "thing": "food.candy", "price": "3" },
+      { "thing": "food.cupcake", "price": "7" }
+    ],
+    "groups": [{ "holder": "hand", "items": [{ "coin": 2, "count": 2 }, { "coin": 1 }] }]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      { "holder": "piggy", "label": "Ann", "items": [{ "coin": 5 }, { "coin": 1, "count": 2 }] },
+      { "holder": "piggy", "label": "Ben", "color": "blue", "items": [{ "coin": 2, "count": 4 }] }
+    ]
   }
 ]

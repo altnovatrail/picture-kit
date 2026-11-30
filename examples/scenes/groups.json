@@ -697,5 +697,87 @@
       { "holder": "jar", "items": [{ "thing": "food.candy", "count": 18 }], "label": "Ann" },
       { "holder": "jar", "items": [{ "thing": "food.candy", "count": 6 }], "label": "Ben" }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "plate",
+        "label": "A",
+        "items": [
+          { "thing": "fruit.apple", "count": 1 },
+          { "thing": "fruit.pear", "count": 1 },
+          { "thing": "fruit.banana", "count": 1 }
+        ]
+      },
+      {
+        "holder": "box",
+        "label": "B",
+        "items": [{ "thing": "food.milk", "count": 1 }, { "thing": "food.juice", "count": 1 }]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          { "thing": "food.ice-cream", "count": 1 },
+          { "thing": "food.cupcake", "count": 1 },
+          { "thing": "food.doughnut", "count": 1 },
+          { "thing": "food.cookie", "count": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [{ "thing": "thing.sock", "count": 5 }, { "thing": "thing.gloves", "count": 3 }]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "rows": 3, "items": [{ "thing": "fruit.apple", "count": 12 }] }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "rows": 2,
+        "items": [{ "thing": "food.chocolate", "count": 10 }],
+        "label": "Ann"
+      },
+      {
+        "holder": "box",
+        "rows": 3,
+        "items": [{ "thing": "food.chocolate", "count": 9 }],
+        "label": "Ben"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "rows": 3,
+        "items": [{ "thing": "food.candy", "count": 8 }, { "thing": "food.chocolate", "count": 4 }]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "pond", "label": "1", "items": [{ "thing": "animal.duck", "count": 3 }] },
+      { "holder": "pond", "label": "2", "items": [{ "thing": "animal.duck", "count": 4 }] },
+      { "holder": "pond", "label": "3", "items": [{ "thing": "animal.duck", "count": 5 }] },
+      { "holder": "pond", "label": "4", "items": [{ "thing": "animal.duck", "count": 6 }] },
+      { "holder": "pond", "label": "5", "items": [{ "thing": "animal.duck", "count": 7 }] }
+    ]
   }
 ]

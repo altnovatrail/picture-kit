@@ -1,6 +1,7 @@
 // node examples/gallery.ts <out folder>: renders every example scene of examples/scenes/, in the
 // order of the kinds, into bundles <out>/p/k-<kind>.json, and writes <out>/data.json and the page
-// that shows them, <out>/index.html.
+// that shows them, <out>/index.html. The skills a scene suits are a course's, from
+// examples/skills.json: the gallery names them as examples, and the package knows no skills.
 // The page fetches its data, so it is opened from a server, as just gallery does, not as a file.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -19,9 +20,17 @@ type Entry = {
   scene: unknown;
   grades: number[];
   why: string;
+  skills: string[];
 };
-// One grade per example, { grade, why }; a range { grades } is read too.
-type Grade = { grade?: number; grades?: number[]; why: string };
+// One grade per example, { grade, why, skills }; a range { grades } is read too.
+type Grade = { grade?: number; grades?: number[]; why: string; skills?: string[] };
+
+/** A course of examples/skills.json: for each grade, its module and the module's skills. */
+export type Course = {
+  course: string;
+  title: string;
+  grades: { grade: number; module: string; skills: { id: string; title: string }[] }[];
+};
 const gradesIn = (g: Grade | undefined): number[] =>
   g?.grade !== undefined ? [g.grade] : (g?.grades ?? []);
 
@@ -64,6 +73,7 @@ export function build(out: string): Built {
         scene,
         grades: gradesIn(g),
         why: g?.why ?? "",
+        skills: g?.skills ?? [],
       });
     }
     if (Object.keys(bundle).length > 0)
@@ -73,6 +83,7 @@ export function build(out: string): Built {
   const data = {
     kinds: order.map((k) => ({ kind: k, count: files.get(k)?.length ?? 0 })),
     objects: Object.keys(objects).length,
+    course: readList<Course | null>("skills.json", null),
     scenes,
   };
   writeFileSync(join(out, "data.json"), JSON.stringify(data));

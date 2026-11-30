@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { type ColorName, colorNames, colors, ground, ink, isColor } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 
 /**
@@ -230,7 +231,7 @@ export const lanes: Kind = {
         .filter((r) => r.at === at)
         .sort((p, q) => p.between[0] - q.between[0])
         .map((r) => `lanes ${r.between[0]} and ${r.between[1]}`);
-      return here.length === 1 ? here[0]! : `${here.join(" and ")}, at the same height`;
+      return here.length === 1 ? here[0]! : `${listOf(here)}, at the same height`;
     });
     out.push(
       `${ladder ? "Rungs" : "Bars with a dot at each end"} join, from the top down: ${rows.join("; then ")}.`,
@@ -240,7 +241,7 @@ export const lanes: Kind = {
       const from = s.tops[s.trace.from - 1]!;
       const to = s.bottoms?.[end - 1];
       out.push(
-        `A ${colors[s.trace.color ?? "orange"].word} line traces the way down from the ${wordOf(from)} at the top of lane ${s.trace.from} to the bottom of lane ${end}${to ? `, at the ${wordOf(to)}` : ""}.`,
+        `${capital(article(colors[s.trace.color ?? "orange"].word))} line traces the way down from the ${wordOf(from)} at the top of lane ${s.trace.from} to the bottom of lane ${end}${to ? `, at the ${wordOf(to)}` : ""}.`,
       );
     }
     return out.join(" ");

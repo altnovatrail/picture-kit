@@ -139,7 +139,7 @@ export const objects: Record<string, ObjectEntry> = {
   "nature.shell": o("1f41a", "shell"),
   "nature.snowman": o("26c4", "snowman", "snowmen"),
   // toys and play
-  "toy.soccer-ball": o("26bd", "soccer ball"),
+  "toy.soccer-ball": o("26bd", "football"),
   "toy.basketball": o("1f3c0", "basketball"),
   "toy.tennis-ball": o("1f3be", "tennis ball"),
   "toy.baseball": o("26be", "baseball"),
@@ -202,6 +202,7 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.heart": o("2764", "heart"),
   "thing.flag": o("1f6a9", "flag"),
   "thing.lantern": o("1f3ee", "lantern"),
+  "thing.oil-lamp": o("1fa94", "oil lamp"),
   // transport and places
   "transport.bicycle": o("1f6b2", "bicycle"),
   "transport.car": o("1f697", "car"),

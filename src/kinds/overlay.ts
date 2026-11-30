@@ -14,10 +14,10 @@ import {
 } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
+import { article } from "../words.ts";
 import {
   type Atom,
   andThen,
-  article,
   atomsOf,
   cellWords,
   identity,
@@ -112,8 +112,11 @@ function moveOf(card: Card, rows: number, cols: number): Mat {
   return m;
 }
 
-/** What a card holds, as laid down: the colour of each atom and the shape in each square. */
-type Laid = {
+/**
+ * Laid is what a card holds, as laid down: the colour of each atom, by its key, and the shape in
+ * each square, by "row,column" from 0; mark is the index of the mark on its card that put it there.
+ */
+export type Laid = {
   fills: Map<number, { color: ColorName; atom: Atom; mark: number }>;
   shapes: Map<string, { shape: MarkShape; color: ColorName; turn: number; mark: number }>;
 };
@@ -144,8 +147,11 @@ function lay(card: Card, m: Mat): Laid {
   return { fills, shapes };
 }
 
-/** together lays every card on the ones before it and says what is seen. */
-function together(scene: OverlayScene, moved = true): Laid {
+/**
+ * together lays every card of a checked scene on the ones before it, each flipped and turned as
+ * it says unless moved is false, and gives what is seen, as the kind draws and words the view.
+ */
+export function together(scene: OverlayScene, moved = true): Laid {
   const out: Laid = { fills: new Map(), shapes: new Map() };
   for (const card of scene.cards) {
     const laid = lay(card, moved ? moveOf(card, scene.rows, scene.cols) : identity);

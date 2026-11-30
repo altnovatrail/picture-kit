@@ -1,46 +1,13 @@
 [
-  {
-    "grade": 1,
-    "why": "two-digit addition without carrying"
-  },
-  {
-    "grade": 1,
-    "why": "the same fruit twice, addition within 100"
-  },
-  {
-    "grade": 2,
-    "why": "three equal numbers make 21"
-  },
-  {
-    "grade": 2,
-    "why": "three-digit subtraction with borrowing"
-  },
-  {
-    "grade": 2,
-    "why": "three-digit addition, carries shown"
-  },
-  {
-    "grade": 3,
-    "why": "shapes for digits, a sum over 100"
-  },
-  {
-    "grade": 3,
-    "why": "borrowing across zeros"
-  },
-  {
-    "grade": 4,
-    "why": "three times a number gives a repdigit"
-  },
-  {
-    "grade": 4,
-    "why": "times table, restore hidden digits"
-  },
-  {
-    "grade": 5,
-    "why": "long multiplication with partial products restored"
-  },
-  {
-    "grade": 6,
-    "why": "classic cryptarithm, eight letters, carries reasoning"
-  }
+  { "grade": 1, "why": "two-digit addition without carrying", "skills": ["number-puzzles"] },
+  { "grade": 1, "why": "the same fruit twice, addition within 100", "skills": ["number-puzzles"] },
+  { "grade": 2, "why": "three equal numbers make 21" },
+  { "grade": 2, "why": "three-digit subtraction with borrowing" },
+  { "grade": 2, "why": "three-digit addition, carries shown" },
+  { "grade": 3, "why": "shapes for digits, a sum over 100" },
+  { "grade": 3, "why": "borrowing across zeros" },
+  { "grade": 4, "why": "three times a number gives a repdigit" },
+  { "grade": 4, "why": "times table, restore hidden digits" },
+  { "grade": 5, "why": "long multiplication with partial products restored" },
+  { "grade": 6, "why": "classic cryptarithm, eight letters, carries reasoning" }
 ]

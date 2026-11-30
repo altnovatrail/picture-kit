@@ -2,7 +2,7 @@
   { "grade": 2, "why": "a quarter turn of a two-colour card" },
   { "grade": 2, "why": "a mirror flip left to right, both cards shown" },
   { "grade": 2, "why": "a turned card alone, an answer to a turn question" },
-  { "grade": 1, "why": "swap two colours, no turning" },
+  { "grade": 1, "why": "swap two colours, no turning", "skills": ["mirror-and-turn"] },
   { "grade": 2, "why": "mirror image of a letter" },
   { "grade": 3, "why": "a half turn moving four marks, a star upside down" },
   { "grade": 3, "why": "a quarter turn anticlockwise of a three by three pattern" },
@@ -14,5 +14,9 @@
   { "grade": 4, "why": "a half turn and a colour swap, a letter upside down" },
   { "grade": 5, "why": "a flip, a quarter turn back and two swaps, in order" },
   { "grade": 5, "why": "a flip and a half turn equal one other move" },
-  { "grade": 6, "why": "nine parts and marks through a flip, a turn, two swaps" }
+  { "grade": 6, "why": "nine parts and marks through a flip, a turn, two swaps" },
+  { "grade": 1, "why": "a half-red card in a mirror", "skills": ["mirror-and-turn"] },
+  { "grade": 1, "why": "a half turn puts the top at the bottom", "skills": ["mirror-and-turn"] },
+  { "grade": 1, "why": "a dot in the corner seen in a mirror", "skills": ["mirror-and-turn"] },
+  { "grade": 2, "why": "a half turn moves each mark to the opposite corner" }
 ]

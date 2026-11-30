@@ -3,13 +3,29 @@
   { "grade": 3, "why": "hidden top of a standard die, rule out opposites" },
   { "grade": 5, "why": "three views of one die, deduce opposite faces" },
   { "grade": 4, "why": "a die rolled twice, track the top face" },
-  { "grade": 1, "why": "three flat faces, count pips up to six" },
+  {
+    "grade": 1,
+    "why": "three flat faces, count pips up to six",
+    "skills": ["cubes-and-dice", "dominoes"]
+  },
   { "grade": 3, "why": "two standard dice, compare the hidden pips" },
-  { "grade": 1, "why": "pips one to five in order, the missing face" },
+  {
+    "grade": 1,
+    "why": "pips one to five in order, the missing face",
+    "skills": ["cubes-and-dice"]
+  },
   { "grade": 2, "why": "a standard die, bottom face from the top" },
   { "grade": 4, "why": "four standard dice, compare sums of hidden faces" },
   { "grade": 4, "why": "which view cannot be a standard die, opposites add to seven" },
   { "grade": 5, "why": "a standard die rolled along a path, track every face" },
   { "grade": 5, "why": "three views of one die give its opposite faces" },
-  { "grade": 6, "why": "standard die turned; only its handedness fixes the hidden face" }
+  { "grade": 6, "why": "standard die turned; only its handedness fixes the hidden face" },
+  { "grade": 1, "why": "which die shows the most pips", "skills": ["cubes-and-dice", "dominoes"] },
+  { "grade": 1, "why": "counting the pips on three faces in sight", "skills": ["cubes-and-dice"] },
+  {
+    "grade": 1,
+    "why": "count the pips, however a face lies",
+    "skills": ["cubes-and-dice", "dominoes"]
+  },
+  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned" }
 ]

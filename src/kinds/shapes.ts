@@ -5,6 +5,7 @@ import { textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, faint, isColor, soft } from "../style.ts";
 import { drawThing, type ShapeName, shapeNames } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * Shapes: geometric shapes of the palette in rows — side by side, standing
@@ -130,18 +131,14 @@ function sayPiece(p: Piece | PilePiece): string {
   return `${size}${colors[p.color].word} ${p.shape}${label}`;
 }
 
-function a(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 function sayItem(item: Item): string {
-  if (isPiece(item)) return a(sayPiece(item));
+  if (isPiece(item)) return article(sayPiece(item));
   if ("op" in item) return opWords[item.op];
   if ("number" in item) return item.number === "?" ? "a question mark" : item.number;
   if ("ask" in item) return "a question mark";
   if ("tower" in item)
-    return `a tower of ${item.tower.length} shapes standing one on another, from the bottom up: ${item.tower.map((p) => a(sayPiece(p))).join(", ")}`;
-  return `a pile of ${item.pile.length} shapes lying one over another, from the bottom one to the top one: ${item.pile.map((p) => a(sayPiece(p))).join(", ")}`;
+    return `a tower of ${item.tower.length} shapes standing one on another, from the bottom up: ${item.tower.map((p) => article(sayPiece(p))).join(", ")}`;
+  return `a pile of ${item.pile.length} shapes lying one over another, from the bottom one to the top one: ${item.pile.map((p) => article(sayPiece(p))).join(", ")}`;
 }
 
 type Values = { shape: ShapeName; color: ColorName; value: number }[];
@@ -472,7 +469,7 @@ export const shapes: Kind = {
       const cols = t.cells[0]!.length;
       const lines = t.cells.map((row, r) => {
         const total = t.right ? `; the total of the row is ${t.right[r]}` : "";
-        return `Row ${r + 1}: ${row.map((p) => a(sayPiece(p))).join(", ")}${total}.`;
+        return `Row ${r + 1}: ${row.map((p) => article(sayPiece(p))).join(", ")}${total}.`;
       });
       const below = t.below
         ? ` The totals of the columns, from left to right: ${t.below.join(", ")}.`

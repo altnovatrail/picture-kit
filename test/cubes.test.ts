@@ -98,6 +98,69 @@ test("a cube hidden inside a block draws no face, and each face drawn is in sigh
   }
 });
 
+test("the words give only the cubes in sight, and never a hidden cube's place or height", () => {
+  // The cube at the back left stands behind the one at the front right, a level higher.
+  const hidden = one({
+    cubes: [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+      [1, 1, 0],
+      [1, 1, 1],
+    ],
+  });
+  const all = cubesOf((hidden.structures as Obj[])[0]!);
+  assert.deepEqual(
+    sight(all).map((s) => s.top + s.front + s.right > 0),
+    [false, true, true, true, true],
+  );
+  assert.equal(
+    cubes.describe(hidden),
+    "A structure of cubes: stacks of white cubes on 2 rows of 2 places; seen from above, from the back row to the front row and from left to right, how many cubes high each place shows: 0, 1; 1, 2.",
+  );
+  const block = one({
+    heights: [
+      [2, 2],
+      [2, 2],
+    ],
+  });
+  assert.match(cubes.describe(block), /each place shows: 2, 2; 2, 2\.$/);
+  // A cube with no face in sight under one in sight holds it up, so the words count it, unseen.
+  const under = one({
+    cubes: [
+      { at: [0, 0, 0], color: "red" },
+      { at: [0, 0, 1], color: "blue" },
+      [1, 0, 0],
+      [1, 0, 1],
+      [0, 1, 0],
+      [0, 1, 1],
+      [1, 1, 0],
+    ],
+  });
+  assert.match(
+    cubes.describe(under),
+    /\(their colours from the bottom up\): 2 \(not in sight, blue\), 2 \(white, white\); 2 \(white, white\), 1 \(white\)\. In sight, 1 blue cube and 5 white cubes\.$/,
+  );
+  const lone = one({ cubes: [[0, 0, 0]] });
+  assert.equal(
+    cubes.describe(lone),
+    "A structure of cubes: one stack of 1 cube; from the bottom up: white.",
+  );
+  const bridge = one({
+    cubes: [
+      [0, 0, 0],
+      [2, 0, 0],
+      [0, 0, 1],
+      [1, 0, 1],
+      [2, 0, 1],
+    ],
+  });
+  assert.equal(
+    cubes.describe(bridge),
+    "A structure of cubes: white cubes in sight on 2 levels from the table up, rows from the back to the front, places from left to right: level 1 — row 1: 2 cubes at places 1 and 3. Level 2 — row 1: 3 cubes at places 1, 2 and 3.",
+  );
+});
+
 test("a mark is drawn once on its face, and the words say where", () => {
   const scene = one({
     heights: [[1, 2, 3]],
@@ -106,7 +169,7 @@ test("a mark is drawn once on its face, and the words say where", () => {
   });
   const svg = draw(scene);
   assert.equal(svg.split('href="#e1f41e"').length - 1, 1);
-  assert.match(cubes.describe(scene), /the number of cubes in each place: 1, 2, 3/);
+  assert.match(cubes.describe(scene), /how many cubes high each place shows: 1, 2, 3/);
   assert.match(
     cubes.describe(scene),
     /On the top face of the cube at row 1, place 3, level 3: a ladybug/,
@@ -192,4 +255,70 @@ test("the examples pass the check and draw", () => {
   ) as Obj[];
   assert.ok(scenes.length >= 10);
   for (const scene of scenes) draw(scene);
+});
+
+test("a painted face is drawn in its colour's tone for that face, and the words say it", () => {
+  const scene = one({
+    color: "white",
+    cubes: [
+      { at: [0, 0, 0], faces: { front: "red" } },
+      [0, 0, 1],
+      { at: [1, 0, 0], color: "yellow", faces: { top: "blue", right: "green" } },
+    ],
+  });
+  const svg = draw(scene);
+  assert.equal(fills(svg, tones("red").front), 1);
+  assert.equal(fills(svg, tones("blue").top), 1);
+  assert.equal(fills(svg, tones("green").right), 1);
+  // the yellow cube keeps its own colour on the face it does not paint
+  assert.equal(fills(svg, tones("yellow").front), 1);
+  assert.equal(fills(svg, tones("yellow").top), 0);
+  // the white cube on top shows its own three faces; the one below paints its front
+  assert.equal(fills(svg, white.top), 1);
+  assert.equal(fills(svg, white.front), 1);
+  assert.equal(fills(svg, white.right), 1);
+  assert.match(
+    cubes.describe(scene),
+    /\. Painted faces: the cube at row 1, place 1, level 1 has its front face red; the cube at row 1, place 2, level 1 has its top face blue and its right face green\.$/,
+  );
+  const all = one({
+    cubes: [{ at: [0, 0, 0], faces: { top: "red", front: "blue", right: "pink" } }],
+  });
+  assert.match(
+    cubes.describe(all),
+    /has its top face red, its front face blue and its right face pink\.$/,
+  );
+  // a structure with nothing painted says nothing of it
+  assert.doesNotMatch(cubes.describe(one({ cubes: [[0, 0, 0]] })), /Painted/);
+});
+
+test("a painted face is a colour on a face in sight", () => {
+  const cases: [Obj, string][] = [
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { back: "red" } }] }),
+      "structures[0].cubes[0].faces.back: not a member of this kind",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { top: "teal" } }] }),
+      "structures[0].cubes[0].faces.top: must be a colour: red, orange, yellow, green, blue, purple, pink, brown, gray, white, black",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: {} }] }),
+      "structures[0].cubes[0].faces: must give a colour for any of top, front and right",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: "red" }] }),
+      "structures[0].cubes[0].faces: must give a colour for any of top, front and right",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { top: "red" } }, [0, 0, 1]] }),
+      "structures[0].cubes[0].faces.top: the top face of this cube is not wholly in sight; paint a face no cube covers",
+    ],
+    [
+      one({ cubes: [{ at: [0, 0, 0], faces: { right: "red" } }, [1, 0, 0]] }),
+      "structures[0].cubes[0].faces.right: the right face of this cube is not wholly in sight; paint a face no cube covers",
+    ],
+  ];
+  for (const [scene, problem] of cases)
+    assert.ok(check(scene).includes(problem), `${problem}\n got ${check(scene).join("\n")}`);
 });

@@ -14,6 +14,7 @@ import {
 } from "../style.ts";
 import { n } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * A chart: a bar chart, its bars standing on a line side by side or lying
@@ -586,10 +587,6 @@ function nameOf(b: Bar): string {
   return wordOf(b.thing!, 2);
 }
 
-function an(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 function sayBar(b: Bar, step: number, color: string | undefined): string {
   if (b.ask) return "the bar is missing, a question mark stands in its place";
   const v = b.value!;
@@ -605,7 +602,7 @@ function sayIcons(b: Bar, icon: Thing, unit: number): string {
   if (whole === 0 && !half) return "no pictures";
   const parts: string[] = [];
   if (whole > 0) parts.push(count(icon, whole));
-  if (half) parts.push(`half ${an(wordOf(icon))}`);
+  if (half) parts.push(`half ${article(wordOf(icon))}`);
   return parts.join(" and ");
 }
 

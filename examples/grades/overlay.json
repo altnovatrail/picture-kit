@@ -1,5 +1,9 @@
 [
-  { "grade": 1, "why": "two small cards laid together: what is coloured" },
+  {
+    "grade": 1,
+    "why": "two small cards laid together: what is coloured",
+    "skills": ["mirror-and-turn"]
+  },
   { "grade": 2, "why": "dots on two cards: what is seen together" },
   { "grade": 3, "why": "a card flipped like a mirror before laying" },
   { "grade": 2, "why": "pick two cards that together cover the grid" },
@@ -9,5 +13,12 @@
   { "grade": 2, "why": "opaque colours: the upper card's colour is seen" },
   { "grade": 6, "why": "three cards, a half turn and a mirror flip" },
   { "grade": 5, "why": "shapes turn and mirror with a flipped card" },
-  { "grade": 5, "why": "the view alone: which pair of cards made it" }
+  { "grade": 5, "why": "the view alone: which pair of cards made it" },
+  {
+    "grade": 1,
+    "why": "two cards laid together, count the red cells",
+    "skills": ["mirror-and-turn"]
+  },
+  { "grade": 1, "why": "shapes on two clear cards put together", "skills": ["mirror-and-turn"] },
+  { "grade": 1, "why": "two small cards fill the square together", "skills": ["mirror-and-turn"] }
 ]

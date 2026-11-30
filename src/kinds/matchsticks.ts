@@ -4,6 +4,7 @@ import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
 import { byCodeUnit, n, type P } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Matchsticks: matches laid on a table. Either a text — digits as on a digital
@@ -58,7 +59,8 @@ const digitPlaces = [
   "lower-right",
   "bottom",
 ];
-const shapes: Record<string, string[]> = {
+/** shapes are the places of the matches of each symbol a text may hold, "-" for the minus. */
+export const shapes: Readonly<Record<string, readonly string[]>> = {
   "0": ["top", "upper-left", "upper-right", "lower-left", "lower-right", "bottom"],
   "1": ["upper-right", "lower-right"],
   "2": ["top", "upper-right", "middle", "lower-left", "bottom"],
@@ -75,7 +77,7 @@ const shapes: Record<string, string[]> = {
 };
 
 /** placesOf is every place a symbol may have a mark at: a digit's seven, a sign's own. */
-function placesOf(c: string): string[] {
+export function placesOf(c: string): readonly string[] {
   if (/[0-9]/.test(c)) return digitPlaces;
   return c === "=" ? ["upper", "lower"] : ["middle", "upright"];
 }
@@ -408,7 +410,7 @@ function describeGrid(s: MatchsticksScene): string {
   const coloured = ordered.filter((t) => t.mark !== undefined && t.mark !== "ghost");
   if (coloured.length > 0)
     out.push(
-      `Coloured matches: ${coloured.map((t) => `a ${colors[t.mark as ColorName].word} one from ${say([t.at[0], t.at[1]])} to ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
+      `Coloured matches: ${coloured.map((t) => `${article(colors[t.mark as ColorName].word)} one from ${say([t.at[0], t.at[1]])} to ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
     );
   const ghosts = ordered.filter((t) => t.mark === "ghost");
   if (ghosts.length > 0)

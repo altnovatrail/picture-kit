@@ -22,6 +22,7 @@ A kind uses them as they are; a change to one changes every kind, and comes with
 - `src/things.ts` — a `Thing`: an object id of `src/objects.ts` (a Noto Emoji), a `ball`, a `shape`, a `card`, a `weight`, `ask` ("?"), `empty`. `checkThing`, `drawThing(pen, thing, cx, cy, size)`, `wordOf`, `count`, `shapePath`.
 - `src/pen.ts` — `pen.el(tag, attrs)`, `pen.text(x, y, words, { size, weight, fill, anchor })`, `pen.emoji(code, cx, cy, size)`, `pen.sub()` and `pen.place(sub, x, y, scale)` for a part drawn apart and then placed.
 - `src/svg.ts` — `n`, `poly`, `el`; `src/read.ts` — `only`, `list`, `int`, `text`, `oneOf`, `isObj`.
+- `src/words.ts` — `article` puts "a" or "an" before words by their sound ("an orange ball", "a unicorn", "an 8 by 3 rectangle"), and `capital` starts a sentence. `describe` writes no bare "a" before a word it does not know in advance — a colour, an object, a number, a label —, but `article(...)`.
 
 The library runs wherever JavaScript does: nothing under `src/` imports a module of Node or uses the DOM, which the type check of `tsconfig.build.json` holds, since it sees neither.
 
@@ -35,10 +36,26 @@ An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word,
 - Colours come only from the palette, so that a statement can name them.
 - The answer is never written on the picture; the place a question asks about is `ask` ("?").
 - The same scene always gives the same bytes: no randomness, no time, no environment.
+- No text overlaps other text: a clock's numbers stand each as near its hour marks as its box lets it, so that 11, 12 and 1 keep apart at every size, and in a mirror.
+- A picture keeps within 640 px: groups put their holders on more lines when one would be wider — drawn a little smaller first, down to 0.8 —, and their words name them left to right, line by line from the top.
+
+## What some members mean
+
+A task's statement leans on these meanings; the words say what a model needs of them.
+
+- `commands`: an arrow moves the walker one cell the way it points; `step` moves it one cell the way it faces, `jump` two cells, over the cell ahead and whatever stands on it, and `turn-left` and `turn-right` turn it a quarter in place. The jump's tile shows a hop from a cell over the next, a bar on it, to the cell after. `board.walls` stand on the edge two cells share: no move passes a wall, a jump neither, and a drawn path goes round them.
+- `line`: `unseen`, for a fence, a row or a strip, puts dots in one gap: the line goes on there, its middle not shown, so that a task asks how many posts or gaps there are and the picture does not count them. `count` or `things` are the points drawn; the words say how many show at each end and never a count of the whole line. The unseen gap is drawn wider and carries no measure, and the others are equal.
+- `gears`: a ring of wheels that locks, with an odd number of meshes and crossed belts round it, is drawn: a gear set apart from the others — the first, or one with a gap — is turned so that every tooth fits, and teeth that no turn can fit, as round some even rings, are refused. The words name each wheel and each mesh, never whether a train turns: a task's solver decides. Such a train shows one arrow at most, the way it is pushed.
+- `calendar`: `askWeekdays`, on a month page, shows "?" in place of the names above those columns, as a torn-off sheet's `ask` does in place of its weekday; the words then name every column by its place, never by its weekday.
+- `groups`: a box whose things stand in `rows` is a box seen from above, a cell for each thing inside its walls, the rows from the top.
+
+## A topic's solver
+
+A kind may have a topic's solver, `src/solve/<kind>.ts`, which proves a task's key from the scene (`docs/architecture.md` describes the API). Its `facts(scene)` names, by path, every member of a scene that shows a fact — a count, a value, a point —, and every proof names in `reads` each member it read; the gate refuses a task whose scene shows a fact no read covers. A new member of a kind that shows a fact enters its solver's `facts`, and the solver reads it or refuses the question, so that no picture shows what its task does not need. A kind's own reading of a scene is exported from the kind's file and called by the solver, never written twice: countfig's counting of its `facts`, the trains of `gears`, the overlaps of `layers`, `unfold` of `fold`, `together` of `overlay`, the picture of `cubes`, triangle by triangle, and the digits' matches of `matchsticks`. These exports are the package's own: `src/index.ts` does not export them.
 
 ## Tests and examples
 
 - `test/<kind>.test.ts` (`node --test`): a good scene passes `check` and renders; each limit refuses with its path; counts in the SVG equal the scene's (count `<use href="#e<code>"` for emoji, by `uses` of `test/uses.ts`); `describe` says the counts. A test imports what tests share from `test/uses.ts`, never from another test file, which would run that file's tests again.
-- `examples/scenes/<kind>.json` — a list of example scenes, each a different situation from an olympiad task (different objects, colours, sizes, edge cases), all passing `check`; `examples/grades/<kind>.json` — for each scene, in the same order, the grade whose tasks it suits and why, `{ "grade": 2, "why": "…" }`.
-- Look at them: `just gallery` draws every example scene into `gallery/` and serves it at `http://127.0.0.1:5180/`, with a filter by kind and by grade.
+- `examples/scenes/<kind>.json` — a list of example scenes, each a different situation from an olympiad task (different objects, colours, sizes, edge cases), all passing `check`; `examples/grades/<kind>.json` — for each scene, in the same order, the grade whose tasks it suits and why, `{ "grade": 2, "why": "…" }`, and, for a grade whose module `examples/skills.json` names, the skills of that module whose tasks it suits, `"skills": ["coins"]`: at least one, and at least four scenes for each skill.
+- Look at them: `just gallery` draws every example scene into `gallery/` and serves it at `http://127.0.0.1:5180/`, with a filter by kind, by grade and by skill.
 - `just ci-lint` and `just ci-test` stay green.

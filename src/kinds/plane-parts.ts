@@ -398,12 +398,6 @@ export function many(k: number, one: string, more = `${one}s`): string {
   return `${k} ${k === 1 ? one : more}`;
 }
 
-/** listOf joins words as English does: "a", "a and b", "a, b and c". */
-export function listOf(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
-
 /** runs says a sequence of words by runs: "2 gray, then 1 white, then 3 gray". */
 export function runs(items: readonly string[]): string {
   const out: { word: string; k: number }[] = [];

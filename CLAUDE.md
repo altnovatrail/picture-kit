@@ -8,7 +8,7 @@ You are the architect of `picture-kit`, a component of NovaTrail: it draws the p
 
 ## The component
 
-picture-kit is a TypeScript library with no dependency at run time, published as the npm package `@altnovatrail/picture-kit`. Its first consumer is `modules`, whose tasks get their pictures from it; later a module's task generator and `app` may draw with it on the device. A topic's solver reads the same scene that the picture is drawn from, so a task's key is proved from what the learner sees. Its objects are Noto Emoji's SVGs, taken at a tag under Apache-2.0, held once in a picture as symbols; everything else it draws itself, in one style. It belongs to stage 2 and depends on no other NovaTrail repository but spec.
+picture-kit is a TypeScript library with no dependency at run time, published as the npm package `@altnovatrail/picture-kit`. Its consumer is the writer of tasks in `modules`, which draws a module's pictures from it as PNG files when the module is prepared; no device draws with it. A topic's solver reads the same scene that the picture is drawn from, so a task's key is proved from what the learner sees. Its objects are Noto Emoji's SVGs, taken at a tag under Apache-2.0, held once in a picture as symbols; everything else it draws itself, in one style. It belongs to stage 2 and depends on no other NovaTrail repository but spec.
 
 Its card in spec is the one in `spec/docs/architecture.md` whose heading names `picture-kit`. The card is the summary and this repository's [docs/architecture.md](docs/architecture.md) is the detail: it lists what the card left to decide, and the first epic of [RUN.md](RUN.md) decides it.
 

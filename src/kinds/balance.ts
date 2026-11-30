@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { colors, ink, outline } from "../style.ts";
 import { poly } from "../svg.ts";
 import { checkThing, count, drawThing, sameThing, type Thing } from "../things.ts";
+import { listOf } from "../words.ts";
 
 /**
  * A balance: one to four pan balances, side by side, each with the things on
@@ -52,9 +53,7 @@ export function groupThings(things: readonly Thing[]): { thing: Thing; count: nu
 }
 
 function sayPan(things: readonly Thing[]): string {
-  return groupThings(things)
-    .map((g) => count(g.thing, g.count))
-    .join(" and ");
+  return listOf(groupThings(things).map((g) => count(g.thing, g.count)));
 }
 
 /** drawScale draws one balance into a pen of its own, at 0, 0. */

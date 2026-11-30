@@ -176,5 +176,12 @@
         "at": [4, 1]
       }
     ]
-  }
+  },
+  {
+    "kind": "domino",
+    "layout": "row",
+    "color": "blue",
+    "tiles": [[1, 1], [2, 2], [3, 3], ["?", "?"]]
+  },
+  { "kind": "domino", "layout": "row", "upright": true, "tiles": [[6, 0], [2, 3], [4, 1]] }
 ]

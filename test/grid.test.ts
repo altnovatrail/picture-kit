@@ -321,3 +321,74 @@ test("every example passes check, draws, and gives the same bytes twice", () => 
     assert.ok(grid.describe(scene).length > 20);
   }
 });
+
+test("labels on the right and below stand outside the board, and the words give them", () => {
+  const cells = [
+    ["1", "2", "3"],
+    ["2", "2", "1"],
+    ["4", { ask: true }, "1"],
+  ];
+  const plain = grid.draw({ kind: "grid", cells }, new Pen());
+  const scene = {
+    kind: "grid",
+    cells,
+    rightLabels: ["6", "5", "7"],
+    bottomLabels: ["7", "?", "5"],
+  };
+  const svg = draw(scene);
+  const size = grid.draw(scene, new Pen());
+  assert.ok(size.width > plain.width && size.height > plain.height);
+  const right = [
+    ...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+"[^>]*text-anchor="start"[^>]*>(\d)</g),
+  ];
+  assert.deepEqual(
+    right.map((m) => m[2]),
+    ["6", "5", "7"],
+  );
+  // the board is 3 cells of 64 wide, placed at the margin and its wall
+  for (const m of right) assert.ok(Number(m[1]) > 12 + 3 * 64, `x ${m[1]}`);
+  assert.equal(svg.split(">?</text>").length - 1, 1 + 1);
+  assert.match(
+    grid.describe(scene),
+    /On the right of the rows, from the top: 6, 5, 7\. Below the columns, from the left: 7, \?, 5\. Row 1 from the left/,
+  );
+  // a path that bows out to the right keeps clear of the labels on the right
+  const jumps = {
+    kind: "grid",
+    cells: [[""], [""], [""]],
+    path: {
+      through: [
+        [1, 1],
+        [3, 1],
+      ],
+      style: "jumps",
+    },
+    rightLabels: ["a", "b", "c"],
+  };
+  const svg2 = draw(jumps);
+  const arc = /<path d="M([\d.]+) [\d.]+Q([\d.]+) [\d.]+ ([\d.]+) /.exec(svg2)!;
+  const apex = 0.25 * Number(arc[1]) + 0.5 * Number(arc[2]) + 0.25 * Number(arc[3]);
+  const label = /<text x="([\d.]+)"[^>]*text-anchor="start"/.exec(svg2)!;
+  assert.ok(Number(label[1]) > apex + 5, `label at ${label[1]}, the arc out to ${apex}`);
+});
+
+test("the labels on the right and below hold one for each row and column", () => {
+  const cells = [
+    ["", ""],
+    ["", ""],
+    ["", ""],
+  ];
+  assert.deepEqual(problems({ kind: "grid", cells, rightLabels: ["1", "2"] }), [
+    "rightLabels: must hold at least 3",
+  ]);
+  assert.deepEqual(problems({ kind: "grid", cells, bottomLabels: ["1", "2", "3"] }), [
+    "bottomLabels: must hold at most 2",
+  ]);
+  assert.deepEqual(problems({ kind: "grid", cells, bottomLabels: ["1000", 2] }), [
+    "bottomLabels[0]: at most 3 characters",
+    "bottomLabels[1]: must be a text",
+  ]);
+  assert.deepEqual(problems({ kind: "grid", cells, sideLabels: ["1"] }), [
+    "scene.sideLabels: not a member of this kind",
+  ]);
+});
