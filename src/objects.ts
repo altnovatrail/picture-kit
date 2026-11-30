@@ -1,7 +1,10 @@
 // The objects a scene may name, each by an id of its own, the Noto Emoji it
 // is drawn as, and its word, singular and plural, for the text that reads the
 // picture aloud. A scene names nothing outside this list: a story that needs
-// another object waits until the list has it.
+// another object waits until the list has it. An emoji that shows a pair —
+// scissors, glasses, socks, gloves, cherries — is named by the plural noun alone,
+// the same for one and for many: "pair of" reads two ways, as one thing or two,
+// and "pair of cherries" sounds like "pear" read aloud.
 
 export type ObjectEntry = { code: string; word: string; words: string };
 
@@ -21,7 +24,7 @@ export const objects: Record<string, ObjectEntry> = {
   "fruit.melon": o("1f348", "melon"),
   "fruit.grapes": o("1f347", "bunch of grapes", "bunches of grapes"),
   "fruit.strawberry": o("1f353", "strawberry", "strawberries"),
-  "fruit.cherries": o("1f352", "pair of cherries", "pairs of cherries"),
+  "fruit.cherries": o("1f352", "cherries", "cherries"),
   "fruit.peach": o("1f351", "peach", "peaches"),
   "fruit.pineapple": o("1f34d", "pineapple"),
   "fruit.kiwi": o("1f95d", "kiwi"),
@@ -167,7 +170,7 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.book": o("1f4d5", "book"),
   "thing.books": o("1f4da", "pile of books", "piles of books"),
   "thing.notebook": o("1f4d2", "notebook"),
-  "thing.scissors": o("2702", "pair of scissors", "pairs of scissors"),
+  "thing.scissors": o("2702", "scissors", "scissors"),
   "thing.ruler": o("1f4cf", "ruler"),
   "thing.paperclip": o("1f4ce", "paperclip"),
   "thing.key": o("1f511", "key"),
@@ -175,9 +178,9 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.hat": o("1f3a9", "hat"),
   "thing.cap": o("1f9e2", "cap"),
   "thing.crown": o("1f451", "crown"),
-  "thing.glasses": o("1f453", "pair of glasses", "pairs of glasses"),
-  "thing.sock": o("1f9e6", "pair of socks", "pairs of socks"),
-  "thing.gloves": o("1f9e4", "pair of gloves", "pairs of gloves"),
+  "thing.glasses": o("1f453", "glasses", "glasses"),
+  "thing.sock": o("1f9e6", "socks", "socks"),
+  "thing.gloves": o("1f9e4", "gloves", "gloves"),
   "thing.shoe": o("1f45f", "shoe"),
   "thing.boot": o("1f462", "boot"),
   "thing.t-shirt": o("1f455", "T-shirt"),

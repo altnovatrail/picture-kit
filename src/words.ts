@@ -1,11 +1,18 @@
 // The words every kind's describe shares.
 
 /**
+ * The objects named by a plural noun alone, one of them as many: they take no article,
+ * "scissors", never "a scissors".
+ */
+const pluralOnly = ["scissors", "glasses", "socks", "gloves", "cherries"];
+
+/**
  * article puts "a" or "an" before words, by how their first word sounds, not
  * how it is spelt: "an orange ball", "a unicorn", "an hour", "an 8 by 3
- * rectangle", "an F".
+ * rectangle", "an F"; and none before a plural noun alone: "glasses".
  */
 export function article(words: string): string {
+  if (pluralOnly.some((noun) => words === noun || words.startsWith(`${noun} `))) return words;
   return `${soundsVowel(words) ? "an" : "a"} ${words}`;
 }
 

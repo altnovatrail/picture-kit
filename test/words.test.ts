@@ -111,3 +111,21 @@ test("the words are British: grey, and a football", () => {
   assert.equal(wordOf("toy.soccer-ball"), "football");
   assert.equal(wordOf("toy.soccer-ball", 2), "footballs");
 });
+
+test("an emoji of a pair is named by its plural noun alone, with no article and no pair of", () => {
+  for (const id of [
+    "thing.scissors",
+    "thing.glasses",
+    "thing.sock",
+    "thing.gloves",
+    "fruit.cherries",
+  ]) {
+    const one = wordOf(id);
+    assert.equal(wordOf(id, 3), one, id);
+    assert.doesNotMatch(one, /pair/, id);
+    assert.equal(article(one), one, id);
+    assert.equal(article(`${one} marked A`), `${one} marked A`, id);
+  }
+  assert.equal(wordOf("fruit.cherries"), "cherries");
+  assert.equal(article("glass of milk"), "a glass of milk");
+});

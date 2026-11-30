@@ -173,7 +173,20 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
   if ("ball" in thing) {
     const r = size * 0.44;
     const c = colors[thing.ball];
-    pen.el("circle", { cx, cy, r, fill: c.fill, stroke: ink, "stroke-width": outline });
+    if (thing.ball === "white") {
+      // A white ball on a white ground would read as an empty ring: its lower part is its darker
+      // face, a crescent between the ball and the same circle raised a little, under the outline.
+      const s = r * 0.5;
+      const x = Math.sqrt(r * r - (s * s) / 4);
+      const y = cy - s / 2;
+      pen.el("circle", { cx, cy, r, fill: c.fill });
+      pen.el("path", {
+        d: `M${n(cx - x)} ${n(y)}A${n(r)} ${n(r)} 0 1 0 ${n(cx + x)} ${n(y)}A${n(r)} ${n(r)} 0 0 1 ${n(cx - x)} ${n(y)}Z`,
+        fill: c.dark,
+        class: "shade",
+      });
+      pen.el("circle", { cx, cy, r, fill: "none", stroke: ink, "stroke-width": outline });
+    } else pen.el("circle", { cx, cy, r, fill: c.fill, stroke: ink, "stroke-width": outline });
     pen.el("ellipse", {
       cx: cx - r * 0.38,
       cy: cy - r * 0.42,

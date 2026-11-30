@@ -11,7 +11,10 @@ import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
  * a thing (an island, a house), joined by roads — or, on the sea, by sea
  * routes — that may carry a distance and an arrow. A route through the roads
  * may be highlighted. Every place and every road of the scene is drawn once,
- * whole, and no road passes over a place it does not join.
+ * whole, and no road passes over a place it does not join. `labels: false`
+ * leaves out the names beside dots and things, for a task whose picture should
+ * not name them; a circle keeps the name it holds, and the words name every
+ * place as ever.
  */
 export type Look = "dot" | "circle" | Thing;
 export type Place = {
@@ -28,6 +31,7 @@ export type MapScene = {
   roads: Road[];
   route?: string[];
   sea?: boolean;
+  labels?: boolean;
 };
 
 const cols = 8;
@@ -144,9 +148,11 @@ function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
 
 export const map: Kind = {
   kind: "map",
-  members: ["kind", "places", "roads", "route", "sea"],
+  members: ["kind", "places", "roads", "route", "sea", "labels"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
+    if (scene.labels !== undefined && typeof scene.labels !== "boolean")
+      problems.push("labels: must be true or false");
     const ids = new Map<string, Place>();
     const spots = new Set<string>();
     list(scene.places, "places", problems, 2, 12).forEach((p, i) => {
@@ -256,7 +262,12 @@ export const map: Kind = {
     const cell = cellOf(s);
     const byId = new Map(s.places.map((p) => [p.id, p]));
     const grid = (p: Place) => ({ x: p.at[0] * cell, y: p.at[1] * cell });
-    const spots = new Map(s.places.map((p) => [p.id, labelSpot(p, s.roads, byId, grid)]));
+    const spots = new Map(
+      s.places.map((p) => [
+        p.id,
+        s.labels === false ? undefined : labelSpot(p, s.roads, byId, grid),
+      ]),
+    );
     // The picture's box holds every place and every label outside one.
     let minX = Number.POSITIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
