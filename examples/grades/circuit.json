@@ -1,70 +1,87 @@
 [
   {
     "grade": 5,
-    "why": "a BOTH and an EITHER box from two switches: which lamps light"
+    "why": "a BOTH and an EITHER box from two switches: which lamps light",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "a stair lamp: a TOGGLE box joins two switches"
+    "why": "a stair lamp: a TOGGLE box joins two switches",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "a lit lamp behind a NOT box tells which button is pressed"
+    "why": "a lit lamp behind a NOT box tells which button is pressed",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "two boxes and three trials: fill in the last row"
+    "why": "two boxes and three trials: fill in the last row",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "two trials tell which hidden switch lights which lamp"
+    "why": "two trials tell which hidden switch lights which lamp",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "which one switch, flipped alone, lights the lamp"
+    "why": "which one switch, flipped alone, lights the lamp",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 5,
-    "why": "count the ways to press three buttons and light the lamp"
+    "why": "count the ways to press three buttons and light the lamp",
+    "skills": ["switches-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "count the settings of four switches through three boxes"
+    "why": "count the settings of four switches through three boxes",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "three trials tell what the box with a question mark does"
+    "why": "three trials tell what the box with a question mark does",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "how many hidden wirings fit three trials when lamps may share"
+    "why": "how many hidden wirings fit three trials when lamps may share",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "two lit lamps fix every switch through TOGGLE and NOT"
+    "why": "two lit lamps fix every switch through TOGGLE and NOT",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "fewest switches on: a NOT box gives current with its switch off"
+    "why": "fewest switches on: a NOT box gives current with its switch off",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "which switches were on in a trial, told by its lamps"
+    "why": "which switches were on in a trial, told by its lamps",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "two TOGGLE boxes: lit when an odd number are pressed"
+    "why": "two TOGGLE boxes: lit when an odd number are pressed",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "three trials fix four hidden wires; then complete the last row"
+    "why": "three trials fix four hidden wires; then complete the last row",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "follow the current through NOT and TOGGLE boxes to three lamps"
+    "why": "follow the current through NOT and TOGGLE boxes to three lamps",
+    "skills": ["switch-boxes-and-lamps"]
   },
   {
     "grade": 6,
-    "why": "lamps drawn lit or off tell the boxes with question marks"
+    "why": "lamps drawn lit or off tell the boxes with question marks",
+    "skills": ["switch-boxes-and-lamps"]
   }
 ]

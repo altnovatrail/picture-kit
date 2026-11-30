@@ -1,82 +1,102 @@
 [
   {
     "grade": 4,
-    "why": "a car and a lorry drive towards each other: when they meet"
+    "why": "a car and a lorry drive towards each other: when they meet",
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 4,
-    "why": "a snail crawls the path: how many minutes to the sunflower"
+    "why": "a snail crawls the path: how many minutes to the sunflower",
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 4,
-    "why": "two walk apart from the tent: how far apart later"
+    "why": "two walk apart from the tent: how far apart later",
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 4,
-    "why": "a car sets off an hour later: when it catches up"
+    "why": "a car sets off an hour later: when it catches up",
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 4,
-    "why": "a bus drives two hours: how long the road is"
+    "why": "a bus drives two hours: how long the road is",
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 5,
-    "why": "a ship goes downstream and back upstream: the whole time"
+    "why": "a ship goes downstream and back upstream: the whole time",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 5,
-    "why": "two runners round a track opposite ways: when they meet"
+    "why": "two runners round a track opposite ways: when they meet",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 5,
-    "why": "a lorry starts first, the car later: where they meet"
+    "why": "a lorry starts first, the car later: where they meet",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 5,
-    "why": "both reach C at once: the car speed from the time"
+    "why": "both reach C at once: the car speed from the time",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 5,
-    "why": "tortoise and hare: who reaches the trophy first"
+    "why": "tortoise and hare: who reaches the trophy first",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 5,
-    "why": "one runner laps another on a ring: when they meet"
+    "why": "one runner laps another on a ring: when they meet",
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
     "grade": 6,
-    "why": "a log raft and a sailboat on a river: meeting time"
+    "why": "a log raft and a sailboat on a river: meeting time",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "a ship sails downstream in three hours: the speed of the current"
+    "why": "a ship sails downstream in three hours: the speed of the current",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "three animals round one ring: when all stand together"
+    "why": "three animals round one ring: when all stand together",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "two runners meet at M both ways: the length round"
+    "why": "two runners meet at M both ways: the length round",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "two ride round opposite ways: how many meetings in time"
+    "why": "two ride round opposite ways: how many meetings in time",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "two cyclists round three villages: the clock time they meet"
+    "why": "two cyclists round three villages: the clock time they meet",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "both reach C together: when the car set off"
+    "why": "both reach C together: when the car set off",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "three vehicles one after another: when all three come together"
+    "why": "three vehicles one after another: when all three come together",
+    "skills": ["meetings-overtaking-and-rivers"]
   },
   {
     "grade": 6,
-    "why": "horse and ant round a tiny ring: meetings in a minute"
+    "why": "horse and ant round a tiny ring: meetings in a minute",
+    "skills": ["meetings-overtaking-and-rivers"]
   }
 ]

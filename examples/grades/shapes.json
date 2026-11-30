@@ -1,40 +1,140 @@
 [
   { "grade": 1, "why": "one shape twice makes ten", "skills": ["shape-sums"] },
-  { "grade": 2, "why": "two shape sums, find one value then another" },
+  {
+    "grade": 2,
+    "why": "two shape sums, find one value then another",
+    "skills": ["mend-and-fill-sums"]
+  },
   { "grade": 1, "why": "four towers of stacked shapes, compare", "skills": ["ordering"] },
-  { "grade": 2, "why": "order of four overlapping shapes" },
+  { "grade": 2, "why": "order of four overlapping shapes", "skills": ["what-lies-on-top"] },
   { "grade": 1, "why": "three-shape pattern, what comes next", "skills": ["patterns"] },
-  { "grade": 4, "why": "shape values from row and column totals" },
-  { "grade": 3, "why": "inequalities with shapes, cancel equal parts" },
+  {
+    "grade": 4,
+    "why": "shape values from row and column totals",
+    "skills": ["hidden-digits-and-shape-values"]
+  },
+  {
+    "grade": 3,
+    "why": "inequalities with shapes, cancel equal parts",
+    "skills": ["stars-letters-and-shapes"]
+  },
   { "grade": 1, "why": "numbers on coloured circles, add by colour", "skills": ["shape-sums"] },
   { "grade": 1, "why": "shapes by size and kind, sort or count", "skills": ["count-objects"] },
   { "grade": 1, "why": "count stars and hearts in each row", "skills": ["count-objects"] },
-  { "grade": 2, "why": "three diamonds equal one plus six, cancel one" },
-  { "grade": 2, "why": "the same three shapes stacked in another order" },
-  { "grade": 4, "why": "four shape equations, compare two to find each value" },
-  { "grade": 4, "why": "chained doubles reach fifty, work back to each shape" },
-  { "grade": 5, "why": "product and sum fix two numbers, then a difference of squares" },
-  { "grade": 5, "why": "three pair sums added and halved give all three" },
-  { "grade": 5, "why": "row totals and column totals share one grand total" },
-  { "grade": 6, "why": "two linear equations in two shapes, solve by substitution" },
-  { "grade": 6, "why": "a shape times itself, found by trial among whole numbers" },
+  {
+    "grade": 2,
+    "why": "three diamonds equal one plus six, cancel one",
+    "skills": ["mend-and-fill-sums"]
+  },
+  {
+    "grade": 2,
+    "why": "the same three shapes stacked in another order",
+    "skills": ["what-lies-on-top"]
+  },
+  {
+    "grade": 4,
+    "why": "four shape equations, compare two to find each value",
+    "skills": ["hidden-digits-and-shape-values"]
+  },
+  {
+    "grade": 4,
+    "why": "chained doubles reach fifty, work back to each shape",
+    "skills": ["hidden-digits-and-shape-values"]
+  },
+  {
+    "grade": 5,
+    "why": "product and sum fix two numbers, then a difference of squares",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "three pair sums added and halved give all three",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "row totals and column totals share one grand total",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 6,
+    "why": "two linear equations in two shapes, solve by substitution",
+    "skills": ["letter-sums-and-shapes"]
+  },
+  {
+    "grade": 6,
+    "why": "a shape times itself, found by trial among whole numbers",
+    "skills": ["letter-sums-and-shapes"]
+  },
   {
     "grade": 1,
     "why": "two equations, a shape from one found in the next",
     "skills": ["shape-sums"]
   },
   { "grade": 1, "why": "row totals within 10 give two shapes", "skills": ["shape-sums"] },
-  { "grade": 3, "why": "two shapes in a table: a row total from the columns" },
-  { "grade": 3, "why": "three equal triangles, then a chain of pairs to the square" },
-  { "grade": 3, "why": "a star plus five is a circle; two circles make sixteen" },
-  { "grade": 4, "why": "times, plus and minus in a chain: then a product" },
-  { "grade": 4, "why": "three circles make 24, two hearts a circle: their product" },
-  { "grade": 5, "why": "three shapes in a table, five totals: the last row" },
-  { "grade": 5, "why": "a shape squared is 49: a chain of three shapes follows" },
-  { "grade": 5, "why": "two inequalities in whole numbers: the least the star can be" },
-  { "grade": 6, "why": "three pair products: multiply all three, then take the root" },
-  { "grade": 6, "why": "add the two long sums: one of each shape at once" },
-  { "grade": 6, "why": "three circles equal two stars, each star five more than a circle" },
-  { "grade": 6, "why": "equal steps between three shapes: the middle one from the total" },
-  { "grade": 6, "why": "a shape squared, then squared again, makes 81" }
+  {
+    "grade": 3,
+    "why": "two shapes in a table: a row total from the columns",
+    "skills": ["stars-letters-and-shapes"]
+  },
+  {
+    "grade": 3,
+    "why": "three equal triangles, then a chain of pairs to the square",
+    "skills": ["stars-letters-and-shapes"]
+  },
+  {
+    "grade": 3,
+    "why": "a star plus five is a circle; two circles make sixteen",
+    "skills": ["stars-letters-and-shapes"]
+  },
+  {
+    "grade": 4,
+    "why": "times, plus and minus in a chain: then a product",
+    "skills": ["hidden-digits-and-shape-values"]
+  },
+  {
+    "grade": 4,
+    "why": "three circles make 24, two hearts a circle: their product",
+    "skills": ["hidden-digits-and-shape-values"]
+  },
+  {
+    "grade": 5,
+    "why": "three shapes in a table, five totals: the last row",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "a shape squared is 49: a chain of three shapes follows",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "two inequalities in whole numbers: the least the star can be",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 6,
+    "why": "three pair products: multiply all three, then take the root",
+    "skills": ["letter-sums-and-shapes"]
+  },
+  {
+    "grade": 6,
+    "why": "add the two long sums: one of each shape at once",
+    "skills": ["letter-sums-and-shapes"]
+  },
+  {
+    "grade": 6,
+    "why": "three circles equal two stars, each star five more than a circle",
+    "skills": ["letter-sums-and-shapes"]
+  },
+  {
+    "grade": 6,
+    "why": "equal steps between three shapes: the middle one from the total",
+    "skills": ["letter-sums-and-shapes"]
+  },
+  {
+    "grade": 6,
+    "why": "a shape squared, then squared again, makes 81",
+    "skills": ["letter-sums-and-shapes"]
+  }
 ]

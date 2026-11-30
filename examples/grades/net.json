@@ -1,28 +1,120 @@
 [
-  { "grade": 3, "why": "a cross net, find the face opposite" },
-  { "grade": 4, "why": "a skewed net, the face opposite the question mark" },
-  { "grade": 4, "why": "a die net of unusual shape, opposite pips" },
-  { "grade": 4, "why": "a three-and-three net, which numbers are opposite" },
-  { "grade": 5, "why": "a staircase net, pair the opposite faces" },
-  { "grade": 4, "why": "two die nets, check opposite faces add to seven" },
-  { "grade": 4, "why": "letters on a mixed net, opposite faces" },
-  { "grade": 5, "why": "a staircase net with a blank face, fold mentally" },
-  { "grade": 6, "why": "three nets, which gives matching colours on opposite faces" },
-  { "grade": 4, "why": "fold a numbered net, add the four faces round the top" },
-  { "grade": 5, "why": "three nets, find the one with star opposite heart" },
-  { "grade": 5, "why": "opposite faces have equal products; find the hidden number" },
-  { "grade": 5, "why": "stickers on a net: which cube can be folded from it" },
-  { "grade": 6, "why": "a die net: which die folds from it, read the turn" },
-  { "grade": 6, "why": "three faces at a corner, the largest sum they make" },
-  { "grade": 3, "why": "a T-shaped net of fruit, the fruit opposite the pear" },
-  { "grade": 3, "why": "a tall cross of numbers, the number opposite 3" },
-  { "grade": 3, "why": "colours in opposite pairs: which cube folds from it" },
-  { "grade": 3, "why": "two nets of the same animals: where cat faces dog" },
-  { "grade": 4, "why": "opposite faces add up to ten; find the hidden number" },
-  { "grade": 5, "why": "four nets: where red, blue and yellow meet at a corner" },
-  { "grade": 5, "why": "three colours, touching faces differ: deduce the question mark" },
-  { "grade": 6, "why": "a second net of the same die: place the hidden pips" },
-  { "grade": 6, "why": "three standard dice nets: which die is the mirror one" },
-  { "grade": 6, "why": "a three-and-three net, equal opposite sums give the question mark" },
-  { "grade": 6, "why": "numbered faces: the least sum of three at a corner" }
+  { "grade": 3, "why": "a cross net, find the face opposite", "skills": ["nets-and-dice"] },
+  {
+    "grade": 4,
+    "why": "a skewed net, the face opposite the question mark",
+    "skills": ["dice-and-nets"]
+  },
+  { "grade": 4, "why": "a die net of unusual shape, opposite pips", "skills": ["dice-and-nets"] },
+  {
+    "grade": 4,
+    "why": "a three-and-three net, which numbers are opposite",
+    "skills": ["dice-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "a staircase net, pair the opposite faces",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 4,
+    "why": "two die nets, check opposite faces add to seven",
+    "skills": ["dice-and-nets"]
+  },
+  { "grade": 4, "why": "letters on a mixed net, opposite faces", "skills": ["dice-and-nets"] },
+  {
+    "grade": 5,
+    "why": "a staircase net with a blank face, fold mentally",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 6,
+    "why": "three nets, which gives matching colours on opposite faces",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 4,
+    "why": "fold a numbered net, add the four faces round the top",
+    "skills": ["dice-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "three nets, find the one with star opposite heart",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "opposite faces have equal products; find the hidden number",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "stickers on a net: which cube can be folded from it",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 6,
+    "why": "a die net: which die folds from it, read the turn",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 6,
+    "why": "three faces at a corner, the largest sum they make",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 3,
+    "why": "a T-shaped net of fruit, the fruit opposite the pear",
+    "skills": ["nets-and-dice"]
+  },
+  {
+    "grade": 3,
+    "why": "a tall cross of numbers, the number opposite 3",
+    "skills": ["nets-and-dice"]
+  },
+  {
+    "grade": 3,
+    "why": "colours in opposite pairs: which cube folds from it",
+    "skills": ["nets-and-dice"]
+  },
+  {
+    "grade": 3,
+    "why": "two nets of the same animals: where cat faces dog",
+    "skills": ["nets-and-dice"]
+  },
+  {
+    "grade": 4,
+    "why": "opposite faces add up to ten; find the hidden number",
+    "skills": ["dice-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "four nets: where red, blue and yellow meet at a corner",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 5,
+    "why": "three colours, touching faces differ: deduce the question mark",
+    "skills": ["dice-views-and-nets"]
+  },
+  {
+    "grade": 6,
+    "why": "a second net of the same die: place the hidden pips",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 6,
+    "why": "three standard dice nets: which die is the mirror one",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 6,
+    "why": "a three-and-three net, equal opposite sums give the question mark",
+    "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 6,
+    "why": "numbered faces: the least sum of three at a corner",
+    "skills": ["dice-and-handedness"]
+  }
 ]

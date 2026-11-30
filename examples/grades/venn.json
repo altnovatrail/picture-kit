@@ -9,30 +9,130 @@
     "why": "two separate groups, counting animals in each",
     "skills": ["count-objects", "compare-groups"]
   },
-  { "grade": 2, "why": "two overlapping sets, counting children in each part" },
-  { "grade": 2, "why": "the class total minus the parts gives the overlap" },
-  { "grade": 3, "why": "sorting numbers to twenty by two properties" },
-  { "grade": 2, "why": "a set inside a set: every bird is an animal" },
-  { "grade": 4, "why": "three properties, two pairs that overlap and one that cannot" },
-  { "grade": 4, "why": "three overlapping clubs, a missing count from a total" },
-  { "grade": 3, "why": "classifying shapes by their number of corners" },
-  { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty" },
-  { "grade": 6, "why": "nested sets, a missing count from a class total" },
-  { "grade": 3, "why": "words sorted by two letters: find the one in the wrong part" },
-  { "grade": 3, "why": "club totals in the labels and the overlap: find one part" },
-  { "grade": 4, "why": "two totals and the class: the least the overlap can be" },
-  { "grade": 4, "why": "cats and dogs inside pets: pupils with some other pet" },
-  { "grade": 4, "why": "fifteen numbers in a chain of three sets: one is missing" },
-  { "grade": 4, "why": "two totals and the pupils in neither: exactly one of the two" },
-  { "grade": 5, "why": "three totals, the pairs unknown: the pupils learning none" },
-  { "grade": 5, "why": "numbers 1 to 7, equal circle totals: three given, find one" },
-  { "grade": 5, "why": "odd numbers and primes: the only prime that is not odd" },
-  { "grade": 5, "why": "fractions of the class in labels, five in neither: the class" },
-  { "grade": 5, "why": "squares and cubes to a hundred: count the numbers outside" },
-  { "grade": 6, "why": "numbers 1 to 7, equal circle totals: the greatest total" },
-  { "grade": 6, "why": "three totals, the middle and none: pupils in exactly two clubs" },
-  { "grade": 6, "why": "two percentages and the overlap: the number in the class" },
-  { "grade": 6, "why": "divisors of 24 and 36: the greatest one they share" },
-  { "grade": 6, "why": "football and chess never meet: from the totals, pupils in none" },
-  { "grade": 6, "why": "three totals, some parts known: music alone through two steps" }
+  {
+    "grade": 2,
+    "why": "two overlapping sets, counting children in each part",
+    "skills": ["sorting-by-features"]
+  },
+  {
+    "grade": 2,
+    "why": "the class total minus the parts gives the overlap",
+    "skills": ["sorting-by-features"]
+  },
+  {
+    "grade": 3,
+    "why": "sorting numbers to twenty by two properties",
+    "skills": ["trees-and-sets"]
+  },
+  {
+    "grade": 2,
+    "why": "a set inside a set: every bird is an animal",
+    "skills": ["sorting-by-features"]
+  },
+  {
+    "grade": 4,
+    "why": "three properties, two pairs that overlap and one that cannot",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 4,
+    "why": "three overlapping clubs, a missing count from a total",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 3,
+    "why": "classifying shapes by their number of corners",
+    "skills": ["trees-and-sets"]
+  },
+  { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty", "skills": ["liars-rules-and-sets"] },
+  {
+    "grade": 6,
+    "why": "nested sets, a missing count from a class total",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 3,
+    "why": "words sorted by two letters: find the one in the wrong part",
+    "skills": ["trees-and-sets"]
+  },
+  {
+    "grade": 3,
+    "why": "club totals in the labels and the overlap: find one part",
+    "skills": ["trees-and-sets"]
+  },
+  {
+    "grade": 4,
+    "why": "two totals and the class: the least the overlap can be",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 4,
+    "why": "cats and dogs inside pets: pupils with some other pet",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 4,
+    "why": "fifteen numbers in a chain of three sets: one is missing",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 4,
+    "why": "two totals and the pupils in neither: exactly one of the two",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 5,
+    "why": "three totals, the pairs unknown: the pupils learning none",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "numbers 1 to 7, equal circle totals: three given, find one",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "odd numbers and primes: the only prime that is not odd",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "fractions of the class in labels, five in neither: the class",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "squares and cubes to a hundred: count the numbers outside",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 6,
+    "why": "numbers 1 to 7, equal circle totals: the greatest total",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 6,
+    "why": "three totals, the middle and none: pupils in exactly two clubs",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 6,
+    "why": "two percentages and the overlap: the number in the class",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 6,
+    "why": "divisors of 24 and 36: the greatest one they share",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 6,
+    "why": "football and chess never meet: from the totals, pupils in none",
+    "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 6,
+    "why": "three totals, some parts known: music alone through two steps",
+    "skills": ["liars-and-statements"]
+  }
 ]

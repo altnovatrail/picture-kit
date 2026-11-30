@@ -1,82 +1,102 @@
 [
   {
     "grade": 3,
-    "why": "two frogs pass two turtles by slides and jumps"
+    "why": "two frogs pass two turtles by slides and jumps",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "fewest swaps of neighbours that put four cards in order"
+    "why": "fewest swaps of neighbours that put four cards in order",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "swap neighbours until each colour stands together"
+    "why": "swap neighbours until each colour stands together",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "which jump first leaves one counter of four"
+    "why": "which jump first leaves one counter of four",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 4,
-    "why": "three rabbits pass three hedgehogs: the fewest moves"
+    "why": "three rabbits pass three hedgehogs: the fewest moves",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "eight coins into piles of two, each jump over two"
+    "why": "eight coins into piles of two, each jump over two",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "the gap off the middle: which animal moves first"
+    "why": "the gap off the middle: which animal moves first",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "counters on a ring swap places by slides and jumps"
+    "why": "counters on a ring swap places by slides and jumps",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "the fewest counters left when each jump takes one"
+    "why": "the fewest counters left when each jump takes one",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "move two together: sort black and white in fewest moves"
+    "why": "move two together: sort black and white in fewest moves",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "fewest swaps of any two: cycles of a shuffle"
+    "why": "fewest swaps of any two: cycles of a shuffle",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "three pass two: unequal sides, the fewest moves"
+    "why": "three pass two: unequal sides, the fewest moves",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "ten biscuits into piles of two in five moves"
+    "why": "ten biscuits into piles of two in five moves",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "reverse four numbered balls with one gap"
+    "why": "reverse four numbered balls with one gap",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 6,
-    "why": "four frogs pass four turtles: the rule for n"
+    "why": "four frogs pass four turtles: the rule for n",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "two rows of three: the fewest pegs left"
+    "why": "two rows of three: the fewest pegs left",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "a ring with slides alone keeps the cyclic order"
+    "why": "a ring with slides alone keeps the cyclic order",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "fewest neighbour swaps count the pairs out of order"
+    "why": "fewest neighbour swaps count the pairs out of order",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "four pairs of colours sorted by moving two together"
+    "why": "four pairs of colours sorted by moving two together",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "three and three on a ring of eight"
+    "why": "three and three on a ring of eight",
+    "skills": ["fewest-moves-and-invariants"]
   }
 ]

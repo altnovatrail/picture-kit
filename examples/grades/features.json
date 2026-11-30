@@ -1,98 +1,122 @@
 [
   {
     "grade": 2,
-    "why": "two rules, a tick and a cross, over six cards"
+    "why": "two rules, a tick and a cross, over six cards",
+    "skills": ["sorting-by-features"]
   },
   {
     "grade": 2,
-    "why": "count the creatures that have two features at once"
+    "why": "count the creatures that have two features at once",
+    "skills": ["sorting-by-features"]
   },
   {
     "grade": 2,
-    "why": "one card of five differs in a single feature"
+    "why": "one card of five differs in a single feature",
+    "skills": ["sorting-by-features"]
   },
   {
     "grade": 2,
-    "why": "a row repeats two cards; the legs at the question mark"
+    "why": "a row repeats two cards; the legs at the question mark",
+    "skills": ["sorting-by-features", "rows-and-rules"]
   },
   {
     "grade": 3,
-    "why": "find the rule of Zogs from examples and non-examples"
+    "why": "find the rule of Zogs from examples and non-examples",
+    "skills": ["trees-and-sets"]
   },
   {
     "grade": 3,
-    "why": "three rules over eight cards; count those that keep them all"
+    "why": "three rules over eight cards; count those that keep them all",
+    "skills": ["trees-and-sets"]
   },
   {
     "grade": 3,
-    "why": "follow a tree of two questions to a box"
+    "why": "follow a tree of two questions to a box",
+    "skills": ["trees-and-sets"]
   },
   {
     "grade": 3,
-    "why": "a part of three cards repeats; the legs at the end"
+    "why": "a part of three cards repeats; the legs at the end",
+    "skills": ["trees-and-sets"]
   },
   {
     "grade": 4,
-    "why": "find the one feature every Blib has and no other creature has"
+    "why": "find the one feature every Blib has and no other creature has",
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 4,
-    "why": "check a statement about every creature with a hat"
+    "why": "check a statement about every creature with a hat",
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 4,
-    "why": "a three-by-three grid: every row holds each number of legs once"
+    "why": "a three-by-three grid: every row holds each number of legs once",
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 4,
-    "why": "a tree of three questions; count the creatures in one box"
+    "why": "a tree of three questions; count the creatures in one box",
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 4,
-    "why": "three rules over eight cards; the one card that keeps them all"
+    "why": "three rules over eight cards; the one card that keeps them all",
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 5,
-    "why": "two features make the rule; pick the creature that keeps both"
+    "why": "two features make the rule; pick the creature that keeps both",
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 5,
-    "why": "count the creatures that have either of two features"
+    "why": "count the creatures that have either of two features",
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 5,
-    "why": "a tree three questions deep; count the creatures in a box"
+    "why": "a tree three questions deep; count the creatures in a box",
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 5,
-    "why": "six cards; the difference hides in a feature hard to count"
+    "why": "six cards; the difference hides in a feature hard to count",
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 5,
-    "why": "a grid of colours, eyes and bodies; which creature fills the gap"
+    "why": "a grid of colours, eyes and bodies; which creature fills the gap",
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 6,
-    "why": "a statement about creatures with two features, over twelve cards"
+    "why": "a statement about creatures with two features, over twelve cards",
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
-    "why": "a rule of two features joined by and, from two groups"
+    "why": "a rule of two features joined by and, from two groups",
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
-    "why": "a rule that is a feature missing; which creature belongs"
+    "why": "a rule that is a feature missing; which creature belongs",
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
-    "why": "a tree of five questions; follow one creature down"
+    "why": "a tree of five questions; follow one creature down",
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
-    "why": "three rows of four; each row holds every number of horns"
+    "why": "three rows of four; each row holds every number of horns",
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
-    "why": "four rules over twelve cards; count those that keep them all"
+    "why": "four rules over twelve cards; count those that keep them all",
+    "skills": ["liars-and-statements"]
   }
 ]

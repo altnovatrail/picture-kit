@@ -1,15 +1,47 @@
 [
   { "grade": 1, "why": "adds numbers up to 10 row by row", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "a missing brick, sums within 10", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "three rows of additions up to 20" },
-  { "grade": 2, "why": "an apple stands for a number, subtraction within 20" },
-  { "grade": 3, "why": "work back from the top, the middle counts three times" },
-  { "grade": 3, "why": "five rows, fill gaps up and down, sums under 60" },
-  { "grade": 4, "why": "multiplication table products up to 72" },
-  { "grade": 4, "why": "the middle pair counts three times, reasoning not guessing" },
-  { "grade": 5, "why": "an unknown x used twice, a simple equation" },
-  { "grade": 5, "why": "a wall with gaps, two unknowns found from the rows" },
-  { "grade": 6, "why": "products as powers, 432 is 16 times a cube" },
+  { "grade": 2, "why": "three rows of additions up to 20", "skills": ["walls-and-magic-sums"] },
+  {
+    "grade": 2,
+    "why": "an apple stands for a number, subtraction within 20",
+    "skills": ["mend-and-fill-sums"]
+  },
+  {
+    "grade": 3,
+    "why": "work back from the top, the middle counts three times",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 3,
+    "why": "five rows, fill gaps up and down, sums under 60",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 4,
+    "why": "multiplication table products up to 72",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 4,
+    "why": "the middle pair counts three times, reasoning not guessing",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 5,
+    "why": "an unknown x used twice, a simple equation",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "a wall with gaps, two unknowns found from the rows",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "products as powers, 432 is 16 times a cube",
+    "skills": ["letter-sums-and-shapes"]
+  },
   { "grade": 1, "why": "a missing middle brick, sums within 10", "skills": ["number-puzzles"] },
   {
     "grade": 1,

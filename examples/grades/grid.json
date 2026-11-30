@@ -9,63 +9,199 @@
     "why": "two colours alternating like a chessboard",
     "skills": ["alternation", "patterns"]
   },
-  { "grade": 3, "why": "magic square, every line adds to fifteen" },
+  {
+    "grade": 3,
+    "why": "magic square, every line adds to fifteen",
+    "skills": ["magic-squares-and-walls"]
+  },
   { "grade": 1, "why": "a winding maze from mouse to cheese", "skills": ["paths"] },
-  { "grade": 3, "why": "six rooms joined by doors, plan a route" },
-  { "grade": 3, "why": "twelve numbers up to twelve, sums along rows or paths" },
-  { "grade": 3, "why": "chessboard coordinates, moves between named squares" },
+  {
+    "grade": 3,
+    "why": "six rooms joined by doors, plan a route",
+    "skills": ["streets-roads-and-routes"]
+  },
+  {
+    "grade": 3,
+    "why": "twelve numbers up to twelve, sums along rows or paths",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 3,
+    "why": "chessboard coordinates, moves between named squares",
+    "skills": ["streets-roads-and-routes"]
+  },
   {
     "grade": 1,
     "why": "five cells, the missing number from one to five",
     "skills": ["number-puzzles"]
   },
   { "grade": 1, "why": "colour pattern repeating every three cells", "skills": ["patterns"] },
-  { "grade": 2, "why": "count steps along a path with six turns" },
+  { "grade": 2, "why": "count steps along a path with six turns", "skills": ["routes-and-mazes"] },
   { "grade": 1, "why": "twelve fruits of three kinds to count", "skills": ["count-objects"] },
-  { "grade": 3, "why": "each shape once per row and column, with gaps" },
-  { "grade": 2, "why": "area of a heart, sixteen cells to count" },
-  { "grade": 2, "why": "hundred square, jumps of thirty" },
+  {
+    "grade": 3,
+    "why": "each shape once per row and column, with gaps",
+    "skills": ["once-in-every-row"]
+  },
+  {
+    "grade": 2,
+    "why": "area of a heart, sixteen cells to count",
+    "skills": ["shapes-and-squares"]
+  },
+  { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["rows-and-rules"] },
   { "grade": 1, "why": "follow a drawn path, count the moves", "skills": ["paths"] },
   { "grade": 1, "why": "count ladybirds on green squares", "skills": ["count-objects"] },
-  { "grade": 2, "why": "a month's calendar, weekdays and weekends" },
+  {
+    "grade": 2,
+    "why": "a month's calendar, weekdays and weekends",
+    "skills": ["clocks-and-calendars"]
+  },
   { "grade": 1, "why": "flowers on brown and green beds, count", "skills": ["count-objects"] },
-  { "grade": 2, "why": "coins in a three by three, rows and columns" },
+  { "grade": 2, "why": "coins in a three by three, rows and columns", "skills": ["make-it-equal"] },
   { "grade": 1, "why": "follow a path through letters, read a word", "skills": ["paths"] },
   { "grade": 1, "why": "jumps of two from zero to six", "skills": ["patterns"] },
   { "grade": 1, "why": "chessboard colouring of a cut board", "skills": ["alternation"] },
   { "grade": 1, "why": "vehicles in two rows of parking places", "skills": ["count-objects"] },
   { "grade": 1, "why": "four numbered squares, two black, two white", "skills": ["alternation"] },
-  { "grade": 4, "why": "best path right or down, adding two-digit numbers" },
-  { "grade": 4, "why": "dates of a month from one known weekday" },
-  { "grade": 4, "why": "numbers spiral out from the centre, find a far cell" },
-  { "grade": 5, "why": "four by four magic square, every line thirty-four" },
-  { "grade": 5, "why": "hidden factors of a multiplication table from its products" },
-  { "grade": 5, "why": "knight moves round rocks, the fewest to reach the carrot" },
-  { "grade": 6, "why": "count right-or-down paths round rocks, adding cell by cell" },
-  { "grade": 6, "why": "every door once: count the doors of each room" },
+  {
+    "grade": 4,
+    "why": "best path right or down, adding two-digit numbers",
+    "skills": ["shortest-and-counted-routes"]
+  },
+  {
+    "grade": 4,
+    "why": "dates of a month from one known weekday",
+    "skills": ["clocks-and-weekdays"]
+  },
+  {
+    "grade": 4,
+    "why": "numbers spiral out from the centre, find a far cell",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 5,
+    "why": "four by four magic square, every line thirty-four",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "hidden factors of a multiplication table from its products",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "knight moves round rocks, the fewest to reach the carrot",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "count right-or-down paths round rocks, adding cell by cell",
+    "skills": ["street-distances"]
+  },
+  {
+    "grade": 6,
+    "why": "every door once: count the doors of each room",
+    "skills": ["networks-doors-and-guards"]
+  },
   { "grade": 1, "why": "four small squares and one big, count all", "skills": ["figure-counting"] },
   {
     "grade": 1,
     "why": "sums of each row on the right, find the missing number",
     "skills": ["number-puzzles"]
   },
-  { "grade": 2, "why": "fruits stand for numbers, sums of rows and columns" },
-  { "grade": 3, "why": "any three neighbours add to fifteen, two numbers given, one asked" },
-  { "grade": 4, "why": "fewest coins to move so each line holds two" },
-  { "grade": 4, "why": "a snail visits every cell once, can it end at the flag" },
-  { "grade": 4, "why": "a path of tiles round the pool, corners counted once" },
-  { "grade": 4, "why": "numbers snake along rows of five, where does 47 go" },
-  { "grade": 5, "why": "a figure with a hole, its inside edge counts too" },
-  { "grade": 5, "why": "operations in the cells, right or down, the largest result" },
-  { "grade": 5, "why": "each number counts the coins round it, place six coins" },
-  { "grade": 5, "why": "fewest doors to lock between the gem and every way out" },
-  { "grade": 5, "why": "one to sixteen, each next beside the last, three given" },
-  { "grade": 5, "why": "numbers fill the diagonals in turn, find a far cell" },
-  { "grade": 6, "why": "a round robin of four, totals known, most results erased" },
-  { "grade": 6, "why": "steps from the start through a hidden maze, rebuild its walls" },
-  { "grade": 6, "why": "four-digit codes, each key beside the last, count them all" },
-  { "grade": 6, "why": "a king numbers every cell in turn, five numbers given" },
-  { "grade": 6, "why": "most cars with no three in any row or column" },
-  { "grade": 6, "why": "cross out any two rows and two columns, does a star survive" },
-  { "grade": 6, "why": "termites ate four cells, can dominoes still cover the board" }
+  {
+    "grade": 2,
+    "why": "fruits stand for numbers, sums of rows and columns",
+    "skills": ["mend-and-fill-sums"]
+  },
+  {
+    "grade": 3,
+    "why": "any three neighbours add to fifteen, two numbers given, one asked",
+    "skills": ["number-patterns"]
+  },
+  {
+    "grade": 4,
+    "why": "fewest coins to move so each line holds two",
+    "skills": ["grid-logic-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "a snail visits every cell once, can it end at the flag",
+    "skills": ["grid-logic-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "a path of tiles round the pool, corners counted once",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "numbers snake along rows of five, where does 47 go",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 5,
+    "why": "a figure with a hole, its inside edge counts too",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 5,
+    "why": "operations in the cells, right or down, the largest result",
+    "skills": ["counted-routes"]
+  },
+  {
+    "grade": 5,
+    "why": "each number counts the coins round it, place six coins",
+    "skills": ["sudoku-cages-and-hidden-stars"]
+  },
+  {
+    "grade": 5,
+    "why": "fewest doors to lock between the gem and every way out",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "one to sixteen, each next beside the last, three given",
+    "skills": ["sudoku-cages-and-hidden-stars"]
+  },
+  {
+    "grade": 5,
+    "why": "numbers fill the diagonals in turn, find a far cell",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "a round robin of four, totals known, most results erased",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "steps from the start through a hidden maze, rebuild its walls",
+    "skills": ["grid-puzzles-and-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "four-digit codes, each key beside the last, count them all",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "a king numbers every cell in turn, five numbers given",
+    "skills": ["grid-puzzles-and-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "most cars with no three in any row or column",
+    "skills": ["grid-puzzles-and-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "cross out any two rows and two columns, does a star survive",
+    "skills": ["grid-puzzles-and-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "termites ate four cells, can dominoes still cover the board",
+    "skills": ["chessboards-and-colourings"]
+  }
 ]

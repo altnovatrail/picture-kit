@@ -1,58 +1,72 @@
 [
   {
     "grade": 6,
-    "why": "three halvings of a strip: track the top cell"
+    "why": "three halvings of a strip: track the top cell",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "folds over and under change which cell ends on top"
+    "why": "folds over and under change which cell ends on top",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "four halvings of sixteen cells: the bottom cell"
+    "why": "four halvings of sixteen cells: the bottom cell",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "uneven folds: find a cell's place in the stack"
+    "why": "uneven folds: find a cell's place in the stack",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "a fan then a half fold: the order of letters"
+    "why": "a fan then a half fold: the order of letters",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "a zigzag cut once: count the pieces by its layers"
+    "why": "a zigzag cut once: count the pieces by its layers",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "cuts through stacks of different thickness: add their layers plus one"
+    "why": "cuts through stacks of different thickness: add their layers plus one",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "a longer part folded past the end: what lies under"
+    "why": "a longer part folded past the end: what lies under",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "a punched hole through layers: which cells get holes"
+    "why": "a punched hole through layers: which cells get holes",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "folds read off a stack: the third cell from the top"
+    "why": "folds read off a stack: the third cell from the top",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "holes through a fan of three: count them all"
+    "why": "holes through a fan of three: count them all",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "five folds, some uneven: the top cell"
+    "why": "five folds, some uneven: the top cell",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "a strip folded thrice and cut once: nine pieces"
+    "why": "a strip folded thrice and cut once: nine pieces",
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
-    "why": "days of the week folded as a fan: the order"
+    "why": "days of the week folded as a fan: the order",
+    "skills": ["folds-strips-and-stacks"]
   }
 ]

@@ -9,34 +9,106 @@
     "why": "three circles: which was put down first",
     "skills": ["mirror-and-turn", "ordering"]
   },
-  { "grade": 2, "why": "four labelled sheets put in order" },
-  { "grade": 2, "why": "three shapes: which lies on which" },
-  { "grade": 3, "why": "five squares round a middle one, in order" },
-  { "grade": 3, "why": "five shapes: which was put down third" },
-  { "grade": 5, "why": "strips laid in a lattice: their order" },
-  { "grade": 4, "why": "six labelled sheets: the whole order" },
-  { "grade": 5, "why": "seven sheets: the order from the overlaps" },
-  { "grade": 6, "why": "eight circles: the whole order, step by step" },
-  { "grade": 4, "why": "eight shapes: which lies at the bottom" },
+  { "grade": 2, "why": "four labelled sheets put in order", "skills": ["what-lies-on-top"] },
+  { "grade": 2, "why": "three shapes: which lies on which", "skills": ["what-lies-on-top"] },
+  { "grade": 3, "why": "five squares round a middle one, in order", "skills": ["over-and-under"] },
+  { "grade": 3, "why": "five shapes: which was put down third", "skills": ["over-and-under"] },
+  {
+    "grade": 5,
+    "why": "strips laid in a lattice: their order",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  { "grade": 4, "why": "six labelled sheets: the whole order", "skills": ["folds-and-layers"] },
+  {
+    "grade": 5,
+    "why": "seven sheets: the order from the overlaps",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 6,
+    "why": "eight circles: the whole order, step by step",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  { "grade": 4, "why": "eight shapes: which lies at the bottom", "skills": ["folds-and-layers"] },
   { "grade": 1, "why": "two sheets, which lies on top", "skills": ["mirror-and-turn"] },
   {
     "grade": 1,
     "why": "three shapes in a row, the order they were laid",
     "skills": ["mirror-and-turn", "ordering"]
   },
-  { "grade": 3, "why": "four overlapping shapes: which was put down second" },
-  { "grade": 3, "why": "four strips crossing round a square: their order" },
-  { "grade": 4, "why": "a row of five discs: the one put down last" },
-  { "grade": 4, "why": "six labelled sheets in a zigzag, five shapes: the order" },
-  { "grade": 4, "why": "six shapes: how many were put down before the purple one" },
-  { "grade": 5, "why": "seven hexagons in a honeycomb: the order they were laid" },
-  { "grade": 5, "why": "six sheets: the two whose order cannot be told" },
-  { "grade": 5, "why": "triangles pointing up and down in a band: their order" },
-  { "grade": 5, "why": "the red and blue sheets never touch: which came first" },
-  { "grade": 6, "why": "four arms under a middle square: how many orders are possible" },
-  { "grade": 6, "why": "eight strips crossing in a grid: the whole order" },
-  { "grade": 6, "why": "to take out the green sheet: how many to lift first" },
-  { "grade": 6, "why": "seven sheets, partly ordered: which could never come third" },
-  { "grade": 6, "why": "eight sheets of five shapes: the whole order" },
-  { "grade": 6, "why": "a ring of six discs, each on the next: the third one" }
+  {
+    "grade": 3,
+    "why": "four overlapping shapes: which was put down second",
+    "skills": ["over-and-under"]
+  },
+  {
+    "grade": 3,
+    "why": "four strips crossing round a square: their order",
+    "skills": ["over-and-under"]
+  },
+  {
+    "grade": 4,
+    "why": "a row of five discs: the one put down last",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 4,
+    "why": "six labelled sheets in a zigzag, five shapes: the order",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 4,
+    "why": "six shapes: how many were put down before the purple one",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "seven hexagons in a honeycomb: the order they were laid",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "six sheets: the two whose order cannot be told",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "triangles pointing up and down in a band: their order",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "the red and blue sheets never touch: which came first",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 6,
+    "why": "four arms under a middle square: how many orders are possible",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "eight strips crossing in a grid: the whole order",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "to take out the green sheet: how many to lift first",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "seven sheets, partly ordered: which could never come third",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "eight sheets of five shapes: the whole order",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "a ring of six discs, each on the next: the third one",
+    "skills": ["folds-strips-and-stacks"]
+  }
 ]

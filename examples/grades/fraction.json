@@ -1,13 +1,41 @@
 [
-  { "grade": 2, "why": "unit fractions: one part of two, three or four" },
-  { "grade": 2, "why": "three of six equal sectors, not side by side" },
+  {
+    "grade": 2,
+    "why": "unit fractions: one part of two, three or four",
+    "skills": ["equal-groups"]
+  },
+  { "grade": 2, "why": "three of six equal sectors, not side by side", "skills": ["equal-groups"] },
   { "grade": 1, "why": "one of four equal parts of a circle", "skills": ["pieces"] },
   { "grade": 1, "why": "one of three equal stripes of a flag", "skills": ["pieces"] },
-  { "grade": 3, "why": "unequal stripes, the middle one twice as wide" },
-  { "grade": 4, "why": "seven of ten equal cells, as tenths" },
-  { "grade": 3, "why": "comparing unit fractions on bars of one length" },
-  { "grade": 5, "why": "whole and half cells of a four-by-four grid" },
-  { "grade": 5, "why": "halving again and again: a half and an eighth" },
-  { "grade": 4, "why": "sectors in the ratio 3 : 1 : 2, as sixths" },
-  { "grade": 6, "why": "quarters, halves and diagonal triangles adding up in sixteenths" }
+  {
+    "grade": 3,
+    "why": "unequal stripes, the middle one twice as wide",
+    "skills": ["scales-and-fractions"]
+  },
+  { "grade": 4, "why": "seven of ten equal cells, as tenths", "skills": ["fractions-and-charts"] },
+  {
+    "grade": 3,
+    "why": "comparing unit fractions on bars of one length",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 5,
+    "why": "whole and half cells of a four-by-four grid",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "halving again and again: a half and an eighth",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 4,
+    "why": "sectors in the ratio 3 : 1 : 2, as sixths",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 6,
+    "why": "quarters, halves and diagonal triangles adding up in sixteenths",
+    "skills": ["lattice-areas"]
+  }
 ]

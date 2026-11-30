@@ -1,70 +1,87 @@
 [
   {
     "grade": 4,
-    "why": "a clock under a card with three windows, a quarter turn"
+    "why": "a clock under a card with three windows, a quarter turn",
+    "skills": ["turns-and-discs"]
   },
   {
     "grade": 4,
-    "why": "eight animals, two windows: which turn shows the bear"
+    "why": "eight animals, two windows: which turn shows the bear",
+    "skills": ["turns-and-discs"]
   },
   {
     "grade": 4,
-    "why": "a dial over six colours, turned one place at a time"
+    "why": "a dial over six colours, turned one place at a time",
+    "skills": ["turns-and-discs"]
   },
   {
     "grade": 4,
-    "why": "a card slides along a board of numbers; add what shows"
+    "why": "a card slides along a board of numbers; add what shows",
+    "skills": ["turns-and-discs"]
   },
   {
     "grade": 4,
-    "why": "a lock of ten digits: which turn shows 7 first"
+    "why": "a lock of ten digits: which turn shows 7 first",
+    "skills": ["turns-and-discs"]
   },
   {
     "grade": 5,
-    "why": "letters under a half turn: read the windows"
+    "why": "letters under a half turn: read the windows",
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 5,
-    "why": "two cards, one still: both windows must meet"
+    "why": "two cards, one still: both windows must meet",
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 5,
-    "why": "a card slides down and right across a board"
+    "why": "a card slides down and right across a board",
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 5,
-    "why": "which turn gives the largest sum in three windows"
+    "why": "which turn gives the largest sum in three windows",
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 5,
-    "why": "a dial with two arrows turned five places"
+    "why": "a dial with two arrows turned five places",
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 6,
-    "why": "symmetric windows: when the same view comes back"
+    "why": "symmetric windows: when the same view comes back",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "two cards turning opposite ways, periods of 3 and 6"
+    "why": "two cards turning opposite ways, periods of 3 and 6",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "a three by three card slides; the largest sum before leaving"
+    "why": "a three by three card slides; the largest sum before leaving",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "ten fruits, turns anticlockwise: which turn shows the cherries"
+    "why": "ten fruits, turns anticlockwise: which turn shows the cherries",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "fifteen numbers, three windows: the sum after seven turns"
+    "why": "fifteen numbers, three windows: the sum after seven turns",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "a picture option: two cards after one turn"
+    "why": "a picture option: two cards after one turn",
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
-    "why": "coloured numbers: after how many turns red shows again"
+    "why": "coloured numbers: after how many turns red shows again",
+    "skills": ["rings-and-turning-discs"]
   }
 ]

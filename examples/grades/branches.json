@@ -5,13 +5,45 @@
     "skills": ["count-objects"]
   },
   { "grade": 1, "why": "sort shapes by colour, find the missing one", "skills": ["enumeration"] },
-  { "grade": 2, "why": "follow yes and no answers down a decision tree" },
-  { "grade": 2, "why": "four-player bracket: work out who reached the final" },
-  { "grade": 2, "why": "each box is the sum of the boxes below it" },
-  { "grade": 3, "why": "a tree of choices: count every possible lunch" },
-  { "grade": 3, "why": "eight-player knockout bracket: matches, rounds and winners" },
-  { "grade": 4, "why": "sort numbers by even and more than ten" },
-  { "grade": 4, "why": "family relations across three generations, upward tree" },
-  { "grade": 6, "why": "binary search tree: which number fits the place" },
-  { "grade": 5, "why": "decode Morse code by walking dots and dashes" }
+  {
+    "grade": 2,
+    "why": "follow yes and no answers down a decision tree",
+    "skills": ["sorting-by-features"]
+  },
+  {
+    "grade": 2,
+    "why": "four-player bracket: work out who reached the final",
+    "skills": ["signs-and-clues"]
+  },
+  {
+    "grade": 2,
+    "why": "each box is the sum of the boxes below it",
+    "skills": ["walls-and-magic-sums"]
+  },
+  {
+    "grade": 3,
+    "why": "a tree of choices: count every possible lunch",
+    "skills": ["trees-and-sets"]
+  },
+  {
+    "grade": 3,
+    "why": "eight-player knockout bracket: matches, rounds and winners",
+    "skills": ["trees-and-sets"]
+  },
+  { "grade": 4, "why": "sort numbers by even and more than ten", "skills": ["venn-and-features"] },
+  {
+    "grade": 4,
+    "why": "family relations across three generations, upward tree",
+    "skills": ["venn-and-features"]
+  },
+  {
+    "grade": 6,
+    "why": "binary search tree: which number fits the place",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 5,
+    "why": "decode Morse code by walking dots and dashes",
+    "skills": ["codes-and-displays"]
+  }
 ]

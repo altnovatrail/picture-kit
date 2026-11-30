@@ -1,15 +1,39 @@
 [
   { "grade": 1, "why": "adding a few coins up to 12", "skills": ["coins"] },
   { "grade": 1, "why": "comparing a sum of 8 with four prices", "skills": ["coins"] },
-  { "grade": 2, "why": "sums of tens and twos up to 50, comparing" },
-  { "grade": 3, "why": "fewest coins making exactly 37 from five coins" },
-  { "grade": 3, "why": "price of two from the price of three" },
-  { "grade": 3, "why": "two-digit prices, sums and change from 50" },
-  { "grade": 4, "why": "three-digit prices against a purse of 230" },
-  { "grade": 2, "why": "a missing coin from a known total" },
-  { "grade": 2, "why": "changing a note of 50 into coins" },
-  { "grade": 4, "why": "comparing three purses of mixed coins up to 100" },
-  { "grade": 5, "why": "which goods fit 235, trying several combinations" },
+  { "grade": 2, "why": "sums of tens and twos up to 50, comparing", "skills": ["coins-and-darts"] },
+  {
+    "grade": 3,
+    "why": "fewest coins making exactly 37 from five coins",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 3,
+    "why": "price of two from the price of three",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 3,
+    "why": "two-digit prices, sums and change from 50",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 4,
+    "why": "three-digit prices against a purse of 230",
+    "skills": ["darts-and-prices"]
+  },
+  { "grade": 2, "why": "a missing coin from a known total", "skills": ["coins-and-darts"] },
+  { "grade": 2, "why": "changing a note of 50 into coins", "skills": ["coins-and-darts"] },
+  {
+    "grade": 4,
+    "why": "comparing three purses of mixed coins up to 100",
+    "skills": ["darts-and-prices"]
+  },
+  {
+    "grade": 5,
+    "why": "which goods fit 235, trying several combinations",
+    "skills": ["darts-and-unknown-scores"]
+  },
   { "grade": 1, "why": "paying exactly 5 with coins of 2 and 1", "skills": ["coins"] },
   {
     "grade": 1,

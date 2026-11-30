@@ -1,37 +1,129 @@
 [
   { "grade": 1, "why": "a time on the hour", "skills": ["clocks"] },
-  { "grade": 2, "why": "half hours in a row, the next time" },
-  { "grade": 3, "why": "quarter past and quarter to, three clocks" },
-  { "grade": 3, "why": "quarter past on a face with four numbers" },
-  { "grade": 4, "why": "quarter to on a face with no numbers" },
-  { "grade": 3, "why": "an end time from a start and a duration" },
-  { "grade": 4, "why": "each clock an hour and ten minutes later" },
-  { "grade": 5, "why": "24-hour time and a time span across noon" },
-  { "grade": 4, "why": "a time span across noon, hours and minutes" },
-  { "grade": 4, "why": "a night trip across midnight, 24-hour times" },
-  { "grade": 5, "why": "a clock without numbers seen in a mirror" },
-  { "grade": 5, "why": "gaps growing by ten minutes, the next time" },
-  { "grade": 6, "why": "the angle between the hands, the hour hand moves too" },
-  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" },
+  {
+    "grade": 2,
+    "why": "half hours in a row, the next time",
+    "skills": ["clocks-and-calendars", "rows-and-rules"]
+  },
+  {
+    "grade": 3,
+    "why": "quarter past and quarter to, three clocks",
+    "skills": ["durations-and-dates"]
+  },
+  {
+    "grade": 3,
+    "why": "quarter past on a face with four numbers",
+    "skills": ["durations-and-dates"]
+  },
+  { "grade": 4, "why": "quarter to on a face with no numbers", "skills": ["clocks-and-weekdays"] },
+  {
+    "grade": 3,
+    "why": "an end time from a start and a duration",
+    "skills": ["durations-and-dates"]
+  },
+  {
+    "grade": 4,
+    "why": "each clock an hour and ten minutes later",
+    "skills": ["clocks-and-weekdays"]
+  },
+  { "grade": 5, "why": "24-hour time and a time span across noon", "skills": ["clocks-and-dates"] },
+  {
+    "grade": 4,
+    "why": "a time span across noon, hours and minutes",
+    "skills": ["clocks-and-weekdays"]
+  },
+  {
+    "grade": 4,
+    "why": "a night trip across midnight, 24-hour times",
+    "skills": ["clocks-and-weekdays"]
+  },
+  { "grade": 5, "why": "a clock without numbers seen in a mirror", "skills": ["clocks-and-dates"] },
+  {
+    "grade": 5,
+    "why": "gaps growing by ten minutes, the next time",
+    "skills": ["clocks-and-dates"]
+  },
+  {
+    "grade": 6,
+    "why": "the angle between the hands, the hour hand moves too",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a clock losing six minutes an hour, the real time",
+    "skills": ["angles-and-clock-hands"]
+  },
   { "grade": 1, "why": "two times on the hour", "skills": ["clocks"] },
   { "grade": 1, "why": "a half hour on a clock face", "skills": ["clocks"] },
   { "grade": 1, "why": "hours going up by one, the next clock", "skills": ["clocks", "patterns"] },
-  { "grade": 2, "why": "a clock seen in a mirror, whole hours, the real time" },
-  { "grade": 3, "why": "a mirrored face without numbers, half past, the real time" },
+  {
+    "grade": 2,
+    "why": "a clock seen in a mirror, whole hours, the real time",
+    "skills": ["clocks-and-calendars", "flips-turns-and-folds"]
+  },
+  {
+    "grade": 3,
+    "why": "a mirrored face without numbers, half past, the real time",
+    "skills": ["durations-and-dates", "mirrors-and-folds"]
+  },
   {
     "grade": 1,
     "why": "a clock in a mirror beside three real ones",
     "skills": ["clocks", "mirror-and-turn"]
   },
-  { "grade": 4, "why": "one right, one fast, one slow, one stopped: reason by differences" },
-  { "grade": 4, "why": "a clock gaining two minutes an hour, five hours on" },
-  { "grade": 5, "why": "the angle of the hands at half past, hour hand halfway" },
-  { "grade": 5, "why": "a mirrored face with four numbers, minutes off the hour" },
-  { "grade": 5, "why": "three watches off by known minutes, the real time" },
-  { "grade": 5, "why": "six clocks, find two that are 2 hours 35 minutes apart" },
-  { "grade": 6, "why": "the next right angle: the minute hand gains 5.5 degrees a minute" },
-  { "grade": 6, "why": "four clocks, the smallest angle between the hands, half degrees" },
-  { "grade": 6, "why": "hands in a straight line between two times, counted" },
-  { "grade": 6, "why": "a mirrored face with no numbers, then 25 minutes on" },
-  { "grade": 6, "why": "watches believed fast but slow: who waits, and how long" }
+  {
+    "grade": 4,
+    "why": "one right, one fast, one slow, one stopped: reason by differences",
+    "skills": ["clocks-and-weekdays"]
+  },
+  {
+    "grade": 4,
+    "why": "a clock gaining two minutes an hour, five hours on",
+    "skills": ["clocks-and-weekdays"]
+  },
+  {
+    "grade": 5,
+    "why": "the angle of the hands at half past, hour hand halfway",
+    "skills": ["clocks-and-dates"]
+  },
+  {
+    "grade": 5,
+    "why": "a mirrored face with four numbers, minutes off the hour",
+    "skills": ["clocks-and-dates"]
+  },
+  {
+    "grade": 5,
+    "why": "three watches off by known minutes, the real time",
+    "skills": ["clocks-and-dates"]
+  },
+  {
+    "grade": 5,
+    "why": "six clocks, find two that are 2 hours 35 minutes apart",
+    "skills": ["clocks-and-dates"]
+  },
+  {
+    "grade": 6,
+    "why": "the next right angle: the minute hand gains 5.5 degrees a minute",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "four clocks, the smallest angle between the hands, half degrees",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "hands in a straight line between two times, counted",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a mirrored face with no numbers, then 25 minutes on",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "watches believed fast but slow: who waits, and how long",
+    "skills": ["angles-and-clock-hands"]
+  }
 ]

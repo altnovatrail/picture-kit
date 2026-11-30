@@ -1,58 +1,72 @@
 [
   {
     "grade": 5,
-    "why": "half-filled columns: the most waiting sacks that still fit"
+    "why": "half-filled columns: the most waiting sacks that still fit",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 5,
-    "why": "fruit for baskets of 10 kg: the fewest baskets"
+    "why": "fruit for baskets of 10 kg: the fewest baskets",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 5,
-    "why": "six scores into two teams as even as can be"
+    "why": "six scores into two teams as even as can be",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 5,
-    "why": "books for two shelves: the most that still fit"
+    "why": "books for two shelves: the most that still fit",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 5,
-    "why": "a train of carriages: the heaviest load that still fits"
+    "why": "a train of carriages: the heaviest load that still fits",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 5,
-    "why": "two boxes of different sizes: the heaviest load they take"
+    "why": "two boxes of different sizes: the heaviest load they take",
+    "skills": ["packing-boxes-and-carriages"]
   },
   {
     "grade": 6,
-    "why": "crates for a 200 kg carriage: the fewest trips"
+    "why": "crates for a 200 kg carriage: the fewest trips",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "presents packed in the order they come: how many boxes"
+    "why": "presents packed in the order they come: how many boxes",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "seven scores into three teams as even as can be"
+    "why": "seven scores into three teams as even as can be",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "a 20-tonne lorry: the heaviest load, not the greedy one"
+    "why": "a 20-tonne lorry: the heaviest load, not the greedy one",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "two half-filled shelves: the most books that still fit"
+    "why": "two half-filled shelves: the most books that still fit",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "crates loaded heaviest first, each into the first carriage with room"
+    "why": "crates loaded heaviest first, each into the first carriage with room",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "two baskets of 15 kg: share the vegetables evenly"
+    "why": "two baskets of 15 kg: share the vegetables evenly",
+    "skills": ["packing-and-sharing"]
   },
   {
     "grade": 6,
-    "why": "columns packed badly: the fewest columns after repacking"
+    "why": "columns packed badly: the fewest columns after repacking",
+    "skills": ["packing-and-sharing"]
   }
 ]

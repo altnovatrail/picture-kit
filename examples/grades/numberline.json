@@ -1,62 +1,77 @@
 [
   {
     "grade": 5,
-    "why": "quarters between whole numbers: how far apart A and B are"
+    "why": "quarters between whole numbers: how far apart A and B are",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,
-    "why": "tenths of a unit: the decimal at the question mark"
+    "why": "tenths of a unit: the decimal at the question mark",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,
-    "why": "a scale of 25s: read the number at the question mark"
+    "why": "a scale of 25s: read the number at the question mark",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,
-    "why": "a frog jumps three quarters each time: where after ten jumps"
+    "why": "a frog jumps three quarters each time: where after ten jumps",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,
-    "why": "a kangaroo repeats its jumps: where after twenty-five"
+    "why": "a kangaroo repeats its jumps: where after twenty-five",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,
-    "why": "decimal points on a line of tenths: the number halfway"
+    "why": "decimal points on a line of tenths: the number halfway",
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 6,
-    "why": "negative numbers: how many whole numbers lie between A and B"
+    "why": "negative numbers: how many whole numbers lie between A and B",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "a jump back across zero: the change it makes"
+    "why": "a jump back across zero: the change it makes",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "a line with only 0 and 1: the opposite of A"
+    "why": "a line with only 0 and 1: the opposite of A",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "a snail five forward, three back: jumps to reach the flag"
+    "why": "a snail five forward, three back: jumps to reach the flag",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "quarters below zero as decimals: the number at the question mark"
+    "why": "quarters below zero as decimals: the number at the question mark",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "thirds between whole numbers: the middle of A and B"
+    "why": "thirds between whole numbers: the middle of A and B",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "quarters around zero: which point marks minus one and a quarter"
+    "why": "quarters around zero: which point marks minus one and a quarter",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "points either side of zero: the distance between them"
+    "why": "points either side of zero: the distance between them",
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,
-    "why": "a penguin dives and rises: where after nine moves"
+    "why": "a penguin dives and rises: where after nine moves",
+    "skills": ["fractions-and-percents"]
   }
 ]

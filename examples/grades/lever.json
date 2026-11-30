@@ -1,58 +1,72 @@
 [
   {
     "grade": 5,
-    "why": "a weight against an unknown: the weight of ?"
+    "why": "a weight against an unknown: the weight of ?",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 5,
-    "why": "weights on both arms: which way it tips"
+    "why": "weights on both arms: which way it tips",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 5,
-    "why": "a tipped beam: where to hang a 3 to level it"
+    "why": "a tipped beam: where to hang a 3 to level it",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 5,
-    "why": "a cat balances a weight: how heavy is the cat"
+    "why": "a cat balances a weight: how heavy is the cat",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 5,
-    "why": "two beams: an apple from one, the ? from the other"
+    "why": "two beams: an apple from one, the ? from the other",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 5,
-    "why": "how many 2s at hook 5 balance a 10 at hook 3"
+    "why": "how many 2s at hook 5 balance a 10 at hook 3",
+    "skills": ["balances-and-levers"]
   },
   {
     "grade": 6,
-    "why": "a mobile of shapes weighing 30: the weight of the moon"
+    "why": "a mobile of shapes weighing 30: the weight of the moon",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "a mobile of numbers: the weight of ?"
+    "why": "a mobile of numbers: the weight of ?",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "a mobile three beams deep: how much it weighs in all"
+    "why": "a mobile three beams deep: how much it weighs in all",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "pears weigh against a weight, an apple against a pear"
+    "why": "pears weigh against a weight, an apple against a pear",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "the cat from beam A: which way beam B tips"
+    "why": "the cat from beam A: which way beam B tips",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "six hooks a side: where a 2 levels the beam"
+    "why": "six hooks a side: where a 2 levels the beam",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "an apple's weight from A: how many apples level B"
+    "why": "an apple's weight from A: how many apples level B",
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,
-    "why": "a star weighs 3: which way the top of the mobile tips"
+    "why": "a star weighs 3: which way the top of the mobile tips",
+    "skills": ["balances-and-mobiles"]
   }
 ]

@@ -1,98 +1,122 @@
 [
   {
     "grade": 2,
-    "why": "one tube, four cards: take and put in turn"
+    "why": "one tube, four cards: take and put in turn",
+    "skills": ["stacks-and-towers"]
   },
   {
     "grade": 2,
-    "why": "sort two colours with a spare tube, fewest moves"
+    "why": "sort two colours with a spare tube, fewest moves",
+    "skills": ["stacks-and-towers"]
   },
   {
     "grade": 2,
-    "why": "a pile of books: who took which, from the top"
+    "why": "a pile of books: who took which, from the top",
+    "skills": ["stacks-and-towers"]
   },
   {
     "grade": 2,
-    "why": "move a tower of two discs, never big on small"
+    "why": "move a tower of two discs, never big on small",
+    "skills": ["stacks-and-towers"]
   },
   {
     "grade": 3,
-    "why": "tower of three discs: seven moves, the halves twice"
+    "why": "tower of three discs: seven moves, the halves twice",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "five moves between two tubes of fruit, follow each"
+    "why": "five moves between two tubes of fruit, follow each",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "a pile of boxes with undo cards, track the top"
+    "why": "a pile of boxes with undo cards, track the top",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,
-    "why": "two colours mixed in two tubes, sort them with a spare"
+    "why": "two colours mixed in two tubes, sort them with a spare",
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 4,
-    "why": "four discs: fifteen moves, by doubling and one more"
+    "why": "four discs: fifteen moves, by doubling and one more",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "which disc moves sixth on the fewest way"
+    "why": "which disc moves sixth on the fewest way",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "rearrange two piles of boxes to the goal"
+    "why": "rearrange two piles of boxes to the goal",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "a lift of toys: children take, undo, who took which"
+    "why": "a lift of toys: children take, undo, who took which",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,
-    "why": "ball onto its own colour only, fewest moves"
+    "why": "ball onto its own colour only, fewest moves",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "a tower in pieces on two pegs, gather it fastest"
+    "why": "a tower in pieces on two pegs, gather it fastest",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "the disc of move twelve, by the doubling pattern"
+    "why": "the disc of move twelve, by the doubling pattern",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "ten cards, two undos in a row, count what stays"
+    "why": "ten cards, two undos in a row, count what stays",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "three colours in four tubes: plan nine moves ahead"
+    "why": "three colours in four tubes: plan nine moves ahead",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
-    "why": "a fourth peg: how few moves for four discs"
+    "why": "a fourth peg: how few moves for four discs",
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 6,
-    "why": "move twenty of five discs, from the binary of twenty"
+    "why": "move twenty of five discs, from the binary of twenty",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "six discs on four pegs, split the tower cleverly"
+    "why": "six discs on four pegs, split the tower cleverly",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "alternating colours, a ball only onto its own colour"
+    "why": "alternating colours, a ball only onto its own colour",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "turn a pile of four books upside down"
+    "why": "turn a pile of four books upside down",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "twelve cards across three tubes with undos"
+    "why": "twelve cards across three tubes with undos",
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,
-    "why": "a tower split onto two pegs, fewest moves"
+    "why": "a tower split onto two pegs, fewest moves",
+    "skills": ["fewest-moves-and-invariants"]
   }
 ]

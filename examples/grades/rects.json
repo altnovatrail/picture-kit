@@ -1,70 +1,87 @@
 [
   {
     "grade": 5,
-    "why": "four areas of a split rectangle; the fourth from the other three"
+    "why": "four areas of a split rectangle; the fourth from the other three",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "perimeters of four parts: opposite corners add up alike"
+    "why": "perimeters of four parts: opposite corners add up alike",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "two carpets on a floor; the overlap from the bare floor"
+    "why": "two carpets on a floor; the overlap from the bare floor",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "a strip folded twice; perimeters drop by twice the fold"
+    "why": "a strip folded twice; perimeters drop by twice the fold",
+    "skills": ["folds-cuts-and-layers", "rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "two overlapping squares; perimeter of the outline from three lengths"
+    "why": "two overlapping squares; perimeter of the outline from three lengths",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "a floor plan of rooms; one room from the others"
+    "why": "a floor plan of rooms; one room from the others",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 5,
-    "why": "perimeter of the whole from a square and a strip"
+    "why": "perimeter of the whole from a square and a strip",
+    "skills": ["rectangle-parts"]
   },
   {
     "grade": 6,
-    "why": "five identical rectangles in a rectangle of known perimeter"
+    "why": "five identical rectangles in a rectangle of known perimeter",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "a rectangle tiled by squares; its perimeter from one side"
+    "why": "a rectangle tiled by squares; its perimeter from one side",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "a staircase of three squares; the last side from the perimeter"
+    "why": "a staircase of three squares; the last side from the perimeter",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "four identical rectangles round a square; one rectangle area"
+    "why": "four identical rectangles round a square; one rectangle area",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "three identical overlapping squares; the area they cover"
+    "why": "three identical overlapping squares; the area they cover",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "squares and strips with perimeters; perimeter of the whole"
+    "why": "squares and strips with perimeters; perimeter of the whole",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "a sheet folded right then left; the middle perimeter"
+    "why": "a sheet folded right then left; the middle perimeter",
+    "skills": ["folds-strips-and-stacks", "rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "a strip folded twice; its length from two perimeters"
+    "why": "a strip folded twice; its length from two perimeters",
+    "skills": ["folds-strips-and-stacks", "rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "three equal areas; perimeter of the whole from one side"
+    "why": "three equal areas; perimeter of the whole from one side",
+    "skills": ["rectangles-built-from-pieces"]
   },
   {
     "grade": 6,
-    "why": "six rooms, two lengths; the last room by stages"
+    "why": "six rooms, two lengths; the last room by stages",
+    "skills": ["rectangles-built-from-pieces"]
   }
 ]

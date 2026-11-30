@@ -1,46 +1,57 @@
 [
   {
     "grade": 6,
-    "why": "a growing triangle, each cell from its two neighbours"
+    "why": "a growing triangle, each cell from its two neighbours",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "cells moving round a ring, the state after seven steps"
+    "why": "cells moving round a ring, the state after seven steps",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "filling spreads to the sides, steps until the field is full"
+    "why": "filling spreads to the sides, steps until the field is full",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "the game of life, a blinking row of three"
+    "why": "the game of life, a blinking row of three",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "cells sliding off the edge, when the row stops changing"
+    "why": "cells sliding off the edge, when the row stops changing",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "illness spreading to cells with two ill neighbours"
+    "why": "illness spreading to cells with two ill neighbours",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "a cell filled when one or three were, a count"
+    "why": "a cell filled when one or three were, a count",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "a cross growing by single filled neighbours, a count"
+    "why": "a cross growing by single filled neighbours, a count",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "a row that blinks for ever, when does it stop"
+    "why": "a row that blinks for ever, when does it stop",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "the game of life, a block and a lone cell"
+    "why": "the game of life, a block and a lone cell",
+    "skills": ["rules-applied-step-by-step"]
   },
   {
     "grade": 6,
-    "why": "a ring filling both ways, steps until all are filled"
+    "why": "a ring filling both ways, steps until all are filled",
+    "skills": ["rules-applied-step-by-step"]
   }
 ]

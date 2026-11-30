@@ -1,98 +1,122 @@
 [
   {
     "grade": 2,
-    "why": "routes that only go towards B over two by two blocks"
+    "why": "routes that only go towards B over two by two blocks",
+    "skills": ["routes-and-mazes"]
   },
   {
     "grade": 2,
-    "why": "count the sides of blocks along a drawn route"
+    "why": "count the sides of blocks along a drawn route",
+    "skills": ["routes-and-mazes"]
   },
   {
     "grade": 2,
-    "why": "count the things a drawn route passes, not those beside it"
+    "why": "count the things a drawn route passes, not those beside it",
+    "skills": ["routes-and-mazes"]
   },
   {
     "grade": 2,
-    "why": "a closed street on the straight way; the shortest way round"
+    "why": "a closed street on the straight way; the shortest way round",
+    "skills": ["routes-and-mazes"]
   },
   {
     "grade": 3,
-    "why": "count the shortest routes over three by two blocks"
+    "why": "count the shortest routes over three by two blocks",
+    "skills": ["streets-roads-and-routes"]
   },
   {
     "grade": 3,
-    "why": "the most coins a shortest route can pick up"
+    "why": "the most coins a shortest route can pick up",
+    "skills": ["streets-roads-and-routes"]
   },
   {
     "grade": 3,
-    "why": "read a word down a triangle of letters"
+    "why": "read a word down a triangle of letters",
+    "skills": ["streets-roads-and-routes"]
   },
   {
     "grade": 3,
-    "why": "the shortest walk from home to school through the shop"
+    "why": "the shortest walk from home to school through the shop",
+    "skills": ["streets-roads-and-routes"]
   },
   {
     "grade": 4,
-    "why": "shortest routes that must avoid a closed street"
+    "why": "shortest routes that must avoid a closed street",
+    "skills": ["shortest-and-counted-routes"]
   },
   {
     "grade": 4,
-    "why": "read a word down a diamond of letters"
+    "why": "read a word down a diamond of letters",
+    "skills": ["shortest-and-counted-routes"]
   },
   {
     "grade": 4,
-    "why": "the longest walk that never comes back to a crossing"
+    "why": "the longest walk that never comes back to a crossing",
+    "skills": ["shortest-and-counted-routes"]
   },
   {
     "grade": 4,
-    "why": "shortest routes that pick up exactly two apples"
+    "why": "shortest routes that pick up exactly two apples",
+    "skills": ["shortest-and-counted-routes"]
   },
   {
     "grade": 4,
-    "why": "routes towards B round a park in the middle"
+    "why": "routes towards B round a park in the middle",
+    "skills": ["shortest-and-counted-routes"]
   },
   {
     "grade": 5,
-    "why": "shortest routes over four by four blocks past two closed streets"
+    "why": "shortest routes over four by four blocks past two closed streets",
+    "skills": ["counted-routes"]
   },
   {
     "grade": 5,
-    "why": "walks that come to every crossing once"
+    "why": "walks that come to every crossing once",
+    "skills": ["networks-and-colours"]
   },
   {
     "grade": 5,
-    "why": "the fewest watchers at crossings to watch every street"
+    "why": "the fewest watchers at crossings to watch every street",
+    "skills": ["networks-and-colours"]
   },
   {
     "grade": 5,
-    "why": "one-way streets; the most mushrooms on a shortest route"
+    "why": "one-way streets; the most mushrooms on a shortest route",
+    "skills": ["counted-routes"]
   },
   {
     "grade": 5,
-    "why": "read a word in a triangle that holds other letters too"
+    "why": "read a word in a triangle that holds other letters too",
+    "skills": ["counted-routes"]
   },
   {
     "grade": 6,
-    "why": "crossings as far from one house as from the other"
+    "why": "crossings as far from one house as from the other",
+    "skills": ["street-distances"]
   },
   {
     "grade": 6,
-    "why": "where a well should stand for three houses: the least total walk"
+    "why": "where a well should stand for three houses: the least total walk",
+    "skills": ["street-distances"]
   },
   {
     "grade": 6,
-    "why": "the longest walk from A to B that never repeats a crossing"
+    "why": "the longest walk from A to B that never repeats a crossing",
+    "skills": ["street-distances"]
   },
   {
     "grade": 6,
-    "why": "walks through every crossing once, which a chessboard's colours forbid"
+    "why": "walks through every crossing once, which a chessboard's colours forbid",
+    "skills": ["street-distances"]
   },
   {
     "grade": 6,
-    "why": "shortest routes with one-way streets and a closed street"
+    "why": "shortest routes with one-way streets and a closed street",
+    "skills": ["street-distances"]
   },
   {
     "grade": 6,
-    "why": "read a seven-letter word down a diamond of letters"
+    "why": "read a seven-letter word down a diamond of letters",
+    "skills": ["street-distances"]
   }
 ]

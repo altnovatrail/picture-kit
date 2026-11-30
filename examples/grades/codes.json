@@ -1,25 +1,97 @@
 [
-  { "grade": 3, "why": "read three dot and dash codes from a key" },
-  { "grade": 3, "why": "bead codes stand for whole words" },
-  { "grade": 3, "why": "a letter's code is its row, then its column" },
-  { "grade": 3, "why": "arrow codes for digits spell a number" },
-  { "grade": 3, "why": "count the tall bars a word's code needs" },
-  { "grade": 4, "why": "a smudged arrow: which number could it be" },
-  { "grade": 4, "why": "three-digit binary codes for letters" },
-  { "grade": 4, "why": "find each shape's letter inside known words" },
-  { "grade": 4, "why": "a square of letters marked by shapes" },
-  { "grade": 4, "why": "undo a two-row transposition grid" },
-  { "grade": 4, "why": "one code has a wrong glyph: mend it" },
-  { "grade": 5, "why": "no gaps: count every way to split the dots" },
-  { "grade": 5, "why": "a secret script, meanings shuffled: work out the letters" },
-  { "grade": 5, "why": "a five by five code square, number pairs" },
-  { "grade": 5, "why": "write a message into a grid, read columns" },
-  { "grade": 5, "why": "a prefix code without gaps reads one way" },
-  { "grade": 5, "why": "which strip spells the word in this code" },
-  { "grade": 6, "why": "four shuffled words: pair them, then read a fifth" },
-  { "grade": 6, "why": "six glyphs with no gaps: count the readings" },
-  { "grade": 6, "why": "undo a four by five transposition" },
-  { "grade": 6, "why": "a smudge and no gaps: which word fits" },
-  { "grade": 6, "why": "bead codes of words, run together, prefix-free" },
-  { "grade": 6, "why": "four-bit binary digits with one bit wrong" }
+  { "grade": 3, "why": "read three dot and dash codes from a key", "skills": ["codes-and-keys"] },
+  { "grade": 3, "why": "bead codes stand for whole words", "skills": ["codes-and-keys"] },
+  {
+    "grade": 3,
+    "why": "a letter's code is its row, then its column",
+    "skills": ["codes-and-keys"]
+  },
+  { "grade": 3, "why": "arrow codes for digits spell a number", "skills": ["codes-and-keys"] },
+  { "grade": 3, "why": "count the tall bars a word's code needs", "skills": ["codes-and-keys"] },
+  {
+    "grade": 4,
+    "why": "a smudged arrow: which number could it be",
+    "skills": ["codes-and-binary-cards"]
+  },
+  {
+    "grade": 4,
+    "why": "three-digit binary codes for letters",
+    "skills": ["codes-and-binary-cards"]
+  },
+  {
+    "grade": 4,
+    "why": "find each shape's letter inside known words",
+    "skills": ["codes-and-binary-cards"]
+  },
+  {
+    "grade": 4,
+    "why": "a square of letters marked by shapes",
+    "skills": ["codes-and-binary-cards"]
+  },
+  { "grade": 4, "why": "undo a two-row transposition grid", "skills": ["codes-and-binary-cards"] },
+  {
+    "grade": 4,
+    "why": "one code has a wrong glyph: mend it",
+    "skills": ["codes-and-binary-cards"]
+  },
+  {
+    "grade": 5,
+    "why": "no gaps: count every way to split the dots",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "a secret script, meanings shuffled: work out the letters",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "a five by five code square, number pairs",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "write a message into a grid, read columns",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "a prefix code without gaps reads one way",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "which strip spells the word in this code",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "four shuffled words: pair them, then read a fifth",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "six glyphs with no gaps: count the readings",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "undo a four by five transposition",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "a smudge and no gaps: which word fits",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "bead codes of words, run together, prefix-free",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "four-bit binary digits with one bit wrong",
+    "skills": ["codes-pixels-and-displays"]
+  }
 ]

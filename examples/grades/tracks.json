@@ -1,21 +1,97 @@
 [
-  { "grade": 4, "why": "two lanes take turns: which car follows car 7" },
-  { "grade": 4, "why": "three lanes of vehicles in turn: when the tractor leaves" },
-  { "grade": 4, "why": "swap two wagons with a short siding" },
-  { "grade": 4, "why": "the engine runs round its wagons by a loop" },
-  { "grade": 4, "why": "one lane lets out two cars a turn: the whole order" },
-  { "grade": 5, "why": "lanes let out 1, 2 and 1 cars: the sixth to leave" },
-  { "grade": 5, "why": "an empty lane is passed by: the fifth vehicle out" },
-  { "grade": 5, "why": "reverse three wagons through a siding for two" },
-  { "grade": 5, "why": "reverse three wagons with two sidings for one each" },
-  { "grade": 5, "why": "an engine that cannot pass its wagons cannot swap them" },
-  { "grade": 6, "why": "the longest lane goes first: which car follows car 8" },
-  { "grade": 6, "why": "four lanes with signs: the place car 1 leaves at" },
-  { "grade": 6, "why": "reverse three wagons through a siding for only one" },
-  { "grade": 6, "why": "reverse four wagons with two sidings" },
-  { "grade": 6, "why": "sort four wagons with one siding for two" },
-  { "grade": 6, "why": "two trains pass each other by a loop" },
-  { "grade": 6, "why": "the engine reverses its wagons by a loop" },
-  { "grade": 6, "why": "two pairs of wagons change ends by a short loop" },
-  { "grade": 6, "why": "a line of four tracks and a siding reorders three wagons" }
+  {
+    "grade": 4,
+    "why": "two lanes take turns: which car follows car 7",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "three lanes of vehicles in turn: when the tractor leaves",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "swap two wagons with a short siding",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "the engine runs round its wagons by a loop",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "one lane lets out two cars a turn: the whole order",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "lanes let out 1, 2 and 1 cars: the sixth to leave",
+    "skills": ["swaps-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "an empty lane is passed by: the fifth vehicle out",
+    "skills": ["swaps-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "reverse three wagons through a siding for two",
+    "skills": ["swaps-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "reverse three wagons with two sidings for one each",
+    "skills": ["swaps-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "an engine that cannot pass its wagons cannot swap them",
+    "skills": ["swaps-and-crossings"]
+  },
+  {
+    "grade": 6,
+    "why": "the longest lane goes first: which car follows car 8",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "four lanes with signs: the place car 1 leaves at",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "reverse three wagons through a siding for only one",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "reverse four wagons with two sidings",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "sort four wagons with one siding for two",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "two trains pass each other by a loop",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "the engine reverses its wagons by a loop",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "two pairs of wagons change ends by a short loop",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "a line of four tracks and a siding reorders three wagons",
+    "skills": ["fewest-moves-and-invariants"]
+  }
 ]

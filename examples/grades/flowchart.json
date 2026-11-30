@@ -1,16 +1,72 @@
 [
-  { "grade": 6, "why": "the 3n + 1 loop: count the times round until 1" },
-  { "grade": 6, "why": "work back through a yes or no branch to the input" },
-  { "grade": 6, "why": "double and add 1 while the number is below 100" },
-  { "grade": 6, "why": "a hexagon repeats two operations four times" },
-  { "grade": 6, "why": "a decision tree: count the numbers reaching one end" },
-  { "grade": 6, "why": "digit sums, then a parity test chooses the end" },
-  { "grade": 6, "why": "add the digits while above 9: the digital root" },
-  { "grade": 6, "why": "halve while even: the largest input that gives 1" },
-  { "grade": 6, "why": "take away 7 while possible: count inputs leaving 3" },
-  { "grade": 6, "why": "a loop tested at its foot: count the passes" },
-  { "grade": 6, "why": "a branch inside a repeated loop: follow five passes" },
-  { "grade": 6, "why": "square, a parity branch, halve: work back to the input" },
-  { "grade": 6, "why": "reverse and add 1 until a multiple of 5: count boxes" },
-  { "grade": 6, "why": "two inputs give 19 by different ways: the smallest" }
+  {
+    "grade": 6,
+    "why": "the 3n + 1 loop: count the times round until 1",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "work back through a yes or no branch to the input",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "double and add 1 while the number is below 100",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a hexagon repeats two operations four times",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a decision tree: count the numbers reaching one end",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "digit sums, then a parity test chooses the end",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "add the digits while above 9: the digital root",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "halve while even: the largest input that gives 1",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "take away 7 while possible: count inputs leaving 3",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a loop tested at its foot: count the passes",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a branch inside a repeated loop: follow five passes",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "square, a parity branch, halve: work back to the input",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "reverse and add 1 until a multiple of 5: count boxes",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "two inputs give 19 by different ways: the smallest",
+    "skills": ["machines-and-flowcharts"]
+  }
 ]

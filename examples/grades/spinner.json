@@ -1,66 +1,82 @@
 [
   {
     "grade": 5,
-    "why": "four equal parts: the chance of red"
+    "why": "four equal parts: the chance of red",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "a half and two quarters: which colour is most likely"
+    "why": "a half and two quarters: which colour is most likely",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "a jar of balls: the chance of blue"
+    "why": "a jar of balls: the chance of blue",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "six equal parts: the least likely colour"
+    "why": "six equal parts: the least likely colour",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "two jars: which gives the better chance of red"
+    "why": "two jars: which gives the better chance of red",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "a box of balls: how many to take for two alike"
+    "why": "a box of balls: how many to take for two alike",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 5,
-    "why": "fruit on a spinner: the chance of a pear"
+    "why": "fruit on a spinner: the chance of a pear",
+    "skills": ["chance-and-spinners"]
   },
   {
     "grade": 6,
-    "why": "two spinners and their table: how many sums of 5"
+    "why": "two spinners and their table: how many sums of 5",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "two dice: the most likely sum"
+    "why": "two dice: the most likely sum",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "two dice multiplied, cells empty: the chance of 12"
+    "why": "two dice multiplied, cells empty: the chance of 12",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "angles written: the chance of blue as a fraction"
+    "why": "angles written: the chance of blue as a fraction",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "two unequal spinners: the chance of a sum of 5"
+    "why": "two unequal spinners: the chance of a sum of 5",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "a jar of four colours: to be sure of one of each"
+    "why": "a jar of four colours: to be sure of one of each",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "three spinners: which gives the best chance of green"
+    "why": "three spinners: which gives the best chance of green",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "a basket of fruit: to be sure of two apples"
+    "why": "a basket of fruit: to be sure of two apples",
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,
-    "why": "two spinners multiplied: how many products of 6"
+    "why": "two spinners multiplied: how many products of 6",
+    "skills": ["chances-from-tables"]
   }
 ]
