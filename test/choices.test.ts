@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { kinds } from "../src/kinds/index.ts";
+import { drawPieces } from "../src/kinds/pieces.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { unitOf } from "../src/unit.ts";
@@ -79,9 +80,9 @@ test("strips of commands stand two to a row where that keeps their tiles whole",
   assert.ok(width <= 640, `${width} wide`);
 });
 
-test("a repeat's count is never drawn smaller than the letters of the options", () => {
+test("a repeat's count, asked or not, is never drawn smaller than the letters of the options", () => {
   const options = [
-    program([{ repeat: 3, do: ["left", "up"] }]),
+    program([{ repeat: { ask: true }, do: ["left", "up"] }]),
     program(["up", { repeat: 3, do: ["up", "left"] }]),
     program(["left", "left", "left", "up", "up", "up", "up"]),
     program(["up", { repeat: 2, do: ["left", "up"] }]),
@@ -89,8 +90,16 @@ test("a repeat's count is never drawn smaller than the letters of the options", 
   ];
   const { svg, width } = drawn({ kind: "choices", options });
   const at = placed(svg);
-  // The scale is written to four places, so it may fall short of 18 / 17 by that rounding.
-  for (const p of at) assert.ok(17 * p.scale >= 18 - 0.01, `scale ${p.scale}`);
+  // A count is the text of a strip that is neither an option's letter: every one, at the strip's
+  // scale, as large as a letter. The scale is written to four places, so it may fall short of a
+  // letter's 18 by that rounding.
+  const counts = [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<(]+)</g)];
+  assert.deepEqual(
+    counts.map((m) => m[2]),
+    ["?", "3", "2", "3"],
+  );
+  for (const m of counts)
+    for (const p of at) assert.ok(Number(m[1]) * p.scale >= 18 - 0.01, `${m[2]} at ${p.scale}`);
   assert.equal(new Set(at.map((p) => p.x)).size, 1, "one a line");
   assert.ok(width <= 640, `${width} wide`);
 });
@@ -144,6 +153,27 @@ test("pieces at a unit are drawn with squares of that side, in rows the width ho
   assert.equal(a!.y, b!.y);
   assert.ok(c!.y > a!.y);
   assert.ok(width <= 640, `${width} wide`);
+});
+
+test("pieces too wide at their unit are all drawn at the unit that fits 640 px", () => {
+  const short = piece([
+    [0, 0],
+    [0, 1],
+  ]);
+  // A board of twelve columns is 1080 px wide at a unit of 90.
+  const board = { ...short, board: { rows: 2, cols: 12 } };
+  const { svg, width } = drawn({ kind: "choices", options: [board, short, short], unit: 90 });
+  assert.ok(width <= 640, `${width} wide`);
+  const sides = new Set(
+    [...svg.matchAll(/<path class="square" d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
+      (m) => Number(m[2]) - Number(m[1]),
+    ),
+  );
+  assert.equal(sides.size, 1, "one side for every piece");
+  const [side] = sides;
+  // A pixel more, and the board would not fit the 616 px between the picture's margins.
+  assert.ok(side! < 90);
+  assert.ok(drawPieces(board, new Pen(), side! + 1).width > 616, `side ${side}: smaller than fits`);
 });
 
 test("a unit is refused unless every option is pieces, and out of its range", () => {

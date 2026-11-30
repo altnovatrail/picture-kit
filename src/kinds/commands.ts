@@ -63,7 +63,7 @@ const diamond = 50;
 const ifThing = 27;
 const mark = 22;
 const lineGap = 12;
-/** countSize is the size of a repeat's count in its badge. */
+/** countSize is the size of a repeat's count in its badge, a number or the "?" of an asked one. */
 export const countSize = 17;
 /** lead is the room the walker takes before a program that has no board. */
 const lead = tile + 14;
@@ -339,7 +339,7 @@ function loopBadge(pen: Pen, c: P, times: number | Ask): void {
       "stroke-width": 1.8,
       "stroke-dasharray": "3 2.5",
     });
-    pen.text(c.x, c.y, "?", { size: 14 });
+    pen.text(c.x, c.y + 1, "?", { size: countSize });
   } else pen.text(c.x, c.y + 1, String(times), { size: countSize });
 }
 

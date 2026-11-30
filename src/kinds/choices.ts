@@ -21,7 +21,8 @@ import { drawPieces } from "./pieces.ts";
  * columns, down to one strip a line, its letter on its left. `unit` draws
  * pieces at the scale of the task's own picture: the side of its square, in
  * pixels, as `unitOf` of `src/unit.ts` gives it for that picture's scene;
- * they stand in rows as long as the width lets them.
+ * they stand in rows as long as the width lets them, and where the widest
+ * would not fit the width at that unit, all are drawn at the unit that fits it.
  */
 export type ChoicesScene = { kind: "choices"; options: (Thing | Obj)[]; unit?: number };
 
@@ -108,13 +109,23 @@ export const choices: Kind = {
     const typed = scene as unknown as ChoicesScene;
     const options = typed.options;
     const unit = typed.unit;
-    const cells: Cell[] = options.map((option) => {
-      if (!isScene(option)) return { w: room, h: room };
-      const sub = pen.sub();
-      // Pieces at a unit are drawn at its size, not scaled to it, so their lines keep their width.
-      const drawn = unit === undefined ? drawScene(option, sub) : drawPieces(option, sub, unit);
-      return { sub, w: drawn.width, h: drawn.height };
-    });
+    const cellsAt = (at: number | undefined): Cell[] =>
+      options.map((option) => {
+        if (!isScene(option)) return { w: room, h: room };
+        const sub = pen.sub();
+        // Pieces at a unit are drawn at its size, not scaled to it, so their lines keep their width.
+        const drawn = at === undefined ? drawScene(option, sub) : drawPieces(option, sub, at);
+        return { sub, w: drawn.width, h: drawn.height };
+      });
+    let cells = cellsAt(unit);
+    // A piece's width is its squares and its outline, which a smaller unit does not shrink: so the
+    // unit shrinks by the widest piece's share of the width, then by a pixel till that fits.
+    for (let at = unit; at !== undefined && at > 1; ) {
+      const widest = Math.max(...cells.map((c) => c.w));
+      if (widest <= wide) break;
+      at = Math.min(at - 1, Math.floor((at * wide) / widest));
+      cells = cellsAt(at);
+    }
     const { small, flow, columns, scale } = layout(options, cells, unit);
     const size = (c: Cell) => (c.sub ? { w: c.w * scale, h: c.h * scale } : { w: room, h: room });
     /** put places option i in a box at x, y, w by h: centred, or at its left. */
