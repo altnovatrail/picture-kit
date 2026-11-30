@@ -1,0 +1,139 @@
+[
+  { "kind": "chess", "rows": 5, "cols": 5, "pieces": [{ "piece": "knight", "at": "c2" }] },
+  { "kind": "chess", "rows": 4, "cols": 4 },
+  {
+    "kind": "chess",
+    "rows": 5,
+    "cols": 5,
+    "shading": "none",
+    "blocked": ["b2", "c2", "d2", "b4", "c4", "d4"],
+    "pieces": [{ "piece": "king", "at": "a1", "color": "white" }],
+    "marks": [{ "at": "e5", "label": "B" }]
+  },
+  {
+    "kind": "chess",
+    "rows": 3,
+    "cols": 3,
+    "pieces": [{ "piece": "knight", "at": "a1", "color": "white" }]
+  },
+  {
+    "kind": "chess",
+    "rows": 5,
+    "cols": 5,
+    "pieces": [
+      { "piece": "rook", "at": "b4", "color": "white" },
+      { "piece": "bishop", "at": "d2", "color": "white" }
+    ]
+  },
+  {
+    "kind": "chess",
+    "rows": 6,
+    "cols": 6,
+    "pieces": [
+      { "piece": "king", "at": "b2" },
+      { "piece": "king", "at": "b5" },
+      { "piece": "king", "at": "e2" },
+      { "piece": "king", "at": "e5" }
+    ]
+  },
+  {
+    "kind": "chess",
+    "rows": 8,
+    "cols": 8,
+    "pieces": [{ "piece": "knight", "at": "a1", "color": "white" }],
+    "marks": [{ "at": "h8", "label": "B" }]
+  },
+  { "kind": "chess", "rows": 5, "cols": 5 },
+  {
+    "kind": "chess",
+    "rows": 6,
+    "cols": 6,
+    "pieces": [
+      { "piece": "king", "at": "a1", "color": "white" },
+      { "piece": "bishop", "at": "c4" },
+      { "piece": "knight", "at": "f5" }
+    ],
+    "attacked": "black",
+    "marks": [{ "at": "f6", "label": "B" }]
+  },
+  { "kind": "chess", "rows": 3, "cols": 7, "shading": "none" },
+  { "kind": "chess", "rows": 4, "cols": 3, "pieces": [{ "piece": "knight", "at": "a1" }] },
+  {
+    "kind": "chess",
+    "rows": 4,
+    "cols": 6,
+    "shading": "stripes",
+    "blocked": ["c1", "b3", "d2", "e4"],
+    "pieces": [{ "piece": "rook", "at": "a1", "color": "white" }]
+  },
+  {
+    "kind": "chess",
+    "rows": 6,
+    "cols": 6,
+    "pieces": [
+      { "piece": "queen", "at": "b1" },
+      { "piece": "queen", "at": "d2" },
+      { "piece": "queen", "at": "f3" },
+      { "piece": "queen", "at": "a4" },
+      { "piece": "queen", "at": "c5" },
+      { "piece": "queen", "at": "e6" }
+    ]
+  },
+  {
+    "kind": "chess",
+    "rows": 3,
+    "cols": 3,
+    "pieces": [
+      { "piece": "knight", "at": "a1", "color": "white" },
+      { "piece": "knight", "at": "c1", "color": "white" },
+      { "piece": "knight", "at": "a3", "color": "black" },
+      { "piece": "knight", "at": "c3", "color": "black" }
+    ],
+    "goal": [
+      { "piece": "knight", "at": "a3", "color": "white" },
+      { "piece": "knight", "at": "c3", "color": "white" },
+      { "piece": "knight", "at": "a1", "color": "black" },
+      { "piece": "knight", "at": "c1", "color": "black" }
+    ]
+  },
+  { "kind": "chess", "rows": 5, "cols": 5, "pieces": [{ "piece": "knight", "at": "b1" }] },
+  { "kind": "chess", "rows": 6, "cols": 6 },
+  { "kind": "chess", "rows": 5, "cols": 5, "shading": "none" },
+  { "kind": "chess", "rows": 6, "cols": 6, "blocked": ["c3", "d4", "b5", "e2"] },
+  {
+    "kind": "chess",
+    "rows": 4,
+    "cols": 5,
+    "pieces": [{ "piece": "knight", "at": "c4", "color": "white" }],
+    "path": ["a1", "b3", "c1", "e2", "c3", "d1", "e3", "c4"]
+  },
+  {
+    "kind": "chess",
+    "rows": 4,
+    "cols": 3,
+    "pieces": [
+      { "piece": "knight", "at": "a1", "color": "white" },
+      { "piece": "knight", "at": "b1", "color": "white" },
+      { "piece": "knight", "at": "c1", "color": "white" },
+      { "piece": "knight", "at": "a4", "color": "black" },
+      { "piece": "knight", "at": "b4", "color": "black" },
+      { "piece": "knight", "at": "c4", "color": "black" }
+    ],
+    "goal": [
+      { "piece": "knight", "at": "a4", "color": "white" },
+      { "piece": "knight", "at": "b4", "color": "white" },
+      { "piece": "knight", "at": "c4", "color": "white" },
+      { "piece": "knight", "at": "a1", "color": "black" },
+      { "piece": "knight", "at": "b1", "color": "black" },
+      { "piece": "knight", "at": "c1", "color": "black" }
+    ]
+  },
+  {
+    "kind": "chess",
+    "rows": 7,
+    "cols": 7,
+    "off": ["c3", "d3", "e3", "c4", "d4", "e4", "c5", "d5", "e5"],
+    "pieces": [{ "piece": "knight", "at": "a1", "color": "white" }],
+    "marks": [{ "at": "g7", "label": "B" }]
+  }
+]

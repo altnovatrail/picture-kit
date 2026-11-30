@@ -3,14 +3,17 @@ import { balance } from "./balance.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
+import { chess } from "./chess.ts";
 import { choices } from "./choices.ts";
 import { clock } from "./clock.ts";
 import { coins } from "./coins.ts";
 import { column } from "./column.ts";
 import { commands } from "./commands.ts";
 import { containers } from "./containers.ts";
+import { counters } from "./counters.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
+import { cut } from "./cut.ts";
 import { die } from "./die.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  counters,
+  chess,
+  cut,
 ];
