@@ -17,5 +17,22 @@
   { "grade": 4, "why": "three overlapping clubs, a missing count from a total" },
   { "grade": 3, "why": "classifying shapes by their number of corners" },
   { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty" },
-  { "grade": 6, "why": "nested sets, a missing count from a class total" }
+  { "grade": 6, "why": "nested sets, a missing count from a class total" },
+  { "grade": 3, "why": "words sorted by two letters: find the one in the wrong part" },
+  { "grade": 3, "why": "club totals in the labels and the overlap: find one part" },
+  { "grade": 4, "why": "two totals and the class: the least the overlap can be" },
+  { "grade": 4, "why": "cats and dogs inside pets: pupils with some other pet" },
+  { "grade": 4, "why": "fifteen numbers in a chain of three sets: one is missing" },
+  { "grade": 4, "why": "two totals and the pupils in neither: exactly one of the two" },
+  { "grade": 5, "why": "three totals, the pairs unknown: the pupils learning none" },
+  { "grade": 5, "why": "numbers 1 to 7, equal circle totals: three given, find one" },
+  { "grade": 5, "why": "odd numbers and primes: the only prime that is not odd" },
+  { "grade": 5, "why": "fractions of the class in labels, five in neither: the class" },
+  { "grade": 5, "why": "squares and cubes to a hundred: count the numbers outside" },
+  { "grade": 6, "why": "numbers 1 to 7, equal circle totals: the greatest total" },
+  { "grade": 6, "why": "three totals, the middle and none: pupils in exactly two clubs" },
+  { "grade": 6, "why": "two percentages and the overlap: the number in the class" },
+  { "grade": 6, "why": "divisors of 24 and 36: the greatest one they share" },
+  { "grade": 6, "why": "football and chess never meet: from the totals, pupils in none" },
+  { "grade": 6, "why": "three totals, some parts known: music alone through two steps" }
 ]

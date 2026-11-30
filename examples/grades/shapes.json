@@ -23,5 +23,18 @@
     "why": "two equations, a shape from one found in the next",
     "skills": ["shape-sums"]
   },
-  { "grade": 1, "why": "row totals within 10 give two shapes", "skills": ["shape-sums"] }
+  { "grade": 1, "why": "row totals within 10 give two shapes", "skills": ["shape-sums"] },
+  { "grade": 3, "why": "two shapes in a table: a row total from the columns" },
+  { "grade": 3, "why": "three equal triangles, then a chain of pairs to the square" },
+  { "grade": 3, "why": "a star plus five is a circle; two circles make sixteen" },
+  { "grade": 4, "why": "times, plus and minus in a chain: then a product" },
+  { "grade": 4, "why": "three circles make 24, two hearts a circle: their product" },
+  { "grade": 5, "why": "three shapes in a table, five totals: the last row" },
+  { "grade": 5, "why": "a shape squared is 49: a chain of three shapes follows" },
+  { "grade": 5, "why": "two inequalities in whole numbers: the least the star can be" },
+  { "grade": 6, "why": "three pair products: multiply all three, then take the root" },
+  { "grade": 6, "why": "add the two long sums: one of each shape at once" },
+  { "grade": 6, "why": "three circles equal two stars, each star five more than a circle" },
+  { "grade": 6, "why": "equal steps between three shapes: the middle one from the total" },
+  { "grade": 6, "why": "a shape squared, then squared again, makes 81" }
 ]

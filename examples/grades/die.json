@@ -27,5 +27,18 @@
     "why": "count the pips, however a face lies",
     "skills": ["cubes-and-dice", "dominoes"]
   },
-  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned" }
+  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned" },
+  { "grade": 3, "why": "three standard dice: which has four dots underneath" },
+  { "grade": 4, "why": "two views of one die: the number opposite 1" },
+  { "grade": 4, "why": "a standard die rolled away, then left: the front face" },
+  { "grade": 4, "why": "tops of a die rolled right, a cycle of four faces" },
+  { "grade": 5, "why": "three views of one die, find the number opposite 2" },
+  { "grade": 5, "why": "which of four views is not the same standard die" },
+  { "grade": 5, "why": "five standard dice, the total of all the hidden dots" },
+  { "grade": 6, "why": "a special die from three views; its handedness gives the question mark" },
+  { "grade": 6, "why": "three standard dice: the least total the question marks hide" },
+  { "grade": 6, "why": "a standard die rolled four times, every way: the last top" },
+  { "grade": 6, "why": "rolled right and away in turn: the top after 100 rolls" },
+  { "grade": 6, "why": "dice glued with equal touching faces: the last right face" },
+  { "grade": 6, "why": "four views of one special die: which two numbers are opposite" }
 ]

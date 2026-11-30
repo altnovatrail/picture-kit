@@ -106,5 +106,135 @@
     "kind": "die",
     "standard": true,
     "dice": [{ "top": 3, "front": 2, "right": 6, "turns": { "top": 90, "front": 0, "right": 90 } }]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 4, "front": 2, "right": 1, "label": "A" },
+      { "top": 3, "front": 6, "right": 2, "label": "B" },
+      { "top": 5, "front": 3, "right": 1, "label": "C" }
+    ]
+  },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [{ "top": 1, "front": 2, "right": 3 }, { "top": 4, "front": 5, "right": 1 }]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "arrows": true,
+    "dice": [
+      { "top": 2, "front": 3, "right": 1 },
+      { "top": 3, "front": 5, "right": 1 },
+      { "top": 1, "front": "?", "right": 4 }
+    ]
+  },
+  {
+    "kind": "die",
+    "arrows": true,
+    "dice": [
+      { "face": 1 },
+      { "face": 4 },
+      { "face": 6 },
+      { "face": 3 },
+      { "face": 1 },
+      { "face": "?" }
+    ]
+  },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [
+      { "top": 2, "front": 1, "right": 3 },
+      { "top": 1, "front": 5, "right": 3 },
+      { "top": 4, "front": 6, "right": 2 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3, "label": "A" },
+      { "top": 2, "front": 6, "right": 3, "label": "B" },
+      { "top": 5, "front": 4, "right": 1, "label": "C" },
+      { "top": 4, "front": 6, "right": 5, "label": "D" }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 6, "front": 2, "right": 4 },
+      { "top": 1, "front": 3, "right": 5 },
+      { "top": 5, "front": 4, "right": 1 },
+      { "top": 2, "front": 1, "right": 3 },
+      { "top": 4, "front": 6, "right": 5 }
+    ]
+  },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 4 },
+      { "top": 1, "front": 4, "right": 6 },
+      { "top": 5, "front": 6, "right": 4 },
+      { "top": 2, "front": "?", "right": 1 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": "?", "front": 1, "right": 2 },
+      { "top": "?", "front": 3, "right": 1 },
+      { "top": "?", "front": 2, "right": 4 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "arrows": true,
+    "dice": [
+      { "top": 1, "front": 3, "right": 2 },
+      { "top": 5, "front": 3, "right": 1 },
+      { "top": 4, "front": 5, "right": 1 },
+      { "top": 1, "front": 5, "right": 3 },
+      { "top": "?", "front": 6, "right": 3 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "arrows": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 4, "front": 2, "right": 1 },
+      { "top": 2, "front": 3, "right": 1 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 2, "front": 1, "right": 4 },
+      { "top": 5, "front": 6, "right": 3 },
+      { "top": 6, "front": 5, "right": "?" }
+    ]
+  },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [
+      { "top": 2, "front": 1, "right": 4 },
+      { "top": 6, "front": 5, "right": 3 },
+      { "top": 4, "front": 6, "right": 3 },
+      { "top": 5, "front": 1, "right": 2 }
+    ]
   }
 ]
