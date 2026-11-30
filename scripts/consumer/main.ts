@@ -4,22 +4,44 @@
 import {
   type Answer,
   type BalanceScene,
+  balanceSolver,
+  type CoinsQuestion,
+  type CoinsScene,
   type ColorName,
+  type CountfigQuestion,
+  type CountfigScene,
   check,
+  checkTask,
+  coinsSolver,
   colorNames,
+  countfigSolver,
   describe,
   type EmojiSource,
+  type GroupsQuestion,
+  type GroupsScene,
+  groupsSolver,
   kinds,
+  matches,
   noto,
+  type Option,
   objects,
+  type Proof,
+  prove,
+  provesKey,
   type Rendered,
   render,
   SceneError,
   type ShapeName,
+  type Solver,
   sameThing,
+  sameValue,
   shapeNames,
   solveBalance,
+  solvers,
+  type Task,
   type Thing,
+  unread,
+  type Value,
   wordOf,
 } from "@altnovatrail/picture-kit";
 
@@ -58,6 +80,43 @@ const pear: Thing = "fruit.pear";
 export const pears: string = wordOf(pear, 2);
 export const same: boolean = sameThing(pear, { ball: "red" });
 
+// A topic's solver proves a task's answer from its scene and names what it read; the gate holds the
+// options and the key to that proof.
+export const solverNames: string[] = solvers.map((s: Solver) => s.name);
+const groups: GroupsScene = {
+  kind: "groups",
+  groups: [{ holder: "tree", items: [{ thing: "fruit.pear", count: 3 }] }],
+};
+const howMany: GroupsQuestion = { ask: "how-many", of: "fruit.pear" };
+const proof: Proof = prove("groups", groups, howMany);
+export const read: string[] = proof.reads;
+export const count: Value | undefined = proof.proved ? proof.answer : undefined;
+const options: Option[] = [{ number: 3 }, { number: 4 }, { undecided: true }];
+export const keyed: string[] = provesKey(proof, options, 0);
+export const first: boolean = options[0] !== undefined && matches(options[0], proof);
+export const three: boolean = sameValue({ number: 3 }, { number: 3 });
+export const missed: string[] = unread(groupsSolver.facts(groups), proof.reads);
+const task: Task = { solver: "groups", scene: groups, question: howMany, options, key: 0 };
+export const gate: string[] = checkTask(task);
+const coins: CoinsScene = { kind: "coins", groups: [{ holder: "hand", items: [{ coin: 5 }] }] };
+const total: CoinsQuestion = { ask: "total" };
+export const worth: Proof = coinsSolver.solve(coins, total, {});
+const figure: CountfigScene = {
+  kind: "countfig",
+  points: [
+    { name: "A", at: [0, 0] },
+    { name: "B", at: [4, 0] },
+  ],
+  segments: [["A", "B"]],
+};
+const segments: CountfigQuestion = { ask: "count-segments" };
+export const lines: Proof = countfigSolver.solve(figure, segments, {});
+export const heavy: Proof = balanceSolver.solve(scene, { ask: "heaviest" }, {});
+
+// @ts-expect-error A question of groups asks one of its questions.
+export const wrongAsk: GroupsQuestion = { ask: "how-much" };
+// @ts-expect-error An option is a value of one shape, or undecided.
+export const wrongOption: Option = { count: 3 };
 // @ts-expect-error The source of emoji gives a file's text for an emoji's code.
 render(written, (code: number) => code);
 // @ts-expect-error A question asks one of the solver's questions.

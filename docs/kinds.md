@@ -37,6 +37,10 @@ An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word,
 - The answer is never written on the picture; the place a question asks about is `ask` ("?").
 - The same scene always gives the same bytes: no randomness, no time, no environment.
 
+## A topic's solver
+
+A kind may have a topic's solver, `src/solve/<kind>.ts`, which proves a task's key from the scene (`docs/architecture.md` describes the API). Its `facts(scene)` names, by path, every member of a scene that shows a fact — a count, a value, a point —, and every proof names in `reads` each member it read; the gate refuses a task whose scene shows a fact no read covers. A new member of a kind that shows a fact enters its solver's `facts`, and the solver reads it or refuses the question, so that no picture shows what its task does not need. A kind's own counting, as countfig's of its `facts`, is exported from the kind's file and called by the solver, never written twice.
+
 ## Tests and examples
 
 - `test/<kind>.test.ts` (`node --test`): a good scene passes `check` and renders; each limit refuses with its path; counts in the SVG equal the scene's (count `<use href="#e<code>"` for emoji, by `uses` of `test/uses.ts`); `describe` says the counts. A test imports what tests share from `test/uses.ts`, never from another test file, which would run that file's tests again.
