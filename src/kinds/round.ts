@@ -448,12 +448,12 @@ function grow(box: Box, p: P, rx = 0, ry = rx): void {
   box.y1 = Math.max(box.y1, p.y + ry);
 }
 
-function polar(r: number, a: number): P {
+export function polar(r: number, a: number): P {
   return { x: r * Math.cos(a), y: r * Math.sin(a) };
 }
 
 /** outside is where a text w by h stands just outside radius r at angle a: its box touches the circle from outside. */
-function outside(r: number, a: number, w: number, h: number): P {
+export function outside(r: number, a: number, w: number, h: number): P {
   const u = polar(1, a);
   const reach = r + Math.abs(u.x) * (w / 2) + Math.abs(u.y) * (h / 2);
   return polar(reach, a);
@@ -492,7 +492,7 @@ function reachOf(ring: Ring, places: readonly RoundPlace[]): number {
   return reach;
 }
 
-function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void {
+export function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void {
   const len = Math.hypot(dir.x, dir.y) || 1;
   const u = { x: dir.x / len, y: dir.y / len };
   const back = { x: tip.x - u.x * size, y: tip.y - u.y * size };
@@ -509,7 +509,7 @@ function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void 
   });
 }
 
-function arcPath(r: number, a0: number, a1: number): string {
+export function arcPath(r: number, a0: number, a1: number): string {
   const p0 = polar(r, a0);
   const p1 = polar(r, a1);
   const sweep = a1 > a0 ? 1 : 0;

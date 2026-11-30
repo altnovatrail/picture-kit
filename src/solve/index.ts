@@ -11,6 +11,7 @@ import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
+import { discsSolver } from "./discs.ts";
 import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
@@ -22,6 +23,7 @@ import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
+import { leverSolver } from "./lever.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { numberlineSolver } from "./numberline.ts";
@@ -50,6 +52,7 @@ import { riverSolver } from "./river.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
+import { spinnerSolver } from "./spinner.ts";
 import { streetsSolver } from "./streets.ts";
 import { stripsSolver } from "./strips.ts";
 import { tanksSolver } from "./tanks.ts";
@@ -104,6 +107,9 @@ export const solvers: readonly Solver[] = [
   pieSolver,
   binsSolver,
   numberlineSolver,
+  discsSolver,
+  spinnerSolver,
+  leverSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
