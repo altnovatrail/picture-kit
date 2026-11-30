@@ -27,6 +27,7 @@ import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { targetSolver } from "./target.ts";
 
@@ -60,6 +61,7 @@ export const solvers: readonly Solver[] = [
   overlaySolver,
   layersSolver,
   matchsticksSolver,
+  roundSolver,
 ];
 
 function problemsOf(
