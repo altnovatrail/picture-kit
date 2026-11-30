@@ -1,0 +1,118 @@
+import { type Card, change, type FigureScene, type Mark } from "../kinds/figure.ts";
+import type { Obj, Problems } from "../read.ts";
+import { type Asked, checkAsked, pick } from "./choice-scenes.ts";
+import { noScene, type Proof, type Solver } from "./proof.ts";
+import { askOf, noGivens } from "./question.ts";
+
+/**
+ * The questions about a card and its change, each asked of picture options,
+ * figure scenes with show "result", each the card after its own change, or
+ * the card unchanged: choices, all of them in the order of their letters,
+ * answered by the letter of the one that is right; or option, one of them,
+ * answered yes or no.
+ *
+ * - `mirror-image`: which option is the card flipped as the scene's flip
+ *   says, its colours switched too if a swap says so; the scene has a flip
+ *   and no turn.
+ * - `turned`: which option is the card after the scene's turn, its colours
+ *   switched too if a swap says so; the scene has a turn and no flip.
+ *
+ * Every part of the card moves together: its colours, its dots, its things,
+ * arrows and letters, each turned and mirrored as the card is. The
+ * statement's picture asks — show "ask" — and never draws the answer. The
+ * question is refused where the card looks the same after its change, and
+ * where two options look the same; a thing or a letter turned or mirrored is
+ * taken to look the same, for a picture or a letter may be its own mirror
+ * image, and children of 6 write letters both ways round. It takes no givens.
+ */
+export type FigureQuestion = { ask: "mirror-image" | "turned" } & Asked<FigureScene>;
+
+const members = {
+  "mirror-image": ["choices", "option"],
+  turned: ["choices", "option"],
+} as const;
+
+/**
+ * keyOf names what a card shows; loose, it leaves out how its things and
+ * letters are turned and mirrored.
+ */
+function keyOf(card: Card, loose: boolean): string {
+  const look = (m: Mark) => {
+    if ("dot" in m) return { dot: m.dot };
+    if ("arrow" in m) return { arrow: m.arrow, turn: (m.turn ?? 0) % 360 };
+    const what = "letter" in m ? { letter: m.letter, color: m.color ?? null } : { thing: m.thing };
+    return loose ? what : { ...what, turn: (m.turn ?? 0) % 360, mirror: m.mirror === true };
+  };
+  const marks = [...(card.marks ?? [])]
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((m) => ({ at: m.at, ...look(m) }));
+  return JSON.stringify({
+    shape: card.shape,
+    cut: card.cut ?? "none",
+    colors: card.colors,
+    marks,
+  });
+}
+
+const shownBy = (option: FigureScene) => change(option.card, option);
+
+function check(question: unknown, givens: unknown, scene: FigureScene | undefined): string[] {
+  const problems: Problems = [];
+  noGivens(givens, problems);
+  const read = askOf(question, members, problems);
+  if (!read) return problems;
+  const { q, ask } = read;
+  checkAsked(
+    q,
+    "figure",
+    "result",
+    "result",
+    (o: Obj) => keyOf(shownBy(o as unknown as FigureScene), true),
+    problems,
+  );
+  if (!scene) return problems;
+  const flips = (scene.flip ?? "none") !== "none";
+  const turns = (scene.turn ?? 0) !== 0;
+  if (ask === "mirror-image" && !flips)
+    problems.push("flip: mirror-image asks of a card flipped over; give the scene a flip");
+  if (ask === "mirror-image" && turns)
+    problems.push("turn: mirror-image asks of a mirror alone; a turn and a mirror at once is two");
+  if (ask === "turned" && !turns)
+    problems.push("turn: turned asks of a card turned; give the scene a turn");
+  if (ask === "turned" && flips)
+    problems.push("flip: turned asks of a turn alone; a turn and a mirror at once is two");
+  if ((scene.show ?? "result") !== "ask")
+    problems.push('show: the statement\'s picture asks, show "ask", and draws no answer');
+  if (keyOf(change(scene.card, scene), true) === keyOf(scene.card, true))
+    problems.push(
+      "card: looks the same after its change, so the card unchanged would be right as well",
+    );
+  return problems;
+}
+
+/** What a figure shows: the card and the change the question names. */
+function factsOf(scene: FigureScene): string[] {
+  return [
+    "card",
+    ...((scene.flip ?? "none") !== "none" ? ["flip"] : []),
+    ...((scene.turn ?? 0) !== 0 ? ["turn"] : []),
+    ...(scene.swap ? ["swap"] : []),
+  ];
+}
+
+function solve(scene: FigureScene | undefined, question: FigureQuestion): Proof {
+  if (!scene) return noScene;
+  const answer = keyOf(change(scene.card, scene), false);
+  const what = question.ask === "mirror-image" ? "the card in the mirror" : "the card turned";
+  return pick(question, answer, (o) => keyOf(shownBy(o), false), factsOf(scene), what);
+}
+
+/** figureSolver picks the card after its change: the questions of FigureQuestion. */
+export const figureSolver: Solver<FigureScene, FigureQuestion, Record<string, never>> = {
+  name: "figure",
+  kinds: ["figure"],
+  questions: Object.keys(members),
+  check,
+  facts: factsOf,
+  solve,
+};

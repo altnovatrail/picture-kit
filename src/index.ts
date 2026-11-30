@@ -23,12 +23,28 @@ export {
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
 export {
+  type CubesGivens,
+  type CubesQuestion,
+  cubesSolver,
+  type Ground,
+  type StructureRef,
+} from "./solve/cubes.ts";
+export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
+export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
+export {
   type GroupsQuestion,
   groupsSolver,
   type HolderRef,
   type Selection,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
+export { type LayersGivens, type LayersQuestion, layersSolver } from "./solve/layers.ts";
+export {
+  type MatchsticksGivens,
+  type MatchsticksQuestion,
+  matchsticksSolver,
+} from "./solve/matchsticks.ts";
+export { type OverlayQuestion, overlaySolver } from "./solve/overlay.ts";
 export {
   matches,
   type Option,

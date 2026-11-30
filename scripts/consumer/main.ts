@@ -10,21 +10,35 @@ import {
   type ColorName,
   type CountfigQuestion,
   type CountfigScene,
+  type CubesGivens,
+  type CubesQuestion,
   check,
   checkTask,
   coinsSolver,
   colorNames,
   countfigSolver,
+  cubesSolver,
   describe,
   type EmojiSource,
+  type FigureQuestion,
+  type FoldQuestion,
+  figureSolver,
+  foldSolver,
   type GroupsQuestion,
   type GroupsScene,
   groupsSolver,
   kinds,
+  type LayersGivens,
+  layersSolver,
+  type MatchsticksGivens,
+  type MatchsticksQuestion,
   matches,
+  matchsticksSolver,
   noto,
   type Option,
+  type OverlayQuestion,
   objects,
+  overlaySolver,
   type Proof,
   prove,
   provesKey,
@@ -112,6 +126,30 @@ const figure: CountfigScene = {
 const segments: CountfigQuestion = { ask: "count-segments" };
 export const lines: Proof = countfigSolver.solve(figure, segments, {});
 export const heavy: Proof = balanceSolver.solve(scene, { ask: "heaviest" }, {});
+const tower = { kind: "cubes", structures: [{ heights: [[2, 3, 1]] }] };
+const cubes: CubesQuestion = { ask: "how-many-cubes" };
+const ground: CubesGivens = { on: "row" };
+export const built: Proof = prove("cubes", tower, cubes, ground);
+const sticks: MatchsticksQuestion = { ask: "move-one" };
+const offered: MatchsticksGivens = { options: [{ number: 9 }, { number: 8 }] };
+export const moved: Proof = prove(
+  "matchsticks",
+  { kind: "matchsticks", text: "6" },
+  sticks,
+  offered,
+);
+export const pile: LayersGivens = { place: "first" };
+export const mirrors: FigureQuestion["ask"][] = ["mirror-image", "turned"];
+export const opened: FoldQuestion["ask"] = "unfolded";
+export const seen: OverlayQuestion["ask"] = "seen-together";
+export const more: string[] = [
+  cubesSolver,
+  figureSolver,
+  foldSolver,
+  overlaySolver,
+  layersSolver,
+  matchsticksSolver,
+].map((s) => s.name);
 
 // @ts-expect-error A question of groups asks one of its questions.
 export const wrongAsk: GroupsQuestion = { ask: "how-much" };
