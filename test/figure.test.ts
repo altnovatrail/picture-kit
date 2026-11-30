@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { type Card, change, cuts, figure } from "../src/kinds/figure.ts";
+import { type Card, change, cuts, drawTurn, figure } from "../src/kinds/figure.ts";
+import { overlay } from "../src/kinds/overlay.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 
@@ -257,4 +258,30 @@ test("an orange card or mark is said with an", () => {
     }),
     /On the left, a white square card; on it an orange dot at the top\..* an orange dot at the bottom\.$/,
   );
+});
+
+test("a turn is drawn as a child reads it, a quarter or a half of a circle, never in degrees", () => {
+  for (const kind of ["figure", "overlay"]) {
+    const scenes = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, `../examples/scenes/${kind}.json`), "utf8"),
+    ) as Obj[];
+    for (const scene of scenes) {
+      const pen = new Pen();
+      (kind === "figure" ? figure : overlay).draw(scene, pen);
+      assert.ok(!pen.markup().includes("°"), `${kind}: no degrees`);
+    }
+  }
+  // The shaded part ends where the turn does: at the right for a quarter, at the bottom for a
+  // half, at the left for a quarter back.
+  for (const [turn, x, y] of [
+    [90, 15, 0],
+    [180, 0, 15],
+    [270, -15, 0],
+  ] as const) {
+    const pen = new Pen();
+    drawTurn(pen, { x: 0, y: 0 }, 15, turn);
+    const shade = /<path d="M0 0L0 -15A15 15 0 0 [01] ([\d.-]+) ([\d.-]+)Z"/.exec(pen.markup());
+    assert.ok(shade, String(turn));
+    assert.ok(Math.abs(Number(shade[1]) - x) < 0.01 && Math.abs(Number(shade[2]) - y) < 0.01);
+  }
 });

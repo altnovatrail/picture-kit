@@ -117,30 +117,50 @@ function at(c: P, r: number, a: number): P {
   return { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) };
 }
 
-/** clasp draws a small clasp: a ring and the oval catch that hooks into it, along the string. */
+/**
+ * The colour of a clasp's metal: no colour a bead takes. A clasp is drawn in lines alone, a thin
+ * ring and an open hook, never a filled shape, so that it is never counted as a bead.
+ */
+export const metal = "#59606b";
+const metalLine = {
+  fill: "none",
+  stroke: metal,
+  "stroke-width": 2.5,
+  "stroke-linecap": "round",
+} as const;
+
+/** ringAt draws the ring of a clasp, centred at c. */
+function ringAt(pen: Pen, c: P): void {
+  pen.el("circle", { cx: c.x, cy: c.y, r: 4, ...metalLine });
+}
+
+/** hookAt draws the open hook of a clasp, centred at c, its opening the way of angle. */
+function hookAt(pen: Pen, c: P, angle: number): void {
+  const r = 5;
+  const open = 0.9;
+  const a = at(c, r, angle + open);
+  const b = at(c, r, angle - open);
+  pen.el("path", { d: `M${n(a.x)} ${n(a.y)}A${r} ${r} 0 1 1 ${n(b.x)} ${n(b.y)}`, ...metalLine });
+}
+
+/** claspAt draws a small clasp along the string: two links of a chain, caught in each other. */
 function claspAt(pen: Pen, c: P, angle: number): void {
   const ux = Math.cos(angle);
   const uy = Math.sin(angle);
   const deg = (angle * 180) / Math.PI;
   pen.add('<g class="clasp">');
-  pen.el("ellipse", {
-    cx: c.x - ux * 5,
-    cy: c.y - uy * 5,
-    rx: 8,
-    ry: 5,
-    fill: colors.yellow.fill,
-    stroke: ink,
-    "stroke-width": 2,
-    transform: `rotate(${n(deg)} ${n(c.x - ux * 5)} ${n(c.y - uy * 5)})`,
-  });
-  pen.el("circle", {
-    cx: c.x + ux * 7,
-    cy: c.y + uy * 7,
-    r: 4.5,
-    fill: "none",
-    stroke: colors.yellow.dark,
-    "stroke-width": 3,
-  });
+  for (const side of [-1, 1]) {
+    const x = c.x + side * ux * 4.5;
+    const y = c.y + side * uy * 4.5;
+    pen.el("ellipse", {
+      cx: x,
+      cy: y,
+      rx: 6.5,
+      ry: 3.5,
+      transform: `rotate(${n(deg)} ${n(x)} ${n(y)})`,
+      ...metalLine,
+    });
+  }
   pen.add("</g>");
 }
 
@@ -221,23 +241,8 @@ function drawOpen(pen: Pen, k: Necklace, x: number, y: number): void {
   });
   if (k.clasp) {
     pen.add('<g class="clasp">');
-    pen.el("circle", {
-      cx: first - bead / 2 - ends + 9,
-      cy: y,
-      r: 5,
-      fill: "none",
-      stroke: colors.yellow.dark,
-      "stroke-width": 3,
-    });
-    pen.el("ellipse", {
-      cx: last + bead / 2 + ends - 11,
-      cy: y,
-      rx: 8,
-      ry: 5,
-      fill: colors.yellow.fill,
-      stroke: ink,
-      "stroke-width": 2,
-    });
+    ringAt(pen, { x: first - bead / 2 - ends + 9, y });
+    hookAt(pen, { x: last + bead / 2 + ends - 11, y }, Math.PI);
     pen.add("</g>");
   } else
     for (const end of [first - bead / 2 - ends + 6, last + bead / 2 + ends - 6])

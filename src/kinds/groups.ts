@@ -6,6 +6,7 @@ import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
+import { mix } from "./cubes.ts";
 
 /**
  * Groups: things in groups, each group in a holder the picture draws itself —
@@ -29,14 +30,17 @@ const most = 24;
 const rowHolders: readonly Holder[] = ["none", "box"];
 const mostInRow = 8;
 
-/** rowsIn lays k places out in rows that fit a shape, given each row's width. */
+/** rowsIn lays k places out in rows that fit a shape, given its width at each height. */
 function rowsIn(k: number, height: number, widthAt: (y: number) => number, size: number): P[] {
   for (let s = size; s >= 14; s -= 2) {
     const rows = Math.floor(height / s);
     const capacity: { y: number; fits: number }[] = [];
     for (let r = 0; r < rows; r++) {
       const y = (r + 0.5) * s + (height - rows * s) / 2;
-      capacity.push({ y, fits: Math.floor(widthAt(y) / s) });
+      // A row is as wide as the shape at the narrower of its top and its bottom, so that every
+      // thing in it lies whole inside.
+      const narrowest = Math.min(widthAt(y - s / 2), widthAt(y + s / 2));
+      capacity.push({ y, fits: Math.floor(narrowest / s) });
     }
     const total = capacity.reduce((sum, c) => sum + c.fits, 0);
     if (total < k) continue;
@@ -78,6 +82,23 @@ function expand(group: Group): Thing[] {
 
 type Box = { width: number; height: number };
 
+/** A rectangle by its sides. */
+export type Rect = { x0: number; y0: number; x1: number; y1: number };
+/** Part of what a holder holds things in: an ellipse, or a circle, by its centre and radii; or a rectangle. */
+export type Shape = { cx: number; cy: number; rx: number; ry: number } | Rect;
+/**
+ * What a group's drawing put where: the shapes whose union is the inside of its holder, none
+ * for a group with no holder; the box of each thing; and the box of the whole group.
+ */
+export type Seen = { holds: Shape[]; things: Rect[]; box: Rect };
+
+const square = (cx: number, cy: number, size: number): Rect => ({
+  x0: cx - size / 2,
+  y0: cy - size / 2,
+  x1: cx + size / 2,
+  y1: cy + size / 2,
+});
+
 /** The side of a cell of a box whose things stand in rows, and the width of the box's walls. */
 const cell = 42;
 const wall = 12;
@@ -87,7 +108,7 @@ const wall = 12;
  * thing inside its walls, as sweets lie in a box of sweets: the rows from the top, each from the
  * left.
  */
-function drawTray(pen: Pen, things: readonly Thing[], rows: number): Box {
+function drawTray(pen: Pen, things: readonly Thing[], rows: number, seen: Seen): Box {
   const cols = things.length / rows;
   const x = 4;
   const y = 4;
@@ -117,24 +138,40 @@ function drawTray(pen: Pen, things: readonly Thing[], rows: number): Box {
   for (let c = 1; c < cols; c++) lines += `M${x + wall + c * cell} ${y + wall}v${rows * cell}`;
   for (let r = 1; r < rows; r++) lines += `M${x + wall} ${y + wall + r * cell}h${cols * cell}`;
   if (lines) pen.el("path", { d: lines, stroke: faint, "stroke-width": 1.5, fill: "none" });
+  seen.holds.push({
+    x0: x + wall,
+    y0: y + wall,
+    x1: x + wall + cols * cell,
+    y1: y + wall + rows * cell,
+  });
   things.forEach((t, i) => {
     const cx = x + wall + ((i % cols) + 0.5) * cell;
     const cy = y + wall + (Math.floor(i / cols) + 0.5) * cell;
     drawThing(pen, t, cx, cy, cell - 8);
+    seen.things.push(square(cx, cy, cell - 8));
   });
   return { width: w + 8, height: h + 8 };
 }
 
-/** drawGroup draws one holder with its things, its top left at 0, 0. */
-export function drawGroup(pen: Pen, group: Group, fit: number): Box {
+/**
+ * drawGroup draws one holder with its things, its top left at 0, 0, and records in seen where
+ * it put them. Every thing a holder holds is drawn whole inside it — in a box or a basket below
+ * its rim —, and a holder made for more things grows rather than letting one out; a group with
+ * no holder keeps apart, its things off every holder beside it.
+ */
+export function drawGroup(pen: Pen, group: Group, fit: number, seen: Seen = blank()): Box {
   const things = expand(group);
   const k = things.length;
   const room = Math.max(k, fit);
   const holder = group.holder ?? "none";
+  const thing = (t: Thing, cx: number, cy: number, size: number) => {
+    drawThing(pen, t, cx, cy, size);
+    seen.things.push(square(cx, cy, size));
+  };
   const put = (places: P[], dx: number, dy: number) => {
     const s = (places[0] as P & { s?: number })?.s ?? 30;
     places.forEach((p, i) => {
-      drawThing(pen, things[i]!, dx + p.x, dy + p.y, s - 3);
+      thing(things[i]!, dx + p.x, dy + p.y, s - 3);
     });
   };
   switch (holder) {
@@ -175,6 +212,10 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
       pen.el("circle", { cx, cy, r: R * 0.98, fill: leaf.fill });
       for (const l of lobes)
         pen.el("circle", { cx: l.x, cy: l.y, r: l.r - outline / 2, fill: leaf.fill });
+      seen.holds.push(
+        { cx, cy, rx: R * 0.98, ry: R * 0.98 },
+        ...lobes.map((l) => ({ cx: l.x, cy: l.y, rx: l.r - outline, ry: l.r - outline })),
+      );
       const places = rowsIn(
         k,
         R * 1.7,
@@ -227,6 +268,7 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
           "stroke-width": 2.5,
         });
       }
+      seen.holds.push({ cx, cy, rx: w / 2 - outline, ry: h / 2 - outline });
       const places = rowsIn(
         k,
         h * 0.8,
@@ -239,11 +281,11 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
     case "basket":
     case "box":
     case "jar": {
-      if (group.rows) return drawTray(pen, things, group.rows);
+      if (group.rows) return drawTray(pen, things, group.rows, seen);
       const s = 36;
       const cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(room * 1.4))));
       const fitRows = Math.ceil(room / cols);
-      const w = cols * s + 30;
+      const w = cols * s + (holder === "jar" ? 30 : 34);
       const cx = w / 2 + 17;
       const place = (i: number, base: number): P => {
         const row = Math.floor(i / cols);
@@ -263,9 +305,15 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
           stroke: ink,
           "stroke-width": outline,
         });
+        seen.holds.push({
+          x0: cx - w / 2 + outline,
+          y0: top + outline,
+          x1: cx + w / 2 - outline,
+          y1: bottom - outline,
+        });
         things.forEach((t, i) => {
           const p = place(i, bottom - 8);
-          drawThing(pen, t, p.x, p.y, s - 4);
+          thing(t, p.x, p.y, s - 4);
         });
         pen.el("rect", {
           x: cx - w / 2 + 8,
@@ -279,14 +327,15 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
         });
         return { width: w + 34, height: bottom + 4 };
       }
-      // The things stand in rows on the rim, each whole in sight; the front
-      // of the holder covers no more than the lowest few pixels of the first row.
-      const heap = fitRows * (s - 2);
-      const rim = 22 + heap + (holder === "basket" ? 24 : 6);
-      const bottom = rim + 52;
-      const color = holder === "basket" ? colors.orange : colors.brown;
-      if (holder === "basket") {
-        const arc = `M${cx - w * 0.4} ${rim}C${cx - w * 0.4} ${rim - heap - 70} ${cx + w * 0.4} ${rim - heap - 70} ${cx + w * 0.4} ${rim}`;
+      // The things lie inside, below the rim: the body is drawn round as many rows as the fullest
+      // holder of the scene needs, and the inside shows lighter, as an opening, the things in it.
+      const basket = holder === "basket";
+      const rim = basket ? 58 : 24;
+      const bottom = rim + 18 + fitRows * (s - 2);
+      const taper = basket ? 8 : 0;
+      const color = basket ? colors.orange : colors.brown;
+      if (basket) {
+        const arc = `M${cx - w * 0.4} ${rim}C${cx - w * 0.4} ${rim - 70} ${cx + w * 0.4} ${rim - 70} ${cx + w * 0.4} ${rim}`;
         pen.el("path", { d: arc, fill: "none", stroke: ink, "stroke-width": 7 });
         pen.el("path", { d: arc, fill: "none", stroke: color.fill, "stroke-width": 3.5 });
       } else {
@@ -303,30 +352,42 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
           "stroke-linejoin": "round",
         });
       }
-      things.forEach((t, i) => {
-        const p = place(i, rim + 6);
-        drawThing(pen, t, p.x, p.y, s - 4);
-      });
       pen.el("path", {
         d: poly([
           { x: cx - w / 2, y: rim },
           { x: cx + w / 2, y: rim },
-          { x: cx + w / 2 - (holder === "basket" ? 12 : 0), y: bottom },
-          { x: cx - w / 2 + (holder === "basket" ? 12 : 0), y: bottom },
+          { x: cx + w / 2 - taper, y: bottom },
+          { x: cx - w / 2 + taper, y: bottom },
         ]),
         fill: color.fill,
         stroke: ink,
         "stroke-width": outline,
         "stroke-linejoin": "round",
       });
-      if (holder === "basket") {
-        for (let y = rim + 12; y < bottom - 4; y += 12)
+      if (basket) {
+        for (let y = rim + 6; y < bottom - 3; y += 10)
           pen.el("path", {
-            d: `M${cx - w / 2 + 8} ${y}H${cx + w / 2 - 8}`,
+            d: `M${cx - w / 2 + 4} ${y}H${cx + w / 2 - 4}`,
             stroke: color.dark,
             "stroke-width": 2,
           });
       }
+      const inside = { x0: cx - w / 2 + 9, y0: rim + 4, x1: cx + w / 2 - 9, y1: bottom - 6 };
+      pen.el("rect", {
+        x: inside.x0,
+        y: inside.y0,
+        width: inside.x1 - inside.x0,
+        height: inside.y1 - inside.y0,
+        rx: 6,
+        fill: mix(color.fill, "#ffffff", 0.6),
+        stroke: color.dark,
+        "stroke-width": 2,
+      });
+      seen.holds.push(inside);
+      things.forEach((t, i) => {
+        const p = place(i, bottom - 10);
+        thing(t, p.x, p.y, s - 4);
+      });
       return { width: w + 34, height: bottom + 4 };
     }
     case "none": {
@@ -335,18 +396,19 @@ export function drawGroup(pen: Pen, group: Group, fit: number): Box {
         ? k / group.rows
         : Math.min(6, Math.max(1, Math.ceil(Math.sqrt(k * 1.6))));
       const rows = Math.ceil(k / cols);
+      // Beside a holder, loose things stand off it, so that none reads as held.
+      const pad = fit > 0 ? apart : 4;
       things.forEach((t, i) => {
         const row = Math.floor(i / cols);
         const inRow = Math.min(cols, k - row * cols);
-        drawThing(
-          pen,
+        thing(
           t,
-          (cols * s) / 2 + 4 + ((i % cols) - (inRow - 1) / 2) * s,
+          (cols * s) / 2 + pad + ((i % cols) - (inRow - 1) / 2) * s,
           row * s + s / 2 + 4,
           s - 4,
         );
       });
-      return { width: cols * s + 8, height: rows * s + 8 };
+      return { width: cols * s + 2 * pad, height: rows * s + 8 };
     }
   }
 }
@@ -356,12 +418,24 @@ const between = 18;
 const widest = 640 - 2 * margin;
 const leastScale = 0.8;
 
-/** fitOf is how many things each holder of a kind makes room for: as many as the fullest has. */
+/** The room loose things keep on each side when a holder stands in the picture. */
+const apart = 20;
+
+const held = (g: Group) => (g.holder ?? "none") !== "none";
+
+/**
+ * fitOf is how many things each holder makes room for: as many as the fullest holder of the
+ * scene has, so that no holder looks bigger for holding more. A group with no holder is told
+ * by a fit above 0 that a holder stands beside it.
+ */
 function fitOf(list_: readonly Group[], g: Group): number {
-  const holder = g.holder ?? "none";
-  return Math.max(
-    ...list_.filter((o) => (o.holder ?? "none") === holder).map((o) => expand(o).length),
-  );
+  const holding = list_.filter((o) => held(o) && !o.rows).map((o) => expand(o).length);
+  if (!held(g)) return list_.some((o) => held(o)) ? 1 : 0;
+  return Math.max(expand(g).length, ...holding);
+}
+
+function blank(): Seen {
+  return { holds: [], things: [], box: { x0: 0, y0: 0, x1: 0, y1: 0 } };
 }
 
 /**
@@ -388,6 +462,83 @@ function linesOf(widths: readonly number[]): { lines: number[][]; scale: number 
     );
     if (scale >= leastScale || count === k) return { lines, scale: Math.min(1, scale) };
   }
+}
+
+type Placed = Box & {
+  sub: Pen;
+  seen: Seen;
+  label?: string | undefined;
+  x: number;
+  y: number;
+  labelY: number;
+};
+
+/** layOut draws each group with a pen of its own and places it in the picture. */
+function layOut(
+  list_: readonly Group[],
+  pen: Pen,
+): { groups: Placed[]; scale: number; width: number; height: number } {
+  const drawn = list_.map((g) => {
+    const sub = pen.sub();
+    const seen = blank();
+    return {
+      sub,
+      seen,
+      label: g.label,
+      x: 0,
+      y: 0,
+      labelY: 0,
+      ...drawGroup(sub, g, fitOf(list_, g), seen),
+    };
+  });
+  const { lines, scale } = linesOf(drawn.map((d) => d.width));
+  const labelled = drawn.some((d) => d.label);
+  const lineW = lines.map(
+    (line) =>
+      line.reduce((sum, i) => sum + drawn[i]!.width * scale, 0) + between * (line.length - 1),
+  );
+  const width = Math.max(...lineW);
+  let y = margin;
+  lines.forEach((line, l) => {
+    const height = Math.max(...line.map((i) => drawn[i]!.height * scale));
+    let x = margin + (width - lineW[l]!) / 2;
+    for (const i of line) {
+      const d = drawn[i]!;
+      d.x = x;
+      d.y = y + height - d.height * scale;
+      d.labelY = y + height + 18;
+      x += d.width * scale + between;
+    }
+    y += height + (labelled ? 34 : 0) + between;
+  });
+  return { groups: drawn, scale, width: width + 2 * margin, height: y - between + margin };
+}
+
+/**
+ * groupsLayout gives, for each group of a checked scene, where the picture puts its holder's
+ * inside, its things and itself, in the picture's own pixels.
+ */
+export function groupsLayout(scene: GroupsScene): Seen[] {
+  const { groups: placed, scale } = layOut(scene.groups, new Pen());
+  const at = (d: Placed) => {
+    const r = (q: Rect): Rect => ({
+      x0: d.x + q.x0 * scale,
+      y0: d.y + q.y0 * scale,
+      x1: d.x + q.x1 * scale,
+      y1: d.y + q.y1 * scale,
+    });
+    return {
+      holds: d.seen.holds.map(
+        (h): Shape =>
+          "cx" in h
+            ? { cx: d.x + h.cx * scale, cy: d.y + h.cy * scale, rx: h.rx * scale, ry: h.ry * scale }
+            : r(h),
+      ),
+      things: d.seen.things.map((t) => r(t)),
+      box: r({ x0: 0, y0: 0, x1: d.width, y1: d.height }),
+    };
+  };
+  return placed.map((d) => at(d));
 }
 
 export const groups: Kind = {
@@ -433,31 +584,12 @@ export const groups: Kind = {
     });
   },
   draw(scene: Obj, pen: Pen) {
-    const list_ = (scene as unknown as GroupsScene).groups;
-    const drawn = list_.map((g) => {
-      const sub = pen.sub();
-      return { sub, label: g.label, ...drawGroup(sub, g, fitOf(list_, g)) };
-    });
-    const { lines, scale } = linesOf(drawn.map((d) => d.width));
-    const labelled = drawn.some((d) => d.label);
-    const lineW = lines.map(
-      (line) =>
-        line.reduce((sum, i) => sum + drawn[i]!.width * scale, 0) + between * (line.length - 1),
-    );
-    const width = Math.max(...lineW);
-    let y = margin;
-    lines.forEach((line, l) => {
-      const height = Math.max(...line.map((i) => drawn[i]!.height * scale));
-      let x = margin + (width - lineW[l]!) / 2;
-      for (const i of line) {
-        const d = drawn[i]!;
-        pen.place(d.sub, x, y + height - d.height * scale, scale);
-        if (d.label) pen.text(x + (d.width * scale) / 2, y + height + 18, d.label, { size: 18 });
-        x += d.width * scale + between;
-      }
-      y += height + (labelled ? 34 : 0) + between;
-    });
-    return { width: width + 2 * margin, height: y - between + margin };
+    const laid = layOut((scene as unknown as GroupsScene).groups, pen);
+    for (const d of laid.groups) {
+      pen.place(d.sub, d.x, d.y, laid.scale);
+      if (d.label) pen.text(d.x + (d.width * laid.scale) / 2, d.labelY, d.label, { size: 18 });
+    }
+    return { width: laid.width, height: laid.height };
   },
   describe(scene: Obj) {
     const list_ = (scene as unknown as GroupsScene).groups;

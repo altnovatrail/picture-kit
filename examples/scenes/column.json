@@ -136,5 +136,115 @@
       "operands": ["9567", "1085"],
       "result": "10652"
     }
-  }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["_4_", "2_8"],
+    "result": "703",
+    "facts": { "operands": ["445", "258"], "result": "703" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["AB", "B"],
+    "result": "BA",
+    "masks": { "A": "fruit.lemon", "B": "fruit.cherries" },
+    "facts": { "operands": ["89", "9"], "result": "98" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["*8*", "6"],
+    "result": "17*6",
+    "facts": { "operands": ["286", "6"], "result": "1716" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["AB", "AB", "AB"],
+    "result": "CAB",
+    "facts": { "operands": ["50", "50", "50"], "result": "150" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["AB", "C"],
+    "result": "AAA",
+    "facts": { "operands": ["37", "9"], "result": "333" }
+  },
+  {
+    "kind": "column",
+    "operator": "-",
+    "operands": ["*00*", "2*68"],
+    "result": "22*5",
+    "facts": { "operands": ["5003", "2768"], "result": "2235" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["ICE", "ICE"],
+    "result": "EGG",
+    "facts": { "operands": ["183", "183"], "result": "366" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["JAM", "PEA"],
+    "result": "JUMP",
+    "facts": { "operands": ["127", "952"], "result": "1079" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["ABC", "D"],
+    "result": "CAD",
+    "facts": { "operands": ["316", "2"], "result": "632" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["*8", "4*"],
+    "result": "1***",
+    "partials": ["*66", "1**"],
+    "facts": { "operands": ["38", "47"], "partials": ["266", "152"], "result": "1786" }
+  },
+  { "kind": "column", "operator": "-", "operands": ["AB", "BA"], "result": "45" },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["APPLE", "APPLE", "APPLE"],
+    "result": "FRUIT",
+    "facts": { "operands": ["18809", "18809", "18809"], "result": "56427" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["BABY", "CLUB"],
+    "result": "CHILD",
+    "facts": { "operands": ["8784", "1568"], "result": "10352" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["SUNNY", "SUNNY"],
+    "result": "RIVER",
+    "facts": { "operands": ["41339", "41339"], "result": "82678" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["YEAR", "6"],
+    "result": "TRAIN",
+    "facts": { "operands": ["7253", "6"], "result": "43518" }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["*6*", "3*"],
+    "result": "1*7**",
+    "partials": ["3**6", "1***"],
+    "facts": { "operands": ["467", "38"], "partials": ["3736", "1401"], "result": "17746" }
+  },
+  { "kind": "column", "operator": "+", "operands": ["ABC", "CBA"], "result": "****" }
 ]

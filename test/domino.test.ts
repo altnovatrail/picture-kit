@@ -358,3 +358,66 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
 });
+
+test("a cloud stays inside its half, clear of the line across the tile and of the tile's edge", () => {
+  const scenes = [
+    ...examples,
+    {
+      kind: "domino",
+      layout: "row",
+      tiles: [
+        ["cloud", "cloud"],
+        [1, "cloud"],
+      ],
+    },
+    {
+      kind: "domino",
+      layout: "row",
+      upright: true,
+      tiles: [
+        ["cloud", 2],
+        ["cloud", "cloud"],
+      ],
+    },
+  ] as Obj[];
+  let clouds = 0;
+  for (const [n, scene] of scenes.entries()) {
+    const { svg } = drawn(scene);
+    const tiles = tilesOf(svg);
+    // The outlined puffs: drawn first, each with its stroke.
+    const puffs = [
+      ...svg.matchAll(
+        /<circle (?:class="cloud" )?cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" fill="#eef1f6" stroke="[^"]+" stroke-width="([\d.]+)"/g,
+      ),
+    ].map((m) => ({
+      cx: Number(m[1]),
+      cy: Number(m[2]),
+      r: Number(m[3]) + Number(m[4]) / 2,
+    }));
+    for (const p of puffs) {
+      const tile = tiles.find(
+        (t) => p.cx > t.x && p.cx < t.x + t.width && p.cy > t.y && p.cy < t.y + t.height,
+      );
+      assert.ok(tile, `scene ${n + 1}: a cloud lies on a tile`);
+      const upright = tile.height > tile.width;
+      // The half the puff's cloud covers: the tile split across its length.
+      const along = (upright ? tile.height : tile.width) / 2;
+      const second = upright ? p.cy > tile.y + along : p.cx > tile.x + along;
+      const x0 = tile.x + (!upright && second ? along : 0);
+      const y0 = tile.y + (upright && second ? along : 0);
+      const box = {
+        x0,
+        y0,
+        x1: upright ? tile.x + tile.width : x0 + along,
+        y1: upright ? y0 + along : tile.y + tile.height,
+      };
+      const room = 1 + 1.25; // half the line across, half the tile's outline
+      assert.ok(p.cx - p.r >= box.x0 + room - 1e-6, `scene ${n + 1}: left`);
+      assert.ok(p.cx + p.r <= box.x1 - room + 1e-6, `scene ${n + 1}: right`);
+      assert.ok(p.cy - p.r >= box.y0 + room - 1e-6, `scene ${n + 1}: top`);
+      assert.ok(p.cy + p.r <= box.y1 - room + 1e-6, `scene ${n + 1}: bottom`);
+      clouds++;
+    }
+  }
+  assert.ok(clouds > 20);
+});

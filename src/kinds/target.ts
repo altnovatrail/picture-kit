@@ -12,8 +12,10 @@ import { article } from "../words.ts";
  * score; or a round board cut into equal parts, clockwise from the top, with
  * a bull's-eye in the middle or not; or a ring toss board, pegs in a row,
  * each with its score. Darts that hit a board are named by the ring or the
- * part they hit, and the picture puts each tip well inside it, every dart
- * leaning the same way and none covering a score or another dart; hoops on a
+ * part they hit, and the picture draws each dart whole inside it, tip, body
+ * and flights, crossing into no other ring or part and never past the board's
+ * edge: leaning the same way where it fits, else along its ring, and shorter
+ * where it must; none covers a score or another dart. Hoops on a
  * peg are counted per peg. One to four boards stand side by side, each with
  * a name and a score below it, or a "?" for the score asked.
  */
@@ -48,15 +50,16 @@ const mostHoops = 4;
 const leastBand = 21;
 const labelMost = 8;
 const scoreMost = 999;
-/** The way every dart leans, from its tip to its flights. */
+/** The way a dart leans where it fits so, from its tip to its flights. */
 const lean: P = { x: Math.sin((40 * Math.PI) / 180), y: -Math.cos((40 * Math.PI) / 180) };
+/** How far a dart's outline keeps from the lines of its ring or part. */
+const clearance = 3;
 
 /**
  * radiusOf is the radius of each of t round boards: they stand in a row, four
- * in two rows of two, and a dart in the outer ring may reach about 20 pixels
- * past the rim, so that a row keeps within the widest picture.
+ * in two rows of two, so that a row keeps within the widest picture.
  */
-function radiusOf(t: number): number {
+export function radiusOf(t: number): number {
   return t === 1 ? 150 : t === 2 ? 136 : t === 3 ? 84 : 120;
 }
 
@@ -78,17 +81,66 @@ function polar(r: number, degrees: number): P {
   return { x: r * Math.cos(a), y: r * Math.sin(a) };
 }
 
-/** along is a point of a dart: t along it from its tip, side across it, at its scale k. */
-function along(tip: P, t: number, side = 0, k = 1): P {
+/** A dart as drawn: its tip, the way from its tip to its flights, and its scale. */
+export type Dart = { tip: P; d: P; k: number };
+
+/** along is a point of a dart: t along it from its tip, side across it, at its scale. */
+function along(dart: Dart, t: number, side = 0): P {
+  const { tip, d, k } = dart;
   return {
-    x: tip.x + k * (lean.x * t - lean.y * side),
-    y: tip.y + k * (lean.y * t + lean.x * side),
+    x: tip.x + k * (d.x * t - d.y * side),
+    y: tip.y + k * (d.y * t + d.x * side),
   };
 }
 
 /** dartScale is how large a board's darts are drawn: larger on a larger board. */
 function dartScale(R: number): number {
   return Math.max(0.9, Math.min(1.25, R / 115));
+}
+
+/**
+ * dartOutline is a polygon round all a dart draws — the ball of its tip, its barrel and its
+ * flights, with their strokes —, in order round it.
+ */
+export function dartOutline(dart: Dart): P[] {
+  const r = 2.8 * dart.k + 0.5;
+  const ball = [-0.5, -0.25, 0, 0.25, 0.5].map((f) => {
+    const a = Math.PI * (1 + f);
+    return {
+      x: dart.tip.x + r * (dart.d.x * Math.cos(a) - dart.d.y * Math.sin(a)),
+      y: dart.tip.y + r * (dart.d.y * Math.cos(a) + dart.d.x * Math.sin(a)),
+    };
+  });
+  const side = (sign: number) =>
+    (
+      [
+        [8, 3.6],
+        [20, 4.2],
+        [28, 8.4],
+        [33.8, 7.4],
+      ] as const
+    ).map(([t, w]) => along(dart, t, sign * w));
+  return [...ball, ...side(1), along(dart, 34), ...side(-1).reverse()];
+}
+
+/** A region of a round board: a ring between two radii, cut to a part between two angles or not. */
+export type Region = { r0: number; r1: number; from?: number; to?: number };
+
+/** fitsIn tells whether a dart lies whole inside a region, clear of its lines. */
+export function fitsIn(dart: Dart, region: Region, m = clearance): boolean {
+  const out = dartOutline(dart);
+  if (out.some((p) => Math.hypot(p.x, p.y) > region.r1 - m)) return false;
+  if (region.r0 > 0) {
+    const o = { x: 0, y: 0 };
+    for (let i = 0; i < out.length; i++)
+      if (pointSegment(o, out[i]!, out[(i + 1) % out.length]!) < region.r0 + m) return false;
+  }
+  if (region.from !== undefined && region.to !== undefined) {
+    const a = polar(1, region.from);
+    const b = polar(1, region.to);
+    for (const p of out) if (a.x * p.y - a.y * p.x < m || b.x * p.y - b.y * p.x > -m) return false;
+  }
+  return true;
 }
 
 function pointSegment(p: P, a: P, b: P): number {
@@ -126,28 +178,17 @@ function segmentRect(a: P, b: P, r: Rect): number {
 }
 
 /** A dart is two capsules: its needle and barrel, then its flights, wider. */
-function capsules(tip: P, k: number): { a: P; b: P; r: number }[] {
+function capsules(dart: Dart): { a: P; b: P; r: number }[] {
   return [
-    { a: tip, b: along(tip, 20, 0, k), r: 4 * k },
-    { a: along(tip, 20, 0, k), b: along(tip, 33, 0, k), r: 8 * k },
+    { a: dart.tip, b: along(dart, 20), r: 4 * dart.k },
+    { a: along(dart, 20), b: along(dart, 33), r: 8 * dart.k },
   ];
 }
 
-function dartBox(tip: P, k: number): Rect {
-  const pts = [-8, 8].flatMap((side) => [along(tip, 33, side, k), along(tip, 27, side, k)]);
-  pts.push(tip);
-  return {
-    x0: Math.min(...pts.map((p) => p.x)) - 2,
-    y0: Math.min(...pts.map((p) => p.y)) - 2,
-    x1: Math.max(...pts.map((p) => p.x)) + 2,
-    y1: Math.max(...pts.map((p) => p.y)) + 2,
-  };
-}
-
-function clearOf(tip: P, darts: readonly P[], labels: readonly Rect[], k: number): boolean {
-  const mine = capsules(tip, k);
+function clearOf(dart: Dart, darts: readonly Dart[], labels: readonly Rect[]): boolean {
+  const mine = capsules(dart);
   for (const other of darts)
-    for (const c of capsules(other, k))
+    for (const c of capsules(other))
       for (const m of mine) if (segments(m.a, m.b, c.a, c.b) < m.r + c.r + 1) return false;
   for (const r of labels)
     for (const m of mine) if (segmentRect(m.a, m.b, r) < m.r + 2) return false;
@@ -168,53 +209,88 @@ function labelOf(s: Score, at: P, size: number): Label {
   };
 }
 
-/** The layout of a round board: its rings or parts, their labels, and where each dart sits. */
-type Round = {
+/** The layout of a round board: its rings or parts, their labels, and each dart as drawn. */
+export type Round = {
   R: number;
-  k: number;
   band: number;
   bullR: number;
   labels: Label[];
-  tips: P[];
+  darts: Dart[];
+  /** Each dart's region, in the order of the darts. */
+  regions: Region[];
   short?: number | "bull";
 };
 
-/** inRing tells whether a tip lies well inside ring j, counted from 1 at the centre. */
-function inRing(p: P, j: number, band: number): boolean {
-  const r = Math.hypot(p.x, p.y);
-  return r >= (j - 1) * band + (j === 1 ? 0 : 5) && r <= j * band - 5;
-}
-
-/** inZone tells whether a tip lies well inside part i of k, or in the bull when i is "bull". */
-function inZone(p: P, i: number | "bull", k: number, bullR: number, R: number): boolean {
-  const r = Math.hypot(p.x, p.y);
-  if (i === "bull") return r <= bullR - 5;
-  if (r < bullR + 5 || r > R - 5) return false;
-  const span = 360 / k;
-  for (const edge of [-90 + (i - 1) * span, -90 + i * span]) {
-    const e = polar(1, edge);
-    if (Math.abs(p.x * e.y - p.y * e.x) < 5 && p.x * e.x + p.y * e.y > 0) return false;
-  }
-  let a = (Math.atan2(p.y, p.x) * 180) / Math.PI + 90;
-  a = ((a % 360) + 360) % 360;
-  return a > (i - 1) * span && a < i * span;
+/** The scales a dart is tried at, the board's own first, down to the shortest a dart is drawn. */
+function scalesOf(R: number): number[] {
+  const k = dartScale(R);
+  return [k, k * 0.85, k * 0.72, 0.62, 0.55].filter((x, i, all) => i === 0 || x < all[i - 1]!);
 }
 
 /**
- * roundOf lays out a round board at its radius: the labels of its scores,
- * then each dart, in the order of its hits, at the first of its candidate
- * places whose tip is well inside its ring or part and whose dart covers no
- * label and no other dart. Darts lean up and to the right, so the scores of
- * the rings stand below the centre, where no dart reaches over them; a hit
- * centre or bull's-eye moves its score down to leave its upper half to the
- * darts. The candidates of a ring are spread round it, each ring turned from
- * the last, so that darts stand apart.
+ * place finds a dart of scale k for a region: first leaning the common way with its tip at one
+ * of the spots, then lying along the ring, its middle at one of the spots, then at other turns;
+ * the first whole inside the region, clear of the labels and of the darts placed before.
  */
-function roundOf(b: Board, R: number): Round {
+function place(
+  region: Region,
+  spots: readonly P[],
+  k: number,
+  darts: readonly Dart[],
+  labels: readonly Rect[],
+): Dart | undefined {
+  const turns = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map(
+    (t) => (t * Math.PI) / 180,
+  );
+  {
+    const tries: Dart[] = spots.map((tip) => ({ tip, d: lean, k }));
+    for (const mid of spots) {
+      const r = Math.hypot(mid.x, mid.y);
+      if (r === 0) continue;
+      // Along the ring, the flights the higher end.
+      let d = { x: -mid.y / r, y: mid.x / r };
+      if (d.y > 0 || (d.y === 0 && d.x < 0)) d = { x: -d.x, y: -d.y };
+      tries.push({ tip: { x: mid.x - d.x * 17 * k, y: mid.y - d.y * 17 * k }, d, k });
+    }
+    for (const turn of turns.slice(1))
+      for (const mid of spots) {
+        const d = {
+          x: lean.x * Math.cos(turn) - lean.y * Math.sin(turn),
+          y: lean.x * Math.sin(turn) + lean.y * Math.cos(turn),
+        };
+        tries.push({ tip: { x: mid.x - d.x * 17 * k, y: mid.y - d.y * 17 * k }, d, k });
+      }
+    return tries.find((t) => fitsIn(t, region) && clearOf(t, darts, labels));
+  }
+}
+
+/**
+ * roundOf lays out a round board at its radius, its darts all of one size: the largest, from
+ * the board's own down, at which every dart fits; where none does, the layout at the smallest
+ * says which ring or part could not take its darts.
+ */
+export function roundOf(b: Board, R: number): Round {
+  let last: Round | undefined;
+  for (const k of scalesOf(R)) {
+    last = layAt(b, R, k);
+    if (last.short === undefined) return last;
+  }
+  return last!;
+}
+
+/**
+ * layAt lays out a round board at its radius, its darts at scale k: the labels of its scores,
+ * then each dart, in the order of its hits, whole inside its ring or part,
+ * covering no label and no other dart. The scores of the rings stand below
+ * the centre; a hit centre or bull's-eye moves its score down to leave its
+ * upper half to the darts. The spots of a ring are spread round it, each ring
+ * turned from the last, so that darts stand apart.
+ */
+function layAt(b: Board, R: number, k_: number): Round {
   const hits = b.hits ?? [];
   const labels: Label[] = [];
-  const tips: P[] = [];
-  const k_ = dartScale(R);
+  const darts: Dart[] = [];
+  const regions: Region[] = [];
   if (b.rings) {
     const k = b.rings.length;
     const band = R / k;
@@ -229,18 +305,19 @@ function roundOf(b: Board, R: number): Round {
       const j = ring as number;
       const many = hits.filter((h) => h === j).length;
       const base = 200 + 47 * j;
-      const radii = j === 1 ? [0.45 * band, 0.25 * band, 0.65 * band] : [(j - 0.5) * band];
+      const radii = j === 1 ? [0.45 * band, 0.25 * band, 0.65 * band, 0] : [(j - 0.5) * band];
       const angles = [
         ...Array.from({ length: many }, (_, i) => base + (i * 360) / many),
         ...Array.from({ length: 36 }, (_, i) => base + 5 + i * 10),
       ];
-      const spot = radii
-        .flatMap((r) => angles.map((a) => polar(r, a)))
-        .find((p) => inRing(p, j, band) && clearOf(p, tips, boxes, k_));
-      if (!spot) return { R, k: k_, band, bullR: 0, labels, tips, short: j };
-      tips.push(spot);
+      const region = { r0: (j - 1) * band, r1: j * band };
+      const spots = radii.flatMap((r) => angles.map((a) => polar(r, a)));
+      const dart = place(region, spots, k_, darts, boxes);
+      if (!dart) return { R, band, bullR: 0, labels, darts, regions, short: j };
+      darts.push(dart);
+      regions.push(region);
     }
-    return { R, k: k_, band, bullR: 0, labels, tips };
+    return { R, band, bullR: 0, labels, darts, regions };
   }
   const zones = b.zones!;
   const k = zones.length;
@@ -262,25 +339,28 @@ function roundOf(b: Board, R: number): Round {
     );
   const boxes = labels.map((l) => l.box);
   for (const zone of hits) {
-    const candidates: P[] = [];
+    const spots: P[] = [];
+    let region: Region;
     if (zone === "bull") {
+      region = { r0: 0, r1: bullR };
       for (const r of [0.5, 0.3, 0.7])
-        for (let a = 0; a < 360; a += 20) candidates.push(polar(bullR * r, 200 + a));
+        for (let a = 0; a < 360; a += 20) spots.push(polar(bullR * r, 200 + a));
+      spots.push({ x: 0, y: 0 });
     } else {
       const from = -90 + (zone - 1) * span;
+      region = { r0: bullR, r1: R, from, to: from + span };
       for (const r of [0.78, 0.5, 0.64, 0.9, 0.36])
         for (const f of [0.3, 0.7, 0.5, 0.15, 0.85, 0.4, 0.6]) {
           const rr = bullR + (R - bullR) * r;
-          if (rr > bullR + 6) candidates.push(polar(rr, from + f * span));
+          if (rr > bullR + 6) spots.push(polar(rr, from + f * span));
         }
     }
-    const spot = candidates.find(
-      (p) => inZone(p, zone, k, bullR, R) && clearOf(p, tips, boxes, k_),
-    );
-    if (!spot) return { R, k: k_, band: 0, bullR, labels, tips, short: zone };
-    tips.push(spot);
+    const dart = place(region, spots, k_, darts, boxes);
+    if (!dart) return { R, band: 0, bullR, labels, darts, regions, short: zone };
+    darts.push(dart);
+    regions.push(region);
   }
-  return { R, k: k_, band: 0, bullR, labels, tips };
+  return { R, band: 0, bullR, labels, darts, regions };
 }
 
 /** The layout of a ring toss board. */
@@ -305,9 +385,10 @@ function tossOf(b: Board, room: number): Toss {
 
 // --- drawing ------------------------------------------------------------------
 
-function drawDart(pen: Pen, tip: P, color: ColorName, k: number): void {
+function drawDart(pen: Pen, dart: Dart, color: ColorName): void {
   const c = colors[color];
-  const at = (t: number, side = 0) => along(tip, t, side, k);
+  const { tip, k } = dart;
+  const at = (t: number, side = 0) => along(dart, t, side);
   const parts =
     el("path", {
       d: poly([tip, at(9)], false),
@@ -415,14 +496,8 @@ function drawRound(pen: Pen, b: Board, R: number): Rect {
     if (b.bull !== undefined)
       drawLabel(pen, b.bull, round.labels[zones.length]!, scoreOf(b.bull).color ?? "yellow");
   }
-  for (const tip of round.tips) drawDart(pen, tip, b.color ?? "green", round.k);
-  const boxes = round.tips.map((tip) => dartBox(tip, round.k));
-  return {
-    x0: Math.min(-R - 2, ...boxes.map((x) => x.x0)),
-    y0: Math.min(-R - 2, ...boxes.map((x) => x.y0)),
-    x1: Math.max(R + 2, ...boxes.map((x) => x.x1)),
-    y1: Math.max(R + 2, ...boxes.map((x) => x.y1)),
-  };
+  for (const dart of round.darts) drawDart(pen, dart, b.color ?? "green");
+  return { x0: -R - 2, y0: -R - 2, x1: R + 2, y1: R + 2 };
 }
 
 /** drawToss draws a ring toss board, its left end at 0 and its floor at 0, and gives its box. */
