@@ -154,7 +154,7 @@ test("the ring's own counting: wrap, opposite, gaps, arcs and turns", () => {
   assert.equal(arcValue(lake), "open");
   const houses = examples("round")[16] as RoundScene;
   assert.equal(arcValue(houses, { from: 1, to: 2 }), 3);
-  assert.equal(arcValue(houses, { from: 3, to: 1 }), 8);
+  assert.equal(arcValue(houses, { from: 3, to: 1 }), 13);
   const loose: RoundScene = {
     kind: "round",
     count: 4,
@@ -173,14 +173,17 @@ test("the ring's own counting: wrap, opposite, gaps, arcs and turns", () => {
     arcValue({ ...loose, arcs: [...loose.arcs!, { from: 1, to: 3, length: 6 }] }),
     "clash",
   );
-  // A half: two equal gaps make 5 between them.
-  assert.equal(
-    arcValue(
-      { kind: "round", count: 2 + 1, arcs: [{ from: 1, to: 3, length: 5 }] },
-      { from: 1, to: 3 },
-    ),
-    5,
-  );
+  // Three arcs of two gaps each cover the ring twice: each gap is 2.5, solved exactly.
+  const thirds: RoundScene = {
+    kind: "round",
+    count: 3,
+    arcs: [
+      { from: 1, to: 3, length: 5 },
+      { from: 2, to: 1, length: 5 },
+      { from: 3, to: 2, length: 5 },
+    ],
+  };
+  assert.equal(arcValue(thirds, { from: 1, to: 2 }), 2.5);
   const plate = examples("round")[23] as RoundScene;
   assert.deepEqual(turnsOf(plate), [2]);
   const sweets = examples("round")[2] as RoundScene;
@@ -190,8 +193,12 @@ test("the ring's own counting: wrap, opposite, gaps, arcs and turns", () => {
     turnsOf({
       kind: "round",
       count: 4,
-      places: [cat(1), cat(3), { at: 2, thing: "animal.dog" }],
-      after: [cat(2)],
+      places: [
+        { at: 1, thing: "animal.cat" },
+        { at: 3, thing: "animal.cat" },
+        { at: 2, thing: "animal.dog" },
+      ],
+      after: [{ at: 2, thing: "animal.cat" }],
     }),
     [1, 3],
   );

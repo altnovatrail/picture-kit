@@ -15,7 +15,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { checkThing, sameThing, type Thing } from "../things.ts";
 import { permutations } from "./order.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * A place of a ring, as a question or a clue names it: its number, on a
@@ -296,7 +296,10 @@ function check(question: unknown, givens: unknown, scene: RoundScene | undefined
   const g: Obj = givens ?? {};
   only(g, takes[ask], "givens", problems, `the givens of ${ask}`);
   if (ask === "next-to") oneOf(q.way, ways, "question.way", problems);
-  if (!scene) return problems;
+  if (!scene) {
+    sceneless(ask, "a scene of round, the places round a circle", problems);
+    return problems;
+  }
   const s = scene;
   const places = s.places ?? [];
   const named = (at: number | undefined, path: string) => {
