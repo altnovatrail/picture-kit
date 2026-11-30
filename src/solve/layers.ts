@@ -46,7 +46,7 @@ function spans(sheets: readonly Layer[]): [number, number][] {
   });
 }
 
-const nameOf = (sheet: Layer): Value => ({ text: sheet.label ?? sheet.color });
+const nameOf = (sheet: Layer): Value => ({ text: sheet.label ?? colors[sheet.color].word });
 
 function check(question: unknown, givens: unknown, scene: LayersScene | undefined): string[] {
   const problems: Problems = [];

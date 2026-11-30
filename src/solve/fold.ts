@@ -34,7 +34,7 @@ function openOf(scene: FoldScene): string {
     color,
     grid,
     atoms.map(key).sort((a, b) => a - b),
-    holes.map((h) => `${h.r} ${h.c} ${h.shape} ${h.turn}`).sort(),
+    holes.map((h) => `${h.r} ${h.c} ${h.shape} ${h.turn}`).sort((a, b) => a.localeCompare(b)),
   ]);
 }
 

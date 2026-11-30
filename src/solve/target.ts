@@ -235,7 +235,7 @@ function solve(
 
 /** The facts of a scene of targets are, board by board, its scores, its darts or hoops, and a total shown. */
 function facts(scene: TargetScene): string[] {
-  return scene.targets.flatMap(boardFacts);
+  return scene.targets.flatMap((board, i) => boardFacts(board, i));
 }
 
 /** targetSolver scores the darts of a scene of targets: the questions of TargetQuestion. */
