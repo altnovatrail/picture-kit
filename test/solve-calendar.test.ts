@@ -29,7 +29,7 @@ test("the topic's examples prove their keys under every order of the options", (
       scene: sheets({ day: 9, weekday: "Wed" }),
       question: { ask: "weekday-before" },
       givens: { days: 2 },
-      options: days("Mon", "Tue", "Wed", "Thu", "Fri"),
+      options: days("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"),
       key: 0,
     },
     {
@@ -41,7 +41,7 @@ test("the topic's examples prove their keys under every order of the options", (
         marks: [{ day: 12, thing: "toy.kite" }],
       },
       question: { ask: "weekday-of-date" },
-      options: days("Mon", "Tue", "Wed", "Thu", "Sat"),
+      options: days("Monday", "Tuesday", "Wednesday", "Thursday", "Saturday"),
       key: 2,
     },
     {
@@ -62,7 +62,7 @@ test("the topic's examples prove their keys under every order of the options", (
       scene: sheets({ day: 8, weekday: "Mon" }, { day: 16, ask: "weekday" }),
       question: { ask: "weekday-after" },
       givens: { days: 9, is: "tomorrow" },
-      options: days("Sun", "Mon", "Tue", "Wed", "Thu"),
+      options: days("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"),
       key: 2,
     },
   ];
@@ -74,19 +74,19 @@ test("the topic's examples prove their keys under every order of the options", (
 test("the weekday some days after or before today, the week going round", () => {
   assert.deepEqual(prove("calendar", gallery[12], { ask: "weekday-after" }, { days: 1 }), {
     proved: true,
-    answer: { text: "Tue" },
+    answer: { text: "Tuesday" },
     reads: ["sheets[0]", "sheets[1]"],
   });
   const wed = sheets({ day: 9, weekday: "Wed" });
-  assert.deepEqual(answer(wed, { ask: "weekday-after" }, { days: 10 }), { text: "Sat" });
+  assert.deepEqual(answer(wed, { ask: "weekday-after" }, { days: 10 }), { text: "Saturday" });
   assert.deepEqual(answer(wed, { ask: "weekday-before" }, { days: 3, is: "yesterday" }), {
-    text: "Mon",
+    text: "Monday",
   });
   assert.deepEqual(answer(wed, { ask: "weekday-after" }, { days: 7, is: "tomorrow" }), {
-    text: "Tue",
+    text: "Tuesday",
   });
   const thirty = prove("calendar", gallery[7], { ask: "weekday-after" }, { days: 25 });
-  assert.deepEqual(thirty.proved && thirty.answer, { text: "Fri" });
+  assert.deepEqual(thirty.proved && thirty.answer, { text: "Friday" });
   assert.deepEqual(thirty.reads, ["sheets[0]", "sheets[2]"]);
   assert.deepEqual(
     checkTask({
@@ -94,7 +94,7 @@ test("the weekday some days after or before today, the week going round", () => 
       scene: gallery[7],
       question: { ask: "weekday-after" },
       givens: { days: 25 },
-      options: days("Fri", "Mon"),
+      options: days("Friday", "Monday"),
       key: 0,
     }),
     ["scene: sheets[1] is a fact the solver did not read; the task does not need it"],
@@ -215,13 +215,15 @@ test("a count from a page that leaves it, or answers another date than it asks, 
 test("the weekday of a date on a month page, from its column", () => {
   assert.deepEqual(prove("calendar", gallery[0], { ask: "weekday-of-date" }), {
     proved: true,
-    answer: { text: "Thu" },
+    answer: { text: "Thursday" },
     reads: ["first", "days", "month", "marks[0]"],
   });
-  assert.deepEqual(answer(gallery[4], { ask: "weekday-of-date" }), { text: "Sun" });
-  assert.deepEqual(answer(gallery[8], { ask: "weekday-of-date" }, { date: 14 }), { text: "Sat" });
+  assert.deepEqual(answer(gallery[4], { ask: "weekday-of-date" }), { text: "Sunday" });
+  assert.deepEqual(answer(gallery[8], { ask: "weekday-of-date" }, { date: 14 }), {
+    text: "Saturday",
+  });
   const april = prove("calendar", gallery[13], { ask: "weekday-of-date" }, { date: 15 });
-  assert.deepEqual(april.proved && april.answer, { text: "Wed" });
+  assert.deepEqual(april.proved && april.answer, { text: "Wednesday" });
   assert.deepEqual(april.reads, ["first", "days", "month", "askWeekdays", "marks[1]"]);
   assert.deepEqual(refused(gallery[2], { ask: "weekday-of-date" }), [
     "givens.date: the page marks or asks no one date, so name it",

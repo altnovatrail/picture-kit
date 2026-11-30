@@ -56,7 +56,7 @@ export type CalendarScene = {
   askWeekdays?: Weekday[];
 };
 
-const dayWords: Record<Weekday, string> = {
+export const dayWords: Record<Weekday, string> = {
   Mon: "Monday",
   Tue: "Tuesday",
   Wed: "Wednesday",
