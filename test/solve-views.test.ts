@@ -47,20 +47,20 @@ const tops = [
     [0, 1, 1],
     [1, 1, 1],
   ],
-].map(one);
+].map((v) => one(v));
 const fronts = [
   [2, 2, 3, 3],
   [2, 2, 3, 1],
   [0, 1, 3, 0],
   [3, 3, 2, 2],
   [3, 2, 3, 3],
-].map(one);
+].map((v) => one(v));
 const lefts = [
   [3, 2, 1],
   [1, 2, 3],
   [3, 2, 2],
   [2, 1, 1],
-].map(one);
+].map((v) => one(v));
 
 /** The question each scene of the gallery is drawn for, its picture options, and its answer. */
 const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [

@@ -29,7 +29,7 @@ const refuses = (scene: unknown, question: unknown, givens: unknown, problem: st
   assert.fail(`${JSON.stringify(question)} was not refused`);
 };
 const number = (n: number): Value => ({ number: n });
-const numbers = (...ns: number[]) => ns.map(number);
+const numbers = (...ns: number[]) => ns.map((n) => number(n));
 
 /** The task each gallery scene was drawn for: its question, its answer and four wrong options. */
 const tasks: [number, object, Value, Option[]][] = [

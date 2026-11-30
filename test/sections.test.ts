@@ -162,7 +162,11 @@ test("a shape's names are every name true of it, the most particular first", () 
     [face([0, 0], [2, 0], [3, 1], [2, 2], [0, 2], [-1, 1]), "hexagon", []],
   ];
   for (const [pts, name, also] of cases) {
-    assert.equal(nameOf("square", pts), name, JSON.stringify(pts.map((p) => p.map(Number))));
+    assert.equal(
+      nameOf("square", pts),
+      name,
+      JSON.stringify(pts.map((p) => p.map((s) => Number(s)))),
+    );
     for (const other of also) assert.ok(holds("square", pts, other), `${name} is a ${other}`);
   }
   assert.ok(!holds("square", face([0, 0], [3, 0], [3, 2], [0, 2]), "isosceles trapezium"));

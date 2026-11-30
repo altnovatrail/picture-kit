@@ -131,7 +131,7 @@ export function symbolsOf(s: PuzzlegridScene): Sym[] {
 /** valuesOf gives the numbers the symbols stand for, if every one is a whole number. */
 export function valuesOf(symbols: readonly Sym[]): number[] | undefined {
   const out = symbols.map((s) =>
-    "text" in s && /^[0-9]{1,2}$/.test(s.text) ? Number(s.text) : NaN,
+    "text" in s && /^[0-9]{1,2}$/.test(s.text) ? Number(s.text) : Number.NaN,
   );
   return out.some((v) => Number.isNaN(v)) ? undefined : out;
 }

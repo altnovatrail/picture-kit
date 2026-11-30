@@ -14,6 +14,7 @@ import { colors } from "../style.ts";
 import {
   letters,
   noScene,
+  nothing,
   type Offered,
   type Proof,
   type Solver,
@@ -190,7 +191,7 @@ function check(
   question: unknown,
   givens: unknown,
   scene: PieScene | undefined,
-  offered: Offered = { options: [], choices: [] },
+  offered: Offered = nothing,
 ): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -368,7 +369,7 @@ function answerOf(s: PieScene, i: number, question: PieQuestion, k: Known): Got 
       const shares = k.shares.flatMap((sh) => (sh ? [sh] : []));
       if (shares.length < k.shares.length) return { why: "the picture does not tell every share" };
       const sign = question.ask === "most" ? 1 : -1;
-      const best = shares.reduce((b, sh) => (sign * compare(sh, b) > 0 ? sh : b));
+      const best = shares.reduce((b, sh) => (sign * compare(sh, b) > 0 ? sh : b), shares[0]!);
       const tops = chart.parts.filter((_, j) => compare(shares[j]!, best) === 0);
       if (tops.length > 1)
         return { why: `${tops.map((p) => p.label).join(" and ")} are as large as each other` };
@@ -421,7 +422,7 @@ function whichChart(
     counts.push(count);
   }
   const sign = question.least ? -1 : 1;
-  const best = counts.reduce((b, c) => (sign * compare(c, b) > 0 ? c : b));
+  const best = counts.reduce((b, c) => (sign * compare(c, b) > 0 ? c : b), counts[0]!);
   const tops = s.charts.filter((_, i) => compare(counts[i]!, best) === 0);
   if (tops.length > 1)
     return unsolved(
@@ -466,7 +467,7 @@ function solve(
   scene: PieScene | undefined,
   question: PieQuestion,
   givens?: PieGivens,
-  offered: Offered = { options: [], choices: [] },
+  offered: Offered = nothing,
 ): Proof {
   if (!scene) return noScene;
   if (question.ask === "which-chart") return whichChart(scene, question, givens);

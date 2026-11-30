@@ -187,7 +187,7 @@ test("the words say every bar, part, number, brace and move, and never the numbe
     const asked = shown(proof.answer.number, b.unit);
     assert.doesNotMatch(
       words,
-      new RegExp(`(^|[^\\d.])${asked.replace(/[.£]/g, "\\$&")}(?![\\d.])`),
+      new RegExp(`(^|[^\\d.])${asked.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\d.])`),
       `scene ${i}`,
     );
   }

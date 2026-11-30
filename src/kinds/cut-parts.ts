@@ -30,7 +30,8 @@ export const halfNames: Record<string, string> = {
 export function tokensOf(row: string, symbols: string): Token[] | undefined {
   const out: Token[] = [];
   const chars = [...row];
-  for (let i = 0; i < chars.length; i++) {
+  let i = 0;
+  while (i < chars.length) {
     const a = chars[i]!;
     if (!symbols.includes(a)) return undefined;
     const d = chars[i + 1];
@@ -38,8 +39,11 @@ export function tokensOf(row: string, symbols: string): Token[] | undefined {
       const b = chars[i + 2];
       if (b === undefined || !symbols.includes(b)) return undefined;
       out.push({ diagonal: d, upper: a, lower: b });
-      i += 2;
-    } else out.push({ whole: a });
+      i += 3;
+    } else {
+      out.push({ whole: a });
+      i += 1;
+    }
   }
   return out;
 }

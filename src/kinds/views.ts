@@ -495,7 +495,7 @@ export function sayView(view: View): string {
     return `${plural(view.length, "row")} of squares from the back to the front, from left to right, 1 for a filled square and 0 for an empty one: ${(view as number[][]).map((row) => row.join(", ")).join("; ")}`;
   const v = view as number[];
   if (v.length === 1) return `one column ${plural(v[0]!, "square")} high`;
-  return `columns ${listOf(v.map(String))} squares high, from left to right`;
+  return `columns ${listOf(v.map((v) => String(v)))} squares high, from left to right`;
 }
 
 function sayPanel(s: ViewsScene, p: ViewsPanel): string {
@@ -510,7 +510,7 @@ function sayBuilding(s: ViewsScene): string {
   const heights = s.heights!;
   const color = colors[s.color ?? "white"].word;
   const grid = `${plural(heights.length, "row")} of ${plural(heights[0]!.length, "square")}`;
-  const stacks = heights.map((row) => row.map(sayStack).join(", ")).join("; ");
+  const stacks = heights.map((row) => row.map((h) => sayStack(h)).join(", ")).join("; ");
   if (s.plan)
     return `The plan of a building of ${color} cubes, the front at the bottom: a grid of ${grid}, each with the number of cubes stacked on it, an empty square for none; from the back row to the front row and from left to right: ${stacks}.`;
   return `A building of ${color} cubes on a floor of ${grid}, seen from the front, the right and above, an arrow marking the front; how many cubes are stacked on each square, from the back row to the front row and from left to right: ${stacks}.`;

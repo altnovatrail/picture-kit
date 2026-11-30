@@ -802,7 +802,7 @@ function allMeet(
 ): Proof {
   const lists = m.runs.slice(1).map((r) => meetings(m.runs[0]!, r, m.ring, undefined, bound));
   const full = lists.filter((l) => l.length === bound).map((l) => l[l.length - 1]!);
-  const reach = full.length === 0 ? undefined : full.reduce((a, b) => min(a, b));
+  const reach = full.length === 0 ? undefined : full.reduce((a, b) => min(a, b), full[0]!);
   const times = lists
     .flat()
     .filter((t) => reach === undefined || cmp(t, reach) <= 0)

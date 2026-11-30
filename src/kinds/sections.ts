@@ -418,7 +418,7 @@ const labelled = (s: SectionsScene) => s.letters === true;
 
 function drawingOf(s: SectionsScene): Drawing {
   const pts = outlineOf(s);
-  const flat = pts.map(project);
+  const flat = pts.map((p) => project(p));
   const x0 = Math.min(...flat.map((p) => p.x));
   const x1 = Math.max(...flat.map((p) => p.x));
   const u0 = Math.min(...flat.map((p) => p.u));
@@ -462,7 +462,7 @@ function drawingOf(s: SectionsScene): Drawing {
     const toward = dot3(u, unit(eye));
     if (Math.abs(toward) < 1e-6) edgeOn = true;
     return {
-      pts: ps.map(at),
+      pts: ps.map((p) => at(p)),
       shown: toward > 0,
       light: dot3(u, unit(light)),
       corners: cycle,
@@ -481,7 +481,7 @@ function drawingOf(s: SectionsScene): Drawing {
       });
     });
   });
-  const corners = real3.map(at);
+  const corners = real3.map((p) => at(p));
   const centre = at(mid);
   const cut = figure.pieces?.[0];
   const section = cut ? cut.face.map((i) => at(real(solid.grid, cut.piece.points[i]!))) : [];
@@ -664,7 +664,7 @@ function drawRound(pen: Pen, s: SectionsScene, d: Drawing): void {
   const bottom = angles.map((t) => d.at(rim(0, r, t)));
   const apex = d.at([r, r, h]);
   const top = angles.map((t) => d.at(rim(h, r, t)));
-  const front = angles.map(sees);
+  const front = angles.map((t) => sees(t));
   // The outline: the rim in sight, then up its two ends to the top.
   const first = front.findIndex((v, i) => v && !front[(i + round - 1) % round]);
   const inSight = Array.from({ length: round }, (_, j) => (first + j) % round).filter(

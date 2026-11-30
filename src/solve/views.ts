@@ -237,11 +237,18 @@ function solve(
     const kept = scene.heights ? completions(scene.heights, (h) => fits(h, b)) : undefined;
     switch (question.ask) {
       case "most-cubes":
-        return solved({ number: kept ? Math.max(...kept.map(sum)) : sum(highest(b)) }, reads);
+        return solved(
+          { number: kept ? Math.max(...kept.map((h) => sum(h))) : sum(highest(b)) },
+          reads,
+        );
       case "fewest-cubes":
-        return solved({ number: kept ? Math.min(...kept.map(sum)) : fewest(b)! }, reads);
+        return solved({ number: kept ? Math.min(...kept.map((h) => sum(h))) : fewest(b)! }, reads);
       case "how-many-cubes":
-        return settled(kept!.map(sum), reads, 'the stacks marked "?"');
+        return settled(
+          kept!.map((h) => sum(h)),
+          reads,
+          'the stacks marked "?"',
+        );
       default: {
         const [y, x] = stackAt(scene, (question as { at?: unknown }).at, [])!;
         return settled(

@@ -30,8 +30,8 @@ const refuses = (scene: unknown, question: unknown, givens: unknown, problem: st
 };
 const text = (t: string): Value => ({ text: t });
 const number = (n: number): Value => ({ number: n });
-const texts = (...ts: string[]) => ts.map(text);
-const numbers = (...ns: number[]) => ns.map(number);
+const texts = (...ts: string[]) => ts.map((t) => text(t));
+const numbers = (...ns: number[]) => ns.map((n) => number(n));
 const undecided: Option = { undecided: true };
 
 /** The task each gallery scene was drawn for: its question, its answer and four wrong options. */

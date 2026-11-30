@@ -42,7 +42,7 @@ const refuses = (
   assert.fail(`${JSON.stringify(question)} was not refused`);
 };
 const number = (n: number): Value => ({ number: n });
-const numbers = (...ns: number[]) => ns.map(number);
+const numbers = (...ns: number[]) => ns.map((n) => number(n));
 const never: Option = { text: "never" };
 const cells = (...rows: string[]) => ({ kind: "automaton", start: rows });
 

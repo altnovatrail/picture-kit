@@ -123,9 +123,9 @@ test("the answers agree with what each flowchart works out, input by input", () 
     ["D", (n: number) => n % 2 === 1 && n <= 15],
   ] as const) {
     assert.deepEqual(answer(tree, { ask: "count-inputs", from: 1, to: 30, end }), {
-      number: range(1, 30).filter(keep).length,
+      number: range(1, 30).filter((n) => keep(n)).length,
     });
-    for (const n of range(1, 30).filter(keep))
+    for (const n of range(1, 30).filter((n) => keep(n)))
       assert.deepEqual(answer(tree, { ask: "end", input: n }), { text: end }, `${end} ${n}`);
   }
   // 3n + 1: the times round, counted by hand.

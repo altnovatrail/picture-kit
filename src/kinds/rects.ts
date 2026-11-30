@@ -1464,7 +1464,8 @@ function drawStage(pen: Pen, s: RectsScene, st: Stage, b: StageBox, u: number): 
     across ? { x: b.x + i * u, y: b.y, w: u, h: b.h } : { x: b.x, y: b.y + i * u, w: b.w, h: u };
   // Places of one colour side by side are one rectangle, so that no seam shows between them.
   const showsBack = (i: number) => st.piles[i]![st.piles[i]!.length - 1]!.back;
-  for (let i = 0; i < st.piles.length; ) {
+  let i = 0;
+  while (i < st.piles.length) {
     let j = i + 1;
     while (j < st.piles.length && showsBack(j) === showsBack(i)) j++;
     const a = cell(i);

@@ -765,7 +765,7 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       k.sinker as Block,
       k.spot,
       0,
-      Math.min((k.sinker as Block).block[2], lv || Infinity),
+      Math.min((k.sinker as Block).block[2], lv || Number.POSITIVE_INFINITY),
     );
   for (const k of g.inside)
     if (!isBlock(k.sinker)) {

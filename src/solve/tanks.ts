@@ -302,7 +302,7 @@ function firstFull(scene: TanksScene, states: readonly State[]): Worked {
   }));
   const done = times.filter((k) => k.time !== undefined) as { i: number; time: Q }[];
   if (done.length === 0) return { none: "no tap ever fills its tank", reads };
-  const least = done.reduce((m, k) => (cmp(k.time, m.time) < 0 ? k : m));
+  const least = done.reduce((m, k) => (cmp(k.time, m.time) < 0 ? k : m), done[0]!);
   const tied = done.filter((k) => cmp(k.time, least.time) === 0);
   if (tied.length > 1)
     return {

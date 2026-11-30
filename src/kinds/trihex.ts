@@ -350,10 +350,13 @@ function sideOf(board: Board, i: number, toward: P): [P, P] {
   const c = board.cells[i]!;
   if (board.lattice === "triangle") {
     const corners = cornersOf(board, i);
-    const far = corners.reduce((best, p) =>
-      Math.hypot(p.x - toward.x, p.y - toward.y) > Math.hypot(best.x - toward.x, best.y - toward.y)
-        ? p
-        : best,
+    const far = corners.reduce(
+      (best, p) =>
+        Math.hypot(p.x - toward.x, p.y - toward.y) >
+        Math.hypot(best.x - toward.x, best.y - toward.y)
+          ? p
+          : best,
+      corners[0]!,
     );
     const two = corners.filter((p) => p !== far);
     return [two[0]!, two[1]!];

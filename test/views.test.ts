@@ -188,7 +188,7 @@ test("the fewest under a building are those of every building got by taking cube
       const under = every(2, 3, 2).filter(
         (g) => g.every((row, y) => row.every((v, x) => v <= h[y]![x]!)) && fits(g, b),
       );
-      assert.equal(fewest(b, h), Math.min(...under.map(sum)), JSON.stringify([h, k]));
+      assert.equal(fewest(b, h), Math.min(...under.map((h) => sum(h))), JSON.stringify([h, k]));
     }
   }
   // A view that no stack can give has no fewest.

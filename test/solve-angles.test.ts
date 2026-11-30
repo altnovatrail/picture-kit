@@ -31,7 +31,7 @@ const refuses = (scene: unknown, question: unknown, givens: unknown, problem: st
   assert.fail(`${JSON.stringify(question)} was not refused`);
 };
 const number = (n: number): Value => ({ number: n });
-const numbers = (...ns: number[]) => ns.map(number);
+const numbers = (...ns: number[]) => ns.map((n) => number(n));
 const undecided: Option = { undecided: true };
 const angle = { ask: "angle" };
 

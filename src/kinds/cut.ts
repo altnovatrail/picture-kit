@@ -330,12 +330,13 @@ function check(s: Obj, problems: Problems): void {
 /** runs says numbers in runs: "1 to 3, 5 and 7". */
 function runs(ns: readonly number[]): string[] {
   const out: string[] = [];
-  for (let i = 0; i < ns.length; i++) {
+  let i = 0;
+  while (i < ns.length) {
     let j = i;
     while (j + 1 < ns.length && ns[j + 1] === ns[j]! + 1) j++;
     if (j >= i + 2) out.push(`${ns[i]} to ${ns[j]}`);
     else for (let k = i; k <= j; k++) out.push(String(ns[k]));
-    i = j;
+    i = j + 1;
   }
   return out;
 }

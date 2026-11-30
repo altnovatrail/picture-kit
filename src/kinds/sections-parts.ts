@@ -68,7 +68,7 @@ export function measure(grid: Grid, a: V, b: V): Q {
 
 /** real is where a point stands, x to the right, y to the back, z up, in units of the grid. */
 export function real(grid: Grid, p: V): [number, number, number] {
-  const [x, y, z] = p.map(num) as [number, number, number];
+  const [x, y, z] = p.map((a) => num(a)) as [number, number, number];
   return grid === "square" ? [x, y, z] : [x + y / 2, (y * Math.sqrt(3)) / 2, z];
 }
 
@@ -321,7 +321,7 @@ export function holds(grid: Grid, pts: readonly V[], name: ShapeName): boolean {
   const parallel = (i: number, j: number) => isZero(cross(side(i), side(j)));
   const equal = (i: number, j: number) => same(len(i), len(j));
   const allEqual = () => Array.from({ length: k }, (_, i) => i).every((i) => equal(i, 0));
-  const anyRight = () => Array.from({ length: k }, (_, i) => i).some(right);
+  const anyRight = () => Array.from({ length: k }, (_, i) => i).some((i) => right(i));
   const pairs = () => [parallel(0, 2), parallel(1, 3)];
   switch (name) {
     case "equilateral triangle":

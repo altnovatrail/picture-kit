@@ -162,7 +162,10 @@ function resultReads(s: SpinnerScene): string[] {
  */
 function extreme<T>(items: readonly T[], chanceOf: (t: T) => Frac, least: boolean): T[] {
   const sign = least ? -1 : 1;
-  const best = items.reduce((b, t) => (compare(chanceOf(t), chanceOf(b)) * sign > 0 ? t : b));
+  const best = items.reduce(
+    (b, t) => (compare(chanceOf(t), chanceOf(b)) * sign > 0 ? t : b),
+    items[0]!,
+  );
   return items.filter((t) => compare(chanceOf(t), chanceOf(best)) === 0);
 }
 

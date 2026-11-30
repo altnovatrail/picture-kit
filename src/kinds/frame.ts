@@ -318,10 +318,10 @@ function layout(scene: FrameScene): Laid {
   });
   return {
     shape,
-    at: raw.map(move),
-    tags: tags.map(move),
-    circles: circles.map(move),
-    letters: letters.map(move),
+    at: raw.map((p) => move(p)),
+    tags: tags.map((p) => move(p)),
+    circles: circles.map((p) => move(p)),
+    letters: letters.map((p) => move(p)),
     width: hi.x - lo.x + 2 * (margin + 4),
     height: hi.y - lo.y + 2 * (margin + 4),
   };

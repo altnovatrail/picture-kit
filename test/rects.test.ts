@@ -49,7 +49,7 @@ function boxes(svg: string, what: string): number[][] {
         "g",
       ),
     ),
-  ].map((m) => m.slice(1, 5).map(Number));
+  ].map((m) => m.slice(1, 5).map((s) => Number(s)));
 }
 
 function variant(base: Obj, change: (s: Obj & { [k: string]: never }) => void): Obj {
