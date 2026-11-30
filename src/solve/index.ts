@@ -6,13 +6,19 @@ import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
+import { dieSolver } from "./die.ts";
+import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
+import { magicSolver } from "./magic.ts";
 import { orderSolver } from "./order.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
+import { pyramidSolver } from "./pyramid.ts";
+import { shapesSolver } from "./shapes.ts";
+import { targetSolver } from "./target.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -28,6 +34,12 @@ export const solvers: readonly Solver[] = [
   pigeonholeSolver,
   calendarSolver,
   clockSolver,
+  shapesSolver,
+  pyramidSolver,
+  magicSolver,
+  targetSolver,
+  dominoSolver,
+  dieSolver,
 ];
 
 function problemsOf(

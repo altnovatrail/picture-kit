@@ -25,7 +25,14 @@ import {
   colorNames,
   commandsSolver,
   countfigSolver,
+  type DieQuestion,
+  type DieScene,
+  type DominoGivens,
+  type DominoQuestion,
+  type DominoScene,
   describe,
+  dieSolver,
+  dominoSolver,
   type EmojiSource,
   type EnumerateGivens,
   type EnumerateQuestion,
@@ -38,6 +45,10 @@ import {
   gridSolver,
   groupsSolver,
   kinds,
+  type MagicGivens,
+  type MagicQuestion,
+  type MagicScene,
+  magicSolver,
   matches,
   noto,
   type Option,
@@ -52,24 +63,34 @@ import {
   type PigeonholeGivens,
   type PigeonholeQuestion,
   type Proof,
+  type PyramidQuestion,
+  type PyramidScene,
   piecesSolver,
   pigeonholeSolver,
   prove,
   provesKey,
+  pyramidSolver,
   type Rendered,
   render,
   SceneError,
   type ShapeName,
+  type ShapesQuestion,
+  type ShapesScene,
   type Solver,
   sameThing,
   sameValue,
   shapeNames,
+  shapesSolver,
   solveBalance,
   solvers,
   type TangramScene,
+  type TargetGivens,
+  type TargetQuestion,
+  type TargetScene,
   type Task,
   type Thing,
   type TilesScene,
+  targetSolver,
   unread,
   type Value,
   wordOf,
@@ -210,6 +231,41 @@ export const time: Proof = clockSolver.solve(
   later,
   hours,
 );
+const row: ShapesScene = {
+  kind: "shapes",
+  rows: [
+    {
+      items: [
+        { shape: "triangle", color: "red" },
+        { op: "+" },
+        { shape: "triangle", color: "red" },
+        { op: "=" },
+        { number: "8" },
+      ],
+    },
+    { items: [{ shape: "triangle", color: "red" }, { op: "=" }, { ask: true }] },
+  ],
+};
+const value: ShapesQuestion = { ask: "value" };
+export const worthOf: Proof = shapesSolver.solve(row, value, {});
+const wall: PyramidScene = { kind: "pyramid", rows: [[{ ask: true }], [1, 2]], rule: "sum" };
+const brick: PyramidQuestion = { ask: "brick" };
+export const top: Proof = pyramidSolver.solve(wall, brick, {});
+const cross: MagicScene = { kind: "magic", shape: "cross", slots: [1, 2, { ask: true }, 4, 5] };
+const slot: MagicQuestion = { ask: "slot" };
+const sum: MagicGivens = { sum: 9 };
+export const middle: Proof = magicSolver.solve(cross, slot, sum);
+const targetBoard: TargetScene = { kind: "target", targets: [{ rings: [5, 3, 1] }] };
+const impossible: TargetQuestion = { ask: "impossible-total", among: [2, 7] };
+const darts: TargetGivens = { darts: 2 };
+export const cannot: Proof = targetSolver.solve(targetBoard, impossible, darts);
+const tiles: DominoScene = { kind: "domino", layout: "row", tiles: [[2, "cloud"]] };
+const hidden: DominoQuestion = { ask: "hidden-half" };
+const dots: DominoGivens = { total: 5 };
+export const cloud: Proof = dominoSolver.solve(tiles, hidden, dots);
+const dice: DieScene = { kind: "die", standard: true, dice: [{ top: 1, front: 2, right: 3 }] };
+const bottom: DieQuestion = { ask: "opposite-face", face: "bottom" };
+export const under: Proof = dieSolver.solve(dice, bottom, {});
 
 // @ts-expect-error A question of groups asks one of its questions.
 export const wrongAsk: GroupsQuestion = { ask: "how-much" };
