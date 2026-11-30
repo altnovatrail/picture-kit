@@ -376,7 +376,6 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.equal(a.svg, drawn(structuredClone(s)).svg, `example ${i}`);
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i}: text of ${m[1]} px`);
-    assert.equal(grades[i]!.skills, undefined, `example ${i}`);
     assert.ok(grades[i]!.why.split(" ").length <= 12, `example ${i}`);
     const r = s as unknown as RiverScene;
     assert.equal(parts(a.svg, "character"), r.characters.length, `example ${i}`);

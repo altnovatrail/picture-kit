@@ -510,6 +510,5 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     );
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i + 1}: text of ${m[1]} px`);
-    assert.equal(grades[i]!.skills, undefined, `example ${i + 1}`);
   }
 });

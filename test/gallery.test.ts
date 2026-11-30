@@ -20,9 +20,12 @@ test("the gallery draws every example scene, a bundle for each kind", () => {
   assert.ok(built.scenes > 500);
   assert.equal("tasks" in data, false);
   assert.equal(data.course.course, "novatrail/olympiad-tasks");
-  const first = data.scenes.filter((s) => s.grades.includes(1));
-  assert.ok(first.length > 0 && first.every((s) => s.skills.length > 0));
-  assert.ok(data.scenes.filter((s) => !s.grades.includes(1)).every((s) => s.skills.length === 0));
+  assert.deepEqual(
+    data.course.grades.map((g) => g.grade),
+    [1, 2, 3, 4, 5, 6],
+  );
+  // Every grade has its module, so every scene carries the skills of its grade's module.
+  assert.ok(data.scenes.every((s) => s.skills.length > 0));
   const byName = (a: string, b: string) => a.localeCompare(b);
   assert.deepEqual(
     data.kinds.map((k) => k.kind).sort(byName),

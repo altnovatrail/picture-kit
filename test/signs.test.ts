@@ -440,7 +440,6 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.equal(parts(a.svg, "item"), (scene.items as unknown[]).length, `example ${i + 1}`);
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i + 1}: text of ${m[1]} px`);
-    assert.equal(grades[i]!.skills, undefined, `example ${i + 1}`);
     // A scene with facts has them as the only world its statements allow.
     if (scene.facts !== undefined) assert.equal(worlds(scene as unknown as SignsScene).length, 1);
   }

@@ -69,7 +69,6 @@ test("every example passes, keeps its width, draws the same bytes twice and has 
     assert.equal(a.svg, paint(structuredClone(scene)).svg, `example ${i}`);
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i}: text of ${m[1]} px`);
-    assert.equal(grades[i]!.skills, undefined, `example ${i}`);
     assert.ok(grades[i]!.grade >= 4, `example ${i}`);
   }
 });
