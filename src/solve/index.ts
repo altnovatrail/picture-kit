@@ -8,6 +8,7 @@ import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
 import { circuitSolver } from "./circuit.ts";
+import { chordsSolver } from "./chords.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
@@ -58,6 +59,7 @@ import { pyramidSolver } from "./pyramid.ts";
 import { riverSolver } from "./river.ts";
 import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
+import { sectionsSolver } from "./sections.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { spinnerSolver } from "./spinner.ts";
@@ -68,6 +70,7 @@ import { targetSolver } from "./target.ts";
 import { tournamentSolver } from "./tournament.ts";
 import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
+import { viewsSolver } from "./views.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -128,6 +131,9 @@ export const solvers: readonly Solver[] = [
   circuitSolver,
   pairsSolver,
   roomsSolver,
+  sectionsSolver,
+  viewsSolver,
+  chordsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
