@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colors, ink, outline } from "../style.ts";
-import { poly } from "../svg.ts";
+import { n, poly } from "../svg.ts";
 import { checkThing, count, drawThing, sameThing, type Thing } from "../things.ts";
 import { listOf } from "../words.ts";
 
@@ -12,6 +12,12 @@ import { listOf } from "../words.ts";
  * its two pans and the side it tips to. The scene may also hold its facts,
  * the weight of every thing, which the picture does not show: then the
  * check proves that every balance tips as the weights say.
+ *
+ * Every balance of a scene is drawn the same size, its pans as wide and as deep
+ * as the fullest pan of the scene needs, so that none looks heavier for being
+ * larger. A pan hangs by two strings that leave the beam's end, spread out at
+ * once and run down outside its rows of things, so that no string crosses a
+ * thing. A tipped beam leans far enough that the lower pan hangs plainly lower.
  */
 export type Scale = {
   left: Thing[];
@@ -28,7 +34,10 @@ export type BalanceScene = {
 const tilts = ["left", "right", "level"] as const;
 const size = 46;
 const perRow = 4;
-const angle = (9 * Math.PI) / 180;
+/** The tilt of a tipped beam: steep enough that the lower pan shows at a glance. */
+export const angle = (18 * Math.PI) / 180;
+/** How far below the beam's end the hook hangs that the strings leave. */
+const hook = 12;
 
 function weightOf(facts: BalanceScene["facts"], thing: Thing): number | undefined {
   return facts?.weights.find((one) => sameThing(one.thing, thing))?.weight;
@@ -56,22 +65,35 @@ function sayPan(things: readonly Thing[]): string {
   return listOf(groupThings(things).map((g) => count(g.thing, g.count)));
 }
 
-/** drawScale draws one balance into a pen of its own, at 0, 0. */
-function drawScale(pen: Pen, scale: Scale): { width: number; height: number } {
-  const rows = Math.max(
-    1,
-    ...[scale.left, scale.right].map((pan) => Math.ceil(pan.length / perRow)),
-  );
-  const across = Math.max(
-    2,
-    ...[scale.left, scale.right].map((pan) => Math.min(perRow, pan.length)),
-  );
+/** inRows is how many things a pan puts in a row: at most perRow, its rows as even as can be. */
+function inRows(k: number): number {
+  return Math.ceil(k / Math.ceil(k / perRow));
+}
+
+/** room is how many things a pan of a scene holds side by side, and in how many rows. */
+export function room(scales: readonly Scale[]): { across: number; rows: number } {
+  const pans = scales.flatMap((scale) => [scale.left, scale.right]);
+  return {
+    across: Math.max(2, ...pans.map((pan) => inRows(pan.length))),
+    rows: Math.max(1, ...pans.map((pan) => Math.ceil(pan.length / perRow))),
+  };
+}
+
+/** drawScale draws one balance into a pen of its own, at 0, 0, its pans sized for the scene. */
+function drawScale(
+  pen: Pen,
+  scale: Scale,
+  { across, rows }: { across: number; rows: number },
+): { width: number; height: number } {
   const panW = across * size + 26;
   const half = panW / 2 + 22;
   const tip = scale.tilt === "level" ? 0 : scale.tilt === "left" ? 1 : -1;
   const dx = half * Math.cos(angle * Math.abs(tip));
   const dy = half * Math.sin(angle) * Math.abs(tip);
-  const hang = rows * size + 30;
+  // The strings spread from the hook as steeply as the beam can lean, so that they pass below it,
+  // then go straight down to the rim above the top row of things.
+  const shoulder = hook + Math.max(36, panW * 0.22);
+  const hang = rows * (size - 4) + 10 + shoulder;
   const depth = 16;
   // Pivot at x = cx, y = py; the higher beam end is py - dy.
   const cx = dx + panW / 2 + margin;
@@ -136,16 +158,19 @@ function drawScale(pen: Pen, scale: Scale): { width: number; height: number } {
     const l = end.x - panW / 2;
     const r = end.x + panW / 2;
     pen.el("path", {
-      d: `M${l} ${rim}L${end.x} ${end.y}L${r} ${rim}`,
+      d: `M${n(l)} ${n(rim)}V${n(end.y + shoulder)}L${n(end.x)} ${n(end.y + hook)}L${n(r)} ${n(end.y + shoulder)}V${n(rim)}M${n(end.x)} ${n(end.y)}V${n(end.y + hook)}`,
       fill: "none",
       stroke: ink,
       "stroke-width": 1.6,
+      "stroke-linejoin": "round",
+      class: "strings",
     });
     pen.el("circle", { cx: end.x, cy: end.y, r: 4, fill: ink });
     end.things.forEach((thing, i) => {
-      const row = Math.floor(i / perRow);
-      const inRow = Math.min(perRow, end.things.length - row * perRow);
-      const col = i % perRow;
+      const most = inRows(end.things.length);
+      const row = Math.floor(i / most);
+      const inRow = Math.min(most, end.things.length - row * most);
+      const col = i % most;
       const x = end.x + (col - (inRow - 1) / 2) * size;
       const y = rim - size / 2 - row * (size - 4) - 1;
       drawThing(pen, thing, x, y, size - 4);
@@ -217,9 +242,10 @@ export const balance: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const typed = scene as unknown as BalanceScene;
+    const sized = room(typed.scales);
     const drawn = typed.scales.map((s) => {
       const sub = pen.sub();
-      return { sub, ...drawScale(sub, s) };
+      return { sub, ...drawScale(sub, s, sized) };
     });
     const height = Math.max(...drawn.map((d) => d.height));
     let x = 0;

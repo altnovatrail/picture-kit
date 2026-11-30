@@ -7,13 +7,6 @@ Open tasks outside the current epic, each as its body, in Russian.
 
 ## Tasks outside an epic
 
-#### T52. Весы: ряды на чашах и наклон
-
-- **Цель:** предметы на чаше не пересекают нити, двое весов одной сцены одного размера, а какая чаша ниже, видно с первого взгляда.
-- **Сделать:** `src/kinds/balance.ts` — нити от концов коромысла шире чаши, высота подвеса по числу рядов, так что каждый ряд внутри нитей; двое весов сцены в одном масштабе; наклон коромысла и разница высот чаш больше нынешней (в `modules` трое из четырёх слепых решателей прочли наклон вправо наоборот в `balance-four-red-balls` и `balance-light-green-ball`). Тесты вида.
-- **Как проверить:** `just ci-lint`, `just ci-test` (≥ 90 % изменённых строк); картинки глазами — `balance-pineapples-strawberries`, `balance-carrots-rabbit`, `balance-teapot-cups-spoons`, `balance-four-red-balls`, `balance-light-green-ball`.
-- **Разделы:** `docs/kinds.md`.
-
 #### T53. Белый шар, подписи карты, «pair of»
 
 - **Цель:** мелкие правки картинок, на которые наткнулись задачи 1 класса.
