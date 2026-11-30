@@ -1,5 +1,6 @@
 import type { CoinsScene } from "../kinds/coins.ts";
 import { int, type Problems } from "../read.ts";
+import { listOf } from "../words.ts";
 import type { HolderRef } from "./groups.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, namedGroups, noGivens, refOf } from "./question.ts";
@@ -29,6 +30,12 @@ export type GoodRef = number | string;
  * - `which-holder-most`, `which-holder-fewest`: the group with the most or
  *   the least money, named by its label as a text; every group needs a label.
  *   A tie has no answer.
+ * - `difference`: how much more money one group holds than the other, a
+ *   number.
+ * - `missing-coin`: what the coins or notes shown with "?" are each worth,
+ *   when the money is worth total, or the tag of good, a number; the "?"
+ *   stands on one item of the money, which it reads too. A worth that is no
+ *   whole number from 1 has no answer.
  *
  * It takes no givens.
  */
@@ -37,7 +44,9 @@ export type CoinsQuestion =
   | { ask: "can-pay"; price?: number; good?: GoodRef; in?: HolderRef; exact?: boolean }
   | { ask: "fewest-coins"; price?: number; good?: GoodRef; in?: HolderRef; any?: boolean }
   | { ask: "change"; price?: number; good?: GoodRef; paid?: number; in?: HolderRef }
-  | { ask: "which-holder-most" | "which-holder-fewest" };
+  | { ask: "which-holder-most" | "which-holder-fewest" }
+  | { ask: "difference"; a: HolderRef; b: HolderRef }
+  | { ask: "missing-coin"; total?: number; good?: GoodRef; in?: HolderRef };
 
 const members = {
   total: ["in"],
@@ -46,6 +55,8 @@ const members = {
   change: ["price", "good", "paid", "in"],
   "which-holder-most": [],
   "which-holder-fewest": [],
+  difference: ["a", "b"],
+  "missing-coin": ["total", "good", "in"],
 } as const;
 
 /** The largest price or sum a question names: the searches below run up to it. */
@@ -55,6 +66,7 @@ const whole = /^[0-9]+$/;
 const groupsOf = (scene: CoinsScene) => scene.groups ?? [];
 const goodsOf = (scene: CoinsScene) => scene.goods ?? [];
 
+/** A piece is one coin or note, its value NaN when it shows "?". */
 type Piece = { value: number; path: string };
 
 /** piecesOf lists every coin and note of the money, one by one, with the path of its item. */
@@ -70,7 +82,8 @@ function piecesOf(scene: CoinsScene, holder: HolderRef | undefined): Piece[] {
     at !== undefined && i !== at
       ? []
       : g.items.flatMap((item, j) => {
-          const value = (item.coin ?? item.note) as number;
+          const shown = item.coin ?? item.note;
+          const value = shown === "?" ? Number.NaN : (shown as number);
           return Array.from({ length: item.count ?? 1 }, () => ({
             value,
             path: `groups[${i}].items[${j}]`,
@@ -82,9 +95,10 @@ function piecesOf(scene: CoinsScene, holder: HolderRef | undefined): Piece[] {
 const readsOf = (pieces: readonly Piece[]) => [...new Set(pieces.map((p) => p.path))];
 const sum = (pieces: readonly Piece[]) => pieces.reduce((s, p) => s + p.value, 0);
 
-/** priceOf is the price a question names, and the path of the good it read, if any. */
-function priceOf(scene: CoinsScene, q: { price?: number; good?: GoodRef }) {
-  if (q.price !== undefined) return { price: q.price, reads: [] };
+/** priceOf is the price or total a question names, and the path of the good it read, if any. */
+function priceOf(scene: CoinsScene, q: { price?: number; total?: number; good?: GoodRef }) {
+  const given = q.price ?? q.total;
+  if (given !== undefined) return { price: given, reads: [] };
   const goods = goodsOf(scene);
   const at = typeof q.good === "number" ? q.good : goods.findIndex((g) => g.label === q.good);
   return { price: Number(goods[at]!.price), reads: [`goods[${at}]`] };
@@ -101,10 +115,13 @@ function check(question: unknown, givens: unknown, scene: CoinsScene | undefined
   if (groups.length === 0 && !(ask === "change" && q.paid !== undefined))
     problems.push(`question.ask: ${ask} counts money, and the scene shows none`);
   if (q.in !== undefined) refOf(q.in, labels, "groups", "question.in", problems);
-  if (ask === "can-pay" || ask === "fewest-coins" || ask === "change") {
-    if ((q.price === undefined) === (q.good === undefined))
-      problems.push("question: must give either price or good, the price to pay");
-    if (q.price !== undefined) int(q.price, "question.price", problems, 1, top);
+  const amount = ask === "missing-coin" ? "total" : "price";
+  if (ask === "can-pay" || ask === "fewest-coins" || ask === "change" || ask === "missing-coin") {
+    if ((q[amount] === undefined) === (q.good === undefined))
+      problems.push(
+        `question: must give either ${amount} or good, ${ask === "missing-coin" ? "what the money is worth" : "the price to pay"}`,
+      );
+    if (q[amount] !== undefined) int(q[amount], `question.${amount}`, problems, 1, top);
     if (q.good !== undefined) {
       const goods = goodsOf(scene);
       const at = refOf(
@@ -126,15 +143,33 @@ function check(question: unknown, givens: unknown, scene: CoinsScene | undefined
   flagOf(q.any, "question.any", problems);
   if (ask === "which-holder-most" || ask === "which-holder-fewest")
     namedGroups(labels, ask, problems);
+  if (ask === "difference") {
+    const a = refOf(q.a, labels, "groups", "question.a", problems);
+    const b = refOf(q.b, labels, "groups", "question.b", problems);
+    if (a !== undefined && a === b) problems.push("question.b: is the same group as question.a");
+  }
   if (problems.length > 0 || (ask === "change" && q.paid !== undefined)) return problems;
-  const holder = q.in as HolderRef | undefined;
+  const read_ =
+    ask === "difference"
+      ? [q.a as HolderRef, q.b as HolderRef]
+      : ask === "which-holder-most" || ask === "which-holder-fewest" || q.in === undefined
+        ? undefined
+        : [q.in as HolderRef];
+  const asked: string[] = [];
   groups.forEach((g, i) => {
+    if (read_ && !read_.some((h) => h === i || h === g.label)) return;
     g.items.forEach((item, j) => {
-      const inside = holder === undefined || holder === i || holder === g.label;
-      if (inside && (item.coin ?? item.note) === "?")
-        problems.push(`groups[${i}].items[${j}]: shows ? for its value, which ${ask} has to read`);
+      if ((item.coin ?? item.note) === "?") asked.push(`groups[${i}].items[${j}]`);
     });
   });
+  if (ask !== "missing-coin")
+    for (const at of asked) problems.push(`${at}: shows ? for its value, which ${ask} has to read`);
+  else if (asked.length !== 1)
+    problems.push(
+      asked.length === 0
+        ? "question.ask: missing-coin finds the value shown with ?, and the money shows none"
+        : `question.ask: missing-coin finds one value shown with ?, and ${listOf(asked)} show ? each`,
+    );
   return problems;
 }
 
@@ -201,7 +236,26 @@ function solve(scene: CoinsScene | undefined, question: CoinsQuestion): Proof {
       const best = question.ask === "which-holder-most" ? Math.max(...values) : Math.min(...values);
       const at = groups.filter((_, i) => values[i] === best).map((g) => g.label!);
       if (at.length === 1) return solved({ text: at[0]! }, reads);
-      return unsolved(`${at.join(" and ")} hold ${best} each, a tie`, reads);
+      return unsolved(`${listOf(at)} hold ${best} each, a tie`, reads);
+    }
+    case "difference": {
+      const a = piecesOf(scene, question.a);
+      const b = piecesOf(scene, question.b);
+      return solved({ number: Math.abs(sum(a) - sum(b)) }, [...readsOf(a), ...readsOf(b)]);
+    }
+    case "missing-coin": {
+      const pieces = piecesOf(scene, question.in);
+      const { price: total, reads } = priceOf(scene, question);
+      const all = [...readsOf(pieces), ...reads];
+      const asked = pieces.filter((p) => Number.isNaN(p.value));
+      const left = total - sum(pieces.filter((p) => !Number.isNaN(p.value)));
+      const each = left / asked.length;
+      if (!Number.isInteger(each) || each < 1)
+        return unsolved(
+          `the money shown is worth ${total - left}, and the rest of ${total}, ${left}, is no whole worth from 1 for ${asked.length === 1 ? "the piece" : `each of ${asked.length} pieces`} shown with ?`,
+          all,
+        );
+      return solved({ number: each }, all);
     }
   }
 }

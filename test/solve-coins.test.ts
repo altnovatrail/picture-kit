@@ -171,3 +171,160 @@ test("the gallery's tasks of coins prove their keys under every order of the opt
     for (const turned of turns({ solver: "coins", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
 });
+
+const hand = gallery[7]; // 10 × 2, 5 and a coin with "?"
+const banks = gallery[12]; // Ann: 5, 1 × 2 = 7; Ben: 2 × 4 = 8
+
+test("difference: how much more money one group holds than the other", () => {
+  assert.deepEqual(ask(banks, { ask: "difference", a: "Ben", b: "Ann" }), {
+    proved: true,
+    answer: { number: 1 },
+    reads: ["groups[1].items[0]", "groups[0].items[0]", "groups[0].items[1]"],
+  });
+  assert.deepEqual(answer(piggies, { ask: "difference", a: 0, b: 1 }), { number: 1 });
+  assert.deepEqual(refused(banks, { ask: "difference", a: "Ann", b: 0 }), [
+    "question.b: is the same group as question.a",
+  ]);
+  assert.deepEqual(refused(banks, { ask: "difference", a: "Ann", b: "Zoe" }), [
+    "question.b: none of groups is labelled Zoe",
+  ]);
+  const hidden = {
+    kind: "coins",
+    groups: [...(hand as { groups: unknown[] }).groups, { items: [{ coin: 5 }] }],
+  };
+  assert.deepEqual(refused(hidden, { ask: "difference", a: 0, b: 1 }), [
+    "groups[0].items[2]: shows ? for its value, which difference has to read",
+  ]);
+});
+
+test("missing-coin: the value shown with ? from what all the money is worth", () => {
+  assert.deepEqual(ask(hand, { ask: "missing-coin", total: 30 }), {
+    proved: true,
+    answer: { number: 5 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]", "groups[0].items[2]"],
+  });
+  const kite = {
+    kind: "coins",
+    goods: [{ thing: "toy.kite", price: "9" }],
+    groups: [{ holder: "hand", items: [{ coin: 5 }, { coin: "?", count: 2 }] }],
+  };
+  assert.deepEqual(ask(kite, { ask: "missing-coin", good: 0 }), {
+    proved: true,
+    answer: { number: 2 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]", "goods[0]"],
+  });
+  const odd = ask(kite, { ask: "missing-coin", total: 10 });
+  assert.equal(odd.proved, false);
+  assert.match(
+    !odd.proved ? odd.why : "",
+    /the rest of 10, 5, is no whole worth from 1 for each of 2/,
+  );
+  assert.match(String(answer(hand, { ask: "missing-coin", total: 25 })), /0, is no whole worth/);
+  const two = {
+    kind: "coins",
+    groups: [
+      { label: "A", items: [{ coin: "?" }, { coin: 2 }] },
+      { label: "B", items: [{ coin: 5 }, { note: "?" }] },
+    ],
+  };
+  assert.deepEqual(answer(two, { ask: "missing-coin", total: 7, in: "A" }), { number: 5 });
+  assert.deepEqual(refused(two, { ask: "missing-coin", total: 30 }), [
+    "question.ask: missing-coin finds one value shown with ?, and groups[0].items[0] and groups[1].items[1] show ? each",
+  ]);
+  assert.deepEqual(refused(purse, { ask: "missing-coin", total: 30 }), [
+    "question.ask: missing-coin finds the value shown with ?, and the money shows none",
+  ]);
+  assert.deepEqual(refused(hand, { ask: "missing-coin", total: 0, price: 3 }), [
+    "question.price: not a member of a question missing-coin",
+    "question.total: must be from 1 to 100000",
+  ]);
+  assert.deepEqual(refused(hand, { ask: "missing-coin" }), [
+    "question: must give either total or good, what the money is worth",
+  ]);
+});
+
+test("the examples of the topic coins prove their keys", () => {
+  const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
+  const purses = ["A", "B", "C", "D", "They all hold the same"].map((text) => ({ text }));
+  const tasks = {
+    "coins 1": {
+      scene: {
+        kind: "coins",
+        groups: [{ holder: "purse", items: [{ coin: 5, count: 2 }, { coin: 2 }, { coin: 1 }] }],
+      },
+      question: { ask: "total" },
+      options: numbers(4, 8, 11, 12, 13),
+      key: 4,
+    },
+    "coins 2": {
+      scene: {
+        kind: "coins",
+        goods: [{ thing: "toy.kite", price: "7" }],
+        groups: [{ holder: "hand", items: [{ coin: 10 }] }],
+      },
+      question: { ask: "change", good: 0 },
+      options: numbers(3, 4, 7, 10, 17),
+      key: 0,
+    },
+    "coins 3": {
+      scene: {
+        kind: "coins",
+        groups: [
+          { holder: "purse", label: "A", items: [{ coin: 1, count: 6 }] },
+          { holder: "purse", label: "B", items: [{ coin: 5, count: 2 }, { coin: 2 }] },
+          { holder: "purse", label: "C", items: [{ coin: 2, count: 4 }] },
+          { holder: "purse", label: "D", items: [{ coin: 10 }] },
+        ],
+      },
+      question: { ask: "which-holder-most" },
+      options: purses,
+      key: 1,
+    },
+    "coins 4": {
+      scene: {
+        kind: "coins",
+        goods: [{ thing: "thing.book", price: "8" }],
+        groups: [
+          { holder: "hand", items: [{ coin: 5 }, { coin: 2, count: 3 }, { coin: 1, count: 2 }] },
+        ],
+      },
+      question: { ask: "fewest-coins", good: 0 },
+      options: numbers(2, 3, 4, 5, 8),
+      key: 1,
+    },
+    "coins 5": {
+      scene: {
+        kind: "coins",
+        goods: [{ thing: "thing.book", price: "9" }],
+        groups: [{ items: [{ coin: 1 }, { coin: 2 }, { coin: 5 }] }],
+      },
+      question: { ask: "fewest-coins", good: 0, any: true },
+      options: numbers(2, 3, 4, 5, 9),
+      key: 1,
+    },
+  };
+  for (const [name, task] of Object.entries(tasks))
+    for (const turned of turns({ solver: "coins", ...task }))
+      assert.deepEqual(checkTask(turned), [], name);
+});
+
+test("the gallery's tasks of the second round of coins prove their keys", () => {
+  const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
+  const tasks = [
+    {
+      scene: banks,
+      question: { ask: "difference", a: "Ben", b: "Ann" },
+      options: numbers(1, 2, 3, 15, 0),
+      key: 0,
+    },
+    {
+      scene: hand,
+      question: { ask: "missing-coin", total: 30 },
+      options: numbers(1, 2, 5, 10, 25),
+      key: 2,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "coins", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});

@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { byCodeUnit, type P, poly } from "../svg.ts";
+import { listOf } from "../words.ts";
 import {
   area,
   around,
@@ -15,7 +16,6 @@ import {
   distance,
   dot,
   gap,
-  listOf,
   many,
   meet,
   pointOf,

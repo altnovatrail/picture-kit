@@ -33,9 +33,9 @@ test("a die shows exactly the pips of its three faces", () => {
     assert.equal(pips(draw(scene)), top! + front! + right!);
     assert.equal(
       die.describe(scene),
-      `A die showing ${top} pip${top === 1 ? "" : "s"} on top, ${front} pips on the front and ${right} pips on the right. Every die is a standard die: opposite faces add up to 7.`.replace(
-        "1 pips",
-        "1 pip",
+      `A die showing ${top} dot${top === 1 ? "" : "s"} on top, ${front} dots on the front and ${right} dots on the right. Every die is a standard die: opposite faces add up to 7.`.replace(
+        "1 dots",
+        "1 dot",
       ),
     );
   }
@@ -52,7 +52,7 @@ test("flat faces show their pips, and a question mark shows none", () => {
   assert.equal(svg.split(">?</text>").length - 1, 1);
   assert.match(
     die.describe(scene),
-    /^6 dice in a row, an arrow from each to the next\. Die 1: one face, flat, with 1 pip\./,
+    /^6 dice in a row, an arrow from each to the next\. Die 1: one face, flat, with 1 dot\./,
   );
   const view = { kind: "die", dice: [{ top: "?", front: 4, right: 5 }] };
   assert.equal(pips(draw(view)), 9);
@@ -178,7 +178,7 @@ test("a face turned 90 lies a quarter turn clockwise, and its words say how", ()
       kind: "die",
       dice: [{ face: 2, turn: 0 }, { face: 3, turn: 90 }, { face: 6, turn: 90 }, { face: 6 }],
     }),
-    "4 dice in a row. Die 1: one face, flat, with 2 pips, in a line from the top-left corner to the bottom-right corner. Die 2: one face, flat, with 3 pips, in a line from the top-right corner to the bottom-left corner. Die 3: one face, flat, with 6 pips, in two rows of three. Die 4: one face, flat, with 6 pips.",
+    "4 dice in a row. Die 1: one face, flat, with 2 dots, in a line from the top-left corner to the bottom-right corner. Die 2: one face, flat, with 3 dots, in a line from the top-right corner to the bottom-left corner. Die 3: one face, flat, with 6 dots, in two rows of three. Die 4: one face, flat, with 6 dots.",
   );
   const view = {
     kind: "die",
@@ -196,15 +196,15 @@ test("a face turned 90 lies a quarter turn clockwise, and its words say how", ()
   );
   assert.equal(
     die.describe(view),
-    "A die showing 6 pips on top, in two lines of three from back to front; 2 pips on the front, in a line from the top-right corner to the bottom-left corner; and 3 pips on the right, in a line from the top-left corner to the bottom-right corner. Every die is a standard die: opposite faces add up to 7.",
+    "A die showing 6 dots on top, in two lines of three from back to front; 2 dots on the front, in a line from the top-right corner to the bottom-left corner; and 3 dots on the right, in a line from the top-left corner to the bottom-right corner. Every die is a standard die: opposite faces add up to 7.",
   );
   assert.match(
     die.describe({ kind: "die", dice: [{ top: 2, front: 1, right: 6, turns: { top: 90 } }] }),
-    /^A die showing 2 pips on top, in a line from the back-right corner to the front-left corner; 1 pip on the front; and 6 pips on the right\./,
+    /^A die showing 2 dots on top, in a line from the back-right corner to the front-left corner; 1 dot on the front; and 6 dots on the right\./,
   );
   assert.match(
     die.describe({ kind: "die", dice: [{ top: 6, front: 1, right: 2, turns: { top: 90 } }] }),
-    /^A die showing 6 pips on top, in two lines of three from left to right;/,
+    /^A die showing 6 dots on top, in two lines of three from left to right;/,
   );
 });
 

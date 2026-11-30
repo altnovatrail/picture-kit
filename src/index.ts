@@ -21,12 +21,16 @@ export {
   solve as solveBalance,
 } from "./solve/balance.ts";
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
-export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
+export { type CountfigQuestion, countfigSolver, type Figure } from "./solve/countfig.ts";
 export {
+  type GroupsGivens,
   type GroupsQuestion,
   groupsSolver,
   type HolderRef,
+  type Move,
+  type Parts,
   type Selection,
+  type Things,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
 export {

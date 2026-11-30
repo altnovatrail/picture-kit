@@ -315,7 +315,7 @@ const examples = JSON.parse(
 test("the words say every tile and half in order, and never what a cloud hides", () => {
   assert.equal(
     domino.describe(examples[1]!),
-    "4 domino tiles lying flat end to end in a chain, from left to right. Tile 1: 2 pips on the left half and 4 pips on the right half. Tile 2: 4 pips on the left half and 1 pip on the right half. Tile 3: 1 pip on the left half and the right half hidden under a cloud. Tile 4: 3 pips on the left half and 5 pips on the right half.",
+    "4 domino tiles lying flat end to end in a chain, from left to right. Tile 1: 2 dots on the left half and 4 dots on the right half. Tile 2: 4 dots on the left half and 1 dot on the right half. Tile 3: 1 dot on the left half and the right half hidden under a cloud. Tile 4: 3 dots on the left half and 5 dots on the right half.",
   );
   assert.equal(
     domino.describe(examples[4]!),
@@ -330,7 +330,7 @@ test("the words say every tile and half in order, and never what a cloud hides",
   assert.match(board, /^8 domino tiles on a board 4 halves across and 4 halves down\./);
   assert.match(
     board,
-    /Tile 3, upright in column 1, rows 2 and 3: 5 pips on the top half and 1 pip on the bottom half\./,
+    /Tile 3, upright in column 1, rows 2 and 3: 5 dots on the top half and 1 dot on the bottom half\./,
   );
   assert.match(
     board,

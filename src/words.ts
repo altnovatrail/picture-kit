@@ -24,3 +24,15 @@ function soundsVowel(words: string): boolean {
 export function capital(words: string): string {
   return words.length > 0 ? `${words[0]!.toUpperCase()}${words.slice(1)}` : words;
 }
+
+/**
+ * listOf says a list the British way, with commas and "and" before the last:
+ * "apples, pears and lemons". When an item has an "and" of its own, a comma
+ * stands before the last "and" too, so that the items stay apart: "lanes 1
+ * and 2, lanes 3 and 4, and lanes 5 and 6".
+ */
+export function listOf(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  const apart = items.some((item) => / and /.test(item)) ? "," : "";
+  return `${items.slice(0, -1).join(", ")}${apart} and ${items[items.length - 1]}`;
+}

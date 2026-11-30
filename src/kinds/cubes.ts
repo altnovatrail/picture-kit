@@ -5,7 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article } from "../words.ts";
+import { article, listOf } from "../words.ts";
 
 /**
  * Cubes: one to four structures of unit cubes, side by side, drawn in
@@ -323,15 +323,38 @@ function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Proj
 }
 
 const ordinal = (k: number) => String(k + 1);
-const andList = (words: string[]) =>
-  words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words.join("");
+const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
 
 function where(c: { x: number; y: number; z: number }, o: { x: number; y: number }): string {
   return `row ${ordinal(c.y - o.y)}, place ${ordinal(c.x - o.x)}, level ${ordinal(c.z)}`;
 }
 
+/**
+ * said lists the cubes the words give: the cubes in sight, with whether each is, and — when every
+ * cube stands on the table or on another — the cubes under one in sight, which hold it up. A cube
+ * hidden from sight with none in sight above it is left out, so the words never give its place,
+ * its height or its count.
+ */
+function said(cubes: readonly Cube[]): { cube: Cube; shows: boolean }[] {
+  const seen = sight(cubes);
+  const shows = cubes.map((_, i) => faces.some((f) => seen[i]![f] > 0));
+  const upright = cubes.every(
+    (c) => c.z === 0 || cubes.some((d) => d.x === c.x && d.y === c.y && d.z === c.z - 1),
+  );
+  return cubes
+    .map((cube, i) => ({ cube, shows: shows[i]! }))
+    .filter(
+      ({ cube, shows: own }) =>
+        own ||
+        (upright &&
+          cubes.some((d, j) => shows[j] && d.x === cube.x && d.y === cube.y && d.z > cube.z)),
+    );
+}
+
 function sayStructure(st: Structure): string {
-  const cubes = cubesOf(st);
+  const told = said(cubesOf(st));
+  const cubes = told.map((t) => t.cube);
+  const unseen = new Set(told.filter((t) => !t.shows).map((t) => t.cube));
   const o = { x: Math.min(...cubes.map((c) => c.x)), y: Math.min(...cubes.map((c) => c.y)) };
   const rows = Math.max(...cubes.map((c) => c.y)) - o.y + 1;
   const places = Math.max(...cubes.map((c) => c.x)) - o.x + 1;
@@ -340,14 +363,15 @@ function sayStructure(st: Structure): string {
   const upright = cubes.every(
     (c) => c.z === 0 || stack(c.x - o.x, c.y - o.y)[c.z - 1]?.z === c.z - 1,
   );
-  const used = colorNames.filter((name) => cubes.some((c) => c.color === name));
+  const inSight = cubes.filter((c) => !unseen.has(c));
+  const used = colorNames.filter((name) => inSight.some((c) => c.color === name));
   const one = used.length === 1;
-  const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  const color = (c: Cube) => (unseen.has(c) ? "not in sight" : colors[c.color].word);
   let out: string;
   if (upright && rows === 1 && places === 1) {
-    out = `one stack of ${cubes.length} cubes; from the bottom up: ${cubes
+    out = `one stack of ${plural(cubes.length, "cube")}; from the bottom up: ${cubes
       .sort((a, b) => a.z - b.z)
-      .map((c) => colors[c.color].word)
+      .map(color)
       .join(", ")}`;
   } else if (upright) {
     const lines = Array.from({ length: rows }, (_, y) =>
@@ -355,10 +379,10 @@ function sayStructure(st: Structure): string {
         const s = stack(x, y);
         return one || s.length === 0
           ? String(s.length)
-          : `${s.length} (${s.map((c) => colors[c.color].word).join(", ")})`;
+          : `${s.length} (${s.map(color).join(", ")})`;
       }).join(", "),
     );
-    out = `stacks of ${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(rows, "row")} of ${plural(places, "place")}; seen from above, from the back row to the front row and from left to right, the number of cubes in each place${one ? "" : " (their colours from the bottom up)"}: ${lines.join("; ")}`;
+    out = `stacks of ${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(rows, "row")} of ${plural(places, "place")}; seen from above, from the back row to the front row and from left to right, how many cubes high each place shows${one ? "" : " (their colours from the bottom up)"}: ${lines.join("; ")}`;
   } else {
     const levels = Math.max(...cubes.map((c) => c.z)) + 1;
     const say = Array.from({ length: levels }, (_, z) => {
@@ -368,21 +392,21 @@ function sayStructure(st: Structure): string {
           .sort((a, b) => a.x - b.x)
           .map((c) => `${ordinal(c.x - o.x)}${one ? "" : ` ${colors[c.color].word}`}`);
         return here.length
-          ? `row ${ordinal(y)}: ${plural(here.length, "cube")} at place ${here.join(", ")}`
+          ? `row ${ordinal(y)}: ${plural(here.length, "cube")} at place${here.length === 1 ? "" : "s"} ${listOf(here)}`
           : "";
       }).filter(Boolean);
-      return `level ${ordinal(z)} — ${rowsAt.join("; ")}`;
+      return `${z === 0 ? "level" : "Level"} ${ordinal(z)} — ${rowsAt.join("; ")}`;
     });
-    out = `${one ? `${colors[used[0]!].word} ` : ""}cubes on ${plural(levels, "level")} from the table up, rows from the back to the front, places from left to right: ${say.join(". ")}`;
+    out = `${one ? `${colors[used[0]!].word} ` : ""}cubes in sight on ${plural(levels, "level")} from the table up, rows from the back to the front, places from left to right: ${say.join(". ")}`;
   }
   if (!one)
-    out += `. In all, ${used.map((name) => plural(cubes.filter((c) => c.color === name).length, `${colors[name].word} cube`)).join(" and ")}`;
+    out += `. In sight, ${listOf(used.map((name) => plural(inSight.filter((c) => c.color === name).length, `${colors[name].word} cube`)))}`;
   const painted = cubes.filter((c) => c.faces);
   if (painted.length > 0)
     out += `. Painted faces: ${painted
       .map(
         (c) =>
-          `the cube at ${where(c, o)} has ${andList(
+          `the cube at ${where(c, o)} has ${listOf(
             faces
               .filter((f) => c.faces![f])
               .map((f) => `its ${f} face ${colors[c.faces![f]!].word}`),

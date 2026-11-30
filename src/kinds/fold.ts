@@ -5,7 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { shapePath } from "../things.ts";
-import { article } from "../words.ts";
+import { article, listOf } from "../words.ts";
 import {
   type Atom,
   andThen,
@@ -637,7 +637,7 @@ function flatWords(scene: FoldScene, folded: Folded): string {
       gone.push(
         part
           ? partWords(part, r + 1, c + 1)
-          : `the ${qs.map((q) => ["top", "right", "bottom", "left"][q]).join(", ")} quarters of the square at ${sayPlace(r + 1, c + 1)}`,
+          : `the ${listOf(qs.map((q) => ["top", "right", "bottom", "left"][q]!))} quarters of the square at ${sayPlace(r + 1, c + 1)}`,
       );
     }
   if (gone.length > 0) out.push(`with cut away: ${gone.join("; ")}`);

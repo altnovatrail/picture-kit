@@ -24,7 +24,7 @@ export const colors = {
   purple: { fill: "#9b5de5", dark: "#7442b5", word: "purple" },
   pink: { fill: "#f37fb0", dark: "#c95a8a", word: "pink" },
   brown: { fill: "#9a6a44", dark: "#71492c", word: "brown" },
-  gray: { fill: "#a3abb8", dark: "#77808f", word: "gray" },
+  gray: { fill: "#a3abb8", dark: "#77808f", word: "grey" },
   white: { fill: "#ffffff", dark: "#c9d0dc", word: "white" },
   black: { fill: "#2b3242", dark: "#141824", word: "black" },
 } as const;

@@ -663,13 +663,23 @@ function sayLabels(labels: readonly string[] | undefined, what: string, unseen?:
 }
 
 /**
- * sayUnseen says where a line goes on unseen: how many points show at each end, never how many
- * the unseen middle holds.
+ * sayUnseen says that a line goes on unseen in its middle, and never how many points it holds:
+ * the count is what a task asks.
  */
 function sayUnseen(s: LineScene, line: string, what: string): string {
   if (!s.unseen) return "";
-  const right = points(s) - s.unseen;
-  return ` The ${line} goes on; its middle is not shown: dots stand between the ${s.unseen} ${s.unseen === 1 ? what.replace(/s$/, "") : what} seen at its left end and the ${right} seen at its right end.`;
+  return ` The ${line} goes on; its middle is not shown: dots stand between the ${what} at its left end and those at its right end.`;
+}
+
+/**
+ * sayTotal says the label of the whole line, a length or a time alike: "The whole, from the first
+ * post to the last, is marked 6 m."
+ */
+function sayTotal(s: LineScene, whole: string): string {
+  if (!s.total) return "";
+  return s.total === "?"
+    ? ` ${capital(whole)} is marked ?: it is asked.`
+    : ` ${capital(whole)} is marked ${s.total}.`;
 }
 
 // --- the kind ----------------------------------------------------------------
@@ -863,12 +873,9 @@ export const line: Kind = {
     const s = scene as unknown as LineScene;
     const p = points(s);
     const color = (fallback: ColorName) => colors[s.color ?? fallback].word;
-    const total = s.total
-      ? ` ${s.total === "?" ? "The whole length is asked: ?" : `The whole length: ${s.total}`}.`
-      : "";
     switch (s.style) {
       case "fence":
-        return `${capital(article(color("brown")))} fence of ${s.unseen ? "" : `${p} `}posts in a row, every two neighbouring posts joined by rails.${sayUnseen(s, "fence", "posts")}${sayLabels(s.labels, "posts", s.unseen)}${sayGaps(s.gaps, "gaps between neighbouring posts", s.unseen)}${total.replace("whole length", "length from the first post to the last")}`;
+        return `${capital(article(color("brown")))} fence of ${s.unseen ? "" : `${p} `}posts in a row, every two neighbouring posts joined by rails.${sayUnseen(s, "fence", "posts")}${sayLabels(s.labels, "posts", s.unseen)}${sayGaps(s.gaps, "gaps between neighbouring posts", s.unseen)}${sayTotal(s, "the whole, from the first post to the last,")}`;
       case "row": {
         const things = s.things!.map(
           (t, i) => `${a(t)}${s.labels?.[i] ? ` (${s.labels[i]})` : ""}`,
@@ -879,25 +886,27 @@ export const line: Kind = {
               ` An arrow goes from the ${ordinal(j.from)} to the ${ordinal(j.to)}${j.label ? `, marked ${j.label}` : ""}.`,
           )
           .join("");
-        return `${s.unseen ? "Things" : `${p} things`} in a row, from left to right: ${dotted(things, s.unseen).join(", ")}.${sayUnseen(s, "row", "things")}${sayGaps(s.gaps, "distances between neighbours", s.unseen)}${total.replace("whole length", "distance from the first to the last")}${jumps}`;
+        return `${s.unseen ? "Things" : `${p} things`} in a row, from left to right: ${dotted(things, s.unseen).join(", ")}.${sayUnseen(s, "row", "things")}${sayGaps(s.gaps, "gaps between neighbours", s.unseen)}${sayTotal(s, "the whole, from the first to the last,")}${jumps}`;
       }
       case "log":
-        return `${capital(article(color("brown")))} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${total.replace("whole length", "whole log")}`;
+        return `${capital(article(color("brown")))} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${sayTotal(s, "the whole log")}`;
       case "belt":
-        return `${capital(article(color("yellow")))} strip with ${s.unseen ? "" : `${p} `}holes in a row.${sayUnseen(s, "strip", "holes")}${sayLabels(s.labels, "holes", s.unseen)}${sayGaps(s.gaps, "distances between neighbouring holes", s.unseen)}${total.replace("whole length", "distance from the first hole to the last")}`;
+        return `${capital(article(color("yellow")))} strip with ${s.unseen ? "" : `${p} `}holes in a row.${sayUnseen(s, "strip", "holes")}${sayLabels(s.labels, "holes", s.unseen)}${sayGaps(s.gaps, "gaps between neighbouring holes", s.unseen)}${sayTotal(s, "the whole, from the first hole to the last,")}`;
       case "numbers": {
         const by = s.by ?? 1;
         const changed = (s.labels ?? [])
           .map((l, i) => ({ l, i }))
           .filter(({ l, i }) => l !== String(valueAt(s, i)));
         const hidden = changed.length
-          ? ` ${changed
-              .map(({ l, i }) =>
-                l === ""
-                  ? `the number at the ${ordinal(i + 1)} tick is not written`
-                  : `the ${ordinal(i + 1)} tick shows ${l} instead of its number`,
-              )
-              .join("; ")}.`
+          ? ` ${capital(
+              changed
+                .map(({ l, i }) =>
+                  l === ""
+                    ? `the number at the ${ordinal(i + 1)} tick is not written`
+                    : `the ${ordinal(i + 1)} tick shows ${l} instead of its number`,
+                )
+                .join("; "),
+            )}.`
           : "";
         const shown = changed.length
           ? ` Written: ${Array.from({ length: p }, (_, i) => s.labels?.[i] ?? String(valueAt(s, i)))

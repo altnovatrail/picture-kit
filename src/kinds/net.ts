@@ -196,7 +196,7 @@ function drawFace(pen: Pen, f: NetFace, x: number, y: number, s: number): void {
 
 function sayFace(f: NetFace): string {
   const color = f.color ? colors[f.color].word : "white";
-  if (f.pips !== undefined) return `${color} with ${f.pips} pip${f.pips === 1 ? "" : "s"}`;
+  if (f.pips !== undefined) return `${color} with ${f.pips} dot${f.pips === 1 ? "" : "s"}`;
   if (f.text !== undefined) return `${color} with "${f.text}"`;
   if (f.thing !== undefined) return `${color} with ${article(wordOf(f.thing))}`;
   if (f.ask) return `${color} with a question mark`;
@@ -212,7 +212,7 @@ function sayNet(net: Net): string {
     return `row ${r - top + 1}: column${cols.length === 1 ? "" : "s"} ${cols.join(", ")}`;
   });
   const faces = net.faces.map((f, i) => `${i + 1}) ${sayFace(f)}`);
-  return `6 squares in ${rows.length} rows (${rows.join("; ")}). The squares in reading order, left to right and row by row: ${faces.join("; ")}.${net.standard ? " The pips are those of a standard die: opposite faces add up to 7." : ""}`;
+  return `6 squares in ${rows.length} rows (${rows.join("; ")}). The squares in reading order, left to right and row by row: ${faces.join("; ")}.${net.standard ? " The dots are those of a standard die: opposite faces add up to 7." : ""}`;
 }
 
 export const net: Kind = {

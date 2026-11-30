@@ -1069,7 +1069,7 @@ function sayPanel(pl: PanelLay, shadows: boolean): string {
   const content = v.shape
     ? shadows
       ? `a shadow shaped like ${article(shapeOf(v.shape).words)}`
-      : article(`gray ${shapeOf(v.shape).words}`)
+      : article(`${colors.gray.word} ${shapeOf(v.shape).words}`)
     : shadows
       ? `a shadow shaped like ${sayView(pl.pieces, v.from!, false)}`
       : sayView(pl.pieces, v.from!, true);
