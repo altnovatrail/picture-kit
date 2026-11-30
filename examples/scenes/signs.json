@@ -1,0 +1,384 @@
+[
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "rule": "all-false",
+    "prize": "thing.coin",
+    "items": [
+      { "label": "A", "fill": "red", "says": { "prize": "here" } },
+      { "label": "B", "fill": "blue", "says": { "prize": "in", "at": "A" } }
+    ],
+    "facts": { "prize": "B" }
+  },
+  {
+    "kind": "signs",
+    "look": "doors",
+    "rule": "one-true",
+    "prize": "toy.gift",
+    "items": [
+      { "label": "A", "fill": "red", "says": { "prize": "in", "at": "B" } },
+      { "label": "B", "fill": "green", "says": { "prize": "not-here" } },
+      { "label": "C", "fill": "blue", "says": { "prize": "not-in", "at": "A" } }
+    ],
+    "facts": { "prize": "A" }
+  },
+  {
+    "kind": "signs",
+    "look": "burrows",
+    "rule": "one-true",
+    "prize": "animal.mouse",
+    "items": [
+      { "label": "A", "says": { "prize": "not-here" } },
+      { "label": "B", "says": { "prize": "in", "at": "A" } },
+      { "label": "C", "says": { "prize": "not-here" } }
+    ],
+    "facts": { "prize": "C" }
+  },
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "rule": "all-false",
+    "prize": "food.cookie",
+    "items": [
+      { "label": "A", "says": { "prize": "right" } },
+      { "label": "B", "says": { "prize": "here" } },
+      { "label": "C", "says": { "prize": "in", "at": "B" } },
+      { "label": "D", "says": { "prize": "not-in", "at": "A" } }
+    ],
+    "facts": { "prize": "A" }
+  },
+  {
+    "kind": "signs",
+    "look": "chests",
+    "rule": "gold",
+    "items": [
+      { "label": "A", "says": { "is": "liar", "of": "B" } },
+      { "label": "B", "says": { "liars": 1 } }
+    ],
+    "facts": { "liars": ["A"] }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Ann", "thing": "person.girl", "says": { "is": "liar", "of": "Ben" } },
+      { "label": "Ben", "thing": "person.boy", "says": { "is": "liar", "of": "Cat" } },
+      { "label": "Cat", "thing": "person.girl", "says": { "liars": 3 } }
+    ],
+    "facts": { "liars": ["Ann", "Cat"] }
+  },
+  {
+    "kind": "signs",
+    "look": "doors",
+    "rule": "one-false",
+    "prize": "animal.tiger",
+    "items": [
+      { "label": "A", "fill": "yellow", "says": { "prize": "not-here" } },
+      { "label": "B", "fill": "purple", "says": { "prize": "not-here" } },
+      { "label": "C", "fill": "orange", "says": { "prize": "not-in", "at": "A" } }
+    ],
+    "facts": { "prize": "B" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "one-true",
+    "prize": "food.lollipop",
+    "items": [
+      { "label": "Zed", "thing": "person.boy", "says": { "prize": "not-here" } },
+      { "label": "Yan", "thing": "person.boy", "says": { "prize": "in", "at": "Xia" } },
+      { "label": "Xia", "thing": "person.girl", "says": { "is": "liar", "of": "Yan" } }
+    ],
+    "facts": { "prize": "Zed" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Ari", "thing": "animal.fox", "says": { "liars": 1 } },
+      { "label": "Bo", "thing": "animal.hedgehog", "says": { "liars": 2 } },
+      { "label": "Cy", "thing": "animal.rabbit", "says": { "liars": 3 } },
+      { "label": "Di", "thing": "animal.bear", "says": { "liars": 4 } }
+    ],
+    "facts": { "liars": ["Ari", "Bo", "Di"] }
+  },
+  {
+    "kind": "signs",
+    "look": "chests",
+    "rule": "gold",
+    "items": [
+      { "label": "A", "says": { "knights": 2 } },
+      { "label": "B", "says": { "is": "liar", "of": "A" } },
+      { "label": "C", "says": { "is": "knight", "of": "B" } },
+      { "label": "D", "says": { "liars": 1 } }
+    ],
+    "facts": { "liars": ["A"] }
+  },
+  {
+    "kind": "signs",
+    "look": "burrows",
+    "rule": "one-true",
+    "prize": "animal.rabbit",
+    "items": [
+      { "label": "A", "says": { "prize": "next" } },
+      { "label": "B", "says": { "prize": "left" } },
+      { "label": "C", "says": { "prize": "not-here" } },
+      { "label": "D", "says": { "prize": "right" } }
+    ],
+    "facts": { "prize": "D" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Al", "thing": "person.boy", "says": { "knights": 1 } },
+      { "label": "Bea", "thing": "person.girl", "says": { "is": "liar", "of": "left" } },
+      { "label": "Cal", "thing": "person.boy", "says": { "is": "liar", "of": "left" } },
+      { "label": "Dee", "thing": "person.girl", "says": { "is": "liar", "of": "left" } },
+      { "label": "Eli", "thing": "person.boy", "says": { "is": "knight", "of": "left" } }
+    ],
+    "facts": { "liars": ["Al", "Cal"] }
+  },
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "rule": "one-true",
+    "prize": "thing.key",
+    "items": [
+      { "label": "A", "fill": "green", "says": { "prize": "here" } },
+      { "label": "B", "fill": "yellow", "says": { "is": "liar", "of": "A" } },
+      { "label": "C", "fill": "pink", "says": { "prize": "not-in", "at": "B" } }
+    ],
+    "facts": { "prize": "B" }
+  },
+  {
+    "kind": "signs",
+    "look": "chests",
+    "layout": "grid",
+    "columns": 2,
+    "rule": "one-true",
+    "prize": "thing.gem",
+    "items": [
+      { "label": "A", "says": { "prize": "below" } },
+      { "label": "B", "says": { "prize": "not-here" } },
+      { "label": "C", "says": { "prize": "next" } },
+      { "label": "D", "says": { "prize": "above" } }
+    ],
+    "facts": { "prize": "B" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": { "neighbours": "liars" },
+    "items": [
+      { "label": "A", "thing": "person.girl" },
+      { "label": "B", "thing": "person.boy" },
+      { "label": "C", "thing": "person.girl" },
+      { "label": "D", "thing": "person.boy" },
+      { "label": "E", "thing": "person.girl" },
+      { "label": "F", "thing": "person.boy" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": { "is": "liar", "of": "opposite" },
+    "items": [
+      { "label": "A", "thing": "animal.owl" },
+      { "label": "B", "thing": "animal.owl" },
+      { "label": "C", "thing": "animal.owl" },
+      { "label": "D", "thing": "animal.owl" },
+      { "label": "E", "thing": "animal.owl" },
+      { "label": "F", "thing": "animal.owl" },
+      { "label": "G", "thing": "animal.owl" },
+      { "label": "H", "thing": "animal.owl" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "layout": "grid",
+    "columns": 3,
+    "rule": "gold",
+    "items": [
+      { "label": "A", "says": { "is": "liar", "of": "below" } },
+      { "label": "B", "says": { "neighbours": "knights" } },
+      { "label": "C", "says": { "is": "knight", "of": "D" } },
+      { "label": "D", "says": { "liars": 2 } },
+      { "label": "E", "says": { "is": "liar", "of": "above" } },
+      { "label": "F", "says": { "is": "knight", "of": "B" } }
+    ],
+    "facts": { "liars": ["B", "C", "D", "F"] }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "grid",
+    "columns": 2,
+    "rule": "one-false",
+    "prize": "toy.soccer-ball",
+    "items": [
+      { "label": "Ida", "thing": "person.girl", "says": { "prize": "below" } },
+      { "label": "Jon", "thing": "person.boy", "says": { "prize": "not-here" } },
+      { "label": "Kay", "thing": "person.girl", "says": { "prize": "right" } },
+      { "label": "Lou", "thing": "person.boy", "says": { "prize": "left" } }
+    ],
+    "facts": { "prize": "Kay" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "A", "thing": "person.boy", "fill": "blue", "says": { "knights": 1 } },
+      {
+        "label": "B",
+        "thing": "person.girl",
+        "fill": "pink",
+        "says": { "is": "liar", "of": "right" }
+      },
+      { "label": "C", "thing": "person.boy", "fill": "blue", "says": { "knights": 3 } },
+      {
+        "label": "D",
+        "thing": "person.girl",
+        "fill": "pink",
+        "says": { "is": "knight", "of": "left" }
+      },
+      { "label": "E", "thing": "person.boy", "fill": "blue", "says": { "liars": 3 } },
+      { "label": "F", "thing": "person.girl", "fill": "pink", "says": { "is": "liar", "of": "A" } }
+    ],
+    "facts": { "liars": ["A", "C", "D", "E"] }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": { "neighbours": "a-liar" },
+    "items": [
+      { "label": "1", "thing": "person.child" },
+      { "label": "2", "thing": "person.child" },
+      { "label": "3", "thing": "person.child" },
+      { "label": "4", "thing": "person.child" },
+      { "label": "5", "thing": "person.child" },
+      { "label": "6", "thing": "person.child" },
+      { "label": "7", "thing": "person.child" },
+      { "label": "8", "thing": "person.child" },
+      { "label": "9", "thing": "person.child" },
+      { "label": "10", "thing": "person.child" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": { "neighbours": "mixed" },
+    "items": [
+      { "label": "A", "thing": "animal.penguin" },
+      { "label": "B", "thing": "animal.penguin" },
+      { "label": "C", "thing": "animal.penguin" },
+      { "label": "D", "thing": "animal.penguin" },
+      { "label": "E", "thing": "animal.penguin" },
+      { "label": "F", "thing": "animal.penguin" },
+      { "label": "G", "thing": "animal.penguin" },
+      { "label": "H", "thing": "animal.penguin" },
+      { "label": "I", "thing": "animal.penguin" },
+      { "label": "J", "thing": "animal.penguin" },
+      { "label": "K", "thing": "animal.penguin" },
+      { "label": "L", "thing": "animal.penguin" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "layout": "grid",
+    "columns": 3,
+    "rule": "one-true",
+    "prize": "toy.trophy",
+    "items": [
+      { "label": "A", "says": { "prize": "right" } },
+      { "label": "B", "says": { "prize": "below" } },
+      { "label": "C", "says": { "prize": "not-here" } },
+      { "label": "D", "says": { "prize": "above" } },
+      { "label": "E", "says": { "prize": "next" } },
+      { "label": "F", "says": { "prize": "left" } },
+      { "label": "G", "says": { "prize": "in", "at": "E" } },
+      { "label": "H", "says": { "prize": "not-in", "at": "I" } },
+      { "label": "I", "says": { "prize": "above" } }
+    ],
+    "facts": { "prize": "I" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "grid",
+    "columns": 4,
+    "rule": "knights-liars",
+    "all": { "neighbours": "liars" },
+    "items": [
+      { "label": "A", "thing": "animal.cat" },
+      { "label": "B", "thing": "animal.dog" },
+      { "label": "C", "thing": "animal.cat" },
+      { "label": "D", "thing": "animal.dog" },
+      { "label": "E", "thing": "animal.dog" },
+      { "label": "F", "thing": "animal.cat" },
+      { "label": "G", "thing": "animal.dog" },
+      { "label": "H", "thing": "animal.cat" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": { "neighbours": "liars" },
+    "items": [
+      { "label": "A", "thing": "animal.frog" },
+      { "label": "B", "thing": "animal.frog" },
+      { "label": "C", "thing": "animal.frog" },
+      { "label": "D", "thing": "animal.frog" },
+      { "label": "E", "thing": "animal.frog" },
+      { "label": "F", "thing": "animal.frog" },
+      { "label": "G", "thing": "animal.frog" }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "one-false",
+    "prize": "food.pie",
+    "items": [
+      { "label": "Ann", "thing": "animal.bear", "says": { "prize": "right" } },
+      { "label": "Bob", "thing": "animal.fox", "says": { "prize": "not-in", "at": "Dot" } },
+      { "label": "Cid", "thing": "animal.rabbit", "says": { "prize": "next" } },
+      { "label": "Dot", "thing": "animal.hedgehog", "says": { "prize": "not-here" } },
+      { "label": "Eve", "thing": "animal.mouse", "says": { "prize": "left" } }
+    ],
+    "facts": { "prize": "Cid" }
+  },
+  {
+    "kind": "signs",
+    "look": "doors",
+    "layout": "grid",
+    "columns": 3,
+    "rule": "one-true",
+    "prize": "toy.robot",
+    "items": [
+      { "label": "A", "fill": "red", "says": { "prize": "next" } },
+      { "label": "B", "fill": "orange", "says": { "prize": "below" } },
+      { "label": "C", "fill": "yellow", "says": { "prize": "in", "at": "E" } },
+      { "label": "D", "fill": "green", "says": { "prize": "right" } },
+      { "label": "E", "fill": "blue", "says": { "prize": "not-in", "at": "F" } },
+      { "label": "F", "fill": "purple", "says": { "is": "knight", "of": "left" } }
+    ],
+    "facts": { "prize": "F" }
+  }
+]

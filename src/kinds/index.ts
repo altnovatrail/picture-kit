@@ -37,6 +37,7 @@ import { pyramid } from "./pyramid.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
+import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
@@ -88,4 +89,5 @@ export const kinds: readonly Kind[] = [
   matchsticks,
   choices,
   round,
+  signs,
 ];
