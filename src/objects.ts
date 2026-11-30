@@ -212,7 +212,7 @@ export const objects: Record<string, ObjectEntry> = {
   "transport.locomotive": o("1f682", "locomotive"),
   "transport.airplane": o("2708", "airplane"),
   "transport.helicopter": o("1f681", "helicopter"),
-  "transport.sailboat": o("26f5", "sailboat"),
+  "transport.sailboat": o("26f5", "sailing boat"),
   "transport.ship": o("1f6a2", "ship"),
   "transport.scooter": o("1f6f4", "scooter"),
   "place.house": o("1f3e0", "house"),

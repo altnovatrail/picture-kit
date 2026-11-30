@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { type Board, sumOf, target } from "../src/kinds/target.ts";
+import { type Board, dartOutline, radiusOf, roundOf, sumOf, target } from "../src/kinds/target.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import "./core.test.ts";
+import { examples } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -209,16 +210,21 @@ test("sumOf adds what the darts or the hoops score, unless a score they need is 
 });
 
 test("darts that do not fit are refused, and as many as the refusal names do fit", () => {
-  const boards: [Board, number | "bull", string][] = [
-    [{ rings: [10, 5, 2], hits: Array(12).fill(1) }, 1, "ring 1"],
-    [{ rings: [10, 5, 2, 1, 0, 0], hits: [3, 1, 1, 6] }, 1, "ring 1"],
-    [{ zones: [1, 2, 3, 4, 5, 6, 7, 8], hits: [2, ...Array(11).fill(1)] }, 1, "zone 1"],
-    [{ zones: [1, 2, 3, 4], bull: 5, hits: Array(12).fill("bull") }, "bull", "the bull's-eye"],
+  // A board stands alone, or with boards of no darts beside it, which make it smaller.
+  const boards: [Board, number | "bull", string, number][] = [
+    [{ rings: [10, 5, 2], hits: Array(12).fill(1) }, 1, "ring 1", 3],
+    [{ rings: [10, 5, 2, 1, 0, 0], hits: [3, 1, 1, 1, 6] }, 1, "ring 1", 1],
+    [{ zones: [1, 2, 3, 4, 5, 6, 7, 8], hits: [2, ...Array(11).fill(1)] }, 1, "zone 1", 2],
+    [{ zones: [1, 2, 3, 4], bull: 5, hits: Array(12).fill("bull") }, "bull", "the bull's-eye", 1],
   ];
+  const with_ = (board: Board, t: number): Obj => ({
+    kind: "target",
+    targets: [board, ...Array(t - 1).fill({ rings: [1, 2] })],
+  });
   const refusal =
     /^targets\[0\]\.hits: (\d+) darts do not fit in (.+); (?:at most (\d+) fit|only (1) fits) there at this size$/;
-  for (const [board, region, where] of boards) {
-    const found = problems(one(board));
+  for (const [board, region, where, t] of boards) {
+    const found = problems(with_(board, t));
     assert.equal(found.length, 1, JSON.stringify(found));
     const m = refusal.exec(found[0]!);
     assert.ok(m, found[0]);
@@ -226,9 +232,9 @@ test("darts that do not fit are refused, and as many as the refusal names do fit
     const most = Number(m[3] ?? m[4]);
     const others = board.hits!.filter((h) => h !== region);
     const hits = (k: number) => [...others, ...Array(k).fill(region)];
-    assert.deepEqual(problems(one({ ...board, hits: hits(most) })), [], `${where}: ${most}`);
+    assert.deepEqual(problems(with_({ ...board, hits: hits(most) }, t)), [], `${where}: ${most}`);
     assert.equal(
-      problems(one({ ...board, hits: hits(most + 1) })).length,
+      problems(with_({ ...board, hits: hits(most + 1) }, t)).length,
       1,
       `${where}: ${most + 1}`,
     );
@@ -347,4 +353,77 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     assert.ok(Number.isInteger(g.grade) && (g.grade as number) >= 1 && (g.grade as number) <= 6);
     assert.ok(String(g.why).split(" ").length <= 12, `grade ${i + 1}: why too long`);
   }
+});
+
+/** distance is how far a point lies from a segment. */
+function distance(p: { x: number; y: number }, a: typeof p, b: typeof p): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+test("every dart lies whole inside the ring or part it scores, none past the board's edge", () => {
+  const stress: Board[] = [
+    { rings: [10, 5, 2, 1], hits: [1, 1, 2, 2, 3, 3, 4, 4, 4, 4] },
+    { rings: [10, 5], hits: [1, 1, 1, 2, 2, 2, 2, 2] },
+    { zones: [1, 2, 3, 4, 5, 6, 7, 8], bull: 9, hits: [1, 2, 3, 4, 5, 6, 7, 8, "bull", "bull"] },
+    { zones: [1, 2], hits: [1, 1, 2, 2] },
+  ];
+  const gallery = examples("target");
+  const scenes = [
+    ...gallery,
+    ...[1, 2, 3, 4].flatMap((t) =>
+      stress.map((b) => ({ kind: "target", targets: Array(t).fill(b) })),
+    ),
+  ] as { targets: Board[] }[];
+  let darts = 0;
+  for (const [n, scene] of scenes.entries()) {
+    const R = radiusOf(scene.targets.length);
+    for (const board of scene.targets) {
+      if (!board.hits) continue;
+      const round = roundOf(board, R);
+      // Darts that cannot all lie inside their rings are refused, never drawn across a line.
+      if (round.short !== undefined) {
+        assert.ok(
+          n >= gallery.length && problems(scene as unknown as Obj).length > 0,
+          `scene ${n + 1}`,
+        );
+        continue;
+      }
+      round.darts.forEach((dart, i) => {
+        const hit = board.hits![i]!;
+        const out = dartOutline(dart);
+        const at = `scene ${n + 1}, dart ${i + 1} in ${hit}`;
+        let r0: number;
+        let r1: number;
+        if (board.rings) {
+          const band = R / board.rings.length;
+          r0 = ((hit as number) - 1) * band;
+          r1 = (hit as number) * band;
+        } else {
+          const bullR = board.bull === undefined ? 0 : R * 0.28;
+          [r0, r1] = hit === "bull" ? [0, bullR] : [bullR, R];
+          if (hit !== "bull") {
+            const span = (2 * Math.PI) / board.zones!.length;
+            const from = -Math.PI / 2 + ((hit as number) - 1) * span;
+            for (const p of out) {
+              const a =
+                (((Math.atan2(p.y, p.x) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              assert.ok(a > 0 && a < span, `${at}: within its part`);
+            }
+          }
+        }
+        for (const p of out)
+          assert.ok(Math.hypot(p.x, p.y) < r1 - 1, `${at}: inside the outer line`);
+        if (r0 > 0)
+          out.forEach((p, j) => {
+            const q = out[(j + 1) % out.length]!;
+            assert.ok(distance({ x: 0, y: 0 }, p, q) > r0 + 1, `${at}: clear of the inner line`);
+          });
+        darts++;
+      });
+    }
+  }
+  assert.ok(darts > 150);
 });
