@@ -27,12 +27,15 @@ import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { featuresSolver } from "./features.ts";
 import { figureSolver } from "./figure.ts";
+import { flowchartSolver } from "./flowchart.ts";
 import { foldSolver } from "./fold.ts";
+import { frameSolver } from "./frame.ts";
 import { gapsSolver } from "./gaps.ts";
 import { gearsSolver } from "./gears.ts";
 import { graphSolver } from "./graph.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
+import { growthSolver } from "./growth.ts";
 import { layersSolver } from "./layers.ts";
 import { leverSolver } from "./lever.ts";
 import { machineSolver } from "./machine.ts";
@@ -48,6 +51,7 @@ import { pieSolver } from "./pie.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { pilesSolver } from "./piles.ts";
+import { pixelsSolver } from "./pixels.ts";
 import {
   checkOption,
   letters,
@@ -143,6 +147,10 @@ export const solvers: readonly Solver[] = [
   machineSolver,
   barsSolver,
   shadeSolver,
+  frameSolver,
+  growthSolver,
+  pixelsSolver,
+  flowchartSolver,
   cutsSolver,
   blocksSolver,
   graphSolver,

@@ -1,0 +1,18 @@
+[
+  { "kind": "growth", "rule": "stick-squares", "ask": 10 },
+  { "kind": "growth", "rule": "dot-triangles", "ask": 10 },
+  { "kind": "growth", "rule": "tile-borders", "ask": 10 },
+  { "kind": "growth", "rule": "card-houses" },
+  { "kind": "growth", "rule": "dot-pentagons", "stages": [1, 2, 3, 4], "ask": 6 },
+  { "kind": "growth", "rule": "stick-stairs" },
+  { "kind": "growth", "rule": "dot-hexagons", "ask": 6 },
+  { "kind": "growth", "rule": "tile-crosses", "color": "green", "ask": 10 },
+  { "kind": "growth", "rule": "stick-grids", "ask": 5 },
+  { "kind": "growth", "rule": "stick-triangles", "stages": [1, 2, 3, 4], "ask": 10 },
+  { "kind": "growth", "rule": "tile-pyramids", "stages": [2, 3, 4], "color": "purple", "ask": 20 },
+  { "kind": "growth", "rule": "dot-rectangles", "color": "blue" },
+  { "kind": "growth", "rule": "stick-hexagons" },
+  { "kind": "growth", "rule": "tile-stairs", "color": "orange", "stages": [1, 2, 3, 4], "ask": 12 },
+  { "kind": "growth", "rule": "dot-frames", "color": "red" },
+  { "kind": "growth", "rule": "stick-big-triangles", "ask": 10 }
+]

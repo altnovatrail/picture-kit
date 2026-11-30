@@ -1,0 +1,17 @@
+[
+  { "grade": 6, "why": "numbers 1 to 8 at corners, equal face sums: the hidden one" },
+  { "grade": 6, "why": "count the shortest crawls along a box's edges, three measures" },
+  { "grade": 6, "why": "four edges at every corner, so the ant comes back" },
+  { "grade": 6, "why": "the shortest walk along all twelve edges of a cube" },
+  { "grade": 6, "why": "equal sums at every corner: prove it cannot be done" },
+  { "grade": 6, "why": "colour the corners so that every edge joins two colours" },
+  { "grade": 6, "why": "the fewest bent wires that make a frame of odd corners" },
+  { "grade": 6, "why": "wires missing: which corner one stroke can start from" },
+  { "grade": 6, "why": "the length of a walk along a box's measured edges" },
+  { "grade": 6, "why": "the largest face sum, the base a face too" },
+  { "grade": 6, "why": "count walks of three edges on a triangular pyramid" },
+  { "grade": 6, "why": "wire for a box frame: four edges of each measure" },
+  { "grade": 6, "why": "each edge in two faces: double counting gives the sum" },
+  { "grade": 6, "why": "equal sums at an octahedron's corners: find the edge" },
+  { "grade": 6, "why": "walks that never come back to a corner, counted by cases" }
+]
