@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { balance } from "./balance.ts";
+import { bits } from "./bits.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
 import { choices } from "./choices.ts";
 import { clock } from "./clock.ts";
+import { codes } from "./codes.ts";
 import { coins } from "./coins.ts";
 import { column } from "./column.ts";
 import { commands } from "./commands.ts";
@@ -36,6 +38,7 @@ import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
 import { pyramid } from "./pyramid.ts";
+import { river } from "./river.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  codes,
+  bits,
+  river,
 ];
