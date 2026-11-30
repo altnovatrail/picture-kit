@@ -20,6 +20,7 @@ import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
+import { motionSolver } from "./motion.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
 import { paritySolver } from "./parity.ts";
@@ -44,6 +45,8 @@ import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
+import { timelineSolver } from "./timeline.ts";
+import { tracksSolver } from "./tracks.ts";
 import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -82,6 +85,9 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  motionSolver,
+  timelineSolver,
+  tracksSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

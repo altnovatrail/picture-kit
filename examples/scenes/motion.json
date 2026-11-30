@@ -1,0 +1,777 @@
+[
+  {
+    "kind": "motion",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 120,
+        "label": "B",
+        "thing": "place.castle"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.car",
+        "from": "A",
+        "way": "right",
+        "speed": 50
+      },
+      {
+        "thing": "transport.truck",
+        "from": "B",
+        "way": "left",
+        "speed": 70
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "nature.wood"
+      },
+      {
+        "at": 24,
+        "label": "B",
+        "thing": "nature.sunflower"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "animal.snail",
+        "from": "A",
+        "way": "right",
+        "speed": 2
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "B"
+      }
+    ],
+    "ask": "marks[0]"
+  },
+  {
+    "kind": "motion",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "nature.fir"
+      },
+      {
+        "at": 20,
+        "label": "T",
+        "thing": "place.tent"
+      },
+      {
+        "at": 45,
+        "label": "B",
+        "thing": "nature.tree"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "T"
+      },
+      {
+        "from": "T",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "person.girl",
+        "label": "Mia",
+        "from": "T",
+        "way": "left",
+        "speed": 4
+      },
+      {
+        "thing": "person.boy",
+        "label": "Leo",
+        "from": "T",
+        "way": "right",
+        "speed": 5
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "clock": "9:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 60,
+        "label": "B",
+        "thing": "place.mountain"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bicycle",
+        "from": "A",
+        "way": "right",
+        "speed": 12
+      },
+      {
+        "thing": "transport.car",
+        "from": "A",
+        "way": "right",
+        "speed": 36,
+        "start": 1
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "clock": "9:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 120,
+        "label": "B",
+        "thing": "place.castle"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bus",
+        "from": "A",
+        "way": "right",
+        "speed": 60
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "B"
+      }
+    ],
+    "ask": "spans[0]"
+  },
+  {
+    "kind": "motion",
+    "track": "river",
+    "current": {
+      "speed": 2,
+      "way": "right"
+    },
+    "places": [
+      {
+        "at": 0,
+        "label": "A"
+      },
+      {
+        "at": 24,
+        "label": "B"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.ship",
+        "from": "A",
+        "way": "right",
+        "speed": 10
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "s",
+    "length": 400,
+    "places": [
+      {
+        "at": 0,
+        "label": "S"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 5
+      },
+      {
+        "thing": "person.girl",
+        "label": "Ann",
+        "from": "S",
+        "way": "anticlockwise",
+        "speed": 3
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "clock": "8:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 240,
+        "label": "B",
+        "thing": "place.castle"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.truck",
+        "from": "A",
+        "way": "right",
+        "speed": 40
+      },
+      {
+        "thing": "transport.car",
+        "from": "B",
+        "way": "left",
+        "speed": 60,
+        "start": 1
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "clock": "9:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 100,
+        "label": "C"
+      },
+      {
+        "at": 180,
+        "label": "B",
+        "thing": "place.tent"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.car",
+        "from": "A",
+        "way": "right",
+        "speed": 50
+      },
+      {
+        "thing": "transport.truck",
+        "from": "B",
+        "way": "left",
+        "speed": 40
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "C"
+      },
+      {
+        "mover": 1,
+        "at": "C"
+      }
+    ],
+    "ask": "movers[0].speed"
+  },
+  {
+    "kind": "motion",
+    "clock": "9:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "nature.tree"
+      },
+      {
+        "at": 6,
+        "label": "B",
+        "thing": "toy.trophy"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "animal.turtle",
+        "from": "A",
+        "way": "right",
+        "speed": 2
+      },
+      {
+        "thing": "animal.rabbit",
+        "from": "A",
+        "way": "right",
+        "speed": 12,
+        "start": 2.75
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "s",
+    "length": 300,
+    "places": [
+      {
+        "at": 0,
+        "label": "S",
+        "thing": "thing.flag"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bicycle",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 6
+      },
+      {
+        "thing": "person.child",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 4
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "river",
+    "current": {
+      "speed": 3,
+      "way": "right"
+    },
+    "places": [
+      {
+        "at": 0,
+        "label": "A"
+      },
+      {
+        "at": 30,
+        "label": "B"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "nature.wood",
+        "from": "A",
+        "way": "right",
+        "speed": 0
+      },
+      {
+        "thing": "transport.sailboat",
+        "from": "B",
+        "way": "left",
+        "speed": 12
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "river",
+    "current": {
+      "speed": 2,
+      "way": "left"
+    },
+    "places": [
+      {
+        "at": 0,
+        "label": "A"
+      },
+      {
+        "at": 36,
+        "label": "B"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.ship",
+        "from": "B",
+        "way": "left",
+        "speed": 10
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "A"
+      }
+    ],
+    "ask": "current"
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "s",
+    "length": 120,
+    "places": [
+      {
+        "at": 0,
+        "label": "S"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "animal.dog",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 6
+      },
+      {
+        "thing": "animal.cat",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 4
+      },
+      {
+        "thing": "animal.rabbit",
+        "from": "S",
+        "way": "anticlockwise",
+        "speed": 3
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "s",
+    "length": 400,
+    "places": [
+      {
+        "at": 0,
+        "label": "S"
+      },
+      {
+        "at": 250,
+        "label": "M"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "person.boy",
+        "label": "Tom",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 5
+      },
+      {
+        "thing": "person.girl",
+        "label": "Ann",
+        "from": "S",
+        "way": "anticlockwise",
+        "speed": 3
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "M"
+      },
+      {
+        "mover": 1,
+        "at": "M"
+      }
+    ],
+    "ask": "length"
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "s",
+    "length": 400,
+    "places": [
+      {
+        "at": 0,
+        "label": "S"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bicycle",
+        "label": "Max",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 8
+      },
+      {
+        "thing": "transport.scooter",
+        "label": "Zoe",
+        "from": "S",
+        "way": "anticlockwise",
+        "speed": 2
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "clock": "8:00",
+    "length": 6,
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 2,
+        "label": "B",
+        "thing": "nature.fir"
+      },
+      {
+        "at": 4,
+        "label": "C",
+        "thing": "place.tent"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "from": "B",
+        "to": "C"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bicycle",
+        "label": "Kim",
+        "from": "A",
+        "way": "clockwise",
+        "speed": 15
+      },
+      {
+        "thing": "transport.scooter",
+        "label": "Sam",
+        "from": "C",
+        "way": "anticlockwise",
+        "speed": 25
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "clock": "9:00",
+    "places": [
+      {
+        "at": 0,
+        "label": "A",
+        "thing": "place.house"
+      },
+      {
+        "at": 30,
+        "label": "C"
+      },
+      {
+        "at": 80,
+        "label": "B",
+        "thing": "place.mountain"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.bicycle",
+        "from": "A",
+        "way": "right",
+        "speed": 15
+      },
+      {
+        "thing": "transport.car",
+        "from": "A",
+        "way": "right",
+        "speed": 60,
+        "start": 1.5
+      }
+    ],
+    "marks": [
+      {
+        "mover": 0,
+        "at": "C"
+      },
+      {
+        "mover": 1,
+        "at": "C"
+      }
+    ],
+    "ask": "movers[1].start"
+  },
+  {
+    "kind": "motion",
+    "places": [
+      {
+        "at": 0,
+        "label": "A"
+      },
+      {
+        "at": 40,
+        "label": "B"
+      },
+      {
+        "at": 80,
+        "label": "C"
+      },
+      {
+        "at": 300,
+        "label": "D",
+        "thing": "place.castle"
+      }
+    ],
+    "spans": [
+      {
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "from": "B",
+        "to": "C"
+      },
+      {
+        "from": "C",
+        "to": "D"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "transport.car",
+        "from": "A",
+        "way": "right",
+        "speed": 70
+      },
+      {
+        "thing": "transport.truck",
+        "from": "B",
+        "way": "right",
+        "speed": 60
+      },
+      {
+        "thing": "transport.bus",
+        "from": "C",
+        "way": "right",
+        "speed": 50
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "unit": "m",
+    "per": "min",
+    "length": 50,
+    "places": [
+      {
+        "at": 0,
+        "label": "S",
+        "thing": "place.house"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "animal.horse",
+        "from": "S",
+        "way": "anticlockwise",
+        "speed": 180
+      },
+      {
+        "thing": "animal.ant",
+        "from": "S",
+        "way": "clockwise",
+        "speed": 2.5
+      }
+    ]
+  }
+]

@@ -28,6 +28,7 @@ import { line } from "./line.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
+import { motion } from "./motion.ts";
 import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
 import { overlay } from "./overlay.ts";
@@ -45,6 +46,8 @@ import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { timeline } from "./timeline.ts";
+import { tracks } from "./tracks.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
 
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  motion,
+  timeline,
+  tracks,
 ];
