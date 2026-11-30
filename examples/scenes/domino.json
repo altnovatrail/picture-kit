@@ -1,0 +1,180 @@
+[
+  {
+    "kind": "domino",
+    "layout": "row",
+    "upright": true,
+    "tiles": [[1, 2], [2, 3], [3, 4], [4, 5], ["?", "?"]]
+  },
+  {
+    "kind": "domino",
+    "layout": "chain",
+    "tiles": [[2, 4], [4, 1], [1, "cloud"], [3, 5]]
+  },
+  {
+    "kind": "domino",
+    "layout": "row",
+    "tiles": [[7, 2], [9, "cloud"], [1, 8]],
+    "color": "yellow"
+  },
+  {
+    "kind": "domino",
+    "layout": "grid",
+    "tiles": [
+      {
+        "halves": [3, 5],
+        "at": [1, 1]
+      },
+      {
+        "halves": [1, 3],
+        "at": [1, 3]
+      },
+      {
+        "halves": [4, "cloud"],
+        "at": [2, 1]
+      },
+      {
+        "halves": [2, 2],
+        "at": [2, 3]
+      }
+    ]
+  },
+  {
+    "kind": "domino",
+    "layout": "ring",
+    "tiles": [[3, 4], [2, 5], [2, 3], [4, "cloud"]]
+  },
+  {
+    "kind": "domino",
+    "layout": "chain",
+    "tiles": [[5, 2], [2, "cloud"], ["cloud", 6], [6, 1], [1, 4]],
+    "color": "green"
+  },
+  {
+    "kind": "domino",
+    "layout": "ring",
+    "tiles": [[2, 3], [4, 3], [6, 1], [2, 5], [0, 5], ["cloud", 4]]
+  },
+  {
+    "kind": "domino",
+    "layout": "grid",
+    "tiles": [
+      {
+        "halves": [3, 1],
+        "at": [1, 1]
+      },
+      {
+        "halves": [6, 0],
+        "at": [1, 3]
+      },
+      {
+        "halves": [5, 1],
+        "at": [2, 1],
+        "upright": true
+      },
+      {
+        "halves": [0, 3],
+        "at": [2, 2]
+      },
+      {
+        "halves": [2, 3],
+        "at": [2, 4],
+        "upright": true
+      },
+      {
+        "halves": [2, "cloud"],
+        "at": [3, 2]
+      },
+      {
+        "halves": [2, 6],
+        "at": [4, 1]
+      },
+      {
+        "halves": [1, 1],
+        "at": [4, 3]
+      }
+    ]
+  },
+  {
+    "kind": "domino",
+    "layout": "grid",
+    "color": "pink",
+    "tiles": [
+      {
+        "halves": [3, 4],
+        "at": [1, 1]
+      },
+      {
+        "halves": [1, 6],
+        "at": [1, 3],
+        "upright": true
+      },
+      {
+        "halves": [4, 0],
+        "at": [1, 4],
+        "upright": true
+      },
+      {
+        "halves": [5, 1],
+        "at": [2, 1],
+        "upright": true
+      },
+      {
+        "halves": [1, "cloud"],
+        "at": [2, 2],
+        "upright": true
+      },
+      {
+        "halves": [2, 5],
+        "at": [3, 3]
+      }
+    ]
+  },
+  {
+    "kind": "domino",
+    "layout": "ring",
+    "color": "blue",
+    "tiles": [[4, 2], [3, 1], [5, 3], [0, 5], [2, 6], [0, 3], [4, "cloud"], [5, 1]]
+  },
+  {
+    "kind": "domino",
+    "layout": "grid",
+    "tiles": [
+      {
+        "halves": [6, 0],
+        "at": [1, 1],
+        "upright": true
+      },
+      {
+        "halves": [1, 2],
+        "at": [1, 2]
+      },
+      {
+        "halves": ["cloud", "cloud"],
+        "at": [1, 4],
+        "upright": true
+      },
+      {
+        "halves": [4, 5],
+        "at": [2, 2]
+      },
+      {
+        "halves": [3, 6],
+        "at": [3, 1]
+      },
+      {
+        "halves": [1, 4],
+        "at": [3, 3],
+        "upright": true
+      },
+      {
+        "halves": [2, 4],
+        "at": [3, 4],
+        "upright": true
+      },
+      {
+        "halves": [3, 1],
+        "at": [4, 1]
+      }
+    ]
+  }
+]

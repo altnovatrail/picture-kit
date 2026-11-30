@@ -1,0 +1,151 @@
+[
+  {
+    "kind": "containers",
+    "liquid": "orange",
+    "marks": true,
+    "vessels": [
+      { "type": "glass", "capacity": 6, "label": "A" },
+      { "type": "glass", "capacity": 6, "label": "B" },
+      { "type": "glass", "capacity": 6, "label": "C" },
+      { "type": "glass", "capacity": 6, "label": "D" }
+    ],
+    "steps": [{ "levels": [3, 5, 2, 4] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "dl",
+    "liquid": "white",
+    "vessels": [
+      { "type": "bottle", "capacity": 6 },
+      { "type": "glass", "capacity": 2 },
+      { "type": "glass", "capacity": 2 },
+      { "type": "glass", "capacity": 2 },
+      { "type": "glass", "capacity": 2 }
+    ],
+    "steps": [{ "levels": [6, 0, 0, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": true,
+    "vessels": [
+      { "type": "jug", "capacity": 2 },
+      { "type": "bucket", "capacity": 10, "color": "green" }
+    ],
+    "steps": [{ "levels": [2, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "dl",
+    "liquid": "purple",
+    "marks": true,
+    "vessels": [
+      { "type": "glass", "capacity": 8, "label": "A" },
+      { "type": "glass", "capacity": 8, "label": "B" },
+      { "type": "glass", "capacity": 8, "label": "C" }
+    ],
+    "steps": [
+      { "levels": [7, 5, 3] },
+      { "pours": [{ "from": 1, "to": 3, "amount": 2, "label": "?" }], "levels": [5, 5, 5] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": true,
+    "vessels": [
+      { "type": "jug", "capacity": 8, "label": "A" },
+      { "type": "jug", "capacity": 4, "label": "B" },
+      { "type": "jug", "capacity": 3, "label": "C" }
+    ],
+    "steps": [
+      { "levels": [7, 1, 0] },
+      {
+        "pours": [{ "from": 1, "to": 2, "amount": 2 }, { "from": 1, "to": 3, "amount": 1 }],
+        "levels": ["?", 3, 1]
+      }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "tank", "capacity": 20 },
+      { "type": "jug", "capacity": 5, "label": "A" },
+      { "type": "jug", "capacity": 3, "label": "B" }
+    ],
+    "steps": [{ "levels": [20, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "vessels": [
+      { "type": "jug", "capacity": 3, "label": "A" },
+      { "type": "jug", "capacity": 5, "label": "B" }
+    ],
+    "steps": [
+      { "levels": [0, 0], "label": "0" },
+      { "pours": [{ "from": "tap", "to": 2 }], "levels": [0, 5], "label": "1" },
+      { "pours": [{ "from": 2, "to": 1 }], "levels": [3, 2], "label": "2" },
+      { "pours": [{ "from": 1, "to": "out" }], "levels": [0, 2], "label": "3" },
+      { "pours": [{ "from": 2, "to": 1 }], "levels": [2, 0], "label": "4" },
+      { "pours": [{ "from": "tap", "to": 2 }], "levels": [2, 5], "label": "5" }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "vessels": [
+      { "type": "bucket", "capacity": 8, "label": "A" },
+      { "type": "jug", "capacity": 5, "label": "B" },
+      { "type": "jug", "capacity": 3, "label": "C" }
+    ],
+    "steps": [
+      { "levels": [8, 0, 0] },
+      { "pours": [{ "from": 1, "to": 2 }], "levels": [3, 5, 0] },
+      { "pours": [{ "from": 2, "to": 3 }], "levels": [3, 2, 3] },
+      { "pours": [{ "from": 3, "to": 1 }], "levels": [6, 2, 0] },
+      { "pours": [{ "from": 2, "to": 3 }], "levels": ["?", "?", "?"] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "liquid": "green",
+    "vessels": [
+      { "type": "bucket", "capacity": 7, "label": "A", "color": "red" },
+      { "type": "jug", "capacity": 4, "label": "B" }
+    ],
+    "steps": [
+      { "levels": [0, 0] },
+      { "pours": [{ "from": "tap", "to": 1 }], "levels": [7, 0] },
+      { "pours": [{ "from": 1, "to": 2 }], "levels": [3, 4] },
+      { "pours": [{ "from": 2, "to": "out" }], "levels": [3, 0] },
+      { "pours": [{ "from": 1, "to": 2 }], "levels": ["?", "?"] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": true,
+    "liquid": "red",
+    "vessels": [
+      { "type": "jug", "capacity": 6, "label": "A" },
+      { "type": "jug", "capacity": 8, "label": "B" }
+    ],
+    "steps": [{ "levels": [4, 2] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "marks": 20,
+    "vessels": [
+      { "type": "tank", "capacity": 100 },
+      { "type": "bucket", "capacity": 15, "color": "blue" }
+    ],
+    "steps": [{ "levels": [60, 0] }]
+  }
+]

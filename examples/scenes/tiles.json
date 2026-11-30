@@ -1,0 +1,910 @@
+[
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 3,
+    "tiles": [
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "blue"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "blue"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "ask": true
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "blue"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "blue"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      {
+        "label": "A",
+        "turn": 1,
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "links": [
+          {
+            "from": "top",
+            "to": "bottom",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "D",
+        "turn": 2,
+        "links": [
+          {
+            "from": "top",
+            "to": "left",
+            "color": "red"
+          },
+          {
+            "from": "bottom",
+            "to": "right",
+            "color": "blue"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "hexagon",
+    "layout": "ring",
+    "tiles": [
+      {
+        "links": [
+          {
+            "from": "right",
+            "to": "bottom-left",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "top-left",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "links": [
+          {
+            "from": "right",
+            "to": "bottom-left",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "top-left",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "links": [
+          {
+            "from": "right",
+            "to": "bottom-left",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "top-left",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "ask": true
+      },
+      {
+        "turn": 4,
+        "links": [
+          {
+            "from": "right",
+            "to": "bottom-left",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "top-left",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "links": [
+          {
+            "from": "right",
+            "to": "bottom-left",
+            "color": "red"
+          },
+          {
+            "from": "left",
+            "to": "top-left",
+            "color": "blue"
+          }
+        ]
+      }
+    ],
+    "centre": {
+      "fill": "yellow"
+    }
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      {
+        "dots": {
+          "count": 1
+        }
+      },
+      {
+        "dots": {
+          "count": 3
+        }
+      },
+      {
+        "dots": {
+          "count": 5
+        }
+      },
+      {
+        "dots": {
+          "count": 7
+        }
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 3,
+    "tiles": [
+      {
+        "fill": "yellow",
+        "thing": "fruit.apple"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.pear"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.cherries"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.pear"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.cherries"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.apple"
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.cherries"
+      },
+      {
+        "ask": true
+      },
+      {
+        "fill": "yellow",
+        "thing": "fruit.pear"
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 2,
+    "tiles": [
+      {
+        "parts": [
+          {
+            "part": "diagonal",
+            "color": "blue",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "part": "diagonal",
+            "color": "blue",
+            "at": 3
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "part": "diagonal",
+            "color": "blue",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      {
+        "parts": [
+          {
+            "part": "quarter",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "parts": [
+          {
+            "part": "quarter",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "parts": [
+          {
+            "part": "quarter",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "hexagon",
+    "layout": "grid",
+    "columns": 4,
+    "tiles": [
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "orange"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "orange"
+      },
+      {
+        "fill": "yellow",
+        "thing": "animal.bee"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "empty": true
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "orange"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "yellow"
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "ring",
+    "columns": 4,
+    "rows": 4,
+    "tiles": [
+      {
+        "fill": "red"
+      },
+      {
+        "fill": "blue"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "red"
+      },
+      {
+        "fill": "blue"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "red"
+      },
+      {
+        "fill": "blue"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "ask": true
+      },
+      {
+        "fill": "blue"
+      },
+      {
+        "fill": "yellow"
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "hexagon",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      {
+        "parts": [
+          {
+            "part": "wedge",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "part": "third",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "part": "half",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "ring",
+    "tiles": [
+      {
+        "dots": {
+          "count": 2,
+          "color": "red"
+        }
+      },
+      {
+        "dots": {
+          "count": 4,
+          "color": "red"
+        }
+      },
+      {
+        "dots": {
+          "count": 6,
+          "color": "red"
+        }
+      },
+      {
+        "dots": {
+          "count": 8,
+          "color": "red"
+        }
+      },
+      {
+        "dots": {
+          "count": 6,
+          "color": "red"
+        }
+      },
+      {
+        "dots": {
+          "count": 4,
+          "color": "red"
+        }
+      },
+      {
+        "ask": true
+      },
+      {
+        "dots": {
+          "count": 4,
+          "color": "red"
+        }
+      }
+    ],
+    "centre": {
+      "fill": "green",
+      "thing": "animal.kangaroo"
+    }
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 3,
+    "tiles": [
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 3
+          },
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 3
+          }
+        ]
+      },
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow"
+          },
+          {
+            "part": "corner",
+            "color": "yellow",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "fill": "blue",
+        "parts": [
+          {
+            "part": "corner",
+            "color": "yellow"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 5,
+    "tiles": [
+      {
+        "fill": "white"
+      },
+      {
+        "fill": "gray"
+      },
+      {
+        "fill": "white"
+      },
+      {
+        "fill": "gray"
+      },
+      {
+        "fill": "white"
+      },
+      {
+        "fill": "gray"
+      },
+      {
+        "empty": true
+      },
+      {
+        "empty": true
+      },
+      {
+        "fill": "white"
+      },
+      {
+        "fill": "gray"
+      },
+      {
+        "fill": "white"
+      },
+      {
+        "empty": true
+      },
+      {
+        "fill": "white"
+      },
+      {
+        "fill": "gray"
+      },
+      {
+        "fill": "white"
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 4,
+    "tiles": [
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      { "ask": true },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      { "ask": true },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ],
+        "turn": 1
+      },
+      {
+        "links": [
+          { "from": "top", "to": "left", "color": "blue" },
+          { "from": "bottom", "to": "right", "color": "blue" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      { "parts": [{ "part": "quarter", "color": "red" }], "label": "1" },
+      { "parts": [{ "part": "half", "color": "blue", "at": 2 }], "label": "2" },
+      { "parts": [{ "part": "diagonal", "color": "green", "at": 1 }], "label": "3" },
+      { "parts": [{ "part": "quarter", "color": "red" }], "label": "4" },
+      { "parts": [{ "part": "half", "color": "blue", "at": 2 }], "label": "5" },
+      { "parts": [{ "part": "diagonal", "color": "green", "at": 1 }], "label": "6" },
+      { "parts": [{ "part": "quarter", "color": "red" }], "label": "7" },
+      { "ask": true, "label": "20" }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      { "parts": [{ "part": "half", "color": "red" }], "label": "1" },
+      { "parts": [{ "part": "half", "color": "blue" }], "label": "2", "turn": 1 },
+      { "parts": [{ "part": "half", "color": "yellow" }], "label": "3", "turn": 2 },
+      { "parts": [{ "part": "half", "color": "red" }], "label": "4", "turn": 3 },
+      { "parts": [{ "part": "half", "color": "blue" }], "label": "5" },
+      { "parts": [{ "part": "half", "color": "yellow" }], "label": "6", "turn": 1 },
+      { "ask": true, "label": "20" }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "hexagon",
+    "layout": "grid",
+    "columns": 4,
+    "tiles": [
+      { "fill": "red" },
+      { "fill": "yellow" },
+      {},
+      {},
+      {},
+      { "fill": "red" },
+      {},
+      { "ask": true },
+      {},
+      {},
+      {},
+      { "fill": "red" }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 3,
+    "apart": true,
+    "tiles": [
+      { "parts": [{ "part": "corner", "color": "red" }], "dots": { "count": 1 } },
+      { "parts": [{ "part": "corner", "color": "blue" }], "dots": { "count": 1 }, "turn": 1 },
+      { "parts": [{ "part": "corner", "color": "yellow" }], "dots": { "count": 1 }, "turn": 2 },
+      { "parts": [{ "part": "corner", "color": "blue" }], "dots": { "count": 2 } },
+      { "parts": [{ "part": "corner", "color": "yellow" }], "dots": { "count": 2 }, "turn": 1 },
+      { "parts": [{ "part": "corner", "color": "red" }], "dots": { "count": 2 }, "turn": 2 },
+      { "parts": [{ "part": "corner", "color": "yellow" }], "dots": { "count": 3 } },
+      { "parts": [{ "part": "corner", "color": "red" }], "dots": { "count": 3 }, "turn": 1 },
+      { "ask": true }
+    ]
+  }
+]

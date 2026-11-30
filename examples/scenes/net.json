@@ -1,0 +1,473 @@
+[
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": [".#..", "####", ".#.."],
+        "faces": [
+          {
+            "thing": "animal.cat"
+          },
+          {
+            "thing": "animal.dog"
+          },
+          {
+            "thing": "animal.rabbit"
+          },
+          {
+            "thing": "animal.mouse"
+          },
+          {
+            "thing": "animal.frog"
+          },
+          {
+            "thing": "animal.fox"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "####", "...#"],
+        "faces": [
+          {
+            "color": "red"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "ask": true
+          },
+          {
+            "color": "purple"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#..", "###", ".#.", ".#."],
+        "standard": true,
+        "faces": [
+          {
+            "pips": 2
+          },
+          {
+            "pips": 1
+          },
+          {
+            "pips": 3
+          },
+          {
+            "ask": true
+          },
+          {
+            "pips": 5
+          },
+          {
+            "pips": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["###..", "..###"],
+        "faces": [
+          {
+            "text": "1"
+          },
+          {
+            "text": "2"
+          },
+          {
+            "text": "3"
+          },
+          {
+            "text": "4"
+          },
+          {
+            "text": "5"
+          },
+          {
+            "text": "6"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".##.", "..##"],
+        "faces": [
+          {
+            "thing": {
+              "shape": "star",
+              "color": "yellow"
+            }
+          },
+          {
+            "thing": {
+              "shape": "heart",
+              "color": "red"
+            }
+          },
+          {
+            "thing": {
+              "shape": "circle",
+              "color": "blue"
+            }
+          },
+          {
+            "thing": {
+              "shape": "triangle",
+              "color": "green"
+            }
+          },
+          {
+            "thing": {
+              "shape": "square",
+              "color": "orange"
+            }
+          },
+          {
+            "thing": {
+              "shape": "diamond",
+              "color": "purple"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "label": "A",
+        "rows": [".#..", "####", ".#.."],
+        "faces": [
+          {
+            "pips": 1
+          },
+          {
+            "pips": 2
+          },
+          {
+            "pips": 3
+          },
+          {
+            "pips": 5
+          },
+          {
+            "pips": 4
+          },
+          {
+            "pips": 6
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "rows": ["#...", "####", "...#"],
+        "faces": [
+          {
+            "pips": 1
+          },
+          {
+            "pips": 2
+          },
+          {
+            "pips": 3
+          },
+          {
+            "pips": 5
+          },
+          {
+            "pips": 4
+          },
+          {
+            "pips": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".###", ".#.."],
+        "faces": [
+          {
+            "text": "K",
+            "color": "yellow"
+          },
+          {
+            "text": "A",
+            "color": "yellow"
+          },
+          {
+            "text": "N",
+            "color": "yellow"
+          },
+          {
+            "text": "G",
+            "color": "yellow"
+          },
+          {
+            "text": "O",
+            "color": "yellow"
+          },
+          {
+            "ask": true,
+            "color": "yellow"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#..", "##.", ".##", "..#"],
+        "faces": [
+          {
+            "thing": "fruit.apple"
+          },
+          {
+            "thing": "fruit.pear"
+          },
+          {
+            "thing": "fruit.banana"
+          },
+          {},
+          {
+            "thing": "fruit.strawberry"
+          },
+          {
+            "thing": "fruit.cherries"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "label": "A",
+        "rows": ["#...", "####", "#..."],
+        "faces": [
+          {
+            "color": "red"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "rows": [".#.", "###", ".#.", ".#."],
+        "faces": [
+          {
+            "color": "red"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "rows": ["##..", ".###", "..#."],
+        "faces": [
+          {
+            "color": "red"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "###.", "..##"],
+        "faces": [
+          { "text": "2" },
+          { "text": "5" },
+          { "text": "1" },
+          { "text": "3" },
+          { "text": "6" },
+          { "text": "4" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "label": "A",
+        "rows": [".#..", "####", ".#.."],
+        "faces": [
+          { "thing": "nature.sun" },
+          { "thing": "nature.star" },
+          { "thing": "nature.moon" },
+          { "thing": "nature.cloud" },
+          { "thing": "thing.heart" },
+          { "thing": "nature.snowflake" }
+        ]
+      },
+      {
+        "label": "B",
+        "rows": ["#...", "####", "...#"],
+        "faces": [
+          { "thing": "nature.star" },
+          { "thing": "nature.moon" },
+          { "thing": "nature.sun" },
+          { "thing": "nature.snowflake" },
+          { "thing": "nature.cloud" },
+          { "thing": "thing.heart" }
+        ]
+      },
+      {
+        "label": "C",
+        "rows": ["###..", "..###"],
+        "faces": [
+          { "thing": "nature.star" },
+          { "thing": "nature.cloud" },
+          { "thing": "nature.sun" },
+          { "thing": "nature.moon" },
+          { "thing": "nature.snowflake" },
+          { "thing": "thing.heart" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".###", ".#.."],
+        "faces": [
+          { "text": "3" },
+          { "text": "4" },
+          { "text": "2" },
+          { "text": "8" },
+          { "ask": true },
+          { "text": "6" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#..", "##.", ".##", ".#."],
+        "faces": [
+          { "thing": { "shape": "circle", "color": "red" } },
+          { "thing": { "shape": "square", "color": "blue" } },
+          { "thing": { "shape": "cross", "color": "green" } },
+          { "thing": { "shape": "diamond", "color": "yellow" } },
+          { "thing": { "shape": "circle", "color": "purple" } },
+          { "thing": { "shape": "square", "color": "orange" } }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["##..", ".###", ".#.."],
+        "standard": true,
+        "faces": [
+          { "pips": 1 },
+          { "pips": 2 },
+          { "pips": 3 },
+          { "pips": 6 },
+          { "pips": 4 },
+          { "pips": 5 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["..#", "###", ".#.", ".#."],
+        "faces": [
+          { "text": "6" },
+          { "text": "4" },
+          { "text": "2" },
+          { "text": "3" },
+          { "text": "5" },
+          { "text": "1" }
+        ]
+      }
+    ]
+  }
+]

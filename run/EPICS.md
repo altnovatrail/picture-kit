@@ -9,4 +9,4 @@ Table 2 of [RUN.md](../RUN.md).
 
 | ID | Epic | Result | Basis |
 |---|---|---|---|
-| E2 | Первый выпуск | the prototype written before the repository comes in as the first code — the 14 kinds of scenes, the objects of Noto Emoji, the balances solver, the examples and their tests —, shaped by what E1 decided; TypeScript checks in CI with coverage; the first release on GitHub and npm | the author: once the repository is set up, write and release the first version of the drawer |
+| E2 | Первый выпуск | the first release on GitHub and npm of the code T09 brought: `release-files` and `release.yml` by `skill-map`'s, npm trusted publishing, the OpenSSF Best Practices project; shaped by what E1 decided | the author: once the repository is set up, write and release the first version of the drawer; the first code came before E1 by the author's word |

@@ -1,0 +1,227 @@
+[
+  {
+    "kind": "line",
+    "style": "fence",
+    "count": 6,
+    "gaps": ["1 m", "1 m", "1 m", "1 m", "1 m"],
+    "total": "?"
+  },
+  {
+    "kind": "line",
+    "style": "fence",
+    "count": 5,
+    "labels": ["A", "B", "C", "D", "E"],
+    "lengths": [2, 1, 3, 2],
+    "gaps": ["2 m", "1 m", "3 m", "2 m"],
+    "total": "?",
+    "color": "white"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree"
+    ],
+    "gaps": ["2 m", "", "", "", "", ""],
+    "total": "?"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["thing.flag", "thing.flag", "thing.flag", "thing.flag"],
+    "lengths": [3, 1, 2],
+    "gaps": ["3 m", "1 m", "?"],
+    "total": "6 m"
+  },
+  {
+    "kind": "line",
+    "style": "log",
+    "count": 3,
+    "gaps": ["?", "?", "?", "?"]
+  },
+  {
+    "kind": "line",
+    "style": "log",
+    "count": 2,
+    "lengths": [2, 3, 1],
+    "gaps": ["2 m", "3 m", "?"],
+    "total": "6 m"
+  },
+  {
+    "kind": "line",
+    "style": "numbers",
+    "count": 11,
+    "jumps": [
+      { "from": 0, "to": 3, "label": "+3" },
+      { "from": 3, "to": 6, "label": "+3" },
+      { "from": 6, "to": 9, "label": "+3" }
+    ],
+    "marks": [{ "at": 0, "thing": "animal.frog" }]
+  },
+  {
+    "kind": "line",
+    "style": "numbers",
+    "count": 11,
+    "start": 0,
+    "by": 10,
+    "labels": ["0", "10", "20", "", "40", "50", "", "70", "?", "90", "100"],
+    "marks": [{ "at": 80, "thing": "animal.snail" }]
+  },
+  {
+    "kind": "line",
+    "style": "numbers",
+    "count": 13,
+    "jumps": [{ "from": 12, "to": 8, "label": "-4" }, { "from": 8, "to": 5, "label": "?" }],
+    "marks": [{ "at": 12, "thing": "animal.rabbit" }]
+  },
+  {
+    "kind": "line",
+    "style": "stairs",
+    "count": 8,
+    "marks": [{ "at": 3, "thing": "animal.kangaroo" }]
+  },
+  {
+    "kind": "line",
+    "style": "stairs",
+    "count": 6,
+    "labels": ["1", "2", "3", "4", "5", "?"],
+    "marks": [{ "at": 0, "thing": "animal.cat" }, { "at": 4, "thing": "animal.mouse" }],
+    "color": "blue"
+  },
+  {
+    "kind": "line",
+    "style": "belt",
+    "count": 5,
+    "gaps": ["2 cm", "2 cm", "2 cm", "2 cm"],
+    "total": "?",
+    "color": "brown"
+  },
+  {
+    "kind": "line",
+    "style": "belt",
+    "count": 4,
+    "labels": ["A", "B", "C", "D"],
+    "lengths": [1, 2, 1],
+    "gaps": ["1 cm", "?", "1 cm"],
+    "total": "5 cm",
+    "color": "green"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.girl", "person.boy", "person.girl", "person.boy"],
+    "labels": ["Ann", "Bob", "Cleo", "Dan"],
+    "lengths": [2, 3, 1],
+    "gaps": ["2 m", "3 m", "1 m"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock"
+    ],
+    "labels": ["1", "2", "3", "4", "5", "6", "7"],
+    "jumps": [{ "from": 1, "to": 3 }, { "from": 3, "to": 5 }, { "from": 5, "to": 7, "label": "?" }]
+  },
+  {
+    "kind": "line",
+    "style": "numbers",
+    "count": 17,
+    "start": 100,
+    "by": 50,
+    "labels": [
+      "100",
+      "",
+      "200",
+      "",
+      "300",
+      "",
+      "400",
+      "",
+      "500",
+      "",
+      "600",
+      "",
+      "700",
+      "",
+      "800",
+      "",
+      "900"
+    ],
+    "jumps": [
+      { "from": 150, "to": 400, "label": "?" },
+      { "from": 400, "to": 650, "label": "?" },
+      { "from": 650, "to": 900, "label": "?" }
+    ],
+    "marks": [{ "at": 150, "thing": "animal.frog" }]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.fir",
+      "nature.fir",
+      "nature.fir",
+      "nature.fir",
+      "nature.fir",
+      "nature.fir",
+      "nature.fir"
+    ],
+    "labels": ["1", "2", "3", "4", "5", "6", "7"],
+    "total": "36 m",
+    "jumps": [{ "from": 2, "to": 5, "label": "?" }]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.girl", "person.boy", "person.girl", "person.boy"],
+    "labels": ["A", "B", "C", "D"],
+    "lengths": [4, 5, 6],
+    "gaps": ["", "?", ""],
+    "total": "15 m",
+    "jumps": [{ "from": 1, "to": 3, "label": "9 m" }, { "from": 2, "to": 4, "label": "11 m" }]
+  },
+  {
+    "kind": "line",
+    "style": "numbers",
+    "count": 16,
+    "start": 0,
+    "by": 10,
+    "labels": ["0", "", "", "", "", "50", "", "", "", "", "100", "", "", "", "", "150"],
+    "jumps": [
+      { "from": 0, "to": 70, "label": "+70" },
+      { "from": 70, "to": 40, "label": "-30" },
+      { "from": 40, "to": 110, "label": "+70" },
+      { "from": 110, "to": 80, "label": "-30" }
+    ],
+    "marks": [{ "at": 0, "thing": "animal.frog" }]
+  },
+  {
+    "kind": "line",
+    "style": "log",
+    "count": 2,
+    "lengths": [1, 2, 3],
+    "gaps": ["a", "2a", "3a"],
+    "total": "3 m"
+  },
+  {
+    "kind": "line",
+    "style": "stairs",
+    "count": 6,
+    "labels": ["1", "2", "3", "4", "5", "6"],
+    "marks": [{ "at": 0, "thing": "animal.cat" }, { "at": 6, "thing": "toy.gift" }],
+    "color": "orange"
+  }
+]

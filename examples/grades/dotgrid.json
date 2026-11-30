@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "count whole unit squares in three shapes to compare" },
+  { "grade": 4, "why": "area inside a band with slanted sides on a geoboard" },
+  { "grade": 2, "why": "count the unit squares of a T-shaped figure" },
+  { "grade": 3, "why": "half squares where a diagonal cuts a unit square" },
+  { "grade": 3, "why": "whole squares and halves under slanted sides" },
+  { "grade": 4, "why": "areas counted in small triangles of triangle dot paper" },
+  { "grade": 2, "why": "the overlap of two square bands on a geoboard" },
+  { "grade": 5, "why": "tilted square: the box minus its four corner triangles" },
+  { "grade": 5, "why": "big triangle and parallelogram measured in small triangles" },
+  { "grade": 6, "why": "pentagon with slanted sides, by Pick’s rule or subtraction" },
+  { "grade": 6, "why": "a twelve-cornered star and a hexagon in small triangles" }
+]

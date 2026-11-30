@@ -1,0 +1,22 @@
+[
+  { "grade": 2, "why": "strips of one to five squares filling ten" },
+  { "grade": 1, "why": "two pieces make a boat" },
+  { "grade": 2, "why": "four tetrominoes and a pentomino, compare shapes" },
+  { "grade": 3, "why": "three tetrominoes tile a three by four rectangle" },
+  { "grade": 1, "why": "three dominoes cover a two by three board" },
+  { "grade": 4, "why": "how many L-pieces fit a four by four square" },
+  { "grade": 1, "why": "two pieces make a staircase of six squares" },
+  { "grade": 3, "why": "five shapes, which fit an eight-square board" },
+  { "grade": 2, "why": "half-square triangles cover a bigger triangle" },
+  { "grade": 2, "why": "four pieces of a broken bar, twelve squares" },
+  { "grade": 4, "why": "ten polyominoes, choose a set that builds a shape" },
+  { "grade": 4, "why": "turned L-pieces, find the mirror image" },
+  { "grade": 1, "why": "a square and two triangles make a house" },
+  { "grade": 4, "why": "choose three pieces whose areas and shapes fill the square" },
+  { "grade": 4, "why": "areas with half squares, find the piece that differs" },
+  { "grade": 4, "why": "fold six squares in the mind, find the one that fails" },
+  { "grade": 5, "why": "six pentominoes fit together into a five by six rectangle" },
+  { "grade": 5, "why": "which pieces cover the board with four copies each" },
+  { "grade": 6, "why": "corners cut off; chessboard colouring shows dominoes cannot cover" },
+  { "grade": 6, "why": "five different tetrominoes, chessboard parity rules the rectangle out" }
+]

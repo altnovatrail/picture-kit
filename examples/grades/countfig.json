@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "three triangles in a triangle cut by one line" },
+  { "grade": 2, "why": "small and large squares in a two-by-two grid" },
+  { "grade": 1, "why": "rectangles made of one, two or three strips" },
+  { "grade": 2, "why": "segments between four points on one line" },
+  { "grade": 3, "why": "small and large triangles in a square with both diagonals" },
+  { "grade": 3, "why": "triangles sharing a top corner, counted by pairs of lines" },
+  { "grade": 4, "why": "squares of three sizes in a three-by-three grid" },
+  { "grade": 4, "why": "triangles in a house: the roof and a crossed square" },
+  { "grade": 5, "why": "rectangles in a four-by-two grid, by choosing pairs of lines" },
+  { "grade": 5, "why": "triangles of several sizes, some upside down, in a cut triangle" },
+  { "grade": 6, "why": "overlapping triangles of a rectangle with its diagonals and a rhombus" }
+]

@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "comparing levels by counting marks" },
+  { "grade": 2, "why": "how many 2 dl glasses a 6 dl bottle fills" },
+  { "grade": 2, "why": "how many 2 l jugs fill a 10 l bucket" },
+  { "grade": 3, "why": "evening out three amounts with one pour" },
+  { "grade": 3, "why": "following two pours to find what is left" },
+  { "grade": 4, "why": "measuring 4 litres with jugs of 5 and 3" },
+  { "grade": 4, "why": "following a pouring plan step by step" },
+  { "grade": 6, "why": "the 8, 5 and 3 pouring puzzle, steps ahead" },
+  { "grade": 5, "why": "tap, sink and two vessels, tracking amounts" },
+  { "grade": 2, "why": "how much more fills each jug, reading marks" },
+  { "grade": 5, "why": "marks every 20 litres, buckets of 15 to divide" }
+]

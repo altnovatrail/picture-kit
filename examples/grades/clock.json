@@ -1,0 +1,16 @@
+[
+  { "grade": 1, "why": "a time on the hour" },
+  { "grade": 2, "why": "half hours in a row, the next time" },
+  { "grade": 3, "why": "quarter past and quarter to, three clocks" },
+  { "grade": 3, "why": "quarter past on a face with four numbers" },
+  { "grade": 4, "why": "quarter to on a face with no numbers" },
+  { "grade": 3, "why": "an end time from a start and a duration" },
+  { "grade": 4, "why": "each clock an hour and ten minutes later" },
+  { "grade": 5, "why": "24-hour time and a time span across noon" },
+  { "grade": 4, "why": "a time span across noon, hours and minutes" },
+  { "grade": 4, "why": "a night trip across midnight, 24-hour times" },
+  { "grade": 5, "why": "a clock without numbers seen in a mirror" },
+  { "grade": 5, "why": "gaps growing by ten minutes, the next time" },
+  { "grade": 6, "why": "the angle between the hands, the hour hand moves too" },
+  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" }
+]

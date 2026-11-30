@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "follow three lanes and two crossings to the food" },
+  { "grade": 1, "why": "a traced example, then follow the dog's lane" },
+  { "grade": 2, "why": "five lanes, seven rungs: who gets which toy" },
+  { "grade": 2, "why": "which colour comes out at the question mark" },
+  { "grade": 3, "why": "six lanes, ten rungs: letters to numbers" },
+  { "grade": 3, "why": "add one rung so each animal gets its food" },
+  { "grade": 4, "why": "compare and swap numbers through a sorting network" },
+  { "grade": 4, "why": "seven animals, twelve rungs: track each one carefully" },
+  { "grade": 5, "why": "five numbers through bars over distant lanes" },
+  { "grade": 6, "why": "eight lanes, eighteen rungs: undo the ladder backwards" },
+  { "grade": 5, "why": "six numbers through alternating rounds of comparators" }
+]

@@ -1,0 +1,8 @@
+# What npm ci installs from package-lock.json.
+/node_modules/
+# The package's build: just build writes it, npm pack takes it.
+/lib/
+# The coverage of the tests: ci-test writes it anew on each run.
+/coverage/
+# The gallery of the example scenes: just gallery builds it anew on each run, and it never ships.
+/gallery/

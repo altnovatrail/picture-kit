@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "naming solids and which of them can roll" },
+  { "grade": 2, "why": "shadows of a cylinder from above and the side" },
+  { "grade": 2, "why": "which solid casts a rectangular shadow" },
+  { "grade": 3, "why": "matching a tower to its view from above" },
+  { "grade": 4, "why": "counting edges and vertices of a hexagonal prism" },
+  { "grade": 5, "why": "comparing faces and edges of a pyramid and a prism" },
+  { "grade": 3, "why": "front, top and side views of a cuboid" },
+  { "grade": 2, "why": "which shadows a cone can and cannot cast" },
+  { "grade": 5, "why": "the view from the back of three towers" },
+  { "grade": 4, "why": "views of a house, finding the one that is not" },
+  { "grade": 6, "why": "top view of stacked cylinders and a lying log" }
+]

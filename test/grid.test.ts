@@ -1,0 +1,323 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { grid } from "../src/kinds/grid.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+import { colors } from "../src/style.ts";
+import { uses } from "./uses.ts";
+
+function problems(scene: Obj): string[] {
+  const out: string[] = [];
+  grid.check(scene, out);
+  return out;
+}
+
+function draw(scene: Obj): string {
+  assert.deepEqual(problems(scene), []);
+  const pen = new Pen();
+  const { width, height } = grid.draw(scene, pen);
+  assert.ok(width > 0 && width <= 660 && height > 0, `size ${width} × ${height}`);
+  return pen.markup();
+}
+
+/** cells counts the cells of the board drawn with a fill. */
+function cells(svg: string, fill: string): number {
+  return svg
+    .split(`class="cell"`)
+    .filter((part, i) => i > 0 && part.split("/>")[0]!.includes(`fill="${fill}"`)).length;
+}
+
+test("every coloured cell is drawn in its colour, and the words count them", () => {
+  const R = { fill: "red" };
+  const B = { fill: "blue" };
+  const scene = {
+    kind: "grid",
+    cells: [
+      [R, B, R, B, R],
+      [B, R, "", R, { ask: true }],
+    ],
+  };
+  const svg = draw(scene);
+  assert.equal(cells(svg, colors.red.fill), 5);
+  assert.equal(cells(svg, colors.blue.fill), 3);
+  assert.equal(cells(svg, "#ffffff"), 2);
+  assert.match(grid.describe(scene), /Coloured cells: 5 red, 3 blue; 2 not coloured\./);
+});
+
+test("every text, thing and ask stands in its cell, and cells left out are not drawn", () => {
+  const scene = {
+    kind: "grid",
+    cells: [
+      [null, "4", null],
+      ["3", { ask: true }, { thing: "fruit.pear" }],
+      [null, { text: "12", fill: "yellow" }, null],
+    ],
+  };
+  const svg = draw(scene);
+  assert.equal(svg.split('class="cell"').length - 1, 5);
+  for (const t of ["4", "3", "12", "?"]) assert.ok(svg.includes(`>${t}</text>`), t);
+  assert.equal(uses(svg, "1f350"), 1);
+  const words = grid.describe(scene);
+  assert.match(words, /4 of its places left out/);
+  assert.match(words, /Row 2 from the left: "3", \?, pear\./);
+  assert.match(words, /"12" on yellow/);
+});
+
+test("walls are thick, a door is a gap in one, and the words name both", () => {
+  const scene = {
+    kind: "grid",
+    cells: [
+      ["1", "2"],
+      ["3", "4"],
+    ],
+    walls: [
+      { cell: [1, 1], side: "right" },
+      { cell: [2, 1], side: "top" },
+      { cell: [2, 2], side: "bottom" },
+    ],
+    doors: [{ cell: [2, 2], side: "bottom" }],
+  };
+  const svg = draw(scene);
+  assert.equal(svg.split('stroke-width="7"').length - 1, 4);
+  const words = grid.describe(scene);
+  assert.match(words, /between row 1, column 1 and row 1, column 2/);
+  assert.match(words, /Openings in the walls: along the bottom of row 2, column 2\./);
+  const all = draw({ kind: "grid", cells: [["1", "2", "3"]], walls: "all" });
+  assert.equal(all.split('stroke-width="7"').length - 1, 10);
+});
+
+test("a path of jumps draws one arc, one arrow and one label for each jump", () => {
+  const scene = {
+    kind: "grid",
+    cells: [["0", "1", "2", "3", "4", "5", "6", "7"]],
+    path: {
+      through: [
+        [1, 1],
+        [1, 3],
+        [1, 5],
+        [1, 7],
+      ],
+      style: "jumps",
+      labels: ["+2", "+2", "+2"],
+    },
+  };
+  const svg = draw(scene);
+  assert.equal(svg.split(">+2</text>").length - 1, 3);
+  assert.equal(svg.split("Q").length - 1, 6);
+  assert.match(
+    grid.describe(scene),
+    /3 red jumps: from row 1, column 1 to row 1, column 3, labelled "\+2"/,
+  );
+});
+
+test("a jump's label covers no number of the table", () => {
+  const scene = {
+    kind: "grid",
+    cells: Array.from({ length: 4 }, (_, r) =>
+      Array.from({ length: 4 }, (_, c) => String(r * 4 + c + 1)),
+    ),
+    path: {
+      through: [
+        [1, 1],
+        [1, 3],
+        [3, 3],
+        [3, 1],
+      ],
+      style: "jumps",
+      labels: ["2", "2", "2"],
+    },
+  };
+  const svg = draw(scene);
+  const pills = [
+    ...svg.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="25"/g),
+  ].map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
+  assert.equal(pills.length, 3);
+  const s = 64;
+  for (const p of pills)
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++) {
+        const cx = (c + 0.5) * s;
+        const cy = (r + 0.5) * s;
+        const inside = p.x < cx + 12 && cx - 12 < p.x + p.w && p.y < cy + 12 && cy - 12 < p.y + 25;
+        assert.ok(!inside, `a label covers row ${r + 1}, column ${c + 1}`);
+      }
+});
+
+test("each limit refuses with its path", () => {
+  const row = (k: number) => Array.from({ length: k }, () => "");
+  const cases: [Obj, string][] = [
+    [
+      { kind: "grid", cells: Array.from({ length: 11 }, () => row(2)) },
+      "cells: must hold at most 10",
+    ],
+    [{ kind: "grid", cells: [row(11)] }, "cells[0]: must hold at most 10"],
+    [{ kind: "grid", cells: [row(3), row(2)] }, "cells[1]: must hold 3 cells, as cells[0] does"],
+    [{ kind: "grid", cells: [["1000"]] }, "cells[0][0]: at most 3 characters"],
+    [
+      { kind: "grid", cells: [["?"]] },
+      'cells[0][0]: write {"ask": true} for the place the question asks',
+    ],
+    [{ kind: "grid", cells: [[{ fill: "teal" }]] }, "cells[0][0].fill: must be a colour"],
+    [
+      { kind: "grid", cells: [[{ text: "1", ask: true }]] },
+      "cells[0][0]: holds one of text, thing and ask, not text and ask",
+    ],
+    [
+      { kind: "grid", cells: [[{ thing: "fruit.durian" }]] },
+      'cells[0][0].thing: "fruit.durian" is not an object of the list',
+    ],
+    [{ kind: "grid", cells: [[null]] }, "cells: at least one cell must be on the board"],
+    [
+      { kind: "grid", cells: [row(2)], walls: [{ cell: [2, 1], side: "top" }] },
+      "walls[0].cell[0]: must be from 1 to 1",
+    ],
+    [
+      { kind: "grid", cells: [["", null]], walls: [{ cell: [1, 2], side: "top" }] },
+      "walls[0].cell: row 1, column 2 is left out of the board",
+    ],
+    [
+      { kind: "grid", cells: [row(2)], walls: [{ cell: [1, 1], side: "up" }] },
+      "walls[0].side: must be one of top, right, bottom, left",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        walls: [
+          { cell: [1, 1], side: "right" },
+          { cell: [1, 2], side: "left" },
+        ],
+      },
+      "walls[1]: names the same line as an earlier one",
+    ],
+    [
+      { kind: "grid", cells: [row(2)], doors: [{ cell: [1, 1], side: "right" }] },
+      'doors: a door needs walls, a list or "all"',
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        walls: [{ cell: [1, 1], side: "top" }],
+        doors: [{ cell: [1, 1], side: "right" }],
+      },
+      "doors[0]: must be on a wall",
+    ],
+    [
+      { kind: "grid", cells: [row(2)], path: { through: [[1, 1]] } },
+      "path.through: must hold at least 2",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 1],
+          ],
+        },
+      },
+      "path.through[1]: a step must go to another cell",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 3],
+          ],
+        },
+      },
+      "path.through[1][1]: must be from 1 to 2",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+          ],
+          labels: ["+1"],
+        },
+      },
+      'path.labels: only a path of style "jumps" has labels',
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(3)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+            [1, 3],
+          ],
+          style: "jumps",
+          labels: ["+1"],
+        },
+      },
+      "path.labels: must hold one label for each jump, 2",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+          ],
+          style: "jumps",
+          labels: ["+1000"],
+        },
+      },
+      "path.labels[0]: at most 4 characters",
+    ],
+    [
+      {
+        kind: "grid",
+        cells: [row(2)],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+          ],
+          style: "hops",
+        },
+      },
+      "path.style: must be one of line, jumps",
+    ],
+    [{ kind: "grid", cells: [row(2)], rowLabels: ["A", "B"] }, "rowLabels: must hold at most 1"],
+    [
+      { kind: "grid", cells: [row(2)], colLabels: ["a", "bbbb"] },
+      "colLabels[1]: at most 3 characters",
+    ],
+    [{ kind: "grid", cells: [row(2)], size: 3 }, "scene.size: not a member of this kind"],
+  ];
+  for (const [scene, problem] of cases) {
+    const found = problems(scene);
+    assert.ok(
+      found.some((p) => p.startsWith(problem)),
+      `${JSON.stringify(scene)}: expected "${problem}", got ${JSON.stringify(found)}`,
+    );
+  }
+});
+
+test("every example passes check, draws, and gives the same bytes twice", () => {
+  const scenes = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "../examples/scenes/grid.json"), "utf8"),
+  ) as Obj[];
+  assert.ok(scenes.length >= 20);
+  for (const [i, scene] of scenes.entries()) {
+    assert.deepEqual(problems(scene), [], `example ${i + 1}`);
+    assert.equal(draw(scene), draw(structuredClone(scene)));
+    assert.ok(grid.describe(scene).length > 20);
+  }
+});

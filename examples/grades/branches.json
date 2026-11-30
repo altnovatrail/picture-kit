@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "read a family tree: who are Granny's grandchildren" },
+  { "grade": 1, "why": "sort shapes by colour, find the missing one" },
+  { "grade": 2, "why": "follow yes and no answers down a decision tree" },
+  { "grade": 2, "why": "four-player bracket: work out who reached the final" },
+  { "grade": 2, "why": "each box is the sum of the boxes below it" },
+  { "grade": 3, "why": "a tree of choices: count every possible lunch" },
+  { "grade": 3, "why": "eight-player knockout bracket: matches, rounds and winners" },
+  { "grade": 4, "why": "sort numbers by even and more than ten" },
+  { "grade": 4, "why": "family relations across three generations, upward tree" },
+  { "grade": 6, "why": "binary search tree: which number fits the place" },
+  { "grade": 5, "why": "decode Morse code by walking dots and dashes" }
+]

@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "sorting objects inside and outside one circle" },
+  { "grade": 1, "why": "two separate groups, counting animals in each" },
+  { "grade": 2, "why": "two overlapping sets, counting children in each part" },
+  { "grade": 2, "why": "the class total minus the parts gives the overlap" },
+  { "grade": 3, "why": "sorting numbers to twenty by two properties" },
+  { "grade": 2, "why": "a set inside a set: every bird is an animal" },
+  { "grade": 4, "why": "three properties, two pairs that overlap and one that cannot" },
+  { "grade": 4, "why": "three overlapping clubs, a missing count from a total" },
+  { "grade": 3, "why": "classifying shapes by their number of corners" },
+  { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty" },
+  { "grade": 6, "why": "nested sets, a missing count from a class total" }
+]

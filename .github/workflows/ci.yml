@@ -1,6 +1,5 @@
 # NovaTrail's shared checks, pinned to a release of .github by SHA with its version
-# beside it; Dependabot moves both. The repository's own jobs go beside them: the job of
-# TypeScript comes with the first code.
+# beside it; Dependabot moves both. The repository's own jobs go beside them.
 name: CI
 
 on:
@@ -30,3 +29,18 @@ jobs:
   documents:
     name: Documents
     uses: altnovatrail/.github/.github/workflows/documents.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+
+  # The repository's TypeScript code, by its own ci- recipes: the tests in its toolchain stage, and
+  # lint, vuln and licenses in toolchain-core. The package has no code for a browser of its own, so
+  # without engines no tests run in WebKit and Firefox. Its licenses job checks the spec submodule
+  # out, for ci-licenses to run spec's recipes from it, and there ci-licenses also checks the
+  # signature of each package of @altnovatrail in the lock file, which needs the network the job
+  # has; ci-lint reads Noto Emoji's files from GitHub too. Its coverage job sends the report of
+  # ci-test to Codecov by OIDC, and a nested job has no more than this one gives it: without
+  # id-token: write the run would not start at all.
+  typescript:
+    name: TypeScript
+    permissions:
+      contents: read
+      id-token: write
+    uses: altnovatrail/.github/.github/workflows/typescript.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36

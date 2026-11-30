@@ -1,0 +1,21 @@
+[
+  { "grade": 1, "why": "one shape twice makes ten" },
+  { "grade": 2, "why": "two shape sums, find one value then another" },
+  { "grade": 1, "why": "four towers of stacked shapes, compare" },
+  { "grade": 2, "why": "order of four overlapping shapes" },
+  { "grade": 1, "why": "three-shape pattern, what comes next" },
+  { "grade": 4, "why": "shape values from row and column totals" },
+  { "grade": 3, "why": "inequalities with shapes, cancel equal parts" },
+  { "grade": 1, "why": "numbers on coloured circles, add by colour" },
+  { "grade": 1, "why": "shapes by size and kind, sort or count" },
+  { "grade": 1, "why": "count stars and hearts in each row" },
+  { "grade": 2, "why": "three diamonds equal one plus six, cancel one" },
+  { "grade": 2, "why": "the same three shapes stacked in another order" },
+  { "grade": 4, "why": "four shape equations, compare two to find each value" },
+  { "grade": 4, "why": "chained doubles reach fifty, work back to each shape" },
+  { "grade": 5, "why": "product and sum fix two numbers, then a difference of squares" },
+  { "grade": 5, "why": "three pair sums added and halved give all three" },
+  { "grade": 5, "why": "row totals and column totals share one grand total" },
+  { "grade": 6, "why": "two linear equations in two shapes, solve by substitution" },
+  { "grade": 6, "why": "a shape times itself, found by trial among whole numbers" }
+]

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>picture-kit gallery</title>
+<style>
+/* Layout: squared notebook hero, then a wide gallery of picture cards. No font is fetched: the page works with no network. */
+:root {
+  --paper: #f6f7fb; --card: #ffffff; --ink: #1a2132; --muted: #586379; --line: #d8deea;
+  --grid: rgba(36, 99, 201, 0.07); --program: #2463c9; --program-soft: #e8f0fc;
+  --ai: #7646d6; --ai-soft: #f1ebfd; --people: #a8620c; --people-soft: #fbf0e1;
+  --good: #1f8a4c; --good-soft: #e3f5ea; --bad: #b8302a; --bad-soft: #fbe6e4; --code-bg: #f1f3f8;
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141c; --card: #171c27; --ink: #e6e9f1; --muted: #9ba4b7; --line: #2b3344;
+    --grid: rgba(110, 160, 255, 0.06); --program: #78a6ff; --program-soft: #1a2640;
+    --ai: #b69bff; --ai-soft: #251d3d; --people: #e3a457; --people-soft: #2e2316;
+    --good: #5fd08f; --good-soft: #15291e; --bad: #ff8a80; --bad-soft: #2e1817; --code-bg: #1b2130;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141c; --card: #171c27; --ink: #e6e9f1; --muted: #9ba4b7; --line: #2b3344;
+  --grid: rgba(110, 160, 255, 0.06); --program: #78a6ff; --program-soft: #1a2640;
+  --ai: #b69bff; --ai-soft: #251d3d; --people: #e3a457; --people-soft: #2e2316;
+  --good: #5fd08f; --good-soft: #15291e; --bad: #ff8a80; --bad-soft: #2e1817; --code-bg: #1b2130;
+  color-scheme: dark;
+}
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+.col { max-width: 46rem; }
+header.hero {
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 3rem); padding-bottom: 2rem;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; border-bottom: 1px solid var(--line);
+}
+.eyebrow { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.1; margin: 0.6rem 0 1rem; text-wrap: balance; }
+.lede { font-size: 1.12rem; max-width: 46rem; margin: 0; }
+.stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.9rem; min-width: 8.5rem; }
+.stat b { display: block; font-family: var(--display); font-weight: 600; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.82rem; color: var(--muted); }
+section { padding-top: 2.6rem; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 1.4rem; margin: 0 0 0.8rem; text-wrap: balance; }
+h3 { font-size: 1.02rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+p { margin: 0 0 0.85rem; }
+ul { margin: 0 0 1rem; padding-left: 1.3rem; }
+li { margin: 0.2rem 0; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+a { color: var(--program); }
+:focus-visible { outline: 2px solid var(--program); outline-offset: 2px; }
+
+
+/* gallery */
+.filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 1rem; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding: 0.6rem 0; background: var(--paper); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.grades-row { position: static; margin-top: -1rem; padding-top: 0; z-index: auto; }
+.chip { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0.25rem 0.7rem; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip small { color: inherit; opacity: 0.7; font-variant-numeric: tabular-nums; margin-left: 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 0.9rem; }
+figure.card { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card .frame { background: #ffffff; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+.card .frame img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.card figcaption { padding: 0.6rem 0.75rem 0.7rem; font-size: 0.82rem; color: var(--muted); display: grid; gap: 0.35rem; }
+.card .top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.card .num { font-family: var(--mono); color: var(--ink); font-weight: 500; }
+.grade { font-size: 0.72rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--people-soft); color: var(--people); white-space: nowrap; }
+.card .top .tags { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; }
+.card .kind { font-size: 0.72rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--program-soft); color: var(--program); }
+.card .alt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .alt.open { -webkit-line-clamp: unset; display: block; }
+.card button.more, .card summary { font: inherit; font-size: 0.78rem; color: var(--program); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.card pre { font-family: var(--mono); font-size: 0.72rem; background: var(--code-bg); border-radius: 6px; padding: 0.5rem; overflow-x: auto; max-height: 260px; margin: 0.3rem 0 0; white-space: pre; }
+.empty { color: var(--muted); padding: 2rem 0; }
+.skel { width: 80%; height: 70%; border-radius: 8px; background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 50%, #eef1f6 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+</style>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span>NovaTrail</span><span>picture-kit</span><span>Example scenes</span></div>
+  <h1>The pictures of tasks, from scenes</h1>
+  <p class="lede">picture-kit draws the picture of a task from its scene: JSON that names a kind of picture and its members. The objects are Noto Emoji; everything else — balances, trees, cells, cubes, tiles, fences, clocks — the library draws itself, in one style. Below is every example scene, a card each.</p>
+  <div class="stats" id="stats" aria-live="polite">
+    <div class="stat"><b>…</b><span>scenes</span></div>
+  </div>
+</div></header>
+
+<div class="wrap">
+<section id="gallery">
+  <div class="col">
+    <h2>Every scene</h2>
+    <p>A card for each scene. The caption under a picture is the text the library writes from the scene, for a screen reader and for solving with no picture. “Scene” shows its JSON — exactly what a generator writes. The amber badge is the grades whose olympiad tasks such a picture suits; hover over it to see why.</p>
+  </div>
+  <div class="filters" id="filters" role="toolbar" aria-label="Kinds of scenes"></div>
+  <div class="filters grades-row" id="grades" role="toolbar" aria-label="Grades"></div>
+  <div class="grid" id="grid"></div>
+</section>
+</div>
+
+<script>
+const names = {
+  balance: "Balances", groups: "Things in groups", grid: "Cells", pieces: "Pieces of squares",
+  cubes: "Cubes", die: "Dice", net: "Nets", tiles: "Tiles", shapes: "Shapes",
+  figure: "Turned and mirrored", line: "Lines and fences", map: "Maps", clock: "Clocks", choices: "Options (A)–(E)",
+  chart: "Charts", venn: "Venn diagrams", calendar: "Calendars", target: "Targets",
+  commands: "Robot commands", branches: "Trees of choices", lanes: "Lanes and queues", necklace: "Beads and patterns",
+  magic: "Magic squares", pyramid: "Number pyramids", column: "Column sums", domino: "Dominoes",
+  countfig: "Count the shapes", dotgrid: "Dots on a grid", plane: "Coordinates", fraction: "Fractions",
+  fold: "Folds and cuts", overlay: "Overlays", layers: "Layers", tangram: "Tangram",
+  coins: "Money", gauges: "Scales and rulers", containers: "Pouring", solids: "Solids and views",
+  gears: "Gears", pipes: "Pipes", ropes: "Ropes and knots", matchsticks: "Matchsticks",
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let data = null;
+const pictures = {};
+let current = "all";
+let grade = 0;
+const gradeText = (g) => (g.length === 0 ? "" : g.length === 1 ? `grade ${g[0]}` : `grades ${g[0]}–${g[g.length - 1]}`);
+
+function stats() {
+  const el = document.getElementById("stats");
+  const kinds = data.kinds.filter((k) => k.count > 0).length;
+  el.innerHTML = [
+    [data.scenes.length, "scenes"],
+    [kinds, "kinds of scenes"],
+    [data.objects, "Noto objects"],
+  ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+
+
+function gradeFilters() {
+  const el = document.getElementById("grades");
+  const chips = [0, 1, 2, 3, 4, 5, 6].map((g) => ({ g, count: data.scenes.filter((s) => g === 0 || s.grades.includes(g)).length }));
+  el.innerHTML = chips.map(({ g, count }) => `<button class="chip" type="button" data-grade="${g}" aria-pressed="${g === grade}">${g === 0 ? "All grades" : `Grade ${g}`}<small>${count}</small></button>`).join("");
+}
+
+function filters() {
+  const counts = data.kinds.filter((k) => k.count > 0);
+  const chips = [{ kind: "all", count: data.scenes.length }, ...counts];
+  document.getElementById("filters").innerHTML = chips.map((k) =>
+    `<button class="chip" type="button" id="f-${k.kind}" data-kind="${k.kind}" aria-pressed="${k.kind === current}">${k.kind === "all" ? "All" : esc(names[k.kind] ?? k.kind)}<small>${k.count}</small></button>`).join("");
+}
+
+function grid() {
+  const list = data.scenes.filter((s) => (current === "all" || s.kind === current) && (grade === 0 || s.grades.includes(grade)));
+  document.getElementById("grid").innerHTML = list.length === 0 ? `<p class="empty">No scenes of this kind.</p>` : list.map((s) => `
+    <figure class="card">
+      <div class="frame">${pictures[s.n] ? `<img src="${pictures[s.n]}" alt="${esc(s.alt)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" loading="lazy">` : `<div class="skel" aria-hidden="true"></div>`}</div>
+      <figcaption>
+        <div class="top"><span class="num">No. ${s.n}</span><span class="tags">${s.grades.length ? `<span class="grade" title="${esc(s.why)}">${gradeText(s.grades)}</span>` : ""}<span class="kind">${esc(names[s.kind] ?? s.kind)}</span></span></div>
+        <div class="alt">${esc(s.alt)}</div>
+        <details><summary>Scene</summary><pre>${esc(JSON.stringify(s.scene, null, 1))}</pre></details>
+      </figcaption>
+    </figure>`).join("");
+}
+
+document.getElementById("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-kind]");
+  if (!b) return;
+  current = b.dataset.kind;
+  for (const c of document.querySelectorAll("#filters .chip")) c.setAttribute("aria-pressed", String(c.dataset.kind === current));
+  grid();
+});
+document.getElementById("grades").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-grade]");
+  if (!b) return;
+  grade = Number(b.dataset.grade);
+  for (const c of document.querySelectorAll("#grades .chip")) c.setAttribute("aria-pressed", String(Number(c.dataset.grade) === grade));
+  grid();
+});
+document.getElementById("grid").addEventListener("click", (e) => {
+  const a = e.target.closest(".alt");
+  if (a) a.classList.toggle("open");
+});
+
+fetch("data.json").then((r) => r.json()).then(async (d) => {
+  data = d;
+  stats(); filters(); gradeFilters(); grid();
+  const kinds = data.kinds.filter((k) => k.count > 0).map((k) => k.kind);
+  const bundles = await Promise.all(kinds.map((k) => fetch(`p/k-${k}.json`).then((r) => r.json())));
+  for (const bundle of bundles)
+    for (const [n, svg] of Object.entries(bundle))
+      pictures[n] = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  grid();
+}).catch(() => {
+  document.getElementById("grid").innerHTML = `<p class="empty">data.json beside the page could not be loaded: open the gallery from its server, by just gallery.</p>`;
+});
+</script>
+</html>

@@ -1,0 +1,349 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import { type Pen, textWidth } from "../pen.ts";
+import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { colors, ink, outline } from "../style.ts";
+import { n, type P } from "../svg.ts";
+import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
+
+/**
+ * Die: one to six dice in a row, each seen from above, the front and the
+ * right, its three faces showing their pips, or one face of a die laid flat.
+ * A "?" stands where the question asks. A die has each of 1 to 6 once, so the
+ * three faces of a view show three different values. With standard, every
+ * die is a standard one, opposite faces adding up to 7, so no two faces that
+ * add up to 7 show together; with same, the views are all of one and the
+ * same die, and the check proves that one die can show them all.
+ */
+export type Value = number | "?";
+export type View = { top: Value; front: Value; right: Value; label?: string };
+export type Flat = { face: Value; label?: string };
+export type Die = View | Flat;
+export type DieScene = {
+  kind: "die";
+  dice: Die[];
+  standard?: boolean;
+  same?: boolean;
+  arrows?: boolean;
+};
+
+const shown = ["top", "front", "right"] as const;
+const biggest = 62;
+const room = 640 - 2 * margin;
+const across = Math.cos(Math.PI / 6);
+const spot = 6.2;
+
+/** pips are the places of the pips of each value on a box × box face. */
+export const pips: Record<number, [number, number][]> = {
+  1: [[32, 32]],
+  2: [
+    [17, 17],
+    [47, 47],
+  ],
+  3: [
+    [17, 17],
+    [32, 32],
+    [47, 47],
+  ],
+  4: [
+    [17, 17],
+    [47, 17],
+    [17, 47],
+    [47, 47],
+  ],
+  5: [
+    [17, 17],
+    [47, 17],
+    [32, 32],
+    [17, 47],
+    [47, 47],
+  ],
+  6: [
+    [17, 15],
+    [47, 15],
+    [17, 32],
+    [47, 32],
+    [17, 49],
+    [47, 49],
+  ],
+};
+
+function isView(die: Die): die is View {
+  return "top" in die;
+}
+
+function checkValue(value: unknown, path: string, problems: Problems): void {
+  if (value === "?") return;
+  if (typeof value !== "number") {
+    problems.push(`${path}: must be a number of pips from 1 to 6, or "?"`);
+    return;
+  }
+  int(value, path, problems, 1, 6);
+}
+
+// The faces of a die by where they face: up, down, north (back), south
+// (front), east (right), west (left), each with its outward direction.
+const sides = ["U", "D", "N", "S", "E", "W"] as const;
+type Side = (typeof sides)[number];
+const normal: Record<Side, [number, number, number]> = {
+  U: [0, 0, 1],
+  D: [0, 0, -1],
+  N: [0, -1, 0],
+  S: [0, 1, 0],
+  E: [1, 0, 0],
+  W: [-1, 0, 0],
+};
+
+function det(a: number[], b: number[], c: number[]): number {
+  return (
+    a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) -
+    a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) +
+    a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!)
+  );
+}
+
+/**
+ * The eight corners of a die, each as its three faces in the turn a view
+ * shows them: top, then right, then front, clockwise seen from outside.
+ */
+const corners: Side[][] = (["U", "D"] as const).flatMap((a) =>
+  (["N", "S"] as const).flatMap((b) =>
+    (["E", "W"] as const).map((c) => {
+      const three: Side[] = [a, c, b];
+      return det(normal[a], normal[c], normal[b]) > 0 ? three : [a, b, c];
+    }),
+  ),
+);
+
+type Labelling = Record<Side, number>;
+
+function labellings(standard: boolean): Labelling[] {
+  const out: Labelling[] = [];
+  const walk = (left: number[], got: number[]) => {
+    if (left.length === 0) {
+      const l = Object.fromEntries(sides.map((s, i) => [s, got[i]!])) as Labelling;
+      if (!standard || (l.U + l.D === 7 && l.N + l.S === 7 && l.E + l.W === 7)) out.push(l);
+      return;
+    }
+    left.forEach((v, i) => {
+      walk([...left.slice(0, i), ...left.slice(i + 1)], [...got, v]);
+    });
+  };
+  walk([1, 2, 3, 4, 5, 6], []);
+  return out;
+}
+
+/** shows tells whether a die labelled so can be turned to show a view. */
+function shows(l: Labelling, view: View): boolean {
+  const want = [view.top, view.right, view.front];
+  return corners.some((corner) =>
+    [0, 1, 2].some((turn) => want.every((w, k) => w === "?" || w === l[corner[(k + turn) % 3]!])),
+  );
+}
+
+/** drawFlat draws one face of a die, flat, its top left at x, y, size across. */
+function drawFlat(pen: Pen, value: Value, x: number, y: number, size: number): void {
+  pen.el("rect", {
+    x,
+    y,
+    width: size,
+    height: size,
+    rx: size * 0.17,
+    fill: "#ffffff",
+    stroke: ink,
+    "stroke-width": outline,
+  });
+  const sub = pen.sub();
+  facePrint(sub, value);
+  const k = size / box;
+  pen.add(`<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(4)})">${sub.markup()}</g>`);
+}
+
+/** facePrint draws the pips of a value, or a "?", on a box × box face. */
+function facePrint(pen: Pen, value: Value): void {
+  if (value === "?") {
+    pen.text(box / 2, box / 2, "?", { size: 40 });
+    return;
+  }
+  for (const [x, y] of pips[value]!) pen.el("circle", { cx: x, cy: y, r: spot, fill: ink });
+}
+
+/** rounded is the outline of a polygon whose corners are rounded r pixels back. */
+function rounded(points: readonly P[], r: number): string {
+  const at = (p: P) => `${n(p.x)} ${n(p.y)}`;
+  let d = "";
+  points.forEach((p, i) => {
+    const prev = points[(i + points.length - 1) % points.length]!;
+    const next = points[(i + 1) % points.length]!;
+    const cut = (q: P) => {
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      const k = Math.min(0.45, r / len);
+      return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k };
+    };
+    d += `${i === 0 ? "M" : "L"}${at(cut(prev))}Q${at(p)} ${at(cut(next))}`;
+  });
+  return `${d}Z`;
+}
+
+const faceFill: Record<Face, string> = {
+  top: "#ffffff",
+  front: "#eef1f6",
+  right: colors.white.dark,
+};
+
+/** drawView draws a die seen from above, the front and the right, edge s, its top left at x, y. */
+function drawView(pen: Pen, view: View, x: number, y: number, s: number): void {
+  const at = projector(s, x + across * s, y + s);
+  const outer = [at(0, 0, 1), at(1, 0, 1), at(1, 0, 0), at(1, 1, 0), at(0, 1, 0), at(0, 1, 1)];
+  pen.el("path", {
+    d: rounded(outer, s * 0.2),
+    fill: faceFill.right,
+    stroke: ink,
+    "stroke-width": outline,
+    "stroke-linejoin": "round",
+  });
+  for (const face of shown) {
+    const corners_ = cornersOf({ x: 0, y: 0, z: 0 }, face, at);
+    // the face sits a little inside the die's edges, its corners rounded,
+    // so the die reads as a rounded one
+    const mid = {
+      x: corners_.reduce((sum, p) => sum + p.x, 0) / 4,
+      y: corners_.reduce((sum, p) => sum + p.y, 0) / 4,
+    };
+    const inner = corners_.map((p) => ({
+      x: mid.x + (p.x - mid.x) * 0.9,
+      y: mid.y + (p.y - mid.y) * 0.9,
+    }));
+    pen.el("path", {
+      d: rounded(inner, s * 0.16),
+      fill: faceFill[face],
+      stroke: ink,
+      "stroke-width": outline * 0.6,
+      "stroke-linejoin": "round",
+    });
+    const sub = pen.sub();
+    facePrint(sub, view[face]);
+    pen.add(`<g transform="${onFace(corners_)}">${sub.markup()}</g>`);
+  }
+}
+
+function sizeOf(dice: readonly Die[], arrows: boolean): number {
+  const gap = arrows ? 52 : 26;
+  const units = dice.reduce((sum, d) => sum + (isView(d) ? 2 * across : 1.15), 0);
+  return Math.min(biggest, (room - gap * (dice.length - 1)) / units);
+}
+
+const say = (v: Value) => (v === "?" ? "a question mark" : `${v} pip${v === 1 ? "" : "s"}`);
+
+export const die: Kind = {
+  kind: "die",
+  members: ["kind", "dice", "standard", "same", "arrows"],
+  check(scene: Obj, problems: Problems) {
+    only(scene, this.members, "scene", problems);
+    for (const flag of ["standard", "same", "arrows"])
+      if (scene[flag] !== undefined && typeof scene[flag] !== "boolean")
+        problems.push(`${flag}: must be true or false`);
+    const dice = list(scene.dice, "dice", problems, 1, 6);
+    dice.forEach((d, i) => {
+      const path = `dice[${i}]`;
+      if (!isObj(d)) {
+        problems.push(`${path}: must be a die: top, front and right, or one face`);
+        return;
+      }
+      if (d.label !== undefined) text(d.label, `${path}.label`, problems, 10);
+      if ("face" in d) {
+        only(d, ["face", "label"], path, problems);
+        checkValue(d.face, `${path}.face`, problems);
+        return;
+      }
+      only(d, ["top", "front", "right", "label"], path, problems);
+      for (const f of shown) checkValue(d[f], `${path}.${f}`, problems);
+    });
+    if (problems.length > 0) return;
+    const typed = scene as unknown as DieScene;
+    const views = typed.dice.map((d, i) => ({ d, i })).filter((v) => isView(v.d)) as {
+      d: View;
+      i: number;
+    }[];
+    for (const { d, i } of views) {
+      shown.forEach((f, k) => {
+        for (const g of shown.slice(0, k)) {
+          const [a, b] = [d[g], d[f]];
+          if (a === "?" || b === "?") continue;
+          if (a === b)
+            problems.push(
+              `dice[${i}].${f}: ${b} shows on the ${g} too; a die has each of 1 to 6 once`,
+            );
+          else if (typed.standard && a + b === 7)
+            problems.push(
+              `dice[${i}].${f}: ${a} and ${b} are opposite faces of a standard die, they never show together`,
+            );
+        }
+      });
+    }
+    if (problems.length > 0 || !typed.same) return;
+    let left = labellings(typed.standard === true);
+    for (const { d, i } of views) {
+      left = left.filter((l) => shows(l, d));
+      if (left.length === 0) {
+        problems.push(
+          `dice[${i}]: no one die${typed.standard ? ", standard," : ""} shows this view and the views before it; with same, every view is of one die`,
+        );
+        return;
+      }
+    }
+  },
+  draw(scene: Obj, pen: Pen) {
+    const typed = scene as unknown as DieScene;
+    const arrows = typed.arrows === true;
+    const gap = arrows ? 52 : 26;
+    const s = sizeOf(typed.dice, arrows);
+    const high = 2 * s;
+    const labelled = typed.dice.some((d) => d.label);
+    let x = margin;
+    typed.dice.forEach((d, i) => {
+      const w = isView(d) ? 2 * across * s : 1.15 * s;
+      const bw = Math.max(w, d.label ? textWidth(d.label, 18) : 0);
+      const left = x + (bw - w) / 2;
+      if (isView(d)) drawView(pen, d, left, margin, s);
+      else drawFlat(pen, d.face, left, margin + (high - w) / 2, w);
+      if (d.label) pen.text(x + bw / 2, margin + high + 22, d.label, { size: 18 });
+      x += bw;
+      if (arrows && i < typed.dice.length - 1) {
+        const y = margin + high / 2;
+        const [a, b] = [x + 10, x + gap - 10];
+        pen.el("path", {
+          d: `M${n(a)} ${n(y)}H${n(b - 6)}`,
+          stroke: ink,
+          "stroke-width": 3,
+          "stroke-linecap": "round",
+        });
+        pen.el("path", {
+          d: `M${n(b - 9)} ${n(y - 7)}L${n(b)} ${n(y)}L${n(b - 9)} ${n(y + 7)}Z`,
+          fill: ink,
+          stroke: ink,
+          "stroke-width": 2,
+          "stroke-linejoin": "round",
+        });
+      }
+      x += gap;
+    });
+    return { width: x - gap + margin, height: margin + high + (labelled ? 38 : 0) + margin };
+  },
+  describe(scene: Obj) {
+    const typed = scene as unknown as DieScene;
+    const one = (d: Die) =>
+      isView(d)
+        ? `${say(d.top)} on top, ${say(d.front)} on the front and ${say(d.right)} on the right`
+        : `one face, flat, with ${say(d.face)}`;
+    const notes = [
+      typed.standard ? "Every die is a standard die: opposite faces add up to 7." : "",
+      typed.same && typed.dice.length > 1 ? "All the pictures show one and the same die." : "",
+    ].filter(Boolean);
+    const tail = notes.length ? ` ${notes.join(" ")}` : "";
+    if (typed.dice.length === 1) return `A die showing ${one(typed.dice[0]!)}.${tail}`;
+    return `${typed.dice.length} dice in a row${typed.arrows ? ", an arrow from each to the next" : ""}. ${typed.dice
+      .map((d, i) => `Die ${d.label ?? i + 1}: ${one(d)}.`)
+      .join(" ")}${tail}`;
+  },
+};

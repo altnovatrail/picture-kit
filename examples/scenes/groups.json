@@ -1,0 +1,701 @@
+[
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.pear",
+            "count": 6
+          },
+          {
+            "thing": "fruit.apple",
+            "count": 3
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.pear",
+            "count": 8
+          },
+          {
+            "thing": "fruit.apple",
+            "count": 4
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "bush",
+        "items": [
+          {
+            "thing": "nature.rose",
+            "count": 8
+          },
+          {
+            "thing": "animal.butterfly",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.cookie",
+            "count": 1
+          }
+        ],
+        "label": "Mon"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.cookie",
+            "count": 2
+          }
+        ],
+        "label": "Tue"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.cookie",
+            "count": 3
+          }
+        ],
+        "label": "Wed"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.cookie",
+            "count": 4
+          }
+        ],
+        "label": "Thu"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.cookie",
+            "count": 5
+          }
+        ],
+        "label": "Fri"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.tangerine",
+            "count": 7
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.tangerine",
+            "count": 5
+          }
+        ],
+        "label": "B"
+      },
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.tangerine",
+            "count": 9
+          }
+        ],
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "pond",
+        "items": [
+          {
+            "thing": "animal.duck",
+            "count": 3
+          },
+          {
+            "thing": "animal.fish",
+            "count": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "food.ice-cream",
+            "count": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "jar",
+        "items": [
+          {
+            "thing": "food.candy",
+            "count": 12
+          }
+        ],
+        "label": "Ann"
+      },
+      {
+        "holder": "jar",
+        "items": [
+          {
+            "thing": "food.candy",
+            "count": 8
+          }
+        ],
+        "label": "Ben"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "toy.soccer-ball",
+            "count": 4
+          },
+          {
+            "thing": "toy.basketball",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.cherries",
+            "count": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 5
+          }
+        ],
+        "label": "1"
+      },
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 5
+          }
+        ],
+        "label": "2"
+      },
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 5
+          }
+        ],
+        "label": "3"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "animal.dog",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "thing": "animal.cat",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "bush",
+        "items": [
+          {
+            "thing": "fruit.strawberry",
+            "count": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "pond",
+        "items": [
+          {
+            "thing": "animal.swan",
+            "count": 2
+          },
+          {
+            "thing": "animal.frog",
+            "count": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "food.pizza",
+            "count": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "food.egg",
+            "count": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "nature.tulip",
+            "count": 4
+          },
+          {
+            "thing": "nature.sunflower",
+            "count": 3
+          },
+          {
+            "thing": "nature.rose",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "jar",
+        "items": [
+          {
+            "thing": "animal.ladybug",
+            "count": 7
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "thing.crayon",
+            "count": 10
+          }
+        ],
+        "label": "red"
+      },
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "thing.pencil",
+            "count": 6
+          }
+        ],
+        "label": "blue"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "animal.hen",
+            "count": 3
+          },
+          {
+            "thing": "animal.chick",
+            "count": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "animal.bird",
+            "count": 4
+          },
+          {
+            "thing": "fruit.peach",
+            "count": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "fruit.banana",
+            "count": 2
+          },
+          {
+            "thing": "fruit.grapes",
+            "count": 1
+          },
+          {
+            "thing": "fruit.kiwi",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "toy.balloon",
+            "count": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "pond",
+        "items": [
+          {
+            "thing": "animal.tropical-fish",
+            "count": 6
+          },
+          {
+            "thing": "animal.octopus",
+            "count": 1
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "pond",
+        "items": [
+          {
+            "thing": "animal.tropical-fish",
+            "count": 4
+          },
+          {
+            "thing": "animal.crab",
+            "count": 2
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "bush",
+        "items": [
+          {
+            "thing": "nature.hibiscus",
+            "count": 5
+          },
+          {
+            "thing": "animal.bee",
+            "count": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "thing.sock",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "thing": "thing.shoe",
+            "count": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "veg.carrot",
+            "count": 6
+          },
+          {
+            "thing": "veg.tomato",
+            "count": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "jar",
+        "items": [
+          {
+            "thing": "thing.coin",
+            "count": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "tree",
+        "items": [
+          {
+            "thing": "fruit.lemon",
+            "count": 7
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "bush",
+        "items": [
+          {
+            "thing": "fruit.blueberries",
+            "count": 11
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "animal.snail",
+            "count": 2
+          },
+          {
+            "thing": "animal.ant",
+            "count": 6
+          },
+          {
+            "thing": "animal.ladybug",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "toy.gift",
+            "count": 3
+          }
+        ],
+        "label": "1"
+      },
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "toy.gift",
+            "count": 6
+          }
+        ],
+        "label": "2"
+      },
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "toy.gift",
+            "count": 9
+          }
+        ],
+        "label": "3"
+      },
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "toy.gift",
+            "count": 12
+          }
+        ],
+        "label": "4"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "jar", "items": [{ "thing": "thing.coin", "count": 1 }], "label": "1" },
+      { "holder": "jar", "items": [{ "thing": "thing.coin", "count": 4 }], "label": "2" },
+      { "holder": "jar", "items": [{ "thing": "thing.coin", "count": 9 }], "label": "3" },
+      { "holder": "jar", "items": [{ "thing": "thing.coin", "count": 16 }], "label": "4" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          { "thing": "fruit.apple", "count": 10 },
+          { "thing": "fruit.pear", "count": 8 },
+          { "thing": "fruit.lemon", "count": 6 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "jar", "items": [{ "thing": "food.candy", "count": 18 }], "label": "Ann" },
+      { "holder": "jar", "items": [{ "thing": "food.candy", "count": 6 }], "label": "Ben" }
+    ]
+  }
+]

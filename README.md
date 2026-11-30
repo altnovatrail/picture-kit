@@ -19,4 +19,6 @@ A component of [NovaTrail](https://github.com/altnovatrail/spec), a universal op
 
 It is a library for the pictures of the tasks of `modules`, and later for a module's task generator and for `app`, which may draw a picture on the device; it calls no other component.
 
+To see the pictures, open the repository in its devcontainer and run `just gallery`: it draws every example scene and serves them at http://127.0.0.1:5180/. `just ci` runs the checks CI runs.
+
 Its card is in the architecture of [spec](https://github.com/altnovatrail/spec); its own documents, its decisions and its plan are in [docs/](docs/README.md).

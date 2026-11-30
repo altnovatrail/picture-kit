@@ -1,0 +1,227 @@
+[
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [5, 0] },
+      { "name": "B", "at": [0, 7] },
+      { "name": "C", "at": [6, 7] },
+      { "name": "D", "at": [10, 7] }
+    ],
+    "segments": [["A", "B"], ["A", "D"], ["B", "D"], ["A", "C"]],
+    "facts": { "triangles": 3 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [3, 0] },
+      { "name": "C", "at": [6, 0] },
+      { "name": "D", "at": [0, 3] },
+      { "name": "E", "at": [3, 3] },
+      { "name": "F", "at": [6, 3] },
+      { "name": "G", "at": [0, 6] },
+      { "name": "H", "at": [3, 6] },
+      { "name": "I", "at": [6, 6] }
+    ],
+    "segments": [["A", "C"], ["D", "F"], ["G", "I"], ["A", "G"], ["B", "H"], ["C", "I"]],
+    "facts": { "squares": 5, "rectangles": 9 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [3, 0] },
+      { "name": "C", "at": [6, 0] },
+      { "name": "D", "at": [9, 0] },
+      { "name": "E", "at": [0, 4] },
+      { "name": "F", "at": [3, 4] },
+      { "name": "G", "at": [6, 4] },
+      { "name": "H", "at": [9, 4] }
+    ],
+    "segments": [["A", "D"], ["E", "H"], ["A", "E"], ["B", "F"], ["C", "G"], ["D", "H"]],
+    "facts": { "rectangles": 6, "squares": 0 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [3, 0] },
+      { "name": "C", "at": [5, 0] },
+      { "name": "D", "at": [9, 0] }
+    ],
+    "segments": [["A", "D"]],
+    "letters": true,
+    "dots": true,
+    "facts": { "segments": 6 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [6, 0] },
+      { "name": "C", "at": [6, 6] },
+      { "name": "D", "at": [0, 6] },
+      { "name": "O", "at": [3, 3] }
+    ],
+    "segments": [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"], ["B", "D"]],
+    "facts": { "triangles": 8 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [6, 0] },
+      { "name": "B", "at": [0, 8] },
+      { "name": "C", "at": [4, 8] },
+      { "name": "D", "at": [7, 8] },
+      { "name": "E", "at": [12, 8] }
+    ],
+    "segments": [["A", "B"], ["A", "C"], ["A", "D"], ["A", "E"], ["B", "E"]],
+    "facts": { "triangles": 6 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [2, 0] },
+      { "name": "C", "at": [4, 0] },
+      { "name": "D", "at": [6, 0] },
+      { "name": "E", "at": [0, 2] },
+      { "name": "F", "at": [2, 2] },
+      { "name": "G", "at": [4, 2] },
+      { "name": "H", "at": [6, 2] },
+      { "name": "I", "at": [0, 4] },
+      { "name": "J", "at": [2, 4] },
+      { "name": "K", "at": [4, 4] },
+      { "name": "L", "at": [6, 4] },
+      { "name": "M", "at": [0, 6] },
+      { "name": "N", "at": [2, 6] },
+      { "name": "O", "at": [4, 6] },
+      { "name": "P", "at": [6, 6] }
+    ],
+    "segments": [
+      ["A", "D"],
+      ["E", "H"],
+      ["I", "L"],
+      ["M", "P"],
+      ["A", "M"],
+      ["B", "N"],
+      ["C", "O"],
+      ["D", "P"]
+    ],
+    "facts": { "squares": 14 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "E", "at": [3, 0] },
+      { "name": "A", "at": [0, 4] },
+      { "name": "B", "at": [6, 4] },
+      { "name": "C", "at": [6, 10] },
+      { "name": "D", "at": [0, 10] },
+      { "name": "O", "at": [3, 7] }
+    ],
+    "segments": [
+      ["E", "A"],
+      ["E", "B"],
+      ["A", "B"],
+      ["B", "C"],
+      ["C", "D"],
+      ["D", "A"],
+      ["A", "C"],
+      ["B", "D"]
+    ],
+    "letters": true,
+    "highlight": { "corners": ["A", "B", "O"], "color": "yellow" },
+    "facts": { "triangles": 9 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [2.5, 0] },
+      { "name": "C", "at": [5, 0] },
+      { "name": "D", "at": [7.5, 0] },
+      { "name": "E", "at": [10, 0] },
+      { "name": "F", "at": [0, 2.5] },
+      { "name": "G", "at": [2.5, 2.5] },
+      { "name": "H", "at": [5, 2.5] },
+      { "name": "I", "at": [7.5, 2.5] },
+      { "name": "J", "at": [10, 2.5] },
+      { "name": "K", "at": [0, 5] },
+      { "name": "L", "at": [2.5, 5] },
+      { "name": "M", "at": [5, 5] },
+      { "name": "N", "at": [7.5, 5] },
+      { "name": "O", "at": [10, 5] }
+    ],
+    "segments": [
+      ["A", "E"],
+      ["F", "J"],
+      ["K", "O"],
+      ["A", "K"],
+      ["B", "L"],
+      ["C", "M"],
+      ["D", "N"],
+      ["E", "O"]
+    ],
+    "facts": { "rectangles": 30, "squares": 11 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [3, 0] },
+      { "name": "B", "at": [2, 1.73] },
+      { "name": "C", "at": [4, 1.73] },
+      { "name": "D", "at": [1, 3.46] },
+      { "name": "E", "at": [3, 3.46] },
+      { "name": "F", "at": [5, 3.46] },
+      { "name": "G", "at": [0, 5.2] },
+      { "name": "H", "at": [2, 5.2] },
+      { "name": "I", "at": [4, 5.2] },
+      { "name": "J", "at": [6, 5.2] }
+    ],
+    "segments": [
+      ["A", "G"],
+      ["A", "J"],
+      ["G", "J"],
+      ["B", "C"],
+      ["D", "F"],
+      ["C", "H"],
+      ["F", "I"],
+      ["B", "I"],
+      ["D", "H"]
+    ],
+    "facts": { "triangles": 13 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [12, 0] },
+      { "name": "C", "at": [12, 8] },
+      { "name": "D", "at": [0, 8] },
+      { "name": "E", "at": [6, 0] },
+      { "name": "F", "at": [12, 4] },
+      { "name": "G", "at": [6, 8] },
+      { "name": "H", "at": [0, 4] },
+      { "name": "O", "at": [6, 4] },
+      { "name": "P", "at": [9, 2] },
+      { "name": "Q", "at": [9, 6] },
+      { "name": "R", "at": [3, 6] },
+      { "name": "S", "at": [3, 2] }
+    ],
+    "segments": [
+      ["A", "B"],
+      ["B", "C"],
+      ["C", "D"],
+      ["D", "A"],
+      ["A", "C"],
+      ["B", "D"],
+      ["E", "G"],
+      ["H", "F"],
+      ["E", "F"],
+      ["F", "G"],
+      ["G", "H"],
+      ["H", "E"]
+    ]
+  }
+]

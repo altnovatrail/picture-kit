@@ -1,0 +1,794 @@
+[
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.pear"],
+        "right": ["fruit.apple"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.cat"],
+        "right": ["animal.rabbit"],
+        "tilt": "left",
+        "label": "1"
+      },
+      {
+        "left": ["animal.rabbit"],
+        "right": ["animal.mouse"],
+        "tilt": "left",
+        "label": "2"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.watermelon"],
+        "right": ["fruit.pear", "fruit.pear", "fruit.pear"],
+        "tilt": "level"
+      },
+      {
+        "left": ["fruit.pear"],
+        "right": ["fruit.apple", "fruit.apple"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "ball": "red",
+            "label": "A"
+          },
+          {
+            "ball": "blue",
+            "label": "B"
+          }
+        ],
+        "right": [
+          {
+            "ball": "green",
+            "label": "C"
+          }
+        ],
+        "tilt": "right"
+      },
+      {
+        "left": [
+          {
+            "ball": "purple",
+            "label": "D"
+          }
+        ],
+        "right": [
+          {
+            "ball": "red",
+            "label": "A"
+          },
+          {
+            "ball": "blue",
+            "label": "B"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "ball": "red",
+            "label": "A"
+          }
+        ],
+        "right": [
+          {
+            "ball": "blue",
+            "label": "B"
+          }
+        ],
+        "tilt": "left"
+      },
+      {
+        "left": [
+          {
+            "ball": "red",
+            "label": "A"
+          }
+        ],
+        "right": [
+          {
+            "ball": "green",
+            "label": "C"
+          }
+        ],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["toy.teddy"],
+        "right": ["toy.soccer-ball"],
+        "tilt": "right"
+      },
+      {
+        "left": ["toy.soccer-ball"],
+        "right": ["toy.robot"],
+        "tilt": "right"
+      },
+      {
+        "left": ["toy.robot"],
+        "right": ["toy.teddy", "toy.teddy"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.rabbit", "veg.carrot"],
+        "right": ["veg.carrot", "veg.carrot", "veg.carrot", "veg.carrot", "veg.carrot"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.duck"],
+        "right": ["animal.chick", "animal.chick", "animal.chick"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["toy.gift"],
+        "right": ["toy.balloon", "toy.balloon"],
+        "tilt": "right"
+      },
+      {
+        "left": ["toy.teddy"],
+        "right": ["toy.balloon"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.lemon"],
+        "right": ["fruit.cherries"],
+        "tilt": "left"
+      },
+      {
+        "left": ["fruit.cherries"],
+        "right": ["fruit.strawberry"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.dog"],
+        "right": [
+          {
+            "weight": "5 kg"
+          },
+          {
+            "weight": "2 kg"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.pineapple"],
+        "right": [
+          {
+            "weight": "1 kg"
+          }
+        ],
+        "tilt": "left"
+      },
+      {
+        "left": ["fruit.pineapple"],
+        "right": [
+          {
+            "weight": "2 kg"
+          }
+        ],
+        "tilt": "right"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["food.cookie", "food.cookie", "food.cookie", "food.cookie"],
+        "right": ["food.cake"],
+        "tilt": "level"
+      },
+      {
+        "left": ["food.cake"],
+        "right": [
+          "food.candy",
+          "food.candy",
+          "food.candy",
+          "food.candy",
+          "food.candy",
+          "food.candy"
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["thing.book"],
+        "right": ["thing.pencil", "thing.pencil", "thing.pencil", "thing.pencil", "thing.pencil"],
+        "tilt": "level"
+      },
+      {
+        "left": ["thing.notebook"],
+        "right": ["thing.pencil", "thing.pencil", "thing.pencil"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.elephant"],
+        "right": ["animal.monkey", "animal.monkey", "animal.monkey", "animal.monkey"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.penguin", "animal.penguin"],
+        "right": ["animal.bear"],
+        "tilt": "right"
+      },
+      {
+        "left": ["animal.bear"],
+        "right": ["animal.penguin", "animal.penguin", "animal.penguin"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "shape": "triangle",
+            "color": "yellow"
+          }
+        ],
+        "right": [
+          {
+            "shape": "circle",
+            "color": "blue"
+          },
+          {
+            "shape": "circle",
+            "color": "blue"
+          }
+        ],
+        "tilt": "level"
+      },
+      {
+        "left": [
+          {
+            "shape": "square",
+            "color": "red"
+          }
+        ],
+        "right": [
+          {
+            "shape": "triangle",
+            "color": "yellow"
+          },
+          {
+            "shape": "circle",
+            "color": "blue"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["veg.tomato", "veg.tomato"],
+        "right": ["veg.potato"],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": ["veg.potato"],
+        "right": ["veg.carrot", "veg.carrot", "veg.carrot"],
+        "tilt": "left",
+        "label": "2"
+      },
+      {
+        "left": ["veg.carrot"],
+        "right": ["veg.tomato"],
+        "tilt": "right",
+        "label": "3"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "card": "7"
+          }
+        ],
+        "right": [
+          {
+            "card": "3"
+          },
+          {
+            "card": "4"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["toy.basketball"],
+        "right": [
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball"
+        ],
+        "tilt": "level"
+      },
+      {
+        "left": ["toy.soccer-ball"],
+        "right": [
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball",
+          "toy.tennis-ball"
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.fish", "animal.fish"],
+        "right": ["animal.crab"],
+        "tilt": "left"
+      },
+      {
+        "left": ["animal.crab"],
+        "right": ["animal.octopus"],
+        "tilt": "right"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["food.honey"],
+        "right": ["food.milk"],
+        "tilt": "level"
+      },
+      {
+        "left": ["food.milk"],
+        "right": ["food.bread"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          "thing.coin",
+          "thing.coin",
+          "thing.coin",
+          "thing.coin",
+          "thing.coin",
+          "thing.coin",
+          "thing.coin",
+          "thing.coin"
+        ],
+        "right": ["thing.key", "thing.key"],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["animal.kangaroo"],
+        "right": ["animal.koala", "animal.koala"],
+        "tilt": "left",
+        "label": "A"
+      },
+      {
+        "left": ["animal.koala", "animal.koala"],
+        "right": ["animal.kangaroo"],
+        "tilt": "level",
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "ball": "yellow",
+            "label": "1"
+          },
+          {
+            "ball": "yellow",
+            "label": "1"
+          }
+        ],
+        "right": [
+          {
+            "ball": "orange",
+            "label": "2"
+          }
+        ],
+        "tilt": "level"
+      },
+      {
+        "left": [
+          {
+            "ball": "orange",
+            "label": "2"
+          },
+          {
+            "ball": "yellow",
+            "label": "1"
+          }
+        ],
+        "right": [
+          {
+            "ball": "red",
+            "label": "3"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.banana", "fruit.banana", "fruit.banana"],
+        "right": ["fruit.coconut"],
+        "tilt": "right"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["thing.umbrella"],
+        "right": ["thing.boot"],
+        "tilt": "left"
+      },
+      {
+        "left": ["thing.boot"],
+        "right": ["thing.hat"],
+        "tilt": "left"
+      },
+      {
+        "left": ["thing.hat"],
+        "right": ["thing.glasses"],
+        "tilt": "left"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["food.pizza"],
+        "right": [
+          {
+            "weight": "300 g"
+          }
+        ],
+        "tilt": "level"
+      },
+      {
+        "left": ["food.pie"],
+        "right": [
+          {
+            "weight": "200 g"
+          },
+          {
+            "weight": "200 g"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          "nature.leaf",
+          "nature.leaf",
+          "nature.leaf",
+          "nature.leaf",
+          "nature.leaf",
+          "nature.leaf",
+          "nature.leaf"
+        ],
+        "right": ["nature.rock"],
+        "tilt": "right"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          {
+            "ball": "pink",
+            "label": "P"
+          }
+        ],
+        "right": [
+          {
+            "ball": "brown",
+            "label": "Q"
+          }
+        ],
+        "tilt": "level"
+      },
+      {
+        "left": [
+          {
+            "ball": "brown",
+            "label": "Q"
+          }
+        ],
+        "right": [
+          {
+            "ball": "gray",
+            "label": "R"
+          }
+        ],
+        "tilt": "left"
+      },
+      {
+        "left": [
+          {
+            "ball": "gray",
+            "label": "R"
+          }
+        ],
+        "right": [
+          {
+            "ball": "white",
+            "label": "S"
+          }
+        ],
+        "tilt": "level"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.watermelon"],
+        "right": ["fruit.melon", "fruit.melon"],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": ["fruit.melon"],
+        "right": ["fruit.pineapple", "fruit.pineapple", "fruit.pineapple"],
+        "tilt": "level",
+        "label": "2"
+      },
+      {
+        "left": ["fruit.pineapple"],
+        "right": [{ "weight": "500 g" }],
+        "tilt": "level",
+        "label": "3"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "fruit.watermelon", "weight": 3000 },
+        { "thing": "fruit.melon", "weight": 1500 },
+        { "thing": "fruit.pineapple", "weight": 500 },
+        { "thing": { "weight": "500 g" }, "weight": 500 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "ball": "yellow", "label": "1" }, { "ball": "yellow", "label": "2" }],
+        "right": [{ "ball": "yellow", "label": "3" }, { "ball": "yellow", "label": "4" }],
+        "tilt": "left",
+        "label": "1"
+      },
+      {
+        "left": [{ "ball": "yellow", "label": "3" }],
+        "right": [{ "ball": "yellow", "label": "5" }],
+        "tilt": "level",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "yellow", "label": "1" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "2" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "3" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "4" }, "weight": 9 },
+        { "thing": { "ball": "yellow", "label": "5" }, "weight": 10 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      { "left": ["fruit.apple", "fruit.pear"], "right": [{ "weight": "700 g" }], "tilt": "level" },
+      { "left": ["fruit.pear", "fruit.peach"], "right": [{ "weight": "900 g" }], "tilt": "level" },
+      { "left": ["fruit.apple", "fruit.peach"], "right": [{ "weight": "800 g" }], "tilt": "level" }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "fruit.apple", "weight": 300 },
+        { "thing": "fruit.pear", "weight": 400 },
+        { "thing": "fruit.peach", "weight": 500 },
+        { "thing": { "weight": "700 g" }, "weight": 700 },
+        { "thing": { "weight": "900 g" }, "weight": 900 },
+        { "thing": { "weight": "800 g" }, "weight": 800 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["toy.soccer-ball", "toy.soccer-ball", "toy.soccer-ball", "toy.soccer-ball"],
+        "right": ["toy.basketball", "toy.basketball", "toy.basketball"],
+        "tilt": "level"
+      },
+      {
+        "left": ["toy.soccer-ball", "toy.basketball"],
+        "right": [{ "weight": "700 g" }],
+        "tilt": "level"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "toy.soccer-ball", "weight": 300 },
+        { "thing": "toy.basketball", "weight": 400 },
+        { "thing": { "weight": "700 g" }, "weight": 700 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.apple", "fruit.apple", "fruit.apple", "fruit.pear", "fruit.pear"],
+        "right": [{ "weight": "1 kg" }, { "weight": "200 g" }],
+        "tilt": "level"
+      },
+      {
+        "left": ["fruit.apple", "fruit.pear", "fruit.pear"],
+        "right": [{ "weight": "800 g" }],
+        "tilt": "level"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "fruit.apple", "weight": 200 },
+        { "thing": "fruit.pear", "weight": 300 },
+        { "thing": { "weight": "1 kg" }, "weight": 1000 },
+        { "thing": { "weight": "200 g" }, "weight": 200 },
+        { "thing": { "weight": "800 g" }, "weight": 800 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "ball": "red", "label": "A" }, { "ball": "blue", "label": "B" }],
+        "right": [{ "ball": "green", "label": "C" }, { "ball": "yellow", "label": "D" }],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": [{ "ball": "red", "label": "A" }, { "ball": "green", "label": "C" }],
+        "right": [{ "ball": "blue", "label": "B" }, { "ball": "yellow", "label": "D" }],
+        "tilt": "left",
+        "label": "2"
+      },
+      {
+        "left": [{ "ball": "red", "label": "A" }],
+        "right": [{ "ball": "green", "label": "C" }],
+        "tilt": "left",
+        "label": "3"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "red", "label": "A" }, "weight": 5 },
+        { "thing": { "ball": "blue", "label": "B" }, "weight": 2 },
+        { "thing": { "ball": "green", "label": "C" }, "weight": 4 },
+        { "thing": { "ball": "yellow", "label": "D" }, "weight": 3 }
+      ]
+    }
+  }
+]

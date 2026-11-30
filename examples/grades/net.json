@@ -1,0 +1,17 @@
+[
+  { "grade": 3, "why": "a cross net, find the face opposite" },
+  { "grade": 4, "why": "a skewed net, the face opposite the question mark" },
+  { "grade": 4, "why": "a die net of unusual shape, opposite pips" },
+  { "grade": 4, "why": "a three-and-three net, which numbers are opposite" },
+  { "grade": 5, "why": "a staircase net, pair the opposite faces" },
+  { "grade": 4, "why": "two die nets, check opposite faces add to seven" },
+  { "grade": 4, "why": "letters on a mixed net, opposite faces" },
+  { "grade": 5, "why": "a staircase net with a blank face, fold mentally" },
+  { "grade": 6, "why": "three nets, which gives matching colours on opposite faces" },
+  { "grade": 4, "why": "fold a numbered net, add the four faces round the top" },
+  { "grade": 5, "why": "three nets, find the one with star opposite heart" },
+  { "grade": 5, "why": "opposite faces have equal products; find the hidden number" },
+  { "grade": 5, "why": "stickers on a net: which cube can be folded from it" },
+  { "grade": 6, "why": "a die net: which die folds from it, read the turn" },
+  { "grade": 6, "why": "three faces at a corner, the largest sum they make" }
+]

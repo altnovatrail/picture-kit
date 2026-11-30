@@ -1,0 +1,269 @@
+[
+  {
+    "kind": "map",
+    "sea": true,
+    "places": [
+      { "id": "S", "at": [0, 1], "look": "place.island", "label": "Start" },
+      { "id": "P", "at": [2, 0], "look": "place.island", "label": "Palm" },
+      { "id": "R", "at": [2, 2], "look": "place.island", "label": "Rock" },
+      { "id": "G", "at": [4, 1], "look": "place.island", "label": "Gold" }
+    ],
+    "roads": [
+      { "from": "S", "to": "P", "label": "4 km" },
+      { "from": "S", "to": "R", "label": "3 km" },
+      { "from": "P", "to": "G", "label": "5 km" },
+      { "from": "R", "to": "G", "label": "7 km" },
+      { "from": "P", "to": "R", "label": "2 km" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "A", "at": [0, 0], "look": "place.house", "label": "Anna" },
+      { "id": "B", "at": [3, 0], "look": "place.house", "label": "Ben" },
+      { "id": "S", "at": [3, 2], "look": "place.castle", "label": "School" },
+      { "id": "C", "at": [0, 2], "look": "place.house", "label": "Cora" }
+    ],
+    "roads": [
+      { "from": "A", "to": "B", "label": "6" },
+      { "from": "B", "to": "S", "label": "4" },
+      { "from": "C", "to": "S", "label": "?" },
+      { "from": "A", "to": "C", "label": "4" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "A", "at": [0, 1], "color": "yellow" },
+      { "id": "B", "at": [1, 0] },
+      { "id": "C", "at": [1, 2] },
+      { "id": "D", "at": [2, 1] },
+      { "id": "E", "at": [3, 0] },
+      { "id": "F", "at": [3, 2] },
+      { "id": "G", "at": [4, 1], "color": "green" }
+    ],
+    "roads": [
+      { "from": "A", "to": "B", "arrow": true },
+      { "from": "A", "to": "C", "arrow": true },
+      { "from": "B", "to": "D", "arrow": true },
+      { "from": "C", "to": "D", "arrow": true },
+      { "from": "D", "to": "E", "arrow": true },
+      { "from": "D", "to": "F", "arrow": true },
+      { "from": "E", "to": "G", "arrow": true },
+      { "from": "F", "to": "G", "arrow": true }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "1", "at": [0, 0], "look": "dot" },
+      { "id": "2", "at": [2, 0], "look": "dot" },
+      { "id": "3", "at": [4, 0], "look": "dot" },
+      { "id": "4", "at": [0, 2], "look": "dot" },
+      { "id": "5", "at": [2, 2], "look": "dot" },
+      { "id": "6", "at": [4, 2], "look": "dot" }
+    ],
+    "roads": [
+      { "from": "1", "to": "2", "label": "3 m" },
+      { "from": "2", "to": "3", "label": "3 m" },
+      { "from": "4", "to": "5", "label": "3 m" },
+      { "from": "5", "to": "6", "label": "3 m" },
+      { "from": "1", "to": "4", "label": "2 m" },
+      { "from": "2", "to": "5", "label": "2 m" },
+      { "from": "3", "to": "6", "label": "2 m" }
+    ],
+    "route": ["1", "2", "5", "6"]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "H", "at": [0, 1], "look": "place.house", "label": "Home" },
+      { "id": "M", "at": [2, 0], "look": "place.mountain", "label": "Hill" },
+      { "id": "T", "at": [2, 2], "look": "place.tent", "label": "Camp" },
+      { "id": "C", "at": [4, 1], "look": "place.castle", "label": "Castle" }
+    ],
+    "roads": [
+      { "from": "H", "to": "M", "label": "5 km" },
+      { "from": "H", "to": "T", "label": "2 km" },
+      { "from": "M", "to": "C", "label": "1 km" },
+      { "from": "T", "to": "C", "label": "6 km" },
+      { "from": "M", "to": "T", "label": "3 km" }
+    ],
+    "route": ["H", "T", "M", "C"]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "R", "at": [0, 0], "look": "animal.rabbit", "label": "Rabbit" },
+      { "id": "a", "at": [2, 0], "look": "dot" },
+      { "id": "b", "at": [1, 2], "look": "dot" },
+      { "id": "c", "at": [3, 2], "look": "dot" },
+      { "id": "K", "at": [4, 0], "look": "veg.carrot", "label": "Carrot" }
+    ],
+    "roads": [
+      { "from": "R", "to": "a" },
+      { "from": "R", "to": "b" },
+      { "from": "a", "to": "b" },
+      { "from": "a", "to": "c" },
+      { "from": "b", "to": "c" },
+      { "from": "a", "to": "K" },
+      { "from": "c", "to": "K" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "1", "at": [1, 0], "color": "red" },
+      { "id": "2", "at": [0, 2], "color": "blue" },
+      { "id": "3", "at": [2, 2], "color": "yellow" },
+      { "id": "?", "at": [1, 1], "color": "white" }
+    ],
+    "roads": [
+      { "from": "1", "to": "2" },
+      { "from": "2", "to": "3" },
+      { "from": "3", "to": "1" },
+      { "from": "?", "to": "1" },
+      { "from": "?", "to": "2" },
+      { "from": "?", "to": "3" }
+    ]
+  },
+  {
+    "kind": "map",
+    "sea": true,
+    "places": [
+      { "id": "P", "at": [0, 0], "look": "transport.sailboat", "label": "Port" },
+      { "id": "A", "at": [2, 0], "look": "place.island", "label": "A" },
+      { "id": "B", "at": [4, 0], "look": "place.island", "label": "B" },
+      { "id": "C", "at": [1, 2], "look": "place.island", "label": "C" },
+      { "id": "D", "at": [3, 2], "look": "place.island", "label": "D" }
+    ],
+    "roads": [
+      { "from": "P", "to": "A", "label": "2 h", "arrow": true },
+      { "from": "A", "to": "B", "label": "1 h", "arrow": true },
+      { "from": "P", "to": "C", "label": "1 h", "arrow": true },
+      { "from": "C", "to": "D", "label": "3 h", "arrow": true },
+      { "from": "D", "to": "B", "label": "1 h", "arrow": true },
+      { "from": "A", "to": "D", "label": "1 h", "arrow": true }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "H", "at": [0, 3], "look": "place.house", "label": "Home" },
+      { "id": "A", "at": [2, 1] },
+      { "id": "B", "at": [2, 5] },
+      { "id": "C", "at": [4, 3] },
+      { "id": "D", "at": [6, 1] },
+      { "id": "E", "at": [6, 5] },
+      { "id": "S", "at": [8, 3], "look": "place.castle", "label": "School" }
+    ],
+    "roads": [
+      { "from": "H", "to": "A", "label": "4 km" },
+      { "from": "H", "to": "B", "label": "3 km" },
+      { "from": "A", "to": "C", "label": "2 km" },
+      { "from": "B", "to": "C", "label": "4 km" },
+      { "from": "A", "to": "D", "label": "5 km" },
+      { "from": "C", "to": "D", "label": "3 km" },
+      { "from": "C", "to": "E", "label": "3 km" },
+      { "from": "B", "to": "E", "label": "8 km" },
+      { "from": "D", "to": "S", "label": "4 km" },
+      { "from": "E", "to": "S", "label": "3 km" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "H", "at": [0, 4], "look": "place.house", "label": "Home" },
+      { "id": "P", "at": [2, 1], "look": "nature.tree", "label": "Park" },
+      { "id": "L", "at": [5, 1], "look": "thing.books", "label": "Library" },
+      { "id": "D", "at": [4, 5], "look": "animal.duck", "label": "Pond" },
+      { "id": "S", "at": [8, 3], "look": "place.castle", "label": "School" }
+    ],
+    "roads": [
+      { "from": "H", "to": "P", "label": "12 min" },
+      { "from": "P", "to": "L", "label": "9 min" },
+      { "from": "L", "to": "S", "label": "17 min" },
+      { "from": "H", "to": "D", "label": "20 min" },
+      { "from": "D", "to": "S", "label": "21 min" }
+    ],
+    "route": ["H", "P", "L", "S"]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "1", "at": [0, 0], "look": "dot" },
+      { "id": "2", "at": [4, 0], "look": "dot" },
+      { "id": "3", "at": [8, 0], "look": "dot" },
+      { "id": "4", "at": [0, 4], "look": "dot" },
+      { "id": "5", "at": [4, 4], "look": "dot" },
+      { "id": "6", "at": [8, 4], "look": "dot" }
+    ],
+    "roads": [
+      { "from": "1", "to": "2" },
+      { "from": "2", "to": "3" },
+      { "from": "4", "to": "5" },
+      { "from": "5", "to": "6" },
+      { "from": "1", "to": "4" },
+      { "from": "2", "to": "5" },
+      { "from": "3", "to": "6" },
+      { "from": "1", "to": "5" },
+      { "from": "2", "to": "6" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "A", "at": [0, 0], "color": "green" },
+      { "id": "b", "at": [2, 0], "look": "dot" },
+      { "id": "c", "at": [4, 0], "look": "dot" },
+      { "id": "d", "at": [6, 0], "look": "dot" },
+      { "id": "e", "at": [0, 2], "look": "dot" },
+      { "id": "f", "at": [2, 2], "look": "dot" },
+      { "id": "g", "at": [4, 2], "look": "dot" },
+      { "id": "h", "at": [6, 2], "look": "dot" },
+      { "id": "i", "at": [0, 4], "look": "dot" },
+      { "id": "j", "at": [2, 4], "look": "dot" },
+      { "id": "k", "at": [4, 4], "look": "dot" },
+      { "id": "B", "at": [6, 4], "color": "red" }
+    ],
+    "roads": [
+      { "from": "A", "to": "b", "arrow": true },
+      { "from": "b", "to": "c", "arrow": true },
+      { "from": "e", "to": "f", "arrow": true },
+      { "from": "f", "to": "g", "arrow": true },
+      { "from": "g", "to": "h", "arrow": true },
+      { "from": "i", "to": "j", "arrow": true },
+      { "from": "j", "to": "k", "arrow": true },
+      { "from": "k", "to": "B", "arrow": true },
+      { "from": "A", "to": "e", "arrow": true },
+      { "from": "b", "to": "f", "arrow": true },
+      { "from": "c", "to": "g", "arrow": true },
+      { "from": "d", "to": "h", "arrow": true },
+      { "from": "e", "to": "i", "arrow": true },
+      { "from": "g", "to": "k", "arrow": true },
+      { "from": "h", "to": "B", "arrow": true }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "A", "at": [0, 1], "look": "place.house", "label": "A" },
+      { "id": "B", "at": [3, 0], "look": "place.house", "label": "B" },
+      { "id": "C", "at": [6, 1], "look": "place.house", "label": "C" },
+      { "id": "D", "at": [1, 5], "look": "place.house", "label": "D" },
+      { "id": "E", "at": [4, 4], "look": "place.house", "label": "E" },
+      { "id": "F", "at": [8, 5], "look": "place.house", "label": "F" }
+    ],
+    "roads": [
+      { "from": "A", "to": "B", "label": "5 km" },
+      { "from": "B", "to": "C", "label": "6 km" },
+      { "from": "A", "to": "D", "label": "4 km" },
+      { "from": "B", "to": "E", "label": "3 km" },
+      { "from": "C", "to": "F", "label": "7 km" },
+      { "from": "D", "to": "E", "label": "6 km" },
+      { "from": "E", "to": "F", "label": "6 km" },
+      { "from": "A", "to": "E", "label": "6 km" },
+      { "from": "C", "to": "E", "label": "4 km" }
+    ]
+  }
+]

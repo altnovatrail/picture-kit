@@ -1,0 +1,140 @@
+[
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["1_", "_4"],
+    "result": "57",
+    "facts": {
+      "operands": ["13", "44"],
+      "result": "57"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["A1", "3A"],
+    "result": "75",
+    "masks": {
+      "A": "fruit.apple"
+    },
+    "facts": {
+      "operands": ["41", "34"],
+      "result": "75"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["A", "A", "A"],
+    "result": "21",
+    "masks": {
+      "A": "fruit.pear"
+    },
+    "facts": {
+      "operands": ["7", "7", "7"],
+      "result": "21"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "-",
+    "operands": ["8_5", "26_"],
+    "result": "579",
+    "facts": {
+      "operands": ["845", "266"],
+      "result": "579"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": [457, 368],
+    "result": "?25",
+    "carries": "11.",
+    "facts": {
+      "operands": ["457", "368"],
+      "result": "825"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["AA", "BB"],
+    "result": "CBC",
+    "masks": {
+      "A": {
+        "shape": "star",
+        "color": "red"
+      },
+      "B": {
+        "shape": "circle",
+        "color": "blue"
+      },
+      "C": {
+        "shape": "triangle",
+        "color": "green"
+      }
+    },
+    "facts": {
+      "operands": ["99", "22"],
+      "result": "121"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "-",
+    "operands": ["?00", "_7"],
+    "result": "33_",
+    "facts": {
+      "operands": ["400", "67"],
+      "result": "333"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["ABC", "ABC", "ABC"],
+    "result": "BBB",
+    "masks": {
+      "A": "fruit.cherries",
+      "B": "fruit.banana",
+      "C": "fruit.strawberry"
+    },
+    "facts": {
+      "operands": ["148", "148", "148"],
+      "result": "444"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["*7", "*"],
+    "result": "4*9",
+    "facts": {
+      "operands": ["67", "7"],
+      "result": "469"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["1*3", "2*"],
+    "partials": ["**9", "2*6"],
+    "result": "30*9",
+    "facts": {
+      "operands": ["133", "23"],
+      "partials": ["399", "266"],
+      "result": "3059"
+    }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["SEND", "MORE"],
+    "result": "MONEY",
+    "facts": {
+      "operands": ["9567", "1085"],
+      "result": "10652"
+    }
+  }
+]

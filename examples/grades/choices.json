@@ -1,0 +1,17 @@
+[
+  { "grade": 1, "why": "five fruits as answers" },
+  { "grade": 3, "why": "labelled balls and a can't-tell card as answers" },
+  { "grade": 2, "why": "number cards up to eight as answers" },
+  { "grade": 1, "why": "five plain shapes as answers" },
+  { "grade": 1, "why": "four animals as answers" },
+  { "grade": 2, "why": "three small balances as answers" },
+  { "grade": 1, "why": "plates of one to five cookies as answers" },
+  { "grade": 1, "why": "trees of three to seven apples as answers" },
+  { "grade": 1, "why": "one pair of balls, three tilts to pick" },
+  { "grade": 2, "why": "six treasures to pick by clues" },
+  { "grade": 4, "why": "end of a film from its start and length, five clocks" },
+  { "grade": 4, "why": "the nine-part card after a flip and a quarter turn" },
+  { "grade": 5, "why": "which cube folds from the sticker net, mirror images excluded" },
+  { "grade": 5, "why": "which plan of heights matches the building of cubes" },
+  { "grade": 6, "why": "which die folds from the net: opposite faces and handedness" }
+]

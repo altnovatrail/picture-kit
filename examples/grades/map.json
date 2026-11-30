@@ -1,0 +1,15 @@
+[
+  { "grade": 3, "why": "shortest sea route among several, add kilometres" },
+  { "grade": 2, "why": "a rectangle of roads, opposite sides equal" },
+  { "grade": 4, "why": "count one-way routes through two forks" },
+  { "grade": 2, "why": "add the lengths along a highlighted way" },
+  { "grade": 3, "why": "compare routes by adding kilometres" },
+  { "grade": 5, "why": "count paths that never visit a point twice" },
+  { "grade": 3, "why": "colour four points so joined ones differ" },
+  { "grade": 4, "why": "one-way sea routes with hours, find the fastest" },
+  { "grade": 4, "why": "shortest way among ten roads, the nearest turn misleads" },
+  { "grade": 4, "why": "minutes along a marked way, arrival time past the hour" },
+  { "grade": 5, "why": "walk every road once; the odd crossings fix the start" },
+  { "grade": 5, "why": "count one-way routes on a grid with two roads closed" },
+  { "grade": 6, "why": "keep the shortest roads that still join every village" }
+]

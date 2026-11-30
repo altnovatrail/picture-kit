@@ -1,0 +1,411 @@
+[
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 16,
+        "color": "red",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 10,
+        "color": "blue",
+        "next": "A",
+        "at": "right",
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 12,
+        "color": "yellow",
+        "turn": "anticlockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 8,
+        "color": "green",
+        "next": "A",
+        "at": "right"
+      },
+      {
+        "id": "C",
+        "teeth": 12,
+        "color": "purple",
+        "next": "B",
+        "at": "right",
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 12,
+        "color": "orange",
+        "label": "A",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 9,
+        "color": "blue",
+        "label": "B",
+        "next": "A",
+        "at": "down-right"
+      },
+      {
+        "id": "C",
+        "teeth": 12,
+        "color": "green",
+        "label": "C",
+        "next": "B",
+        "at": "up-right"
+      },
+      {
+        "id": "D",
+        "teeth": 9,
+        "color": "red",
+        "label": "D",
+        "next": "C",
+        "at": "down-right"
+      },
+      {
+        "id": "E",
+        "teeth": 12,
+        "color": "purple",
+        "label": "E",
+        "next": "D",
+        "at": "up-right"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "size": 14,
+        "color": "blue",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "size": 9,
+        "color": "orange",
+        "next": "A",
+        "at": "right",
+        "gap": 10,
+        "ask": true
+      }
+    ],
+    "belts": [
+      {
+        "from": "A",
+        "to": "B"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "size": 10,
+        "color": "red",
+        "label": "A",
+        "turn": "anticlockwise"
+      },
+      {
+        "id": "B",
+        "size": 10,
+        "color": "yellow",
+        "label": "B",
+        "next": "A",
+        "at": "right",
+        "gap": 8
+      },
+      {
+        "id": "C",
+        "size": 10,
+        "color": "green",
+        "label": "C",
+        "next": "B",
+        "at": "right",
+        "gap": 8
+      }
+    ],
+    "belts": [
+      {
+        "from": "A",
+        "to": "B",
+        "crossed": true
+      },
+      {
+        "from": "B",
+        "to": "C"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 10,
+        "color": "green",
+        "label": "A",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 14,
+        "color": "blue",
+        "label": "B",
+        "next": "A",
+        "at": "right"
+      },
+      {
+        "id": "C",
+        "teeth": 10,
+        "color": "yellow",
+        "label": "C",
+        "next": "B",
+        "at": "down-right"
+      },
+      {
+        "id": "D",
+        "teeth": 12,
+        "color": "red",
+        "label": "D",
+        "next": "C",
+        "at": "right",
+        "gap": 2
+      },
+      {
+        "id": "E",
+        "teeth": 8,
+        "color": "purple",
+        "label": "E",
+        "next": "B",
+        "at": "up-right"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "size": 9,
+        "color": "red",
+        "label": "A",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "size": 9,
+        "color": "yellow",
+        "label": "B",
+        "next": "A",
+        "at": 110,
+        "gap": 6
+      },
+      {
+        "id": "C",
+        "size": 9,
+        "color": "green",
+        "label": "C",
+        "next": "B",
+        "at": 110,
+        "gap": 6
+      },
+      {
+        "id": "D",
+        "size": 9,
+        "color": "blue",
+        "next": "C",
+        "at": 110,
+        "gap": 6,
+        "ask": true
+      }
+    ],
+    "belts": [
+      {
+        "from": "A",
+        "to": "B",
+        "crossed": true
+      },
+      {
+        "from": "B",
+        "to": "C"
+      },
+      {
+        "from": "C",
+        "to": "D",
+        "crossed": true
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 24,
+        "color": "yellow",
+        "label": "A",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 8,
+        "color": "red",
+        "label": "B",
+        "next": "A",
+        "at": "right"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 30,
+        "color": "green",
+        "label": "30"
+      },
+      {
+        "id": "B",
+        "teeth": 10,
+        "color": "orange",
+        "label": "10",
+        "next": "A",
+        "at": "right"
+      },
+      {
+        "id": "C",
+        "teeth": 15,
+        "color": "blue",
+        "label": "15",
+        "next": "B",
+        "at": "right"
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 12,
+        "color": "red",
+        "label": "A",
+        "turn": "anticlockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 12,
+        "color": "blue",
+        "label": "B",
+        "next": "A",
+        "at": "right"
+      },
+      {
+        "id": "C",
+        "teeth": 12,
+        "color": "green",
+        "label": "C",
+        "next": "B",
+        "at": "down"
+      },
+      {
+        "id": "D",
+        "teeth": 12,
+        "color": "yellow",
+        "label": "D",
+        "next": "C",
+        "at": "left"
+      },
+      {
+        "id": "E",
+        "teeth": 8,
+        "color": "purple",
+        "next": "C",
+        "at": "down-right",
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      {
+        "id": "A",
+        "teeth": 16,
+        "color": "orange",
+        "label": "A",
+        "turn": "clockwise"
+      },
+      {
+        "id": "B",
+        "teeth": 8,
+        "color": "blue",
+        "label": "B",
+        "next": "A",
+        "at": "right"
+      },
+      {
+        "id": "C",
+        "teeth": 12,
+        "color": "green",
+        "label": "C",
+        "next": "B",
+        "at": "right"
+      },
+      {
+        "id": "F",
+        "teeth": 10,
+        "color": "purple",
+        "label": "F",
+        "next": "C",
+        "at": "down-right"
+      },
+      {
+        "id": "D",
+        "size": 10,
+        "color": "yellow",
+        "label": "D",
+        "next": "A",
+        "at": "down",
+        "gap": 3,
+        "turn": "anticlockwise"
+      },
+      {
+        "id": "E",
+        "size": 10,
+        "color": "red",
+        "label": "E",
+        "next": "D",
+        "at": "right",
+        "gap": 10
+      }
+    ],
+    "belts": [
+      {
+        "from": "D",
+        "to": "E",
+        "crossed": true
+      }
+    ]
+  }
+]
