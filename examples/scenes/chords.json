@@ -1,0 +1,104 @@
+[
+  {
+    "kind": "chords",
+    "points": 6,
+    "labels": true,
+    "things": [
+      "person.girl",
+      "person.boy",
+      "person.girl",
+      "person.boy",
+      "person.girl",
+      "person.boy"
+    ],
+    "chords": [["A", "C"], ["A", "D"], ["B", "E"], ["B", "F"], ["C", "E"]]
+  },
+  { "kind": "chords", "points": 5, "labels": true, "all": true, "color": "purple" },
+  { "kind": "chords", "points": 6, "labels": true, "all": true, "meet": true },
+  {
+    "kind": "chords",
+    "points": 6,
+    "steps": 24,
+    "at": [0, 3, 7, 12, 16, 21],
+    "labels": true,
+    "all": true,
+    "color": "green"
+  },
+  {
+    "kind": "chords",
+    "points": 8,
+    "labels": true,
+    "chords": [
+      ["A", "D"],
+      ["B", "E"],
+      ["C", "F"],
+      ["D", "G"],
+      ["E", "H"],
+      ["F", "A"],
+      ["G", "B"],
+      ["H", "C"]
+    ],
+    "color": "red"
+  },
+  {
+    "kind": "chords",
+    "points": 7,
+    "labels": true,
+    "chords": [["A", "C"], ["A", "D"], ["A", "E"], ["A", "F"], ["B", "G"]]
+  },
+  {
+    "kind": "chords",
+    "points": 6,
+    "labels": true,
+    "chords": [["A", "C"], ["A", "D"], ["B", "F"], ["C", "E"]],
+    "numbers": true,
+    "color": "orange"
+  },
+  {
+    "kind": "chords",
+    "points": 5,
+    "steps": 12,
+    "at": [0, 2, 5, 7, 9],
+    "labels": true,
+    "arcs": [60, 90, 60, 60, "?"]
+  },
+  {
+    "kind": "chords",
+    "points": 9,
+    "things": [
+      "animal.fox",
+      "animal.rabbit",
+      "animal.bear",
+      "animal.owl",
+      "animal.hedgehog",
+      "animal.mouse",
+      "animal.frog",
+      "animal.duck",
+      "animal.chipmunk"
+    ]
+  },
+  {
+    "kind": "chords",
+    "points": 12,
+    "labels": true,
+    "chords": [["A", "G"], ["B", "H"], ["C", "I"], ["D", "J"], ["E", "K"], ["F", "L"]],
+    "meet": true,
+    "color": "brown"
+  },
+  {
+    "kind": "chords",
+    "points": 8,
+    "labels": true,
+    "chords": [["B", "H"], ["C", "G"], ["D", "F"], ["A", "E"]],
+    "color": "orange"
+  },
+  {
+    "kind": "chords",
+    "points": 7,
+    "steps": 24,
+    "at": [0, 4, 7, 11, 14, 18, 21],
+    "labels": true,
+    "chords": [["A", "E"], ["B", "D"], ["B", "F"], ["C", "G"], ["D", "G"], ["C", "F"]],
+    "color": "blue"
+  }
+]

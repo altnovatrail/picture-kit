@@ -8,6 +8,8 @@ import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
+import { chordsSolver } from "./chords.ts";
+import { circuitSolver } from "./circuit.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
@@ -36,6 +38,7 @@ import { matchsticksSolver } from "./matchsticks.ts";
 import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
+import { pairsSolver } from "./pairs.ts";
 import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { pieSolver } from "./pie.ts";
@@ -56,7 +59,9 @@ import {
 import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { riverSolver } from "./river.ts";
+import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
+import { sectionsSolver } from "./sections.ts";
 import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
@@ -68,6 +73,7 @@ import { targetSolver } from "./target.ts";
 import { tournamentSolver } from "./tournament.ts";
 import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
+import { viewsSolver } from "./views.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -125,6 +131,12 @@ export const solvers: readonly Solver[] = [
   anglesSolver,
   tournamentSolver,
   automatonSolver,
+  circuitSolver,
+  pairsSolver,
+  roomsSolver,
+  sectionsSolver,
+  viewsSolver,
+  chordsSolver,
   machineSolver,
   barsSolver,
   shadeSolver,

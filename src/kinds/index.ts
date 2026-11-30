@@ -10,6 +10,8 @@ import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
 import { chess } from "./chess.ts";
 import { choices } from "./choices.ts";
+import { chords } from "./chords.ts";
+import { circuit } from "./circuit.ts";
 import { clock } from "./clock.ts";
 import { codes } from "./codes.ts";
 import { coins } from "./coins.ts";
@@ -45,6 +47,7 @@ import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
 import { numberline } from "./numberline.ts";
 import { overlay } from "./overlay.ts";
+import { pairs } from "./pairs.ts";
 import { pie } from "./pie.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
@@ -53,8 +56,10 @@ import { plane } from "./plane.ts";
 import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
 import { river } from "./river.ts";
+import { rooms } from "./rooms.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
+import { sections } from "./sections.ts";
 import { shade } from "./shade.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
@@ -70,6 +75,7 @@ import { tournament } from "./tournament.ts";
 import { trihex } from "./trihex.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
+import { views } from "./views.ts";
 
 /** kinds is the closed list of the kinds of scenes, in the order they came. */
 export const kinds: readonly Kind[] = [
@@ -141,6 +147,12 @@ export const kinds: readonly Kind[] = [
   angles,
   tournament,
   automaton,
+  circuit,
+  pairs,
+  rooms,
+  sections,
+  views,
+  chords,
   machine,
   bars,
   shade,
