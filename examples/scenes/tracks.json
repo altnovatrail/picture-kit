@@ -1,0 +1,983 @@
+[
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "items": [
+          {
+            "car": "5"
+          },
+          {
+            "car": "2"
+          },
+          {
+            "car": "7"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "car": "3"
+          },
+          {
+            "car": "6"
+          },
+          {
+            "car": "1"
+          },
+          {
+            "car": "4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "items": ["transport.car", "transport.bus"]
+      },
+      {
+        "items": ["transport.truck", "transport.tractor", "transport.scooter"]
+      },
+      {
+        "items": ["transport.bicycle"]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 2,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 2,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 1,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "B",
+        "capacity": 3,
+        "items": [
+          {
+            "engine": true
+          },
+          {
+            "wagon": "1",
+            "color": "red"
+          },
+          {
+            "wagon": "2",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "D",
+        "capacity": 1,
+        "items": [],
+        "loop": {
+          "over": 1,
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "1",
+            "color": "red"
+          },
+          {
+            "wagon": "2",
+            "color": "blue"
+          },
+          {
+            "engine": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "items": [
+          {
+            "car": "1"
+          },
+          {
+            "car": "2"
+          },
+          {
+            "car": "3"
+          },
+          {
+            "car": "4"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "car": "5"
+          },
+          {
+            "car": "6"
+          },
+          {
+            "car": "7"
+          }
+        ]
+      }
+    ],
+    "takes": [2, 1]
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "car": "4"
+          },
+          {
+            "car": "9"
+          },
+          {
+            "car": "2"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "car": "7",
+            "color": "red"
+          },
+          {
+            "car": "1",
+            "color": "red"
+          },
+          {
+            "car": "8",
+            "color": "red"
+          },
+          {
+            "car": "5",
+            "color": "red"
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "items": [
+          {
+            "car": "3",
+            "color": "green"
+          },
+          {
+            "car": "6",
+            "color": "green"
+          }
+        ]
+      }
+    ],
+    "takes": [1, 2, 1]
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "items": ["transport.bus", "transport.car"]
+      },
+      {
+        "items": []
+      },
+      {
+        "items": ["transport.tractor", "transport.bicycle", "transport.truck", "transport.scooter"]
+      }
+    ],
+    "rule": "turns"
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "3"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 2,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1",
+            "color": "green"
+          },
+          {
+            "wagon": "2",
+            "color": "green"
+          },
+          {
+            "wagon": "3",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 1,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      },
+      {
+        "label": "D",
+        "capacity": 1,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "right",
+          "side": "down"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "3",
+            "color": "green"
+          },
+          {
+            "wagon": "2",
+            "color": "green"
+          },
+          {
+            "wagon": "1",
+            "color": "green"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "engine": true
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 2,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 2,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "down"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "A",
+        "items": [
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          },
+          {
+            "engine": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "items": [
+          {
+            "car": "1"
+          },
+          {
+            "car": "2"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "car": "3"
+          },
+          {
+            "car": "4"
+          },
+          {
+            "car": "5"
+          },
+          {
+            "car": "6"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "car": "7"
+          },
+          {
+            "car": "8"
+          },
+          {
+            "car": "9"
+          }
+        ]
+      }
+    ],
+    "rule": "longest"
+  },
+  {
+    "kind": "tracks",
+    "style": "queues",
+    "lanes": [
+      {
+        "label": "A",
+        "items": [
+          {
+            "car": "12"
+          },
+          {
+            "car": "3"
+          },
+          {
+            "car": "8"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "items": [
+          {
+            "car": "5",
+            "color": "orange"
+          },
+          {
+            "car": "10",
+            "color": "orange"
+          },
+          {
+            "car": "1",
+            "color": "orange"
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "items": [
+          {
+            "car": "7",
+            "color": "green"
+          }
+        ]
+      },
+      {
+        "label": "D",
+        "items": [
+          {
+            "car": "2",
+            "color": "purple"
+          },
+          {
+            "car": "11",
+            "color": "purple"
+          },
+          {
+            "car": "6",
+            "color": "purple"
+          },
+          {
+            "car": "9",
+            "color": "purple"
+          },
+          {
+            "car": "4",
+            "color": "purple"
+          }
+        ]
+      }
+    ],
+    "takes": [2, 1, 1, 2]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "3"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 1,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 4,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "4"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 4,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 2,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      },
+      {
+        "label": "D",
+        "capacity": 2,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "down"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "4"
+          },
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 4,
+        "items": [
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "4"
+          },
+          {
+            "wagon": "2"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 4,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 2,
+        "items": [],
+        "siding": {
+          "at": 0,
+          "toward": "left",
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "B",
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "3"
+          },
+          {
+            "wagon": "4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "L",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1",
+            "color": "red"
+          },
+          {
+            "engine": "A"
+          }
+        ]
+      },
+      {
+        "label": "M",
+        "capacity": 2,
+        "items": []
+      },
+      {
+        "label": "R",
+        "capacity": 3,
+        "items": [
+          {
+            "engine": "B"
+          },
+          {
+            "wagon": "2",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "S",
+        "capacity": 2,
+        "items": [],
+        "loop": {
+          "over": 1,
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "L",
+        "items": [
+          {
+            "engine": "B"
+          },
+          {
+            "wagon": "2",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "track": "R",
+        "items": [
+          {
+            "wagon": "1",
+            "color": "red"
+          },
+          {
+            "engine": "A"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "engine": true
+          },
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "D",
+        "capacity": 2,
+        "items": [],
+        "loop": {
+          "over": 1,
+          "side": "down"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "A",
+        "items": [
+          {
+            "engine": true
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 2,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 2,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 2,
+        "items": [
+          {
+            "wagon": "3",
+            "color": "blue"
+          },
+          {
+            "wagon": "4",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "label": "D",
+        "capacity": 1,
+        "items": [],
+        "loop": {
+          "over": 1,
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "A",
+        "items": [
+          {
+            "wagon": "3",
+            "color": "blue"
+          },
+          {
+            "wagon": "4",
+            "color": "blue"
+          }
+        ]
+      },
+      {
+        "track": "C",
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tracks",
+    "tracks": [
+      {
+        "label": "A",
+        "capacity": 3,
+        "items": [
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "3"
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "capacity": 2,
+        "items": []
+      },
+      {
+        "label": "C",
+        "capacity": 1,
+        "items": []
+      },
+      {
+        "label": "D",
+        "capacity": 3,
+        "items": []
+      },
+      {
+        "label": "E",
+        "capacity": 1,
+        "items": [],
+        "siding": {
+          "at": 1,
+          "toward": "left",
+          "side": "up"
+        }
+      }
+    ],
+    "goal": [
+      {
+        "track": "D",
+        "items": [
+          {
+            "wagon": "2"
+          },
+          {
+            "wagon": "1"
+          },
+          {
+            "wagon": "3"
+          }
+        ]
+      }
+    ]
+  }
+]

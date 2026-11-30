@@ -1,0 +1,86 @@
+[
+  { "kind": "sections", "shape": "cube", "letters": true, "cut": { "through": ["A", "C", "F"] } },
+  {
+    "kind": "sections",
+    "shape": "cube",
+    "letters": true,
+    "points": [
+      { "label": "M", "on": ["A", "B"] },
+      { "label": "N", "on": ["B", "C"] },
+      { "label": "K", "on": ["C", "G"] }
+    ],
+    "cut": { "through": ["M", "N", "K"] },
+    "color": "green"
+  },
+  {
+    "kind": "sections",
+    "shape": "cuboid",
+    "size": [6, 4, 3],
+    "letters": true,
+    "cut": { "through": ["A", "C", "G"] },
+    "color": "blue"
+  },
+  { "kind": "sections", "shape": "cube", "corners": { "at": "1/3" } },
+  { "kind": "sections", "shape": "cube", "corners": { "at": "1/2" }, "color": "yellow" },
+  {
+    "kind": "sections",
+    "shape": "pyramid",
+    "letters": true,
+    "cut": { "level": "1/2" },
+    "color": "purple"
+  },
+  {
+    "kind": "sections",
+    "shape": "prism",
+    "sides": 3,
+    "letters": true,
+    "corners": { "at": "1/3", "of": ["E"] },
+    "color": "green"
+  },
+  { "kind": "sections", "shape": "prism", "sides": 6, "color": "blue" },
+  { "kind": "sections", "shape": "cylinder", "cut": { "slant": true } },
+  {
+    "kind": "sections",
+    "shape": "cone",
+    "size": [4, 5],
+    "cut": { "upright": true },
+    "color": "red"
+  },
+  {
+    "kind": "sections",
+    "shape": "cube",
+    "letters": true,
+    "points": [{ "label": "M", "on": ["A", "B"] }, { "label": "N", "on": ["B", "C"] }],
+    "cut": { "through": ["M", "N", "H"] },
+    "color": "pink"
+  },
+  {
+    "kind": "sections",
+    "shape": "cube",
+    "letters": true,
+    "points": [{ "label": "M", "on": ["F", "G"] }],
+    "cut": { "through": ["A", "C", "M"] },
+    "color": "blue"
+  },
+  {
+    "kind": "sections",
+    "shape": "pyramid",
+    "letters": true,
+    "cut": { "through": ["A", "C", "E"] },
+    "color": "yellow"
+  },
+  {
+    "kind": "sections",
+    "shape": "cylinder",
+    "size": [4, 4],
+    "cut": { "upright": true },
+    "color": "green"
+  },
+  {
+    "kind": "sections",
+    "shape": "pyramid",
+    "sides": 6,
+    "cut": { "level": "1/3" },
+    "color": "brown"
+  }
+]

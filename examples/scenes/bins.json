@@ -1,0 +1,527 @@
+[
+  {
+    "kind": "bins",
+    "look": "columns",
+    "capacity": 10,
+    "unit": "kg",
+    "bins": [
+      {
+        "items": [
+          {
+            "size": 6
+          },
+          {
+            "size": 3
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "size": 5
+          }
+        ]
+      },
+      {}
+    ],
+    "items": [
+      {
+        "size": 4
+      },
+      {
+        "size": 7
+      },
+      {
+        "size": 2
+      },
+      {
+        "size": 5
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "baskets",
+    "unit": "kg",
+    "capacity": 10,
+    "bins": [{}],
+    "items": [
+      {
+        "size": 7,
+        "thing": "fruit.watermelon"
+      },
+      {
+        "size": 5,
+        "thing": "fruit.pineapple"
+      },
+      {
+        "size": 4,
+        "thing": "fruit.melon"
+      },
+      {
+        "size": 3,
+        "thing": "fruit.coconut"
+      },
+      {
+        "size": 2,
+        "thing": "fruit.mango"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "teams",
+    "bins": [
+      {
+        "label": "Team A"
+      },
+      {
+        "label": "Team B"
+      }
+    ],
+    "items": [
+      {
+        "size": 9,
+        "thing": "person.boy",
+        "label": "Al"
+      },
+      {
+        "size": 7,
+        "thing": "person.girl",
+        "label": "Bea"
+      },
+      {
+        "size": 6,
+        "thing": "person.child",
+        "label": "Cy"
+      },
+      {
+        "size": 5,
+        "thing": "person.girl",
+        "label": "Di"
+      },
+      {
+        "size": 4,
+        "thing": "person.boy",
+        "label": "Ed"
+      },
+      {
+        "size": 2,
+        "thing": "person.child",
+        "label": "Fay"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "shelves",
+    "unit": "cm",
+    "capacity": 12,
+    "bins": [
+      {
+        "label": "Top",
+        "items": [
+          {
+            "size": 5
+          },
+          {
+            "size": 4
+          }
+        ]
+      },
+      {
+        "label": "Bottom"
+      }
+    ],
+    "items": [
+      {
+        "size": 3
+      },
+      {
+        "size": 6
+      },
+      {
+        "size": 2
+      },
+      {
+        "size": 4
+      },
+      {
+        "size": 5
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "carriages",
+    "capacity": 40,
+    "bins": [
+      {
+        "items": [
+          {
+            "size": 18
+          },
+          {
+            "size": 15
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "size": 25
+          }
+        ]
+      },
+      {}
+    ],
+    "items": [
+      {
+        "size": 12
+      },
+      {
+        "size": 20
+      },
+      {
+        "size": 9
+      },
+      {
+        "size": 14
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "boxes",
+    "unit": "kg",
+    "bins": [
+      {
+        "capacity": 15,
+        "label": "A"
+      },
+      {
+        "capacity": 12,
+        "label": "B"
+      }
+    ],
+    "items": [
+      {
+        "size": 8,
+        "label": "P"
+      },
+      {
+        "size": 6,
+        "label": "Q"
+      },
+      {
+        "size": 5,
+        "label": "R"
+      },
+      {
+        "size": 7,
+        "label": "S"
+      },
+      {
+        "size": 4,
+        "label": "T"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "carriages",
+    "unit": "kg",
+    "capacity": 200,
+    "bins": [{}],
+    "items": [
+      {
+        "size": 130
+      },
+      {
+        "size": 120
+      },
+      {
+        "size": 90
+      },
+      {
+        "size": 80
+      },
+      {
+        "size": 70
+      },
+      {
+        "size": 60
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "boxes",
+    "unit": "kg",
+    "capacity": 10,
+    "color": "orange",
+    "bins": [{}],
+    "items": [
+      {
+        "size": 3,
+        "thing": "toy.gift"
+      },
+      {
+        "size": 3,
+        "thing": "toy.gift"
+      },
+      {
+        "size": 3,
+        "thing": "toy.gift"
+      },
+      {
+        "size": 7,
+        "thing": "toy.gift"
+      },
+      {
+        "size": 7,
+        "thing": "toy.gift"
+      },
+      {
+        "size": 7,
+        "thing": "toy.gift"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "teams",
+    "color": "green",
+    "bins": [
+      {
+        "label": "Reds"
+      },
+      {
+        "label": "Greens"
+      },
+      {
+        "label": "Blues"
+      }
+    ],
+    "items": [
+      {
+        "size": 8,
+        "label": "A"
+      },
+      {
+        "size": 7,
+        "label": "B"
+      },
+      {
+        "size": 6,
+        "label": "C"
+      },
+      {
+        "size": 5,
+        "label": "D"
+      },
+      {
+        "size": 4,
+        "label": "E"
+      },
+      {
+        "size": 3,
+        "label": "F"
+      },
+      {
+        "size": 2,
+        "label": "G"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "columns",
+    "capacity": 20,
+    "unit": "t",
+    "bins": [
+      {
+        "label": "Lorry"
+      }
+    ],
+    "items": [
+      {
+        "size": 11
+      },
+      {
+        "size": 8
+      },
+      {
+        "size": 7
+      },
+      {
+        "size": 6
+      },
+      {
+        "size": 5
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "shelves",
+    "unit": "cm",
+    "capacity": 40,
+    "bins": [
+      {
+        "label": "Top",
+        "items": [
+          {
+            "size": 12
+          },
+          {
+            "size": 9
+          }
+        ]
+      },
+      {
+        "label": "Bottom",
+        "items": [
+          {
+            "size": 15
+          },
+          {
+            "size": 8
+          },
+          {
+            "size": 6
+          }
+        ]
+      }
+    ],
+    "items": [
+      {
+        "size": 13
+      },
+      {
+        "size": 10
+      },
+      {
+        "size": 8
+      },
+      {
+        "size": 6
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "carriages",
+    "unit": "t",
+    "capacity": 10,
+    "bins": [{}],
+    "items": [
+      {
+        "size": 3,
+        "label": "A"
+      },
+      {
+        "size": 5,
+        "label": "B"
+      },
+      {
+        "size": 4,
+        "label": "C"
+      },
+      {
+        "size": 6,
+        "label": "D"
+      },
+      {
+        "size": 3,
+        "label": "E"
+      },
+      {
+        "size": 5,
+        "label": "F"
+      },
+      {
+        "size": 4,
+        "label": "G"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "baskets",
+    "unit": "kg",
+    "capacity": 15,
+    "bins": [
+      {
+        "label": "Ann"
+      },
+      {
+        "label": "Ben"
+      }
+    ],
+    "items": [
+      {
+        "size": 8,
+        "thing": "veg.potato"
+      },
+      {
+        "size": 7,
+        "thing": "veg.carrot"
+      },
+      {
+        "size": 6,
+        "thing": "veg.onion"
+      },
+      {
+        "size": 5,
+        "thing": "veg.cucumber"
+      },
+      {
+        "size": 3,
+        "thing": "veg.tomato"
+      }
+    ]
+  },
+  {
+    "kind": "bins",
+    "look": "columns",
+    "capacity": 10,
+    "unit": "kg",
+    "bins": [
+      {
+        "items": [
+          {
+            "size": 6
+          },
+          {
+            "size": 3
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "size": 5
+          },
+          {
+            "size": 2
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "size": 4
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "size": 7
+          }
+        ]
+      }
+    ]
+  }
+]

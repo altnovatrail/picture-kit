@@ -38,5 +38,22 @@
     "grade": 1,
     "why": "lamps and bulbs take turns, what comes next",
     "skills": ["patterns", "alternation"]
-  }
+  },
+  { "grade": 3, "why": "four cuts make equal pieces of a ten-metre log" },
+  { "grade": 3, "why": "posts three metres apart along 24 metres: how many posts" },
+  { "grade": 3, "why": "up three steps, back one, each turn: turns to the top" },
+  { "grade": 4, "why": "gaps of two and three metres take turns: the whole fence" },
+  { "grade": 4, "why": "two animals jump towards each other by four and two" },
+  { "grade": 4, "why": "three cuts take twelve minutes: the time for seven pieces" },
+  { "grade": 4, "why": "sixth from the left, fourth from the right, five between" },
+  { "grade": 5, "why": "a frog from 3 jumping by seven: which far numbers it reaches" },
+  { "grade": 5, "why": "one climbs by twos, one by threes: steps neither treads on" },
+  { "grade": 5, "why": "five points, spans of two gaps each: the whole length" },
+  { "grade": 5, "why": "a log in three pieces, each cut in four: all the cuts" },
+  { "grade": 5, "why": "each jump one longer than the last: where after ten jumps" },
+  { "grade": 6, "why": "by one or two steps, never on the rock: count the ways" },
+  { "grade": 6, "why": "the end pieces are a third and a quarter: the whole log" },
+  { "grade": 6, "why": "each gap one metre longer than the last: the first gap" },
+  { "grade": 6, "why": "four spans of two gaps and the whole: find one gap" },
+  { "grade": 6, "why": "each gap twice the one before, 63 centimetres: how many holes" }
 ]

@@ -1,0 +1,515 @@
+import type { Kind } from "../kind.ts";
+import type { Pen } from "../pen.ts";
+import { textWidth } from "../pen.ts";
+import { type Obj, only, type Problems, text } from "../read.ts";
+import { type ColorName, colors, ink, textOn } from "../style.ts";
+import { n, type P } from "../svg.ts";
+import { article, capital, listOf } from "../words.ts";
+import { type Rat, rat, toNumber } from "./exact.ts";
+import {
+  around,
+  type Box,
+  boxAt,
+  boxToSegment,
+  label as drawLabel,
+  gap,
+  inside,
+  labelSize,
+} from "./plane-parts.ts";
+import {
+  apexOf,
+  type Figure,
+  figureOf,
+  figureProblems,
+  floatOf,
+  fNumber,
+  numOf,
+  onPage,
+  type Piece,
+  pointName,
+  polyline,
+  type RegionDef,
+  type ShadeScene,
+  type Step,
+  segmentsOf,
+} from "./shade-parts.ts";
+
+/**
+ * Shade: a figure drawn to scale — a square, a rectangle, a triangle, an
+ * equilateral triangle, a regular hexagon or a circle — with lines, circles
+ * and arcs inside it, and regions shaded, each with a label: its area, "?",
+ * or a capital letter that names it. The frame's corners are A, B, C …
+ * clockwise from the top left, or from the top for a triangle; O is the
+ * centre of every frame but a triangle. More points are named on segments at
+ * a fraction of the way, where two lines meet, at x, y, or on a circle at an
+ * angle. A region is the inside of a boundary that runs straight from point
+ * to point or along an arc round a centre, maybe with holes; the check finds
+ * its area exactly, π kept as a symbol and roots of 3 or 2 kept too, and
+ * holds every label to it. Lengths may be marked along lines: a number, the
+ * length written out, "?", or ticks that show equal lengths.
+ */
+export const members = [
+  "kind",
+  "frame",
+  "points",
+  "curves",
+  "regions",
+  "lengths",
+  "letters",
+  "unit",
+] as const;
+
+const frameW = 380;
+const frameH = 300;
+const pad = 56;
+const labelFont = 18;
+const letterFont = 18;
+const dot = 3.5;
+
+/** words is what a label shows: a number with the unit for a length, an amount with a true minus sign. */
+function words(label: number | string, unit: string | undefined): string {
+  if (label === "?") return "?";
+  const shown = onPage(String(label));
+  return unit === undefined || pointName.test(shown) ? shown : `${shown} ${unit}`;
+}
+
+/** shownLetters lists the names the picture writes beside their points. */
+export function shownLetters(s: ShadeScene, fig: Figure): string[] {
+  if (Array.isArray(s.letters)) return s.letters;
+  if (s.letters !== true) return [];
+  const named = [...fig.corners, ...(s.points ?? []).map((p) => p.name)];
+  if (fig.points.has("O") && JSON.stringify({ ...s, letters: undefined }).includes('"O"'))
+    named.push("O");
+  return named;
+}
+
+// --- the layout -------------------------------------------------------------------------------
+
+type Placed = { at: P; text: string };
+export type ShadeLayout = {
+  width: number;
+  height: number;
+  px: (p: P) => P;
+  scale: number;
+  segments: [P, P][];
+  regions: (Placed | undefined)[];
+  lengths: (Placed | undefined)[];
+  letters: (Placed & { point: P })[];
+};
+
+/** clearOf is how far a box keeps from every line, from boxes placed, and inside the picture. */
+function clearOf(box: Box, segments: [P, P][], boxes: Box[], width: number, height: number) {
+  let clear = Math.min(box.x0, box.y0, width - box.x1, height - box.y1);
+  for (const [a, b] of segments) {
+    if (
+      Math.min(a.x, b.x) > box.x1 + clear ||
+      Math.max(a.x, b.x) < box.x0 - clear ||
+      Math.min(a.y, b.y) > box.y1 + clear ||
+      Math.max(a.y, b.y) < box.y0 - clear
+    )
+      continue;
+    clear = Math.min(clear, boxToSegment(box, a, b));
+  }
+  for (const b of boxes) clear = Math.min(clear, gap(box, b));
+  return clear;
+}
+
+/** insideRegion tells whether a point of the page lies in a region and in none of its holes. */
+const insideRegion = (p: P, outer: P[], holes: P[][]) =>
+  inside(p, outer) && !holes.some((h) => inside(p, h));
+
+/**
+ * layout scales the frame to the picture and places every label: a region's
+ * where it keeps furthest from every line, a length's beside the middle of
+ * its line, away from the middle of the figure, a letter beside its point.
+ * It records the labels it finds no room for.
+ */
+export function layout(s: ShadeScene, fig: Figure, problems: Problems): ShadeLayout {
+  const { d } = fig;
+  const frame = polyline(d, fig.frame);
+  const xs = frame.map((p) => p.x);
+  const ys = frame.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min(frameW / (x1 - x0), frameH / (y1 - y0));
+  const px = (p: P): P => ({ x: pad + (p.x - x0) * scale, y: pad + (p.y - y0) * scale });
+  const width = Math.round((x1 - x0) * scale + 2 * pad);
+  const height = Math.round((y1 - y0) * scale + 2 * pad);
+  const segments = segmentsOf(fig).map(([a, b]): [P, P] => [px(a), px(b)]);
+  const middle = px({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
+  const boxes: Box[] = [];
+  const regions = s.regions.map((r, k): Placed | undefined => {
+    if (r.label === undefined) return undefined;
+    const shown = words(r.label, undefined);
+    const size = labelSize(shown, labelFont);
+    const outer = polyline(d, fig.regions[k]!.outer).map((p) => px(p));
+    const holes = fig.regions[k]!.holes.map((h) => polyline(d, h).map((p) => px(p)));
+    const rx = outer.map((p) => p.x);
+    const ry = outer.map((p) => p.y);
+    const area = (Math.max(...rx) - Math.min(...rx)) * (Math.max(...ry) - Math.min(...ry));
+    const step = Math.max(3, Math.sqrt(area / 900));
+    let best = { at: outer[0]!, clear: Number.NEGATIVE_INFINITY };
+    for (let y = Math.min(...ry) + step / 2; y < Math.max(...ry); y += step)
+      for (let x = Math.min(...rx) + step / 2; x < Math.max(...rx); x += step) {
+        const at = { x, y };
+        if (!insideRegion(at, outer, holes)) continue;
+        const clear = clearOf(boxAt(at, size.w, size.h), segments, boxes, width, height);
+        if (clear > best.clear + 1e-9) best = { at, clear };
+      }
+    if (best.clear < 2) {
+      problems.push(
+        `regions[${k}].label: finds no room inside the region; give the region more room or a shorter label`,
+      );
+      return undefined;
+    }
+    boxes.push(boxAt(best.at, size.w, size.h));
+    return { at: best.at, text: shown };
+  });
+  // Letters go before lengths: a letter must stand by its point, a length may stand off its line.
+  const letters = shownLetters(s, fig).flatMap((name, k) => {
+    const where = fig.points.get(name);
+    if (!where) return [];
+    const point = px(floatOf(d, where));
+    const size = { w: textWidth(name, letterFont) + 2, h: letterFont * 0.78 };
+    const away = { x: point.x - middle.x, y: point.y - middle.y };
+    const prefer = Math.hypot(away.x, away.y) < 1 ? -Math.PI / 4 : Math.atan2(away.y, away.x);
+    const placed = around(point, size.w, size.h, prefer, (box) =>
+      clearOf(box, segments, boxes, width, height),
+    );
+    if (placed.clear < 1) {
+      const path = Array.isArray(s.letters) ? `letters[${k}]` : "letters";
+      problems.push(`${path}: finds no room for ${name} beside its point`);
+      return [];
+    }
+    boxes.push(boxAt(placed.at, size.w, size.h));
+    return [{ at: placed.at, text: name, point }];
+  });
+  const lengths = (s.lengths ?? []).map((l, k): Placed | undefined => {
+    if (l.label === undefined) return undefined;
+    const shown = words(l.label, s.unit);
+    const size = labelSize(shown, labelFont);
+    const a = px(floatOf(d, fig.lengths[k]!.from));
+    const b = px(floatOf(d, fig.lengths[k]!.to));
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    let normal = Math.atan2(b.x - a.x, -(b.y - a.y));
+    const out = { x: mid.x - middle.x, y: mid.y - middle.y };
+    if (Math.cos(normal) * out.x + Math.sin(normal) * out.y < 0) normal += Math.PI;
+    const placed = around(mid, size.w, size.h, normal, (box) =>
+      clearOf(box, segments, boxes, width, height),
+    );
+    if (placed.clear < 1) {
+      problems.push(`lengths[${k}].label: finds no room beside its line`);
+      return undefined;
+    }
+    boxes.push(boxAt(placed.at, size.w, size.h));
+    return { at: placed.at, text: shown };
+  });
+  return { width, height, px, scale, segments, regions, lengths, letters };
+}
+
+// --- the check --------------------------------------------------------------------------------
+
+function check(scene: Obj, problems: Problems): void {
+  only(scene, members, "scene", problems);
+  const before = problems.length;
+  if (scene.unit !== undefined) {
+    text(scene.unit, "unit", problems, 4);
+    if (typeof scene.unit === "string" && /\d/.test(scene.unit))
+      problems.push('unit: must be a word, as "cm" or "m", with no digits');
+  }
+  const s = scene as ShadeScene;
+  const fig = figureOf(s, problems);
+  if (!fig || problems.length > before) return;
+  if (s.letters !== undefined && typeof s.letters !== "boolean") {
+    if (!Array.isArray(s.letters)) problems.push("letters: must be true or a list of names");
+    else
+      s.letters.forEach((name, k) => {
+        if (typeof name !== "string" || !fig.points.has(name))
+          problems.push(`letters[${k}]: names no point of the figure`);
+      });
+  }
+  figureProblems(s, fig, problems);
+  if (problems.length > before) return;
+  layout(s, fig, problems);
+}
+
+// --- the drawing ------------------------------------------------------------------------------
+
+/** pathOf writes a boundary as SVG path data, on the page. */
+function pathOf(fig: Figure, pieces: readonly Piece[], px: (p: P) => P, scale: number): string {
+  const at = (p: Piece["from"]) => px(floatOf(fig.d, p));
+  const start = at(pieces[0]!.from);
+  let out = `M${n(start.x)} ${n(start.y)}`;
+  for (const piece of pieces) {
+    const to = at(piece.to);
+    if (!piece.arc) {
+      out += `L${n(to.x)} ${n(to.y)}`;
+      continue;
+    }
+    const r = Math.sqrt(fNumber(fig.d, piece.arc.r2)) * scale;
+    const sweep = piece.arc.degrees > 0 ? 1 : 0;
+    if (Math.abs(piece.arc.degrees) === 360) {
+      const o = at(piece.arc.o);
+      const far = { x: 2 * o.x - to.x, y: 2 * o.y - to.y };
+      out += `A${n(r)} ${n(r)} 0 0 ${sweep} ${n(far.x)} ${n(far.y)}A${n(r)} ${n(r)} 0 0 ${sweep} ${n(to.x)} ${n(to.y)}`;
+      continue;
+    }
+    const large = Math.abs(piece.arc.degrees) > 180 ? 1 : 0;
+    out += `A${n(r)} ${n(r)} 0 ${large} ${sweep} ${n(to.x)} ${n(to.y)}`;
+  }
+  const closed = pieces.length > 1 || Math.abs(pieces[0]!.arc?.degrees ?? 0) === 360;
+  return closed ? `${out}Z` : out;
+}
+
+const colorOf = (r: RegionDef): ColorName => (r.color as ColorName | undefined) ?? "gray";
+
+function draw(scene: Obj, pen: Pen) {
+  const s = scene as ShadeScene;
+  const fig = figureOf(s, [])!;
+  const pl = layout(s, fig, []);
+  const line = {
+    stroke: ink,
+    "stroke-width": 2.5,
+    "stroke-linejoin": "round",
+    "stroke-linecap": "round",
+  };
+  fig.regions.forEach((r, k) => {
+    const d = [r.outer, ...r.holes].map((b) => pathOf(fig, b, pl.px, pl.scale)).join("");
+    pen.el("path", {
+      class: "region",
+      d,
+      fill: colors[colorOf(s.regions[k]!)].fill,
+      "fill-rule": "evenodd",
+      ...line,
+    });
+  });
+  pen.el("path", {
+    class: "frame",
+    d: pathOf(fig, fig.frame, pl.px, pl.scale),
+    fill: "none",
+    ...line,
+  });
+  for (const c of fig.curves)
+    pen.el("path", {
+      class: "curve",
+      d: pathOf(fig, c.pieces, pl.px, pl.scale),
+      fill: "none",
+      ...line,
+      "stroke-dasharray": c.dashed ? "7 6" : undefined,
+    });
+  (s.lengths ?? []).forEach((l, k) => {
+    if (!l.ticks) return;
+    const a = pl.px(floatOf(fig.d, fig.lengths[k]!.from));
+    const b = pl.px(floatOf(fig.d, fig.lengths[k]!.to));
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    for (let t = 0; t < l.ticks; t++) {
+      const off = (t - (l.ticks - 1) / 2) * 6;
+      const c = { x: (a.x + b.x) / 2 + u.x * off, y: (a.y + b.y) / 2 + u.y * off };
+      pen.el("path", {
+        class: "tick",
+        d: `M${n(c.x - u.y * 7)} ${n(c.y + u.x * 7)}L${n(c.x + u.y * 7)} ${n(c.y - u.x * 7)}`,
+        stroke: ink,
+        "stroke-width": 2.5,
+        "stroke-linecap": "round",
+      });
+    }
+  });
+  for (const letter of pl.letters) {
+    if (!fig.corners.includes(letter.text))
+      pen.el("circle", { class: "dot", cx: letter.point.x, cy: letter.point.y, r: dot, fill: ink });
+    pen.text(letter.at.x, letter.at.y, letter.text, { size: letterFont });
+  }
+  s.regions.forEach((r, k) => {
+    const placed = pl.regions[k];
+    if (placed)
+      drawLabel(pen, placed.at.x, placed.at.y, placed.text, labelFont, textOn(colorOf(r)));
+  });
+  for (const placed of pl.lengths)
+    if (placed) drawLabel(pen, placed.at.x, placed.at.y, placed.text, labelFont);
+  return { width: pl.width, height: pl.height };
+}
+
+// --- the words --------------------------------------------------------------------------------
+
+const fractions: Record<string, string> = {
+  "1/2": "half",
+  "1/3": "a third",
+  "2/3": "two thirds",
+  "1/4": "a quarter",
+  "3/4": "three quarters",
+  "1/5": "a fifth",
+  "2/5": "two fifths",
+  "3/5": "three fifths",
+  "4/5": "four fifths",
+  "1/6": "a sixth",
+  "5/6": "five sixths",
+  "1/8": "an eighth",
+  "3/8": "three eighths",
+  "5/8": "five eighths",
+  "7/8": "seven eighths",
+  "1/12": "a twelfth",
+  "5/12": "five twelfths",
+  "7/12": "seven twelfths",
+  "11/12": "eleven twelfths",
+};
+
+/** sayFraction says a fraction in words: "a third", "two fifths", "3/7". */
+export function sayFraction(t: Rat): string {
+  const key = `${t.n}/${t.d}`;
+  return fractions[key] ?? key;
+}
+
+/** arcWords names the part of a circle an arc turns: "a quarter circle", "a semicircle", "a sixth of a circle". */
+export function arcWords(degrees: number): string {
+  const turn = rat(Math.abs(degrees), 360);
+  const key = `${turn.n}/${turn.d}`;
+  if (key === "1/4") return "a quarter circle";
+  if (key === "1/2") return "a semicircle";
+  if (key === "1/1") return "a whole circle";
+  return `${fractions[key] ?? key} of a circle`;
+}
+
+const sayPair = (a: string, b: string) => `${a}${b}`;
+
+function sayFrame(s: ShadeScene, fig: Figure): string {
+  const shape = fig.shape;
+  const corners = fig.corners.join("");
+  const where4 =
+    "A at the top left, B at the top right, C at the bottom right and D at the bottom left";
+  const where3 = "A at the top, B at the bottom right and C at the bottom left";
+  const frame = s.frame as Obj;
+  if (shape === "square") return `A square ${corners}: ${where4}.`;
+  if (shape === "rectangle") {
+    const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
+      number,
+      number,
+    ];
+    const how =
+      w === h
+        ? "as wide as it is tall"
+        : w > h
+          ? "wider than it is tall"
+          : "taller than it is wide";
+    return `A rectangle ${corners}, ${how}: ${where4}.`;
+  }
+  if (shape === "triangle") {
+    const apex = frame.apex === undefined ? rat(1, 2) : apexOf(frame.apex, []);
+    const top =
+      apex.n === 0n
+        ? ", with a right angle at C"
+        : apex.n === apex.d
+          ? ", with a right angle at B"
+          : apex.n * 2n === apex.d
+            ? ", its top straight above the middle of CB"
+            : `, its top above the point ${sayFraction(apex)} of the way from C to B`;
+    return `A triangle ${corners}${top}: ${where3}.`;
+  }
+  if (shape === "equilateral") return `An equilateral triangle ${corners}: ${where3}.`;
+  if (shape === "hexagon")
+    return `A regular hexagon ${corners}, its corners named clockwise from the top left, its top and bottom sides level.`;
+  return "A circle, its centre O.";
+}
+
+function sayPoint(s: ShadeScene, k: number): string {
+  const p = s.points![k]!;
+  if (p.on) {
+    const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
+    if (t.n * 2n === t.d) return `${p.name} is the midpoint of ${sayPair(p.on[0], p.on[1])}.`;
+    return `${p.name} is ${sayFraction(t)} of the way from ${p.on[0]} to ${p.on[1]}.`;
+  }
+  if (p.meet)
+    return `${p.name} is where the lines ${sayPair(...p.meet[0])} and ${sayPair(...p.meet[1])} cross.`;
+  if (p.xy) {
+    const [x, y] = p.xy.map((v) => String(v));
+    return `${p.name} stands ${x} across and ${y} down from the top left corner of the frame.`;
+  }
+  const circle = p.through ? `through ${p.through}` : `of radius ${p.radius}`;
+  return `${p.name} lies on the circle centred at ${p.around} ${circle}, ${p.angle}° anticlockwise from the right of ${p.around}.`;
+}
+
+/** sayBoundary says a boundary: its corners when it is straight, else the way round it, step by step. */
+function sayBoundary(steps: readonly Step[], pieces: readonly Piece[]): string {
+  const names = steps.map((st) => (typeof st === "string" ? st : st.to));
+  if (pieces.every((p) => !p.arc)) return `with corners ${listOf(names)}`;
+  if (pieces.length === 1) {
+    const step = steps[1] as { arc: string };
+    return `filling the inside of the circle centred at ${step.arc} through ${names[0]}`;
+  }
+  const first = names[0]!;
+  const parts = pieces.map((p, i) => {
+    const step = steps[i + 1];
+    const to = i + 1 < names.length ? names[i + 1]! : first;
+    const back = to === first && i === pieces.length - 1 ? "back " : "";
+    if (!p.arc || typeof step === "string" || step === undefined) return `straight ${back}to ${to}`;
+    const way = p.arc.degrees > 0 ? "clockwise" : "anticlockwise";
+    return `along ${arcWords(p.arc.degrees)} centred at ${step.arc}, ${way}, ${back}to ${to}`;
+  });
+  return `bounded from ${first} ${listOf(parts)}`;
+}
+
+function sayLabel(label: number | string | undefined, unit: string | undefined): string {
+  if (label === undefined) return "";
+  if (label === "?") return ", marked with a question mark";
+  if (typeof label === "string" && pointName.test(label)) return `, named ${label}`;
+  return `, marked ${words(label, unit)}`;
+}
+
+function describe(scene: Obj): string {
+  const s = scene as ShadeScene;
+  const fig = figureOf(s, [])!;
+  const out = [`${sayFrame(s, fig)} The figure is drawn to scale.`];
+  const letters = shownLetters(s, fig);
+  if (fig.points.has("O") && fig.shape !== "circle" && letters.includes("O"))
+    out.push("O is its centre.");
+  (s.points ?? []).forEach((_, k) => {
+    out.push(sayPoint(s, k));
+  });
+  if (letters.length === 0) out.push("The picture writes no letters; they name the points here.");
+  for (const c of s.curves ?? []) {
+    const dashed = c.dashed ? "dashed " : "";
+    if (c.line)
+      out.push(capital(`${article(`${dashed}line`)} joins ${c.line[0]} and ${c.line[1]}.`));
+    else if (c.polygon)
+      out.push(capital(`${dashed}lines join ${listOf(c.polygon)}, and back to ${c.polygon[0]}.`));
+    else if (c.circle)
+      out.push(
+        capital(
+          `${article(`${dashed}circle`)} centred at ${c.circle} ${c.through ? `passes through ${c.through}` : `has radius ${words(c.radius!, s.unit)}`}.`,
+        ),
+      );
+    else {
+      const k = (s.curves ?? []).indexOf(c);
+      const degrees = fig.curves[k]!.pieces[0]!.arc!.degrees;
+      const way = degrees > 0 ? "clockwise" : "anticlockwise";
+      out.push(
+        capital(
+          `${arcWords(degrees)} centred at ${c.arc}${c.dashed ? ", dashed," : ""} runs ${way} from ${c.from} to ${c.to}.`,
+        ),
+      );
+    }
+  }
+  s.regions.forEach((r, k) => {
+    const color = colors[colorOf(r)].word;
+    const region = fig.regions[k]!;
+    const holes = (r.holes ?? []).map(
+      (h, j) => `, less a hole ${sayBoundary(h, region.holes[j]!)}`,
+    );
+    out.push(
+      `${capital(article(`${color} region`))} ${sayBoundary(r.path, region.outer)}${holes.join("")}${sayLabel(r.label, undefined)}.`,
+    );
+  });
+  for (const l of s.lengths ?? []) {
+    const marked =
+      l.label === undefined
+        ? ""
+        : ` is marked ${l.label === "?" ? "with a question mark" : words(l.label, s.unit)}`;
+    const ticks = l.ticks
+      ? `${marked ? " and" : ""} has ${l.ticks === 1 ? "1 tick" : `${l.ticks} ticks`}`
+      : "";
+    out.push(`The line from ${l.from} to ${l.to}${marked}${ticks}.`);
+  }
+  if ((s.lengths ?? []).some((l) => l.ticks)) out.push("Lines with as many ticks are as long.");
+  return out.join(" ");
+}
+
+export const shade: Kind = { kind: "shade", members, check, draw, describe };

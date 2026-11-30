@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { coins } from "../src/kinds/coins.ts";
+import { type CoinsScene, coins, holderBoxes } from "../src/kinds/coins.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { examples, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -232,4 +232,28 @@ test("the examples pass, keep to the width and give the same bytes each time", (
   ) as Obj[];
   assert.ok(scenes.length >= 11);
   for (const s of scenes) assert.equal(drawn(s).svg, drawn(structuredClone(s)).svg);
+});
+
+test("all holders of a kind in one scene are drawn the same size, however much each holds", () => {
+  for (const holder of ["purse", "piggy", "hand"] as const) {
+    const scene: CoinsScene = {
+      kind: "coins",
+      groups: [
+        { holder, items: [{ coin: 1 }] },
+        { holder, items: [{ coin: 2, count: 6 }] },
+        { holder, items: [{ note: 5 }, { coin: 1, count: 2 }] },
+      ],
+    };
+    const [a, ...rest] = holderBoxes(scene);
+    for (const b of rest) assert.deepEqual(b, a, holder);
+  }
+  for (const [n, scene] of examples("coins").entries()) {
+    const s = scene as CoinsScene;
+    const boxes = holderBoxes(s);
+    const groups = s.groups ?? [];
+    for (const [i, g] of groups.entries())
+      for (const [j, o] of groups.entries())
+        if (g.holder && g.holder !== "none" && g.holder === o.holder)
+          assert.deepEqual(boxes[i], boxes[j], `scene ${n + 1}`);
+  }
 });

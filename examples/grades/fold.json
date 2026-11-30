@@ -12,5 +12,23 @@
   { "grade": 5, "why": "two shaped holes mirrored twice, tips and points" },
   { "grade": 1, "why": "one fold makes one star two", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a small sheet folded once, step by step", "skills": ["mirror-and-turn"] },
-  { "grade": 1, "why": "where the second hole lands after one fold", "skills": ["mirror-and-turn"] }
+  {
+    "grade": 1,
+    "why": "where the second hole lands after one fold",
+    "skills": ["mirror-and-turn"]
+  },
+  { "grade": 3, "why": "two folds and a heart: which way each heart points" },
+  { "grade": 3, "why": "a square cut out at the fold opens into a wider hole" },
+  { "grade": 4, "why": "three folds of a long strip: how many stars" },
+  { "grade": 4, "why": "the unfolded sheet: along which line was it folded" },
+  { "grade": 4, "why": "folded on both diagonals, the middle corner cut off" },
+  { "grade": 5, "why": "turned triangles through two folds: where each tip points" },
+  { "grade": 5, "why": "the folded corner cut slantwise: the shape of the hole" },
+  { "grade": 5, "why": "four hearts on the unfolded sheet: the folds and the punch" },
+  { "grade": 6, "why": "three folds, the last on a diagonal: the cut-out pattern" },
+  { "grade": 6, "why": "sixteen holes of two shapes: the three folds and two punches" },
+  { "grade": 6, "why": "a moon turned through three folds: its eight directions" },
+  { "grade": 6, "why": "cut across a strip folded twice: how many pieces remain" },
+  { "grade": 6, "why": "three folds to a triangle, two slanting cuts: the snowflake" },
+  { "grade": 6, "why": "folded twice on the diagonals, two shapes punched: the result" }
 ]

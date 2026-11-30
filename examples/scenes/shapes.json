@@ -640,5 +640,493 @@
         { "shape": "heart", "color": "red", "value": 4 }
       ]
     }
+  },
+  {
+    "kind": "shapes",
+    "table": {
+      "cells": [
+        [
+          { "shape": "circle", "color": "red" },
+          { "shape": "circle", "color": "red" },
+          { "shape": "star", "color": "yellow" }
+        ],
+        [
+          { "shape": "star", "color": "yellow" },
+          { "shape": "circle", "color": "red" },
+          { "shape": "star", "color": "yellow" }
+        ]
+      ],
+      "right": ["14", "?"],
+      "below": ["10", "8", "12"]
+    },
+    "facts": {
+      "values": [
+        { "shape": "circle", "color": "red", "value": 4 },
+        { "shape": "star", "color": "yellow", "value": 6 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "triangle", "color": "green" },
+          { "op": "+" },
+          { "shape": "triangle", "color": "green" },
+          { "op": "+" },
+          { "shape": "triangle", "color": "green" },
+          { "op": "=" },
+          { "number": "12" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "triangle", "color": "green" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "number": "9" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "+" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "number": "11" }
+        ]
+      },
+      { "items": [{ "shape": "square", "color": "orange" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "triangle", "color": "green", "value": 4 },
+        { "shape": "circle", "color": "blue", "value": 5 },
+        { "shape": "square", "color": "orange", "value": 6 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": "+" },
+          { "number": "5" },
+          { "op": "=" },
+          { "shape": "circle", "color": "red" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "red" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "=" },
+          { "number": "16" }
+        ]
+      },
+      { "items": [{ "shape": "star", "color": "yellow" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "star", "color": "yellow", "value": 3 },
+        { "shape": "circle", "color": "red", "value": 8 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "square", "color": "orange" },
+          { "op": "×" },
+          { "number": "3" },
+          { "op": "=" },
+          { "number": "21" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "square", "color": "orange" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "number": "12" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "-" },
+          { "shape": "triangle", "color": "green" },
+          { "op": "=" },
+          { "number": "2" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "triangle", "color": "green" },
+          { "op": "×" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "ask": true }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "square", "color": "orange", "value": 7 },
+        { "shape": "circle", "color": "blue", "value": 5 },
+        { "shape": "triangle", "color": "green", "value": 3 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "heart", "color": "red" },
+          { "op": "+" },
+          { "shape": "heart", "color": "red" },
+          { "op": "=" },
+          { "shape": "circle", "color": "blue" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "number": "24" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "heart", "color": "red" },
+          { "op": "×" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "ask": true }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "heart", "color": "red", "value": 4 },
+        { "shape": "circle", "color": "blue", "value": 8 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "table": {
+      "cells": [
+        [
+          { "shape": "pentagon", "color": "blue" },
+          { "shape": "triangle", "color": "green" },
+          { "shape": "hexagon", "color": "green" }
+        ],
+        [
+          { "shape": "triangle", "color": "green" },
+          { "shape": "triangle", "color": "green" },
+          { "shape": "hexagon", "color": "green" }
+        ],
+        [
+          { "shape": "pentagon", "color": "blue" },
+          { "shape": "pentagon", "color": "blue" },
+          { "shape": "triangle", "color": "green" }
+        ]
+      ],
+      "right": ["15", "13", "?"],
+      "below": ["13", "11", "17"]
+    },
+    "facts": {
+      "values": [
+        { "shape": "pentagon", "color": "blue", "value": 5 },
+        { "shape": "triangle", "color": "green", "value": 3 },
+        { "shape": "hexagon", "color": "green", "value": 7 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "×" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "number": "49" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "-" },
+          { "shape": "triangle", "color": "green" },
+          { "op": "=" },
+          { "number": "3" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "triangle", "color": "green" },
+          { "op": "×" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "number": "20" }
+        ]
+      },
+      { "items": [{ "shape": "square", "color": "orange" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "circle", "color": "blue", "value": 7 },
+        { "shape": "triangle", "color": "green", "value": 4 },
+        { "shape": "square", "color": "orange", "value": 5 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "label": "A",
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": ">" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" }
+        ]
+      },
+      {
+        "label": "B",
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": ">" },
+          { "shape": "square", "color": "orange" },
+          { "op": "+" },
+          { "shape": "square", "color": "orange" }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "star", "color": "yellow", "value": 7 },
+        { "shape": "circle", "color": "blue", "value": 3 },
+        { "shape": "square", "color": "orange", "value": 1 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": "×" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "=" },
+          { "number": "36" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "circle", "color": "blue" },
+          { "op": "×" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "number": "24" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": "×" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "number": "54" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": "+" },
+          { "shape": "circle", "color": "blue" },
+          { "op": "+" },
+          { "shape": "square", "color": "orange" },
+          { "op": "=" },
+          { "ask": true }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "star", "color": "yellow", "value": 9 },
+        { "shape": "circle", "color": "blue", "value": 4 },
+        { "shape": "square", "color": "orange", "value": 6 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "diamond", "color": "purple" },
+          { "op": "+" },
+          { "shape": "diamond", "color": "purple" },
+          { "op": "+" },
+          { "shape": "diamond", "color": "purple" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "=" },
+          { "number": "30" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "diamond", "color": "purple" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "=" },
+          { "number": "42" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "diamond", "color": "purple" },
+          { "op": "+" },
+          { "shape": "circle", "color": "red" },
+          { "op": "=" },
+          { "ask": true }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "diamond", "color": "purple", "value": 6 },
+        { "shape": "circle", "color": "red", "value": 12 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "circle", "color": "red" },
+          { "op": "×" },
+          { "number": "3" },
+          { "op": "=" },
+          { "shape": "star", "color": "yellow" },
+          { "op": "+" },
+          { "shape": "star", "color": "yellow" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "star", "color": "yellow" },
+          { "op": "-" },
+          { "shape": "circle", "color": "red" },
+          { "op": "=" },
+          { "number": "5" }
+        ]
+      },
+      { "items": [{ "shape": "star", "color": "yellow" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "circle", "color": "red", "value": 10 },
+        { "shape": "star", "color": "yellow", "value": 15 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "heart", "color": "red" },
+          { "op": "-" },
+          { "shape": "hexagon", "color": "green" },
+          { "op": "=" },
+          { "number": "3" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "hexagon", "color": "green" },
+          { "op": "-" },
+          { "shape": "moon", "color": "yellow" },
+          { "op": "=" },
+          { "number": "3" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "heart", "color": "red" },
+          { "op": "+" },
+          { "shape": "hexagon", "color": "green" },
+          { "op": "+" },
+          { "shape": "moon", "color": "yellow" },
+          { "op": "=" },
+          { "number": "27" }
+        ]
+      },
+      { "items": [{ "shape": "hexagon", "color": "green" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "heart", "color": "red", "value": 12 },
+        { "shape": "hexagon", "color": "green", "value": 9 },
+        { "shape": "moon", "color": "yellow", "value": 6 }
+      ]
+    }
+  },
+  {
+    "kind": "shapes",
+    "rows": [
+      {
+        "items": [
+          { "shape": "triangle", "color": "green" },
+          { "op": "×" },
+          { "shape": "triangle", "color": "green" },
+          { "op": "=" },
+          { "shape": "diamond", "color": "purple" }
+        ]
+      },
+      {
+        "items": [
+          { "shape": "diamond", "color": "purple" },
+          { "op": "×" },
+          { "shape": "diamond", "color": "purple" },
+          { "op": "=" },
+          { "number": "81" }
+        ]
+      },
+      { "items": [{ "shape": "triangle", "color": "green" }, { "op": "=" }, { "ask": true }] }
+    ],
+    "facts": {
+      "values": [
+        { "shape": "triangle", "color": "green", "value": 3 },
+        { "shape": "diamond", "color": "purple", "value": 9 }
+      ]
+    }
   }
 ]

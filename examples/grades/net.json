@@ -13,5 +13,16 @@
   { "grade": 5, "why": "opposite faces have equal products; find the hidden number" },
   { "grade": 5, "why": "stickers on a net: which cube can be folded from it" },
   { "grade": 6, "why": "a die net: which die folds from it, read the turn" },
-  { "grade": 6, "why": "three faces at a corner, the largest sum they make" }
+  { "grade": 6, "why": "three faces at a corner, the largest sum they make" },
+  { "grade": 3, "why": "a T-shaped net of fruit, the fruit opposite the pear" },
+  { "grade": 3, "why": "a tall cross of numbers, the number opposite 3" },
+  { "grade": 3, "why": "colours in opposite pairs: which cube folds from it" },
+  { "grade": 3, "why": "two nets of the same animals: where cat faces dog" },
+  { "grade": 4, "why": "opposite faces add up to ten; find the hidden number" },
+  { "grade": 5, "why": "four nets: where red, blue and yellow meet at a corner" },
+  { "grade": 5, "why": "three colours, touching faces differ: deduce the question mark" },
+  { "grade": 6, "why": "a second net of the same die: place the hidden pips" },
+  { "grade": 6, "why": "three standard dice nets: which die is the mirror one" },
+  { "grade": 6, "why": "a three-and-three net, equal opposite sums give the question mark" },
+  { "grade": 6, "why": "numbered faces: the least sum of three at a corner" }
 ]

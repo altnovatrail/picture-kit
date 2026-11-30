@@ -23,5 +23,20 @@
     "grade": 1,
     "why": "three shapes in a row, the order they were laid",
     "skills": ["mirror-and-turn", "ordering"]
-  }
+  },
+  { "grade": 3, "why": "four overlapping shapes: which was put down second" },
+  { "grade": 3, "why": "four strips crossing round a square: their order" },
+  { "grade": 4, "why": "a row of five discs: the one put down last" },
+  { "grade": 4, "why": "six labelled sheets in a zigzag, five shapes: the order" },
+  { "grade": 4, "why": "six shapes: how many were put down before the purple one" },
+  { "grade": 5, "why": "seven hexagons in a honeycomb: the order they were laid" },
+  { "grade": 5, "why": "six sheets: the two whose order cannot be told" },
+  { "grade": 5, "why": "triangles pointing up and down in a band: their order" },
+  { "grade": 5, "why": "the red and blue sheets never touch: which came first" },
+  { "grade": 6, "why": "four arms under a middle square: how many orders are possible" },
+  { "grade": 6, "why": "eight strips crossing in a grid: the whole order" },
+  { "grade": 6, "why": "to take out the green sheet: how many to lift first" },
+  { "grade": 6, "why": "seven sheets, partly ordered: which could never come third" },
+  { "grade": 6, "why": "eight sheets of five shapes: the whole order" },
+  { "grade": 6, "why": "a ring of six discs, each on the next: the third one" }
 ]
