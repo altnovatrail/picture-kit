@@ -1,4 +1,6 @@
 import type { Kind } from "../kind.ts";
+import { angles } from "./angles.ts";
+import { automaton } from "./automaton.ts";
 import { balance } from "./balance.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
@@ -45,6 +47,7 @@ import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { tournament } from "./tournament.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
 
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  angles,
+  tournament,
+  automaton,
 ];

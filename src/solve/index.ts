@@ -1,5 +1,7 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
+import { anglesSolver } from "./angles.ts";
+import { automatonSolver } from "./automaton.ts";
 import { balanceSolver } from "./balance.ts";
 import { calendarSolver } from "./calendar.ts";
 import { clockSolver } from "./clock.ts";
@@ -44,6 +46,7 @@ import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
+import { tournamentSolver } from "./tournament.ts";
 import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -82,6 +85,9 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  anglesSolver,
+  tournamentSolver,
+  automatonSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
