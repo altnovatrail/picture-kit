@@ -9,10 +9,14 @@ import { countfigSolver } from "./countfig.ts";
 import { dieSolver } from "./die.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
+import { gapsSolver } from "./gaps.ts";
+import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { magicSolver } from "./magic.ts";
 import { orderSolver } from "./order.ts";
+import { paritySolver } from "./parity.ts";
+import { patternSolver } from "./pattern.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
@@ -40,6 +44,10 @@ export const solvers: readonly Solver[] = [
   targetSolver,
   dominoSolver,
   dieSolver,
+  patternSolver,
+  gapsSolver,
+  gearsSolver,
+  paritySolver,
 ];
 
 function problemsOf(

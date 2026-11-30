@@ -50,6 +50,13 @@ export {
   enumerateSolver,
   type ShelfRule,
 } from "./solve/enumerate.ts";
+export {
+  type GapsGivens,
+  type GapsQuestion,
+  type GapsScene,
+  gapsSolver,
+} from "./solve/gaps.ts";
+export { type GearsQuestion, gearsSolver, type Spin } from "./solve/gears.ts";
 export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
   type GroupsGivens,
@@ -71,6 +78,13 @@ export {
   orderSolver,
   type Who,
 } from "./solve/order.ts";
+export { type ParityGivens, type ParityQuestion, paritySolver } from "./solve/parity.ts";
+export {
+  type PatternGivens,
+  type PatternQuestion,
+  type PatternScene,
+  patternSolver,
+} from "./solve/pattern.ts";
 export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
 export {
   type PigeonholeGivens,
