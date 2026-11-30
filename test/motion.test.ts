@@ -1,0 +1,419 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type MotionScene, motion } from "../src/kinds/motion.ts";
+import {
+  ceil,
+  decimal,
+  firstAt,
+  floor,
+  meetings,
+  mod,
+  number,
+  q,
+  toNumber,
+  write,
+} from "../src/kinds/motion-parts.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+import { examples, uses } from "./uses.ts";
+
+function refuse(scene: unknown): string[] {
+  const problems: string[] = [];
+  motion.check(scene as Obj, problems);
+  return problems;
+}
+
+function paint(scene: unknown): { svg: string; width: number; height: number } {
+  assert.deepEqual(refuse(scene), []);
+  const pen = new Pen();
+  const size = motion.draw(scene as Obj, pen);
+  return { svg: pen.markup(), ...size };
+}
+
+/** drawn counts the elements of a class: movers, marks, places, spans. */
+const drawn = (svg: string, what: string) => svg.split(`class="${what}"`).length - 1;
+
+const gallery = examples("motion") as MotionScene[];
+
+const road: Obj = {
+  kind: "motion",
+  places: [
+    { at: 0, label: "A", thing: "place.house" },
+    { at: 120, label: "B", thing: "place.castle" },
+  ],
+  spans: [{ from: "A", to: "B" }],
+  movers: [
+    { thing: "transport.car", from: "A", way: "right", speed: 50 },
+    { thing: "transport.truck", from: "B", way: "left", speed: 70 },
+  ],
+};
+
+const ring: Obj = {
+  kind: "motion",
+  track: "ring",
+  unit: "m",
+  per: "s",
+  length: 400,
+  places: [
+    { at: 0, label: "S" },
+    { at: 200, label: "M", thing: "thing.flag" },
+  ],
+  movers: [
+    { thing: "person.boy", label: "Tom", from: "S", way: "clockwise", speed: 5 },
+    { thing: "person.girl", label: "Ann", from: "S", way: "anticlockwise", speed: 4 },
+  ],
+  marks: [{ mover: 0, at: "M" }],
+};
+
+const river: Obj = {
+  kind: "motion",
+  track: "river",
+  current: { speed: 3, way: "right" },
+  places: [
+    { at: 0, label: "A" },
+    { at: 30, label: "B" },
+  ],
+  spans: [{ from: "A", to: "B" }],
+  movers: [
+    { thing: "nature.wood", from: "A", way: "right", speed: 0 },
+    { thing: "transport.sailboat", from: "B", way: "left", speed: 12 },
+  ],
+};
+
+function variant(base: Obj, change: (s: MotionScene) => void): Obj {
+  const s = structuredClone(base) as unknown as MotionScene;
+  change(s);
+  return s as unknown as Obj;
+}
+
+test("every example scene passes the check, keeps its width and draws the same bytes twice", () => {
+  assert.ok(gallery.length >= 17);
+  for (const [i, scene] of gallery.entries()) {
+    const a = paint(scene);
+    assert.ok(a.width <= 650, `example ${i}: ${a.width} wide`);
+    assert.equal(a.svg, paint(structuredClone(scene)).svg, `example ${i}`);
+  }
+});
+
+test("a road draws each mover, place and span once, its arrows and its ends", () => {
+  const { svg } = paint(road);
+  assert.equal(drawn(svg, "road"), 1);
+  assert.equal(drawn(svg, "mover"), 2);
+  assert.equal(drawn(svg, "way"), 2);
+  assert.equal(drawn(svg, "place"), 2);
+  assert.equal(drawn(svg, "span"), 1);
+  assert.equal(drawn(svg, "length"), 1);
+  assert.equal(uses(svg, "1f3e0"), 1);
+  assert.ok(svg.includes(">120 km</text>"));
+  assert.ok(svg.includes(">50 km/h</text>"));
+  // The car of the emoji faces left: going right, it is turned; the lorry going left is not.
+  assert.equal(svg.split("matrix(-1 0 0 1").length - 1, 1);
+});
+
+test("a mover setting off later and a mark show their times, by the clock or after the start", () => {
+  const later = paint(variant(road, (s) => (s.movers[1]!.start = 1.5))).svg;
+  assert.ok(later.includes(">1.5 h later</text>"));
+  const clocked = paint(
+    variant(road, (s) => {
+      s.clock = "9:00";
+      s.movers[1]!.start = 0.5;
+      s.marks = [{ mover: 0, at: "B" }];
+    }),
+  ).svg;
+  assert.ok(clocked.includes(">9:30</text>"));
+  assert.ok(clocked.includes(">11:24</text>"));
+  assert.equal(drawn(clocked, "mark"), 1);
+  const asked = paint(
+    variant(road, (s) => {
+      s.marks = [{ mover: 0, at: "B" }];
+      s.ask = "marks[0]";
+    }),
+  ).svg;
+  assert.ok(asked.includes(">?</text>"));
+  assert.ok(!asked.includes("2.4"));
+});
+
+test("a river draws its current, piers, a raft that drifts and a boat against the current", () => {
+  const { svg } = paint(river);
+  assert.equal(drawn(svg, "river"), 1);
+  assert.equal(drawn(svg, "current"), 1);
+  assert.ok(svg.includes(">current 3 km/h</text>"));
+  assert.ok(svg.includes(">drifts</text>"));
+  const asked = paint(variant(river, (s) => (s.ask = "current"))).svg;
+  assert.ok(asked.includes(">current ?</text>"));
+});
+
+test("a ring draws its track, each mover on a disc in its lane, its places, marks and spans", () => {
+  const { svg, width } = paint(ring);
+  assert.ok(width < 640);
+  assert.equal(drawn(svg, "ring"), 1);
+  assert.equal(drawn(svg, "mover"), 2);
+  assert.equal(drawn(svg, "way"), 2);
+  assert.equal(drawn(svg, "place"), 2);
+  assert.equal(drawn(svg, "mark"), 1);
+  assert.ok(svg.includes(">400 m</text>"));
+  assert.ok(svg.includes(">after 40 s</text>"));
+  assert.equal(uses(svg, "1f6a9"), 1);
+  const spans = paint(
+    variant(ring, (s) => {
+      s.spans = [
+        { from: "S", to: "M" },
+        { from: "M", to: "S" },
+      ];
+      s.ask = "length";
+      delete s.marks;
+    }),
+  ).svg;
+  assert.equal(drawn(spans, "span"), 2);
+  assert.equal(spans.split(">200 m</text>").length - 1, 2);
+  assert.ok(spans.includes(">? m</text>"));
+  // A second mover from one place one way runs in the outer lane, its words outside the ring.
+  const outer = paint(
+    variant(ring, (s) => {
+      s.movers[1]!.way = "clockwise";
+      delete s.marks;
+    }),
+  );
+  assert.equal(drawn(outer.svg, "mover"), 2);
+});
+
+test("the words say every value the picture writes, and a question mark for the one asked", () => {
+  assert.equal(
+    motion.describe(road),
+    "A straight road from A on the left to B on the right. Places along it, from left to right: A (a house) and B (a castle). Distances: from A to B, 120 km. A car at A goes right at 50 km/h. A lorry at B goes left at 70 km/h.",
+  );
+  assert.equal(
+    motion.describe(river),
+    "A river flowing from left to right, its current 3 km/h. Piers along it, from left to right: A and B. Distances: from A to B, 30 km. A log raft at A goes right, downstream, with no speed of its own, drifting with the current. A sailing boat at B goes left, upstream, at 12 km/h in still water.",
+  );
+  assert.equal(
+    motion.describe(ring),
+    "A ring track, 400 m round. Places on it, clockwise from the top: S and M (a flag). Tom, a boy, at S goes clockwise at 5 m/s. Ann, a girl, at S goes anticlockwise at 4 m/s. Faded marks show where a mover first gets to: Tom at M after 40 s.",
+  );
+  assert.equal(
+    motion.describe(gallery[16]!),
+    "A ring track, 6 km round. The times are clock times; the picture starts at 8:00. Places on it, clockwise from the top: A (a house), B (a fir tree) and C (a tent). Distances: clockwise from A to B, 2 km; clockwise from B to C, 2 km. Kim, a bicycle, at A goes clockwise at 15 km/h, setting off at 8:00. Sam, a scooter, at C goes anticlockwise at 25 km/h, setting off at 8:00.",
+  );
+  assert.match(
+    motion.describe(variant(road, (s) => (s.movers[1]!.start = 1))),
+    /setting off 1 h later\./,
+  );
+  // What the picture shows as "?" the words never tell.
+  const hidden: [number, string][] = [
+    [1, "12 min"],
+    [4, "120 km"],
+    [8, "50 km/h"],
+    [12, "2 km/h"],
+    [14, "400"],
+    [17, "10:30"],
+  ];
+  for (const [i, value] of hidden) {
+    const words = motion.describe(gallery[i]!);
+    assert.ok(words.includes("question mark"), `${i}`);
+    assert.ok(!words.includes(value), `${i}: ${words}`);
+  }
+  assert.match(
+    motion.describe(
+      variant(road, (s) => {
+        s.movers[0]!.start = 2;
+        s.ask = "movers[0].start";
+      }),
+    ),
+    /at 50 km\/h, setting off at a time shown as a question mark\./,
+  );
+});
+
+test("the check refuses what cannot be drawn or would not move", () => {
+  const cases: [Obj, string][] = [
+    [{ ...road, colour: "red" }, "colour"],
+    [{ ...road, track: "lake" }, "track:"],
+    [{ ...road, unit: "mi" }, "unit:"],
+    [{ ...road, per: "day" }, "per:"],
+    [{ ...road, clock: "25:00" }, 'clock: must be a time of day, as "9:00"'],
+    [{ ...ring, clock: "9:00" }, "clock: a clock writes minutes; use per h or min"],
+    [variant(ring, (s) => delete s.length), "length:"],
+    [{ ...road, length: 100 }, "length: only a ring has a length round"],
+    [variant(road, (s) => s.places.pop()), "places:"],
+    [variant(road, (s) => ((s.places as unknown[])[1] = 3)), "places[1]: must be a place"],
+    [
+      variant(road, (s) => (s.places[1]!.label = "A")),
+      'places[1].label: "A" names another place too',
+    ],
+    [
+      variant(road, (s) => (s.places[1]!.thing = "place.moon")),
+      "places[1].thing: must be an object",
+    ],
+    [variant(road, (s) => (s.places[1]!.at = 0)), "each further than the one before"],
+    [variant(ring, (s) => (s.places[1]!.at = 400)), "places[1].at"],
+    [
+      variant(road, (s) => (s.spans![0]!.to = "Z")),
+      "spans[0].to: must name a place by its label: A, B",
+    ],
+    [variant(road, (s) => (s.spans![0]!.to = "A")), "spans[0].to: a span goes to another place"],
+    [
+      variant(road, (s) => s.spans!.push({ from: "B", to: "A" })),
+      "spans[1]: joins the same places as another span",
+    ],
+    [variant(road, (s) => ((s.spans as unknown[])[0] = "A")), "spans[0]: must be a span"],
+    [variant(road, (s) => ((s.movers as unknown[])[1] = 1)), "movers[1]: must be a mover"],
+    [variant(road, (s) => (s.movers[1]!.thing = "transport.ufo")), "movers[1].thing"],
+    [
+      variant(ring, (s) => (s.movers[1]!.label = "Tom")),
+      'movers[1].label: "Tom" names another mover too',
+    ],
+    [variant(road, (s) => (s.movers[1]!.from = "Z")), "movers[1].from"],
+    [variant(road, (s) => (s.movers[1]!.way = "clockwise")), "movers[1].way"],
+    [variant(road, (s) => (s.movers[1]!.speed = 1.234)), "at most two decimals"],
+    [variant(road, (s) => (s.movers[1]!.speed = 1000)), "movers[1].speed: must be from 0 to 999"],
+    [variant(road, (s) => (s.movers[1]!.start = -1)), "movers[1].start"],
+    [
+      variant(road, (s) => (s.movers[1]!.thing = "transport.car")),
+      "movers[1].label: another mover is a car too; give each a label",
+    ],
+    [variant(road, (s) => (s.movers[1]!.speed = 0)), "only on a river does a mover drift"],
+    [variant(road, (s) => (s.movers[1]!.way = "right")), "it stands at the end of the road"],
+    [
+      variant(road, (s) => (s.movers[1]!.label = "Max")),
+      "movers: give every mover a label, or none",
+    ],
+    [{ ...road, current: { speed: 2, way: "right" } }, "current: only a river has a current"],
+    [variant(river, (s) => delete s.current), "current: a river has a current"],
+    [variant(river, (s) => ((s.current as unknown as Obj).way = "up")), "current.way"],
+    [variant(river, (s) => (s.movers[1]!.speed = 3)), "make it faster than the current"],
+    [
+      variant(river, (s) => (s.current!.way = "left")),
+      "movers[0].way: a raft drifts with the current, left",
+    ],
+    [
+      variant(road, (s) => {
+        s.clock = "9:00";
+        s.movers[1]!.start = 0.01;
+      }),
+      "movers[1].start: sets off between two whole minutes of the clock",
+    ],
+    [variant(ring, (s) => ((s.marks as unknown[])[0] = 1)), "marks[0]: must be a mark"],
+    [variant(ring, (s) => (s.marks![0]!.mover = 5)), "marks[0].mover"],
+    [variant(ring, (s) => (s.marks![0]!.at = "Z")), "marks[0].at"],
+    [
+      variant(ring, (s) => s.marks!.push({ mover: 0, at: "M" })),
+      "marks[1]: marks the same mover at the same place again",
+    ],
+    [
+      variant(road, (s) => (s.marks = [{ mover: 0, at: "A" }])),
+      "marks[0].at: the car never gets to A; mark a place ahead of it",
+    ],
+    [
+      variant(road, (s) => (s.marks = [{ mover: 1, at: "A" }])),
+      "marks[0]: the lorry gets to A after 12/7 h, which the picture cannot write with two decimals",
+    ],
+    [{ ...road, ask: "colour" }, "ask: must be one value shown as ?"],
+    [{ ...road, ask: "movers[3].speed" }, "ask: there is no movers[3]"],
+    [{ ...river, ask: "movers[0].speed" }, "ask: a raft has no speed of its own to ask"],
+    [{ ...road, ask: "spans[3]" }, "ask: there is no spans[3]"],
+    [{ ...road, ask: "marks[0]" }, "ask: there is no marks[0]"],
+    [{ ...road, ask: "current" }, "ask: only a river has a current"],
+    [{ ...road, ask: "length" }, "ask: only a ring has a length round"],
+    [
+      variant(road, (s) => s.places.splice(1, 0, { at: 2, label: "C" })),
+      "places[1]: A and C stand too close to be drawn apart",
+    ],
+    [
+      variant(road, (s) => {
+        s.places.splice(1, 0, { at: 10, label: "C" });
+        s.spans = [{ from: "A", to: "C" }];
+      }),
+      "spans[0]: is too short to hold its length",
+    ],
+    [
+      variant(road, (s) => {
+        s.places.splice(1, 0, { at: 10, label: "C" });
+        s.marks = [{ mover: 0, at: "C" }];
+      }),
+      "marks[0]: stands too close to the car or its other marks",
+    ],
+    [
+      variant(ring, (s) => (s.places[1]!.at = 6)),
+      "places[1]: S and M stand too close round the ring",
+    ],
+    [
+      variant(ring, (s) => {
+        s.places[1]!.at = 40;
+        s.movers[1]!.from = "M";
+        s.movers[1]!.way = "clockwise";
+        delete s.marks;
+      }),
+      "movers[1]: stands over movers[0] or its arrow on the track",
+    ],
+    [
+      variant(ring, (s) => {
+        delete s.marks;
+        for (const m of s.movers) m.way = "clockwise";
+        s.movers.push({ thing: "animal.dog", label: "Rex", from: "S", way: "clockwise", speed: 2 });
+      }),
+      "movers[2]: a place has two lanes; at most two movers set off from it one way",
+    ],
+    [
+      {
+        ...ring,
+        places: [
+          { at: 100, label: "East", thing: "place.house" },
+          { at: 300, label: "West", thing: "place.castle" },
+        ],
+        movers: [
+          { thing: "person.boy", label: "Tom", from: "East", way: "clockwise", speed: 5 },
+          { thing: "person.girl", label: "Ann", from: "East", way: "anticlockwise", speed: 4 },
+          { thing: "animal.dog", label: "Rex", from: "West", way: "clockwise", speed: 2 },
+        ],
+        marks: [
+          { mover: 0, at: "West" },
+          { mover: 1, at: "West" },
+          { mover: 2, at: "East" },
+        ],
+      },
+      "places: the ring with its labels, things, marks and spans would be",
+    ],
+  ];
+  for (const [scene, fragment] of cases) {
+    const problems = refuse(scene);
+    assert.ok(
+      problems.some((p) => p.includes(fragment)),
+      `${fragment}\n${problems.join("\n")}`,
+    );
+  }
+});
+
+test("the fractions of motion stay exact, and runs meet where the sums say", () => {
+  assert.deepEqual(q(2, -4), { n: -1n, d: 2n });
+  assert.throws(() => q(1, 0), RangeError);
+  assert.equal(floor(q(-3, 2)), -2n);
+  assert.equal(ceil(q(-3, 2)), -1n);
+  assert.equal(floor(q(7, 2)), 3n);
+  assert.deepEqual(mod(q(-1), q(5)), q(4));
+  assert.equal(write(q(1, 3)), "1/3");
+  assert.equal(write(q(-5, 4)), "-1.25");
+  assert.equal(write(q(6)), "6");
+  assert.equal(number(q(5, 2)), 2.5);
+  assert.equal(toNumber(q(1, 4)), 0.25);
+  assert.equal(decimal(q(1, 40)), true);
+  assert.equal(decimal(q(1, 6)), false);
+  // Two runners round a ring of 10 at 3 and 1, the same way: they meet every 5.
+  const a = { p0: q(0), u: q(3), s: q(0) };
+  const b = { p0: q(0), u: q(1), s: q(0) };
+  assert.deepEqual(meetings(a, b, q(10), q(15), 99), [q(5), q(10), q(15)]);
+  assert.deepEqual(meetings(a, b, q(10), undefined, 2), [q(5), q(10)]);
+  assert.deepEqual(meetings(b, a, q(10), q(6), 99), [q(5)]);
+  // On a road one waits, then sets off after the other, which stops at the end and is caught there.
+  const lead = { p0: q(0), u: q(2), s: q(0), e: q(5) };
+  const late = { p0: q(0), u: q(5), s: q(1) };
+  assert.deepEqual(meetings(lead, late, undefined, undefined, 9), [q(5, 3)]);
+  const slow = { p0: q(0), u: q(1), s: q(0), e: q(4) };
+  const fast = { p0: q(0), u: q(4), s: q(2) };
+  assert.deepEqual(meetings(slow, fast, undefined, undefined, 9), [q(8, 3)]);
+  assert.deepEqual(meetings(slow, slow, undefined, undefined, 9), []);
+  assert.deepEqual(firstAt(lead, q(6), undefined), q(3));
+  assert.equal(firstAt(lead, q(12), undefined), undefined);
+  assert.equal(firstAt(lead, q(-1), undefined), undefined);
+  assert.equal(firstAt({ p0: q(0), u: q(0), s: q(0) }, q(1), undefined), undefined);
+  assert.deepEqual(firstAt({ p0: q(2), u: q(-1), s: q(1) }, q(2), q(10)), q(11));
+  assert.deepEqual(firstAt({ p0: q(2), u: q(-1), s: q(0) }, q(9), q(10)), q(3));
+});

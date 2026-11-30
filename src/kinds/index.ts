@@ -49,6 +49,7 @@ import { machine } from "./machine.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
+import { motion } from "./motion.ts";
 import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
 import { numberline } from "./numberline.ts";
@@ -78,7 +79,9 @@ import { tangram } from "./tangram.ts";
 import { tanks } from "./tanks.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
+import { timeline } from "./timeline.ts";
 import { tournament } from "./tournament.ts";
+import { tracks } from "./tracks.ts";
 import { trihex } from "./trihex.ts";
 import { tubes } from "./tubes.ts";
 import { venn } from "./venn.ts";
@@ -170,4 +173,7 @@ export const kinds: readonly Kind[] = [
   cuts,
   blocks,
   graph,
+  motion,
+  timeline,
+  tracks,
 ];

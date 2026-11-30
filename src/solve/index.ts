@@ -41,6 +41,7 @@ import { leverSolver } from "./lever.ts";
 import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
+import { motionSolver } from "./motion.ts";
 import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
@@ -77,7 +78,9 @@ import { streetsSolver } from "./streets.ts";
 import { stripsSolver } from "./strips.ts";
 import { tanksSolver } from "./tanks.ts";
 import { targetSolver } from "./target.ts";
+import { timelineSolver } from "./timeline.ts";
 import { tournamentSolver } from "./tournament.ts";
+import { tracksSolver } from "./tracks.ts";
 import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
 import { viewsSolver } from "./views.ts";
@@ -154,6 +157,9 @@ export const solvers: readonly Solver[] = [
   cutsSolver,
   blocksSolver,
   graphSolver,
+  motionSolver,
+  timelineSolver,
+  tracksSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
