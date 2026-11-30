@@ -82,7 +82,7 @@ function facts(s: SignsScene): string[] {
 }
 
 function count(w: World, are: Side): number {
-  const knights = w.truth.filter(Boolean).length;
+  const knights = w.truth.filter((v) => v).length;
   return are === "knights" ? knights : w.truth.length - knights;
 }
 
@@ -131,7 +131,7 @@ function solve(
   const found = [...values.values()];
   if (found.length === 1) return solved(found[0]!, reads);
   return unsolved(
-    `${fitting.length} ways of telling truth from lies fit, and they answer ${found.map(say).join(" or ")}`,
+    `${fitting.length} ways of telling truth from lies fit, and they answer ${found.map((v) => say(v)).join(" or ")}`,
     reads,
     found,
   );

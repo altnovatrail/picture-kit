@@ -468,7 +468,7 @@ function whoAt(s: RoundScene, g: RoundGivens, reads: string[]): Proof {
   const values = [...found.values()];
   if (values.length === 1) return solved(values[0]!, reads);
   return unsolved(
-    `${fitting} seatings keep every clue, and they seat ${values.map(say).join(" or ")} there`,
+    `${fitting} seatings keep every clue, and they seat ${values.map((v) => say(v)).join(" or ")} there`,
     reads,
     values,
   );
@@ -537,7 +537,7 @@ function solve(scene: RoundScene | undefined, question: RoundQuestion, givens: R
       const found = [...values.values()];
       if (found.length === 1) return solved(found[0]!, r);
       return unsolved(
-        `${turns.length} turns fit what the turned ring shows, and they answer ${found.map(say).join(" or ")}`,
+        `${turns.length} turns fit what the turned ring shows, and they answer ${found.map((v) => say(v)).join(" or ")}`,
         r,
         found,
       );

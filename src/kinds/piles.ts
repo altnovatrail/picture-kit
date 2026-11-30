@@ -175,7 +175,7 @@ export function pileName(s: PilesScene, i: number): string {
 
 /** amounts says a list of amounts: "1 or 2", "1, 3 or 4". */
 function amounts(take: readonly number[]): string {
-  const ks = take.map(String);
+  const ks = take.map((v) => String(v));
   return ks.length === 1 ? ks[0]! : `${ks.slice(0, -1).join(", ")} or ${ks[ks.length - 1]}`;
 }
 
@@ -340,7 +340,7 @@ function bodyOf(s: PilesScene): { width: number; height: number } {
 
 function planOf(s: PilesScene): Plan {
   const body = bodyOf(s);
-  const card = ruleOf(s).flatMap(lines);
+  const card = ruleOf(s).flatMap((v) => lines(v));
   const width = Math.max(body.width, 300, ...card.map((l) => textWidth(l, cardSize) + 28));
   return { width, card, body };
 }
@@ -525,7 +525,11 @@ function drawPiece(pen: Pen, piece: Piece, cx: number, cy: number, size: number)
   const at = ([x, y]: [number, number]): P => ({ x: cx + x * size, y: cy + y * size });
   const style = { fill: colors.black.fill, stroke: ink, "stroke-width": 2 };
   pen.add('<g class="piece">');
-  pen.el("path", { d: poly(outlines[piece].map(at)), ...style, "stroke-linejoin": "round" });
+  pen.el("path", {
+    d: poly(outlines[piece].map((v) => at(v))),
+    ...style,
+    "stroke-linejoin": "round",
+  });
   if (piece === "queen")
     for (const tip of tips) {
       const p = at(tip);

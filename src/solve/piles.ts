@@ -140,7 +140,7 @@ function solve(scene: PilesScene | undefined, question: PilesQuestion, _givens: 
       const values = winning.map((m) => moveValue(s, m));
       if (values.length === 1) return solved(values[0]!, reads);
       return unsolved(
-        `${values.length} first moves win: ${listOf(values.map(say))}`,
+        `${values.length} first moves win: ${listOf(values.map((v) => say(v)))}`,
         reads,
         values,
       );

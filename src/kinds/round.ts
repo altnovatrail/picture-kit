@@ -261,7 +261,7 @@ function shown(p: RoundPlace): boolean {
  */
 export function turnsOf(s: RoundScene): number[] {
   const before = placesOf(s);
-  const after = (s.after ?? []).filter(shown);
+  const after = (s.after ?? []).filter((v) => shown(v));
   const out: number[] = [];
   for (let r = 0; r < s.count; r++)
     if (after.every((p) => sameContent(placeAt(before, wrap(s.count, p.at - r)), p))) out.push(r);
@@ -1313,7 +1313,7 @@ export const round: Kind = {
         const after = checkPlaces(scene.after, "after", problems, scene, size, true);
         const asks = after.filter((p) => isAsk(p.thing)).length;
         if (asks > 1) problems.push("after: at most one place holds a question mark");
-        if (!after.some(shown))
+        if (!after.some((v) => shown(v)))
           problems.push(
             "after: show at least one place with what it holds, so that the turn can be seen",
           );

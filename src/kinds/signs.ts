@@ -190,7 +190,7 @@ export function holds(s: SignsScene, i: number, says: Says, w: World): boolean {
         return liars < near.length;
     }
   }
-  const knights = w.truth.filter(Boolean).length;
+  const knights = w.truth.filter((v) => v).length;
   if ("liars" in says) return w.truth.length - knights === says.liars;
   return knights === says.knights;
 }
@@ -204,7 +204,7 @@ export function saysOf(s: SignsScene, i: number): Says {
 export function fits(s: SignsScene, w: World): boolean {
   const k = s.items.length;
   for (let i = 0; i < k; i++) if (holds(s, i, saysOf(s, i), w) !== w.truth[i]) return false;
-  const knights = w.truth.filter(Boolean).length;
+  const knights = w.truth.filter((v) => v).length;
   if (s.rule === "one-true") return knights === 1;
   if (s.rule === "one-false") return knights === k - 1;
   if (s.rule === "all-false") return knights === 0;
@@ -1098,7 +1098,7 @@ function checkFacts(
     (f.prize === undefined || s.items[w.prize!]!.label === f.prize) &&
     (f.liars === undefined ||
       s.items.every((it, i) => w.truth[i] === !(f.liars as string[]).includes(it.label)));
-  const fitting = all.filter(agree);
+  const fitting = all.filter((v) => agree(v));
   if (fitting.length === 0) {
     problems.push("facts: the statements and the rule do not allow them");
     return;
