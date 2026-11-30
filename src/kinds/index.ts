@@ -2,6 +2,7 @@ import type { Kind } from "../kind.ts";
 import { angles } from "./angles.ts";
 import { automaton } from "./automaton.ts";
 import { balance } from "./balance.ts";
+import { bars } from "./bars.ts";
 import { bins } from "./bins.ts";
 import { bits } from "./bits.ts";
 import { branches } from "./branches.ts";
@@ -38,6 +39,7 @@ import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
 import { lever } from "./lever.ts";
 import { line } from "./line.ts";
+import { machine } from "./machine.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
@@ -58,6 +60,7 @@ import { rooms } from "./rooms.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { sections } from "./sections.ts";
+import { shade } from "./shade.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
@@ -150,4 +153,7 @@ export const kinds: readonly Kind[] = [
   sections,
   views,
   chords,
+  machine,
+  bars,
+  shade,
 ];

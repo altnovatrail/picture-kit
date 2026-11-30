@@ -3,6 +3,7 @@ import { check as checkScene, SceneError } from "../render.ts";
 import { anglesSolver } from "./angles.ts";
 import { automatonSolver } from "./automaton.ts";
 import { balanceSolver } from "./balance.ts";
+import { barsSolver } from "./bars.ts";
 import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
@@ -31,6 +32,7 @@ import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
 import { leverSolver } from "./lever.ts";
+import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { numberlineSolver } from "./numberline.ts";
@@ -60,6 +62,7 @@ import { riverSolver } from "./river.ts";
 import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
 import { sectionsSolver } from "./sections.ts";
+import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { spinnerSolver } from "./spinner.ts";
@@ -134,6 +137,9 @@ export const solvers: readonly Solver[] = [
   sectionsSolver,
   viewsSolver,
   chordsSolver,
+  machineSolver,
+  barsSolver,
+  shadeSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

@@ -1,0 +1,652 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import type { Pen } from "../pen.ts";
+import { textWidth } from "../pen.ts";
+import { isObj, type Obj, only, type Problems, text } from "../read.ts";
+import { type ColorName, colors, ink, textOn } from "../style.ts";
+import { n } from "../svg.ts";
+import { drawThing, wordOf } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
+import {
+  askedOf,
+  type Bar,
+  type BarEnd,
+  type BarLabel,
+  type BarPart,
+  type BarsScene,
+  type Brace,
+  barNamed,
+  checkFacts,
+  checkMoves,
+  checkNames,
+  checkPanel,
+  determined,
+  endOf,
+  factProblems,
+  isAsk,
+  isNumber,
+  type Move,
+  type Panel,
+  panelOf,
+  panels,
+  prefix,
+  type Which,
+} from "./bars-parts.ts";
+
+/**
+ * Bars: bar models, drawn to the scale of their facts. Up to five bars lie
+ * one under another, lined up at the left unless a bar is shifted right by
+ * an offset. A bar is cut into parts: a run of equal units, drawn as boxes
+ * of one size across the picture, or a part of a value of its own; a part
+ * shows a number, "?", a name or nothing, and may be dashed — a part given
+ * away, used or still missing. Braces span a run of a bar, or reach from an
+ * end on one bar to an end on another, above or below, each with a number
+ * or "?"; a brace at the right may span whole bars, their total; a dashed
+ * line may show ends of bars in line. A second picture, after, may show the
+ * same bars once moves are made — a part given from one bar to another,
+ * taken away or added —, written between the pictures. The facts hold the
+ * true value of every part, before and after, and of every move: the
+ * picture is drawn by them, and the check proves that every number shown
+ * agrees with them and that the one "?" is fixed by the numbers shown.
+ */
+export const members = [
+  "kind",
+  "bars",
+  "braces",
+  "total",
+  "lines",
+  "after",
+  "moves",
+  "unit",
+  "facts",
+] as const;
+
+const barH = 36;
+/** How far a brace reaches out from its line, and the room one level of braces takes, its label included. */
+const depth = 10;
+const level = 34;
+const mostLevels = 3;
+const rowGap = 16;
+const caption = 28;
+/** The room under a bar for the names of its points. */
+const pointsH = 24;
+const movesH = 48;
+const labelSize = 16;
+const unitLeast = 18;
+const partLeast = 16;
+const widest = 640;
+const barsMost = 520;
+const thingSize = 28;
+/** The dotted lines from an end of a bar to its brace, drawn over the bars, so a little lighter than ink. */
+const guide = "#4a5263";
+
+export const barColors: readonly ColorName[] = ["blue", "orange", "green", "purple", "pink"];
+
+/** colorOf is the colour of a bar: its own, or the colour of its place; a bar after keeps the colour of the bar before. */
+export function colorOf(s: BarsScene, w: Which, i: number): ColorName {
+  const bar = panelOf(s, w).bars[i]!;
+  if (bar.color) return bar.color as ColorName;
+  const at = w === "bars" ? i : barNamed(s, bar.label);
+  const before = s.bars[at];
+  return (before?.color as ColorName | undefined) ?? barColors[at % barColors.length]!;
+}
+
+const partColor = (s: BarsScene, w: Which, i: number, part: BarPart): ColorName =>
+  (part.color as ColorName | undefined) ?? colorOf(s, w, i);
+
+/** shown writes a number as a label shows it, with the scene's unit: "12 cm", "£2.50", "35p". */
+export function shown(value: number, unit: string | undefined): string {
+  if (unit === undefined) return String(value);
+  if (unit === "£") return `£${Number.isInteger(value) ? value : value.toFixed(2)}`;
+  if (unit === "p") return `${value}p`;
+  return `${value} ${unit}`;
+}
+
+const labelText = (l: BarLabel, unit: string | undefined) =>
+  isNumber(l) ? shown(l, unit) : String(l);
+
+// --- the layout -------------------------------------------------------------------------------
+
+type Side = "above" | "below";
+/** A brace placed: its picture, its span, the line it stands on and its label's middle. */
+type PlacedBrace = {
+  w: Which;
+  k: number;
+  brace: Brace;
+  x1: number;
+  x2: number;
+  side: Side;
+  row: number;
+  level: number;
+  text: string;
+  cx: number;
+  /** out is how far below its bar a brace below starts: past the bar's points, if it has any. */
+  out: number;
+};
+type PanelPlace = { w: Which; top: number; rows: number[]; bottom: number };
+export type Layout = {
+  width: number;
+  height: number;
+  left: number;
+  scale: number;
+  names: number;
+  panels: PanelPlace[];
+  braces: PlacedBrace[];
+  movesY: number;
+};
+
+const rowsOf = (pl: Layout, w: Which) => pl.panels.find((p) => p.w === w)!.rows;
+
+/** braceY is the line a brace stands on: the edge of its bar, moved out by its level. */
+function braceY(pl: Layout, b: PlacedBrace): number {
+  const top = rowsOf(pl, b.w)[b.row]!;
+  return b.side === "above" ? top - 4 - b.level * level : top + barH + b.out + 4 + b.level * level;
+}
+
+function extentOf(s: BarsScene): number {
+  let most = 0;
+  for (const w of panels(s))
+    panelOf(s, w).bars.forEach((bar, i) => {
+      most = Math.max(most, endOf(s, w, [i, bar.parts.length]));
+    });
+  return most;
+}
+
+function nameWidth(s: BarsScene): number {
+  let words = 0;
+  let things = false;
+  for (const w of panels(s))
+    for (const bar of panelOf(s, w).bars) {
+      if (bar.label) words = Math.max(words, textWidth(bar.label, labelSize));
+      if (bar.thing) things = true;
+    }
+  return words === 0 && !things ? 0 : words + (things ? thingSize + 6 : 0) + 12;
+}
+
+function totalWidth(s: BarsScene): number {
+  let most = 0;
+  for (const w of panels(s)) {
+    const t = panelOf(s, w).total;
+    if (t) most = Math.max(most, 30 + textWidth(labelText(t.label, s.unit), labelSize));
+  }
+  return most;
+}
+
+/**
+ * layout places every bar, brace and line, and records each problem that
+ * would keep the picture from showing the scene well: parts or units too
+ * narrow for their labels, braces piled too high, a picture too wide.
+ */
+export function layout(s: BarsScene, problems: Problems): Layout {
+  const names = nameWidth(s);
+  const right = totalWidth(s);
+  // The labels are short enough that the bars always keep 340px of the width, at the least.
+  const span = Math.min(barsMost, widest - 2 * margin - names - right);
+  const scale = span / extentOf(s);
+  const left = margin + names;
+  const width = Math.round(left + span + right + margin);
+  const x = (w: Which, end: BarEnd) => left + endOf(s, w, end) * scale;
+  const braces: PlacedBrace[] = [];
+  for (const w of panels(s)) {
+    const p = panelOf(s, w);
+    p.bars.forEach((bar, i) => {
+      bar.parts.forEach((part, j) => {
+        const path = `${prefix(w)}bars[${i}].parts[${j}]`;
+        const wide = x(w, [i, j + 1]) - x(w, [i, j]);
+        if (part.units !== undefined && wide / part.units < unitLeast)
+          problems.push(
+            `${path}: each unit comes out ${Math.round(wide / part.units)}px wide, less than ${unitLeast}; use fewer units or shorten the longest bar`,
+          );
+        else if (wide < partLeast)
+          problems.push(
+            `${path}: comes out ${Math.round(wide)}px wide, less than ${partLeast}; its value is too small against the longest bar`,
+          );
+        if (part.label === undefined) return;
+        const words = textWidth(labelText(part.label, s.unit), labelSize) + 10;
+        if (words > wide)
+          problems.push(
+            `${path}.label: needs ${Math.round(words)}px and the part is ${Math.round(wide)}px wide; put the value on a brace over the part`,
+          );
+      });
+    });
+    p.braces?.forEach((brace, k) => {
+      const [a, b] = [brace.from[0], brace.to[0]];
+      const side: Side = brace.below ? "below" : "above";
+      const row = side === "above" ? Math.min(a, b) : Math.max(a, b);
+      const words = labelText(brace.label, s.unit);
+      const x1 = x(w, brace.from);
+      const x2 = x(w, brace.to);
+      const half = textWidth(words, labelSize) / 2;
+      // A label keeps clear of the total at the right, if the picture has one.
+      const edge = p.total ? left + span : width - margin;
+      const cx = Math.min(Math.max((x1 + x2) / 2, margin + half), edge - half);
+      const out = side === "below" && p.bars[row]!.points ? pointsH : 0;
+      braces.push({ w, k, brace, x1, x2, side, row, level: 0, text: words, cx, out });
+    });
+  }
+  // Levels: in each place beside a bar, the shortest braces nearest it, each on the first level free.
+  const slots = new Map<string, PlacedBrace[]>();
+  for (const b of braces) {
+    const key = `${b.w}:${b.row}:${b.side}`;
+    slots.set(key, [...(slots.get(key) ?? []), b]);
+  }
+  for (const [key, list] of slots) {
+    list.sort((a, b) => a.x2 - a.x1 - (b.x2 - b.x1) || a.x1 - b.x1);
+    const taken: [number, number][][] = [];
+    for (const b of list) {
+      const half = textWidth(b.text, labelSize) / 2;
+      const from = Math.min(b.x1, b.cx - half) - 6;
+      const to = Math.max(b.x2, b.cx + half) + 6;
+      let l = 0;
+      while (taken[l]?.some(([p, q]) => p < to && from < q)) l++;
+      taken[l] = [...(taken[l] ?? []), [from, to]];
+      b.level = l;
+    }
+    if (taken.length > mostLevels) {
+      const [w, row, side] = key.split(":");
+      problems.push(
+        `${prefix(w as Which)}braces: ${taken.length} levels of braces ${side} bars[${row}]; at most ${mostLevels}`,
+      );
+    }
+  }
+  // Rows, top to bottom: the braces above a bar, the bar, the braces below it.
+  const placed: PanelPlace[] = [];
+  let y = margin;
+  for (const w of panels(s)) {
+    if (w === "after") y += movesH;
+    const top = y;
+    if (s.after) y += caption;
+    const rows: number[] = [];
+    panelOf(s, w).bars.forEach((bar, i) => {
+      const levels = (side: Side) =>
+        braces.reduce(
+          (most, b) =>
+            b.w === w && b.row === i && b.side === side ? Math.max(most, b.level + 1) : most,
+          0,
+        );
+      y += levels("above") * level;
+      rows.push(y);
+      y += barH + (bar.points ? pointsH : 0) + levels("below") * level + rowGap;
+    });
+    placed.push({ w, top, rows, bottom: y - rowGap });
+  }
+  const movesY = placed[0]!.bottom + rowGap + movesH / 2;
+  if (s.moves) {
+    const words = s.moves.reduce(
+      (sum, m) => sum + textWidth(moveText(m, s.unit), labelSize) + 24,
+      40,
+    );
+    if (words > width - 2 * margin)
+      problems.push(`moves: written in a row they need ${Math.round(words)}px; shorten the labels`);
+  }
+  return {
+    width,
+    height: Math.round(y - rowGap + margin),
+    left,
+    scale,
+    names,
+    panels: placed,
+    braces,
+    movesY,
+  };
+}
+
+/** moveText writes a move between the pictures: "Ann → Ben: 12", "Ann: −20", "Ben: +15". */
+export function moveText(m: Move, unit: string | undefined): string {
+  const v = labelText(m.label, unit);
+  if (m.from !== undefined && m.to !== undefined) return `${m.from} → ${m.to}: ${v}`;
+  if (m.from !== undefined) return `${m.from}: −${v}`;
+  return `${m.to}: +${v}`;
+}
+
+// --- the check --------------------------------------------------------------------------------
+
+function check(scene: Obj, problems: Problems): void {
+  only(scene, members, "scene", problems);
+  const before = problems.length;
+  checkPanel(scene, "", problems);
+  if (scene.after !== undefined) {
+    if (!isObj(scene.after))
+      problems.push('after: must be the picture after the moves, as {"bars": [...]}');
+    else {
+      only(scene.after, ["bars", "braces", "total", "lines"], "after", problems);
+      checkPanel(scene.after, "after.", problems);
+    }
+  }
+  if (scene.unit !== undefined) {
+    text(scene.unit, "unit", problems, 4);
+    if (typeof scene.unit === "string" && /\d/.test(scene.unit))
+      problems.push('unit: must be a word or a sign, as "cm", "kg" or "£", with no digits');
+  }
+  if (problems.length > before) return;
+  const s = scene as BarsScene;
+  checkNames(s, problems);
+  checkMoves(s, problems);
+  if (problems.length > before) return;
+  if (!checkFacts(scene, problems)) return;
+  const asked = askedOf(s);
+  if (asked.length > 1)
+    problems.push(
+      `${asked[1]!.path}.label: a picture asks with one question mark; ${asked[0]!.path} holds one already`,
+    );
+  factProblems(s, problems);
+  if (problems.length > before) return;
+  for (const a of asked)
+    if (determined(s, a.terms) === undefined)
+      problems.push(
+        `${a.path}.label: the numbers shown leave the question mark open; show another number or brace`,
+      );
+  layout(s, problems);
+}
+
+// --- the drawing ------------------------------------------------------------------------------
+
+/** bracePath is a curly brace from x1 to x2 standing on the line y, its point out on the side given. */
+function bracePath(x1: number, x2: number, y: number, side: Side): string {
+  const d = side === "above" ? -1 : 1;
+  const mid = (x1 + x2) / 2;
+  const q = Math.min(8, (x2 - x1) / 4);
+  const h = y + (d * depth) / 2;
+  const tip = y + d * depth;
+  return `M${n(x1)} ${n(y)}Q${n(x1)} ${n(h)} ${n(x1 + q)} ${n(h)}L${n(mid - q)} ${n(h)}Q${n(mid)} ${n(h)} ${n(mid)} ${n(tip)}Q${n(mid)} ${n(h)} ${n(mid + q)} ${n(h)}L${n(x2 - q)} ${n(h)}Q${n(x2)} ${n(h)} ${n(x2)} ${n(y)}`;
+}
+
+function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void {
+  const { w } = place;
+  const p = panelOf(s, w);
+  const x = (end: BarEnd) => pl.left + endOf(s, w, end) * pl.scale;
+  if (s.after)
+    pen.text(margin, place.top + 10, w === "bars" ? "Before" : "After", {
+      size: labelSize,
+      anchor: "start",
+      fill: ink,
+    });
+  p.bars.forEach((bar, i) => {
+    drawBar(pen, s, w, i, bar, place.rows[i]!, x);
+  });
+  // The lines and the guides of the braces go over the bars, so that they show where they cross one.
+  p.lines?.forEach((line) => {
+    const rows = line.map(([i]) => place.rows[i]!);
+    const lx = x(line[0]!);
+    pen.el("path", {
+      class: "line",
+      d: `M${n(lx)} ${n(Math.min(...rows) - 6)}V${n(Math.max(...rows) + barH + 6)}`,
+      stroke: ink,
+      "stroke-width": 2,
+      "stroke-dasharray": "6 5",
+      fill: "none",
+    });
+  });
+  for (const b of pl.braces.filter((pb) => pb.w === w)) {
+    const by = braceY(pl, b);
+    for (const end of [b.brace.from, b.brace.to]) {
+      const top = place.rows[end[0]]!;
+      const named = p.bars[end[0]]!.points ? pointsH - 4 : 0;
+      const edge = b.side === "above" ? top : top + barH + named;
+      if (Math.abs(by - edge) <= 4) continue;
+      pen.el("path", {
+        class: "guide",
+        d: `M${n(x(end))} ${n(edge)}V${n(by)}`,
+        stroke: guide,
+        "stroke-width": 2,
+        "stroke-dasharray": "1 5",
+        "stroke-linecap": "round",
+        fill: "none",
+      });
+    }
+  }
+  for (const b of pl.braces.filter((pb) => pb.w === w)) {
+    const by = braceY(pl, b);
+    pen.el("path", {
+      class: "brace",
+      d: bracePath(b.x1, b.x2, by, b.side),
+      stroke: ink,
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      fill: "none",
+    });
+    const ty = b.side === "above" ? by - depth - 11 : by + depth + 11;
+    pen.text(b.cx, ty, b.text, { size: labelSize });
+  }
+  if (p.total) {
+    const tx = pl.width - margin - totalWidth(s) + 8;
+    const y1 = place.rows[p.total.bars[0]!]!;
+    const y2 = place.rows[p.total.bars[p.total.bars.length - 1]!]! + barH;
+    const mid = (y1 + y2) / 2;
+    const q = Math.min(8, (y2 - y1) / 4);
+    pen.el("path", {
+      class: "total",
+      d: `M${n(tx)} ${n(y1)}Q${n(tx + 5)} ${n(y1)} ${n(tx + 5)} ${n(y1 + q)}V${n(mid - q)}Q${n(tx + 5)} ${n(mid)} ${n(tx + depth)} ${n(mid)}Q${n(tx + 5)} ${n(mid)} ${n(tx + 5)} ${n(mid + q)}V${n(y2 - q)}Q${n(tx + 5)} ${n(y2)} ${n(tx)} ${n(y2)}`,
+      stroke: ink,
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      fill: "none",
+    });
+    pen.text(tx + depth + 6, mid, labelText(p.total.label, s.unit), {
+      size: labelSize,
+      anchor: "start",
+    });
+  }
+}
+
+function drawBar(
+  pen: Pen,
+  s: BarsScene,
+  w: Which,
+  i: number,
+  bar: Bar,
+  top: number,
+  x: (end: BarEnd) => number,
+): void {
+  const cy = top + barH / 2;
+  if (bar.thing) drawThing(pen, bar.thing, margin + thingSize / 2, cy, thingSize);
+  if (bar.label)
+    pen.text(margin + (bar.thing ? thingSize + 6 : 0), cy, bar.label, {
+      size: labelSize,
+      anchor: "start",
+    });
+  bar.points?.forEach((name, k) => {
+    if (name === "") return;
+    const px = x([i, k]);
+    pen.el("path", {
+      class: "point",
+      d: `M${n(px)} ${n(top + barH)}v7`,
+      stroke: ink,
+      "stroke-width": 2.5,
+      "stroke-linecap": "round",
+    });
+    pen.text(px, top + barH + 16, name, { size: 15 });
+  });
+  bar.parts.forEach((part, j) => {
+    const x1 = x([i, j]);
+    const x2 = x([i, j + 1]);
+    const color = partColor(s, w, i, part);
+    const cells = part.units ?? 1;
+    const step = (x2 - x1) / cells;
+    for (let c = 0; c < cells; c++)
+      pen.el("rect", {
+        class: part.units === undefined ? "part" : "unit",
+        x: x1 + c * step,
+        y: top,
+        width: step,
+        height: barH,
+        fill: part.dashed ? "#ffffff" : colors[color].fill,
+        stroke: ink,
+        "stroke-width": 2.5,
+        "stroke-linejoin": "round",
+        "stroke-dasharray": part.dashed ? "6 4" : undefined,
+      });
+    if (part.label !== undefined)
+      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit), {
+        size: labelSize,
+        fill: part.dashed ? ink : textOn(color),
+      });
+  });
+}
+
+function drawMoves(pen: Pen, s: BarsScene, pl: Layout): void {
+  const y = pl.movesY;
+  const ax = margin + 12;
+  pen.el("path", {
+    class: "arrow",
+    d: `M${n(ax - 5)} ${n(y - 14)}h10v14h7l-12 14l-12 -14h7z`,
+    fill: colors.gray.fill,
+    stroke: ink,
+    "stroke-width": 2,
+    "stroke-linejoin": "round",
+  });
+  let tx = ax + 24;
+  for (const m of s.moves ?? []) {
+    const words = moveText(m, s.unit);
+    pen.text(tx, y, words, { size: labelSize, anchor: "start" });
+    tx += textWidth(words, labelSize) + 24;
+  }
+}
+
+function draw(scene: Obj, pen: Pen) {
+  const s = scene as BarsScene;
+  const pl = layout(s, []);
+  for (const place of pl.panels) drawPanel(pen, s, pl, place);
+  if (s.after) drawMoves(pen, s, pl);
+  return { width: pl.width, height: pl.height };
+}
+
+// --- the words --------------------------------------------------------------------------------
+
+const ordinals = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+
+/** barName names a bar: "the bar Ann", or by its place, "the second bar", or "the bar" when it is the only one. */
+function barName(p: Panel, i: number): string {
+  const bar = p.bars[i]!;
+  if (bar.label !== undefined) return `the bar ${bar.label}`;
+  return p.bars.length === 1 ? "the bar" : `the ${ordinals[i]} bar`;
+}
+
+function sayLabel(l: BarLabel, unit: string | undefined): string {
+  return isAsk(l) ? "a question mark" : labelText(l, unit);
+}
+
+function sayPart(s: BarsScene, part: BarPart): string {
+  const color = part.color ? `${colors[part.color as ColorName].word} ` : "";
+  const dashed = part.dashed ? "dashed " : "";
+  const not = part.dashed ? ", which the bar does not hold" : "";
+  const label = part.label;
+  const marked =
+    label === undefined
+      ? ""
+      : isAsk(label)
+        ? " with a question mark"
+        : ` marked ${sayLabel(label, s.unit)}`;
+  if (part.units !== undefined)
+    return part.units === 1
+      ? `1 ${dashed}${color}unit${marked}${not}`
+      : `${part.units} ${dashed}${color}equal units${not}`;
+  return `${article(`${dashed}${color}part`)}${marked || " with no label"}${not}`;
+}
+
+/** together says a run of parts with no label once, with its count: "3 parts with no label". */
+function together(phrases: readonly string[]): string[] {
+  const bare = "a part with no label";
+  const out: string[] = [];
+  let k = 0;
+  while (k < phrases.length) {
+    let m = k + 1;
+    while (phrases[k] === bare && phrases[m] === bare) m++;
+    out.push(m - k > 1 ? `${m - k} parts with no label` : phrases[k]!);
+    k = m;
+  }
+  return out;
+}
+
+function where(bar: Bar, k: number): string {
+  if (k === 0) return "at its start";
+  if (k === bar.parts.length) return "at its end";
+  return `after its ${ordinals[k - 1]} part`;
+}
+
+function sayBar(s: BarsScene, w: Which, i: number): string {
+  const p = panelOf(s, w);
+  const bar = p.bars[i]!;
+  const thing = bar.thing ? `, beside ${article(wordOf(bar.thing))},` : "";
+  const shift = bar.offset !== undefined ? " starts further right, not at the left edge, and" : "";
+  const color = colors[colorOf(s, w, i)].word;
+  const parts = together(bar.parts.map((part) => sayPart(s, part)));
+  const one = parts.length === 1 && bar.parts.length === 1;
+  const body = one
+    ? `is ${parts[0]}`
+    : parts.length === 1
+      ? `holds ${parts[0]}`
+      : `holds ${listOf(parts)}, in that order`;
+  const points = (bar.points ?? []).flatMap((name, k) =>
+    name === "" ? [] : [`${name} ${where(bar, k)}`],
+  );
+  const named = points.length > 0 ? ` Its points are marked ${listOf(points)}.` : "";
+  return `${capital(barName(p, i))}${thing} is ${color}; it${shift} ${body}.${named}`;
+}
+
+/** sayEnd names an end of a bar: its start, its end, or the place after one of its parts. */
+function sayEnd(p: Panel, [i, k]: BarEnd): string {
+  const bar = p.bars[i]!;
+  const name = barName(p, i);
+  if (k === 0) return `the start of ${name}`;
+  if (k === bar.parts.length) return `the end of ${name}`;
+  return `the end of the ${ordinals[k - 1]} part of ${name}`;
+}
+
+function sayRun(p: Panel, i: number, a: number, z: number): string {
+  const name = barName(p, i);
+  if (a === 0 && z === p.bars[i]!.parts.length) return `all of ${name}`;
+  if (z - a === 1) return `the ${ordinals[a]} part of ${name}`;
+  const and = z - a === 2 ? "and" : "to the";
+  return `the ${ordinals[a]} ${and} ${ordinals[z - 1]} parts of ${name}`;
+}
+
+function sayBrace(s: BarsScene, p: Panel, b: Brace): string {
+  const side = b.below ? "below" : "above";
+  const label = sayLabel(b.label, s.unit);
+  if (b.from[0] === b.to[0])
+    return `A brace ${side} spans ${sayRun(p, b.from[0], b.from[1], b.to[1])} and shows ${label}.`;
+  return `A brace ${side} the bars runs from ${sayEnd(p, b.from)} to ${sayEnd(p, b.to)} and shows ${label}.`;
+}
+
+function sayPanel(s: BarsScene, w: Which): string[] {
+  const p = panelOf(s, w);
+  const out = p.bars.map((_, i) => sayBar(s, w, i));
+  for (const b of p.braces ?? []) out.push(sayBrace(s, p, b));
+  if (p.total)
+    out.push(
+      `A brace at the right spans ${listOf(p.total.bars.map((i) => barName(p, i)))} together and shows ${sayLabel(p.total.label, s.unit)}.`,
+    );
+  for (const line of p.lines ?? [])
+    out.push(
+      `A dashed line shows ${listOf(line.map((e) => sayEnd(p, e)))} in line, one under another.`,
+    );
+  return out;
+}
+
+function sayMove(m: Move, unit: string | undefined): string {
+  const v = sayLabel(m.label, unit);
+  if (m.from !== undefined && m.to !== undefined) return `${v} goes from ${m.from} to ${m.to}`;
+  if (m.from !== undefined) return `${v} is taken away from ${m.from}`;
+  return `${v} is added to ${m.to}`;
+}
+
+function describe(scene: Obj): string {
+  const s = scene as BarsScene;
+  const count = (p: Panel) => (p.bars.length === 1 ? "1 bar" : `${p.bars.length} bars`);
+  const shifted = panels(s).some((w) => panelOf(s, w).bars.some((b) => b.offset !== undefined));
+  const from = shifted ? "from the left unless it says otherwise" : "from the left";
+  const head = s.after
+    ? `A bar model in two pictures, before and after, drawn to scale, the bars of each lying one under another, across ${from}. Before: ${count(s)}.`
+    : `A bar model of ${count(s)}, drawn to scale, ${s.bars.length > 1 ? "one under another, each lying" : "lying"} across ${from}.`;
+  const out = [head, ...sayPanel(s, "bars")];
+  if (s.after) {
+    if (s.moves) out.push(`Then ${listOf(s.moves.map((m) => sayMove(m, s.unit)))}.`);
+    out.push(`After: ${count(s.after)}.`, ...sayPanel(s, "after"));
+  }
+  return out.join(" ");
+}
+
+export const bars: Kind = { kind: "bars", members, check, draw, describe };
