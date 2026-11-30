@@ -211,7 +211,7 @@ test("the words say every solid, its size, colour and place, and each picture by
         { views: [{ shape: "oval" }] },
       ),
     ),
-    "On a table, from left to right: a green pyramid 2 tall on a triangular base 3 wide; a black cylinder 1 across and 3 long, lying with a round face to the front; a brown sphere 1 across. Below, one picture: a gray oval 3 wide and 2 high.",
+    "On a table, from left to right: a green pyramid 2 tall on a triangular base 3 wide; a black cylinder 1 across and 3 long, lying with a round face to the front; a brown sphere 1 across. Below, one picture: a grey oval 3 wide and 2 high.",
   );
 });
 

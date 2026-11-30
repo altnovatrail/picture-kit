@@ -94,7 +94,7 @@ test("faces show exactly their pips, things and question marks", () => {
     { standard: true },
   );
   assert.equal(draw(scene).split("<circle").length - 1, 21);
-  assert.match(net.describe(scene), /1\) white with 1 pip; 2\) white with 2 pips/);
+  assert.match(net.describe(scene), /1\) white with 1 dot; 2\) white with 2 dots/);
   const stickers = one(
     ["#...", "####", "#..."],
     [

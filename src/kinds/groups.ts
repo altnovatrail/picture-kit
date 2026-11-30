@@ -5,7 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
-import { article, capital } from "../words.ts";
+import { article, capital, listOf } from "../words.ts";
 
 /**
  * Groups: things in groups, each group in a holder the picture draws itself —
@@ -462,7 +462,7 @@ export const groups: Kind = {
   describe(scene: Obj) {
     const list_ = (scene as unknown as GroupsScene).groups;
     const one = (g: Group, alone: boolean) => {
-      const things = g.items.map((item) => count(item.thing, item.count)).join(" and ");
+      const things = listOf(g.items.map((item) => count(item.thing, item.count)));
       const k = g.items.reduce((sum, item) => sum + item.count, 0);
       const what = g.rows
         ? `${things}, in ${g.rows === 1 ? "a row" : `${g.rows} rows`} of ${k / g.rows}${g.items.length > 1 ? ", in that order row by row from the top, each row from the left" : ""}`

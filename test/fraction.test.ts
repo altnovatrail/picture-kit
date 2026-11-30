@@ -92,7 +92,7 @@ test("the share of a colour is worked out exactly, and a wrong fact is refused",
     [],
   );
   assert.deepEqual(refuse(scene([{ figure: 0, color: "gray", share: "1/2" }])), [
-    "facts.shares[0].share: gray takes 1/3 of figures[0], not 1/2",
+    "facts.shares[0].share: grey takes 1/3 of figures[0], not 1/2",
   ]);
 });
 
@@ -112,12 +112,12 @@ test("the words give every cut and the colour of every part, never a fraction", 
     /grid of 2 rows of 5 equal parts; the rows from the top, each from the left: row 1: white, white, brown, brown, brown; row 2: white, brown, brown, brown, brown\./,
   );
   assert.match(words(7), /^4 pictures, one under another, from the top\./);
-  assert.match(words(9), /from the left: gray, then \(a part cut by lines across into 2 rows/);
+  assert.match(words(9), /from the left: grey, then \(a part cut by lines across into 2 rows/);
   assert.match(words(10), /3 sectors whose sizes are in the ratio 3 : 1 : 2/);
-  assert.match(words(11), /the top-right one white, the bottom-left one gray/);
+  assert.match(words(11), /the top-right one white, the bottom-left one grey/);
   assert.match(
     words(11),
-    /along both diagonals into 4 triangles: the top one gray, the right one white/,
+    /along both diagonals into 4 triangles: the top one grey, the right one white/,
   );
   assert.equal(
     fraction.describe(figures({ shape: "square", color: "blue" })),

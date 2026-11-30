@@ -59,7 +59,7 @@ test("a figure is drawn piece by piece, a missing piece as a gap with a ?, and t
   );
   assert.match(
     words,
-    /A: a gray medium triangle, its right angle pointing down; B: a gray square, standing on a side; C: a gray small triangle, its right angle pointing left\.$/,
+    /A: a grey medium triangle, its right angle pointing down; B: a grey square, standing on a side; C: a grey small triangle, its right angle pointing left\.$/,
   );
 });
 
@@ -108,7 +108,7 @@ test("a flip gives the mirror image, told apart in words", () => {
   assert.equal(count(draw(scene), "apart"), 4);
   assert.equal(
     tangram.describe(scene),
-    "4 pieces apart, from left to right: a gray parallelogram, its short sides level and its long sides slanting up to the right; a gray parallelogram, its short sides level and its long sides slanting down to the right; a gray trapezoid, its long side facing up; a gray square, standing on a corner.",
+    "4 pieces apart, from left to right: a grey parallelogram, its short sides level and its long sides slanting up to the right; a grey parallelogram, its short sides level and its long sides slanting down to the right; a grey trapezoid, its long side facing up; a grey square, standing on a corner.",
   );
 });
 

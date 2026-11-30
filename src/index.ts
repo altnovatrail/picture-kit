@@ -41,7 +41,7 @@ export {
 export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from "./solve/clock.ts";
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
-export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
+export { type CountfigQuestion, countfigSolver, type Figure } from "./solve/countfig.ts";
 export { type DieQuestion, type DieRef, dieSolver, type HiddenFace } from "./solve/die.ts";
 export { type DominoGivens, type DominoQuestion, dominoSolver } from "./solve/domino.ts";
 export {
@@ -52,10 +52,14 @@ export {
 } from "./solve/enumerate.ts";
 export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
+  type GroupsGivens,
   type GroupsQuestion,
   groupsSolver,
   type HolderRef,
+  type Move,
+  type Parts,
   type Selection,
+  type Things,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
 export { type MagicGivens, type MagicQuestion, magicSolver } from "./solve/magic.ts";

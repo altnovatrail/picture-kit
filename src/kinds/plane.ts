@@ -4,7 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { article } from "../words.ts";
+import { article, listOf } from "../words.ts";
 import {
   area,
   around,
@@ -21,7 +21,6 @@ import {
   inside,
   labelSize,
   lerp,
-  listOf,
   meet,
   overlap,
   pointOf,
@@ -784,7 +783,7 @@ export const plane: Kind = {
         if (marked.length === 0) out.push("Its sides carry no marks.");
         else
           out.push(
-            `${capital(marked.map((x) => `its ${at(x.k)} side is ${x.words.join(" and ")}`).join("; "))}${marked.length < 4 ? "; the other sides carry no marks" : ""}.`,
+            `${capital(marked.map((x) => `its ${at(x.k)} side is ${listOf(x.words)}`).join("; "))}${marked.length < 4 ? "; the other sides carry no marks" : ""}.`,
           );
       } else {
         const marked = p.some((_, k) => sideWords(k).length > 0);
@@ -793,7 +792,7 @@ export const plane: Kind = {
           const to = k + 1 === K ? `back to ${name(0)}` : `to ${name(k + 1)}`;
           const way = `${to} going ${heading(a, p[(k + 1) % K]!)}`;
           if (!marked) return way;
-          return `${way}, ${words.length ? words.join(" and ") : "unlabelled"}`;
+          return `${way}, ${words.length ? listOf(words) : "unlabelled"}`;
         });
         out.push(
           `Going round from ${name(0)} at the ${where(p[0]!, box)}: ${steps.join("; ")}.${marked ? "" : " Its sides carry no marks."}`,

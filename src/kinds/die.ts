@@ -259,7 +259,7 @@ function checkTurn(turn: unknown, value: unknown, path: string, problems: Proble
     );
 }
 
-const say = (v: Value) => (v === "?" ? "a question mark" : `${v} pip${v === 1 ? "" : "s"}`);
+const say = (v: Value) => (v === "?" ? "a question mark" : `${v} dot${v === 1 ? "" : "s"}`);
 
 // Where the pips of 2, 3 and 6 lie, on a face seen square on and on the top
 // of a die, whose corner nearest the eye is its front-right one.

@@ -230,7 +230,7 @@ test("the words give the ends and every rung from the top down, and never where 
         { between: [1, 4], at: 2 },
       ],
     }),
-    'A sorting network of 4 lanes going down, numbered 1 to 4 from the left. At the top, from the left: card "4", card "1", card "3", card "2". Bars with a dot at each end join, from the top down: lanes 1 and 2 and lanes 3 and 4, at the same height; then lanes 1 and 4.',
+    'A sorting network of 4 lanes going down, numbered 1 to 4 from the left. At the top, from the left: card "4", card "1", card "3", card "2". Bars with a dot at each end join, from the top down: lanes 1 and 2, and lanes 3 and 4, at the same height; then lanes 1 and 4.',
   );
   assert.match(
     lanes.describe({ ...ladder, trace: { from: 1, color: "red" } }),

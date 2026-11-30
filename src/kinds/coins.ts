@@ -5,7 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article } from "../words.ts";
+import { article, listOf } from "../words.ts";
 import { mix } from "./cubes.ts";
 
 /**
@@ -503,7 +503,7 @@ function sayMoney(group: Purse): string {
       ? `${what} with a question mark instead of the value`
       : `${what} of ${value}`;
   });
-  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  return listOf(parts);
 }
 
 function sayGroup(group: Purse, i: number, many: boolean): string {

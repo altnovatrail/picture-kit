@@ -107,7 +107,7 @@ test("the words say every coin, note, colour, holder and price, and no sum", () 
   };
   assert.equal(
     coins.describe(scene),
-    "Goods on a shelf, each with a price tag: A, a kite: price 12; 2 balloons together: price a question mark. Tim, in a piggy bank: 2 yellow coins of 10, 1 orange coin of 5 and 1 green note of 50. Group 2: 1 gray coin with a question mark instead of the value.",
+    "Goods on a shelf, each with a price tag: A, a kite: price 12; 2 balloons together: price a question mark. Tim, in a piggy bank: 2 yellow coins of 10, 1 orange coin of 5 and 1 green note of 50. Group 2: 1 grey coin with a question mark instead of the value.",
   );
   assert.equal(
     coins.describe(group("purse", [{ coin: 5 }, { coin: 2, count: 2 }, { coin: 1, count: 3 }])),

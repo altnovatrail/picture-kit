@@ -208,7 +208,7 @@ test("the words say every count, label and gap", () => {
     line.describe(
       scene("fence", { count: 6, gaps: ["1 m", "1 m", "1 m", "1 m", "1 m"], total: "?" }),
     ),
-    "A brown fence of 6 posts in a row, every two neighbouring posts joined by rails. The gaps between neighbouring posts, from left to right: 1 m, 1 m, 1 m, 1 m, 1 m. The length from the first post to the last is asked: ?.",
+    "A brown fence of 6 posts in a row, every two neighbouring posts joined by rails. The gaps between neighbouring posts, from left to right: 1 m, 1 m, 1 m, 1 m, 1 m. The whole, from the first post to the last, is marked ?: it is asked.",
   );
   assert.equal(
     line.describe(scene("log", { count: 3 })),
@@ -226,6 +226,30 @@ test("the words say every count, label and gap", () => {
   assert.match(
     line.describe(scene("row", { things: ["nature.tree", "thing.flag", "nature.tree"] })),
     /^3 things in a row, from left to right: a tree, a flag, a tree\.$/,
+  );
+});
+
+test("the words call a gap a gap, so that minutes read as well as metres", () => {
+  const snail = scene("row", {
+    things: ["nature.tree", "nature.tree", "nature.tree"],
+    gaps: ["2 min", "2 min"],
+    total: "4 min",
+  });
+  assert.equal(
+    line.describe(snail),
+    "3 things in a row, from left to right: a tree, a tree, a tree. The gaps between neighbours, from left to right: 2 min, 2 min. The whole, from the first to the last, is marked 4 min.",
+  );
+  assert.match(
+    line.describe(scene("belt", { count: 3, gaps: ["1 cm", "?"], total: "?" })),
+    /The gaps between neighbouring holes, from left to right: 1 cm, \?\. The whole, from the first hole to the last, is marked \?: it is asked\.$/,
+  );
+  assert.match(
+    line.describe(scene("log", { count: 1, gaps: ["2 m", "?"], total: "5 m" })),
+    /The pieces, from left to right: 2 m, \?\. The whole log is marked 5 m\.$/,
+  );
+  assert.match(
+    line.describe(scene("numbers", { count: 3, labels: ["0", "", "2"] })),
+    /0 to 2\. The number at the 2nd tick is not written\. Written: 0, blank, 2\.$/,
   );
 });
 
@@ -256,23 +280,23 @@ test("a fence, a row or a strip may go on unseen: dots in its middle, and no cou
   );
   assert.equal(
     words,
-    "A brown fence of posts in a row, every two neighbouring posts joined by rails. The fence goes on; its middle is not shown: dots stand between the 3 posts seen at its left end and the 3 seen at its right end. The posts are marked, from left to right: 1, 2, 3, …, no mark, no mark, ?. The gaps between neighbouring posts, from left to right: 2 m, 2 m, …, 2 m, 2 m. The length from the first post to the last: 20 m.",
+    "A brown fence of posts in a row, every two neighbouring posts joined by rails. The fence goes on; its middle is not shown: dots stand between the posts at its left end and those at its right end. The posts are marked, from left to right: 1, 2, 3, …, no mark, no mark, ?. The gaps between neighbouring posts, from left to right: 2 m, 2 m, …, 2 m, 2 m. The whole, from the first post to the last, is marked 20 m.",
   );
-  assert.doesNotMatch(words, /\b6\b/);
+  assert.doesNotMatch(words, /\b6\b|\b3 posts|\b3 seen/);
   const trees = ["nature.tree", "nature.tree", "nature.tree", "nature.tree"];
   const row = drawn(line, scene("row", { things: trees, unseen: 1 }));
   assert.equal(uses(row.svg, "1f333"), 4);
   assert.equal(parts(row.svg, "unseen"), 1);
   assert.equal(
     line.describe(scene("row", { things: trees, unseen: 1 })),
-    "Things in a row, from left to right: a tree, …, a tree, a tree, a tree. The row goes on; its middle is not shown: dots stand between the 1 thing seen at its left end and the 3 seen at its right end.",
+    "Things in a row, from left to right: a tree, …, a tree, a tree, a tree. The row goes on; its middle is not shown: dots stand between the things at its left end and those at its right end.",
   );
   const belt = drawn(line, scene("belt", { count: 7, unseen: 4 }));
   assert.equal(parts(belt.svg, "hole"), 7);
   assert.equal(parts(belt.svg, "unseen"), 1);
   assert.equal(
     line.describe(scene("belt", { count: 7, unseen: 4, color: "green" })),
-    "A green strip with holes in a row. The strip goes on; its middle is not shown: dots stand between the 4 holes seen at its left end and the 3 seen at its right end.",
+    "A green strip with holes in a row. The strip goes on; its middle is not shown: dots stand between the holes at its left end and those at its right end.",
   );
   // The unseen middle is wider than the gaps beside it, and the rest are equal.
   const xs = [...belt.svg.matchAll(/<circle cx="([\d.]+)"[^>]*class="hole"/g)].map((m) =>
