@@ -1,0 +1,273 @@
+[
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "N", "code": "-." },
+      { "value": "S", "code": "..." },
+      { "value": "T", "code": "-" }
+    ],
+    "strip": ["-.", ".", "-"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "r": { "shape": "circle", "color": "red" },
+      "b": { "shape": "circle", "color": "blue" },
+      "y": { "shape": "circle", "color": "yellow" }
+    },
+    "table": [
+      { "value": "CAT", "code": "rby" },
+      { "value": "DOG", "code": "byr" },
+      { "value": "SUN", "code": "yyr" },
+      { "value": "BUS", "code": "rrb" }
+    ],
+    "strip": ["yyr", "rby"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "1": "digit", "2": "digit", "3": "digit" },
+    "square": { "rows": "123", "columns": "123", "letters": ["ABC", "DEF", "GHI"] },
+    "strip": ["12", "22", "21"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "^": "up", "v": "down", "<": "left", ">": "right" },
+    "table": [
+      { "value": "1", "code": "^^" },
+      { "value": "2", "code": "^>" },
+      { "value": "3", "code": ">>" },
+      { "value": "4", "code": ">v" },
+      { "value": "5", "code": "vv" },
+      { "value": "6", "code": "v<" },
+      { "value": "7", "code": "<<" },
+      { "value": "8", "code": "<^" }
+    ],
+    "strip": ["vv", ">v", "<^"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "s": "short", "t": "tall" },
+    "table": [
+      { "value": "E", "code": "ss" },
+      { "value": "N", "code": "st" },
+      { "value": "O", "code": "ts" },
+      { "value": "T", "code": "tt" }
+    ]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "^": "up", "v": "down", "<": "left", ">": "right" },
+    "table": [
+      { "value": "1", "code": "^^" },
+      { "value": "2", "code": "^>" },
+      { "value": "3", "code": ">>" },
+      { "value": "4", "code": ">v" },
+      { "value": "5", "code": "vv" },
+      { "value": "6", "code": "v<" },
+      { "value": "7", "code": "<<" },
+      { "value": "8", "code": "<^" }
+    ],
+    "strip": ["vv", "?>", "<^"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "0": "digit", "1": "digit" },
+    "table": [
+      { "value": "A", "code": "000" },
+      { "value": "B", "code": "001" },
+      { "value": "C", "code": "010" },
+      { "value": "D", "code": "011" },
+      { "value": "E", "code": "100" },
+      { "value": "F", "code": "101" },
+      { "value": "G", "code": "110" },
+      { "value": "H", "code": "111" }
+    ],
+    "strip": ["101", "000", "010", "100"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "s": { "shape": "circle", "color": "red" },
+      "e": { "shape": "square", "color": "blue" },
+      "a": { "shape": "triangle", "color": "green" },
+      "t": { "shape": "star", "color": "yellow" }
+    },
+    "table": [{ "value": "SEA", "code": "sea" }, { "value": "TEA", "code": "tea" }],
+    "by": "letter",
+    "strip": ["seat"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "r": { "shape": "circle", "color": "red" },
+      "b": { "shape": "square", "color": "blue" },
+      "g": { "shape": "triangle", "color": "green" },
+      "y": { "shape": "star", "color": "yellow" }
+    },
+    "square": { "rows": "rbgy", "columns": "rbgy", "letters": ["ABCD", "EFGH", "IJKL", "MNOP"] },
+    "strip": ["by", "br", "gy", "yy"]
+  },
+  {
+    "kind": "codes",
+    "grid": { "rows": 2, "columns": 5, "write": "rows", "read": "columns" },
+    "strip": "LAUTNSCIHX"
+  },
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "H", "code": "...." },
+      { "value": "N", "code": "-." },
+      { "value": "O", "code": "---" },
+      { "value": "S", "code": "..." },
+      { "value": "T", "code": "-" }
+    ],
+    "strip": ["....", "-.-", "-"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "N", "code": "-." },
+      { "value": "T", "code": "-" }
+    ],
+    "strip": ".-.-."
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "m": { "shape": "circle", "color": "blue" },
+      "o": { "shape": "star", "color": "yellow" },
+      "n": { "shape": "triangle", "color": "green" }
+    },
+    "table": [
+      { "value": "NOON", "code": "noon" },
+      { "value": "MOO", "code": "moo" },
+      { "value": "MOON", "code": "moon" }
+    ],
+    "by": "letter",
+    "shuffled": true,
+    "strip": ["no", "moon"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "1": "digit", "2": "digit", "3": "digit", "4": "digit", "5": "digit" },
+    "square": {
+      "rows": "12345",
+      "columns": "12345",
+      "letters": ["ABCDE", "FGHIK", "LMNOP", "QRSTU", "VWXYZ"]
+    },
+    "strip": ["23", "15", "31", "31", "34"]
+  },
+  {
+    "kind": "codes",
+    "grid": { "rows": 3, "columns": 4, "write": "rows", "read": "columns" }
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "0": "digit", "1": "digit" },
+    "table": [
+      { "value": "A", "code": "0" },
+      { "value": "B", "code": "10" },
+      { "value": "D", "code": "110" },
+      { "value": "E", "code": "111" }
+    ],
+    "strip": "101110110"
+  },
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "M", "code": "--" },
+      { "value": "T", "code": "-" }
+    ]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "b": { "shape": "heart", "color": "red" },
+      "o": { "shape": "circle", "color": "orange" },
+      "k": { "shape": "diamond", "color": "purple" },
+      "t": { "shape": "square", "color": "green" },
+      "l": { "shape": "moon", "color": "yellow" }
+    },
+    "table": [
+      { "value": "TOOK", "code": "took" },
+      { "value": "BOOK", "code": "book" },
+      { "value": "LOT", "code": "lot" },
+      { "value": "BOLT", "code": "bolt" }
+    ],
+    "by": "letter",
+    "shuffled": true,
+    "strip": ["blot"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "I", "code": ".." },
+      { "value": "N", "code": "-." },
+      { "value": "T", "code": "-" }
+    ],
+    "strip": "..-.-."
+  },
+  {
+    "kind": "codes",
+    "grid": { "rows": 4, "columns": 5, "write": "rows", "read": "columns" },
+    "strip": "TEEDHAIEESSRTUUURRNS"
+  },
+  {
+    "kind": "codes",
+    "glyphs": { ".": "dot", "-": "dash" },
+    "table": [
+      { "value": "A", "code": ".-" },
+      { "value": "E", "code": "." },
+      { "value": "M", "code": "--" },
+      { "value": "N", "code": "-." },
+      { "value": "T", "code": "-" }
+    ],
+    "strip": "-.?-."
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "r": { "shape": "circle", "color": "red" },
+      "b": { "shape": "circle", "color": "blue" }
+    },
+    "table": [
+      { "value": "SUN", "code": "r" },
+      { "value": "MOON", "code": "br" },
+      { "value": "STAR", "code": "bbr" },
+      { "value": "SKY", "code": "bbb" }
+    ],
+    "strip": "brbbbrbbr"
+  },
+  {
+    "kind": "codes",
+    "glyphs": { "0": "digit", "1": "digit" },
+    "table": [
+      { "value": "0", "code": "0000" },
+      { "value": "1", "code": "0001" },
+      { "value": "2", "code": "0010" },
+      { "value": "3", "code": "0011" },
+      { "value": "4", "code": "0100" },
+      { "value": "5", "code": "0101" },
+      { "value": "6", "code": "0110" },
+      { "value": "7", "code": "0111" },
+      { "value": "8", "code": "1000" },
+      { "value": "9", "code": "1001" }
+    ],
+    "strip": ["0010", "0000", "0001", "1111"]
+  }
+]

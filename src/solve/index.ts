@@ -2,13 +2,16 @@ import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
 import { binsSolver } from "./bins.ts";
+import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
 import { clockSolver } from "./clock.ts";
+import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
+import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { featuresSolver } from "./features.ts";
@@ -41,12 +44,15 @@ import {
   type Solver,
   unread,
 } from "./proof.ts";
+import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { riverSolver } from "./river.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
+import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -85,6 +91,12 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  displaySolver,
+  puzzlegridSolver,
+  trihexSolver,
+  codesSolver,
+  bitsSolver,
+  riverSolver,
   pieSolver,
   binsSolver,
   numberlineSolver,
