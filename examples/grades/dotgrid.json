@@ -4,21 +4,131 @@
     "why": "count whole unit squares in three shapes to compare",
     "skills": ["figure-counting"]
   },
-  { "grade": 4, "why": "area inside a band with slanted sides on a geoboard" },
-  { "grade": 2, "why": "count the unit squares of a T-shaped figure" },
-  { "grade": 3, "why": "half squares where a diagonal cuts a unit square" },
-  { "grade": 3, "why": "whole squares and halves under slanted sides" },
-  { "grade": 4, "why": "areas counted in small triangles of triangle dot paper" },
-  { "grade": 2, "why": "the overlap of two square bands on a geoboard" },
-  { "grade": 5, "why": "tilted square: the box minus its four corner triangles" },
-  { "grade": 5, "why": "big triangle and parallelogram measured in small triangles" },
-  { "grade": 6, "why": "pentagon with slanted sides, by Pick’s rule or subtraction" },
-  { "grade": 6, "why": "a twelve-cornered star and a hexagon in small triangles" },
+  {
+    "grade": 4,
+    "why": "area inside a band with slanted sides on a geoboard",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 2,
+    "why": "count the unit squares of a T-shaped figure",
+    "skills": ["shapes-and-squares"]
+  },
+  {
+    "grade": 3,
+    "why": "half squares where a diagonal cuts a unit square",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 3,
+    "why": "whole squares and halves under slanted sides",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 4,
+    "why": "areas counted in small triangles of triangle dot paper",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 2,
+    "why": "the overlap of two square bands on a geoboard",
+    "skills": ["shapes-and-squares"]
+  },
+  {
+    "grade": 5,
+    "why": "tilted square: the box minus its four corner triangles",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 5,
+    "why": "big triangle and parallelogram measured in small triangles",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 6,
+    "why": "pentagon with slanted sides, by Pick’s rule or subtraction",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a twelve-cornered star and a hexagon in small triangles",
+    "skills": ["lattice-areas"]
+  },
   { "grade": 1, "why": "two strips of squares, which has more", "skills": ["figure-counting"] },
   {
     "grade": 1,
     "why": "counting five whole squares of a corner shape",
     "skills": ["figure-counting"]
   },
-  { "grade": 1, "why": "a band round four squares of a pegboard", "skills": ["figure-counting"] }
+  { "grade": 1, "why": "a band round four squares of a pegboard", "skills": ["figure-counting"] },
+  {
+    "grade": 3,
+    "why": "a rectangle, a triangle and a slanted shape: compare their areas",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 3,
+    "why": "two shapes of nine squares: which has the longer outline",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 4,
+    "why": "a slanted triangle band: its area from the box round it",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 4,
+    "why": "three corners of a tilted square: the peg for the fourth",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 4,
+    "why": "three shapes on triangle paper: which two have equal areas",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 5,
+    "why": "a triangle inside a square band: the fraction it covers",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 5,
+    "why": "three tilted squares: each area from the box round it",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 5,
+    "why": "an octagon band: the square less its four corners",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 5,
+    "why": "a hexagon and a triangle on triangle paper: which is larger",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 6,
+    "why": "a hexagon with slanted sides: Pick's rule or the box",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a square and a tilted square band cross: the shared area",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a slanted triangle on triangle paper: its area in small triangles",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a tilted square in a six by six band: the fraction",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "an arrow with slanted sides: its area by cutting it up",
+    "skills": ["lattice-areas"]
+  }
 ]

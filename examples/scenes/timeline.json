@@ -1,0 +1,875 @@
+[
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "9:00",
+    "to": "13:00",
+    "rows": [
+      {
+        "label": "Lions",
+        "thing": "animal.lion",
+        "bars": [
+          {
+            "start": "9:00",
+            "end": "10:00"
+          }
+        ]
+      },
+      {
+        "label": "Penguins",
+        "thing": "animal.penguin",
+        "bars": [
+          {
+            "start": "9:30",
+            "end": "10:30"
+          }
+        ]
+      },
+      {
+        "label": "Parrots",
+        "thing": "animal.parrot",
+        "bars": [
+          {
+            "start": "10:00",
+            "end": "11:00"
+          }
+        ]
+      },
+      {
+        "label": "Monkeys",
+        "thing": "animal.monkey",
+        "bars": [
+          {
+            "start": "10:30",
+            "end": "11:30"
+          }
+        ]
+      },
+      {
+        "label": "Owls",
+        "thing": "animal.owl",
+        "bars": [
+          {
+            "start": "11:30",
+            "end": "12:00"
+          }
+        ]
+      },
+      {
+        "label": "Giraffes",
+        "thing": "animal.giraffe",
+        "bars": [
+          {
+            "start": "12:00",
+            "end": "13:00"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "8:00",
+    "to": "9:00",
+    "rows": [
+      {
+        "label": "Bus",
+        "thing": "transport.bus",
+        "first": "8:05",
+        "every": 15
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "14:00",
+    "to": "18:00",
+    "rows": [
+      {
+        "label": "Chess",
+        "bars": [
+          {
+            "start": "14:00",
+            "end": "15:30"
+          }
+        ]
+      },
+      {
+        "label": "Art",
+        "thing": "thing.crayon",
+        "bars": [
+          {
+            "start": "15:00",
+            "end": "16:00"
+          }
+        ]
+      },
+      {
+        "label": "Music",
+        "thing": "toy.guitar",
+        "bars": [
+          {
+            "start": "14:30",
+            "end": "15:00"
+          },
+          {
+            "start": "16:00",
+            "end": "17:00"
+          }
+        ]
+      },
+      {
+        "label": "Football",
+        "thing": "toy.soccer-ball",
+        "bars": [
+          {
+            "start": "16:30",
+            "end": "18:00"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "jobs": [
+      {
+        "label": "Wake",
+        "thing": "thing.alarm-clock"
+      },
+      {
+        "label": "Wash",
+        "thing": "nature.drop"
+      },
+      {
+        "label": "Dress",
+        "thing": "thing.t-shirt"
+      },
+      {
+        "label": "Eat",
+        "thing": "food.pancakes"
+      },
+      {
+        "label": "Pack",
+        "thing": "thing.backpack"
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Wake",
+        "to": "Wash"
+      },
+      {
+        "from": "Wake",
+        "to": "Dress"
+      },
+      {
+        "from": "Wash",
+        "to": "Eat"
+      },
+      {
+        "from": "Dress",
+        "to": "Pack"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "jobs": [
+      {
+        "label": "Shop",
+        "thing": "thing.basket",
+        "length": 20
+      },
+      {
+        "label": "Cook",
+        "thing": "thing.teapot",
+        "length": 30
+      },
+      {
+        "label": "Lay",
+        "thing": "thing.spoon",
+        "length": 5
+      },
+      {
+        "label": "Eat",
+        "thing": "food.pie",
+        "length": 15
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Shop",
+        "to": "Cook"
+      },
+      {
+        "from": "Cook",
+        "to": "Eat"
+      },
+      {
+        "from": "Lay",
+        "to": "Eat"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "8:00",
+    "to": "9:00",
+    "rows": [
+      {
+        "label": "Bus 1",
+        "thing": "transport.bus",
+        "first": "8:00",
+        "every": 10
+      },
+      {
+        "label": "Bus 2",
+        "thing": "transport.bus",
+        "first": "8:00",
+        "every": 15
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "9:00",
+    "to": "13:00",
+    "means": "busy",
+    "rows": [
+      {
+        "label": "Ann",
+        "thing": "person.girl",
+        "bars": [
+          {
+            "start": "9:00",
+            "end": "10:00"
+          },
+          {
+            "start": "12:00",
+            "end": "12:30"
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "thing": "person.boy",
+        "bars": [
+          {
+            "start": "9:30",
+            "end": "10:30"
+          },
+          {
+            "start": "12:30",
+            "end": "13:00"
+          }
+        ]
+      },
+      {
+        "label": "Cat",
+        "thing": "person.child",
+        "bars": [
+          {
+            "start": "10:30",
+            "end": "11:00"
+          }
+        ]
+      }
+    ],
+    "slot": {
+      "label": "Game",
+      "length": 60
+    }
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "9:00",
+    "to": "13:00",
+    "rows": [
+      {
+        "label": "Maths",
+        "bars": [
+          {
+            "start": "9:00",
+            "end": "10:30"
+          }
+        ]
+      },
+      {
+        "label": "Reading",
+        "bars": [
+          {
+            "start": "9:30",
+            "end": "11:00"
+          }
+        ]
+      },
+      {
+        "label": "Science",
+        "bars": [
+          {
+            "start": "10:00",
+            "end": "11:30"
+          }
+        ]
+      },
+      {
+        "label": "Art",
+        "bars": [
+          {
+            "start": "11:00",
+            "end": "12:30"
+          }
+        ]
+      },
+      {
+        "label": "Music",
+        "bars": [
+          {
+            "start": "11:30",
+            "end": "13:00"
+          }
+        ]
+      },
+      {
+        "label": "History",
+        "bars": [
+          {
+            "start": "12:00",
+            "end": "13:00"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "workers": 2,
+    "jobs": [
+      {
+        "label": "Mix",
+        "thing": "food.egg",
+        "length": 10
+      },
+      {
+        "label": "Bake",
+        "thing": "food.cake",
+        "length": 30
+      },
+      {
+        "label": "Whip",
+        "thing": "food.milk",
+        "length": 10
+      },
+      {
+        "label": "Ice",
+        "thing": "food.birthday-cake",
+        "length": 10
+      },
+      {
+        "label": "Lay",
+        "thing": "thing.cup",
+        "length": 15
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Mix",
+        "to": "Bake"
+      },
+      {
+        "from": "Bake",
+        "to": "Ice"
+      },
+      {
+        "from": "Whip",
+        "to": "Ice"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "10:00",
+    "to": "13:00",
+    "rows": [
+      {
+        "label": "Puppets",
+        "thing": "toy.teddy",
+        "bars": [
+          {
+            "start": "10:00",
+            "end": "10:30"
+          },
+          {
+            "start": "12:00",
+            "end": "12:30"
+          }
+        ]
+      },
+      {
+        "label": "Magic",
+        "thing": "thing.hat",
+        "bars": [
+          {
+            "start": "10:00",
+            "end": "11:00"
+          },
+          {
+            "start": "11:30",
+            "end": "12:30"
+          }
+        ]
+      },
+      {
+        "label": "Kites",
+        "thing": "toy.kite",
+        "bars": [
+          {
+            "start": "10:30",
+            "end": "11:30"
+          }
+        ]
+      },
+      {
+        "label": "Robots",
+        "thing": "toy.robot",
+        "bars": [
+          {
+            "start": "11:00",
+            "end": "12:00"
+          },
+          {
+            "start": "12:30",
+            "end": "13:00"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "8:00",
+    "to": "9:00",
+    "rows": [
+      {
+        "label": "Bus 1",
+        "thing": "transport.bus",
+        "first": "8:00",
+        "every": 12
+      },
+      {
+        "label": "Bus 2",
+        "thing": "transport.bus",
+        "first": "8:06",
+        "every": 18
+      },
+      {
+        "label": "Bus 3",
+        "thing": "transport.bus",
+        "first": "8:04",
+        "every": 20
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "7:00",
+    "to": "8:00",
+    "rows": [
+      {
+        "label": "Red line",
+        "thing": "transport.bus",
+        "first": "7:00",
+        "every": 12,
+        "last": "12:00"
+      },
+      {
+        "label": "Blue line",
+        "thing": "transport.bus",
+        "first": "7:00",
+        "every": 16,
+        "last": "12:00"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "workers": 2,
+    "jobs": [
+      {
+        "label": "Saw",
+        "thing": "nature.wood",
+        "length": 20
+      },
+      {
+        "label": "Sand",
+        "thing": "nature.rock",
+        "length": 25
+      },
+      {
+        "label": "Paint",
+        "thing": "thing.crayon",
+        "length": 20
+      },
+      {
+        "label": "Shop",
+        "thing": "thing.basket",
+        "length": 15
+      },
+      {
+        "label": "Cut",
+        "thing": "thing.scissors",
+        "length": 15
+      },
+      {
+        "label": "Sign",
+        "thing": "thing.pencil",
+        "length": 25
+      },
+      {
+        "label": "Pack",
+        "thing": "toy.gift",
+        "length": 10
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Saw",
+        "to": "Paint"
+      },
+      {
+        "from": "Sand",
+        "to": "Paint"
+      },
+      {
+        "from": "Shop",
+        "to": "Cut"
+      },
+      {
+        "from": "Cut",
+        "to": "Pack"
+      },
+      {
+        "from": "Paint",
+        "to": "Pack"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "jobs": [
+      {
+        "label": "Read",
+        "thing": "thing.book"
+      },
+      {
+        "label": "Notes",
+        "thing": "thing.notebook"
+      },
+      {
+        "label": "Draw",
+        "thing": "thing.crayon"
+      },
+      {
+        "label": "Glue",
+        "thing": "thing.scissors"
+      },
+      {
+        "label": "Show",
+        "thing": "toy.medal"
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Read",
+        "to": "Notes"
+      },
+      {
+        "from": "Notes",
+        "to": "Show"
+      },
+      {
+        "from": "Draw",
+        "to": "Glue"
+      },
+      {
+        "from": "Glue",
+        "to": "Show"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "style": "jobs",
+    "unit": "day",
+    "jobs": [
+      {
+        "label": "Plan",
+        "thing": "thing.pencil",
+        "length": 2
+      },
+      {
+        "label": "Dig",
+        "thing": "nature.rock",
+        "length": 3
+      },
+      {
+        "label": "Walls",
+        "thing": "place.house",
+        "length": 5
+      },
+      {
+        "label": "Wood",
+        "thing": "nature.wood",
+        "length": 4
+      },
+      {
+        "label": "Roof",
+        "thing": "place.tent",
+        "length": 2
+      },
+      {
+        "label": "Paint",
+        "thing": "thing.crayon",
+        "length": 3
+      }
+    ],
+    "arrows": [
+      {
+        "from": "Plan",
+        "to": "Dig"
+      },
+      {
+        "from": "Dig",
+        "to": "Walls"
+      },
+      {
+        "from": "Plan",
+        "to": "Wood"
+      },
+      {
+        "from": "Walls",
+        "to": "Roof"
+      },
+      {
+        "from": "Wood",
+        "to": "Roof"
+      },
+      {
+        "from": "Walls",
+        "to": "Paint"
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "9:00",
+    "to": "15:00",
+    "means": "free",
+    "rows": [
+      {
+        "label": "Ann",
+        "thing": "person.girl",
+        "bars": [
+          {
+            "start": "9:00",
+            "end": "11:30"
+          },
+          {
+            "start": "13:00",
+            "end": "15:00"
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "thing": "person.boy",
+        "bars": [
+          {
+            "start": "10:00",
+            "end": "12:00"
+          },
+          {
+            "start": "13:30",
+            "end": "15:00"
+          }
+        ]
+      },
+      {
+        "label": "Cat",
+        "thing": "person.child",
+        "bars": [
+          {
+            "start": "9:30",
+            "end": "10:30"
+          },
+          {
+            "start": "12:30",
+            "end": "14:30"
+          }
+        ]
+      }
+    ],
+    "slot": {
+      "label": "Film",
+      "length": 60
+    }
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "8:00",
+    "to": "14:00",
+    "means": "busy",
+    "rows": [
+      {
+        "label": "Room 1",
+        "bars": [
+          {
+            "start": "8:00",
+            "end": "9:30"
+          },
+          {
+            "start": "11:00",
+            "end": "12:00"
+          }
+        ]
+      },
+      {
+        "label": "Room 2",
+        "bars": [
+          {
+            "start": "9:00",
+            "end": "10:00"
+          },
+          {
+            "start": "12:45",
+            "end": "13:30"
+          }
+        ]
+      },
+      {
+        "label": "Room 3",
+        "bars": [
+          {
+            "start": "10:30",
+            "end": "11:30"
+          },
+          {
+            "start": "13:00",
+            "end": "14:00"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "h",
+    "from": 0,
+    "to": 12,
+    "rows": [
+      {
+        "label": "A",
+        "bars": [
+          {
+            "start": 0,
+            "end": 7
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "bars": [
+          {
+            "start": 1,
+            "end": 3
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "bars": [
+          {
+            "start": 2,
+            "end": 5
+          }
+        ]
+      },
+      {
+        "label": "D",
+        "bars": [
+          {
+            "start": 3,
+            "end": 4
+          }
+        ]
+      },
+      {
+        "label": "E",
+        "bars": [
+          {
+            "start": 4,
+            "end": 6
+          }
+        ]
+      },
+      {
+        "label": "F",
+        "bars": [
+          {
+            "start": 6,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "label": "G",
+        "bars": [
+          {
+            "start": 8,
+            "end": 12
+          }
+        ]
+      },
+      {
+        "label": "H",
+        "bars": [
+          {
+            "start": 9,
+            "end": 11
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "6:00",
+    "to": "8:00",
+    "rows": [
+      {
+        "label": "Ferry",
+        "thing": "transport.ship",
+        "first": "6:10",
+        "every": 25,
+        "last": "21:35"
+      }
+    ]
+  }
+]

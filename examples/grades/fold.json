@@ -1,16 +1,126 @@
 [
-  { "grade": 2, "why": "one fold, one punch: where the two holes lie" },
+  {
+    "grade": 2,
+    "why": "one fold, one punch: where the two holes lie",
+    "skills": ["flips-turns-and-folds"]
+  },
   { "grade": 1, "why": "a strip folded once doubles the heart", "skills": ["mirror-and-turn"] },
-  { "grade": 3, "why": "two folds make one punch into four holes" },
-  { "grade": 4, "why": "a diagonal fold mirrors holes across the diagonal" },
-  { "grade": 4, "why": "two folds turn the triangle hole's images" },
-  { "grade": 3, "why": "a corner cut of a twice folded square" },
-  { "grade": 2, "why": "a strip folded twice: count the holes" },
-  { "grade": 5, "why": "a snowflake cut along both diagonals" },
-  { "grade": 6, "why": "three folds with a diagonal: the heart's images" },
-  { "grade": 5, "why": "find the folds and punches behind this sheet" },
-  { "grade": 5, "why": "two shaped holes mirrored twice, tips and points" },
+  {
+    "grade": 3,
+    "why": "two folds make one punch into four holes",
+    "skills": ["mirrors-and-folds"]
+  },
+  {
+    "grade": 4,
+    "why": "a diagonal fold mirrors holes across the diagonal",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 4,
+    "why": "two folds turn the triangle hole's images",
+    "skills": ["folds-and-layers"]
+  },
+  { "grade": 3, "why": "a corner cut of a twice folded square", "skills": ["mirrors-and-folds"] },
+  {
+    "grade": 2,
+    "why": "a strip folded twice: count the holes",
+    "skills": ["flips-turns-and-folds"]
+  },
+  {
+    "grade": 5,
+    "why": "a snowflake cut along both diagonals",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 6,
+    "why": "three folds with a diagonal: the heart's images",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 5,
+    "why": "find the folds and punches behind this sheet",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "two shaped holes mirrored twice, tips and points",
+    "skills": ["folds-cuts-and-layers"]
+  },
   { "grade": 1, "why": "one fold makes one star two", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a small sheet folded once, step by step", "skills": ["mirror-and-turn"] },
-  { "grade": 1, "why": "where the second hole lands after one fold", "skills": ["mirror-and-turn"] }
+  {
+    "grade": 1,
+    "why": "where the second hole lands after one fold",
+    "skills": ["mirror-and-turn"]
+  },
+  {
+    "grade": 3,
+    "why": "two folds and a heart: which way each heart points",
+    "skills": ["mirrors-and-folds"]
+  },
+  {
+    "grade": 3,
+    "why": "a square cut out at the fold opens into a wider hole",
+    "skills": ["mirrors-and-folds"]
+  },
+  {
+    "grade": 4,
+    "why": "three folds of a long strip: how many stars",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 4,
+    "why": "the unfolded sheet: along which line was it folded",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 4,
+    "why": "folded on both diagonals, the middle corner cut off",
+    "skills": ["folds-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "turned triangles through two folds: where each tip points",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "the folded corner cut slantwise: the shape of the hole",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 5,
+    "why": "four hearts on the unfolded sheet: the folds and the punch",
+    "skills": ["folds-cuts-and-layers"]
+  },
+  {
+    "grade": 6,
+    "why": "three folds, the last on a diagonal: the cut-out pattern",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "sixteen holes of two shapes: the three folds and two punches",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "a moon turned through three folds: its eight directions",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "cut across a strip folded twice: how many pieces remain",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "three folds to a triangle, two slanting cuts: the snowflake",
+    "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 6,
+    "why": "folded twice on the diagonals, two shapes punched: the result",
+    "skills": ["folds-strips-and-stacks"]
+  }
 ]

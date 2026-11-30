@@ -1,0 +1,112 @@
+[
+  {
+    "grade": 3,
+    "why": "add, then double: run the machine forwards",
+    "skills": ["arrows-belts-and-machines"]
+  },
+  {
+    "grade": 3,
+    "why": "work backwards: undo times three, then undo take away",
+    "skills": ["arrows-belts-and-machines"]
+  },
+  {
+    "grade": 3,
+    "why": "the middle number, found from either end",
+    "skills": ["arrows-belts-and-machines"]
+  },
+  {
+    "grade": 3,
+    "why": "which operation turns 10 into 20",
+    "skills": ["arrows-belts-and-machines"]
+  },
+  {
+    "grade": 3,
+    "why": "add, then halve an even number",
+    "skills": ["arrows-belts-and-machines"]
+  },
+  {
+    "grade": 4,
+    "why": "three steps, the last one reverses the digits",
+    "skills": ["commands-and-machines"]
+  },
+  {
+    "grade": 4,
+    "why": "three steps undone in reverse order",
+    "skills": ["commands-and-machines"]
+  },
+  {
+    "grade": 4,
+    "why": "one number into two machines, the same out",
+    "skills": ["commands-and-machines"]
+  },
+  {
+    "grade": 4,
+    "why": "the output goes in again, three runs",
+    "skills": ["commands-and-machines"]
+  },
+  {
+    "grade": 4,
+    "why": "reverse the digits first, then two steps",
+    "skills": ["commands-and-machines"]
+  },
+  {
+    "grade": 5,
+    "why": "digit sum seven: test which offered number fits",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "undo a square: which number times itself",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "six steps in a row, a chain that turns",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "three times less four equals twice four more",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "which offered operation turns 9 into 81",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 6,
+    "why": "four steps undone; the number comes back itself",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "reversed digits backwards: test the offered numbers",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "four runs in a row, each output going in",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a square against a line: the same output",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "a long chain with one unknown box",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "two numbers fit: 6 and 18 both give 23",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "runs repeat: 13, 40, 13, 40, find the seventh",
+    "skills": ["machines-and-flowcharts"]
+  }
+]

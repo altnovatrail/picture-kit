@@ -1,13 +1,53 @@
 [
   { "grade": 1, "why": "reading a length from 0 on a ruler", "skills": ["posts-and-gaps"] },
-  { "grade": 2, "why": "length on a broken ruler, subtracting two marks" },
-  { "grade": 2, "why": "comparing two lengths that do not start at 0" },
-  { "grade": 3, "why": "length on a ruler broken at 5, subtraction" },
-  { "grade": 5, "why": "millimetre marks, a length in decimal centimetres" },
-  { "grade": 2, "why": "reading two scales and comparing kilograms" },
-  { "grade": 4, "why": "dial where each small mark is 50 grams" },
-  { "grade": 3, "why": "temperature rise, each small mark worth 2 degrees" },
-  { "grade": 4, "why": "temperatures below zero and differences across zero" },
-  { "grade": 3, "why": "measuring jug where each small mark is 100 ml" },
-  { "grade": 6, "why": "decimal litres, small marks of a tenth" }
+  {
+    "grade": 2,
+    "why": "length on a broken ruler, subtracting two marks",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 2,
+    "why": "comparing two lengths that do not start at 0",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 3,
+    "why": "length on a ruler broken at 5, subtraction",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 5,
+    "why": "millimetre marks, a length in decimal centimetres",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 2,
+    "why": "reading two scales and comparing kilograms",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "dial where each small mark is 50 grams",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 3,
+    "why": "temperature rise, each small mark worth 2 degrees",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 4,
+    "why": "temperatures below zero and differences across zero",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 3,
+    "why": "measuring jug where each small mark is 100 ml",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 6,
+    "why": "decimal litres, small marks of a tenth",
+    "skills": ["fractions-and-percents"]
+  }
 ]

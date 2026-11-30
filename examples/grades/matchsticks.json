@@ -5,19 +5,122 @@
     "why": "squares in a row: count squares and matches",
     "skills": ["matchsticks", "figure-counting"]
   },
-  { "grade": 2, "why": "move one match within a digit to fix a sum" },
-  { "grade": 2, "why": "a moved match shown: is the sum now right?" },
-  { "grade": 3, "why": "move one match from a digit to the sign" },
-  { "grade": 3, "why": "count all squares in a two-by-two grid" },
-  { "grade": 4, "why": "move the match of the plus onto a digit" },
-  { "grade": 4, "why": "take the blue match away: how many triangles remain?" },
-  { "grade": 5, "why": "count all triangles in a triangle of side three" },
-  { "grade": 5, "why": "two spokes gone: count the triangles and rhombi left" },
-  { "grade": 6, "why": "take the four red matches away: how many squares remain?" },
+  {
+    "grade": 2,
+    "why": "move one match within a digit to fix a sum",
+    "skills": ["mend-and-fill-sums"]
+  },
+  {
+    "grade": 2,
+    "why": "a moved match shown: is the sum now right?",
+    "skills": ["mend-and-fill-sums"]
+  },
+  {
+    "grade": 3,
+    "why": "move one match from a digit to the sign",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 3,
+    "why": "count all squares in a two-by-two grid",
+    "skills": ["shapes-by-size", "matches-and-segments"]
+  },
+  {
+    "grade": 4,
+    "why": "move the match of the plus onto a digit",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "take the blue match away: how many triangles remain?",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 5,
+    "why": "count all triangles in a triangle of side three",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "two spokes gone: count the triangles and rhombi left",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "take the four red matches away: how many squares remain?",
+    "skills": ["triangles-and-matches"]
+  },
   { "grade": 1, "why": "count the matches in a two-digit number", "skills": ["matchsticks"] },
   {
     "grade": 1,
     "why": "seven matches make three triangles, count both",
     "skills": ["matchsticks", "figure-counting"]
+  },
+  { "grade": 3, "why": "move one match so the sum is right", "skills": ["matches-and-segments"] },
+  {
+    "grade": 3,
+    "why": "take two matches from a two by two, leave two squares",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 4,
+    "why": "move one match in a sum of two-digit numbers",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "a strip of triangles, matches for a longer strip",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 4,
+    "why": "move one match to make the largest number",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 5,
+    "why": "the fewest matches to take so no square is left",
+    "skills": ["figures-and-matches"]
+  },
+  { "grade": 5, "why": "move two matches so the sum is right", "skills": ["figures-and-matches"] },
+  {
+    "grade": 5,
+    "why": "triangles of side one, two, three, matches for side ten",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "all these matches laid again as the largest number",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "move two matches in a sum of two-digit numbers",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "the fewest matches to take so no square of any size survives",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "the fewest matches to take so no triangle is left",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "all these matches laid again as the smallest number",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "take eight matches away, leave exactly two squares",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "move one match in a sum of three numbers",
+    "skills": ["triangles-and-matches"]
   }
 ]

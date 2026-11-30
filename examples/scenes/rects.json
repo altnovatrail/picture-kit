@@ -1,0 +1,637 @@
+[
+  {
+    "kind": "rects",
+    "frame": [5, 5],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 3, 2],
+        "name": "A",
+        "area": 24
+      },
+      {
+        "at": [3, 0, 2, 2],
+        "name": "B",
+        "area": 15
+      },
+      {
+        "at": [0, 2, 3, 3],
+        "name": "C",
+        "area": 56
+      },
+      {
+        "at": [3, 2, 2, 3],
+        "name": "D",
+        "area": "?"
+      }
+    ],
+    "facts": {
+      "widths": [3, 3, 2, 3, 2],
+      "heights": [2, 1, 3, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [6, 4],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 2, 2],
+        "name": "A",
+        "perimeter": 18
+      },
+      {
+        "at": [2, 0, 4, 2],
+        "name": "B",
+        "perimeter": 26,
+        "fill": "yellow"
+      },
+      {
+        "at": [0, 2, 2, 2],
+        "name": "C",
+        "perimeter": 22,
+        "fill": "yellow"
+      },
+      {
+        "at": [2, 2, 4, 2],
+        "name": "D",
+        "perimeter": "?"
+      }
+    ],
+    "facts": {
+      "widths": [2, 3, 2, 2, 2, 3],
+      "heights": [2, 2, 3, 3]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [8, 6],
+    "overlap": true,
+    "unit": "m",
+    "parts": [
+      {
+        "at": [0, 0, 5, 4],
+        "name": "A",
+        "area": 20,
+        "fill": "blue"
+      },
+      {
+        "at": [3, 2, 5, 4],
+        "name": "B",
+        "area": 42,
+        "fill": "red"
+      }
+    ],
+    "whole": {
+      "area": 80,
+      "bare": 22,
+      "overlap": "?"
+    },
+    "facts": {
+      "widths": [1, 1, 1, 1, 1, 1, 2, 2],
+      "heights": [1, 1, 1, 1, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [8, 4],
+    "unit": "cm",
+    "folds": [
+      {
+        "edge": "right",
+        "depth": 2
+      },
+      {
+        "edge": "right",
+        "depth": 2
+      }
+    ],
+    "perimeters": [84, 70, "?"],
+    "facts": {
+      "widths": [6, 5, 3, 4, 4, 3, 3, 4],
+      "heights": [2, 3, 2, 3]
+    }
+  },
+  {
+    "kind": "rects",
+    "overlap": true,
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 5, 5],
+        "square": true,
+        "fill": "blue"
+      },
+      {
+        "at": [4, 4, 3, 3],
+        "square": true,
+        "fill": "yellow"
+      }
+    ],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [5, 0],
+        "length": 7
+      },
+      {
+        "from": [5, 4],
+        "to": [7, 4],
+        "length": 2
+      },
+      {
+        "from": [4, 5],
+        "to": [4, 7],
+        "length": 2
+      }
+    ],
+    "whole": {
+      "perimeter": "?"
+    },
+    "facts": {
+      "widths": [2, 1, 1, 1, 2, 1, 1],
+      "heights": [2, 1, 1, 1, 2, 1, 1]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [6, 4],
+    "unit": "m",
+    "parts": [
+      {
+        "at": [0, 0, 3, 2],
+        "name": "A",
+        "area": 24,
+        "fill": "yellow"
+      },
+      {
+        "at": [3, 0, 3, 2],
+        "name": "B",
+        "area": 20
+      },
+      {
+        "at": [0, 2, 2, 2],
+        "name": "C",
+        "area": 9
+      },
+      {
+        "at": [2, 2, 2, 2],
+        "name": "D",
+        "area": 12,
+        "fill": "green"
+      },
+      {
+        "at": [4, 2, 2, 2],
+        "name": "E",
+        "area": "?",
+        "fill": "pink"
+      }
+    ],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [3, 0],
+        "length": 6
+      },
+      {
+        "from": [0, 2],
+        "to": [0, 4],
+        "length": 3
+      }
+    ],
+    "facts": {
+      "widths": [2, 1, 3, 1, 2, 2],
+      "heights": [2, 2, 2, 1]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [5, 3],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 2, 2],
+        "square": true,
+        "fill": "gray",
+        "perimeter": 12
+      },
+      {
+        "at": [2, 0, 3, 2]
+      },
+      {
+        "at": [0, 2, 5, 1],
+        "perimeter": 20
+      }
+    ],
+    "whole": {
+      "perimeter": "?"
+    },
+    "facts": {
+      "widths": [2, 1, 2, 2, 1],
+      "heights": [2, 1, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [6, 5],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 2, 3],
+        "twin": "a",
+        "area": "?",
+        "fill": "blue"
+      },
+      {
+        "at": [2, 0, 2, 3],
+        "twin": "a",
+        "fill": "blue"
+      },
+      {
+        "at": [4, 0, 2, 3],
+        "twin": "a",
+        "fill": "blue"
+      },
+      {
+        "at": [0, 3, 3, 2],
+        "twin": "a",
+        "fill": "blue"
+      },
+      {
+        "at": [3, 3, 3, 2],
+        "twin": "a",
+        "fill": "blue"
+      }
+    ],
+    "whole": {
+      "perimeter": 22
+    },
+    "facts": {
+      "widths": [1, 1, 1, 1, 1, 1],
+      "heights": [1, 1, 1, 1, 1]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [8, 5],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 5, 5],
+        "square": true,
+        "fill": "orange"
+      },
+      {
+        "at": [5, 0, 3, 3],
+        "square": true,
+        "fill": "yellow"
+      },
+      {
+        "at": [6, 3, 2, 2],
+        "square": true,
+        "fill": "green"
+      },
+      {
+        "at": [5, 3, 1, 1],
+        "square": true,
+        "fill": "blue"
+      },
+      {
+        "at": [5, 4, 1, 1],
+        "square": true,
+        "fill": "blue"
+      }
+    ],
+    "marks": [
+      {
+        "from": [5, 5],
+        "to": [6, 5],
+        "length": 2
+      }
+    ],
+    "whole": {
+      "perimeter": "?"
+    },
+    "facts": {
+      "widths": [2, 2, 2, 2, 2, 2, 2, 2],
+      "heights": [2, 2, 2, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 2, 4, 4],
+        "square": true,
+        "fill": "green"
+      },
+      {
+        "at": [4, 0, 6, 6],
+        "square": true,
+        "fill": "yellow"
+      },
+      {
+        "at": [10, 3, 3, 3],
+        "square": true,
+        "fill": "red"
+      }
+    ],
+    "marks": [
+      {
+        "from": [4, 0],
+        "to": [10, 0],
+        "length": 6
+      },
+      {
+        "from": [0, 2],
+        "to": [0, 6],
+        "length": 4
+      },
+      {
+        "from": [13, 3],
+        "to": [13, 6],
+        "length": "?"
+      }
+    ],
+    "whole": {
+      "perimeter": 38
+    },
+    "facts": {
+      "widths": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "heights": [1, 1, 1, 1, 1, 1]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [5, 5],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 3, 2],
+        "twin": "a",
+        "area": "?",
+        "fill": "purple"
+      },
+      {
+        "at": [3, 0, 2, 3],
+        "twin": "a",
+        "fill": "purple"
+      },
+      {
+        "at": [2, 3, 3, 2],
+        "twin": "a",
+        "fill": "purple"
+      },
+      {
+        "at": [0, 2, 2, 3],
+        "twin": "a",
+        "fill": "purple"
+      },
+      {
+        "at": [2, 2, 1, 1],
+        "square": true,
+        "area": 9,
+        "fill": "white"
+      }
+    ],
+    "whole": {
+      "area": 49
+    },
+    "facts": {
+      "widths": [1, 1, 3, 1, 1],
+      "heights": [1, 1, 3, 1, 1]
+    }
+  },
+  {
+    "kind": "rects",
+    "overlap": true,
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 3, 3],
+        "square": true,
+        "twin": "a",
+        "fill": "blue"
+      },
+      {
+        "at": [2, 0, 3, 3],
+        "square": true,
+        "twin": "a",
+        "fill": "green"
+      },
+      {
+        "at": [4, 0, 3, 3],
+        "square": true,
+        "twin": "a",
+        "fill": "orange"
+      }
+    ],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [0, 3],
+        "length": 6
+      },
+      {
+        "from": [2, 0],
+        "to": [3, 0],
+        "length": 2
+      },
+      {
+        "from": [4, 3],
+        "to": [5, 3],
+        "length": 2
+      }
+    ],
+    "whole": {
+      "covered": "?"
+    },
+    "facts": {
+      "widths": [2, 2, 2, 2, 2, 2, 2],
+      "heights": [2, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [7, 4],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 3, 3],
+        "square": true,
+        "fill": "gray"
+      },
+      {
+        "at": [3, 0, 2, 2],
+        "square": true,
+        "fill": "gray",
+        "perimeter": 16
+      },
+      {
+        "at": [5, 0, 2, 2],
+        "perimeter": 14
+      },
+      {
+        "at": [3, 2, 4, 1],
+        "perimeter": 18
+      },
+      {
+        "at": [0, 3, 7, 1],
+        "perimeter": 30
+      }
+    ],
+    "whole": {
+      "perimeter": "?"
+    },
+    "facts": {
+      "widths": [2, 2, 2, 2, 2, 2, 1],
+      "heights": [2, 2, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [9, 3],
+    "unit": "cm",
+    "back": "blue",
+    "folds": [
+      {
+        "edge": "right",
+        "depth": 3
+      },
+      {
+        "edge": "left",
+        "depth": 3
+      }
+    ],
+    "perimeters": [70, "?", 38],
+    "facts": {
+      "widths": [2, 3, 3, 3, 3, 2, 2, 3, 3],
+      "heights": [4, 4, 3]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [10, 2],
+    "unit": "cm",
+    "folds": [
+      {
+        "edge": "right",
+        "depth": 3
+      },
+      {
+        "edge": "right",
+        "depth": 3
+      }
+    ],
+    "perimeters": [null, 50, 34],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [10, 0],
+        "length": "?"
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 2],
+        "length": 4
+      }
+    ],
+    "facts": {
+      "widths": [5, 3, 2, 3, 3, 2, 3, 3, 2, 3],
+      "heights": [2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [5, 4],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 2, 4],
+        "area": 24,
+        "fill": "yellow"
+      },
+      {
+        "at": [2, 0, 3, 2],
+        "area": 24,
+        "fill": "green"
+      },
+      {
+        "at": [2, 2, 3, 2],
+        "area": 24,
+        "fill": "blue"
+      }
+    ],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [2, 0],
+        "length": 3
+      }
+    ],
+    "whole": {
+      "perimeter": "?"
+    },
+    "facts": {
+      "widths": [1, 2, 2, 2, 2],
+      "heights": [2, 2, 2, 2]
+    }
+  },
+  {
+    "kind": "rects",
+    "frame": [6, 5],
+    "unit": "cm",
+    "parts": [
+      {
+        "at": [0, 0, 2, 3],
+        "name": "A",
+        "area": 15
+      },
+      {
+        "at": [2, 0, 4, 1],
+        "name": "B",
+        "area": 16,
+        "fill": "yellow"
+      },
+      {
+        "at": [2, 1, 2, 2],
+        "name": "C",
+        "area": 12
+      },
+      {
+        "at": [4, 1, 2, 2],
+        "name": "D",
+        "area": 12,
+        "fill": "red"
+      },
+      {
+        "at": [0, 3, 3, 2],
+        "name": "E",
+        "area": 20,
+        "fill": "blue"
+      },
+      {
+        "at": [3, 3, 3, 2],
+        "name": "F",
+        "area": "?"
+      }
+    ],
+    "marks": [
+      {
+        "from": [0, 0],
+        "to": [2, 0],
+        "length": 3
+      },
+      {
+        "from": [6, 3],
+        "to": [6, 5],
+        "length": 4
+      }
+    ],
+    "facts": {
+      "widths": [2, 1, 2, 2, 2, 2],
+      "heights": [2, 2, 1, 2, 2]
+    }
+  }
+]

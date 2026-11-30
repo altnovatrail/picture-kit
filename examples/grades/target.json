@@ -1,19 +1,114 @@
 [
   { "grade": 1, "why": "adding two small scores", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "adding the points of hoops on pegs", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "comparing two sums of three darts" },
-  { "grade": 2, "why": "adding three scores, comparing two totals" },
-  { "grade": 3, "why": "which totals three darts can and cannot make" },
-  { "grade": 3, "why": "adding the scores of parts and the bull's-eye" },
-  { "grade": 4, "why": "finding unknown ring scores from the totals" },
-  { "grade": 4, "why": "finding a peg's score from the total" },
-  { "grade": 5, "why": "checking totals, finding a missing score" },
-  { "grade": 5, "why": "five darts, scores up to twenty, a total" },
-  { "grade": 6, "why": "which totals are possible: parity and combinations" },
+  { "grade": 2, "why": "comparing two sums of three darts", "skills": ["coins-and-darts"] },
+  { "grade": 2, "why": "adding three scores, comparing two totals", "skills": ["coins-and-darts"] },
+  {
+    "grade": 3,
+    "why": "which totals three darts can and cannot make",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 3,
+    "why": "adding the scores of parts and the bull's-eye",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 4,
+    "why": "finding unknown ring scores from the totals",
+    "skills": ["darts-and-prices"]
+  },
+  { "grade": 4, "why": "finding a peg's score from the total", "skills": ["darts-and-prices"] },
+  {
+    "grade": 5,
+    "why": "checking totals, finding a missing score",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 5,
+    "why": "five darts, scores up to twenty, a total",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 6,
+    "why": "which totals are possible: parity and combinations",
+    "skills": ["totals-weights-and-binary"]
+  },
   {
     "grade": 1,
     "why": "adding three small scores and comparing two",
     "skills": ["number-puzzles"]
   },
-  { "grade": 1, "why": "adding the points of three hoops", "skills": ["number-puzzles"] }
+  { "grade": 1, "why": "adding the points of three hoops", "skills": ["number-puzzles"] },
+  {
+    "grade": 3,
+    "why": "two ring toss boards: multiply, add and compare",
+    "skills": ["cards-coins-and-darts"]
+  },
+  {
+    "grade": 3,
+    "why": "four darts make 25 on a board with a bull's-eye",
+    "skills": ["cards-coins-and-darts"]
+  },
+  { "grade": 4, "why": "only odd scores: can four darts total 25", "skills": ["darts-and-prices"] },
+  {
+    "grade": 4,
+    "why": "fewest darts for exactly 37, every dart scoring",
+    "skills": ["darts-and-prices"]
+  },
+  {
+    "grade": 4,
+    "why": "ways three darts in different parts make 18",
+    "skills": ["darts-and-prices"]
+  },
+  {
+    "grade": 5,
+    "why": "two unknown parts found from two totals",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 5,
+    "why": "how many different totals three hoops can make",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 5,
+    "why": "three boards, pair sums of unknown pegs, find each",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 5,
+    "why": "a ring's score from one total three times another",
+    "skills": ["darts-and-unknown-scores"]
+  },
+  {
+    "grade": 6,
+    "why": "fewest darts for exactly 50 with awkward scores",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 6,
+    "why": "the largest score no number of darts can make",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 6,
+    "why": "three unknown rings from three totals, then the fourth",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 6,
+    "why": "pegs worth powers of two: one way to each total",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 6,
+    "why": "which darts make exactly 100 from six awkward scores",
+    "skills": ["totals-weights-and-binary"]
+  },
+  {
+    "grade": 6,
+    "why": "every score a multiple of 3: which totals cannot be",
+    "skills": ["totals-weights-and-binary"]
+  }
 ]

@@ -1,0 +1,61 @@
+[
+  {
+    "kind": "flowchart",
+    "input": 6,
+    "steps": [{ "while": "≠ 1", "do": [{ "if": "even", "yes": ["÷ 2"], "no": ["× 3", "+ 1"] }] }]
+  },
+  {
+    "kind": "flowchart",
+    "input": "?",
+    "steps": ["× 2", { "if": "> 50", "yes": ["- 50"], "no": ["+ 7"] }],
+    "output": 31
+  },
+  { "kind": "flowchart", "input": 3, "steps": [{ "while": "< 100", "do": ["× 2", "+ 1"] }] },
+  { "kind": "flowchart", "input": 2, "steps": [{ "repeat": 4, "do": ["× 3", "- 2"] }] },
+  {
+    "kind": "flowchart",
+    "input": "?",
+    "steps": [
+      {
+        "if": "even",
+        "yes": [{ "if": "multiple of 3", "yes": [{ "end": "A" }], "no": [{ "end": "B" }] }],
+        "no": [{ "if": "> 15", "yes": [{ "end": "C" }], "no": [{ "end": "D" }] }]
+      }
+    ]
+  },
+  {
+    "kind": "flowchart",
+    "input": 58,
+    "steps": [
+      "digit sum",
+      { "if": "> 9", "yes": ["digit sum"] },
+      { "if": "even", "yes": [{ "end": "red" }], "no": [{ "end": "blue" }] }
+    ]
+  },
+  { "kind": "flowchart", "input": 98765, "steps": [{ "while": "> 9", "do": ["digit sum"] }] },
+  { "kind": "flowchart", "input": "?", "steps": [{ "while": "even", "do": ["÷ 2"] }], "output": 1 },
+  { "kind": "flowchart", "input": "?", "steps": [{ "while": "≥ 7", "do": ["- 7"] }], "output": 3 },
+  { "kind": "flowchart", "input": 5, "steps": [{ "until": "> 100", "do": ["× 2", "- 3"] }] },
+  {
+    "kind": "flowchart",
+    "input": 4,
+    "steps": [{ "repeat": 5, "do": [{ "if": "even", "yes": ["÷ 2"], "no": ["+ 5"] }] }]
+  },
+  {
+    "kind": "flowchart",
+    "input": "?",
+    "steps": ["square", { "if": "odd", "yes": ["+ 1"] }, "÷ 2"],
+    "output": 25
+  },
+  {
+    "kind": "flowchart",
+    "input": 37,
+    "steps": [{ "until": "multiple of 5", "do": ["reverse", "+ 1"] }]
+  },
+  {
+    "kind": "flowchart",
+    "input": "?",
+    "steps": [{ "if": "odd", "yes": ["× 3"], "no": ["÷ 2"] }, "+ 4"],
+    "output": 19
+  }
+]

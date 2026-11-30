@@ -1,38 +1,179 @@
 [
   { "grade": 1, "why": "one tipped balance, two fruits", "skills": ["balance"] },
-  { "grade": 2, "why": "chain of two tipped balances, three animals" },
-  { "grade": 3, "why": "swap through two level balances, three times two" },
-  { "grade": 4, "why": "match given gram weights, two balls on one pan" },
-  { "grade": 3, "why": "two balances that leave the lightest undecided" },
-  { "grade": 3, "why": "three tipped balances, one of them extra" },
-  { "grade": 2, "why": "take the same carrot off both pans" },
+  {
+    "grade": 2,
+    "why": "chain of two tipped balances, three animals",
+    "skills": ["balances-and-swaps"]
+  },
+  {
+    "grade": 3,
+    "why": "swap through two level balances, three times two",
+    "skills": ["balance-chains"]
+  },
+  {
+    "grade": 4,
+    "why": "match given gram weights, two balls on one pan",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 3,
+    "why": "two balances that leave the lightest undecided",
+    "skills": ["balance-chains"]
+  },
+  { "grade": 3, "why": "three tipped balances, one of them extra", "skills": ["balance-chains"] },
+  { "grade": 2, "why": "take the same carrot off both pans", "skills": ["balances-and-swaps"] },
   { "grade": 1, "why": "one level balance, count three chicks", "skills": ["balance"] },
-  { "grade": 4, "why": "two balloons against one, the comparison stays undecided" },
-  { "grade": 2, "why": "chain of two tipped balances, three fruits" },
+  {
+    "grade": 4,
+    "why": "two balloons against one, the comparison stays undecided",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 2,
+    "why": "chain of two tipped balances, three fruits",
+    "skills": ["balances-and-swaps"]
+  },
   { "grade": 1, "why": "one level balance, add 5 kg and 2 kg", "skills": ["balance"] },
-  { "grade": 2, "why": "a pineapple between 1 kg and 2 kg" },
-  { "grade": 3, "why": "four cookies and six candies balance one cake" },
-  { "grade": 2, "why": "compare two things by the pencils balancing them" },
+  { "grade": 2, "why": "a pineapple between 1 kg and 2 kg", "skills": ["balances-and-swaps"] },
+  {
+    "grade": 3,
+    "why": "four biscuits and six sweets balance one cake",
+    "skills": ["balance-chains"]
+  },
+  {
+    "grade": 2,
+    "why": "compare two things by the pencils balancing them",
+    "skills": ["balances-and-swaps"]
+  },
   { "grade": 1, "why": "one tipped balance, an elephant against monkeys", "skills": ["balance"] },
-  { "grade": 2, "why": "a tipped and a level balance, count penguins" },
-  { "grade": 3, "why": "swap a triangle for two circles" },
-  { "grade": 4, "why": "three balances, level and tipped, several of a kind" },
+  {
+    "grade": 2,
+    "why": "a tipped and a level balance, count penguins",
+    "skills": ["balances-and-swaps"]
+  },
+  { "grade": 3, "why": "swap a triangle for two circles", "skills": ["balance-chains"] },
+  {
+    "grade": 4,
+    "why": "three balances, level and tipped, several of a kind",
+    "skills": ["weighing-and-pouring"]
+  },
   { "grade": 1, "why": "number cards, three and four balance seven", "skills": ["balance"] },
-  { "grade": 2, "why": "compare two balls by the tennis balls balancing them" },
-  { "grade": 3, "why": "two fish against one crab, single weights unknown" },
-  { "grade": 2, "why": "a level then a tipped balance, pass the order on" },
-  { "grade": 2, "why": "eight coins balance two keys, halve" },
-  { "grade": 2, "why": "the same things tipped and level, spot the contradiction" },
-  { "grade": 2, "why": "weights one, two, three, swap down to ones" },
+  {
+    "grade": 2,
+    "why": "compare two balls by the tennis rackets balancing them",
+    "skills": ["balances-and-swaps"]
+  },
+  {
+    "grade": 3,
+    "why": "two fish against one crab, single weights unknown",
+    "skills": ["balance-chains"]
+  },
+  {
+    "grade": 2,
+    "why": "a level then a tipped balance, pass the order on",
+    "skills": ["balances-and-swaps"]
+  },
+  { "grade": 2, "why": "eight coins balance two keys, halve", "skills": ["balances-and-swaps"] },
+  {
+    "grade": 2,
+    "why": "the same things tipped and level, spot the contradiction",
+    "skills": ["balances-and-swaps"]
+  },
+  {
+    "grade": 2,
+    "why": "weights one, two, three, swap down to ones",
+    "skills": ["balances-and-swaps"]
+  },
   { "grade": 1, "why": "one tipped balance, bananas against a coconut", "skills": ["balance"] },
-  { "grade": 3, "why": "chain of three tipped balances, four things" },
-  { "grade": 3, "why": "weights in hundreds of grams, add and compare" },
+  {
+    "grade": 3,
+    "why": "chain of three tipped balances, four things",
+    "skills": ["balance-chains"]
+  },
+  {
+    "grade": 3,
+    "why": "weights in hundreds of grams, add and compare",
+    "skills": ["balance-chains"]
+  },
   { "grade": 1, "why": "one tipped balance, seven leaves against a rock", "skills": ["balance"] },
-  { "grade": 3, "why": "three balances mixing level and tipped, four balls" },
-  { "grade": 4, "why": "three level balances in a chain, multiply down to grams" },
-  { "grade": 4, "why": "two weighings find the one lighter ball of five" },
-  { "grade": 5, "why": "three pairs weighed, add all three balances to find each" },
-  { "grade": 5, "why": "four balance three, together 700 g, split by the ratio" },
-  { "grade": 6, "why": "two balances as a system, take one from the other" },
-  { "grade": 6, "why": "pair sums level and tipped, combine them to find the lightest" }
+  {
+    "grade": 3,
+    "why": "three balances mixing level and tipped, four balls",
+    "skills": ["balance-chains"]
+  },
+  {
+    "grade": 4,
+    "why": "three level balances in a chain, multiply down to grams",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "two weighings find the one lighter ball of five",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 5,
+    "why": "three pairs weighed, add all three balances to find each",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 5,
+    "why": "four balance three, together 700 g, split by the ratio",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 6,
+    "why": "two balances as a system, take one from the other",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 6,
+    "why": "pair sums level and tipped, combine them to find the lightest",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 5,
+    "why": "nine coins, one lighter: two weighings shown, name it",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 5,
+    "why": "two labels swapped: two weighings show which",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 5,
+    "why": "three level balances: which one tells nothing new",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 5,
+    "why": "weights on both pans: the parcel weighs the difference",
+    "skills": ["balances-and-levers"]
+  },
+  {
+    "grade": 6,
+    "why": "two light coins among five, two weighings name both",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 6,
+    "why": "two level balances with weights on both sides, solve both",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 6,
+    "why": "tipped balances squeeze a whole number of grams to one value",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 6,
+    "why": "coins taken from three bags, one weighing names the fake bag",
+    "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 6,
+    "why": "five weights 1 to 5 g, three balances fix them all",
+    "skills": ["balances-and-mobiles"]
+  }
 ]

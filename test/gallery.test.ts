@@ -20,15 +20,24 @@ test("the gallery draws every example scene, a bundle for each kind", () => {
   assert.ok(built.scenes > 500);
   assert.equal("tasks" in data, false);
   assert.equal(data.course.course, "novatrail/olympiad-tasks");
-  const first = data.scenes.filter((s) => s.grades.includes(1));
-  assert.ok(first.length > 0 && first.every((s) => s.skills.length > 0));
-  assert.ok(data.scenes.filter((s) => !s.grades.includes(1)).every((s) => s.skills.length === 0));
-  assert.deepEqual(data.kinds.map((k) => k.kind).sort(), kinds.map((k) => k.kind).sort());
+  assert.deepEqual(
+    data.course.grades.map((g) => g.grade),
+    [1, 2, 3, 4, 5, 6],
+  );
+  // Every grade has its module, so every scene carries the skills of its grade's module.
+  assert.ok(data.scenes.every((s) => s.skills.length > 0));
+  const byName = (a: string, b: string) => a.localeCompare(b);
+  assert.deepEqual(
+    data.kinds.map((k) => k.kind).sort(byName),
+    kinds.map((k) => k.kind).sort(byName),
+  );
   for (const { kind, count } of data.kinds) {
     assert.ok(count > 0, kind);
     const bundle = JSON.parse(readFileSync(join(out, "p", `k-${kind}.json`), "utf8"));
     const numbers = data.scenes.filter((s) => s.kind === kind).map((s) => s.n);
-    assert.deepEqual(Object.keys(bundle).sort(), numbers, kind);
+    // Numbers pass 999 and grow a digit, so they compare as numbers, not as text.
+    const byNumber = (a: string, b: string) => Number(a) - Number(b);
+    assert.deepEqual(Object.keys(bundle).sort(byNumber), numbers.sort(byNumber), kind);
   }
   assert.match(readFileSync(join(out, "index.html"), "utf8"), /^<!doctype html>/);
 });

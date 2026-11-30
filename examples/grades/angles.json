@@ -1,0 +1,97 @@
+[
+  {
+    "grade": 6,
+    "why": "angles on a straight line, two given and one asked",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "angles round a point, a right angle among them",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "three lines through a point, vertically opposite angles",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "parallel lines cut by a transversal, the angle across",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a zigzag between parallel lines, the angle at its bend",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "the exterior angle of a triangle and an angle inside",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "an isosceles triangle from an angle outside its base",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a square and an equilateral triangle on one side",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a square, a pentagon and a hexagon round a point",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "the five tips of a star, their sum",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "angles named by letters, the exterior angle of a triangle",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a triangle between parallel lines, alternate angles",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a triangle of diagonals inside a regular hexagon",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "regular pentagons laid side by side, the angle between",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a rhombus and its diagonal, isosceles and parallel angles",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "two bisectors on a straight line, the angle between them",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "co-interior angles named by letters, an equation to solve",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "regular octagons side by side, how many close a ring",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "an isosceles triangle cut into two isosceles triangles",
+    "skills": ["angles-and-clock-hands"]
+  }
+]

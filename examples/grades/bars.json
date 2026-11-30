@@ -1,0 +1,127 @@
+[
+  {
+    "grade": 3,
+    "why": "part and whole: the whole less the part shown",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "comparison: a brace over how many more",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "equal units: four units make the total",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "a longer bar: the same length and 6 more",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "comparison, then the total of both bars",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 4,
+    "why": "units: 3 units of difference give one unit",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "before and after: a part goes from one to the other",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "sum and difference: take the difference away first",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "three bars of units sharing one total",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "before and after: two moves, then the total",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "a fraction as units: 3 units of 5 are left",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "two strips overlap: the overlap counted once",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 5,
+    "why": "ratio before, equal after: the move is one unit",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "points on a road: the middle gap counted twice",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "three bars: one more, one less, and their total",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "before and after with three: who has most after the moves",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "units across three bars: a difference of 2 units",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 6,
+    "why": "a fraction of the rest: the units cut again",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "ages: the difference stays the same as years go by",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "the total stays the same, so the units are the same",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "two ratios, before and after: units of two sizes",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "points on a road: three overlapping distances",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "decimals: take the extras away, then share",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "units first, then the moves, then the difference",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "an overlap not shown: the strip's length cannot be told",
+    "skills": ["fractions-and-percents"]
+  }
+]

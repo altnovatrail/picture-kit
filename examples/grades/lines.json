@@ -1,0 +1,82 @@
+[
+  {
+    "grade": 5,
+    "why": "two lines with sums; fill the corner first, then the ?",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "three lines through a centre, equal sums, cards to place",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "rows of three trees in a square of nine",
+    "skills": ["trees-in-rows-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "count where four segments cross",
+    "skills": ["trees-in-rows-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "how many segments the red one crosses",
+    "skills": ["trees-in-rows-and-crossings"]
+  },
+  {
+    "grade": 5,
+    "why": "a ladder of slots, each line with its sum",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "rows of three trees in a triangle with its middles",
+    "skills": ["trees-in-rows-and-crossings"]
+  },
+  {
+    "grade": 6,
+    "why": "four lines, six crossings, cards 1 to 6: parity",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "four lines through a centre; the least equal sum",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "moving letters so lines stay lines: a triangle",
+    "skills": ["points-in-rows-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "moving letters so lines stay lines: four lines",
+    "skills": ["points-in-rows-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "chords of a circle; count the crossings",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "trees on a grid five steps apart",
+    "skills": ["points-in-rows-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "nine trees in rows of three",
+    "skills": ["points-in-rows-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "two circles and a line with equal sums",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "three lines through a centre; the greatest equal sum",
+    "skills": ["magic-stars-and-lines"]
+  }
+]

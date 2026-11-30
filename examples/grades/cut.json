@@ -1,0 +1,97 @@
+[
+  {
+    "grade": 4,
+    "why": "four equal parts of a square, a star in each",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 4,
+    "why": "read the area of a lettered part along the cut",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 4,
+    "why": "check whether the three parts of a cut are equal",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 4,
+    "why": "count the ways to cut a rectangle into two L pieces",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 4,
+    "why": "area of a figure, each half square counting a half",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 4,
+    "why": "whether the two parts of a figure make a long rectangle",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 5,
+    "why": "count the ways to cut a figure into two equal halves",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "fewest colours for a map, no two neighbours alike",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "count the parts of a map that border one part",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "four equal parts of a square, a grey square in each",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "count the ways dominoes cover a strip two squares high",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "check that four triangles cut along diagonals are equal",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "whether four parts drawn apart fill a long rectangle",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 6,
+    "why": "ways to cut a square with a hole into four, alike once",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "whether the two steps of a rectangle make a square",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "ways to halve a square along the grid, alike ones once",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "four equal parts, each with a star and a strawberry",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "show that T pieces cannot cover a six by six square",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "two halves of a house are equal only turned over",
+    "skills": ["cutting-ways"]
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "grade": 6,
+    "why": "a missing result from the points, three points for a win",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "a player's points from the total of a chess round robin",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "wins, draws and losses, a missing result from equal points",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "a missing score from the goals scored and let in",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "how many games six teams play in a round robin",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "only the points of three teams, the fourth team's points",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "two points for a win, the most a team can still get",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "who won, when some games and points are erased",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "all the points together from a whole table of results",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "chess, the most points one player can still have",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "chess, a missing game found from half points",
+    "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "five teams' scores, a missing score from the goals",
+    "skills": ["round-robin-tables"]
+  }
+]

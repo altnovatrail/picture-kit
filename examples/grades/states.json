@@ -1,0 +1,82 @@
+[
+  {
+    "grade": 5,
+    "why": "following arrows from start to end; spotting the impossible strip",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "finding the picture that fits between two arrows",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "a ball passed round a loop: where it is after ten passes",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "fewest card steps to turn two apples into two lemons",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "the cards keep one red bead first; spotting the impossible row",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 5,
+    "why": "counting the letter strips of walks that end at the castle",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 6,
+    "why": "longest walk passing no state twice, and why one is missed",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "longest route across the map visiting no place twice",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "counting the strips of shapes that eight-arrow walks write",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "reading binary digits through a machine: which digit fits",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "rewriting every letter at once makes rows of Fibonacci lengths",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "counting red beads after five steps by tracking the counts",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "a sum kept modulo three shows which row cannot be made",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "checking each strip against the arrows of a ring of eight",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "rewriting every letter at once: the row after three steps",
+    "skills": ["rules-applied-step-by-step"]
+  },
+  {
+    "grade": 6,
+    "why": "fewest labelled arrows from the bus to the aeroplane",
+    "skills": ["rules-applied-step-by-step"]
+  }
+]

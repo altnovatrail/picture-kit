@@ -1,0 +1,99 @@
+[
+  {
+    "grade": 3,
+    "why": "count the red small triangles in a big triangle",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 3,
+    "why": "how many triangles of every size hide in a big triangle?",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 3,
+    "why": "add the two hexagons below to fill the top of the pyramid",
+    "skills": ["magic-squares-and-walls"]
+  },
+  { "grade": 3, "why": "count the hexagons that touch a bee", "skills": ["shapes-by-size"] },
+  {
+    "grade": 4,
+    "why": "count the sides round a yellow figure of hexagons",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 4,
+    "why": "work down a pyramid of sums from its top",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 4,
+    "why": "the bee’s shortest flight to the sunflower round the drops",
+    "skills": ["shortest-and-counted-routes"]
+  },
+  {
+    "grade": 4,
+    "why": "colour a pyramid of hexagons up from its bottom row",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 4,
+    "why": "are the four parts of the cut triangle the same?",
+    "skills": ["cut-into-equal-parts"]
+  },
+  {
+    "grade": 5,
+    "why": "count the triangles of every size in a hexagon",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "does a star hide under the question mark?",
+    "skills": ["sudoku-cages-and-hidden-stars"]
+  },
+  {
+    "grade": 5,
+    "why": "build a pyramid of differences up to its top",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  { "grade": 5, "why": "how many triangles are wholly red?", "skills": ["figures-and-matches"] },
+  {
+    "grade": 5,
+    "why": "how many stars hide in the hexagon of hexagons?",
+    "skills": ["sudoku-cages-and-hidden-stars"]
+  },
+  {
+    "grade": 6,
+    "why": "the perimeter of a zigzag strip of small triangles",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "find a bottom colour from the top of the pyramid",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "find a hidden bottom number from the top and three more",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "are the two halves of the hexagon the same shape?",
+    "skills": ["cutting-ways"]
+  },
+  {
+    "grade": 6,
+    "why": "the number of stars decides the question mark",
+    "skills": ["grid-puzzles-and-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "the bee’s shortest way round the thick walls",
+    "skills": ["street-distances"]
+  },
+  {
+    "grade": 6,
+    "why": "cut into four parts: are they all the same shape?",
+    "skills": ["cutting-ways"]
+  }
+]

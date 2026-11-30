@@ -1,0 +1,788 @@
+[
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 8
+    },
+    "curves": [
+      {
+        "line": ["A", "C"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["A", "B", "C"],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 8
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [10, 6]
+    },
+    "points": [
+      {
+        "name": "M",
+        "on": ["A", "B"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["M", "C", "D"]
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 6
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"]
+      },
+      {
+        "name": "Q",
+        "on": ["B", "C"]
+      },
+      {
+        "name": "R",
+        "on": ["C", "D"]
+      },
+      {
+        "name": "S",
+        "on": ["D", "A"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "Q", "R", "S"]
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [12, 8]
+    },
+    "points": [
+      {
+        "name": "E",
+        "xy": [7, 0]
+      },
+      {
+        "name": "F",
+        "xy": [7, 3]
+      },
+      {
+        "name": "G",
+        "xy": [12, 3]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["A", "E", "F", "G", "C", "D"],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "D",
+        "to": "C",
+        "label": 12
+      },
+      {
+        "from": "A",
+        "to": "D",
+        "label": 8
+      },
+      {
+        "from": "E",
+        "to": "B",
+        "label": 5
+      },
+      {
+        "from": "B",
+        "to": "G",
+        "label": 3
+      }
+    ],
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [10, 6]
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"],
+        "at": "3/10"
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "C", "D"],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "D",
+        "to": "C",
+        "label": 10
+      },
+      {
+        "from": "B",
+        "to": "C",
+        "label": 6
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 12
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "D"],
+        "at": "1/3"
+      },
+      {
+        "name": "Q",
+        "on": ["B", "C"],
+        "at": "1/3"
+      },
+      {
+        "name": "R",
+        "on": ["A", "D"],
+        "at": "2/3"
+      },
+      {
+        "name": "S",
+        "on": ["B", "C"],
+        "at": "2/3"
+      }
+    ],
+    "curves": [
+      {
+        "line": ["P", "Q"]
+      },
+      {
+        "line": ["R", "S"]
+      },
+      {
+        "line": ["P", "S"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "Q", "S"]
+      }
+    ]
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [12, 8]
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"],
+        "at": "1/3"
+      }
+    ],
+    "regions": [
+      {
+        "path": ["A", "P", "D"]
+      },
+      {
+        "path": ["P", "B", "C"]
+      },
+      {
+        "path": ["P", "C", "D"],
+        "color": "white"
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 10
+    },
+    "points": [
+      {
+        "name": "M",
+        "on": ["B", "C"]
+      }
+    ],
+    "curves": [
+      {
+        "line": ["A", "C"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["A", "M", "C"],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 10
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [9, 6]
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"],
+        "at": "1/3"
+      },
+      {
+        "name": "Q",
+        "on": ["D", "C"],
+        "at": "2/3"
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "B", "Q", "D"]
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 4
+    },
+    "regions": [
+      {
+        "path": [
+          "A",
+          "B",
+          {
+            "arc": "A",
+            "to": "D"
+          }
+        ],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 4
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "hexagon": 6
+    },
+    "regions": [
+      {
+        "path": ["A", "C", "E"]
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 8
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"]
+      },
+      {
+        "name": "Q",
+        "on": ["B", "C"]
+      },
+      {
+        "name": "R",
+        "on": ["C", "D"]
+      },
+      {
+        "name": "S",
+        "on": ["D", "A"]
+      },
+      {
+        "name": "W",
+        "on": ["P", "Q"]
+      },
+      {
+        "name": "X",
+        "on": ["Q", "R"]
+      },
+      {
+        "name": "Y",
+        "on": ["R", "S"]
+      },
+      {
+        "name": "Z",
+        "on": ["S", "P"]
+      }
+    ],
+    "curves": [
+      {
+        "polygon": ["P", "Q", "R", "S"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["W", "X", "Y", "Z"]
+      }
+    ]
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 10
+    },
+    "regions": [
+      {
+        "path": [
+          "B",
+          "C",
+          "D",
+          {
+            "arc": "A",
+            "to": "B"
+          }
+        ],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 10
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 8
+    },
+    "regions": [
+      {
+        "path": [
+          "B",
+          {
+            "arc": "A",
+            "to": "D"
+          },
+          {
+            "arc": "C",
+            "to": "B"
+          }
+        ],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 8
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "circle": 6
+    },
+    "points": [
+      {
+        "name": "P",
+        "around": "O",
+        "radius": 6,
+        "angle": 45
+      },
+      {
+        "name": "Q",
+        "around": "O",
+        "radius": 6,
+        "angle": 135
+      },
+      {
+        "name": "R",
+        "around": "O",
+        "radius": 6,
+        "angle": 225
+      },
+      {
+        "name": "S",
+        "around": "O",
+        "radius": 6,
+        "angle": 315
+      }
+    ],
+    "curves": [
+      {
+        "line": ["O", "P"]
+      }
+    ],
+    "regions": [
+      {
+        "path": [
+          "P",
+          {
+            "arc": "O",
+            "to": "P",
+            "way": "clockwise"
+          }
+        ],
+        "holes": [["P", "Q", "R", "S"]],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "O",
+        "to": "P",
+        "label": 6
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "rectangle": [8, 4]
+    },
+    "points": [
+      {
+        "name": "M",
+        "on": ["D", "C"]
+      },
+      {
+        "name": "T",
+        "on": ["A", "B"]
+      }
+    ],
+    "curves": [
+      {
+        "arc": "M",
+        "from": "C",
+        "to": "D",
+        "way": "anticlockwise"
+      }
+    ],
+    "regions": [
+      {
+        "path": [
+          "A",
+          "T",
+          {
+            "arc": "M",
+            "to": "D"
+          }
+        ]
+      },
+      {
+        "path": [
+          "T",
+          "B",
+          "C",
+          {
+            "arc": "M",
+            "to": "T"
+          }
+        ]
+      }
+    ],
+    "lengths": [
+      {
+        "from": "D",
+        "to": "C",
+        "label": 8
+      },
+      {
+        "from": "B",
+        "to": "C",
+        "label": 4
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 7
+    },
+    "regions": [
+      {
+        "path": [
+          "A",
+          "B",
+          {
+            "arc": "A",
+            "to": "D"
+          }
+        ]
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "B",
+        "label": 7
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "equilateral": 6
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"]
+      },
+      {
+        "name": "Q",
+        "on": ["B", "C"]
+      },
+      {
+        "name": "R",
+        "on": ["C", "A"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "Q", "R"],
+        "label": "?"
+      }
+    ],
+    "lengths": [
+      {
+        "from": "B",
+        "to": "C",
+        "label": 6
+      }
+    ],
+    "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "triangle": [12, 9]
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["C", "B"],
+        "at": "1/3"
+      },
+      {
+        "name": "Q",
+        "on": ["C", "A"]
+      }
+    ],
+    "regions": [
+      {
+        "path": ["C", "P", "Q"]
+      }
+    ],
+    "lengths": [
+      {
+        "from": "C",
+        "to": "P",
+        "ticks": 1
+      },
+      {
+        "from": "C",
+        "to": "Q",
+        "ticks": 2
+      },
+      {
+        "from": "Q",
+        "to": "A",
+        "ticks": 2
+      }
+    ],
+    "curves": [
+      {
+        "line": ["P", "Q"]
+      }
+    ],
+    "letters": true
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 8
+    },
+    "points": [
+      {
+        "name": "K",
+        "on": ["A", "B"]
+      },
+      {
+        "name": "L",
+        "on": ["B", "C"]
+      },
+      {
+        "name": "M",
+        "on": ["C", "D"]
+      },
+      {
+        "name": "N",
+        "on": ["D", "A"]
+      }
+    ],
+    "curves": [
+      {
+        "circle": "O",
+        "radius": 4
+      }
+    ],
+    "regions": [
+      {
+        "path": [
+          "A",
+          "K",
+          {
+            "arc": "O",
+            "to": "N"
+          }
+        ]
+      },
+      {
+        "path": [
+          "K",
+          "B",
+          "L",
+          {
+            "arc": "O",
+            "to": "K"
+          }
+        ]
+      },
+      {
+        "path": [
+          "L",
+          "C",
+          "M",
+          {
+            "arc": "O",
+            "to": "L"
+          }
+        ]
+      },
+      {
+        "path": [
+          "M",
+          "D",
+          "N",
+          {
+            "arc": "O",
+            "to": "M"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "shade",
+    "frame": {
+      "square": 7
+    },
+    "points": [
+      {
+        "name": "P",
+        "on": ["A", "B"],
+        "at": "3/7"
+      },
+      {
+        "name": "Q",
+        "on": ["B", "C"],
+        "at": "3/7"
+      },
+      {
+        "name": "R",
+        "on": ["C", "D"],
+        "at": "3/7"
+      },
+      {
+        "name": "S",
+        "on": ["D", "A"],
+        "at": "3/7"
+      }
+    ],
+    "regions": [
+      {
+        "path": ["P", "Q", "R", "S"]
+      }
+    ],
+    "lengths": [
+      {
+        "from": "A",
+        "to": "P",
+        "label": 3
+      },
+      {
+        "from": "P",
+        "to": "B",
+        "label": 4
+      },
+      {
+        "from": "P",
+        "to": "Q",
+        "label": "?"
+      }
+    ],
+    "letters": true,
+    "unit": "cm"
+  }
+]

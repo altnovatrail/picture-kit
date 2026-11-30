@@ -159,7 +159,7 @@ function drawTray(pen: Pen, things: readonly Thing[], rows: number, seen: Seen):
  * its rim —, and a holder made for more things grows rather than letting one out; a group with
  * no holder keeps apart, its things off every holder beside it.
  */
-function drawGroup(pen: Pen, group: Group, fit: number, seen: Seen = blank()): Box {
+export function drawGroup(pen: Pen, group: Group, fit: number, seen: Seen = blank()): Box {
   const things = expand(group);
   const k = things.length;
   const room = Math.max(k, fit);

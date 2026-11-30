@@ -1,22 +1,133 @@
 [
-  { "grade": 2, "why": "strips of one to five squares filling ten" },
+  { "grade": 2, "why": "strips of one to five squares filling ten", "skills": ["fitting-pieces"] },
   { "grade": 1, "why": "two pieces make a boat", "skills": ["pieces"] },
-  { "grade": 2, "why": "four tetrominoes and a pentomino, compare shapes" },
-  { "grade": 3, "why": "three tetrominoes tile a three by four rectangle" },
+  {
+    "grade": 2,
+    "why": "four tetrominoes and a pentomino, compare shapes",
+    "skills": ["fitting-pieces"]
+  },
+  {
+    "grade": 3,
+    "why": "three tetrominoes tile a three by four rectangle",
+    "skills": ["pieces-and-tiles-that-fit"]
+  },
   { "grade": 1, "why": "three dominoes cover a two by three board", "skills": ["pieces"] },
-  { "grade": 4, "why": "how many L-pieces fit a four by four square" },
+  {
+    "grade": 4,
+    "why": "how many L-pieces fit a four by four square",
+    "skills": ["tiling-with-pieces"]
+  },
   { "grade": 1, "why": "two pieces make a staircase of six squares", "skills": ["pieces"] },
-  { "grade": 3, "why": "five shapes, which fit an eight-square board" },
-  { "grade": 2, "why": "half-square triangles cover a bigger triangle" },
-  { "grade": 2, "why": "four pieces of a broken bar, twelve squares" },
-  { "grade": 4, "why": "ten polyominoes, choose a set that builds a shape" },
-  { "grade": 4, "why": "turned L-pieces, find the mirror image" },
+  {
+    "grade": 3,
+    "why": "five shapes, which fit an eight-square board",
+    "skills": ["pieces-and-tiles-that-fit"]
+  },
+  {
+    "grade": 2,
+    "why": "half-square triangles cover a bigger triangle",
+    "skills": ["fitting-pieces"]
+  },
+  {
+    "grade": 2,
+    "why": "four pieces of a broken bar, twelve squares",
+    "skills": ["fitting-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "ten polyominoes, choose a set that builds a shape",
+    "skills": ["tiling-with-pieces"]
+  },
+  { "grade": 4, "why": "turned L-pieces, find the mirror image", "skills": ["tiling-with-pieces"] },
   { "grade": 1, "why": "a square and two triangles make a house", "skills": ["pieces"] },
-  { "grade": 4, "why": "choose three pieces whose areas and shapes fill the square" },
-  { "grade": 4, "why": "areas with half squares, find the piece that differs" },
-  { "grade": 4, "why": "fold six squares in the mind, find the one that fails" },
-  { "grade": 5, "why": "six pentominoes fit together into a five by six rectangle" },
-  { "grade": 5, "why": "which pieces cover the board with four copies each" },
-  { "grade": 6, "why": "corners cut off; chessboard colouring shows dominoes cannot cover" },
-  { "grade": 6, "why": "five different tetrominoes, chessboard parity rules the rectangle out" }
+  {
+    "grade": 4,
+    "why": "choose three pieces whose areas and shapes fill the square",
+    "skills": ["tiling-with-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "areas with half squares, find the piece that differs",
+    "skills": ["tiling-with-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "fold six squares in the mind, find the one that fails",
+    "skills": ["tiling-with-pieces"]
+  },
+  {
+    "grade": 5,
+    "why": "six pentominoes fit together into a five by six rectangle",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "which pieces cover the board with four copies each",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 6,
+    "why": "corners cut off; chessboard colouring shows dominoes cannot cover",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "five different tetrominoes, chessboard parity rules the rectangle out",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 3,
+    "why": "four small corners make one big corner, turn them to fit",
+    "skills": ["pieces-and-tiles-that-fit"]
+  },
+  {
+    "grade": 3,
+    "why": "which blue piece fills the square with the yellow one",
+    "skills": ["pieces-and-tiles-that-fit"]
+  },
+  {
+    "grade": 5,
+    "why": "five corners of three squares cover a cut four by four",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "which three of five pentominoes make a three by five rectangle",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "four T-pieces cover a four by four square, find how",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 5,
+    "why": "dominoes cover a two by eight strip, count the ways",
+    "skills": ["cutting-and-covering"]
+  },
+  {
+    "grade": 6,
+    "why": "eight corners and one single square, where can the square go",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "can strips of four squares cover a ten by ten board",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "count the ways corners of three cover a three by six",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "can zigzag pieces of four cover a four by six board",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "the most crosses of five squares that fit without overlapping",
+    "skills": ["chessboards-and-colourings"]
+  }
 ]

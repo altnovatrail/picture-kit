@@ -1,22 +1,74 @@
 [
-  { "grade": 2, "why": "a quarter turn of a two-colour card" },
-  { "grade": 2, "why": "a mirror flip left to right, both cards shown" },
-  { "grade": 2, "why": "a turned card alone, an answer to a turn question" },
+  { "grade": 2, "why": "a quarter turn of a two-colour card", "skills": ["flips-turns-and-folds"] },
+  {
+    "grade": 2,
+    "why": "a mirror flip left to right, both cards shown",
+    "skills": ["flips-turns-and-folds"]
+  },
+  {
+    "grade": 2,
+    "why": "a turned card alone, an answer to a turn question",
+    "skills": ["flips-turns-and-folds"]
+  },
   { "grade": 1, "why": "swap two colours, no turning", "skills": ["mirror-and-turn"] },
-  { "grade": 2, "why": "mirror image of a letter" },
-  { "grade": 3, "why": "a half turn moving four marks, a star upside down" },
-  { "grade": 3, "why": "a quarter turn anticlockwise of a three by three pattern" },
-  { "grade": 2, "why": "a flip top to bottom with a ladybug" },
-  { "grade": 4, "why": "a quarter turn, then two colours swapped" },
-  { "grade": 5, "why": "a flip then a quarter turn, a cat to track" },
-  { "grade": 2, "why": "a half turn of a striped circle with an arrow" },
-  { "grade": 4, "why": "a flip, then a quarter turn of a nine-part pattern" },
-  { "grade": 4, "why": "a half turn and a colour swap, a letter upside down" },
-  { "grade": 5, "why": "a flip, a quarter turn back and two swaps, in order" },
-  { "grade": 5, "why": "a flip and a half turn equal one other move" },
-  { "grade": 6, "why": "nine parts and marks through a flip, a turn, two swaps" },
+  { "grade": 2, "why": "mirror image of a letter", "skills": ["flips-turns-and-folds"] },
+  {
+    "grade": 3,
+    "why": "a half turn moving four marks, a star upside down",
+    "skills": ["mirrors-and-folds"]
+  },
+  {
+    "grade": 3,
+    "why": "a quarter turn anticlockwise of a three by three pattern",
+    "skills": ["mirrors-and-folds"]
+  },
+  {
+    "grade": 2,
+    "why": "a flip top to bottom with a ladybird",
+    "skills": ["flips-turns-and-folds"]
+  },
+  { "grade": 4, "why": "a quarter turn, then two colours swapped", "skills": ["turns-and-discs"] },
+  {
+    "grade": 5,
+    "why": "a flip then a quarter turn, a cat to track",
+    "skills": ["turns-and-dials"]
+  },
+  {
+    "grade": 2,
+    "why": "a half turn of a striped circle with an arrow",
+    "skills": ["flips-turns-and-folds"]
+  },
+  {
+    "grade": 4,
+    "why": "a flip, then a quarter turn of a nine-part pattern",
+    "skills": ["turns-and-discs"]
+  },
+  {
+    "grade": 4,
+    "why": "a half turn and a colour swap, a letter upside down",
+    "skills": ["turns-and-discs"]
+  },
+  {
+    "grade": 5,
+    "why": "a flip, a quarter turn back and two swaps, in order",
+    "skills": ["turns-and-dials"]
+  },
+  {
+    "grade": 5,
+    "why": "a flip and a half turn equal one other move",
+    "skills": ["turns-and-dials"]
+  },
+  {
+    "grade": 6,
+    "why": "nine parts and marks through a flip, a turn, two swaps",
+    "skills": ["rings-and-turning-discs"]
+  },
   { "grade": 1, "why": "a half-red card in a mirror", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a half turn puts the top at the bottom", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a dot in the corner seen in a mirror", "skills": ["mirror-and-turn"] },
-  { "grade": 2, "why": "a half turn moves each mark to the opposite corner" }
+  {
+    "grade": 2,
+    "why": "a half turn moves each mark to the opposite corner",
+    "skills": ["flips-turns-and-folds"]
+  }
 ]

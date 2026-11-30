@@ -42,7 +42,17 @@ test("the course names each grade once, with a module and skills of distinct ids
       assert.ok(s.title.length > 0, s.id);
     }
   }
-  assert.equal(course.grades.find((g) => g.grade === 1)?.skills.length, 21);
+  assert.deepEqual(
+    course.grades.map((g) => [g.grade, g.skills.length]),
+    [
+      [1, 21],
+      [2, 23],
+      [3, 26],
+      [4, 29],
+      [5, 33],
+      [6, 36],
+    ],
+  );
 });
 
 test("a scene of a grade with a module suits its skills, and each skill has four scenes", () => {

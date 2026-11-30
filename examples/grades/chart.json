@@ -9,13 +9,49 @@
     "why": "comparing rows of pictures, counting up to seven",
     "skills": ["count-objects", "compare-groups"]
   },
-  { "grade": 2, "why": "reading bars against a scale of ones" },
-  { "grade": 2, "why": "reading lying bars, a missing bar from a hint" },
-  { "grade": 3, "why": "one picture stands for two, half pictures" },
-  { "grade": 3, "why": "a scale in fives, differences between bars" },
-  { "grade": 4, "why": "finding the key's unit from a known row" },
-  { "grade": 4, "why": "a missing bar from the total, scale in twos" },
-  { "grade": 5, "why": "twelve bars with half steps, months above a level" },
-  { "grade": 5, "why": "one picture stands for ten, totals with halves" },
-  { "grade": 6, "why": "a scale in fifties with half steps, sums and means" }
+  {
+    "grade": 2,
+    "why": "reading bars against a scale of ones",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 2,
+    "why": "reading lying bars, a missing bar from a hint",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 3,
+    "why": "one picture stands for two, half pictures",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 3,
+    "why": "a scale in fives, differences between bars",
+    "skills": ["scales-and-fractions"]
+  },
+  {
+    "grade": 4,
+    "why": "finding the key's unit from a known row",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "a missing bar from the total, scale in twos",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 5,
+    "why": "twelve bars with half steps, months above a level",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "one picture stands for ten, totals with halves",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "a scale in fifties with half steps, sums and means",
+    "skills": ["fractions-and-percents"]
+  }
 ]

@@ -1,0 +1,77 @@
+[
+  {
+    "grade": 5,
+    "why": "a percent pie: the part marked ? from the other three",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "a hundred square: count the small squares of the asked part",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "a percent bar of 240 apples: how many are yellow",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "fractions of 40 pupils: how many come by bike",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "a pie cut into twelve slices: the fraction for salad",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "two classes: a smaller fraction can still be more pupils",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "degrees of a garden plan: the angle of the pond",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "one count and two percents: the whole library from a part",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "degrees of a day: hours of sleep from the angle",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "percents of 300 people: how many more take the bus",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "fractions of a pie: the bar chart in the same proportion",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "a hundred square: the asked share as a fraction in lowest terms",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "three days, different totals: when the fewest vanilla ices sold",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "percents of 80 seeds given in words: how many were eaten",
+    "skills": ["fractions-and-percents"]
+  },
+  {
+    "grade": 6,
+    "why": "counts and a total: the share of the yellow marbles",
+    "skills": ["fractions-and-percents"]
+  }
+]

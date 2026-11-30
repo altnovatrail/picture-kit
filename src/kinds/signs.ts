@@ -1,0 +1,1108 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import { type Pen, textWidth } from "../pen.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
+import { n, poly } from "../svg.ts";
+import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
+
+/**
+ * Signs: speakers and signs. Boxes, chests, doors or burrows stand in a row
+ * or a grid, each with a sign on a post; or people (or animals) stand in a
+ * row, a grid or a ring, each saying something in a bubble. Each says one
+ * statement of a small closed language, which the kind words, so that a
+ * program can tell whether it is true: where the prize is (here, in B, to
+ * the left, in the one above), whether another tells the truth, what the
+ * neighbours are, how many of them lie. The rule says how truth goes: exactly
+ * one sign is true, exactly one is false, every sign is false; knights always
+ * tell the truth and liars always lie; a chest with gold has a true sign and
+ * an empty one a false sign. A ring has one statement that everyone says.
+ * A scene may carry facts, who is who and where the prize is, and the check
+ * proves the signs and the rule allow them and nothing else.
+ *
+ * Left and right are as the picture shows them; "the one left of me" is the
+ * next one in the row, "somewhere to the left" any one before it in the row;
+ * above and below are the next one in the column; neighbours share a side,
+ * or stand next to each other round the ring.
+ */
+export const looks = ["boxes", "chests", "doors", "burrows", "people"] as const;
+export type Look = (typeof looks)[number];
+export const layouts = ["row", "grid", "ring"] as const;
+export type Layout = (typeof layouts)[number];
+export const rules = ["one-true", "one-false", "all-false", "knights-liars", "gold"] as const;
+export type Rule = (typeof rules)[number];
+const wheres = [
+  "here",
+  "not-here",
+  "in",
+  "not-in",
+  "left",
+  "right",
+  "next",
+  "above",
+  "below",
+] as const;
+type Where = (typeof wheres)[number];
+const places = ["me", "left", "right", "above", "below", "opposite"] as const;
+const groups = ["liars", "knights", "mixed", "a-liar", "a-knight"] as const;
+type Group = (typeof groups)[number];
+
+/** Says is a statement: where the prize is, what another is, what the neighbours are, or a count. */
+export type Says =
+  | { prize: Exclude<Where, "in" | "not-in"> }
+  | { prize: "in" | "not-in"; at: string }
+  | { is: "liar" | "knight"; of: string }
+  | { neighbours: Group }
+  | { liars: number }
+  | { knights: number };
+
+export type SignsItem = { label: string; thing?: Thing; fill?: ColorName; says?: Says };
+export type SignsScene = {
+  kind: "signs";
+  look?: Look;
+  layout?: Layout;
+  columns?: number;
+  items: SignsItem[];
+  all?: Says;
+  rule: Rule;
+  prize?: Thing;
+  facts?: { prize?: string; liars?: string[] };
+};
+
+/**
+ * World is one way things may stand: where the prize is, as an index of the
+ * items, and for each item whether it tells the truth — a knight, a true
+ * sign, a chest with gold.
+ */
+export type World = { prize: number | undefined; truth: boolean[] };
+
+const mostIn = { row: 6, grid: 12, ring: 12 } as const;
+const mostColumns = 4;
+const mostRows = 3;
+const labelMost = 3;
+const wide = 616;
+const signSize = 14;
+const lineGap = 18;
+const mostLines = 5;
+const bannerSize = 15;
+const itemTall = 60;
+const peopleSize = 52;
+
+const nouns: Record<Exclude<Look, "people">, [string, string]> = {
+  boxes: ["box", "boxes"],
+  chests: ["chest", "chests"],
+  doors: ["door", "doors"],
+  burrows: ["burrow", "burrows"],
+};
+
+const lookOf = (s: SignsScene): Look => s.look ?? "boxes";
+const layoutOf = (s: SignsScene): Layout => s.layout ?? "row";
+const isPrizeRule = (r: Rule) => r === "one-true" || r === "one-false" || r === "all-false";
+
+// --- where the items stand --------------------------------------------------------------
+
+/** columnsOf is how many items stand in a line of the picture. */
+function columnsOf(s: SignsScene): number {
+  const layout = layoutOf(s);
+  return layout === "grid" ? (s.columns ?? 2) : layout === "row" ? s.items.length : 1;
+}
+
+/** neighboursOf lists the items next to item i: beside it in a row, sharing a side in a grid, either side round a ring. */
+export function neighboursOf(s: SignsScene, i: number): number[] {
+  const k = s.items.length;
+  if (layoutOf(s) === "ring") return [(i + k - 1) % k, (i + 1) % k];
+  const c = columnsOf(s);
+  const out: number[] = [];
+  if (i % c > 0) out.push(i - 1);
+  if (i % c < c - 1 && i + 1 < k) out.push(i + 1);
+  if (i - c >= 0) out.push(i - c);
+  if (i + c < k) out.push(i + c);
+  return out.sort((a, b) => a - b);
+}
+
+/** placeOf is the one item a word of place names from item i — the next left or right, above or below, opposite — or undefined. */
+export function placeOf(s: SignsScene, i: number, place: string): number | undefined {
+  const k = s.items.length;
+  if (place === "me") return i;
+  if (layoutOf(s) === "ring")
+    return place === "opposite" && k % 2 === 0 ? (i + k / 2) % k : undefined;
+  const c = columnsOf(s);
+  if (place === "left") return i % c > 0 ? i - 1 : undefined;
+  if (place === "right") return i % c < c - 1 && i + 1 < k ? i + 1 : undefined;
+  if (place === "above") return i - c >= 0 ? i - c : undefined;
+  if (place === "below") return i + c < k ? i + c : undefined;
+  return undefined;
+}
+
+/** prizeIn tells whether a statement of where the prize is holds, said by item i, with the prize at item at. */
+function prizeIn(
+  s: SignsScene,
+  i: number,
+  says: { prize: Where; at?: string },
+  at: number,
+): boolean {
+  const c = columnsOf(s);
+  switch (says.prize) {
+    case "here":
+      return at === i;
+    case "not-here":
+      return at !== i;
+    case "in":
+      return s.items[at]!.label === says.at;
+    case "not-in":
+      return s.items[at]!.label !== says.at;
+    case "left":
+      return Math.floor(at / c) === Math.floor(i / c) && at < i;
+    case "right":
+      return Math.floor(at / c) === Math.floor(i / c) && at > i;
+    case "next":
+      return neighboursOf(s, i).includes(at);
+    case "above":
+      return at === placeOf(s, i, "above");
+    default:
+      return at === placeOf(s, i, "below");
+  }
+}
+
+/** holds tells whether item i's statement is true in a world. */
+export function holds(s: SignsScene, i: number, says: Says, w: World): boolean {
+  if ("prize" in says) return w.prize !== undefined && prizeIn(s, i, says, w.prize);
+  if ("is" in says) {
+    const of = places.includes(says.of as (typeof places)[number])
+      ? placeOf(s, i, says.of)
+      : s.items.findIndex((it) => it.label === says.of);
+    return of !== undefined && of >= 0 && w.truth[of] === (says.is === "knight");
+  }
+  if ("neighbours" in says) {
+    const near = neighboursOf(s, i).map((j) => w.truth[j]!);
+    const liars = near.filter((t) => !t).length;
+    switch (says.neighbours) {
+      case "liars":
+        return liars === near.length;
+      case "knights":
+        return liars === 0;
+      case "mixed":
+        return liars === 1 && near.length === 2;
+      case "a-liar":
+        return liars > 0;
+      default:
+        return liars < near.length;
+    }
+  }
+  const knights = w.truth.filter((v) => v).length;
+  if ("liars" in says) return w.truth.length - knights === says.liars;
+  return knights === says.knights;
+}
+
+/** saysOf is what item i says: its own statement, or the one everyone says. */
+export function saysOf(s: SignsScene, i: number): Says {
+  return s.all ?? s.items[i]!.says!;
+}
+
+/** fits tells whether a world agrees with every statement and the rule. */
+export function fits(s: SignsScene, w: World): boolean {
+  const k = s.items.length;
+  for (let i = 0; i < k; i++) if (holds(s, i, saysOf(s, i), w) !== w.truth[i]) return false;
+  const knights = w.truth.filter((v) => v).length;
+  if (s.rule === "one-true") return knights === 1;
+  if (s.rule === "one-false") return knights === k - 1;
+  if (s.rule === "all-false") return knights === 0;
+  return true;
+}
+
+/**
+ * worlds lists every world that fits the statements and the rule: each place
+ * of the prize, if there is one, with each way of telling truth and lies —
+ * at most 12 items, so at most 12 × 4096 to try.
+ */
+export function worlds(s: SignsScene): World[] {
+  const k = s.items.length;
+  const prizes = s.prize === undefined ? [undefined] : s.items.map((_, i) => i);
+  const out: World[] = [];
+  for (const prize of prizes)
+    for (let mask = 0; mask < 1 << k; mask++) {
+      const w = { prize, truth: s.items.map((_, i) => (mask & (1 << i)) !== 0) };
+      if (fits(s, w)) out.push(w);
+    }
+  return out;
+}
+
+// --- words of a statement ---------------------------------------------------------------
+
+function prizeWord(s: SignsScene): string {
+  return s.prize === undefined ? "prize" : wordOf(s.prize);
+}
+
+/** nounOf is the word of one item, "box", or of several, "boxes"; people have none. */
+function nounOf(s: SignsScene, many = false): string {
+  const look = lookOf(s);
+  return look === "people" ? (many ? "people" : "one") : nouns[look][many ? 1 : 0];
+}
+
+/** itemName names an item for the words: "box A", or a person's label. */
+function itemName(s: SignsScene, label: string): string {
+  return lookOf(s) === "people" ? label : `${nounOf(s)} ${label}`;
+}
+
+function countWords(s: SignsScene, k: number, liars: boolean): string {
+  const people = lookOf(s) === "people";
+  const one = k === 1;
+  if (people) {
+    if (k === 0) return liars ? "None of us is a liar." : "None of us is a knight.";
+    return `Exactly ${k} of us ${one ? "is" : "are"} ${liars ? (one ? "a liar" : "liars") : one ? "a knight" : "knights"}.`;
+  }
+  if (s.rule === "gold") {
+    const nn = nounOf(s, !one);
+    if (k === 0) return liars ? `No ${nounOf(s)} is empty.` : `No ${nounOf(s)} holds gold.`;
+    return `Exactly ${k} ${nn} ${liars ? (one ? "is empty" : "are empty") : one ? "holds gold" : "hold gold"}.`;
+  }
+  if (k === 0) return liars ? "None of these signs is false." : "None of these signs is true.";
+  return `Exactly ${k} of these signs ${one ? "is" : "are"} ${liars ? "false" : "true"}.`;
+}
+
+/** prizeWords words a statement of where the prize is, as its item says it. */
+function prizeWords(s: SignsScene, says: { prize: Where; at?: string }): string {
+  const p = `the ${prizeWord(s)}`;
+  const P = capital(p);
+  if (lookOf(s) === "people") {
+    switch (says.prize) {
+      case "here":
+        return `I have ${p}.`;
+      case "not-here":
+        return `I do not have ${p}.`;
+      case "in":
+        return `${says.at} has ${p}.`;
+      case "not-in":
+        return `${says.at} does not have ${p}.`;
+      case "left":
+        return `Someone to the left of me has ${p}.`;
+      case "right":
+        return `Someone to the right of me has ${p}.`;
+      case "next":
+        return `A neighbour of mine has ${p}.`;
+      case "above":
+        return `The one above me has ${p}.`;
+      default:
+        return `The one below me has ${p}.`;
+    }
+  }
+  const noun = nounOf(s);
+  const inside = lookOf(s) === "doors" ? "behind" : "in";
+  switch (says.prize) {
+    case "here":
+      return `${P} is here.`;
+    case "not-here":
+      return `${P} is not here.`;
+    case "in":
+      return `${P} is ${inside} ${noun} ${says.at}.`;
+    case "not-in":
+      return `${P} is not ${inside} ${noun} ${says.at}.`;
+    case "left":
+      return `${P} is somewhere to the left.`;
+    case "right":
+      return `${P} is somewhere to the right.`;
+    case "next":
+      return `${P} is ${inside} a ${noun} next to this one.`;
+    case "above":
+      return `${P} is ${inside} the ${noun} above.`;
+    default:
+      return `${P} is ${inside} the ${noun} below.`;
+  }
+}
+
+/** isWords words a statement that another tells the truth or lies. */
+function isWords(s: SignsScene, says: { is: "liar" | "knight"; of: string }): string {
+  const knight = says.is === "knight";
+  const at = {
+    left: "left of me",
+    right: "right of me",
+    above: "above me",
+    below: "below me",
+    opposite: "opposite me",
+  } as Record<string, string>;
+  if (lookOf(s) === "people") {
+    const what = isPrizeRule(s.rule)
+      ? knight
+        ? "tells the truth"
+        : "is lying"
+      : knight
+        ? "is a knight"
+        : "is a liar";
+    if (says.of === "me")
+      return isPrizeRule(s.rule)
+        ? `I am ${knight ? "telling the truth" : "lying"}.`
+        : `I am ${knight ? "a knight" : "a liar"}.`;
+    return at[says.of] ? `The one ${at[says.of]} ${what}.` : `${says.of} ${what}.`;
+  }
+  const noun = nounOf(s);
+  const where = {
+    left: "to the left",
+    right: "to the right",
+    above: "above",
+    below: "below",
+  } as Record<string, string>;
+  if (s.rule === "gold") {
+    const what = knight ? "holds gold" : "is empty";
+    if (says.of === "me") return `This ${noun} ${what}.`;
+    return where[says.of]
+      ? `The ${noun} ${where[says.of]} ${what}.`
+      : `${capital(noun)} ${says.of} ${what}.`;
+  }
+  const what = knight ? "true" : "false";
+  if (says.of === "me") return `This sign is ${what}.`;
+  return where[says.of]
+    ? `The sign ${where[says.of]} is ${what}.`
+    : `The sign on ${noun} ${says.of} is ${what}.`;
+}
+
+function neighbourWords(s: SignsScene, g: Group): string {
+  const ring = layoutOf(s) === "ring";
+  if (lookOf(s) === "people") {
+    const all = ring ? "Both my neighbours are" : "All my neighbours are";
+    switch (g) {
+      case "liars":
+        return `${all} liars.`;
+      case "knights":
+        return `${all} knights.`;
+      case "mixed":
+        return "My neighbours are a knight and a liar.";
+      case "a-liar":
+        return "At least one of my neighbours is a liar.";
+      default:
+        return "At least one of my neighbours is a knight.";
+    }
+  }
+  const noun = nounOf(s);
+  const gold = s.rule === "gold";
+  const bad = gold ? "empty" : "false";
+  const good = gold ? "holds gold" : "true";
+  const subject = gold ? `${noun} next to this one` : "sign next to this one";
+  switch (g) {
+    case "liars":
+      return `Every ${subject} is ${bad}.`;
+    case "knights":
+      return gold ? `Every ${subject} ${good}.` : `Every ${subject} is ${good}.`;
+    case "a-liar":
+      return `At least one ${subject} is ${bad}.`;
+    default:
+      return gold ? `At least one ${subject} ${good}.` : `At least one ${subject} is ${good}.`;
+  }
+}
+
+/** wordsOf words a statement the way its item says it, as the picture writes it. */
+export function wordsOf(s: SignsScene, says: Says): string {
+  if ("prize" in says) return prizeWords(s, says);
+  if ("is" in says) return isWords(s, says);
+  if ("neighbours" in says) return neighbourWords(s, says.neighbours);
+  if ("liars" in says) return countWords(s, says.liars, true);
+  return countWords(s, says.knights, false);
+}
+
+/** ruleWords words the rule, and where the prize is hidden. */
+function ruleWords(s: SignsScene): string {
+  const people = lookOf(s) === "people";
+  const hide =
+    s.prize === undefined
+      ? ""
+      : people
+        ? `One of them has the ${prizeWord(s)}. `
+        : `One ${nounOf(s)} hides the ${prizeWord(s)}. `;
+  const said = people ? "of them tells the truth" : "sign is true";
+  const lied = people ? "of them is lying" : "sign is false";
+  switch (s.rule) {
+    case "one-true":
+      return `${hide}Exactly one ${said}.`;
+    case "one-false":
+      return `${hide}Exactly one ${lied}.`;
+    case "all-false":
+      return `${hide}${people ? "Every one of them is lying." : "Every sign is false."}`;
+    case "knights-liars":
+      return `${hide}Each is a knight, who always tells the truth, or a liar, who always lies.`;
+    default:
+      return `A ${nounOf(s)} with gold has a true sign; an empty one has a false sign.`;
+  }
+}
+
+// --- reading ----------------------------------------------------------------------------
+
+type Ctx = { s: SignsScene; labels: string[]; i: number | undefined };
+
+function checkSays(value: unknown, path: string, problems: Problems, ctx: Ctx): void {
+  const { s, labels, i } = ctx;
+  const layout = layoutOf(s);
+  if (!isObj(value)) {
+    problems.push(
+      `${path}: must be a statement, as {"prize": "here"} or {"is": "liar", "of": "B"}`,
+    );
+    return;
+  }
+  const heads = ["prize", "is", "neighbours", "liars", "knights"].filter(
+    (h) => value[h] !== undefined,
+  );
+  if (heads.length !== 1) {
+    problems.push(`${path}: must hold one of prize, is, neighbours, liars or knights`);
+    return;
+  }
+  const head = heads[0]!;
+  const others = (place: string) =>
+    (i === undefined ? s.items.map((_, j) => j) : [i]).filter(
+      (j) => placeOf(s, j, place) === undefined,
+    );
+  switch (head) {
+    case "prize": {
+      only(
+        value,
+        value.prize === "in" || value.prize === "not-in" ? ["prize", "at"] : ["prize"],
+        path,
+        problems,
+        "a statement of where the prize is",
+      );
+      const before = problems.length;
+      const where = oneOf(value.prize, wheres, `${path}.prize`, problems);
+      if (problems.length > before) return;
+      if (s.rule === "gold")
+        problems.push(`${path}.prize: under the rule gold, say what the ${nounOf(s, true)} hold`);
+      else if (s.prize === undefined)
+        problems.push(`${path}.prize: there is no prize; give the scene a prize`);
+      if ((where === "in" || where === "not-in") && !labels.includes(value.at as string))
+        problems.push(`${path}.at: must be the label of an item: ${labels.join(", ")}`);
+      if ((where === "left" || where === "right" || where === "next") && layout === "ring")
+        problems.push(`${path}.prize: a ring has no ${where}; use a row or a grid`);
+      if ((where === "above" || where === "below") && layout !== "grid")
+        problems.push(`${path}.prize: only a grid has ${where}`);
+      return;
+    }
+    case "is": {
+      only(value, ["is", "of"], path, problems, "a statement of what one is");
+      oneOf(value.is, ["liar", "knight"], `${path}.is`, problems);
+      const of = value.of;
+      if (typeof of !== "string") {
+        problems.push(`${path}.of: must be a label or one of ${places.join(", ")}`);
+        return;
+      }
+      if ((places as readonly string[]).includes(of)) {
+        if (of === "me") return;
+        if ((of === "left" || of === "right") && layout === "ring")
+          problems.push(`${path}.of: a ring has no ${of}; use opposite or neighbours`);
+        else if ((of === "above" || of === "below") && layout !== "grid")
+          problems.push(`${path}.of: only a grid has ${of}`);
+        else if (of === "opposite" && (layout !== "ring" || s.items.length % 2 === 1))
+          problems.push(`${path}.of: only a ring of an even count has one opposite`);
+        else {
+          const none = others(of);
+          if (none.length > 0)
+            problems.push(
+              `${path}.of: ${s.items[none[0]!]!.label} has no one ${of === "left" || of === "right" ? `to the ${of}` : of}`,
+            );
+        }
+        return;
+      }
+      if (i === undefined)
+        problems.push(`${path}.of: everyone says it, so it names no one by label; use a place`);
+      else if (!labels.includes(of))
+        problems.push(`${path}.of: must be the label of an item: ${labels.join(", ")}`);
+      else if (labels[i] === of) problems.push(`${path}.of: is the speaker; use "me"`);
+      return;
+    }
+    case "neighbours":
+      only(value, ["neighbours"], path, problems, "a statement of the neighbours");
+      oneOf(value.neighbours, groups, `${path}.neighbours`, problems);
+      if (value.neighbours === "mixed" && layout !== "ring")
+        problems.push(`${path}.neighbours: mixed needs two neighbours each, round a ring`);
+      return;
+    default:
+      only(value, [head], path, problems, "a statement of a count");
+      int(value[head], `${path}.${head}`, problems, 0, s.items.length);
+  }
+}
+
+function checkItems(scene: Obj, problems: Problems): string[] {
+  const s = scene as unknown as SignsScene;
+  const people = lookOf(s) === "people";
+  const labels: string[] = [];
+  list(scene.items, "items", problems, 2, mostIn[layoutOf(s)]).forEach((item, i) => {
+    const path = `items[${i}]`;
+    if (!isObj(item)) {
+      problems.push(`${path}: must be an item, as {"label": "A", "says": {"prize": "here"}}`);
+      return;
+    }
+    only(item, ["label", "thing", "fill", "says"], path, problems, "an item");
+    const before = problems.length;
+    text(item.label, `${path}.label`, problems, labelMost);
+    if (problems.length === before) {
+      if ((places as readonly string[]).includes(item.label as string))
+        problems.push(`${path}.label: ${String(item.label)} is a word of place; use another label`);
+      if (labels.includes(item.label as string))
+        problems.push(`${path}.label: ${String(item.label)} labels another item too`);
+      labels.push(item.label as string);
+    }
+    if (item.thing !== undefined) {
+      if (!people)
+        problems.push(
+          `${path}.thing: only people hold a thing; the kind draws the ${nounOf(s, true)}`,
+        );
+      else checkThing(item.thing, `${path}.thing`, problems);
+    }
+    if (item.fill !== undefined && !isColor(item.fill))
+      problems.push(`${path}.fill: must be a colour: ${colorNames.join(", ")}`);
+  });
+  return labels;
+}
+
+// --- drawing ----------------------------------------------------------------------------
+
+function greedy(words: string, width: number, size: number): string[] {
+  const lines: string[] = [];
+  for (const w of words.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && textWidth(`${last} ${w}`, size) <= width)
+      lines[lines.length - 1] = `${last} ${w}`;
+    else lines.push(w);
+  }
+  return lines;
+}
+
+/** wrapped breaks words into as few lines as width allows, as even as they go, so that no word is left alone on the last. */
+function wrapped(words: string, width: number, size: number): string[] {
+  let best = greedy(words, width, size);
+  for (let w = width - 4; w > width / 2; w -= 4) {
+    const lines = greedy(words, w, size);
+    if (lines.length > best.length) break;
+    best = lines;
+  }
+  return best;
+}
+
+/** Plan is the picture laid out: each column's width, the lines of every sign, the banner's lines. */
+type Plan = {
+  cell: number;
+  columns: number;
+  rows: number;
+  signs: string[][];
+  plates: number[];
+  banner: string[];
+  width: number;
+  ring?: { r: number; card: string[]; labelR: number };
+};
+
+function planOf(s: SignsScene): Plan {
+  const layout = layoutOf(s);
+  const k = s.items.length;
+  const prizeRoom = s.prize === undefined ? 0 : 44;
+  if (layout === "ring") {
+    const r = Math.max(150, (k * 78) / (2 * Math.PI));
+    const labelR = r + peopleSize / 2 + 18;
+    // The card in the middle keeps its corners clear of the people: as wide as three lines let it.
+    const room = r - peopleSize / 2 - 10;
+    const card = wrapped(wordsOf(s, s.all!), 2 * Math.sqrt(room ** 2 - 47 ** 2) - 24, 15);
+    const width = 2 * (labelR + 14);
+    const banner = wrapped(ruleWords(s), width - 24 - prizeRoom, bannerSize);
+    return {
+      cell: 0,
+      columns: 1,
+      rows: 1,
+      signs: [],
+      plates: [],
+      banner,
+      width,
+      ring: { r, card, labelR },
+    };
+  }
+  const columns = columnsOf(s);
+  const rows = Math.ceil(k / columns);
+  const cell = Math.min(180, Math.floor(wide / columns));
+  const signs = s.items.map((_, i) => wrapped(wordsOf(s, saysOf(s, i)), cell - 26, signSize));
+  const plates = Array.from({ length: rows }, (_, r) =>
+    Math.max(...signs.slice(r * columns, (r + 1) * columns).map((l) => l.length)),
+  );
+  const width = Math.max(cell * columns, 300);
+  const banner = wrapped(ruleWords(s), width - 24 - prizeRoom, bannerSize);
+  return { cell, columns, rows, signs, plates, banner, width };
+}
+
+function drawContainer(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top: number): void {
+  const look = lookOf(s);
+  const fill = colors[item.fill ?? (look === "burrows" ? "green" : "brown")];
+  const line = { stroke: ink, "stroke-width": outline, "stroke-linejoin": "round" };
+  const bottom = top + itemTall;
+  if (look === "boxes") {
+    pen.el("rect", {
+      x: cx - 32,
+      y: top + 14,
+      width: 64,
+      height: itemTall - 14,
+      fill: fill.fill,
+      ...line,
+    });
+    pen.el("rect", {
+      x: cx - 36,
+      y: top + 4,
+      width: 72,
+      height: 14,
+      rx: 2,
+      fill: fill.dark,
+      ...line,
+    });
+    pen.el("path", {
+      d: `M${n(cx)} ${n(top + 18)}V${n(bottom)}`,
+      stroke: colors.yellow.fill,
+      "stroke-width": 6,
+    });
+    pen.el("rect", {
+      x: cx - 32,
+      y: top + 14,
+      width: 64,
+      height: itemTall - 14,
+      fill: "none",
+      ...line,
+    });
+  } else if (look === "chests") {
+    const mid = top + 26;
+    pen.el("path", {
+      d: `M${n(cx - 34)} ${n(mid)}V${n(top + 16)}Q${n(cx - 34)} ${n(top + 2)} ${n(cx)} ${n(top + 2)}Q${n(cx + 34)} ${n(top + 2)} ${n(cx + 34)} ${n(top + 16)}V${n(mid)}Z`,
+      fill: fill.dark,
+      ...line,
+    });
+    pen.el("rect", {
+      x: cx - 34,
+      y: mid,
+      width: 68,
+      height: bottom - mid,
+      fill: fill.fill,
+      ...line,
+    });
+    for (const dx of [-22, 22])
+      pen.el("path", {
+        d: `M${n(cx + dx)} ${n(top + 4)}V${n(bottom - 1.5)}`,
+        stroke: colors.yellow.fill,
+        "stroke-width": 5,
+      });
+    pen.el("rect", {
+      x: cx - 7,
+      y: mid - 7,
+      width: 14,
+      height: 15,
+      rx: 2,
+      fill: colors.yellow.fill,
+      ...line,
+    });
+    pen.el("rect", { x: cx - 34, y: mid, width: 68, height: bottom - mid, fill: "none", ...line });
+  } else if (look === "doors") {
+    pen.el("path", {
+      d: `M${n(cx - 24)} ${n(bottom)}V${n(top + 22)}A24 22 0 0 1 ${n(cx + 24)} ${n(top + 22)}V${n(bottom)}Z`,
+      fill: fill.fill,
+      ...line,
+    });
+    pen.el("rect", {
+      x: cx - 15,
+      y: top + 18,
+      width: 30,
+      height: 16,
+      rx: 3,
+      fill: "none",
+      stroke: fill.dark,
+      "stroke-width": 2,
+    });
+    pen.el("rect", {
+      x: cx - 15,
+      y: top + 40,
+      width: 30,
+      height: 14,
+      rx: 3,
+      fill: "none",
+      stroke: fill.dark,
+      "stroke-width": 2,
+    });
+    pen.el("circle", {
+      cx: cx + 15,
+      cy: top + 37,
+      r: 3.5,
+      fill: colors.yellow.fill,
+      stroke: ink,
+      "stroke-width": 1.5,
+    });
+  } else {
+    pen.el("path", {
+      d: `M${n(cx - 40)} ${n(bottom)}Q${n(cx - 36)} ${n(top + 8)} ${n(cx)} ${n(top + 8)}Q${n(cx + 36)} ${n(top + 8)} ${n(cx + 40)} ${n(bottom)}Z`,
+      fill: fill.fill,
+      ...line,
+    });
+    pen.el("path", {
+      d: `M${n(cx - 17)} ${n(bottom)}V${n(top + 40)}A17 14 0 0 1 ${n(cx + 17)} ${n(top + 40)}V${n(bottom)}Z`,
+      fill: colors.black.fill,
+      ...line,
+    });
+  }
+}
+
+const cardWidth = (card: readonly string[]) =>
+  Math.max(textWidth("Each one says:", 14), ...card.map((l) => textWidth(l, 15))) + 24;
+const cardHeight = (card: readonly string[]) => card.length * 20 + 34;
+
+/** drawPerson draws one who speaks: a disc, coloured if the item has a fill, with the thing on it. */
+function drawPerson(pen: Pen, item: SignsItem, cx: number, cy: number): void {
+  pen.el("circle", {
+    cx,
+    cy,
+    r: peopleSize / 2 + 4,
+    fill: item.fill ? colors[item.fill].fill : "#ffffff",
+    stroke: ink,
+    "stroke-width": outline,
+  });
+  drawThing(pen, item.thing ?? "person.child", cx, cy, peopleSize - 8);
+}
+
+/** drawPlate draws a sign's board with its lines, and its post down to the item, or a bubble's tail for people. */
+function drawPlate(
+  pen: Pen,
+  lines: readonly string[],
+  cx: number,
+  top: number,
+  w: number,
+  h: number,
+  bottom: number,
+  bubble: boolean,
+): void {
+  if (!bubble)
+    pen.el("rect", {
+      x: cx - 4,
+      y: top + h - 2,
+      width: 8,
+      height: bottom - top - h + 2,
+      fill: colors.brown.fill,
+      stroke: ink,
+      "stroke-width": 2,
+    });
+  pen.add('<g class="sign">');
+  pen.el("rect", {
+    x: cx - w / 2,
+    y: top,
+    width: w,
+    height: h,
+    rx: bubble ? 12 : 4,
+    fill: bubble ? "#ffffff" : "#fbf3dc",
+    stroke: ink,
+    "stroke-width": outline,
+  });
+  if (bubble)
+    pen.el("path", {
+      d: poly(
+        [
+          { x: cx - 9, y: top + h - 1.25 },
+          { x: cx, y: bottom },
+          { x: cx + 9, y: top + h - 1.25 },
+        ],
+        false,
+      ),
+      fill: "#ffffff",
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+    });
+  const first = top + (h - (lines.length - 1) * lineGap) / 2;
+  lines.forEach((l, j) => {
+    pen.text(cx, first + j * lineGap, l, { size: signSize, weight: 600 });
+  });
+  pen.add("</g>");
+}
+
+function drawBanner(pen: Pen, s: SignsScene, plan: Plan): number {
+  const h = plan.banner.length * 20 + 14;
+  pen.el("rect", {
+    x: margin,
+    y: margin,
+    width: plan.width,
+    height: h,
+    rx: 8,
+    fill: "#eef1f6",
+    stroke: ink,
+    "stroke-width": 2,
+    class: "rule",
+  });
+  const room = s.prize === undefined ? 0 : 44;
+  if (s.prize !== undefined) drawThing(pen, s.prize, margin + 12 + 16, margin + h / 2, 32);
+  const x = margin + room + (plan.width - room) / 2;
+  plan.banner.forEach((l, j) => {
+    pen.text(x, margin + 7 + 10 + j * 20, l, { size: bannerSize, weight: 600 });
+  });
+  return margin + h + 12;
+}
+
+function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
+  const plan = planOf(s);
+  const y0 = drawBanner(pen, s, plan);
+  const people = lookOf(s) === "people";
+  if (plan.ring) {
+    const { r, card, labelR } = plan.ring;
+    const cx = margin + plan.width / 2;
+    const cy = y0 + labelR + 4;
+    pen.el("circle", {
+      cx,
+      cy,
+      r,
+      fill: "none",
+      stroke: colors.gray.fill,
+      "stroke-width": 2,
+      "stroke-dasharray": "6 6",
+    });
+    const ch = cardHeight(card);
+    const cw = cardWidth(card);
+    pen.add('<g class="sign">');
+    pen.el("rect", {
+      x: cx - cw / 2,
+      y: cy - ch / 2,
+      width: cw,
+      height: ch,
+      rx: 12,
+      fill: "#ffffff",
+      stroke: ink,
+      "stroke-width": outline,
+    });
+    pen.text(cx, cy - ch / 2 + 15, "Each one says:", {
+      size: 14,
+      weight: 500,
+      fill: colors.gray.dark,
+    });
+    card.forEach((l, j) => {
+      pen.text(cx, cy - ch / 2 + 36 + j * 20, l, { size: 15, weight: 600 });
+    });
+    pen.add("</g>");
+    const k = s.items.length;
+    s.items.forEach((item, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / k;
+      pen.add('<g class="item">');
+      drawPerson(pen, item, cx + r * Math.cos(a), cy + r * Math.sin(a));
+      pen.add("</g>");
+      pen.text(cx + labelR * Math.cos(a), cy + labelR * Math.sin(a), item.label, { size: 17 });
+    });
+    return { width: plan.width + 2 * margin, height: cy + labelR + 14 + margin };
+  }
+  const left = margin + (plan.width - plan.cell * plan.columns) / 2;
+  let top = y0;
+  for (let row = 0; row < plan.rows; row++) {
+    const h = plan.plates[row]! * lineGap + 14;
+    const itemTop = top + h + 16;
+    for (let c = 0; c < plan.columns; c++) {
+      const i = row * plan.columns + c;
+      const item = s.items[i]!;
+      const cx = left + plan.cell * (c + 0.5);
+      drawPlate(
+        pen,
+        plan.signs[i]!,
+        cx,
+        top,
+        plan.cell - 14,
+        h,
+        itemTop + (people ? 4 : 2),
+        people,
+      );
+      pen.add('<g class="item">');
+      if (people) drawPerson(pen, item, cx, itemTop + itemTall / 2 + 4);
+      else drawContainer(pen, s, item, cx, itemTop);
+      pen.add("</g>");
+      pen.text(cx, itemTop + itemTall + 18, item.label, { size: 17 });
+    }
+    top = itemTop + itemTall + 34;
+  }
+  return { width: plan.width + 2 * margin, height: top - 4 + margin };
+}
+
+// --- words ------------------------------------------------------------------------------
+
+function sayItem(s: SignsScene, item: SignsItem): string {
+  if (lookOf(s) === "people") {
+    const thing = article(wordOf(item.thing ?? "person.child"));
+    return `${item.label}, ${thing}${item.fill ? ` on ${article(colors[item.fill].word)} disc` : ""}`;
+  }
+  return `${itemName(s, item.label)}${item.fill ? `, ${colors[item.fill].word}` : ""}`;
+}
+
+/** speakersOf is the word of who speaks: people, animals, or both, or the items of the look. */
+function speakersOf(s: SignsScene): string {
+  if (lookOf(s) !== "people") return nounOf(s, true);
+  const things = s.items.map((it) => it.thing ?? "person.child");
+  if (things.every((t) => typeof t === "string" && t.startsWith("animal."))) return "animals";
+  if (things.every((t) => typeof t === "string" && t.startsWith("person."))) return "people";
+  return "speakers";
+}
+
+function sayLayout(s: SignsScene): string {
+  const k = s.items.length;
+  const head = `${k} ${speakersOf(s)}`;
+  const items = s.items.map((it) => sayItem(s, it));
+  if (layoutOf(s) === "ring")
+    return `${head} stand in a ring; clockwise from the top: ${items.join("; ")}.`;
+  if (layoutOf(s) === "row") return `${head} in a row, left to right: ${items.join("; ")}.`;
+  const c = columnsOf(s);
+  const rows = Math.ceil(k / c);
+  const names = rows === 2 ? ["Top row", "Bottom row"] : ["Top row", "Middle row", "Bottom row"];
+  const lines = names.map(
+    (name, r) => `${name}, left to right: ${items.slice(r * c, (r + 1) * c).join("; ")}.`,
+  );
+  return `${head} in ${rows} rows of ${c}. ${lines.join(" ")}`;
+}
+
+function sayStatements(s: SignsScene): string[] {
+  if (s.all) return [`Each one says: "${wordsOf(s, s.all)}"`];
+  return s.items.map((item) =>
+    lookOf(s) === "people"
+      ? `${item.label} says: "${wordsOf(s, item.says!)}"`
+      : `The sign on ${itemName(s, item.label)} says: "${wordsOf(s, item.says!)}"`,
+  );
+}
+
+function usesNeighbours(s: SignsScene): boolean {
+  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
+  return all.some((x) => "neighbours" in x || ("prize" in x && x.prize === "next"));
+}
+
+function usesSides(s: SignsScene): boolean {
+  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
+  return all.some(
+    (x) =>
+      ("prize" in x && (x.prize === "left" || x.prize === "right")) ||
+      ("is" in x && (x.of === "left" || x.of === "right")),
+  );
+}
+
+// --- the kind ---------------------------------------------------------------------------
+
+export const signs: Kind = {
+  kind: "signs",
+  members: ["kind", "look", "layout", "columns", "items", "all", "rule", "prize", "facts"],
+  check(scene: Obj, problems: Problems) {
+    only(scene, this.members, "scene", problems);
+    const before = problems.length;
+    if (scene.look !== undefined) oneOf(scene.look, looks, "look", problems);
+    if (scene.layout !== undefined) oneOf(scene.layout, layouts, "layout", problems);
+    oneOf(scene.rule, rules, "rule", problems);
+    if (problems.length > before) return;
+    const s = scene as unknown as SignsScene;
+    const look = lookOf(s);
+    const layout = layoutOf(s);
+    const labels = checkItems(scene, problems);
+    if (problems.length > before) return;
+    const k = s.items.length;
+    if (layout === "grid") {
+      const mark = problems.length;
+      int(scene.columns, "columns", problems, 2, mostColumns);
+      if (problems.length === mark) {
+        if (k % s.columns! !== 0)
+          problems.push(`columns: ${k} items do not make full rows of ${s.columns}`);
+        else if (k / s.columns! > mostRows || k / s.columns! < 2)
+          problems.push(
+            `columns: a grid has 2 or 3 rows; ${k} items in rows of ${s.columns} make ${k / s.columns!}`,
+          );
+      }
+    } else if (scene.columns !== undefined) problems.push("columns: only a grid has columns");
+    if (layout === "ring") {
+      if (look !== "people") problems.push("layout: a ring is of people; use the look people");
+      if (s.rule !== "knights-liars") problems.push("rule: a ring is of knights and liars");
+      if (k < 3) problems.push("items: a ring has at least 3");
+      if (s.all === undefined)
+        problems.push("all: everyone round a ring says the same; give it in all");
+    }
+    if (s.rule === "gold" && look !== "boxes" && look !== "chests")
+      problems.push("rule: gold is in boxes or chests");
+    if (s.prize !== undefined) {
+      checkThing(s.prize, "prize", problems);
+      if (s.rule === "gold")
+        problems.push("prize: the rule gold has gold for its prize; leave prize out");
+      if (s.rule === "knights-liars" && look !== "people")
+        problems.push(
+          "prize: knights and liars are people; a prize with signs takes a rule of signs",
+        );
+    }
+    if (problems.length > before) return;
+    if (s.all !== undefined) {
+      checkSays(s.all, "all", problems, { s, labels, i: undefined });
+      s.items.forEach((item, i) => {
+        if (item.says !== undefined)
+          problems.push(`items[${i}].says: everyone says what all says; leave it out`);
+      });
+    } else
+      s.items.forEach((item, i) => {
+        if (item.says === undefined)
+          problems.push(`items[${i}].says: give what it says, or give all`);
+        else checkSays(item.says, `items[${i}].says`, problems, { s, labels, i });
+      });
+    if (problems.length > before) return;
+    const plan = planOf(s);
+    plan.signs.forEach((lines, i) => {
+      const widest = Math.max(...lines.map((l) => textWidth(l, signSize)));
+      if (lines.length > mostLines || widest > plan.cell - 26)
+        problems.push(
+          `items[${i}].says: its words do not fit a sign ${plan.cell} px wide; use fewer in a row or a shorter label`,
+        );
+    });
+    if (problems.length > before) return;
+    const all = worlds(s);
+    if (all.length === 0)
+      problems.push(
+        "items: no way of telling truth from lies fits every statement and the rule; change one",
+      );
+    if (s.facts !== undefined) checkFacts(s, labels, all, problems);
+  },
+  draw(scene: Obj, pen: Pen) {
+    return layout(scene as unknown as SignsScene, pen);
+  },
+  describe(scene: Obj) {
+    const s = scene as unknown as SignsScene;
+    const out = [sayLayout(s), ruleWords(s), ...sayStatements(s)];
+    if (usesSides(s))
+      out.push(
+        'Left and right are as the picture shows them; "to the left" and "left of me" mean the next one in the same row, and "somewhere to the left" any one before it in the row.',
+      );
+    if (layoutOf(s) === "grid" && usesNeighbours(s))
+      out.push(
+        lookOf(s) === "people"
+          ? "Neighbours are those who share a side."
+          : `A ${nounOf(s)} next to another shares a side with it.`,
+      );
+    return out.join(" ");
+  },
+};
+
+function sayWorld(s: SignsScene, w: World): string {
+  const liars = s.items.filter((_, i) => !w.truth[i]).map((it) => it.label);
+  const where = w.prize === undefined ? "" : `the ${prizeWord(s)} in ${s.items[w.prize]!.label}, `;
+  return `${where}${liars.length === 0 ? "no liars" : `liars ${listOf(liars)}`}`;
+}
+
+function checkFacts(
+  s: SignsScene,
+  labels: readonly string[],
+  all: readonly World[],
+  problems: Problems,
+): void {
+  const f = s.facts as unknown;
+  if (!isObj(f)) {
+    problems.push("facts: must hold prize, liars or both");
+    return;
+  }
+  only(f, ["prize", "liars"], "facts", problems, "the facts");
+  const before = problems.length;
+  if (f.prize !== undefined) {
+    if (s.prize === undefined) problems.push("facts.prize: there is no prize");
+    else if (!labels.includes(f.prize as string))
+      problems.push(`facts.prize: must be the label of an item: ${labels.join(", ")}`);
+  }
+  if (f.liars !== undefined)
+    list(f.liars, "facts.liars", problems, 0, labels.length).forEach((l, i) => {
+      if (!labels.includes(l as string) || (f.liars as unknown[]).indexOf(l) !== i)
+        problems.push(`facts.liars[${i}]: must be the label of an item, once`);
+    });
+  if (problems.length > before) return;
+  const agree = (w: World) =>
+    (f.prize === undefined || s.items[w.prize!]!.label === f.prize) &&
+    (f.liars === undefined ||
+      s.items.every((it, i) => w.truth[i] === !(f.liars as string[]).includes(it.label)));
+  const fitting = all.filter((v) => agree(v));
+  if (fitting.length === 0) {
+    problems.push("facts: the statements and the rule do not allow them");
+    return;
+  }
+  const other = all.find((w) => !agree(w));
+  if (other) problems.push(`facts: the statements and the rule also allow ${sayWorld(s, other)}`);
+}

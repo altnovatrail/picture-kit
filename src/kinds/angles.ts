@@ -1,0 +1,869 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import type { Pen } from "../pen.ts";
+import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { type ColorName, colors, ink, outline, textOn } from "../style.ts";
+import { byCodeUnit, n, type P, poly } from "../svg.ts";
+import { article, capital, listOf } from "../words.ts";
+import {
+  type AngleMark,
+  type AnglesScene,
+  type At,
+  angleOf,
+  chase,
+  checkAt,
+  checkFigure,
+  checkRef,
+  degrees,
+  type Figure,
+  figureOf,
+  lettered,
+  lettersOf,
+  lineOf,
+  meaningOf,
+  type Ref,
+  rayOf,
+  wrap,
+} from "./angles-parts.ts";
+import { angleSize, arcFirst, arcStep, letterSize, rightSize, tickHalf } from "./plane.ts";
+import {
+  around,
+  type Box,
+  boxAt,
+  boxToSegment,
+  label as drawLabel,
+  gap,
+  inside,
+  labelSize,
+  lerp,
+  meet,
+  ordinal,
+  toBox,
+  widest,
+} from "./plane-parts.ts";
+
+/**
+ * Angles: a figure of straight lines through lettered points, and shapes, with the marks of a
+ * geometry book — sizes of angles in degrees, a "?" where the question asks, a letter such as x,
+ * right-angle marks, arcs that make angles equal, arrows that make lines parallel and ticks that
+ * make segments equal. Points are [x, y], x to the right and y downward; a line runs straight
+ * through the points it names, in order; a shape is a polygon of named corners, or a regular one
+ * built on a side, going round clockwise, its other corners named or not. Every piece drawn along
+ * one straight line is one line, and every point on it is on it.
+ *
+ * The picture is drawn roughly to size: a size is drawn within 10° of what it says, and so is the
+ * angle the marks make of a "?" or of a letter. The check proves that the marks agree — the
+ * angles at a point, on a line and in a triangle add up, parallel lines cross another at equal
+ * angles, the angles at the base of a triangle with two sides equal are equal, the corners of a
+ * regular shape are equal — and that they settle the angle asked and every letter.
+ */
+export type { AngleMark, AnglesScene, At, Ref } from "./angles-parts.ts";
+
+const tolerance = 10;
+const mostMarks = 12;
+const dotSize = 3.5;
+/** How far, in pixels, arcs stop short of a ray that the arcs of another angle meet. */
+const arcGap = 3.5;
+
+// --- the check --------------------------------------------------------------------------------
+
+function checkParallel(scene: Obj, fig: Figure, problems: Problems): void {
+  if (scene.parallel === undefined) return;
+  const seen = new Map<number, string>();
+  list(scene.parallel, "parallel", problems, 1, 3).forEach((group, g) => {
+    const refs = list(group, `parallel[${g}]`, problems, 2, 4);
+    const lines: number[] = [];
+    refs.forEach((r, k) => {
+      const path = `parallel[${g}][${k}]`;
+      const ref = checkRef(r, fig, path, problems);
+      if (!ref) return;
+      const l = lineOf(fig, ref[0], ref[1]);
+      if (seen.has(l)) {
+        problems.push(
+          `${path}: lies on the line of ${seen.get(l)}; mark lines apart from each other`,
+        );
+        return;
+      }
+      seen.set(l, path);
+      const first = lines[0];
+      if (first !== undefined) {
+        const off = Math.abs(wrap(2 * (fig.lines[first]!.dir - fig.lines[l]!.dir)) / 2);
+        if (off > 2)
+          problems.push(
+            `${path}: is drawn ${degrees(off)}° off parallel to parallel[${g}][0]; draw parallel lines parallel`,
+          );
+      }
+      lines.push(l);
+    });
+  });
+}
+
+function checkEqual(scene: Obj, fig: Figure, problems: Problems): void {
+  if (scene.equal === undefined) return;
+  const seen = new Map<string, string>();
+  list(scene.equal, "equal", problems, 1, 3).forEach((group, g) => {
+    const refs = list(group, `equal[${g}]`, problems, 2, 6);
+    let first: number | undefined;
+    refs.forEach((r, k) => {
+      const path = `equal[${g}][${k}]`;
+      const ref = checkRef(r, fig, path, problems);
+      if (!ref) return;
+      const key = [...ref].sort((a, b) => byCodeUnit(a, b)).join("");
+      if (seen.has(key)) {
+        problems.push(`${path}: ${ref.join("")} is marked in ${seen.get(key)} already`);
+        return;
+      }
+      seen.set(key, path);
+      const len = Math.hypot(
+        fig.at.get(ref[0])!.x - fig.at.get(ref[1])!.x,
+        fig.at.get(ref[0])!.y - fig.at.get(ref[1])!.y,
+      );
+      if (first === undefined) first = len;
+      else if (Math.abs(len - first) > 0.04 * Math.max(len, first))
+        problems.push(
+          `${path}: is drawn ${degrees(len)} long and equal[${g}][0] ${degrees(first)}; draw segments marked equal equal`,
+        );
+    });
+  });
+}
+
+/** sameAngle tells two marks of one angle: the same corner and the same two rays. */
+function sameAngle(fig: Figure, p: At, q: At): boolean {
+  if (p[1] !== q[1]) return false;
+  const ray = (a: string) => {
+    const l = lineOf(fig, p[1], a);
+    return `${l}:${rayOf(fig, l, p[1], a)}`;
+  };
+  const one = [ray(p[0]), ray(p[2])].sort((a, b) => byCodeUnit(a, b)).join();
+  const two = [ray(q[0]), ray(q[2])].sort((a, b) => byCodeUnit(a, b)).join();
+  return one === two;
+}
+
+function checkMarks(scene: Obj, fig: Figure, problems: Problems): void {
+  if (scene.angles === undefined) return;
+  const marks = list(scene.angles, "angles", problems, 1, mostMarks);
+  const placed: { at: At; path: string }[] = [];
+  const arcs = new Map<number, { drawn: number; path: string }>();
+  let asked: string | undefined;
+  marks.forEach((m, i) => {
+    const path = `angles[${i}]`;
+    if (!isObj(m)) {
+      problems.push(`${path}: must be a mark, as {"at": ["A", "O", "B"], "label": "40°"}`);
+      return;
+    }
+    only(m, ["at", "label", "arcs", "right"], path, problems, "a mark of an angle");
+    if (m.right !== undefined && m.right !== true) problems.push(`${path}.right: must be true`);
+    if (m.right !== undefined && m.arcs !== undefined)
+      problems.push(`${path}: a right angle has its square mark, not arcs`);
+    if (m.arcs !== undefined) int(m.arcs, `${path}.arcs`, problems, 1, 3);
+    const before = problems.length;
+    const label = m.label === undefined ? undefined : text(m.label, `${path}.label`, problems, 7);
+    const meaning = label === undefined || label === "" ? undefined : meaningOf(label);
+    if (label !== undefined && label !== "" && !meaning)
+      problems.push(
+        `${path}.label: must be a size under 180°, as "40°"; "?"; or a letter, maybe times a digit and plus or minus some degrees, as "x", "2x" or "x+20°"`,
+      );
+    if (meaning && "ask" in meaning) {
+      if (asked !== undefined) problems.push(`${path}.label: ${asked} asks already; ask one angle`);
+      asked = path;
+      if (m.right) problems.push(`${path}.label: a right angle shows its size; ask another`);
+    }
+    if (m.right && meaning && !("ask" in meaning))
+      problems.push(`${path}.label: a right angle shows its size by its mark alone`);
+    const at = checkAt(m.at, fig, `${path}.at`, problems);
+    if (!at || problems.length > before) return;
+    const same = placed.find((p) => sameAngle(fig, p.at, at));
+    if (same) problems.push(`${path}.at: ${same.path} marks the same angle`);
+    placed.push({ at, path });
+    const { drawn } = angleOf(fig, at)!;
+    if (m.right && Math.abs(drawn - 90) > 2)
+      problems.push(`${path}.right: the angle is drawn ${degrees(drawn)}°, not a right angle`);
+    if (meaning && "degrees" in meaning && Math.abs(meaning.degrees - drawn) > tolerance)
+      problems.push(
+        `${path}.label: says ${label}, but the angle is drawn ${degrees(drawn)}°; draw it within ${tolerance}°`,
+      );
+    const k = typeof m.arcs === "number" ? m.arcs : 1;
+    if (k >= 2) {
+      const other = arcs.get(k);
+      if (other === undefined) arcs.set(k, { drawn, path });
+      else if (Math.abs(other.drawn - drawn) > 4)
+        problems.push(
+          `${path}.arcs: angles with ${k} arcs are equal, but this one is drawn ${degrees(drawn)}° and ${other.path} ${degrees(other.drawn)}°`,
+        );
+    }
+  });
+}
+
+/** checkChase holds the marks to one another, and to what they settle. */
+function checkChase(s: AnglesScene, fig: Figure, problems: Problems): void {
+  const { system, broken } = chase(s, fig);
+  if (broken) {
+    const { fact } = broken;
+    const made = system.value(fact.expr);
+    if (
+      fact.path.endsWith(".label") &&
+      made !== undefined &&
+      /°$/.test(fact.says) &&
+      !/[a-z]/.test(fact.says)
+    )
+      problems.push(
+        `${fact.path}: says ${fact.says}, but the other marks make the angle ${degrees(made)}°`,
+      );
+    else
+      problems.push(
+        `${fact.path}: ${fact.says}, which the marks before it contradict; mend the sizes`,
+      );
+    return;
+  }
+  const marks = s.angles ?? [];
+  const solved = new Map<string, number>();
+  for (const letter of lettersOf(s)) {
+    const v = system.value({ c: new Map([[letter, 1]]), base: 0 });
+    if (v === undefined)
+      problems.push(`angles: the marks do not settle ${letter}; give another size or mark`);
+    else solved.set(letter, v);
+  }
+  marks.forEach((m, i) => {
+    const meaning = m.label === undefined ? undefined : meaningOf(m.label);
+    if (!meaning || "degrees" in meaning) return;
+    const angle = angleOf(fig, m.at)!;
+    let made: number | undefined;
+    if ("ask" in meaning) {
+      made = system.value(angle.expr);
+      if (made === undefined) {
+        problems.push(
+          `angles[${i}].label: the marks do not settle the angle asked; give another size or mark`,
+        );
+        return;
+      }
+    } else {
+      const x = solved.get(meaning.letter);
+      if (x === undefined) return;
+      made = meaning.times * x + meaning.plus;
+    }
+    if (made <= 0.5 || made >= 179.5)
+      problems.push(
+        `angles[${i}].label: the marks make it ${degrees(made)}°, which no angle drawn is`,
+      );
+    else if (Math.abs(made - angle.drawn) > tolerance)
+      problems.push(
+        `angles[${i}]: the marks make it ${degrees(made)}°, but it is drawn ${degrees(angle.drawn)}°; draw it within ${tolerance}°`,
+      );
+  });
+}
+
+// --- the layout -------------------------------------------------------------------------------
+
+type Placed = { text: string; at: P; size: number; fill: string };
+type Layout = {
+  px: Map<string, P>;
+  lines: [P, P][];
+  shapes: { pts: P[]; color?: ColorName }[];
+  arcs: string[];
+  rights: string[];
+  ticks: [P, P][];
+  arrows: string[];
+  dots: P[];
+  labels: Placed[];
+  problems: string[];
+  box: Box;
+};
+
+const unitVector = (a: P, b: P): P => {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
+};
+
+/** The way from a point along its line toward another, as a unit vector, and how far the line reaches. */
+function rayIn(fig: Figure, toPx: (p: P) => P, o: string, a: string): { u: P; room: number } {
+  const line = fig.lines[lineOf(fig, o, a)]!;
+  const ahead = line.points.indexOf(a) > line.points.indexOf(o);
+  const d = unitVector(line.from, line.to);
+  const end = toPx(ahead ? line.to : line.from);
+  const c = toPx(fig.at.get(o)!);
+  return { u: ahead ? d : { x: -d.x, y: -d.y }, room: Math.hypot(end.x - c.x, end.y - c.y) };
+}
+
+/** spanOf is where an angle lies round its corner: from the way of one ray, clockwise, so far. */
+function spanOf(fig: Figure, [a, o, b]: At): { from: number; size: number } {
+  const ra = rayOf(fig, lineOf(fig, o, a), o, a);
+  const rb = rayOf(fig, lineOf(fig, o, b), o, b);
+  const d = wrap(rb - ra);
+  return d >= 0 ? { from: ra, size: d } : { from: rb, size: -d };
+}
+
+/** The marks of a corner from the smallest angle, each before those that hold it. */
+function bySize(fig: Figure, marks: readonly AngleMark[]): number[] {
+  const spans = marks.map((m) => spanOf(fig, m.at));
+  return marks.map((_, i) => i).sort((i, j) => spans[i]!.size - spans[j]!.size || i - j);
+}
+
+/**
+ * radii sets where the first arc of each mark stands: further out at a corner with a narrow angle, and an
+ * angle that shares some of its inside with another — around it, or across one of its rays —
+ * past that one's arcs.
+ */
+function radii(fig: Figure, marks: readonly AngleMark[]): number[] {
+  const spans = marks.map((m) => spanOf(fig, m.at));
+  const share = (i: number, j: number) => {
+    const p = spans[i]!;
+    const q = spans[j]!;
+    const shift = (((q.from - p.from) % 360) + 360) % 360;
+    return shift < p.size - 0.5 || shift + q.size > 360.5;
+  };
+  const order = bySize(fig, marks);
+  // A narrow angle gets its arcs further out, so that they stand apart from each other, and the
+  // arcs of one corner start on one circle.
+  const base = new Map<string, number>();
+  marks.forEach((m, i) => {
+    if (m.right) return;
+    const r = Math.min(40, Math.max(arcFirst + 3, 10 / Math.sin((spans[i]!.size * Math.PI) / 360)));
+    base.set(m.at[1], Math.max(base.get(m.at[1]) ?? 0, r));
+  });
+  const out = marks.map((m) => (m.right ? rightSize : base.get(m.at[1])!));
+  order.forEach((i, k) => {
+    if (marks[i]!.right) return;
+    for (const j of order.slice(0, k)) {
+      if (marks[j]!.at[1] !== marks[i]!.at[1] || !share(i, j)) continue;
+      const reach = marks[j]!.right
+        ? rightSize * Math.SQRT2
+        : out[j]! + ((marks[j]!.arcs ?? 1) - 1) * arcStep;
+      out[i] = Math.max(out[i]!, reach + 8);
+    }
+  });
+  return out;
+}
+
+/**
+ * arcsOf draws the arcs of an angle from the way u to the way v, and the pieces that keep clear of
+ * them; cut stops them short of a ray that another angle's arcs meet, so that the arcs of the two
+ * keep apart.
+ */
+function arcsOf(
+  o: P,
+  u: P,
+  v: P,
+  first: number,
+  count: number,
+  cut: readonly [boolean, boolean] = [false, false],
+): { d: string[]; bits: [P, P][] } {
+  const sweep = u.x * v.y - u.y * v.x > 0 ? 1 : 0;
+  const whole = Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y)));
+  const dir = sweep === 1 ? 1 : -1;
+  const d: string[] = [];
+  const bits: [P, P][] = [];
+  for (let j = 0; j < count; j++) {
+    const r = first + j * arcStep;
+    const gap = Math.min(arcGap / r, whole / 6);
+    const from = Math.atan2(u.y, u.x) + (cut[0] ? dir * gap : 0);
+    const turn = whole - (cut[0] ? gap : 0) - (cut[1] ? gap : 0);
+    const to = from + dir * turn;
+    const a = { x: o.x + r * Math.cos(from), y: o.y + r * Math.sin(from) };
+    const b = { x: o.x + r * Math.cos(to), y: o.y + r * Math.sin(to) };
+    d.push(`M${n(a.x)} ${n(a.y)}A${n(r)} ${n(r)} 0 0 ${sweep} ${n(b.x)} ${n(b.y)}`);
+    for (let t = 0; t < 10; t++) {
+      const a0 = from + (dir * turn * t) / 10;
+      const a1 = from + (dir * turn * (t + 1)) / 10;
+      bits.push([
+        { x: o.x + r * Math.cos(a0), y: o.y + r * Math.sin(a0) },
+        { x: o.x + r * Math.cos(a1), y: o.y + r * Math.sin(a1) },
+      ]);
+    }
+  }
+  return { d, bits };
+}
+
+/**
+ * markAt is where a tick or an arrow goes on a segment: in the middle of its longest stretch
+ * between points, so that it keeps clear of the marks at those points, or a little to one side
+ * when the segment carries both.
+ */
+function markAt(fig: Figure, px: Map<string, P>, [p, q]: Ref, at: number): { mid: P; d: P } {
+  const line = fig.lines[lineOf(fig, p, q)]!;
+  const [i, j] = [line.points.indexOf(p), line.points.indexOf(q)].sort((x, y) => x - y) as [
+    number,
+    number,
+  ];
+  const run = line.points.slice(i, j + 1).filter((name) => !name.startsWith("#"));
+  let best: [P, P] = [px.get(run[0]!)!, px.get(run[1]!)!];
+  for (let k = 1; k + 1 < run.length; k++) {
+    const a = px.get(run[k]!)!;
+    const b = px.get(run[k + 1]!)!;
+    if (
+      Math.hypot(b.x - a.x, b.y - a.y) >
+      Math.hypot(best[1].x - best[0].x, best[1].y - best[0].y) + 1e-6
+    )
+      best = [a, b];
+  }
+  return { mid: lerp(best[0], best[1], at), d: unitVector(line.from, line.to) };
+}
+
+function layout(s: AnglesScene, fig: Figure): Layout {
+  const all = [...fig.at.values()];
+  const x0 = Math.min(...all.map((p) => p.x));
+  const y0 = Math.min(...all.map((p) => p.y));
+  const toPx = (p: P) => ({ x: (p.x - x0) * fig.unit, y: (p.y - y0) * fig.unit });
+  const px = new Map([...fig.at].map(([name, p]) => [name, toPx(p)]));
+  const out: Layout = {
+    px,
+    lines: fig.lines.map((l) => [toPx(l.from), toPx(l.to)]),
+    shapes: fig.shapes.map((sh) => ({
+      pts: sh.names.map((name) => px.get(name)!),
+      ...(sh.color ? { color: sh.color } : {}),
+    })),
+    arcs: [],
+    rights: [],
+    ticks: [],
+    arrows: [],
+    dots: [...px].filter(([name]) => lettered.test(name)).map(([, p]) => p),
+    labels: [],
+    problems: [],
+    box: { x0: 0, y0: 0, x1: 0, y1: 0 },
+  };
+  const bits: [P, P][] = [];
+  const taken: Box[] = [];
+  const clear = (box: Box) =>
+    Math.min(
+      ...out.lines.map(([a, b]) => boxToSegment(box, a, b) - outline / 2),
+      ...bits.map(([a, b]) => boxToSegment(box, a, b) - 1),
+      ...out.dots.map((d) => toBox(d, box) - dotSize),
+      ...taken.map((t) => gap(box, t)),
+    );
+  const keyOf = (r: readonly string[]) => [...r].sort((a, b) => byCodeUnit(a, b)).join("|");
+  const ticked = new Set((s.equal ?? []).flat().map((r) => keyOf(r)));
+  const arrowed = new Set((s.parallel ?? []).flat().map((r) => keyOf(r)));
+  (s.equal ?? []).forEach((group, g) => {
+    for (const ref of group) {
+      const { mid, d } = markAt(fig, px, ref, arrowed.has(keyOf(ref)) ? 0.65 : 0.5);
+      for (let k = 0; k <= g; k++) {
+        const t = (k - g / 2) * 5;
+        const at = { x: mid.x + d.x * t, y: mid.y + d.y * t };
+        const tick: [P, P] = [
+          { x: at.x - d.y * tickHalf, y: at.y + d.x * tickHalf },
+          { x: at.x + d.y * tickHalf, y: at.y - d.x * tickHalf },
+        ];
+        out.ticks.push(tick);
+        bits.push(tick);
+      }
+    }
+  });
+  (s.parallel ?? []).forEach((group, g) => {
+    for (const ref of group) {
+      const { mid, d } = markAt(fig, px, ref, ticked.has(keyOf(ref)) ? 0.35 : 0.5);
+      for (let k = 0; k <= g; k++) {
+        const t = (k - g / 2) * 7;
+        const tip = { x: mid.x + d.x * (t + 4), y: mid.y + d.y * (t + 4) };
+        const back = { x: tip.x - d.x * 7, y: tip.y - d.y * 7 };
+        const w1 = { x: back.x - d.y * 6, y: back.y + d.x * 6 };
+        const w2 = { x: back.x + d.y * 6, y: back.y - d.x * 6 };
+        out.arrows.push(poly([w1, tip, w2], false));
+        bits.push([w1, tip], [tip, w2]);
+      }
+    }
+  });
+  const marks = s.angles ?? [];
+  const radius = radii(fig, marks);
+  const ways = marks.map((m) => ({
+    o: px.get(m.at[1])!,
+    one: rayIn(fig, toPx, m.at[1], m.at[0]),
+    two: rayIn(fig, toPx, m.at[1], m.at[2]),
+  }));
+  const arcs = (i: number) =>
+    arcsOf(ways[i]!.o, ways[i]!.one.u, ways[i]!.two.u, radius[i]!, marks[i]!.arcs ?? 1);
+  marks.forEach((m, i) => {
+    const { o, one, two } = ways[i]!;
+    if (m.right) {
+      const a = { x: o.x + one.u.x * rightSize, y: o.y + one.u.y * rightSize };
+      const b = { x: a.x + two.u.x * rightSize, y: a.y + two.u.y * rightSize };
+      const e = { x: o.x + two.u.x * rightSize, y: o.y + two.u.y * rightSize };
+      out.rights.push(poly([a, b, e], false));
+      bits.push([a, b], [b, e]);
+    } else if (m.label === undefined) bits.push(...arcs(i).bits);
+  });
+  const fillAt = (p: P) => {
+    const under = out.shapes.findLast((sh) => sh.color !== undefined && inside(p, sh.pts));
+    return under ? textOn(under.color!) : ink;
+  };
+  const put = (path: string, words: string, at: P | undefined, size: number) => {
+    if (!at) {
+      out.problems.push(path);
+      return;
+    }
+    const { w, h } = labelSize(words, size);
+    taken.push(boxAt(at, w, h));
+    out.labels.push({ text: words, at, size, fill: fillAt(at) });
+  };
+  // The path from a corner to its label crosses no other line, so that the label stands in its angle.
+  const crosses = (corner: string, from: P, to: P) =>
+    fig.lines.some(
+      (line, l) =>
+        !line.points.includes(corner) &&
+        meet(from, to, out.lines[l]![0], out.lines[l]![1], 0.5).how !== "apart",
+    );
+  for (const i of bySize(fig, marks)) {
+    const m = marks[i]!;
+    if (m.label === undefined) continue;
+    const words = m.label.replace("-", "−");
+    const { o, one, two } = ways[i]!;
+    const count = m.arcs ?? 1;
+    const half = Math.acos(Math.max(-1, Math.min(1, one.u.x * two.u.x + one.u.y * two.u.y))) / 2;
+    const mid = Math.atan2(one.u.y + two.u.y, one.u.x + two.u.x);
+    const { w, h } = labelSize(words, angleSize);
+    const room = Math.min(one.room, two.room, 170) + 4;
+    let found: { at: P; r: number } | undefined;
+    for (let d = radius[i]! + (count - 1) * arcStep + 3; !found && d <= room; d += 2)
+      for (const off of [0, 0.3, -0.3, 0.55, -0.55]) {
+        const b = { x: Math.cos(mid + off * half), y: Math.sin(mid + off * half) };
+        const reach = Math.min(
+          Math.abs(b.x) > 1e-9 ? w / 2 / Math.abs(b.x) : 1e9,
+          Math.abs(b.y) > 1e-9 ? h / 2 / Math.abs(b.y) : 1e9,
+        );
+        if (d + reach > room) continue;
+        const spot = { x: o.x + b.x * (d + reach), y: o.y + b.y * (d + reach) };
+        if (clear(boxAt(spot, w, h)) < 4 || crosses(m.at[1], o, spot)) continue;
+        const r = Math.max(radius[i]!, d - 4 - (count - 1) * arcStep);
+        const arc = arcsOf(o, one.u, two.u, r, count);
+        if (arc.bits.some(([a, c]) => taken.some((t) => boxToSegment(t, a, c) < 1.5))) continue;
+        found = { at: spot, r };
+        break;
+      }
+    if (found) radius[i] = found.r;
+    if (!m.right) bits.push(...arcs(i).bits);
+    put(
+      `angles[${i}].label: no room for "${m.label}" inside its angle; make its sides longer or the angle wider`,
+      words,
+      found?.at,
+      angleSize,
+    );
+  }
+  // Where two angles of a corner share a ray and their arcs would join on it, both stop short of it.
+  const reach = (i: number): [number, number] => [
+    radius[i]!,
+    radius[i]! + ((marks[i]!.arcs ?? 1) - 1) * arcStep,
+  ];
+  const joins = (i: number, u: P) =>
+    marks.some((m, j) => {
+      if (j === i || m.right || m.at[1] !== marks[i]!.at[1]) return false;
+      const [lo, hi] = reach(j);
+      const [a, b] = reach(i);
+      const near = (w: P) => w.x * u.x + w.y * u.y > 0.9999;
+      return lo < b + 1 && a < hi + 1 && (near(ways[j]!.one.u) || near(ways[j]!.two.u));
+    });
+  marks.forEach((m, i) => {
+    if (m.right) return;
+    const { o, one, two } = ways[i]!;
+    const cut: [boolean, boolean] = [joins(i, one.u), joins(i, two.u)];
+    out.arcs.push(...arcsOf(o, one.u, two.u, radius[i]!, m.arcs ?? 1, cut).d);
+  });
+  for (const [name, c] of px) {
+    if (!lettered.test(name)) continue;
+    const ways: number[] = [];
+    for (const line of fig.lines) {
+      const k = line.points.indexOf(name);
+      if (k < 0) continue;
+      const d = Math.atan2(line.to.y - line.from.y, line.to.x - line.from.x);
+      if (k < line.points.length - 1 || toEnd(fig, line, name, 1)) ways.push(d);
+      if (k > 0 || toEnd(fig, line, name, -1)) ways.push(d + Math.PI);
+    }
+    const prefer = widest(ways, -Math.PI / 2);
+    const lw = labelSize(name, letterSize).w;
+    const lh = letterSize * 0.78;
+    let spot = around(c, lw, lh, prefer, clear, 5, [4, 7, 11]);
+    if (spot.clear < 3) spot = around(c, lw, lh, prefer, clear, 4, [15, 20, 26]);
+    put(
+      `points.${name}: no room for the letter beside its point; move the marks near it`,
+      name,
+      spot.clear >= 2 ? spot.at : undefined,
+      letterSize,
+    );
+  }
+  const xs = [...out.lines.flat(), ...out.shapes.flatMap((sh) => sh.pts)].map((p) => p.x);
+  const ys = [...out.lines.flat(), ...out.shapes.flatMap((sh) => sh.pts)].map((p) => p.y);
+  const box: Box = {
+    x0: Math.min(...xs) - outline,
+    y0: Math.min(...ys) - outline,
+    x1: Math.max(...xs) + outline,
+    y1: Math.max(...ys) + outline,
+  };
+  for (const t of taken) {
+    box.x0 = Math.min(box.x0, t.x0);
+    box.y0 = Math.min(box.y0, t.y0);
+    box.x1 = Math.max(box.x1, t.x1);
+    box.y1 = Math.max(box.y1, t.y1);
+  }
+  out.box = box;
+  return out;
+}
+
+/** toEnd tells whether a line goes on past a point toward one of its ends: 1 to, -1 to from. */
+function toEnd(fig: Figure, line: Figure["lines"][number], name: string, way: 1 | -1): boolean {
+  const p = fig.at.get(name)!;
+  const end = way === 1 ? line.to : line.from;
+  return Math.hypot(end.x - p.x, end.y - p.y) * fig.unit > 2;
+}
+
+// --- the words --------------------------------------------------------------------------------
+
+const shapeWords: Record<number, string> = {
+  3: "triangle",
+  4: "quadrilateral",
+  5: "pentagon",
+  6: "hexagon",
+  7: "heptagon",
+  8: "octagon",
+};
+const regularWords: Record<number, string> = {
+  3: "equilateral triangle",
+  4: "square",
+  5: "regular pentagon",
+  6: "regular hexagon",
+  8: "regular octagon",
+  9: "regular nonagon",
+  10: "regular decagon",
+  12: "regular dodecagon",
+};
+
+function sayShape(sh: Figure["shapes"][number]): string {
+  const named = sh.names.filter((p) => lettered.test(p));
+  const k = sh.names.length;
+  const what =
+    sh.regular === undefined
+      ? (shapeWords[k] ?? `shape with ${k} corners`)
+      : regularWords[sh.regular]!;
+  const color = sh.color === undefined ? "" : `${colors[sh.color].word} `;
+  const rest = k - named.length;
+  const head = article(`${color}${what}`);
+  if (rest === 0) return `${head} ${named.join("")}`;
+  if (named.length === 0) return `${head} with no lettered corner`;
+  return `${head} with corners ${listOf([...named, `${counted[rest] ?? rest} more with no letter`])}, going round`;
+}
+
+/** sayShared says which shapes share a side: by its letters, where both ends have one. */
+function sayShared(fig: Figure): string | undefined {
+  const sides = fig.shapes.map(
+    (sh) =>
+      new Map(
+        sh.names.map((a, k) => [
+          [a, sh.names[(k + 1) % sh.names.length]!].sort((x, y) => byCodeUnit(x, y)).join("|"),
+          [a, sh.names[(k + 1) % sh.names.length]!],
+        ]),
+      ),
+  );
+  const out: string[] = [];
+  for (let j = 1; j < sides.length; j++)
+    for (let i = 0; i < j; i++)
+      for (const [key, side] of sides[i]!)
+        if (sides[j]!.has(key)) {
+          const named = side.every((p) => lettered.test(p));
+          out.push(
+            `the ${ordinal(i + 1)} and the ${ordinal(j + 1)} share ${named ? `side ${side.join("")}` : "a side"}`,
+          );
+        }
+  return out.length === 0 ? undefined : `${capital(out.join("; "))}.`;
+}
+
+/** sayRays names the rays from a point, going round clockwise, where three or more meet. */
+function sayRays(fig: Figure, name: string): string | undefined {
+  const rays: { way: number; to: string }[] = [];
+  for (const line of fig.lines) {
+    const k = line.points.indexOf(name);
+    if (k < 0) continue;
+    const ahead = line.points.slice(k + 1).find((p) => lettered.test(p));
+    const behind = [...line.points.slice(0, k)].reverse().find((p) => lettered.test(p));
+    const d = Math.atan2(line.to.y - line.from.y, line.to.x - line.from.x);
+    if (k < line.points.length - 1 || toEnd(fig, line, name, 1))
+      rays.push({ way: d, to: ahead ?? "an unlettered point" });
+    if (k > 0 || toEnd(fig, line, name, -1))
+      rays.push({ way: d + Math.PI, to: behind ?? "an unlettered point" });
+  }
+  if (rays.length < 3) return undefined;
+  const up = (w: number) => (((w + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  rays.sort((a, b) => up(a.way) - up(b.way));
+  return `Round ${name}, going clockwise from the top, the rays point to ${listOf(rays.map((r) => r.to))}.`;
+}
+
+const marksOf = (s: AnglesScene): AngleMark[] => s.angles ?? [];
+const counted = [
+  "no",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+const times = (k: number, one: string) => `${counted[k] ?? k} ${one}${k === 1 ? "" : "s"}`;
+
+function sayMark(m: AngleMark): string {
+  const name = `angle ${m.at.join("")}`;
+  if (m.right) return `${name} is a right angle, with its square mark`;
+  const arcs = m.arcs ?? 1;
+  if (m.label === undefined) return `${name} is marked with ${times(arcs, "arc")}`;
+  const said =
+    m.label === "?" ? "a question mark" : m.label.replace("-", " − ").replace("+", " + ");
+  return `${name} is marked ${said}${arcs >= 2 ? ` and ${times(arcs, "arc")}` : ""}`;
+}
+
+function describe(s: AnglesScene, fig: Figure): string {
+  const out: string[] = [];
+  const shown = [...fig.at.keys()].filter((p) => lettered.test(p)).sort((a, b) => byCodeUnit(a, b));
+  out.push(
+    shown.length === 0
+      ? "A figure of straight lines with no lettered point, drawn roughly to size."
+      : `A figure of straight lines through the lettered points ${listOf(shown)}, drawn roughly to size.`,
+  );
+  if (fig.shapes.length === 1) out.push(`${capital(sayShape(fig.shapes[0]!))}.`);
+  if (fig.shapes.length > 1)
+    out.push(
+      `${capital(counted[fig.shapes.length]!)} shapes: ${fig.shapes.map((sh, i) => `the ${ordinal(i + 1)}, ${sayShape(sh)}`).join("; ")}.`,
+    );
+  const shared = sayShared(fig);
+  if (shared) out.push(shared);
+  if (fig.shapes.some((sh) => sh.regular !== undefined))
+    out.push("A regular shape has all its sides equal and all its angles equal.");
+  const key = (a: string, b: string) => [a, b].sort((x, y) => byCodeUnit(x, y)).join("|");
+  const sides = new Set(
+    fig.shapes.flatMap((sh) =>
+      sh.names.map((a, k) => key(a, sh.names[(k + 1) % sh.names.length]!)),
+    ),
+  );
+  const long: string[] = [];
+  const segments: string[] = [];
+  for (const line of fig.lines) {
+    const named = line.points.filter((p) => lettered.test(p));
+    if (named.length >= 3) long.push(listOf(named));
+    if (named.length !== 2) continue;
+    if (line.points.length === 2 && sides.has(key(named[0]!, named[1]!))) continue;
+    const given = (s.lines ?? []).find(
+      (l) => l.length === 2 && named.includes(l[0]!) && named.includes(l[1]!),
+    );
+    segments.push((given ?? named).join(""));
+  }
+  if (long.length > 0) out.push(`Points on one straight line, in that order: ${long.join("; ")}.`);
+  if (segments.length > 0)
+    out.push(
+      `${segments.length === 1 ? "Segment" : "Segments"} ${listOf(segments)} ${segments.length === 1 ? "is" : "are"} drawn.`,
+    );
+  const corners = new Set(marksOf(s).map((m) => m.at[1]));
+  for (const name of shown) {
+    if (!corners.has(name)) continue;
+    const said = sayRays(fig, name);
+    if (said) out.push(said);
+  }
+  (s.parallel ?? []).forEach((group, g) => {
+    out.push(
+      `${capital(listOf(group.map((r) => r.join(""))))} are marked parallel, with ${times(g + 1, "arrow")} each.`,
+    );
+  });
+  (s.equal ?? []).forEach((group, g) => {
+    out.push(
+      `${capital(listOf(group.map((r) => r.join(""))))} are marked equal, with ${times(g + 1, "tick")} each.`,
+    );
+  });
+  const marks = s.angles ?? [];
+  if (marks.length > 0) out.push(`${capital(marks.map((m) => sayMark(m)).join("; "))}.`);
+  if (marks.some((m) => (m.arcs ?? 1) >= 2))
+    out.push("Angles with the same number of arcs, two or more, are equal.");
+  return out.join(" ");
+}
+
+export const angles: Kind = {
+  kind: "angles",
+  members: ["kind", "points", "lines", "shapes", "parallel", "equal", "angles"],
+  check(scene: Obj, problems: Problems) {
+    only(scene, this.members, "scene", problems);
+    const before = problems.length;
+    const fig = figureOf(scene, problems);
+    if (!fig || problems.length > before) return;
+    checkFigure(fig, problems);
+    if (problems.length > before) return;
+    checkParallel(scene, fig, problems);
+    checkEqual(scene, fig, problems);
+    checkMarks(scene, fig, problems);
+    if (problems.length > before) return;
+    const s = scene as unknown as AnglesScene;
+    checkChase(s, fig, problems);
+    if (problems.length > before) return;
+    for (const p of layout(s, fig).problems) problems.push(p);
+  },
+  draw(scene: Obj, pen: Pen) {
+    const s = scene as unknown as AnglesScene;
+    const fig = figureOf(scene, [])!;
+    const l = layout(s, fig);
+    const dx = margin - l.box.x0;
+    const dy = margin - l.box.y0;
+    const at = (q: P): P => ({ x: q.x + dx, y: q.y + dy });
+    const move = `translate(${n(dx)} ${n(dy)})`;
+    for (const sh of l.shapes)
+      pen.el("path", {
+        class: "shape",
+        d: poly(sh.pts.map((p) => at(p))),
+        fill: sh.color ? colors[sh.color].fill : "#ffffff",
+        stroke: ink,
+        "stroke-width": outline,
+        "stroke-linejoin": "round",
+      });
+    for (const [a, b] of l.lines)
+      pen.el("path", {
+        class: "line",
+        d: poly([at(a), at(b)], false),
+        stroke: ink,
+        "stroke-width": outline,
+        "stroke-linecap": "round",
+      });
+    for (const d of l.rights)
+      pen.el("path", {
+        class: "right",
+        d,
+        transform: move,
+        fill: "none",
+        stroke: ink,
+        "stroke-width": 2,
+        "stroke-linejoin": "round",
+      });
+    for (const d of l.arcs)
+      pen.el("path", {
+        class: "arc",
+        d,
+        transform: move,
+        fill: "none",
+        stroke: ink,
+        "stroke-width": 2,
+      });
+    for (const [a, b] of l.ticks)
+      pen.el("path", {
+        class: "tick",
+        d: poly([at(a), at(b)], false),
+        stroke: ink,
+        "stroke-width": 2.2,
+        "stroke-linecap": "round",
+      });
+    for (const d of l.arrows)
+      pen.el("path", {
+        class: "arrow",
+        d,
+        transform: move,
+        fill: "none",
+        stroke: ink,
+        "stroke-width": 2.2,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      });
+    for (const p of l.dots) {
+      const q = at(p);
+      pen.el("circle", { class: "dot", cx: q.x, cy: q.y, r: dotSize, fill: ink });
+    }
+    for (const t of l.labels) {
+      const q = at(t.at);
+      drawLabel(pen, q.x, q.y, t.text, t.size, t.fill);
+    }
+    return { width: l.box.x1 - l.box.x0 + 2 * margin, height: l.box.y1 - l.box.y0 + 2 * margin };
+  },
+  describe(scene: Obj) {
+    return describe(scene as unknown as AnglesScene, figureOf(scene, [])!);
+  },
+};

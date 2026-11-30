@@ -1,13 +1,125 @@
 [
   { "grade": 1, "why": "comparing levels by counting marks", "skills": ["ordering"] },
-  { "grade": 2, "why": "how many 2 dl glasses a 6 dl bottle fills" },
-  { "grade": 2, "why": "how many 2 l jugs fill a 10 l bucket" },
-  { "grade": 3, "why": "evening out three amounts with one pour" },
-  { "grade": 3, "why": "following two pours to find what is left" },
-  { "grade": 4, "why": "measuring 4 litres with jugs of 5 and 3" },
-  { "grade": 4, "why": "following a pouring plan step by step" },
-  { "grade": 6, "why": "the 8, 5 and 3 pouring puzzle, steps ahead" },
-  { "grade": 5, "why": "tap, sink and two vessels, tracking amounts" },
-  { "grade": 2, "why": "how much more fills each jug, reading marks" },
-  { "grade": 5, "why": "marks every 20 litres, buckets of 15 to divide" }
+  {
+    "grade": 2,
+    "why": "how many 2 dl glasses a 6 dl bottle fills",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 2,
+    "why": "how many 2 l jugs fill a 10 l bucket",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 3,
+    "why": "evening out three amounts with one pour",
+    "skills": ["pouring-and-sharing"]
+  },
+  {
+    "grade": 3,
+    "why": "following two pours to find what is left",
+    "skills": ["pouring-and-sharing"]
+  },
+  {
+    "grade": 4,
+    "why": "measuring 4 litres with jugs of 5 and 3",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "following a pouring plan step by step",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 6,
+    "why": "the 8, 5 and 3 pouring puzzle, steps ahead",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  { "grade": 5, "why": "tap, sink and two vessels, tracking amounts", "skills": ["jugs-and-taps"] },
+  {
+    "grade": 2,
+    "why": "how much more fills each jug, reading marks",
+    "skills": ["rulers-jugs-and-charts"]
+  },
+  {
+    "grade": 5,
+    "why": "marks every 20 litres, buckets of 15 to divide",
+    "skills": ["jugs-and-taps"]
+  },
+  {
+    "grade": 3,
+    "why": "fill a bucket exactly with two jugs, fewest jugfuls",
+    "skills": ["pouring-and-sharing"]
+  },
+  {
+    "grade": 3,
+    "why": "a bottle shared into three glasses, what is left",
+    "skills": ["pouring-and-sharing"]
+  },
+  {
+    "grade": 4,
+    "why": "a tap, jugs of 9 and 4 litres: measure 1 litre",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "four glasses made equal in the fewest pours",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "read the tank's marks, then count the jugs that fill it",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "half poured back and forth each time, the next amounts",
+    "skills": ["weighing-and-pouring"]
+  },
+  {
+    "grade": 5,
+    "why": "a tap and a sink: fewest pours to measure 2 litres",
+    "skills": ["jugs-and-taps"]
+  },
+  { "grade": 5, "why": "working back from the last row to the first", "skills": ["jugs-and-taps"] },
+  {
+    "grade": 5,
+    "why": "share twelve litres in halves with jugs of 8 and 5",
+    "skills": ["jugs-and-taps"]
+  },
+  {
+    "grade": 5,
+    "why": "two jugfuls overfill the bucket by 2 l: the jug's size",
+    "skills": ["jugs-and-taps"]
+  },
+  {
+    "grade": 6,
+    "why": "halves of ten litres with jugs of 7 and 3: fewest pours",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
+    "why": "jugs of 6 l and 9 l: which amounts can be measured",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
+    "why": "twenty-four litres shared in three equal parts, fewest pours",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
+    "why": "each pour doubles the glass it fills: work back to the start",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
+    "why": "tap and sink: fewest pours for 4 litres in two jugs",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
+    "why": "fill a 100-litre tank exactly with 8 and 5 litre buckets",
+    "skills": ["jugs-tanks-and-volume"]
+  }
 ]

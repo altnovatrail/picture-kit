@@ -1,0 +1,82 @@
+[
+  {
+    "grade": 5,
+    "why": "a walk through every door once ends at the other odd room",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "three animals round a ring of four rooms: the fewest moves",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "closed doors cut the plan: count the rooms one reaches",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "the fewest doors to close to shut a room off",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "count the rooms with an odd number of doors",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "two guards watch their rooms and the rooms next door",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "four places with odd doors: no walk through every door once",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 6,
+    "why": "five counters, one empty room: turn three of them round",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "long rooms, two doors out: where a walk from outside ends",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "the fewest guards for nine rooms with few doors",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "a full grid of nine rooms: the fewest doors to close",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "two animals cannot swap round a ring of four rooms",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "a car and a bus swap through a hall and side rooms",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "closed doors change which rooms have odd doors",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "rooms reached through the outside as well as the doors",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "rooms of different sizes: the fewest guards that watch all",
+    "skills": ["networks-doors-and-guards"]
+  }
+]

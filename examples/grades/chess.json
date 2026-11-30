@@ -1,0 +1,103 @@
+[
+  {
+    "grade": 4,
+    "why": "count the cells a knight attacks from near the edge",
+    "skills": ["chess-moves"]
+  },
+  {
+    "grade": 4,
+    "why": "most kings on a small board with no two attacking",
+    "skills": ["chess-moves"]
+  },
+  {
+    "grade": 4,
+    "why": "shortest king walk round blocked cells to a marked cell",
+    "skills": ["chess-moves"]
+  },
+  {
+    "grade": 4,
+    "why": "cells a knight reaches on a small board, the centre never",
+    "skills": ["chess-moves"]
+  },
+  {
+    "grade": 4,
+    "why": "count the cells safe from a rook and a bishop together",
+    "skills": ["chess-moves"]
+  },
+  { "grade": 4, "why": "check that four kings guard every empty cell", "skills": ["chess-moves"] },
+  {
+    "grade": 5,
+    "why": "fewest knight moves from corner to corner of a chessboard",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "most queens with no two attacking on five by five",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "king's shortest walk off every cell the black pieces attack",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "fewest kings guarding every cell of a long narrow board",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "a knight visiting every cell of a three by four board",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "cells a rook reaches in two moves past blocked cells",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 5,
+    "why": "check six queens for a pair attacking along a line",
+    "skills": ["chess-placements"]
+  },
+  {
+    "grade": 6,
+    "why": "swap the knights in the fewest moves round the corners",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "counting the two colours shows no knight's tour from here",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "most bishops apart: an estimate by diagonals and an example",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "fewest queens covering the board: an estimate and an example",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "most rooks when blocked cells split rows and columns",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "whether the knight can still finish its tour",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "exchange three white and three black knights in fewest moves",
+    "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "a knight's shortest way round a board with its centre cut out",
+    "skills": ["chessboards-and-colourings"]
+  }
+]

@@ -1,13 +1,57 @@
 [
-  { "grade": 2, "why": "perimeter of a rectangle from its length and width" },
-  { "grade": 2, "why": "perimeter as the sum of three given sides" },
-  { "grade": 3, "why": "staircase perimeter equals that of its bounding rectangle" },
-  { "grade": 3, "why": "perimeter of two joined squares without the shared part" },
-  { "grade": 4, "why": "equal side from the perimeter and base, isosceles triangle" },
-  { "grade": 5, "why": "third angle from the angle sum of a triangle" },
-  { "grade": 4, "why": "rectangle sides from perimeters, then a new perimeter" },
-  { "grade": 3, "why": "missing side from opposite sides of an L-shape" },
-  { "grade": 6, "why": "base angles of an isosceles triangle from its apex angle" },
-  { "grade": 5, "why": "an equilateral triangle’s angle plus a right angle" },
-  { "grade": 4, "why": "square side from its perimeter, then twelve outer sides" }
+  {
+    "grade": 2,
+    "why": "perimeter of a rectangle from its length and width",
+    "skills": ["lengths-and-gaps"]
+  },
+  {
+    "grade": 2,
+    "why": "perimeter as the sum of three given sides",
+    "skills": ["lengths-and-gaps"]
+  },
+  {
+    "grade": 3,
+    "why": "staircase perimeter equals that of its bounding rectangle",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 3,
+    "why": "perimeter of two joined squares without the shared part",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 4,
+    "why": "equal side from the perimeter and base, isosceles triangle",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 5,
+    "why": "third angle from the angle sum of a triangle",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 4,
+    "why": "rectangle sides from perimeters, then a new perimeter",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 3,
+    "why": "missing side from opposite sides of an L-shape",
+    "skills": ["area-and-perimeter"]
+  },
+  {
+    "grade": 6,
+    "why": "base angles of an isosceles triangle from its apex angle",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 5,
+    "why": "an equilateral triangle’s angle plus a right angle",
+    "skills": ["areas-perimeters-and-angles"]
+  },
+  {
+    "grade": 4,
+    "why": "square side from its perimeter, then twelve outer sides",
+    "skills": ["area-perimeter-and-shading"]
+  }
 ]

@@ -1,14 +1,18 @@
 [
-  { "grade": 3, "why": "a staircase of ten cubes, some hidden" },
+  { "grade": 3, "why": "a staircase of ten cubes, some hidden", "skills": ["hidden-cubes"] },
   {
     "grade": 1,
     "why": "one stack of five cubes, two colours",
     "skills": ["cubes-and-dice", "alternation"]
   },
-  { "grade": 3, "why": "seven cubes, one hidden under another" },
-  { "grade": 3, "why": "two small structures, count hidden cubes to compare" },
-  { "grade": 2, "why": "stairs of one to four, ten cubes" },
-  { "grade": 2, "why": "a two by two by two block, one hidden" },
+  { "grade": 3, "why": "seven cubes, one hidden under another", "skills": ["hidden-cubes"] },
+  {
+    "grade": 3,
+    "why": "two small structures, count hidden cubes to compare",
+    "skills": ["hidden-cubes"]
+  },
+  { "grade": 2, "why": "stairs of one to four, ten cubes", "skills": ["cube-buildings"] },
+  { "grade": 2, "why": "a two by two by two block, one hidden", "skills": ["cube-buildings"] },
   {
     "grade": 1,
     "why": "a three-step stair of six cubes, all in sight",
@@ -19,21 +23,121 @@
     "why": "numbers on three cubes in a row, a pattern",
     "skills": ["cubes-and-dice", "patterns"]
   },
-  { "grade": 2, "why": "a bridge of five cubes with a gap" },
-  { "grade": 4, "why": "four shapes of four cubes, compare in space" },
-  { "grade": 3, "why": "a layer of nine with one on top, centre hidden" },
-  { "grade": 2, "why": "two colours alternating on stacked cubes" },
-  { "grade": 4, "why": "fill up to a three by three by three cube, count missing" },
-  { "grade": 4, "why": "layers of sixteen, nine, four and one, most cubes hidden" },
-  { "grade": 5, "why": "a painted cube of twenty-seven, sort small cubes by painted faces" },
-  { "grade": 5, "why": "a block with a pit, count the faces on the outside" },
-  { "grade": 6, "why": "three tunnels cross at the centre, count the cubes left" },
-  { "grade": 6, "why": "which shape is the first one turned, not mirrored" },
+  { "grade": 2, "why": "a bridge of five cubes with a gap", "skills": ["cube-buildings"] },
+  {
+    "grade": 4,
+    "why": "four shapes of four cubes, compare in space",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 3,
+    "why": "a layer of nine with one on top, centre hidden",
+    "skills": ["hidden-cubes"]
+  },
+  {
+    "grade": 2,
+    "why": "two colours alternating on stacked cubes",
+    "skills": ["cube-buildings", "rows-and-rules"]
+  },
+  {
+    "grade": 4,
+    "why": "fill up to a three by three by three cube, count missing",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 4,
+    "why": "layers of sixteen, nine, four and one, most cubes hidden",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 5,
+    "why": "a painted cube of twenty-seven, sort small cubes by painted faces",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "a block with a pit, count the faces on the outside",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 6,
+    "why": "three tunnels cross at the centre, count the cubes left",
+    "skills": ["buildings-and-surfaces"]
+  },
+  {
+    "grade": 6,
+    "why": "which shape is the first one turned, not mirrored",
+    "skills": ["buildings-and-surfaces"]
+  },
   {
     "grade": 1,
     "why": "two small builds, which has more cubes",
     "skills": ["cubes-and-dice", "compare-groups"]
   },
   { "grade": 1, "why": "count the painted faces in sight", "skills": ["cubes-and-dice"] },
-  { "grade": 3, "why": "a painted block: count its painted faces side by side" }
+  {
+    "grade": 3,
+    "why": "a painted block: count its painted faces side by side",
+    "skills": ["hidden-cubes"]
+  },
+  {
+    "grade": 4,
+    "why": "a drop of glue wherever two cubes touch, count the drops",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 4,
+    "why": "two builds, which needs fewer cubes to become a cuboid",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 4,
+    "why": "which cubes touch the red one face to face, hidden ones too",
+    "skills": ["cubes-in-buildings"]
+  },
+  {
+    "grade": 5,
+    "why": "a painted block three by four by two, sort cubes by faces",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "painted on top and front only, count small cubes left white",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "a tunnel front to back, its walls count in the surface",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "the smallest whole cube it fits in, then the cubes missing",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 6,
+    "why": "painted all over but its base, cubes with one painted face",
+    "skills": ["buildings-and-surfaces"]
+  },
+  {
+    "grade": 6,
+    "why": "towers of different heights, the whole surface, base included",
+    "skills": ["buildings-and-surfaces"]
+  },
+  {
+    "grade": 6,
+    "why": "eight corner cubes taken away, does the surface shrink",
+    "skills": ["buildings-and-surfaces"]
+  },
+  {
+    "grade": 6,
+    "why": "which green piece completes the yellow to a two-by-two-by-three block",
+    "skills": ["buildings-and-surfaces"]
+  },
+  {
+    "grade": 6,
+    "why": "the fewest and the most glue drops holding eleven cubes together",
+    "skills": ["buildings-and-surfaces"]
+  }
 ]

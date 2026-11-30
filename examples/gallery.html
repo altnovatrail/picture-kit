@@ -128,6 +128,17 @@ const names = {
   fold: "Folds and cuts", overlay: "Overlays", layers: "Layers", tangram: "Tangram",
   coins: "Money", gauges: "Scales and rulers", containers: "Pouring", solids: "Solids and views",
   gears: "Gears", pipes: "Pipes", ropes: "Ropes and knots", matchsticks: "Matchsticks",
+  features: "Features", piles: "Piles", round: "Round a table", signs: "Signs and liars",
+  streets: "Streets", tubes: "Tubes", trihex: "Triangles and hexagons", display: "Lit segments",
+  puzzlegrid: "Grid puzzles", codes: "Codes", bits: "Binary cards", river: "River crossings",
+  tanks: "Tanks", strips: "Strips", pie: "Pie charts", bins: "Bins", numberline: "Number lines",
+  discs: "Turning discs", spinner: "Spinners", lever: "Levers", counters: "Counters", cut: "Cut a board",
+  chess: "Chess", angles: "Angles", tournament: "Tournaments", automaton: "Cell rules",
+  circuit: "Circuits", pairs: "Pairs", rooms: "Rooms and doors", sections: "Sections", views: "Views",
+  chords: "Chords", bars: "Bar models", machine: "Machines", shade: "Shaded areas", frame: "Frames",
+  growth: "Growing figures", pixels: "Pixels", flowchart: "Flowcharts", cuts: "Straight cuts",
+  blocks: "Blocks", graph: "Points and lines", motion: "Motion", timeline: "Timelines",
+  tracks: "Tracks", rects: "Rectangles", lines: "Lines with sums", states: "States",
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let data = null;
@@ -157,16 +168,20 @@ function gradeFilters() {
   el.innerHTML = chips.map(({ g, count }) => `<button class="chip" type="button" data-grade="${g}" aria-pressed="${g === grade}">${g === 0 ? "All grades" : `Grade ${g}`}<small>${count}</small></button>`).join("");
 }
 
-// The counts of the skills are of the scenes the kind and grade chosen leave.
+// The skills shown are the chosen grade's module's alone: every grade together has too many
+// to read. Their counts are of the scenes the kind and grade chosen leave.
 function skillFilters() {
   const el = document.getElementById("skills");
   const course = data.course;
-  if (!course) { el.innerHTML = ""; return; }
-  const label = course.grades.map((g) => `${course.title}, grade ${g.grade}`).join("; ");
-  const chips = [{ id: "all", title: "All skills" }, ...skillList()];
+  const own = course?.grades.find((g) => g.grade === grade);
+  if (!own) {
+    el.innerHTML = course && grade === 0 ? `<span class="row-label">Choose a grade to filter by its skills</span>` : "";
+    return;
+  }
+  const chips = [{ id: "all", title: "All skills" }, ...own.skills];
   const buttons = chips.map((k) =>
     `<button class="chip" type="button" data-skill="${esc(k.id)}" title="${esc(k.id)}" aria-pressed="${k.id === skill}">${esc(k.title)}<small>${data.scenes.filter((s) => shown(s, k.id)).length}</small></button>`).join("");
-  el.innerHTML = `<span class="row-label">${esc(label)}</span>${buttons}`;
+  el.innerHTML = `<span class="row-label">${esc(`${course.title}, grade ${own.grade}`)}</span>${buttons}`;
 }
 
 function filters() {
@@ -201,6 +216,8 @@ document.getElementById("grades").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-grade]");
   if (!b) return;
   grade = Number(b.dataset.grade);
+  // A skill is one grade's: another grade drops it.
+  skill = "all";
   for (const c of document.querySelectorAll("#grades .chip")) c.setAttribute("aria-pressed", String(Number(c.dataset.grade) === grade));
   skillFilters(); grid();
 });

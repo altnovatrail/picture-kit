@@ -1,0 +1,117 @@
+[
+  {
+    "grade": 4,
+    "why": "three cuts across a cake, each pair crossing inside",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 4,
+    "why": "three cuts through the centre of a pizza",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 5,
+    "why": "count the squares a diagonal of a bar passes through",
+    "skills": ["straight-cuts-and-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "see whether every slice of the cake gets a candle",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 4,
+    "why": "count the strawberries on each quarter of a pancake",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 5,
+    "why": "a cut through the hole of a bagel makes two pieces",
+    "skills": ["straight-cuts-and-pieces"]
+  },
+  {
+    "grade": 5,
+    "why": "choose the second cut that gives each cherry its own piece",
+    "skills": ["straight-cuts-and-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "find the piece of the cake with no rose",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 4,
+    "why": "one cut across the teeth of a comb",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "four cuts, every two crossing inside, at separate points",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "three cuts across a bagel, two through the hole",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "a slanting cut across the letter E",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "which third cut crosses both cuts inside the cake",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "squares a diagonal crosses: width plus height less their common part",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "nine pieces of a cake: which hold two candles",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "two cuts across a frame with a hole",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "move four cuts so that no three meet at one point",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 5,
+    "why": "the diagonals and the middle line meet at one point",
+    "skills": ["straight-cuts-and-pieces"]
+  },
+  {
+    "grade": 6,
+    "why": "five cuts: each new cut adds one more than it crosses",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 5,
+    "why": "a cut along a grid line and a diagonal of the board",
+    "skills": ["straight-cuts-and-pieces"]
+  },
+  {
+    "grade": 4,
+    "why": "three cuts across a chocolate bar that never meet",
+    "skills": ["cake-cuts"]
+  },
+  {
+    "grade": 6,
+    "why": "two cuts across the letter L, crossing inside it",
+    "skills": ["chords-and-cuts"]
+  },
+  {
+    "grade": 5,
+    "why": "count the pieces that hold exactly one cherry",
+    "skills": ["straight-cuts-and-pieces"]
+  }
+]

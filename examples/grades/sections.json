@@ -1,0 +1,77 @@
+[
+  {
+    "grade": 6,
+    "why": "a cube cut through three corners; name the cut's shape",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cube cut through three midpoints; count the cut's sides",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cuboid cut along its diagonal; name the cut's shape",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "every corner of a cube cut off; count the corners",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "corners cut off at the middles of edges; count edges",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a pyramid cut level halfway; count the faces below",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "one corner cut off a triangular prism; count its edges",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a hexagonal prism; how many edges it has",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cylinder cut by a slanting plane; name the cut",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cone cut upright through its axis; name the cut",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cube cut through two midpoints and a corner; a pentagon",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cube cut through a diagonal and a midpoint; name it",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a pyramid cut through its apex and a diagonal; count faces",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cylinder as tall as it is wide, cut upright; name it",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a hexagonal pyramid cut level; name the cut's shape",
+    "skills": ["solids-and-sections"]
+  }
+]

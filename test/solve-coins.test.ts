@@ -25,7 +25,7 @@ const purse = gallery[0]; // 5, 2 × 2, 1 × 3 = 12
 const shop = gallery[1]; // ball 6, teddy 9, kite 12, yo-yo 4; hand: 5, 2, 1
 const piggies = gallery[2]; // Tim: 10 × 4, 2 × 3 = 46; Kate: 20 × 2, 5, 1 × 2 = 47
 const values = gallery[3]; // robot 37; one coin of each of 1, 2, 5, 10, 20
-const pie = gallery[5]; // A pie 45, B cake 28, C two cookies 16; hand: a note of 50
+const pie = gallery[5]; // A pie 45, B cake 28, C two biscuits 16; hand: a note of 50
 
 test("total adds the coins and notes of a group or of all, and reads each item", () => {
   assert.deepEqual(ask(purse, { ask: "total" }), {

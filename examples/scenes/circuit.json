@@ -1,0 +1,688 @@
+[
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "on": true
+      },
+      {
+        "label": "B",
+        "on": false
+      }
+    ],
+    "gates": [
+      {
+        "type": "both",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "either",
+        "from": ["A", "B"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 0
+      },
+      {
+        "label": "2",
+        "from": 1
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "on": true
+      },
+      {
+        "label": "B",
+        "on": false
+      }
+    ],
+    "gates": [
+      {
+        "type": "toggle",
+        "from": ["A", "B"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "L",
+        "from": 0
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "type": "button"
+      },
+      {
+        "label": "B",
+        "type": "button"
+      }
+    ],
+    "gates": [
+      {
+        "type": "not",
+        "from": ["B"]
+      },
+      {
+        "type": "both",
+        "from": ["A", 0]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 1,
+        "lit": true
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      }
+    ],
+    "gates": [
+      {
+        "type": "either",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "both",
+        "from": ["A", "B"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 0
+      },
+      {
+        "label": "2",
+        "from": 1
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A"],
+        "lit": ["1"]
+      },
+      {
+        "on": ["A", "B"],
+        "lit": ["1", "2"]
+      },
+      {
+        "on": ["B"],
+        "lit": [],
+        "ask": ["1", "2"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "style": "hidden",
+    "wiring": "own",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1"
+      },
+      {
+        "label": "2"
+      },
+      {
+        "label": "3"
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A", "B"],
+        "lit": ["1", "3"]
+      },
+      {
+        "on": ["B", "C"],
+        "lit": ["1", "2"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "on": false
+      },
+      {
+        "label": "B",
+        "on": true
+      },
+      {
+        "label": "C",
+        "on": true
+      }
+    ],
+    "gates": [
+      {
+        "type": "either",
+        "from": ["B", "C"]
+      },
+      {
+        "type": "both",
+        "from": ["A", 0]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 1,
+        "lit": false
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "type": "button"
+      },
+      {
+        "label": "B",
+        "type": "button"
+      },
+      {
+        "label": "C",
+        "type": "button"
+      }
+    ],
+    "gates": [
+      {
+        "type": "both",
+        "from": ["B", "C"]
+      },
+      {
+        "type": "either",
+        "from": ["A", 0]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 1
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      },
+      {
+        "label": "D"
+      }
+    ],
+    "gates": [
+      {
+        "type": "both",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "either",
+        "from": [0, "C"]
+      },
+      {
+        "type": "toggle",
+        "from": [1, "D"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 2
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      }
+    ],
+    "gates": [
+      {
+        "type": "ask",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "both",
+        "from": [0, "C"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 0
+      },
+      {
+        "label": "2",
+        "from": 1
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A", "C"],
+        "lit": ["1", "2"]
+      },
+      {
+        "on": ["A", "B", "C"],
+        "lit": []
+      },
+      {
+        "on": ["B"],
+        "lit": ["1"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "style": "hidden",
+    "wiring": "one",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      },
+      {
+        "label": "D"
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1"
+      },
+      {
+        "label": "2"
+      },
+      {
+        "label": "3"
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A", "B"],
+        "lit": ["1", "3"]
+      },
+      {
+        "on": ["B", "C"],
+        "lit": ["1"]
+      },
+      {
+        "on": ["A", "D"],
+        "lit": ["2", "3"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      }
+    ],
+    "gates": [
+      {
+        "type": "toggle",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "not",
+        "from": ["C"]
+      },
+      {
+        "type": "both",
+        "from": [0, 1]
+      },
+      {
+        "type": "either",
+        "from": ["B", "C"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 3,
+        "lit": true
+      },
+      {
+        "label": "2",
+        "from": 2,
+        "lit": true
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      },
+      {
+        "label": "D"
+      }
+    ],
+    "gates": [
+      {
+        "type": "either",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "not",
+        "from": ["D"]
+      },
+      {
+        "type": "either",
+        "from": ["C", 1]
+      },
+      {
+        "type": "both",
+        "from": [0, 2]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 3
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A"
+      },
+      {
+        "label": "B"
+      },
+      {
+        "label": "C"
+      }
+    ],
+    "gates": [
+      {
+        "type": "both",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "toggle",
+        "from": ["B", "C"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 0
+      },
+      {
+        "label": "2",
+        "from": 1
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A", "B"],
+        "lit": ["1", "2"]
+      },
+      {
+        "on": ["C"],
+        "lit": ["2"]
+      },
+      {
+        "on": ["A"],
+        "lit": ["2"],
+        "ask": ["B", "C"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "type": "button"
+      },
+      {
+        "label": "B",
+        "type": "button"
+      },
+      {
+        "label": "C",
+        "type": "button"
+      }
+    ],
+    "gates": [
+      {
+        "type": "toggle",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "toggle",
+        "from": [0, "C"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 1
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "style": "hidden",
+    "wiring": "own",
+    "inputs": [
+      {
+        "label": "A",
+        "type": "button"
+      },
+      {
+        "label": "B",
+        "type": "button"
+      },
+      {
+        "label": "C",
+        "type": "button"
+      },
+      {
+        "label": "D",
+        "type": "button"
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1"
+      },
+      {
+        "label": "2"
+      },
+      {
+        "label": "3"
+      },
+      {
+        "label": "4"
+      }
+    ],
+    "trials": [
+      {
+        "on": ["A", "B"],
+        "lit": ["2", "3"]
+      },
+      {
+        "on": ["B", "C"],
+        "lit": ["2", "4"]
+      },
+      {
+        "on": ["A", "D"],
+        "lit": ["1", "3"]
+      },
+      {
+        "on": ["C", "D"],
+        "lit": [],
+        "ask": ["1", "4"]
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "on": true
+      },
+      {
+        "label": "B",
+        "on": false
+      },
+      {
+        "label": "C",
+        "on": true
+      },
+      {
+        "label": "D",
+        "on": false
+      }
+    ],
+    "gates": [
+      {
+        "type": "either",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "not",
+        "from": [0]
+      },
+      {
+        "type": "not",
+        "from": ["D"]
+      },
+      {
+        "type": "both",
+        "from": ["C", 2]
+      },
+      {
+        "type": "toggle",
+        "from": [0, 3]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 1
+      },
+      {
+        "label": "2",
+        "from": 4
+      },
+      {
+        "label": "3",
+        "from": 3
+      }
+    ]
+  },
+  {
+    "kind": "circuit",
+    "inputs": [
+      {
+        "label": "A",
+        "on": true
+      },
+      {
+        "label": "B",
+        "on": true
+      },
+      {
+        "label": "C",
+        "on": false
+      }
+    ],
+    "gates": [
+      {
+        "type": "ask",
+        "from": ["A", "B"]
+      },
+      {
+        "type": "ask",
+        "from": ["A", "C"]
+      }
+    ],
+    "lamps": [
+      {
+        "label": "1",
+        "from": 0,
+        "lit": false
+      },
+      {
+        "label": "2",
+        "from": 1,
+        "lit": true
+      }
+    ]
+  }
+]

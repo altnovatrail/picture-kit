@@ -1,15 +1,122 @@
 [
   { "grade": 1, "why": "sums to 9 with three small numbers", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "numbers 1 to 5, a row and a column of 9", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "equal side sums, one missing number, sums to 12" },
-  { "grade": 2, "why": "three lines of 12 through a shared middle, numbers to 7" },
-  { "grade": 3, "why": "find the side sum first, then the missing numbers" },
-  { "grade": 3, "why": "numbers 1 to 9, four lines through the middle" },
-  { "grade": 4, "why": "3 by 3 magic square with the numbers 1 to 9" },
-  { "grade": 4, "why": "the total 1 to 9 is 45, rows share it" },
-  { "grade": 5, "why": "star lines share circles, two-digit sums of 24" },
-  { "grade": 5, "why": "side sum from 1 to 9 plus corners, unknown sum" },
-  { "grade": 6, "why": "hexagram of 1 to 12, six lines of 26" },
+  {
+    "grade": 2,
+    "why": "equal side sums, one missing number, sums to 12",
+    "skills": ["walls-and-magic-sums"]
+  },
+  {
+    "grade": 2,
+    "why": "three lines of 12 through a shared middle, numbers to 7",
+    "skills": ["walls-and-magic-sums"]
+  },
+  {
+    "grade": 3,
+    "why": "find the side sum first, then the missing numbers",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 3,
+    "why": "numbers 1 to 9, four lines through the middle",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 4,
+    "why": "3 by 3 magic square with the numbers 1 to 9",
+    "skills": ["equal-line-sums"]
+  },
+  { "grade": 4, "why": "the total 1 to 9 is 45, rows share it", "skills": ["equal-line-sums"] },
+  {
+    "grade": 5,
+    "why": "star lines share circles, two-digit sums of 24",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "side sum from 1 to 9 plus corners, unknown sum",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "hexagram of 1 to 12, six lines of 26",
+    "skills": ["magic-stars-and-lines"]
+  },
   { "grade": 1, "why": "each side sums to 10 with numbers 1 to 6", "skills": ["number-puzzles"] },
-  { "grade": 1, "why": "three lines of 10 through the centre", "skills": ["number-puzzles"] }
+  { "grade": 1, "why": "three lines of 10 through the centre", "skills": ["number-puzzles"] },
+  {
+    "grade": 3,
+    "why": "equal row and column sharing the middle: place three cards",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 3,
+    "why": "each side of four adds to 17: fill the gaps",
+    "skills": ["magic-squares-and-walls"]
+  },
+  {
+    "grade": 4,
+    "why": "equal sides, sum not shown: find it, then the corners",
+    "skills": ["equal-line-sums"]
+  },
+  {
+    "grade": 4,
+    "why": "row and column sums: find one cell, then the asked one",
+    "skills": ["equal-line-sums"]
+  },
+  {
+    "grade": 4,
+    "why": "four side sums, corners on two sides: find the corners",
+    "skills": ["equal-line-sums"]
+  },
+  {
+    "grade": 5,
+    "why": "three lines of five through the middle: which number is it",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "the largest equal side sum with 1 to 12",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "a star whose sum is unknown: each circle on two lines",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "row and column of seven with 1 to 13: which middles work",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "a six-pointed star: the points found from the crossings",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "four lines of five through the middle, 1 to 17: the middle",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "4 by 4 magic square: a chain of lines leads to ?",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "the largest equal side sum with 1 to 16, corners twice",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "a magic square from three numbers: corners and centre linked",
+    "skills": ["magic-stars-and-lines"]
+  },
+  {
+    "grade": 6,
+    "why": "six line sums, the centre on three lines: 1 to 7",
+    "skills": ["magic-stars-and-lines"]
+  }
 ]

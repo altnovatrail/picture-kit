@@ -1,0 +1,112 @@
+[
+  {
+    "grade": 4,
+    "why": "count the lines that meet at one friend",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "add the lengths along a few roads and take the least",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "walk over every bridge once: count bridges at each island",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "follow one-way arrows to find where a walk can go",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "count the routes along the arrows, place by place",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "count every game line between six children, crossings too",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 5,
+    "why": "the two points with an odd count start and end",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "fewest colours so that joined countries differ",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "four odd points need two strokes",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "join every house with the least cable",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "five roads join six towns; the rest can close",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 5,
+    "why": "every point meets an even count: start anywhere",
+    "skills": ["networks-and-colours"]
+  },
+  {
+    "grade": 6,
+    "why": "four islands with odd bridges: no walk crosses each once",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "fewest watchers so that every path is watched",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "colours forced one by one from the neighbours",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "count the shortest routes through a middle town",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "one reversed arrow leaves a town with no way out",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "list every route that never comes back",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "the shortest route along one-way roads with lengths",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 4,
+    "why": "add the lengths of the highlighted roads",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 6,
+    "why": "join eight farms with the least length of pipes",
+    "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 6,
+    "why": "an odd wheel needs a fourth colour",
+    "skills": ["networks-doors-and-guards"]
+  }
+]

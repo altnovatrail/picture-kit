@@ -172,7 +172,7 @@ test("a mark is drawn once on its face, and the words say where", () => {
   assert.match(cubes.describe(scene), /how many cubes high each place shows: 1, 2, 3/);
   assert.match(
     cubes.describe(scene),
-    /On the top face of the cube at row 1, place 3, level 3: a ladybug/,
+    /On the top face of the cube at row 1, place 3, level 3: a ladybird/,
   );
 });
 

@@ -1,29 +1,65 @@
 [
-  { "grade": 2, "why": "six posts, five gaps of one metre" },
-  { "grade": 2, "why": "add four gaps between labelled posts" },
-  { "grade": 3, "why": "seven trees two metres apart, count the gaps" },
+  { "grade": 2, "why": "six posts, five gaps of one metre", "skills": ["lengths-and-gaps"] },
+  { "grade": 2, "why": "add four gaps between labelled posts", "skills": ["lengths-and-gaps"] },
+  {
+    "grade": 3,
+    "why": "seven trees two metres apart, count the gaps",
+    "skills": ["lengths-gaps-and-bars"]
+  },
   { "grade": 1, "why": "a missing part of six metres", "skills": ["posts-and-gaps"] },
-  { "grade": 2, "why": "three cuts make four pieces" },
+  { "grade": 2, "why": "three cuts make four pieces", "skills": ["lengths-and-gaps"] },
   { "grade": 1, "why": "a six-metre log, the last piece missing", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "jumps of three on a line to ten", "skills": ["patterns"] },
-  { "grade": 2, "why": "a number line counting by tens to a hundred" },
+  {
+    "grade": 2,
+    "why": "a number line counting by tens to a hundred",
+    "skills": ["rows-and-rules"]
+  },
   { "grade": 1, "why": "jumps back on a line to twelve", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "eight steps, count from the kangaroo up", "skills": ["ordering"] },
   { "grade": 1, "why": "six numbered steps, a cat and a mouse", "skills": ["ordering"] },
-  { "grade": 2, "why": "five holes, four gaps of two centimetres" },
+  { "grade": 2, "why": "five holes, four gaps of two centimetres", "skills": ["lengths-and-gaps"] },
   { "grade": 1, "why": "a missing gap of a five-centimetre strip", "skills": ["posts-and-gaps"] },
-  { "grade": 2, "why": "four children in a row, add the distances" },
+  {
+    "grade": 2,
+    "why": "four children in a row, add the distances",
+    "skills": ["lengths-and-gaps"]
+  },
   {
     "grade": 1,
     "why": "jumps over every other rock, count them",
     "skills": ["alternation", "posts-and-gaps"]
   },
-  { "grade": 4, "why": "a scale by fifties, three equal jumps from 150 to 900" },
-  { "grade": 4, "why": "seven trees over 36 metres, three gaps between two" },
-  { "grade": 5, "why": "two overlapping distances and the whole give the middle gap" },
-  { "grade": 5, "why": "jumps forward 70 and back 30, a pair gains 40" },
-  { "grade": 6, "why": "pieces in the ratio one to two to three" },
-  { "grade": 6, "why": "climbing by one or two steps, count the ways" },
+  {
+    "grade": 4,
+    "why": "a scale by fifties, three equal jumps from 150 to 900",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "seven trees over 36 metres, three gaps between two",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 5,
+    "why": "two overlapping distances and the whole give the middle gap",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "jumps forward 70 and back 30, a pair gains 40",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 6,
+    "why": "pieces in the ratio one to two to three",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "climbing by one or two steps, count the ways",
+    "skills": ["growing-rows-and-figures"]
+  },
   {
     "grade": 1,
     "why": "ten numbered posts, the middle hidden, count the gaps",
@@ -38,5 +74,90 @@
     "grade": 1,
     "why": "lamps and bulbs take turns, what comes next",
     "skills": ["patterns", "alternation"]
+  },
+  {
+    "grade": 3,
+    "why": "four cuts make equal pieces of a ten-metre log",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "posts three metres apart along 24 metres: how many posts",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "up three steps, back one, each turn: turns to the top",
+    "skills": ["number-patterns"]
+  },
+  {
+    "grade": 4,
+    "why": "gaps of two and three metres take turns: the whole fence",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "two animals jump towards each other by four and two",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "three cuts take twelve minutes: the time for seven pieces",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "sixth from the left, fourth from the right, five between",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 5,
+    "why": "a frog from 3 jumping by seven: which far numbers it reaches",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "one climbs by twos, one by threes: steps neither treads on",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "five points, spans of two gaps each: the whole length",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "a log in three pieces, each cut in four: all the cuts",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "each jump one longer than the last: where after ten jumps",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 6,
+    "why": "by one or two steps, never on the rock: count the ways",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "the end pieces are a third and a quarter: the whole log",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "each gap one metre longer than the last: the first gap",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "four spans of two gaps and the whole: find one gap",
+    "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 6,
+    "why": "each gap twice the one before, 63 centimetres: how many holes",
+    "skills": ["growing-rows-and-figures"]
   }
 ]

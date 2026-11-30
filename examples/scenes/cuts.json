@@ -1,0 +1,529 @@
+[
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "cuts": [
+      {
+        "through": [[0, 4], [8, 3.5]]
+      },
+      {
+        "through": [[0.5, 1.5], [5.5, 8]]
+      },
+      {
+        "through": [[7.5, 1.5], [2.5, 8]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "color": "orange",
+    "cuts": [
+      {
+        "through": [[0, 4], [8, 4]]
+      },
+      {
+        "through": [[4, 0], [4, 8]]
+      },
+      {
+        "through": [[1, 1], [7, 7]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [6, 4],
+    "grid": true,
+    "color": "brown",
+    "cuts": [
+      {
+        "through": [[0, 0], [6, 4]],
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "color": "pink",
+    "things": [
+      {
+        "at": [4, 4.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [1, 3],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [3.5, 2],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [7, 3],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [2, 5.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [6.5, 5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [4, 7],
+        "thing": "thing.candle"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[0, 4], [8, 3.5]]
+      },
+      {
+        "through": [[0.5, 1.5], [5.5, 8]]
+      },
+      {
+        "through": [[7.5, 1.5], [2.5, 8]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 3,
+    "things": [
+      {
+        "at": [1.5, 1.5],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [1, 2],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [4.5, 1.5],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [4, 1],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [5, 2.5],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [2, 4.5],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [4.5, 4.5],
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": [4, 5],
+        "thing": "fruit.strawberry"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[0, 2.5], [6, 3.5]]
+      },
+      {
+        "through": [[2.5, 0], [3.5, 6]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "ring",
+    "size": [4, 2],
+    "cuts": [
+      {
+        "through": [[3, 0], [3, 8]]
+      },
+      {
+        "through": [[0, 1], [8, 1.5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "things": [
+      {
+        "at": [2, 1.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [6, 2.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [2, 5.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [5, 5.5],
+        "thing": "fruit.cherries"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[0, 4], [8, 4]]
+      },
+      {
+        "through": [[4, 8], [4, 0]],
+        "dashed": true,
+        "label": "A"
+      },
+      {
+        "through": [[0, 1], [8, 7]],
+        "dashed": true,
+        "label": "B"
+      },
+      {
+        "through": [[0, 5], [4.5, 8]],
+        "dashed": true,
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [6, 4],
+    "color": "pink",
+    "things": [
+      {
+        "at": [1, 1],
+        "thing": "nature.rose"
+      },
+      {
+        "at": [4, 1],
+        "thing": "nature.rose"
+      },
+      {
+        "at": [5.5, 0.5],
+        "thing": "nature.rose"
+      },
+      {
+        "at": [4.5, 3],
+        "thing": "nature.rose"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[2, 0], [3, 4]]
+      },
+      {
+        "through": [[0, 2.5], [6, 1.5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "cells",
+    "cells": ["#.#.#.#", "#.#.#.#", "#######"],
+    "color": "blue",
+    "cuts": [
+      {
+        "through": [[-1, 1.5], [8, 1.5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 5,
+    "cuts": [
+      {
+        "through": [[0, 4], [10, 4]]
+      },
+      {
+        "through": [[6, 0], [6, 10]]
+      },
+      {
+        "through": [[0, 1], [9, 10]]
+      },
+      {
+        "through": [[0, 9], [9, 0]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "ring",
+    "size": [5, 2],
+    "cuts": [
+      {
+        "through": [[0, 5.5], [10, 5.5]]
+      },
+      {
+        "through": [[2.5, 0], [2.5, 10]]
+      },
+      {
+        "through": [[0, 10], [10, 0]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "cells",
+    "cells": ["####", "#...", "###.", "#...", "####"],
+    "color": "green",
+    "cuts": [
+      {
+        "through": [[0, 0.5], [4, 4.5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "cuts": [
+      {
+        "through": [[0, 3], [8, 5]]
+      },
+      {
+        "through": [[3, 0], [5, 8]]
+      },
+      {
+        "through": [[7, 0], [0, 7]],
+        "dashed": true,
+        "label": "A"
+      },
+      {
+        "through": [[0, 7], [8, 7]],
+        "dashed": true,
+        "label": "B"
+      },
+      {
+        "through": [[8, 3], [5, 0]],
+        "dashed": true,
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [9, 6],
+    "grid": true,
+    "cuts": [
+      {
+        "through": [[0, 0], [9, 6]],
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 5,
+    "color": "pink",
+    "things": [
+      {
+        "at": [2, 2],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [5, 1.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [5, 2.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [8, 2],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [1.5, 5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [4.5, 4.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [5.5, 5.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [8.5, 5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [2, 8],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [5, 8.5],
+        "thing": "thing.candle"
+      },
+      {
+        "at": [8, 8],
+        "thing": "thing.candle"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[0, 3.5], [10, 3]]
+      },
+      {
+        "through": [[0, 6.5], [10, 7]]
+      },
+      {
+        "through": [[3, 0], [3.5, 10]]
+      },
+      {
+        "through": [[6.5, 0], [7, 10]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "cells",
+    "cells": ["#####", "#...#", "#...#", "#####"],
+    "color": "purple",
+    "cuts": [
+      {
+        "through": [[2.5, -1], [2.5, 5]]
+      },
+      {
+        "through": [[0, 1], [5, 3]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 4,
+    "cuts": [
+      {
+        "through": [[0, 4], [8, 4]]
+      },
+      {
+        "through": [[2, 0], [6, 8]]
+      },
+      {
+        "through": [[6, 0], [2, 8]]
+      },
+      {
+        "through": [[0, 6.5], [8, 5.5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [6, 4],
+    "color": "yellow",
+    "cuts": [
+      {
+        "through": [[0, 0], [6, 4]]
+      },
+      {
+        "through": [[6, 0], [0, 4]]
+      },
+      {
+        "through": [[0, 2], [6, 2]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 3
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [4, 4],
+    "grid": true,
+    "cuts": [
+      {
+        "through": [[2, -1], [2, 5]]
+      },
+      {
+        "through": [[0, 0], [4, 4]],
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "rectangle",
+    "size": [8, 2],
+    "color": "brown",
+    "cuts": [
+      {
+        "through": [[1.5, 0], [2.5, 2]]
+      },
+      {
+        "through": [[4, 0], [4, 2]]
+      },
+      {
+        "through": [[6.5, 0], [5.5, 2]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "cells",
+    "cells": ["##...", "##...", "##...", "#####", "#####"],
+    "color": "orange",
+    "cuts": [
+      {
+        "through": [[0, 1], [5, 5]]
+      },
+      {
+        "through": [[3, 0], [0, 5]]
+      }
+    ]
+  },
+  {
+    "kind": "cuts",
+    "shape": "circle",
+    "size": 3,
+    "things": [
+      {
+        "at": [1.5, 1.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [4.5, 2],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [1.5, 4.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [4.5, 4.5],
+        "thing": "fruit.cherries"
+      },
+      {
+        "at": [2, 1],
+        "thing": "fruit.cherries"
+      }
+    ],
+    "cuts": [
+      {
+        "through": [[0, 3.5], [6, 2.5]]
+      },
+      {
+        "through": [[3.5, 0], [2.5, 6]]
+      }
+    ]
+  }
+]

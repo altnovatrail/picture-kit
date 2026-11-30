@@ -201,21 +201,21 @@ test("five holders and more keep within 640 pixels, on lines when one is too nar
     for (const k of [1, 2, 3, 4, 5, 6]) {
       const r = render(plates(k, holder), emoji);
       assert.ok(r.width <= 640, `${k} ${holder}s: ${r.width} wide`);
-      assert.equal(uses(r.svg, "1f36a"), (k * (k + 1)) / 2, `${k} ${holder}s: cookies`);
+      assert.equal(uses(r.svg, "1f36a"), (k * (k + 1)) / 2, `${k} ${holder}s: biscuits`);
     }
   // Five plates go on two lines, three above two, drawn a little smaller.
   const five = render(plates(5), emoji);
   assert.match(five.svg, /scale\(0\.9\d+\)/);
   assert.equal(
     five.alt,
-    "5 groups in 2 lines, one under another. Line 1 from the top, from left to right: plate P1 with 1 cookie; plate P2 with 2 cookies; plate P3 with 3 cookies. Line 2 from the top, from left to right: plate P4 with 4 cookies; plate P5 with 5 cookies.",
+    "5 groups in 2 lines, one under another. Line 1 from the top, from left to right: plate P1 with 1 biscuit; plate P2 with 2 biscuits; plate P3 with 3 biscuits. Line 2 from the top, from left to right: plate P4 with 4 biscuits; plate P5 with 5 biscuits.",
   );
   // Holders that fit in a line stand in it at their own size, the words left to right.
   const two = render(plates(2), emoji);
   assert.equal(two.svg.includes("scale("), false);
   assert.equal(
     two.alt,
-    "2 groups, from left to right: plate P1 with 1 cookie; plate P2 with 2 cookies.",
+    "2 groups, from left to right: plate P1 with 1 biscuit; plate P2 with 2 biscuits.",
   );
   assert.equal(
     render(
@@ -244,7 +244,7 @@ test("five holders and more keep within 640 pixels, on lines when one is too nar
   assert.ok(wide.width <= 640);
   assert.match(
     wide.alt,
-    /^3 groups in 2 lines, one under another\. Line 1 from the top, from left to right: a plate with 24 cookies; a plate with 24 cookies\. Line 2 /,
+    /^3 groups in 2 lines, one under another\. Line 1 from the top, from left to right: a plate with 24 biscuits; a plate with 24 biscuits\. Line 2 /,
   );
 });
 

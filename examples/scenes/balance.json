@@ -384,23 +384,23 @@
       {
         "left": ["toy.basketball"],
         "right": [
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball"
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket"
         ],
         "tilt": "level"
       },
       {
         "left": ["toy.soccer-ball"],
         "right": [
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball",
-          "toy.tennis-ball"
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket",
+          "toy.tennis-racket"
         ],
         "tilt": "level"
       }
@@ -788,6 +788,247 @@
         { "thing": { "ball": "blue", "label": "B" }, "weight": 2 },
         { "thing": { "ball": "green", "label": "C" }, "weight": 4 },
         { "thing": { "ball": "yellow", "label": "D" }, "weight": 3 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          { "ball": "yellow", "label": "1" },
+          { "ball": "yellow", "label": "2" },
+          { "ball": "yellow", "label": "3" }
+        ],
+        "right": [
+          { "ball": "yellow", "label": "4" },
+          { "ball": "yellow", "label": "5" },
+          { "ball": "yellow", "label": "6" }
+        ],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": [{ "ball": "yellow", "label": "7" }],
+        "right": [{ "ball": "yellow", "label": "8" }],
+        "tilt": "right",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "yellow", "label": "1" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "2" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "3" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "4" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "5" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "6" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "7" }, "weight": 9 },
+        { "thing": { "ball": "yellow", "label": "8" }, "weight": 10 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "weight": "1 kg" }, { "weight": "2 kg" }],
+        "right": [{ "weight": "3 kg" }],
+        "tilt": "left",
+        "label": "1"
+      },
+      {
+        "left": [{ "weight": "1 kg" }],
+        "right": [{ "weight": "2 kg" }],
+        "tilt": "right",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "weight": "1 kg" }, "weight": 1000 },
+        { "thing": { "weight": "2 kg" }, "weight": 3000 },
+        { "thing": { "weight": "3 kg" }, "weight": 2000 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.apple", "fruit.apple"],
+        "right": ["fruit.pear"],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": ["fruit.apple", "fruit.lemon"],
+        "right": ["fruit.pear", "fruit.pear"],
+        "tilt": "level",
+        "label": "2"
+      },
+      {
+        "left": ["fruit.lemon"],
+        "right": ["fruit.pear", "fruit.apple"],
+        "tilt": "level",
+        "label": "3"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "fruit.apple", "weight": 100 },
+        { "thing": "fruit.pear", "weight": 200 },
+        { "thing": "fruit.lemon", "weight": 300 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["toy.gift", { "weight": "3 g" }],
+        "right": [{ "weight": "9 g" }, { "weight": "1 g" }],
+        "tilt": "level"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "toy.gift", "weight": 7 },
+        { "thing": { "weight": "3 g" }, "weight": 3 },
+        { "thing": { "weight": "9 g" }, "weight": 9 },
+        { "thing": { "weight": "1 g" }, "weight": 1 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "ball": "yellow", "label": "1" }, { "ball": "yellow", "label": "2" }],
+        "right": [{ "ball": "yellow", "label": "3" }, { "ball": "yellow", "label": "4" }],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": [{ "ball": "yellow", "label": "1" }, { "ball": "yellow", "label": "3" }],
+        "right": [{ "ball": "yellow", "label": "2" }, { "ball": "yellow", "label": "5" }],
+        "tilt": "left",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "yellow", "label": "1" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "2" }, "weight": 9 },
+        { "thing": { "ball": "yellow", "label": "3" }, "weight": 10 },
+        { "thing": { "ball": "yellow", "label": "4" }, "weight": 9 },
+        { "thing": { "ball": "yellow", "label": "5" }, "weight": 10 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.melon"],
+        "right": ["fruit.pineapple", "fruit.pineapple", { "weight": "200 g" }],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": ["fruit.pineapple", { "weight": "1 kg" }],
+        "right": ["fruit.melon"],
+        "tilt": "level",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "fruit.melon", "weight": 1800 },
+        { "thing": "fruit.pineapple", "weight": 800 },
+        { "thing": { "weight": "200 g" }, "weight": 200 },
+        { "thing": { "weight": "1 kg" }, "weight": 1000 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["thing.coin", "thing.coin"],
+        "right": [{ "weight": "13 g" }],
+        "tilt": "left",
+        "label": "1"
+      },
+      {
+        "left": ["thing.coin", "thing.coin", "thing.coin"],
+        "right": [{ "weight": "22 g" }],
+        "tilt": "right",
+        "label": "2"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": "thing.coin", "weight": 7 },
+        { "thing": { "weight": "13 g" }, "weight": 13 },
+        { "thing": { "weight": "22 g" }, "weight": 22 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          { "ball": "orange", "label": "A" },
+          { "ball": "blue", "label": "B" },
+          { "ball": "blue", "label": "B" },
+          { "ball": "green", "label": "C" },
+          { "ball": "green", "label": "C" },
+          { "ball": "green", "label": "C" }
+        ],
+        "right": [{ "weight": "57 g" }],
+        "tilt": "level"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "orange", "label": "A" }, "weight": 10 },
+        { "thing": { "ball": "blue", "label": "B" }, "weight": 10 },
+        { "thing": { "ball": "green", "label": "C" }, "weight": 9 },
+        { "thing": { "weight": "57 g" }, "weight": 57 }
+      ]
+    }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "ball": "red", "label": "A" }, { "ball": "blue", "label": "B" }],
+        "right": [{ "ball": "green", "label": "C" }],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": [{ "ball": "red", "label": "A" }, { "ball": "purple", "label": "D" }],
+        "right": [{ "ball": "orange", "label": "E" }],
+        "tilt": "level",
+        "label": "2"
+      },
+      {
+        "left": [{ "ball": "blue", "label": "B" }],
+        "right": [{ "ball": "orange", "label": "E" }],
+        "tilt": "left",
+        "label": "3"
+      }
+    ],
+    "facts": {
+      "weights": [
+        { "thing": { "ball": "red", "label": "A" }, "weight": 1 },
+        { "thing": { "ball": "blue", "label": "B" }, "weight": 4 },
+        { "thing": { "ball": "green", "label": "C" }, "weight": 5 },
+        { "thing": { "ball": "purple", "label": "D" }, "weight": 2 },
+        { "thing": { "ball": "orange", "label": "E" }, "weight": 3 }
       ]
     }
   }

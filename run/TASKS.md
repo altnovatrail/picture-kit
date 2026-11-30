@@ -6,4 +6,3 @@ Open tasks outside the current epic, each as its body, in Russian.
 - A new task outside an epic goes here as a body, its number the one free when it is written down (RUN.md, Citations). When done, the body leaves for the archive (RUN.md rule 9).
 
 ## Tasks outside an epic
-

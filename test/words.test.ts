@@ -95,14 +95,14 @@ test("a list has commas, and and before the last; an item with an and of its own
         {
           holder: "box",
           items: [
-            { thing: "toy.tennis-ball", count: 4 },
+            { thing: "toy.tennis-racket", count: 4 },
             { thing: "toy.basketball", count: 2 },
             { thing: "toy.volleyball", count: 3 },
           ],
         },
       ],
     }),
-    "A box: 4 tennis balls, 2 basketballs and 3 volleyballs.",
+    "A box: 4 tennis rackets, 2 basketballs and 3 volleyballs.",
   );
 });
 

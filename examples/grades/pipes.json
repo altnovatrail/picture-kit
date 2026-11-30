@@ -1,13 +1,41 @@
 [
   { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
-  { "grade": 2, "why": "five balls take turns at a switch" },
-  { "grade": 2, "why": "halving 8 litres twice" },
-  { "grade": 3, "why": "halving 16 litres three times" },
-  { "grade": 3, "why": "two funnels share a bucket: add the halves" },
-  { "grade": 4, "why": "water meets again at a junction: halves add up" },
-  { "grade": 4, "why": "splitting 27 litres into thirds, twice" },
-  { "grade": 5, "why": "fractions on pipes: a third, then halves" },
-  { "grade": 5, "why": "eleven balls through three alternating switches" },
-  { "grade": 6, "why": "percentages on pipes: 25 and 75, then 40 and 60" },
-  { "grade": 6, "why": "two funnels, a closed pipe and water meeting again" }
+  { "grade": 2, "why": "five balls take turns at a switch", "skills": ["gears-and-ladders"] },
+  { "grade": 2, "why": "halving 8 litres twice", "skills": ["equal-groups"] },
+  { "grade": 3, "why": "halving 16 litres three times", "skills": ["pouring-and-sharing"] },
+  {
+    "grade": 3,
+    "why": "two funnels share a bucket: add the halves",
+    "skills": ["pouring-and-sharing"]
+  },
+  {
+    "grade": 4,
+    "why": "water meets again at a junction: halves add up",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 4,
+    "why": "splitting 27 litres into thirds, twice",
+    "skills": ["fractions-and-charts"]
+  },
+  {
+    "grade": 5,
+    "why": "fractions on pipes: a third, then halves",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 5,
+    "why": "eleven balls through three alternating switches",
+    "skills": ["programs-and-rules"]
+  },
+  {
+    "grade": 6,
+    "why": "percentages on pipes: 25 and 75, then 40 and 60",
+    "skills": ["machines-and-flowcharts"]
+  },
+  {
+    "grade": 6,
+    "why": "two funnels, a closed pipe and water meeting again",
+    "skills": ["machines-and-flowcharts"]
+  }
 ]

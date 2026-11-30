@@ -1,0 +1,1433 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import { isObject, objects } from "../objects.ts";
+import { type Pen, textWidth } from "../pen.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { type ColorName, colors, ink, outline } from "../style.ts";
+import { n, type P, poly } from "../svg.ts";
+import { wordOf } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
+import {
+  add,
+  cmp,
+  dec,
+  div,
+  firstAt,
+  hundredths,
+  mod,
+  mul,
+  type Q,
+  q,
+  type Run,
+  sign,
+  sub,
+  write,
+} from "./motion-parts.ts";
+
+/**
+ * Motion: movers on a straight road, on a river or round a ring track, as a task of motion draws
+ * them at its start. Places stand along the road or the ring, each with a name and maybe a thing
+ * — a house, a tree, a tent —, at its distance from the left end, or round the ring clockwise
+ * from the top; the road runs from its first place to its last. Spans give the distance between
+ * two places, worked out from where they stand — on a ring the length clockwise from one to the
+ * other — and a ring says how long it is round. Movers are objects of the list — a car, a boy, a
+ * snail, a boat, a log raft — each at a place, going one way at a speed, setting off at a time;
+ * on a road one stops at its end. A river flows one way with its current, which carries what is
+ * on it: a boat's speed is its speed in still water, and a raft has none of its own. A mark shows
+ * a mover, faded, at a place it comes to, with the time it first gets there, worked out from the
+ * scene. The scene has its units: of distance, km or m; of time, h, min or s; and a clock may give
+ * the time it starts at, so that the picture writes times as a clock does. ask shows one value
+ * as "?" — a mover's speed or start, a span, a mark's time, the current or the ring's length —
+ * and the words say the "?" in its place, never the value.
+ *
+ * A question that reads a value off the picture — a distance on a span, a speed on an arrow, a
+ * time on a mark — has it in the words too, which say every value the picture writes.
+ */
+export const motionTracks = ["road", "ring", "river"] as const;
+export type Track = (typeof motionTracks)[number];
+export const distanceUnits = ["km", "m"] as const;
+export type DistanceUnit = (typeof distanceUnits)[number];
+export const timeUnits = ["h", "min", "s"] as const;
+export type TimeUnit = (typeof timeUnits)[number];
+export const lineWays = ["right", "left"] as const;
+export const ringWays = ["clockwise", "anticlockwise"] as const;
+export type Way = (typeof lineWays)[number] | (typeof ringWays)[number];
+
+export type MotionPlace = { at: number; label: string; thing?: string };
+export type MotionSpan = { from: string; to: string };
+export type Mover = {
+  thing: string;
+  label?: string;
+  from: string;
+  way: Way;
+  speed: number;
+  start?: number;
+};
+export type MotionMark = { mover: number; at: string };
+export type MotionScene = {
+  kind: "motion";
+  track?: Track;
+  unit?: DistanceUnit;
+  per?: TimeUnit;
+  clock?: string;
+  length?: number;
+  places: MotionPlace[];
+  spans?: MotionSpan[];
+  current?: { speed: number; way: "right" | "left" };
+  movers: Mover[];
+  marks?: MotionMark[];
+  ask?: string;
+};
+
+/** What ask shows as "?". */
+export type Asked =
+  | { what: "speed"; mover: number }
+  | { what: "start"; mover: number }
+  | { what: "span"; index: number }
+  | { what: "mark"; index: number }
+  | { what: "current" }
+  | { what: "length" };
+
+const mostPlaces = 8;
+const mostMovers = 4;
+const mostSpans = 6;
+const mostMarks = 6;
+const farthest = 9999;
+const fastest = 999;
+const latest = 999;
+const labelMost = 7;
+const nameMost = 6;
+
+/** Seconds in a unit of time, and metres in a unit of distance. */
+export const seconds: Record<TimeUnit, number> = { h: 3600, min: 60, s: 1 };
+export const metres: Record<DistanceUnit, number> = { km: 1000, m: 1 };
+
+export const trackOf = (s: MotionScene): Track => s.track ?? "road";
+export const unitOf = (s: MotionScene): DistanceUnit => s.unit ?? "km";
+export const perOf = (s: MotionScene): TimeUnit => s.per ?? "h";
+export const isRing = (s: MotionScene): boolean => trackOf(s) === "ring";
+
+/** placeIndex is the index of the place a label names, or -1. */
+export function placeIndex(s: MotionScene, label: string): number {
+  return s.places.findIndex((p) => p.label === label);
+}
+
+/** askedOf reads ask: which value the picture shows as "?". */
+export function askedOf(s: MotionScene): Asked | undefined {
+  if (s.ask === undefined) return undefined;
+  if (s.ask === "current" || s.ask === "length") return { what: s.ask };
+  const mover = /^movers\[(\d)\]\.(speed|start)$/.exec(s.ask);
+  if (mover) return { what: mover[2] === "speed" ? "speed" : "start", mover: Number(mover[1]) };
+  const item = /^(spans|marks)\[(\d)\]$/.exec(s.ask);
+  if (item) return { what: item[1] === "spans" ? "span" : "mark", index: Number(item[2]) };
+  return undefined;
+}
+
+/** sameAsk tells whether ask is the value named. */
+function isAsked(s: MotionScene, what: Asked["what"], at?: number): boolean {
+  const a = askedOf(s);
+  if (!a || a.what !== what) return false;
+  if ("mover" in a) return a.mover === at;
+  if ("index" in a) return a.index === at;
+  return true;
+}
+
+// --- the true motion ---------------------------------------------------------------------------
+
+/** wayOf is +1 for a mover going right or clockwise, -1 for left or anticlockwise. */
+export function wayOf(way: Way): number {
+  return way === "right" || way === "clockwise" ? 1 : -1;
+}
+
+/**
+ * velocity is a mover's signed velocity: its own speed its way, and on a river the current's
+ * speed the current's way added, so that a boat goes faster downstream and a raft drifts.
+ */
+export function velocity(s: MotionScene, i: number, own: Q, current: Q | undefined): Q {
+  const m = s.movers[i]!;
+  const v = mul(own, q(wayOf(m.way)));
+  if (trackOf(s) !== "river" || !s.current || !current) return v;
+  return add(v, mul(current, q(wayOf(s.current.way))));
+}
+
+/**
+ * runWith is a mover's run from given values: the positions of the places, its own speed, its
+ * start and the current. On a road or a river it stops at the end it goes to: the first place or
+ * the last.
+ */
+export function runWith(
+  s: MotionScene,
+  i: number,
+  pos: (place: number) => Q,
+  own: Q,
+  start: Q,
+  current: Q | undefined,
+): Run {
+  const m = s.movers[i]!;
+  const p0 = pos(placeIndex(s, m.from));
+  const u = velocity(s, i, own, current);
+  if (isRing(s) || sign(u) === 0) return { p0, u, s: start };
+  const end = sign(u) > 0 ? pos(s.places.length - 1) : pos(0);
+  return { p0, u, s: start, e: add(start, div(sub(end, p0), u)) };
+}
+
+/** The true value of a position, a speed or a start, as the scene gives it. */
+const truePos = (s: MotionScene) => (i: number) => q(s.places[i]!.at);
+const trueCurrent = (s: MotionScene) => (s.current ? dec(s.current.speed) : undefined);
+
+/** trueRun is a mover's run as the scene gives it, every value known. */
+export function trueRun(s: MotionScene, i: number): Run {
+  const m = s.movers[i]!;
+  return runWith(s, i, truePos(s), dec(m.speed), dec(m.start ?? 0), trueCurrent(s));
+}
+
+/** markTime is when the mover of a mark first gets to its place, as the scene gives it. */
+export function markTime(s: MotionScene, j: number): Q | undefined {
+  const k = s.marks![j]!;
+  const ring = isRing(s) ? q(s.length!) : undefined;
+  return firstAt(trueRun(s, k.mover), q(s.places[placeIndex(s, k.at)]!.at), ring);
+}
+
+/** spanLength is the distance a span shows: along the road, or clockwise round the ring. */
+export function spanLength(s: MotionScene, k: number): Q {
+  const sp = s.spans![k]!;
+  const a = q(s.places[placeIndex(s, sp.from)]!.at);
+  const b = q(s.places[placeIndex(s, sp.to)]!.at);
+  if (isRing(s)) return mod(sub(b, a), q(s.length!));
+  return cmp(b, a) >= 0 ? sub(b, a) : sub(a, b);
+}
+
+// --- times and words of values ------------------------------------------------------------------
+
+const clockPattern = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+/** minutesOf is a clock's time in minutes after midnight. */
+export function minutesOf(clock: string): number {
+  const m = clockPattern.exec(clock)!;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/** clockText writes minutes after midnight as a clock does, round 24 hours: "9:05", "13:40". */
+export function clockText(minutes: number): string {
+  const m = ((minutes % 1440) + 1440) % 1440;
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+}
+
+/**
+ * timeText writes a time after the start of the scene as the picture does: a clock time when the
+ * scene has a clock, else a number of its unit with at most two decimals; undefined when it
+ * cannot — a clock time that is not a whole minute, or more decimals.
+ */
+export function timeText(s: MotionScene, t: Q): string | undefined {
+  if (s.clock !== undefined) {
+    const minutes = add(q(minutesOf(s.clock)), div(mul(t, q(seconds[perOf(s)])), q(60)));
+    if (minutes.d !== 1n) return undefined;
+    return clockText(Number(minutes.n));
+  }
+  if (mul(t, q(100)).d !== 1n) return undefined;
+  return `${write(t)} ${perOf(s)}`;
+}
+
+/** speedText writes a speed with its units: "60 km/h", "5 m/s". */
+export function speedText(s: MotionScene, speed: number | string): string {
+  return `${speed} ${unitOf(s)}/${perOf(s)}`;
+}
+
+function startText(s: MotionScene, m: Mover, i: number): string | undefined {
+  const asked = isAsked(s, "start", i);
+  if (s.clock !== undefined) return asked ? "?" : timeText(s, dec(m.start ?? 0));
+  if (asked) return "? later";
+  if (!m.start) return undefined;
+  return `${write(dec(m.start))} ${perOf(s)} later`;
+}
+
+function speedLabel(s: MotionScene, m: Mover, i: number): string {
+  if (isAsked(s, "speed", i)) return speedText(s, "?");
+  if (m.speed === 0) return "drifts";
+  return speedText(s, m.speed);
+}
+
+function markLabel(s: MotionScene, j: number): string {
+  if (isAsked(s, "mark", j)) return "?";
+  const t = timeText(s, markTime(s, j)!)!;
+  return s.clock !== undefined ? t : `after ${t}`;
+}
+
+function spanLabel(s: MotionScene, k: number): string {
+  if (isAsked(s, "span", k)) return "?";
+  return `${write(spanLength(s, k))} ${unitOf(s)}`;
+}
+
+/** moverWord is a mover's object in words: "car", "log raft" for a log on a river. */
+function moverWord(s: MotionScene, m: Mover): string {
+  if (m.thing === "nature.wood" && trackOf(s) === "river") return "log raft";
+  return wordOf(m.thing);
+}
+
+/** nameOf names a mover in the words: its label, or "the car" when no other mover is a car. */
+export function nameOf(s: MotionScene, i: number): string {
+  const m = s.movers[i]!;
+  return m.label ?? `the ${moverWord(s, m)}`;
+}
+
+// --- the check --------------------------------------------------------------------------------
+
+function number2(
+  value: unknown,
+  path: string,
+  problems: Problems,
+  least: number,
+  most: number,
+): number | undefined {
+  if (typeof value !== "number" || !hundredths(value)) {
+    problems.push(`${path}: must be a number with at most two decimals`);
+    return undefined;
+  }
+  if (value < least || value > most) {
+    problems.push(`${path}: must be from ${least} to ${most}`);
+    return undefined;
+  }
+  return value;
+}
+
+function checkPlaces(scene: Obj, track: Track, problems: Problems): void {
+  const ring = track === "ring";
+  const length = ring ? (scene.length as number) : farthest + 1;
+  const places = list(scene.places, "places", problems, ring ? 1 : 2, mostPlaces);
+  const labels = new Set<string>();
+  let last = -1;
+  places.forEach((p, i) => {
+    const path = `places[${i}]`;
+    if (!isObj(p)) {
+      problems.push(`${path}: must be a place, as {"at": 0, "label": "A"}`);
+      return;
+    }
+    only(p, ["at", "label", "thing"], path, problems, "a place");
+    const before = problems.length;
+    const at = int(p.at, `${path}.at`, problems, 0, ring ? length - 1 : farthest);
+    const label = text(p.label, `${path}.label`, problems, labelMost);
+    if (labels.has(label)) problems.push(`${path}.label: "${label}" names another place too`);
+    labels.add(label);
+    if (p.thing !== undefined && (typeof p.thing !== "string" || !isObject(p.thing)))
+      problems.push(`${path}.thing: must be an object of the list, as "place.house"`);
+    if (problems.length > before) return;
+    if (at <= last)
+      problems.push(
+        `${path}.at: the places go ${ring ? "clockwise from the top" : "from left to right"}, each further than the one before`,
+      );
+    last = at;
+  });
+}
+
+function checkSpans(scene: Obj, problems: Problems): void {
+  if (scene.spans === undefined) return;
+  const labels = (scene.places as Obj[]).map((p) => p.label);
+  const ring = scene.track === "ring";
+  const seen = new Set<string>();
+  list(scene.spans, "spans", problems, 1, mostSpans).forEach((sp, i) => {
+    const path = `spans[${i}]`;
+    if (!isObj(sp)) {
+      problems.push(`${path}: must be a span, as {"from": "A", "to": "B"}`);
+      return;
+    }
+    only(sp, ["from", "to"], path, problems, "a span");
+    for (const end of ["from", "to"] as const)
+      if (!labels.includes(sp[end]))
+        problems.push(`${path}.${end}: must name a place by its label: ${labels.join(", ")}`);
+    if (sp.from === sp.to) problems.push(`${path}.to: a span goes to another place`);
+    const key = ring
+      ? `${sp.from}>${sp.to}`
+      : [String(sp.from), String(sp.to)].sort((a, b) => a.localeCompare(b)).join("|");
+    if (seen.has(key)) problems.push(`${path}: joins the same places as another span`);
+    seen.add(key);
+  });
+}
+
+function checkMovers(scene: Obj, track: Track, problems: Problems): void {
+  const labels = (scene.places as Obj[]).map((p) => p.label as string);
+  const ways = track === "ring" ? ringWays : lineWays;
+  const movers = list(scene.movers, "movers", problems, 1, mostMovers);
+  const names = new Set<string>();
+  const bare = new Set<string>();
+  movers.forEach((m, i) => {
+    const path = `movers[${i}]`;
+    if (!isObj(m)) {
+      problems.push(`${path}: must be a mover, as {"thing": "transport.car", "from": "A", ...}`);
+      return;
+    }
+    only(m, ["thing", "label", "from", "way", "speed", "start"], path, problems, "a mover");
+    const before = problems.length;
+    if (typeof m.thing !== "string" || !isObject(m.thing))
+      problems.push(`${path}.thing: must be an object of the list, as "transport.car"`);
+    if (m.label !== undefined) {
+      const name = text(m.label, `${path}.label`, problems, nameMost);
+      if (names.has(name)) problems.push(`${path}.label: "${name}" names another mover too`);
+      names.add(name);
+    }
+    if (!labels.includes(m.from as string))
+      problems.push(`${path}.from: must name a place by its label: ${labels.join(", ")}`);
+    oneOf(m.way, ways, `${path}.way`, problems);
+    const speed = number2(m.speed, `${path}.speed`, problems, 0, fastest);
+    if (m.start !== undefined) number2(m.start, `${path}.start`, problems, 0, latest);
+    if (problems.length > before) return;
+    if (m.label === undefined) {
+      if (bare.has(m.thing as string))
+        problems.push(
+          `${path}.label: another mover is ${article(wordOf(m.thing as string))} too; give each a label`,
+        );
+      bare.add(m.thing as string);
+    }
+    if (speed === 0 && track !== "river")
+      problems.push(`${path}.speed: only on a river does a mover drift with no speed of its own`);
+    const at = labels.indexOf(m.from as string);
+    if (track !== "ring") {
+      const out = (m.way === "right" && at === labels.length - 1) || (m.way === "left" && at === 0);
+      if (out)
+        problems.push(`${path}.way: it stands at the end of the ${track} and would go off it`);
+    }
+  });
+  const named = (movers as Obj[]).filter((m) => isObj(m) && m.label !== undefined).length;
+  if (named > 0 && named < movers.length && problems.length === 0)
+    problems.push("movers: give every mover a label, or none");
+}
+
+function checkCurrent(scene: Obj, track: Track, problems: Problems): void {
+  if (track !== "river") {
+    if (scene.current !== undefined) problems.push("current: only a river has a current");
+    return;
+  }
+  const c = scene.current;
+  if (!isObj(c)) {
+    problems.push('current: a river has a current, as {"speed": 2, "way": "right"}');
+    return;
+  }
+  only(c, ["speed", "way"], "current", problems, "a current");
+  number2(c.speed, "current.speed", problems, 0.01, fastest);
+  oneOf(c.way, lineWays, "current.way", problems);
+}
+
+/** checkRiver refuses a boat that the current carries the wrong way, or holds still. */
+function checkRiver(s: MotionScene, problems: Problems): void {
+  if (trackOf(s) !== "river") return;
+  s.movers.forEach((m, i) => {
+    const u = velocity(s, i, dec(m.speed), trueCurrent(s));
+    if (sign(u) * wayOf(m.way) <= 0)
+      problems.push(
+        m.speed === 0
+          ? `movers[${i}].way: a raft drifts with the current, ${s.current!.way}`
+          : `movers[${i}].speed: against the current of ${s.current!.speed} it would not go ${m.way}; make it faster than the current`,
+      );
+  });
+}
+
+function checkClock(s: MotionScene, problems: Problems): void {
+  s.movers.forEach((m, i) => {
+    if (isAsked(s, "start", i)) return;
+    if (s.clock !== undefined && timeText(s, dec(m.start ?? 0)) === undefined)
+      problems.push(`movers[${i}].start: sets off between two whole minutes of the clock`);
+  });
+}
+
+function checkMarks(s: MotionScene, problems: Problems): void {
+  if ((s as Obj).marks === undefined) return;
+  const labels = s.places.map((p) => p.label);
+  const seen = new Set<string>();
+  list((s as Obj).marks, "marks", problems, 1, mostMarks).forEach((k, j) => {
+    const path = `marks[${j}]`;
+    if (!isObj(k)) {
+      problems.push(`${path}: must be a mark, as {"mover": 0, "at": "B"}`);
+      return;
+    }
+    only(k, ["mover", "at"], path, problems, "a mark");
+    const before = problems.length;
+    int(k.mover, `${path}.mover`, problems, 0, s.movers.length - 1);
+    if (!labels.includes(k.at as string))
+      problems.push(`${path}.at: must name a place by its label: ${labels.join(", ")}`);
+    if (problems.length > before) return;
+    const key = `${k.mover}@${k.at}`;
+    if (seen.has(key)) problems.push(`${path}: marks the same mover at the same place again`);
+    seen.add(key);
+    const t = markTime(s, j);
+    const who = nameOf(s, k.mover as number);
+    if (t === undefined)
+      problems.push(`${path}.at: ${who} never gets to ${k.at}; mark a place ahead of it`);
+    else if (!isAsked(s, "mark", j) && timeText(s, t) === undefined)
+      problems.push(
+        `${path}: ${who} gets to ${k.at} after ${write(t)} ${perOf(s)}, which the picture cannot write${s.clock ? " as a whole minute" : " with two decimals"}; move the place or change a speed`,
+      );
+  });
+}
+
+function checkAsk(s: MotionScene, problems: Problems): void {
+  if (s.ask === undefined) return;
+  const a = askedOf(s);
+  if (!a) {
+    problems.push(
+      "ask: must be one value shown as ?: movers[i].speed, movers[i].start, spans[i], marks[i], current or length",
+    );
+    return;
+  }
+  if ("mover" in a) {
+    const m = s.movers[a.mover];
+    if (!m) problems.push(`ask: there is no movers[${a.mover}]`);
+    else if (a.what === "speed" && m.speed === 0)
+      problems.push("ask: a raft has no speed of its own to ask");
+  }
+  if (a.what === "span" && !s.spans?.[a.index]) problems.push(`ask: there is no spans[${a.index}]`);
+  if (a.what === "mark" && !s.marks?.[a.index]) problems.push(`ask: there is no marks[${a.index}]`);
+  if (a.what === "current" && trackOf(s) !== "river")
+    problems.push("ask: only a river has a current");
+  if (a.what === "length" && !isRing(s)) problems.push("ask: only a ring has a length round");
+}
+
+// --- the layout -------------------------------------------------------------------------------
+
+const emojiSize = 40;
+const ghostSize = 30;
+const arrowLength = 46;
+const speedSize = 15;
+const smallSize = 14;
+const labelSize = 18;
+const thingSize = 34;
+const pillHeight = 24;
+const widest = 616;
+const placeGap = 44;
+
+/** The colour of each mover's arrow, so that a ring tells them apart. */
+const moverColors: readonly ColorName[] = ["red", "blue", "green", "purple"];
+
+/** faces tells which way an object's emoji faces: most of the list's animals and vehicles face left. */
+const facingRight = new Set([
+  "transport.bicycle",
+  "transport.airplane",
+  "toy.rocket",
+  "animal.hedgehog",
+]);
+const facingFront = new Set([
+  "person.boy",
+  "person.girl",
+  "person.child",
+  "person.baby",
+  "animal.frog",
+  "animal.butterfly",
+  "animal.lion",
+  "animal.fox",
+  "animal.bear",
+  "animal.panda",
+  "animal.koala",
+  "animal.owl",
+  "animal.penguin",
+  "animal.monkey",
+  "animal.crab",
+  "animal.octopus",
+  "nature.wood",
+  "transport.sailboat",
+  "transport.ship",
+  "toy.robot",
+]);
+
+/** drawFacing places an emoji facing its way, 1 right or -1 left: mirrored to face it. */
+export function drawFacing(
+  pen: Pen,
+  thing: string,
+  cx: number,
+  cy: number,
+  size: number,
+  way: number,
+): void {
+  const code = objects[thing]!.code;
+  const faces = facingFront.has(thing) ? 0 : facingRight.has(thing) ? 1 : -1;
+  if (faces === 0 || faces === way) {
+    pen.emoji(code, cx, cy, size);
+    return;
+  }
+  pen.add(`<g transform="matrix(-1 0 0 1 ${n(2 * cx)} 0)">`);
+  pen.emoji(code, cx, cy, size);
+  pen.add("</g>");
+}
+
+/** What stands left and right of a point on the road: how far it reaches each way. */
+type Reach = { f: number; left: number; right: number };
+
+type Glyph = { start?: string; speed: string; name?: string };
+
+function glyphOf(s: MotionScene, i: number): Glyph {
+  const m = s.movers[i]!;
+  const start = startText(s, m, i);
+  return {
+    speed: speedLabel(s, m, i),
+    ...(start === undefined ? {} : { start }),
+    ...(m.label === undefined ? {} : { name: m.label }),
+  };
+}
+
+/** glyphReach is how far a mover's drawing reaches behind it and ahead of it on a road. */
+function glyphReach(g: Glyph): { back: number; ahead: number } {
+  const half = emojiSize / 2;
+  const name = g.name ? textWidth(g.name, smallSize) / 2 + 2 : 0;
+  const back = Math.max(half, name) + (g.start ? 6 + textWidth(g.start, smallSize) : 0);
+  const label = textWidth(g.speed, speedSize) + 4;
+  const ahead = half + 6 + Math.max(arrowLength, label);
+  return { back, ahead: Math.max(ahead, name) };
+}
+
+function markReach(s: MotionScene, j: number): number {
+  return Math.max(ghostSize / 2, textWidth(markLabel(s, j), smallSize) / 2 + 2);
+}
+
+type RoadLayout = {
+  x0: number;
+  length: number;
+  xs: number[];
+  rows: number[];
+  rowCount: number;
+  rowHeight: number;
+  width: number;
+  problems: string[];
+};
+
+/** fractionOf is where a place stands along the road, 0 at its first place and 1 at its last. */
+function fractionOf(s: MotionScene, at: number): number {
+  const first = s.places[0]!.at;
+  const last = s.places[s.places.length - 1]!.at;
+  return (at - first) / (last - first);
+}
+
+/**
+ * fit finds the longest road that keeps every item within the widest picture: each item stands
+ * at its fraction of the road and reaches so far left and right of it.
+ */
+function fit(items: readonly Reach[]): { x0: number; length: number } {
+  let length = 560;
+  for (const a of items)
+    for (const b of items)
+      if (b.f > a.f) length = Math.min(length, (widest - b.right - a.left) / (b.f - a.f));
+  const x0 = margin + Math.max(...items.map((it) => it.left - it.f * length));
+  return { x0, length };
+}
+
+function boxesMeet(a: { l: number; r: number }, b: { l: number; r: number }): boolean {
+  return a.l < b.r && b.l < a.r;
+}
+
+function roadLayout(s: MotionScene): RoadLayout {
+  const problems: string[] = [];
+  const things = s.places.some((p) => p.thing !== undefined);
+  const items: Reach[] = s.places.map((p) => {
+    const w = Math.max(textWidth(p.label, labelSize), things ? thingSize : 0) / 2 + 2;
+    return { f: fractionOf(s, p.at), left: w, right: w };
+  });
+  items.push({ f: 0, left: 20, right: 0 }, { f: 1, left: 0, right: 20 });
+  const movers = s.movers.map((m, i) => {
+    const r = glyphReach(glyphOf(s, i));
+    const f = fractionOf(s, s.places[placeIndex(s, m.from)]!.at);
+    return wayOf(m.way) > 0
+      ? { f, left: r.back, right: r.ahead }
+      : { f, left: r.ahead, right: r.back };
+  });
+  const marks = (s.marks ?? []).map((k, j) => {
+    const w = markReach(s, j);
+    return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w, right: w };
+  });
+  items.push(...movers, ...marks);
+  const { x0, length } = fit(items);
+  const xs = s.places.map((p) => x0 + fractionOf(s, p.at) * length);
+  for (let i = 1; i < xs.length; i++)
+    if (xs[i]! - xs[i - 1]! < placeGap)
+      problems.push(
+        `places[${i}]: ${s.places[i - 1]!.label} and ${s.places[i]!.label} stand too close to be drawn apart; the road holds about ${Math.floor(length / placeGap)} gaps this short`,
+      );
+  // Each mover takes the lowest row where it and its marks meet nothing; its marks share its row.
+  const spans: { l: number; r: number }[][] = [];
+  const rows: number[] = [];
+  s.movers.forEach((_, i) => {
+    const own = [
+      movers[i]!,
+      ...(s.marks ?? []).flatMap((k, j) => (k.mover === i ? [marks[j]!] : [])),
+    ];
+    const boxes = own.map((it) => ({
+      l: x0 + it.f * length - it.left - 4,
+      r: x0 + it.f * length + it.right + 4,
+    }));
+    for (let a = 0; a < boxes.length; a++)
+      for (let b = a + 1; b < boxes.length; b++)
+        if (boxesMeet(boxes[a]!, boxes[b]!)) {
+          const which = (s.marks ?? []).findIndex(
+            (k, j) => k.mover === i && marks[j] === own[Math.max(a, b)],
+          );
+          problems.push(
+            `marks[${which}]: stands too close to ${nameOf(s, i)} or its other marks to be drawn apart in its row; mark a place further on`,
+          );
+        }
+    let row = 0;
+    while (spans[row]?.some((o) => boxes.some((b) => boxesMeet(o, b)))) row++;
+    spans[row] = [...(spans[row] ?? []), ...boxes];
+    rows.push(row);
+  });
+  const width = Math.max(...items.map((it) => x0 + it.f * length + it.right)) + margin;
+  const tall = s.movers.some((m) => m.label !== undefined) || (s.marks ?? []).length > 0;
+  return {
+    x0,
+    length,
+    xs,
+    rows,
+    rowCount: spans.length,
+    rowHeight: tall ? 70 : 54,
+    width,
+    problems,
+  };
+}
+
+/** spanLevels gives each span a level under the road, so that spans that share a stretch keep apart. */
+function spanLevels(xs: readonly number[], ends: readonly [number, number][]): number[] {
+  const levels: number[] = [];
+  ends.forEach(([a, b], i) => {
+    const lo = Math.min(xs[a]!, xs[b]!);
+    const hi = Math.max(xs[a]!, xs[b]!);
+    let level = 0;
+    while (
+      ends.some(([c, d], j) => {
+        if (j >= i || levels[j] !== level) return false;
+        const lo2 = Math.min(xs[c]!, xs[d]!);
+        const hi2 = Math.max(xs[c]!, xs[d]!);
+        return lo < hi2 - 1 && lo2 < hi - 1;
+      })
+    )
+      level++;
+    levels.push(level);
+  });
+  return levels;
+}
+
+function spanEnds(s: MotionScene): [number, number][] {
+  return (s.spans ?? []).map((sp) => [placeIndex(s, sp.from), placeIndex(s, sp.to)]);
+}
+
+// --- drawing a road or a river ----------------------------------------------------------------
+
+function arrowHead(pen: Pen, tip: P, dir: P, fill: string, size: number): void {
+  const len = Math.hypot(dir.x, dir.y) || 1;
+  const u = { x: dir.x / len, y: dir.y / len };
+  const back = { x: tip.x - u.x * size, y: tip.y - u.y * size };
+  pen.el("path", {
+    d: poly([
+      tip,
+      { x: back.x - u.y * size * 0.55, y: back.y + u.x * size * 0.55 },
+      { x: back.x + u.y * size * 0.55, y: back.y - u.x * size * 0.55 },
+    ]),
+    fill,
+    stroke: ink,
+    "stroke-width": 2,
+    "stroke-linejoin": "round",
+  });
+}
+
+/** stroke draws a path twice, ink under its colour, so that it reads on any ground. */
+function stroke(pen: Pen, d: string, color: string, width: number, cls?: string): void {
+  pen.el("path", {
+    d,
+    fill: "none",
+    stroke: ink,
+    "stroke-width": width + 2.5,
+    "stroke-linecap": "round",
+  });
+  pen.el("path", {
+    d,
+    fill: "none",
+    stroke: color,
+    "stroke-width": width,
+    "stroke-linecap": "round",
+    ...(cls ? { class: cls } : {}),
+  });
+}
+
+function pill(pen: Pen, cx: number, cy: number, words: string, edge: string, cls: string): void {
+  const w = textWidth(words, 16) + 16;
+  pen.add(`<g class="${cls}">`);
+  pen.el("rect", {
+    x: cx - w / 2,
+    y: cy - pillHeight / 2,
+    width: w,
+    height: pillHeight,
+    rx: pillHeight / 2,
+    fill: "#ffffff",
+    stroke: edge,
+    "stroke-width": 2,
+  });
+  pen.text(cx, cy, words, { size: 16 });
+  pen.add("</g>");
+}
+
+function drawGlyph(pen: Pen, s: MotionScene, i: number, x: number, cy: number): void {
+  const m = s.movers[i]!;
+  const g = glyphOf(s, i);
+  const way = wayOf(m.way);
+  const color = colors[moverColors[i]!];
+  pen.add('<g class="mover">');
+  drawFacing(pen, m.thing, x, cy, emojiSize, way);
+  pen.add("</g>");
+  const a0 = x + way * (emojiSize / 2 + 6);
+  const a1 = a0 + way * arrowLength;
+  stroke(pen, `M${n(a0)} ${n(cy + 6)}H${n(a1 - way * 10)}`, color.fill, 4, "way");
+  arrowHead(pen, { x: a1, y: cy + 6 }, { x: way, y: 0 }, color.fill, 13);
+  pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: speedSize });
+  if (g.start) {
+    const back = x - way * (emojiSize / 2 + 6);
+    pen.text(back, cy + 2, g.start, {
+      size: smallSize,
+      anchor: way > 0 ? "end" : "start",
+    });
+  }
+  if (g.name) pen.text(x, cy + emojiSize / 2 + 12, g.name, { size: smallSize });
+}
+
+function drawGhost(pen: Pen, s: MotionScene, j: number, x: number, cy: number): void {
+  const k = s.marks![j]!;
+  const m = s.movers[k.mover]!;
+  pen.add('<g class="mark" opacity="0.5">');
+  drawFacing(pen, m.thing, x, cy, ghostSize, wayOf(m.way));
+  pen.add("</g>");
+  pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j), {
+    size: smallSize,
+    fill: colors[moverColors[k.mover]!].dark,
+  });
+}
+
+function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: number): number {
+  const river = trackOf(s) === "river";
+  const h = river ? 48 : 26;
+  pen.el("rect", {
+    x: x0,
+    y: top,
+    width: x1 - x0,
+    height: h,
+    rx: river ? 6 : 4,
+    fill: river ? "#9cc6f0" : "#6b7383",
+    stroke: ink,
+    "stroke-width": outline,
+    class: river ? "river" : "road",
+  });
+  if (!river) {
+    pen.el("path", {
+      d: `M${n(x0 + 10)} ${n(top + h / 2)}H${n(x1 - 10)}`,
+      stroke: "#ffffff",
+      "stroke-width": 2.5,
+      "stroke-dasharray": "14 10",
+    });
+    return h;
+  }
+  const way = wayOf(s.current!.way);
+  const label = s.ask === "current" ? "current ?" : `current ${speedText(s, s.current!.speed)}`;
+  const mid = (x0 + x1) / 2;
+  const w = textWidth(label, 16) + 16;
+  for (const x of [x0 + 34, mid - w / 2 - 40, mid + w / 2 + 40, x1 - 34]) {
+    const d = `M${n(x - way * 16)} ${n(top + h / 2)}H${n(x + way * 8)}`;
+    pen.el("path", { d, stroke: colors.blue.dark, "stroke-width": 3, "stroke-linecap": "round" });
+    arrowHead(pen, { x: x + way * 16, y: top + h / 2 }, { x: way, y: 0 }, colors.blue.dark, 9);
+  }
+  pill(pen, mid, top + h / 2, label, colors.blue.dark, "current");
+  return h;
+}
+
+function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
+  const lay = roadLayout(s);
+  const { x0, length, xs, rowHeight } = lay;
+  const top = margin + 4;
+  const rowY = (row: number) => top + (lay.rowCount - 1 - row) * rowHeight + 26;
+  s.movers.forEach((m, i) => {
+    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!));
+  });
+  (s.marks ?? []).forEach((k, j) => {
+    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.rows[k.mover]!));
+  });
+  const roadTop = top + lay.rowCount * rowHeight + 6;
+  const h = drawRoadBand(pen, s, x0 - 20, x0 + length + 20, roadTop);
+  const river = trackOf(s) === "river";
+  const things = s.places.some((p) => p.thing !== undefined);
+  let y = roadTop + h;
+  s.places.forEach((p, i) => {
+    const x = xs[i]!;
+    pen.add('<g class="place">');
+    if (river)
+      pen.el("rect", {
+        x: x - 7,
+        y: roadTop + h - 14,
+        width: 14,
+        height: 22,
+        rx: 2,
+        fill: colors.brown.fill,
+        stroke: ink,
+        "stroke-width": 2,
+      });
+    else
+      pen.el("circle", {
+        cx: x,
+        cy: roadTop + h / 2,
+        r: 7,
+        fill: "#ffffff",
+        stroke: ink,
+        "stroke-width": outline,
+      });
+    pen.add("</g>");
+    if (p.thing) pen.emoji(objects[p.thing]!.code, x, y + 8 + thingSize / 2, thingSize);
+    pen.text(x, y + (things ? thingSize + 8 : 0) + 18, p.label, { size: labelSize });
+  });
+  y += (things ? thingSize + 8 : 0) + 30;
+  const ends = spanEnds(s);
+  const levels = spanLevels(xs, ends);
+  ends.forEach(([a, b], k) => {
+    const cy = y + 14 + levels[k]! * 32;
+    const lo = Math.min(xs[a]!, xs[b]!);
+    const hi = Math.max(xs[a]!, xs[b]!);
+    pen.el("path", {
+      d: `M${n(lo)} ${n(cy)}H${n(hi)}M${n(lo)} ${n(cy - 8)}V${n(cy + 8)}M${n(hi)} ${n(cy - 8)}V${n(cy + 8)}`,
+      stroke: colors.purple.fill,
+      "stroke-width": 3,
+      "stroke-linecap": "round",
+      class: "span",
+    });
+    pill(pen, (lo + hi) / 2, cy, spanLabel(s, k), colors.purple.fill, "length");
+  });
+  const deepest = ends.length === 0 ? -1 : Math.max(...levels);
+  const bottom = ends.length === 0 ? y : y + 14 + deepest * 32 + pillHeight / 2;
+  return { width: lay.width, height: bottom + margin };
+}
+
+// --- drawing a ring -----------------------------------------------------------------------------
+
+/** The half width of a lane of the ring; the track is two lanes, inner and outer. */
+const lane = 17;
+const ringEmoji = 26;
+/** A mover on the ring stands on a white disc, so that a dark emoji reads on the dark track. */
+const disc = 16;
+const ringArrow = 64;
+/** How far out from the track the first span runs, and how far apart the levels of spans are. */
+const spanGap = 14;
+const spanLevel = 30;
+
+function angleOf(s: MotionScene, at: number): number {
+  return -Math.PI / 2 + (2 * Math.PI * at) / s.length!;
+}
+
+function polar(r: number, a: number): P {
+  return { x: r * Math.cos(a), y: r * Math.sin(a) };
+}
+
+/** outside is where a box w by h stands just outside radius r at angle a: it touches the circle. */
+function outside(r: number, a: number, w: number, h: number): P {
+  const u = polar(1, a);
+  return polar(r + Math.abs(u.x) * (w / 2) + Math.abs(u.y) * (h / 2), a);
+}
+
+/** inside is where a box w by h stands just inside radius r at angle a. */
+function inside(r: number, a: number, w: number, h: number): P {
+  const u = polar(1, a);
+  return polar(r - Math.abs(u.x) * (w / 2) - Math.abs(u.y) * (h / 2), a);
+}
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** beyond is how far from the centre the far side of a box w by h at c, at angle a, reaches. */
+function beyond(c: P, a: number, w: number, h: number): number {
+  return Math.hypot(c.x, c.y) + Math.abs(Math.cos(a)) * (w / 2) + Math.abs(Math.sin(a)) * (h / 2);
+}
+
+function boxAt(c: P, w: number, h: number): Box {
+  return { x0: c.x - w / 2, y0: c.y - h / 2, x1: c.x + w / 2, y1: c.y + h / 2 };
+}
+
+function overlap(a: Box, b: Box): boolean {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/** A part of a ring's picture: where it stands, who it belongs to, how to draw it. */
+type Part = { box: Box; owner: string; draw: (pen: Pen) => void };
+
+/** RingMover is where a mover stands on the ring: its lane, its angle, and its arrow's ends. */
+type RingMover = { i: number; rr: number; a: number; a0: number; a1: number; outer: boolean };
+
+type RingParts = {
+  r: number;
+  parts: Part[];
+  movers: RingMover[];
+  arcs: Arc[];
+};
+
+/**
+ * ringMovers puts each mover on the track just past its place, its way: the first mover of a
+ * place in the inner lane, one going the other way from it in the inner lane too, on the other
+ * side of the place, and one going the same way in the outer lane.
+ */
+function ringMovers(s: MotionScene, r: number): RingMover[] {
+  const lanes = new Map<string, number>();
+  return s.movers.map((m, i) => {
+    const key = `${m.from}|${m.way}`;
+    const k = lanes.get(key) ?? 0;
+    lanes.set(key, k + 1);
+    const outer = k > 0;
+    const rr = outer ? r + lane : r - lane;
+    const way = wayOf(m.way);
+    const at = angleOf(s, s.places[placeIndex(s, m.from)]!.at);
+    const a = at + (way * (disc + 6)) / rr;
+    const a0 = a + (way * (disc + 4)) / rr;
+    return { i, rr, a, a0, a1: a0 + (way * ringArrow) / rr, outer };
+  });
+}
+
+/** ringParts lays out a ring centred on 0, 0: what stands outside it, inside it and round it. */
+function ringParts(s: MotionScene, r: number): RingParts {
+  const parts: Part[] = [];
+  const edge = r + 2 * lane;
+  const arcs = ringArcs(s, edge);
+  const levels = Math.max(0, ...arcs.map((a) => a.level + 1));
+  const base =
+    levels > 0 ? edge + spanGap + (levels - 1) * spanLevel + pillHeight / 2 + 6 : edge + 4;
+  for (const [k, arc] of arcs.entries()) {
+    const w = textWidth(arc.label, 16) + 16;
+    parts.push({ box: boxAt(arc.at, w, pillHeight), owner: `spans[${k}]`, draw: () => {} });
+  }
+  const reach = s.places.map(() => base);
+  s.places.forEach((p, i) => {
+    const a = angleOf(s, p.at);
+    const lw = textWidth(p.label, labelSize) + 4;
+    const lc = outside(reach[i]!, a, lw, 24);
+    reach[i] = beyond(lc, a, lw, 24) + 4;
+    parts.push({
+      box: boxAt(lc, lw, 24),
+      owner: `places[${i}]`,
+      draw: (pen) => pen.text(lc.x, lc.y, p.label, { size: labelSize }),
+    });
+    if (p.thing) {
+      const tc = outside(reach[i]!, a, thingSize, thingSize);
+      reach[i] = beyond(tc, a, thingSize, thingSize) + 2;
+      const code = objects[p.thing]!.code;
+      parts.push({
+        box: boxAt(tc, thingSize, thingSize),
+        owner: `places[${i}]`,
+        draw: (pen) => pen.emoji(code, tc.x, tc.y, thingSize),
+      });
+    }
+    const marks = (s.marks ?? []).flatMap((k, j) => (k.at === p.label ? [j] : []));
+    for (const j of marks) {
+      const label = markLabel(s, j);
+      const w = Math.max(ghostSize, textWidth(label, smallSize) + 4);
+      const h = ghostSize + 20;
+      const c = outside(reach[i]!, a, w, h);
+      reach[i] = beyond(c, a, w, h) + 4;
+      parts.push({
+        box: boxAt(c, w, h),
+        owner: `marks[${j}]`,
+        draw: (pen) => drawGhost(pen, s, j, c.x, c.y - 10),
+      });
+    }
+  });
+  const movers = ringMovers(s, r);
+  for (const rm of movers) {
+    const g = glyphOf(s, rm.i);
+    const color = colors[moverColors[rm.i]!].dark;
+    const place = (words: string, angle: number, size: number, fill: string) => {
+      const w = textWidth(words, size) + 6;
+      const c = rm.outer
+        ? outside(base, angle, w, size + 6)
+        : inside(r - 2 * lane - 4, angle, w, size + 6);
+      parts.push({
+        box: boxAt(c, w, size + 6),
+        owner: `movers[${rm.i}]`,
+        draw: (pen) => pen.text(c.x, c.y, words, { size, fill }),
+      });
+      return c;
+    };
+    place(g.speed, (rm.a0 + rm.a1) / 2, speedSize, color);
+    const below = [g.name, g.start].filter((t): t is string => t !== undefined).join(", ");
+    if (below) place(below, rm.a, smallSize, ink);
+  }
+  return { r, parts, movers, arcs };
+}
+
+type Arc = { ra: number; a0: number; a1: number; label: string; at: P; level: number };
+
+/**
+ * ringArcs lays the spans round the ring just outside the track, clockwise from one place to the
+ * other; spans that share a stretch of the ring go one level further out.
+ */
+function ringArcs(s: MotionScene, edge: number): Arc[] {
+  const arcs = (s.spans ?? []).map((sp, k) => {
+    const a0 = angleOf(s, s.places[placeIndex(s, sp.from)]!.at);
+    let a1 = angleOf(s, s.places[placeIndex(s, sp.to)]!.at);
+    if (a1 <= a0) a1 += 2 * Math.PI;
+    return { ra: 0, a0, a1, label: spanLabel(s, k), at: { x: 0, y: 0 }, level: 0 };
+  });
+  arcs.forEach((arc, i) => {
+    const meets = (o: Arc) =>
+      [-2 * Math.PI, 0, 2 * Math.PI].some(
+        (shift) => arc.a0 < o.a1 + shift && o.a0 + shift < arc.a1,
+      );
+    while (arcs.some((o, j) => j < i && o.level === arc.level && meets(o))) arc.level++;
+    arc.ra = edge + spanGap + arc.level * spanLevel;
+    arc.at = polar(arc.ra, (arc.a0 + arc.a1) / 2);
+  });
+  return arcs;
+}
+
+function ringCentre(s: MotionScene): { top: string; bottom: string; w: number } {
+  const top = s.ask === "length" ? `? ${unitOf(s)}` : `${s.length} ${unitOf(s)}`;
+  return { top, bottom: "round", w: Math.max(textWidth(top, 18), textWidth("round", 15)) + 8 };
+}
+
+type RingLayout = {
+  ring: RingParts;
+  cx: number;
+  cy: number;
+  width: number;
+  height: number;
+  problems: string[];
+};
+
+function ringLayout(s: MotionScene): RingLayout {
+  const problems: string[] = [];
+  const extent = (p: RingParts) => {
+    const boxes = [
+      ...p.parts.map((o) => o.box),
+      ...p.arcs.map((a) => boxAt(a.at, textWidth(a.label, 16) + 16, pillHeight)),
+    ];
+    const radius = Math.max(p.r + 2 * lane, ...p.arcs.map((a) => a.ra + 2));
+    return {
+      x0: Math.min(-radius, ...boxes.map((b) => b.x0)),
+      x1: Math.max(radius, ...boxes.map((b) => b.x1)),
+      y0: Math.min(-radius, ...boxes.map((b) => b.y0)),
+      y1: Math.max(radius, ...boxes.map((b) => b.y1)),
+    };
+  };
+  let ring = ringParts(s, 140);
+  let e = extent(ring);
+  while (e.x1 - e.x0 > widest && ring.r > 110) {
+    ring = ringParts(s, ring.r - 8);
+    e = extent(ring);
+  }
+  if (e.x1 - e.x0 > widest)
+    problems.push(
+      `places: the ring with its labels, things, marks and spans would be ${Math.round(e.x1 - e.x0)} px wide, more than ${widest}; use fewer spans or things`,
+    );
+  const length = s.length!;
+  s.places.forEach((p, i) => {
+    const next = s.places[(i + 1) % s.places.length]!;
+    const gap = (next.at - p.at + length) % length;
+    if (s.places.length > 1 && (gap / length) * 2 * Math.PI * ring.r < placeGap)
+      problems.push(
+        `places[${(i + 1) % s.places.length}]: ${p.label} and ${next.label} stand too close round the ring to be drawn apart`,
+      );
+  });
+  const { parts } = ring;
+  for (let a = 0; a < parts.length; a++)
+    for (let b = a + 1; b < parts.length; b++)
+      if (parts[a]!.owner !== parts[b]!.owner && overlap(parts[a]!.box, parts[b]!.box))
+        problems.push(
+          `${parts[b]!.owner}: is drawn over ${parts[a]!.owner}; ${
+            parts[b]!.owner.startsWith("spans")
+              ? "use fewer spans"
+              : "move the places further apart round the ring"
+          }`,
+        );
+  const centre = boxAt({ x: 0, y: 0 }, ringCentre(s).w, 46);
+  for (const p of parts)
+    if (overlap(p.box, centre))
+      problems.push(`${p.owner}: is drawn over the length in the middle of the ring`);
+  const ms = ring.movers;
+  for (let a = 0; a < ms.length; a++)
+    for (let b = a + 1; b < ms.length; b++) {
+      const x = ms[a]!;
+      const y = ms[b]!;
+      if (x.rr !== y.rr) continue;
+      const lo = (m: RingMover) => Math.min(m.a - disc / m.rr, m.a1);
+      const hi = (m: RingMover) => Math.max(m.a + disc / m.rr, m.a1);
+      const apart = [-2 * Math.PI, 0, 2 * Math.PI].every(
+        (shift) => hi(x) + shift <= lo(y) || hi(y) <= lo(x) + shift,
+      );
+      if (!apart)
+        problems.push(
+          `movers[${b}]: stands over movers[${a}] or its arrow on the track; start it at a place further round`,
+        );
+    }
+  const sameWay = new Map<string, number>();
+  s.movers.forEach((m, i) => {
+    const key = `${m.from}|${m.way}`;
+    sameWay.set(key, (sameWay.get(key) ?? 0) + 1);
+    if (sameWay.get(key)! > 2)
+      problems.push(
+        `movers[${i}]: a place has two lanes; at most two movers set off from it one way`,
+      );
+  });
+  return {
+    ring,
+    cx: margin - e.x0,
+    cy: margin - e.y0,
+    width: e.x1 - e.x0 + 2 * margin,
+    height: e.y1 - e.y0 + 2 * margin,
+    problems,
+  };
+}
+
+function drawRing(s: MotionScene, pen: Pen): { width: number; height: number } {
+  const lay = ringLayout(s);
+  const { r, parts, movers, arcs } = lay.ring;
+  const sub = pen.sub();
+  sub.el("circle", {
+    cx: 0,
+    cy: 0,
+    r: r + 2 * lane,
+    fill: "#6b7383",
+    stroke: ink,
+    "stroke-width": outline,
+    class: "ring",
+  });
+  sub.el("circle", {
+    cx: 0,
+    cy: 0,
+    r: r - 2 * lane,
+    fill: "#ffffff",
+    stroke: ink,
+    "stroke-width": outline,
+  });
+  sub.el("circle", {
+    cx: 0,
+    cy: 0,
+    r,
+    fill: "none",
+    stroke: "#ffffff",
+    "stroke-width": 2.5,
+    "stroke-dasharray": "14 10",
+  });
+  for (const p of s.places) {
+    const a = angleOf(s, p.at);
+    const i0 = polar(r - 2 * lane, a);
+    const o0 = polar(r + 2 * lane, a);
+    const d = `M${n(i0.x)} ${n(i0.y)}L${n(o0.x)} ${n(o0.y)}`;
+    sub.add('<g class="place">');
+    sub.el("path", { d, stroke: ink, "stroke-width": 8 });
+    sub.el("path", { d, stroke: "#ffffff", "stroke-width": 4.5 });
+    sub.add("</g>");
+  }
+  for (const rm of movers) {
+    const m = s.movers[rm.i]!;
+    const way = wayOf(m.way);
+    const color = colors[moverColors[rm.i]!].fill;
+    const p0 = polar(rm.rr, rm.a0);
+    const p1 = polar(rm.rr, rm.a1 - (way * 10) / rm.rr);
+    stroke(
+      sub,
+      `M${n(p0.x)} ${n(p0.y)}A${n(rm.rr)} ${n(rm.rr)} 0 0 ${way > 0 ? 1 : 0} ${n(p1.x)} ${n(p1.y)}`,
+      color,
+      4,
+      "way",
+    );
+    const tip = polar(rm.rr, rm.a1);
+    arrowHead(sub, tip, { x: -Math.sin(rm.a1) * way, y: Math.cos(rm.a1) * way }, color, 13);
+    const c = polar(rm.rr, rm.a);
+    sub.add('<g class="mover">');
+    sub.el("circle", {
+      cx: c.x,
+      cy: c.y,
+      r: disc,
+      fill: "#ffffff",
+      stroke: color,
+      "stroke-width": outline,
+    });
+    drawFacing(sub, m.thing, c.x, c.y, ringEmoji, -Math.sin(rm.a) * way >= 0 ? 1 : -1);
+    sub.add("</g>");
+  }
+  for (const part of parts) part.draw(sub);
+  for (const [k, arc] of arcs.entries()) {
+    const p0 = polar(arc.ra, arc.a0);
+    const p1 = polar(arc.ra, arc.a1);
+    const large = arc.a1 - arc.a0 > Math.PI ? 1 : 0;
+    sub.el("path", {
+      d: `M${n(p0.x)} ${n(p0.y)}A${n(arc.ra)} ${n(arc.ra)} 0 ${large} 1 ${n(p1.x)} ${n(p1.y)}`,
+      fill: "none",
+      stroke: colors.purple.fill,
+      "stroke-width": 3,
+      "stroke-linecap": "round",
+      class: "span",
+    });
+    for (const e of [arc.a0, arc.a1]) {
+      const i0 = polar(arc.ra - 8, e);
+      const o0 = polar(arc.ra + 8, e);
+      sub.el("path", {
+        d: `M${n(i0.x)} ${n(i0.y)}L${n(o0.x)} ${n(o0.y)}`,
+        stroke: colors.purple.fill,
+        "stroke-width": 3,
+        "stroke-linecap": "round",
+      });
+    }
+    pill(sub, arc.at.x, arc.at.y, spanLabel(s, k), colors.purple.fill, "length");
+  }
+  const c = ringCentre(s);
+  sub.text(0, -9, c.top, { size: 18 });
+  sub.text(0, 12, c.bottom, { size: 15, weight: 600 });
+  pen.place(sub, lay.cx, lay.cy);
+  return { width: lay.width, height: lay.height };
+}
+
+// --- the words --------------------------------------------------------------------------------
+
+function sayPlaces(s: MotionScene): string {
+  const said = s.places.map((p) =>
+    p.thing ? `${p.label} (${article(wordOf(p.thing))})` : p.label,
+  );
+  const track = trackOf(s);
+  if (track === "ring") return `Places on it, clockwise from the top: ${listOf(said)}.`;
+  if (track === "river") return `Piers along it, from left to right: ${listOf(said)}.`;
+  return `A straight road from ${s.places[0]!.label} on the left to ${s.places[s.places.length - 1]!.label} on the right. Places along it, from left to right: ${listOf(said)}.`;
+}
+
+function saySpans(s: MotionScene): string | undefined {
+  if (!s.spans) return undefined;
+  const said = s.spans.map((sp, k) => {
+    const value = isAsked(s, "span", k) ? "a question mark" : spanLabel(s, k);
+    return isRing(s)
+      ? `clockwise from ${sp.from} to ${sp.to}, ${value}`
+      : `from ${sp.from} to ${sp.to}, ${value}`;
+  });
+  return `Distances: ${said.join("; ")}.`;
+}
+
+function sayMover(s: MotionScene, i: number): string {
+  const m = s.movers[i]!;
+  const word = moverWord(s, m);
+  const who = m.label === undefined ? capital(article(word)) : `${m.label}, ${article(word)},`;
+  const river = trackOf(s) === "river";
+  const flow = river && m.way === s.current!.way ? "downstream" : "upstream";
+  const goes = river ? `goes ${m.way}, ${flow},` : `goes ${m.way}`;
+  const speed = isAsked(s, "speed", i)
+    ? "at a speed shown as a question mark"
+    : m.speed === 0
+      ? "with no speed of its own, drifting with the current"
+      : `at ${speedText(s, m.speed)}${river ? " in still water" : ""}`;
+  const st = startText(s, m, i);
+  const start =
+    st === undefined
+      ? ""
+      : isAsked(s, "start", i)
+        ? ", setting off at a time shown as a question mark"
+        : s.clock !== undefined
+          ? `, setting off at ${st}`
+          : `, setting off ${st}`;
+  return `${who} at ${m.from} ${goes} ${speed}${start}.`;
+}
+
+function sayMarks(s: MotionScene): string | undefined {
+  if (!s.marks) return undefined;
+  const said = s.marks.map((k, j) => {
+    const when = isAsked(s, "mark", j)
+      ? "at a time shown as a question mark"
+      : s.clock !== undefined
+        ? `at ${markLabel(s, j)}`
+        : markLabel(s, j);
+    return `${nameOf(s, k.mover)} at ${k.at} ${when}`;
+  });
+  return `Faded marks show where a mover first gets to: ${listOf(said)}.`;
+}
+
+function sayHead(s: MotionScene): string {
+  const track = trackOf(s);
+  const clock =
+    s.clock !== undefined ? ` The times are clock times; the picture starts at ${s.clock}.` : "";
+  if (track === "ring") {
+    const round =
+      s.ask === "length"
+        ? "a length round shown as a question mark"
+        : `${s.length} ${unitOf(s)} round`;
+    return `A ring track, ${round}.${clock}`;
+  }
+  if (track === "river") {
+    const speed =
+      s.ask === "current" ? "a speed shown as a question mark" : speedText(s, s.current!.speed);
+    return `A river flowing ${s.current!.way === "right" ? "from left to right" : "from right to left"}, its current ${speed}.${clock}`;
+  }
+  return clock.trim();
+}
+
+// --- the kind ---------------------------------------------------------------------------------
+
+/** layoutProblems lays a scene out and gives what keeps it from being drawn well. */
+function layoutProblems(s: MotionScene): string[] {
+  if (isRing(s)) return ringLayout(s).problems;
+  const lay = roadLayout(s);
+  const problems = [...lay.problems];
+  spanEnds(s).forEach(([a, b], k) => {
+    const room = Math.abs(lay.xs[b]! - lay.xs[a]!);
+    if (room < textWidth(spanLabel(s, k), 16) + 24)
+      problems.push(
+        `spans[${k}]: ${room < 1 ? "joins" : "is too short to hold"} its length; span places further apart`,
+      );
+  });
+  if (lay.width > widest + 2 * margin + 1)
+    problems.push(
+      `places: the picture would be ${Math.round(lay.width)} px wide; use shorter labels`,
+    );
+  return problems;
+}
+
+export const motion: Kind = {
+  kind: "motion",
+  members: [
+    "kind",
+    "track",
+    "unit",
+    "per",
+    "clock",
+    "length",
+    "places",
+    "spans",
+    "current",
+    "movers",
+    "marks",
+    "ask",
+  ],
+  check(scene: Obj, problems: Problems) {
+    only(scene, this.members, "scene", problems);
+    const before = problems.length;
+    const track =
+      scene.track === undefined ? "road" : oneOf(scene.track, motionTracks, "track", problems);
+    if (scene.unit !== undefined) oneOf(scene.unit, distanceUnits, "unit", problems);
+    if (scene.per !== undefined) oneOf(scene.per, timeUnits, "per", problems);
+    if (scene.clock !== undefined) {
+      if (typeof scene.clock !== "string" || !clockPattern.test(scene.clock))
+        problems.push('clock: must be a time of day, as "9:00"');
+      else if (scene.per === "s") problems.push("clock: a clock writes minutes; use per h or min");
+    }
+    if (track === "ring") int(scene.length, "length", problems, 2, farthest);
+    else if (scene.length !== undefined)
+      problems.push("length: only a ring has a length round; a road's places give its length");
+    if (problems.length > before) return;
+    checkPlaces(scene, track, problems);
+    if (problems.length > before) return;
+    checkSpans(scene, problems);
+    checkCurrent(scene, track, problems);
+    checkMovers(scene, track, problems);
+    if (problems.length > before) return;
+    const s = scene as unknown as MotionScene;
+    checkRiver(s, problems);
+    if (problems.length > before) return;
+    checkAsk(s, problems);
+    checkClock(s, problems);
+    if (problems.length > before) return;
+    checkMarks(s, problems);
+    if (problems.length > before) return;
+    problems.push(...layoutProblems(s));
+  },
+  draw(scene: Obj, pen: Pen) {
+    const s = scene as unknown as MotionScene;
+    return isRing(s) ? drawRing(s, pen) : drawRoad(s, pen);
+  },
+  describe(scene: Obj) {
+    const s = scene as unknown as MotionScene;
+    const parts = [
+      sayHead(s),
+      sayPlaces(s),
+      saySpans(s),
+      ...s.movers.map((_, i) => sayMover(s, i)),
+      sayMarks(s),
+    ];
+    return parts.filter((p): p is string => p !== undefined && p !== "").join(" ");
+  },
+};

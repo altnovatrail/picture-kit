@@ -1,0 +1,752 @@
+[
+  {
+    "kind": "states",
+    "states": [
+      {
+        "card": "A"
+      },
+      {
+        "card": "B"
+      },
+      {
+        "card": "C"
+      },
+      {
+        "card": "D"
+      }
+    ],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 0
+      },
+      {
+        "from": 1,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 3
+      }
+    ],
+    "start": 0,
+    "ends": [3]
+  },
+  {
+    "kind": "states",
+    "states": ["nature.sun", "nature.cloud", "nature.drop", "nature.rainbow"],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 0
+      },
+      {
+        "from": 1,
+        "to": 0
+      },
+      {
+        "from": 2,
+        "to": 2
+      }
+    ],
+    "strip": [
+      "nature.sun",
+      "nature.cloud",
+      {
+        "ask": true
+      },
+      "nature.rainbow"
+    ]
+  },
+  {
+    "kind": "states",
+    "states": ["animal.fox", "animal.rabbit", "animal.bear", "animal.hedgehog"],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 1
+      }
+    ],
+    "start": 0
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": ["fruit.apple"],
+        "to": ["fruit.pear", "fruit.pear"]
+      },
+      {
+        "from": ["fruit.pear", "fruit.pear"],
+        "to": ["fruit.lemon"]
+      }
+    ],
+    "word": ["fruit.apple", "fruit.apple"],
+    "strip": ["fruit.lemon", "fruit.lemon"]
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": [
+          {
+            "ball": "red"
+          }
+        ],
+        "to": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "ball": "blue"
+          }
+        ],
+        "to": [
+          {
+            "ball": "green"
+          }
+        ]
+      }
+    ],
+    "word": [
+      {
+        "ball": "red"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "states": ["place.house", "place.tent", "place.castle"],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": {
+          "card": "a"
+        }
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": {
+          "card": "a"
+        }
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": {
+          "card": "b"
+        }
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": {
+          "card": "b"
+        }
+      },
+      {
+        "from": 0,
+        "to": 0,
+        "label": {
+          "card": "b"
+        }
+      }
+    ],
+    "start": 0,
+    "ends": [2]
+  },
+  {
+    "kind": "states",
+    "states": [
+      {
+        "card": "K"
+      },
+      {
+        "card": "L"
+      },
+      {
+        "card": "M"
+      },
+      {
+        "card": "N"
+      },
+      {
+        "card": "P"
+      }
+    ],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 0
+      },
+      {
+        "from": 2,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 2
+      },
+      {
+        "from": 1,
+        "to": 4
+      },
+      {
+        "from": 4,
+        "to": 1
+      }
+    ],
+    "start": 0
+  },
+  {
+    "kind": "states",
+    "states": [
+      "place.house",
+      "nature.tree",
+      "place.tent",
+      "place.mountain",
+      "place.island",
+      "place.castle"
+    ],
+    "places": [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 0,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 4
+      },
+      {
+        "from": 1,
+        "to": 4
+      },
+      {
+        "from": 2,
+        "to": 4
+      },
+      {
+        "from": 4,
+        "to": 5
+      },
+      {
+        "from": 2,
+        "to": 5
+      }
+    ],
+    "start": 0,
+    "ends": [5]
+  },
+  {
+    "kind": "states",
+    "states": [
+      {
+        "card": "P"
+      },
+      {
+        "card": "Q"
+      },
+      {
+        "card": "R"
+      },
+      {
+        "card": "S"
+      }
+    ],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": {
+          "shape": "triangle",
+          "color": "red"
+        }
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": {
+          "shape": "square",
+          "color": "blue"
+        }
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "label": {
+          "shape": "triangle",
+          "color": "red"
+        }
+      },
+      {
+        "from": 3,
+        "to": 0,
+        "label": {
+          "shape": "square",
+          "color": "blue"
+        }
+      },
+      {
+        "from": 1,
+        "to": 1,
+        "label": {
+          "shape": "triangle",
+          "color": "red"
+        }
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": {
+          "shape": "square",
+          "color": "blue"
+        }
+      }
+    ],
+    "start": 0,
+    "ends": [3]
+  },
+  {
+    "kind": "states",
+    "states": [
+      {
+        "card": "A"
+      },
+      {
+        "card": "B"
+      },
+      {
+        "card": "C"
+      }
+    ],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 0,
+        "label": {
+          "card": "0"
+        }
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": {
+          "card": "1"
+        }
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": {
+          "card": "1"
+        }
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": {
+          "card": "0"
+        }
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "label": {
+          "card": "0"
+        }
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "label": {
+          "card": "1"
+        }
+      }
+    ],
+    "start": 0,
+    "ends": [0],
+    "strip": [
+      {
+        "card": "1"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "ask": true
+      },
+      {
+        "card": "0"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": [
+          {
+            "card": "A"
+          }
+        ],
+        "to": [
+          {
+            "card": "A"
+          },
+          {
+            "card": "B"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "card": "B"
+          }
+        ],
+        "to": [
+          {
+            "card": "A"
+          }
+        ]
+      }
+    ],
+    "mode": "all",
+    "word": [
+      {
+        "card": "A"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": [
+          {
+            "ball": "red"
+          }
+        ],
+        "to": [
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "red"
+          },
+          {
+            "ball": "blue"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "ball": "blue"
+          }
+        ],
+        "to": [
+          {
+            "ball": "red"
+          }
+        ]
+      }
+    ],
+    "mode": "all",
+    "word": [
+      {
+        "ball": "red"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": [
+          {
+            "card": "A"
+          },
+          {
+            "card": "A"
+          }
+        ],
+        "to": [
+          {
+            "card": "B"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "card": "B"
+          },
+          {
+            "card": "B"
+          }
+        ],
+        "to": [
+          {
+            "card": "A"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "card": "A"
+          },
+          {
+            "card": "B"
+          }
+        ],
+        "to": [
+          {
+            "card": "B"
+          },
+          {
+            "card": "A"
+          }
+        ]
+      }
+    ],
+    "word": [
+      {
+        "card": "A"
+      },
+      {
+        "card": "A"
+      },
+      {
+        "card": "A"
+      },
+      {
+        "card": "B"
+      },
+      {
+        "card": "B"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "states": [
+      {
+        "card": "A"
+      },
+      {
+        "card": "B"
+      },
+      {
+        "card": "C"
+      },
+      {
+        "card": "D"
+      },
+      {
+        "card": "E"
+      },
+      {
+        "card": "F"
+      },
+      {
+        "card": "G"
+      },
+      {
+        "card": "H"
+      }
+    ],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 3
+      },
+      {
+        "from": 3,
+        "to": 4
+      },
+      {
+        "from": 4,
+        "to": 5
+      },
+      {
+        "from": 5,
+        "to": 6
+      },
+      {
+        "from": 6,
+        "to": 7
+      },
+      {
+        "from": 7,
+        "to": 0
+      },
+      {
+        "from": 0,
+        "to": 3
+      },
+      {
+        "from": 2,
+        "to": 6
+      },
+      {
+        "from": 5,
+        "to": 1
+      }
+    ],
+    "ends": [7]
+  },
+  {
+    "kind": "states",
+    "rules": [
+      {
+        "from": [
+          {
+            "card": "A"
+          }
+        ],
+        "to": [
+          {
+            "card": "A"
+          },
+          {
+            "card": "B"
+          }
+        ]
+      },
+      {
+        "from": [
+          {
+            "card": "B"
+          }
+        ],
+        "to": [
+          {
+            "card": "B"
+          },
+          {
+            "card": "A"
+          }
+        ]
+      }
+    ],
+    "mode": "all",
+    "word": [
+      {
+        "card": "A"
+      }
+    ]
+  },
+  {
+    "kind": "states",
+    "states": [
+      "transport.bus",
+      "transport.car",
+      "transport.bicycle",
+      "transport.ship",
+      "transport.airplane"
+    ],
+    "places": [[0, 1], [1, 0], [2, 1], [1, 2], [3, 1]],
+    "arrows": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "animal.cat"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "animal.dog"
+      },
+      {
+        "from": 0,
+        "to": 3,
+        "label": "animal.dog"
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "label": "animal.cat"
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "label": "animal.cat"
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "label": "animal.cat"
+      }
+    ],
+    "start": 0,
+    "ends": [4]
+  }
+]

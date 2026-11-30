@@ -1,0 +1,736 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  cellsWhere,
+  cutsOf,
+  fixes,
+  modeOf,
+  type RectsScene,
+  rects,
+  rectsOf,
+  sizeOf,
+  stagesOf,
+} from "../src/kinds/rects.ts";
+import {
+  determine,
+  Frac,
+  formOf,
+  type Model,
+  needed,
+  System,
+  truthOf,
+} from "../src/kinds/rects-parts.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+import { examples } from "./uses.ts";
+
+function refuse(scene: Obj): string[] {
+  const problems: string[] = [];
+  rects.check(scene, problems);
+  return problems;
+}
+
+function paint(scene: Obj): { svg: string; width: number; height: number } {
+  assert.deepEqual(refuse(scene), []);
+  const pen = new Pen();
+  const size = rects.draw(scene, pen);
+  return { svg: pen.markup(), ...size };
+}
+
+/** drawn counts the elements of a class: parts, ticks, marks, the outline, the floor, stages. */
+const drawn = (svg: string, what: string) => svg.split(`class="${what}"`).length - 1;
+
+/** boxes are the rectangles a picture draws of a class, as [x, y, width, height]. */
+function boxes(svg: string, what: string): number[][] {
+  return [
+    ...svg.matchAll(
+      new RegExp(
+        `<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"[^>]*class="${what}"`,
+        "g",
+      ),
+    ),
+  ].map((m) => m.slice(1, 5).map((s) => Number(s)));
+}
+
+function variant(base: Obj, change: (s: Obj & { [k: string]: never }) => void): Obj {
+  const s = structuredClone(base);
+  change(s as never);
+  return s;
+}
+
+const split: Obj = {
+  kind: "rects",
+  frame: [2, 2],
+  unit: "cm",
+  parts: [
+    { at: [0, 0, 1, 1], name: "A", area: 6 },
+    { at: [1, 0, 1, 1], name: "B", area: 12 },
+    { at: [0, 1, 1, 1], name: "C", area: 10 },
+    { at: [1, 1, 1, 1], name: "D", area: "?" },
+  ],
+  facts: { widths: [2, 4], heights: [3, 5] },
+};
+
+const figure: Obj = {
+  kind: "rects",
+  unit: "cm",
+  parts: [
+    { at: [0, 0, 2, 2], square: true },
+    { at: [2, 1, 1, 1], square: true },
+  ],
+  marks: [
+    { from: [0, 0], to: [2, 0], length: 6 },
+    { from: [3, 1], to: [3, 2], length: 2 },
+  ],
+  whole: { perimeter: "?" },
+  facts: { widths: [3, 3, 2], heights: [4, 2] },
+};
+
+const floor: Obj = {
+  kind: "rects",
+  frame: [3, 3],
+  overlap: true,
+  unit: "m",
+  parts: [
+    { at: [0, 0, 2, 2], area: 16 },
+    { at: [1, 1, 2, 2], area: 16 },
+  ],
+  whole: { area: 36, bare: 8, overlap: "?" },
+  facts: { widths: [2, 2, 2], heights: [2, 2, 2] },
+};
+
+const sheet: Obj = {
+  kind: "rects",
+  frame: [4, 2],
+  unit: "cm",
+  folds: [{ edge: "right", depth: 1 }],
+  marks: [{ from: [3, 0], to: [4, 0], length: 2 }],
+  perimeters: [26, "?"],
+  facts: { widths: [3, 2, 2, 2], heights: [2, 2] },
+};
+
+test("every example scene passes the check, keeps its width and draws the same bytes twice", () => {
+  const scenes = examples("rects") as Obj[];
+  assert.ok(scenes.length >= 14);
+  for (const [i, scene] of scenes.entries()) {
+    const a = paint(scene);
+    assert.ok(a.width <= 650, `example ${i}: ${a.width} wide`);
+    assert.equal(a.svg, paint(structuredClone(scene)).svg, `example ${i}`);
+  }
+});
+
+test("every part, tick, mark, outline, floor, stage, fold line and arrow is drawn once", () => {
+  const cut = paint(split).svg;
+  assert.equal(drawn(cut, "part"), 4);
+  assert.equal(drawn(cut, "outline"), 1);
+  for (const label of ["A", "B", "C", "D", "6 cm²", "12 cm²", "10 cm²", "? cm²"])
+    assert.ok(cut.includes(`>${label}</text>`), label);
+  const fig = paint(figure).svg;
+  assert.equal(drawn(fig, "part"), 2);
+  // A square has a tick on each of its four sides, all in one path.
+  assert.equal(drawn(fig, "tick"), 2);
+  assert.equal(drawn(fig, "mark"), 2);
+  assert.equal(drawn(fig, "outline"), 1);
+  for (const label of ["6 cm", "2 cm", "Perimeter of the figure: ?"])
+    assert.ok(fig.includes(`>${label}</text>`), label);
+  const over = paint(floor).svg;
+  assert.equal(drawn(over, "floor"), 1);
+  assert.equal(drawn(over, "part"), 2);
+  // On a floor the parts are see-through, and no bold outline is drawn round the floor's own.
+  assert.equal(over.split('fill-opacity="0.5"').length - 1, 2);
+  assert.equal(drawn(over, "outline"), 0);
+  for (const label of [
+    "Area of the floor: 36 m²",
+    "Area of the overlap: ? m²",
+    "Bare area of the floor: 8 m²",
+  ])
+    assert.ok(over.includes(`>${label}</text>`), label);
+  const folded = paint(sheet).svg;
+  assert.equal(drawn(folded, "stage"), 2);
+  assert.equal(drawn(folded, "line"), 1);
+  assert.equal(drawn(folded, "arrow"), 1);
+  assert.equal(drawn(folded, "back"), 1);
+  assert.equal(drawn(folded, "edge"), 1);
+  assert.equal(drawn(folded, "mark"), 1);
+  for (const label of ["P = 26 cm", "P = ?", "2 cm"])
+    assert.ok(folded.includes(`>${label}</text>`));
+});
+
+test("the picture keeps the order and the touching of the parts, not their sizes", () => {
+  const bare = variant(split, (s) => {
+    for (const p of s.parts as unknown as { area?: unknown }[]) delete p.area;
+  });
+  const other = variant(bare, (s) => {
+    (s as Obj).facts = { widths: [40, 1], heights: [1, 90] };
+  });
+  // The facts change no line of the picture: the grid is drawn, not the sizes.
+  assert.equal(paint(bare).svg, paint(other).svg);
+  const [a, b, c, d] = boxes(paint(bare).svg, "part") as [number[], number[], number[], number[]];
+  // A touches B along its right side and C along its bottom; D meets B and C.
+  assert.equal(a[0]! + a[2]!, b[0]);
+  assert.equal(a[1], b[1]);
+  assert.equal(a[1]! + a[3]!, c[1]);
+  assert.equal(d[0], b[0]);
+  assert.equal(d[1], c[1]);
+  // A figure of parts lies as its grid says: the small square at the right of the big one's foot.
+  const [big, small] = boxes(paint(figure).svg, "part") as [number[], number[]];
+  assert.equal(big[0]! + big[2]!, small[0]);
+  assert.equal(big[1]! + big[3]!, small[1]! + small[3]!);
+});
+
+test("identical parts are said beneath the picture by name, as all of them, or by a fill of their own", () => {
+  const named = variant(split, (s) => {
+    const parts = s.parts as unknown as { twin?: string; area?: unknown }[];
+    parts[0]!.twin = "a";
+    parts[3]!.twin = "a";
+  });
+  const facts = (s: Obj) => {
+    (s as Obj).facts = { widths: [2, 2], heights: [3, 3] };
+    const parts = s.parts as unknown as { area?: unknown }[];
+    parts[0]!.area = 6;
+    parts[1]!.area = 6;
+    parts[2]!.area = 6;
+    parts[3]!.area = "?";
+  };
+  const twins = variant(named, facts);
+  assert.ok(paint(twins).svg.includes(">A and D are identical.</text>"));
+  assert.match(rects.describe(twins), /Written beneath: A and D are identical\.$/);
+  const all = variant(twins, (s) => {
+    for (const p of s.parts as unknown as { twin?: string; name?: string }[]) {
+      p.twin = "a";
+      delete p.name;
+    }
+  });
+  assert.ok(paint(all).svg.includes(">All 4 rectangles are identical.</text>"));
+  const pair = variant(all, (s) => {
+    const parts = s.parts as unknown as { twin?: string; fill?: string }[];
+    delete parts[1]!.twin;
+    delete parts[2]!.twin;
+    parts[0]!.fill = "green";
+    parts[3]!.fill = "green";
+  });
+  assert.ok(paint(pair).svg.includes(">The 2 green rectangles are identical.</text>"));
+});
+
+test("the words say every part, square, mark and label, and every stage of a fold", () => {
+  assert.equal(
+    rects.describe(split),
+    'A rectangle, not drawn to scale, cut into 4 parts. Its cuts make a grid of 2 columns and 2 rows, which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top. A, a white rectangle at column 1, row 1, area 6 square centimetres; B, a white rectangle at column 2, row 1, area 12 square centimetres; C, a white rectangle at column 1, row 2, area 10 square centimetres; D, a white rectangle at column 2, row 2, area "?".',
+  );
+  assert.equal(
+    rects.describe(figure),
+    'A figure of 2 parts that touch along their sides, not drawn to scale, its outline bold. Their sides make a grid of 2 columns and 2 rows, which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top. A white square at column 1, rows 1 to 2; a white square at column 2, row 2. Each square has a tick on each side, to show its sides are equal. Brackets mark lengths: along the top edge of row 1, over column 1: 6 centimetres; along the right edge of column 2, over row 2: 2 centimetres. Written beneath: the perimeter of the figure is "?".',
+  );
+  assert.equal(
+    rects.describe(floor),
+    'A floor with 2 see-through rectangles that may lie over one another, not drawn to scale, on the floor. Their sides and the floor\'s make a grid of 3 columns and 3 rows, which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top; the floor covers the whole grid. A blue rectangle at columns 1 to 2, rows 1 to 2, area 16 square metres; an orange rectangle at columns 2 to 3, rows 2 to 3, area 16 square metres. Written beneath: the area of the floor is 36 square metres, the area of the overlap, covered twice or more, is "?" and the bare area of the floor is 8 square metres.',
+  );
+  assert.equal(
+    rects.describe(sheet),
+    'A sheet of paper, white on the front and grey on the back, not drawn to scale, on a grid of 4 by 2 squares that keeps the order of its folds. It is shown in 2 stages from left to right, an arrow between each two. Stage 1: 4 by 2 squares; its columns from the left: 4 white; its perimeter 26 centimetres. A dashed line 1 column from its right edge, where the right part is folded over. Stage 2: 3 by 2 squares; its columns from the left: 2 white, 1 grey; its perimeter "?". Brackets mark lengths on the first stage: along the top edge of row 1, over column 4: 2 centimetres.',
+  );
+  const one = {
+    kind: "rects",
+    frame: [1, 2],
+    parts: [
+      { at: [0, 0, 1, 1], perimeter: 10, fill: "yellow" },
+      { at: [0, 1, 1, 1], perimeter: "?", area: 6 },
+    ],
+    whole: { area: 12 },
+    facts: { widths: [3], heights: [2, 2] },
+  };
+  assert.equal(
+    rects.describe(one),
+    'A rectangle, not drawn to scale, cut into 2 parts. Its cuts make a grid of 1 column and 2 rows, which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top. A yellow rectangle at column 1, row 1, perimeter 10; a white rectangle at column 1, row 2, area 6, perimeter "?". Written beneath: the area of the whole rectangle is 12.',
+  );
+  const down = {
+    kind: "rects",
+    frame: [2, 4],
+    back: "blue",
+    folds: [
+      { edge: "top", depth: 1 },
+      { edge: "bottom", depth: 1 },
+    ],
+    perimeters: [null, 10, "?"],
+    facts: { widths: [1, 1], heights: [1, 1, 1, 1] },
+  };
+  assert.equal(
+    rects.describe(down),
+    'A sheet of paper, white on the front and blue on the back, not drawn to scale, on a grid of 2 by 4 squares that keeps the order of its folds. It is shown in 3 stages from left to right, an arrow between each two. Stage 1: 2 by 4 squares; its rows from the top: 4 white. A dashed line 1 row from its top edge, where the top part is folded over. Stage 2: 2 by 3 squares; its rows from the top: 1 blue, 2 white; its perimeter 10. A dashed line 1 row from its bottom edge, where the bottom part is folded over. Stage 3: 2 by 2 squares; its rows from the top: 2 blue; its perimeter "?".',
+  );
+});
+
+test("a fold lays the flap over, its back up, and folds it again from the pile it makes", () => {
+  const s = {
+    kind: "rects",
+    frame: [6, 1],
+    folds: [
+      { edge: "right", depth: 2 },
+      { edge: "left", depth: 2 },
+    ],
+    facts: { widths: [1, 1, 1, 1, 1, 1], heights: [1] },
+  } as unknown as RectsScene;
+  const stages = stagesOf(s);
+  assert.equal(stages.length, 3);
+  assert.deepEqual(
+    stages.map((st) => st.piles.length),
+    [6, 4, 2],
+  );
+  // After the first fold, columns 5 and 6 lie back up on columns 4 and 3.
+  const second = stages[1]!.piles;
+  assert.deepEqual(
+    second[2]!.map((l) => [l.at, l.back]),
+    [
+      [2, false],
+      [5, true],
+    ],
+  );
+  // The second fold lays columns 1 and 2 on them, back up: the left part is the flap now.
+  const third = stages[2]!.piles;
+  assert.deepEqual(
+    third[0]!.map((l) => l.at),
+    [2, 5, 1],
+  );
+  assert.equal(third[0]![2]!.back, true);
+  assert.equal(modeOf(s), "folds");
+  assert.deepEqual(sizeOf(s), [6, 1]);
+  // A fold deeper than half the sheet lays the long part over the short one.
+  const deep = stagesOf({
+    ...s,
+    frame: [4, 1],
+    folds: [{ edge: "right", depth: 3 }],
+    facts: { widths: [1, 1, 1, 1], heights: [1] },
+  } as RectsScene);
+  assert.equal(deep[1]!.piles.length, 3);
+  const flat = stagesOf({
+    ...s,
+    frame: [1, 4],
+    folds: [{ edge: "bottom", depth: 1 }],
+    facts: { widths: [1], heights: [1, 1, 1, 1] },
+  } as RectsScene);
+  assert.equal(flat[1]!.piles.length, 3);
+});
+
+test("the cuts make the grid the words count, and the cells count where parts overlap", () => {
+  const s = floor as unknown as RectsScene;
+  const c = cutsOf(s);
+  assert.deepEqual(c.xs, [0, 1, 2, 3]);
+  assert.deepEqual(c.ys, [0, 1, 2, 3]);
+  const r = rectsOf(s);
+  // Covered twice: the one cell in the middle; bare: two corners.
+  assert.equal(truthOf(r.model, { area: cellsWhere(s, r.model, (k) => k >= 2) }).toNumber(), 4);
+  assert.equal(truthOf(r.model, { area: cellsWhere(s, r.model, (k) => k === 0) }).toNumber(), 8);
+  assert.equal(fixes(r, { area: cellsWhere(s, r.model, (k) => k === 1) }), 24);
+  // The widths alone are not fixed by areas of the floor and the carpets.
+  assert.equal(fixes(r, r.parts[0]!.width), undefined);
+  assert.equal(modeOf(s), "overlap");
+  assert.equal(modeOf(figure as unknown as RectsScene), "figure");
+  assert.equal(modeOf(split as unknown as RectsScene), "split");
+  assert.deepEqual(sizeOf(figure as unknown as RectsScene), [3, 2]);
+});
+
+test("the prover reasons in exact fractions, and tells what the labels fix and what they do not", () => {
+  const third = new Frac(2n, 6n);
+  assert.equal(third.toString(), "1/3");
+  assert.equal(new Frac(3n, -6n).toString(), "-1/2");
+  assert.equal(Frac.of(5).toString(), "5");
+  assert.equal(third.add(Frac.of(1)).sub(third).toString(), "1");
+  assert.equal(third.div(new Frac(1n, 3n)).toString(), "1");
+  assert.equal(new Frac(9n, 4n).sqrt()?.toString(), "3/2");
+  assert.equal(Frac.of(2).sqrt(), undefined);
+  assert.equal(Frac.of(-4).sqrt(), undefined);
+  assert.ok(Frac.of(0).sqrt()?.isZero());
+  const sys = new System();
+  // x + y = 5, x − y = 1: x is 3 and y is 2.
+  assert.equal(sys.add(formOf([0, 1]), Frac.of(5)), "new");
+  assert.equal(sys.value(formOf([0])), undefined);
+  assert.equal(
+    sys.add(
+      new Map([
+        [0, Frac.of(1)],
+        [1, Frac.of(-1)],
+      ]),
+      Frac.of(1),
+    ),
+    "new",
+  );
+  assert.equal(sys.value(formOf([0]))?.toString(), "3");
+  assert.equal(sys.add(formOf([1]), Frac.of(2)), "same");
+  assert.equal(sys.add(formOf([1]), Frac.of(7)), "contrary");
+  // A square of area 2 has no side in fractions; one of area 49 has 7, and its width less its
+  // height 0 is the root of the square.
+  const model: Model = {
+    m: 1,
+    n: 1,
+    equations: [
+      {
+        form: new Map([
+          [0, Frac.of(1)],
+          [1, Frac.of(-1)],
+        ]),
+        c: Frac.of(0),
+      },
+    ],
+    regions: [{ xs: [0, 1], ys: [0, 1] }],
+    truth: { w: [Frac.of(7)], h: [Frac.of(7)] },
+  };
+  const area = { path: "area", of: { area: formOf([0]) }, value: Frac.of(49) };
+  assert.equal(determine(model, [area], [{ length: formOf([0]) }])[0]?.toString(), "7");
+  const odd = { ...area, value: Frac.of(2) };
+  assert.equal(determine(model, [odd], [{ length: formOf([0]) }])[0], undefined);
+  // Two cells of a row: areas alone fix the sum, not a width; nothing fixes the cell left alone.
+  const row: Model = {
+    m: 2,
+    n: 1,
+    equations: [],
+    regions: [
+      { xs: [0, 1], ys: [0, 1] },
+      { xs: [1, 2], ys: [0, 1] },
+      { xs: [0, 2], ys: [0, 1] },
+    ],
+    truth: { w: [Frac.of(2), Frac.of(3)], h: [Frac.of(4)] },
+  };
+  const left = { path: "left", of: { area: formOf([0]) }, value: Frac.of(8) };
+  const whole = { path: "whole", of: { area: formOf([0, 1]) }, value: Frac.of(20) };
+  assert.equal(determine(row, [left, whole], [{ area: formOf([1]) }])[0]?.toString(), "12");
+  assert.equal(determine(row, [left, whole], [{ length: formOf([0]) }])[0], undefined);
+  assert.equal(needed(row, [left], [{ area: formOf([1]) }]), undefined);
+  assert.deepEqual(
+    needed(row, [left, whole, { ...whole, path: "again" }], [{ area: formOf([1]) }])?.map(
+      (g) => g.path,
+    ),
+    ["left", "again"],
+  );
+});
+
+test("every limit refuses with its path", () => {
+  const cases: [Obj, string][] = [
+    [
+      variant(split, (s) => Object.assign(s, { colour: 1 })),
+      "scene.colour: not a member of this kind",
+    ],
+    [variant(split, (s) => Object.assign(s, { unit: "km" })), "unit: must be one of mm, cm, dm, m"],
+    [
+      variant(split, (s) => Object.assign(s, { frame: [2] })),
+      "frame: must be [w, h], its squares across and down, as [6, 4]",
+    ],
+    [variant(split, (s) => Object.assign(s, { frame: [17, 2] })), "frame[0]: must be from 1 to 16"],
+    [
+      variant(split, (s) => Object.assign(s, { back: "red" })),
+      "back: belongs to folds; parts are not folded",
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { overlap: false })),
+      "overlap: must be true, or left out",
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { parts: [(s.parts as unknown as Obj[])[0]] })),
+      "parts: must hold at least 2",
+    ],
+    [
+      variant(split, (s) =>
+        Object.assign(s, { parts: Array.from({ length: 13 }, (_, i) => ({ at: [i, 0, 1, 1] })) }),
+      ),
+      "parts: must hold at most 12",
+    ],
+  ];
+  const part = (i: number, change: Obj) =>
+    variant(split, (s) => Object.assign((s.parts as unknown as Obj[])[i]!, change));
+  cases.push(
+    [
+      variant(split, (s) => {
+        (s.parts as unknown as unknown[])[0] = 3;
+      }),
+      'parts[0]: must be a part, as {"at": [0, 0, 2, 1], "area": 12}',
+    ],
+    [part(0, { label: 3 }), "parts[0].label: not a member of a part"],
+    [
+      part(0, { at: [0, 0] }),
+      "parts[0].at: must be [x, y, w, h], squares of the grid from the top left, as [0, 0, 2, 1]",
+    ],
+    [part(0, { at: [0, 0, 17, 1] }), "parts[0].at[2]: must be from 1 to 16"],
+    [part(0, { at: [15, 0, 2, 1] }), "parts[0].at: reaches past the grid of 16 by 12 squares"],
+    [part(0, { name: "ab" }), 'parts[0].name: must be one capital letter, as "A"'],
+    [
+      part(0, { area: 2.5 }),
+      'parts[0].area: must be a whole number, or "?" where the question asks',
+    ],
+    [part(0, { area: 100000 }), "parts[0].area: must be from 1 to 99999"],
+    [part(0, { fill: "teal" }), "parts[0].fill: must be a colour"],
+    [part(0, { square: false }), "parts[0].square: must be true, or left out"],
+    [part(0, { twin: "abc" }), "parts[0].twin: at most 2 characters"],
+    [part(1, { name: "A" }), 'parts[1].name: "A" names parts[0] too'],
+    [part(0, { twin: "a" }), 'parts[0].twin: no other part is a twin "a"'],
+    [part(3, { at: [1, 1, 2, 1] }), "parts[3].at: reaches past the frame of 2 by 2 squares"],
+    [
+      part(3, { at: [0, 1, 2, 1] }),
+      "parts[3].at: overlaps parts[2]; give overlap: true for parts that overlap",
+    ],
+    [
+      variant(split, (s) => {
+        (s.parts as unknown as unknown[]).pop();
+      }),
+      "parts: leave 1 square of the frame bare, as [1, 1]; the parts tile the frame",
+    ],
+    [
+      variant(split, (s) => {
+        Object.assign(s, { frame: [3, 2] });
+        (s.facts as unknown as Obj).widths = [2, 2, 2];
+        (s.parts as unknown as unknown[]).splice(2, 2);
+      }),
+      "parts: leave 4 squares of the frame bare, as [2, 0]; the parts tile the frame",
+    ],
+    [
+      variant(split, (s) => {
+        Object.assign(s, { frame: [3, 2] });
+        const parts = s.parts as unknown as Obj[];
+        Object.assign(parts[0]!, { at: [0, 0, 2, 1], square: true });
+      }),
+      "parts[0].square: is drawn 2 by 1 squares of the grid; a square is drawn as many across as down",
+    ],
+    [
+      variant(split, (s) => {
+        Object.assign(s, { frame: [3, 2] });
+        const parts = s.parts as unknown as Obj[];
+        Object.assign(parts[0]!, { twin: "a" });
+        Object.assign(parts[1]!, { twin: "a", at: [1, 0, 2, 1] });
+        Object.assign(parts[3]!, { at: [1, 1, 2, 1] });
+      }),
+      "parts[1].twin: is drawn 2 by 1 and parts[0] 1 by 1; twins are drawn alike",
+    ],
+    [
+      variant(split, (s) => {
+        for (const p of s.parts as unknown as Obj[]) delete p.name;
+        Object.assign((s.parts as unknown as Obj[])[0]!, { twin: "a" });
+        Object.assign((s.parts as unknown as Obj[])[1]!, { twin: "a" });
+      }),
+      "parts[0].twin: the words beneath say which parts are identical by their names, or by a fill only they have; name them, or fill them alike",
+    ],
+    [
+      variant(figure, (s) => {
+        const parts = s.parts as unknown as Obj[];
+        parts[0]!.at = [1, 0, 2, 2];
+        parts[1]!.at = [3, 1, 1, 1];
+      }),
+      "parts: with no frame, the parts begin at column 0 and at row 0 of the grid",
+    ],
+    [
+      variant(floor, (s) => {
+        (s.parts as unknown as Obj[]).push({ at: [1, 1, 1, 1] });
+      }),
+      "parts[2]: lies wholly under other parts; none of it shows alone",
+    ],
+    [
+      variant(figure, (s) => {
+        (s.parts as unknown as Obj[])[1]!.at = [2, 3, 1, 1];
+      }),
+      "parts: with no frame, the parts make one figure, each touching another along a side",
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { whole: 3 })),
+      'whole: must be the labels of the whole, as {"perimeter": 40}',
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { whole: { size: 3 } })),
+      "whole.size: not a member of the labels of the whole",
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { whole: { covered: 3 } })),
+      "whole.covered: belongs to parts that overlap; give overlap: true",
+    ],
+    [
+      variant(floor, (s) => {
+        delete s.frame;
+      }),
+      "whole.bare: is the floor no part covers, and there is no floor; give a frame",
+    ],
+    [variant(figure, (s) => Object.assign(s, { marks: [] })), "marks: must hold at least 1"],
+  );
+  const mark = (change: Obj) =>
+    variant(figure, (s) => Object.assign((s.marks as unknown as Obj[])[0]!, change));
+  cases.push(
+    [
+      variant(figure, (s) => {
+        (s.marks as unknown as unknown[])[0] = 1;
+      }),
+      'marks[0]: must be a mark, as {"from": [0, 0], "to": [3, 0], "length": 6}',
+    ],
+    [mark({ at: 1 }), "marks[0].at: not a member of a mark"],
+    [mark({ from: [0] }), "marks[0].from: must be a corner of the grid, [x, y], as [0, 2]"],
+    [mark({ to: [9, 0] }), "marks[0].to[0]: must be from 0 to 3"],
+    [
+      mark({ to: [2, 2] }),
+      "marks[0]: runs straight across or straight down, between two different corners",
+    ],
+    [
+      mark({ to: [0, 0] }),
+      "marks[0]: runs straight across or straight down, between two different corners",
+    ],
+    [
+      mark({ length: "x" }),
+      'marks[0].length: must be a whole number, or "?" where the question asks',
+    ],
+    [
+      variant(split, (s) => Object.assign(s, { marks: [{ from: [1, 0], to: [1, 1], length: 3 }] })),
+      "marks[0]: runs where the picture has no edge; a mark runs along the outline",
+    ],
+    [
+      {
+        kind: "rects",
+        overlap: true,
+        parts: [{ at: [0, 0, 1, 1] }, { at: [1, 1, 1, 1] }],
+        marks: [{ from: [0, 1], to: [2, 1], length: 2 }],
+        facts: { widths: [1, 1], heights: [1, 1] },
+      },
+      "marks[0]: turns from one side of the outline to the other; mark each side apart",
+    ],
+    [
+      variant(figure, (s) => {
+        (s.marks as unknown as Obj[]).push({ from: [1, 0], to: [2, 0], length: 3 });
+      }),
+      "marks[2]: runs along a piece of outline that marks[0] marks too",
+    ],
+    [
+      variant(figure, (s) => {
+        (s.marks as unknown as Obj[]).splice(1, 1, { from: [2, 0], to: [2, 1], length: 4 });
+        (s.marks as unknown as Obj[]).push({ from: [2, 1], to: [3, 1], length: 2 });
+      }),
+      "marks[2]: its length would overlap the labels of marks[1]",
+    ],
+    [
+      {
+        kind: "rects",
+        unit: "mm",
+        parts: [{ at: [0, 0, 1, 2] }, { at: [1, 1, 1, 1] }, { at: [2, 0, 8, 2] }],
+        marks: [{ from: [1, 1], to: [2, 1], length: 999 }],
+        facts: { widths: [1, 999, 1, 1, 1, 1, 1, 1, 1, 1], heights: [1, 1] },
+      },
+      "marks[0]: its length would lie over the picture; mark a side with room beyond it",
+    ],
+    [
+      variant(split, (s) => {
+        delete s.facts;
+      }),
+      'facts: must give the true sizes of the grid, as {"widths": [3, 5], "heights": [2]}: a width for each column, a height for each row',
+    ],
+    [
+      variant(split, (s) => Object.assign(s.facts as unknown as Obj, { depths: [1] })),
+      "facts.depths: not a member of the facts of rectangles",
+    ],
+    [
+      variant(split, (s) => Object.assign(s.facts as unknown as Obj, { heights: [3, 1000] })),
+      "facts.heights[1]: must be from 1 to 999",
+    ],
+    [part(0, { area: 7 }), "parts[0].area: shows 7, and the facts make it 6"],
+    [
+      variant(figure, (s) => Object.assign(s.facts as unknown as Obj, { widths: [3, 2, 2] })),
+      "parts[0].square: the facts make it 5 by 6, no square",
+    ],
+    [
+      variant(split, (s) => {
+        const parts = s.parts as unknown as Obj[];
+        delete parts[0]!.area;
+        parts[0]!.twin = "a";
+        parts[3]!.twin = "a";
+      }),
+      "parts[3].twin: the facts make it 4 by 5 and parts[0] 2 by 3; twins are alike, turned as drawn",
+    ],
+    [part(0, { area: "?" }), 'parts[3].area: a picture asks one "?"; parts[0].area asks one too'],
+    [
+      variant(split, (s) => {
+        delete (s.parts as unknown as Obj[])[0]!.area;
+      }),
+      'parts[3].area: the labels shown do not fix the "?"; show one more length or area',
+    ],
+    [
+      {
+        kind: "rects",
+        frame: [16, 2],
+        unit: "cm",
+        parts: [
+          { at: [0, 0, 1, 2], area: 1998 },
+          { at: [1, 0, 15, 2], area: "?" },
+        ],
+        whole: { area: 2028 },
+        facts: { widths: [999, ...Array(15).fill(1)], heights: [1, 1] },
+      },
+      "parts[0]: is drawn too small for its labels; give it more squares of the grid",
+    ],
+  );
+  const fold = (change: Obj) => variant(sheet, (s) => Object.assign(s, change));
+  const first = (change: Obj) =>
+    variant(sheet, (s) => Object.assign((s.folds as unknown as Obj[])[0]!, change));
+  cases.push(
+    [fold({ parts: [] }), "parts: a folded sheet has no parts; give folds or parts, not both"],
+    [fold({ frame: 3 }), "frame: the sheet, [w, h], its squares across and down, as [8, 3]"],
+    [fold({ frame: [1, 2] }), "frame[0]: must be from 2 to 16"],
+    [fold({ folds: [] }), "folds: must hold at least 1"],
+    [fold({ folds: [1] }), 'folds[0]: must be a fold, as {"edge": "right", "depth": 2}'],
+    [first({ at: 1 }), "folds[0].at: not a member of a fold"],
+    [first({ edge: "middle" }), "folds[0].edge: must be one of left, right, top, bottom"],
+    [
+      fold({
+        folds: [
+          { edge: "right", depth: 1 },
+          { edge: "top", depth: 1 },
+        ],
+        perimeters: [26, "?", null],
+      }),
+      "folds[1].edge: every fold is left or right, along one way",
+    ],
+    [first({ depth: 4 }), "folds[0].depth: must be from 1 to 3"],
+    [
+      fold({
+        frame: [2, 2],
+        marks: undefined,
+        perimeters: undefined,
+        folds: [
+          { edge: "right", depth: 1 },
+          { edge: "right", depth: 1 },
+        ],
+        facts: { widths: [1, 1], heights: [1, 1] },
+      }),
+      "folds[1]: the sheet is one square across by now, and folds no more",
+    ],
+    [
+      fold({ back: "white" }),
+      "back: must be a colour other than white, the colour of the back of the sheet",
+    ],
+    [
+      fold({ perimeters: [26] }),
+      "perimeters: one for each of the 2 stages, null for a stage that shows none",
+    ],
+    [fold({ perimeters: [26, 0] }), "perimeters[1]: must be from 1 to 99999"],
+    [
+      fold({ facts: { widths: [3, 2, 2, 3], heights: [2, 2] } }),
+      "folds[0]: lays column 4 of the sheet on column 3, and facts.widths make them 3 and 2; a fold lays a square on one as wide",
+    ],
+    [fold({ perimeters: [26, 20] }), "perimeters[1]: shows 20, and the facts make it 22"],
+    [
+      fold({
+        frame: [16, 12],
+        marks: undefined,
+        perimeters: undefined,
+        folds: [
+          { edge: "right", depth: 1 },
+          { edge: "right", depth: 1 },
+          { edge: "right", depth: 1 },
+        ],
+        facts: { widths: Array(16).fill(1), heights: Array(12).fill(1) },
+      }),
+      "folds: the stages are too many squares across to draw; use fewer squares or folds",
+    ],
+  );
+  for (const [scene, problem] of cases) {
+    const problems = refuse(JSON.parse(JSON.stringify(scene)));
+    assert.equal(problems[0], problem, JSON.stringify(scene));
+  }
+  // A list of facts the wrong length says how many it wants, and the other list is not blamed.
+  assert.deepEqual(
+    refuse(variant(split, (s) => Object.assign(s.facts as unknown as Obj, { widths: [2] }))),
+    [
+      "facts.widths: must hold at least 2",
+      "facts.widths: one for each column of the grid, 2 of them",
+    ],
+  );
+});

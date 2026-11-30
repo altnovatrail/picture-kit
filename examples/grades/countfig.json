@@ -4,20 +4,131 @@
     "why": "three triangles in a triangle cut by one line",
     "skills": ["figure-counting"]
   },
-  { "grade": 2, "why": "small and large squares in a two-by-two grid" },
+  {
+    "grade": 2,
+    "why": "small and large squares in a two-by-two grid",
+    "skills": ["shapes-and-squares"]
+  },
   {
     "grade": 1,
     "why": "rectangles made of one, two or three strips",
     "skills": ["figure-counting"]
   },
-  { "grade": 2, "why": "segments between four points on one line" },
-  { "grade": 3, "why": "small and large triangles in a square with both diagonals" },
-  { "grade": 3, "why": "triangles sharing a top corner, counted by pairs of lines" },
-  { "grade": 4, "why": "squares of three sizes in a three-by-three grid" },
-  { "grade": 4, "why": "triangles in a house: the roof and a crossed square" },
-  { "grade": 5, "why": "rectangles in a four-by-two grid, by choosing pairs of lines" },
-  { "grade": 5, "why": "triangles of several sizes, some upside down, in a cut triangle" },
-  { "grade": 6, "why": "overlapping triangles of a rectangle with its diagonals and a rhombus" },
+  {
+    "grade": 2,
+    "why": "segments between four points on one line",
+    "skills": ["shapes-and-squares"]
+  },
+  {
+    "grade": 3,
+    "why": "small and large triangles in a square with both diagonals",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 3,
+    "why": "triangles sharing a top corner, counted by pairs of lines",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 4,
+    "why": "squares of three sizes in a three-by-three grid",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 4,
+    "why": "triangles in a house: the roof and a crossed square",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 5,
+    "why": "rectangles in a four-by-two grid, by choosing pairs of lines",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "triangles of several sizes, some upside down, in a cut triangle",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "overlapping triangles of a rectangle with its diagonals and a rhombus",
+    "skills": ["triangles-and-matches"]
+  },
   { "grade": 1, "why": "a square cut once makes two triangles", "skills": ["figure-counting"] },
-  { "grade": 1, "why": "a small triangle inside a big one", "skills": ["figure-counting"] }
+  { "grade": 1, "why": "a small triangle inside a big one", "skills": ["figure-counting"] },
+  {
+    "grade": 3,
+    "why": "small and large squares in a two by three grid",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 3,
+    "why": "a line from each of two corners, count the triangles",
+    "skills": ["shapes-by-size"]
+  },
+  {
+    "grade": 4,
+    "why": "lines from the top corner and one across, count the triangles",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 4,
+    "why": "rectangles in a strip of five squares, by pairs of lines",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 4,
+    "why": "squares of two sizes in a staircase of six cells",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
+  {
+    "grade": 5,
+    "why": "squares of every size in a four by four grid",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "rectangles in an L-shaped figure, not a rectangle itself",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "a square with diagonals and midlines, triangles of three sizes",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 5,
+    "why": "two lines from one corner, one from another, count triangles",
+    "skills": ["figures-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "a pentagon with all its diagonals, count every triangle",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "two lines from each of two corners, count every triangle",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "a six-pointed star inside its hexagon, count the triangles",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "lines from a corner cut by two across, count the segments",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "a square halved, each half crossed by diagonals, count triangles",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
+    "why": "a strip of four squares with both long diagonals, count triangles",
+    "skills": ["triangles-and-matches"]
+  }
 ]

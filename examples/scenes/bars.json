@@ -1,0 +1,1087 @@
+[
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ribbon",
+        "parts": [
+          {
+            "label": 24
+          },
+          {
+            "label": "?"
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [0, 2],
+        "label": 60
+      }
+    ],
+    "unit": "cm",
+    "facts": {
+      "values": [[24, 36]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "thing": "person.girl",
+        "parts": [
+          {
+            "label": 45
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "thing": "person.boy",
+        "parts": [
+          {
+            "label": 28
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [1, 1],
+        "to": [0, 1],
+        "label": "?",
+        "below": true
+      }
+    ],
+    "facts": {
+      "values": [[45], [28]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Tom",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Sam",
+        "parts": [
+          {
+            "units": 1,
+            "label": "?"
+          }
+        ]
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": 48
+    },
+    "facts": {
+      "values": [[36], [12]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Crayon",
+        "thing": "thing.crayon",
+        "parts": [
+          {
+            "label": 15
+          }
+        ]
+      },
+      {
+        "label": "Pencil",
+        "thing": "thing.pencil",
+        "parts": [
+          {},
+          {
+            "label": 6
+          }
+        ]
+      }
+    ],
+    "lines": [[[0, 1], [1, 1]]],
+    "braces": [
+      {
+        "from": [1, 0],
+        "to": [1, 2],
+        "label": "?",
+        "below": true
+      }
+    ],
+    "unit": "cm",
+    "facts": {
+      "values": [[15], [15, 6]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {},
+          {
+            "label": 7
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "label": 18
+          }
+        ]
+      }
+    ],
+    "lines": [[[0, 1], [1, 1]]],
+    "total": {
+      "bars": [0, 1],
+      "label": "?"
+    },
+    "facts": {
+      "values": [[18, 7], [18]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 2
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 5
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [1, 1],
+        "label": 36,
+        "below": true
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": "?"
+    },
+    "facts": {
+      "values": [[24], [60]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "label": 52
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "label": 20
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "from": "Ann",
+        "to": "Ben",
+        "label": 9
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [{}]
+        },
+        {
+          "label": "Ben",
+          "parts": [{}]
+        }
+      ],
+      "braces": [
+        {
+          "from": [1, 1],
+          "to": [0, 1],
+          "label": "?",
+          "below": true
+        }
+      ]
+    },
+    "facts": {
+      "values": [[52], [20]],
+      "after": [[43], [29]],
+      "moves": [9]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Kim",
+        "parts": [
+          {},
+          {
+            "label": 14
+          }
+        ]
+      },
+      {
+        "label": "Lee",
+        "parts": [
+          {
+            "label": "?"
+          }
+        ]
+      }
+    ],
+    "lines": [[[0, 1], [1, 1]]],
+    "total": {
+      "bars": [0, 1],
+      "label": 60
+    },
+    "facts": {
+      "values": [[23, 14], [23]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Red",
+        "color": "red",
+        "parts": [
+          {
+            "units": 1
+          }
+        ]
+      },
+      {
+        "label": "Blue",
+        "color": "blue",
+        "parts": [
+          {
+            "units": 2
+          }
+        ]
+      },
+      {
+        "label": "Green",
+        "color": "green",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      }
+    ],
+    "total": {
+      "bars": [0, 1, 2],
+      "label": 90
+    },
+    "braces": [
+      {
+        "from": [2, 0],
+        "to": [2, 1],
+        "label": "?",
+        "below": true
+      }
+    ],
+    "facts": {
+      "values": [[15], [30], [45]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Jar A",
+        "parts": [
+          {
+            "label": 45
+          }
+        ]
+      },
+      {
+        "label": "Jar B",
+        "parts": [
+          {
+            "label": 27
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "from": "Jar A",
+        "label": 12
+      },
+      {
+        "to": "Jar B",
+        "label": 8
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Jar A",
+          "parts": [{}]
+        },
+        {
+          "label": "Jar B",
+          "parts": [{}]
+        }
+      ]
+    },
+    "facts": {
+      "values": [[45], [27]],
+      "after": [[33], [35]],
+      "moves": [12, 8]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Money",
+        "parts": [
+          {
+            "units": 2,
+            "color": "gray"
+          },
+          {
+            "units": 3
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [0, 2],
+        "label": 36
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 1],
+        "label": "?",
+        "below": true
+      }
+    ],
+    "unit": "£",
+    "facts": {
+      "values": [[24, 36]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Red",
+        "color": "red",
+        "parts": [
+          {
+            "label": 30
+          }
+        ]
+      },
+      {
+        "label": "Blue",
+        "color": "blue",
+        "offset": 22,
+        "parts": [
+          {
+            "label": 25
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [1, 0],
+        "to": [0, 1],
+        "label": 8,
+        "below": true
+      },
+      {
+        "from": [0, 0],
+        "to": [1, 1],
+        "label": "?",
+        "below": true
+      }
+    ],
+    "unit": "cm",
+    "facts": {
+      "values": [[30], [25]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 1
+          }
+        ]
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": "?"
+    },
+    "moves": [
+      {
+        "from": "Ann",
+        "to": "Ben",
+        "label": 15
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [{}]
+        },
+        {
+          "label": "Ben",
+          "parts": [{}]
+        }
+      ],
+      "lines": [[[0, 1], [1, 1]]]
+    },
+    "facts": {
+      "values": [[45], [15]],
+      "after": [[30], [30]],
+      "moves": [15]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "color": "gray",
+        "points": ["A", "B", "C", "D"],
+        "parts": [{}, {}, {}]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [0, 2],
+        "label": "?"
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 2],
+        "label": 14
+      },
+      {
+        "from": [0, 1],
+        "to": [0, 3],
+        "label": 17,
+        "below": true
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 3],
+        "label": 25,
+        "below": true
+      }
+    ],
+    "unit": "km",
+    "facts": {
+      "values": [[8, 6, 11]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ali",
+        "parts": [
+          {},
+          {
+            "label": 5
+          }
+        ]
+      },
+      {
+        "label": "Bea",
+        "parts": [
+          {
+            "label": "?"
+          }
+        ]
+      },
+      {
+        "label": "Cai",
+        "parts": [
+          {},
+          {
+            "label": 3,
+            "dashed": true
+          }
+        ]
+      }
+    ],
+    "lines": [[[0, 1], [1, 1], [2, 2]]],
+    "total": {
+      "bars": [0, 1, 2],
+      "label": 47
+    },
+    "facts": {
+      "values": [[15, 5], [15], [12, 3]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "label": 40
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "label": 35
+          }
+        ]
+      },
+      {
+        "label": "Cal",
+        "parts": [
+          {
+            "label": 28
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "from": "Ann",
+        "to": "Cal",
+        "label": 9
+      },
+      {
+        "from": "Ben",
+        "to": "Cal",
+        "label": 4
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [{}]
+        },
+        {
+          "label": "Ben",
+          "parts": [{}]
+        },
+        {
+          "label": "Cal",
+          "parts": [{}]
+        }
+      ]
+    },
+    "facts": {
+      "values": [[40], [35], [28]],
+      "after": [[31], [31], [41]],
+      "moves": [9, 4]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 2
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Cal",
+        "parts": [
+          {
+            "units": 4
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [2, 1],
+        "label": 26,
+        "below": true
+      }
+    ],
+    "facts": {
+      "values": [[26], [39], [52]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Money",
+        "parts": [
+          {
+            "units": 2,
+            "color": "purple"
+          },
+          {
+            "units": 1,
+            "color": "orange"
+          },
+          {
+            "units": 3,
+            "color": "green"
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 2],
+        "to": [0, 3],
+        "label": 45
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 1],
+        "label": "?"
+      },
+      {
+        "from": [0, 1],
+        "to": [0, 3],
+        "label": "rest",
+        "below": true
+      }
+    ],
+    "unit": "£",
+    "facts": {
+      "values": [[30, 15, 45]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Mum",
+        "parts": [
+          {
+            "units": 4
+          }
+        ]
+      },
+      {
+        "label": "Son",
+        "parts": [
+          {
+            "units": 1
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "to": "Mum",
+        "label": 12
+      },
+      {
+        "to": "Son",
+        "label": 12
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Mum",
+          "parts": [
+            {
+              "units": 2
+            }
+          ]
+        },
+        {
+          "label": "Son",
+          "parts": [
+            {
+              "units": 1
+            }
+          ]
+        }
+      ]
+    },
+    "facts": {
+      "values": [[24], [6]],
+      "after": [[36], [18]],
+      "moves": [12, 12]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 5
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [0, 1],
+        "label": "?"
+      }
+    ],
+    "moves": [
+      {
+        "from": "Ann",
+        "to": "Ben",
+        "label": 18
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [
+            {
+              "units": 3
+            }
+          ]
+        },
+        {
+          "label": "Ben",
+          "parts": [
+            {
+              "units": 5
+            }
+          ]
+        }
+      ]
+    },
+    "facts": {
+      "values": [[45], [27]],
+      "after": [[27], [45]],
+      "moves": [18]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 1,
+            "label": "?"
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "from": "Ann",
+        "label": 40
+      },
+      {
+        "from": "Ben",
+        "label": 4
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [
+            {
+              "units": 2
+            }
+          ]
+        },
+        {
+          "label": "Ben",
+          "parts": [
+            {
+              "units": 1
+            }
+          ]
+        }
+      ]
+    },
+    "unit": "£",
+    "facts": {
+      "values": [[96], [32]],
+      "after": [[56], [28]],
+      "moves": [40, 4]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "color": "gray",
+        "points": ["A", "B", "C", "D", "E"],
+        "parts": [{}, {}, {}, {}]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [0, 3],
+        "label": "?"
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 3],
+        "label": 15
+      },
+      {
+        "from": [0, 1],
+        "to": [0, 4],
+        "label": 17,
+        "below": true
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 4],
+        "label": 22,
+        "below": true
+      }
+    ],
+    "unit": "km",
+    "facts": {
+      "values": [[5, 4, 6, 7]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "3 pens",
+        "parts": [
+          {
+            "units": 1
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "units": 1
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "units": 1
+          },
+          {
+            "color": "yellow"
+          }
+        ]
+      },
+      {
+        "label": "2 rulers",
+        "parts": [
+          {
+            "units": 1,
+            "label": "?"
+          },
+          {
+            "units": 1
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 1],
+        "to": [0, 2],
+        "label": 0.45,
+        "below": true
+      },
+      {
+        "from": [0, 3],
+        "to": [0, 4],
+        "label": 0.45,
+        "below": true
+      },
+      {
+        "from": [0, 5],
+        "to": [0, 6],
+        "label": 0.45,
+        "below": true
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": 8.1
+    },
+    "unit": "£",
+    "facts": {
+      "values": [[1.35, 0.45, 1.35, 0.45, 1.35, 0.45], [1.35, 1.35]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 5
+          }
+        ]
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": 96
+    },
+    "moves": [
+      {
+        "to": "Ann",
+        "label": 10
+      },
+      {
+        "from": "Ben",
+        "label": 6
+      }
+    ],
+    "after": {
+      "bars": [
+        {
+          "label": "Ann",
+          "parts": [{}]
+        },
+        {
+          "label": "Ben",
+          "parts": [{}]
+        }
+      ]
+    },
+    "facts": {
+      "values": [[36], [60]],
+      "after": [[46], [54]],
+      "moves": [10, 6]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Red",
+        "color": "red",
+        "parts": [
+          {
+            "label": 30
+          }
+        ]
+      },
+      {
+        "label": "Blue",
+        "color": "blue",
+        "offset": 22,
+        "parts": [{}]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [1, 1],
+        "label": 47,
+        "below": true
+      }
+    ],
+    "unit": "cm",
+    "facts": {
+      "values": [[30], [25]]
+    }
+  }
+]

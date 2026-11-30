@@ -1,5 +1,9 @@
 [
-  { "grade": 2, "why": "two trees of two fruits, totals and differences" },
+  {
+    "grade": 2,
+    "why": "two trees of two fruits, totals and differences",
+    "skills": ["make-it-equal"]
+  },
   {
     "grade": 1,
     "why": "eight roses and three butterflies, one comparison",
@@ -7,20 +11,28 @@
   },
   {
     "grade": 1,
-    "why": "plates growing by one cookie a day",
+    "why": "plates growing by one biscuit a day",
     "skills": ["count-objects", "patterns"]
   },
-  { "grade": 2, "why": "three baskets of seven, five, nine to even out" },
+  {
+    "grade": 2,
+    "why": "three baskets of seven, five, nine to even out",
+    "skills": ["make-it-equal"]
+  },
   { "grade": 1, "why": "three ducks and four fish, count", "skills": ["count-objects"] },
   { "grade": 1, "why": "six cones to count or share", "skills": ["count-objects"] },
-  { "grade": 2, "why": "jars of twelve and eight, give to make equal" },
+  {
+    "grade": 2,
+    "why": "jars of twelve and eight, give to make equal",
+    "skills": ["make-it-equal"]
+  },
   {
     "grade": 1,
     "why": "four and two balls of two kinds",
     "skills": ["count-objects", "sure-to-get"]
   },
-  { "grade": 2, "why": "ten pairs of cherries, count by twos" },
-  { "grade": 2, "why": "three trees of five apples, equal groups" },
+  { "grade": 2, "why": "ten pairs of cherries, count by twos", "skills": ["equal-groups"] },
+  { "grade": 2, "why": "three trees of five apples, equal groups", "skills": ["equal-groups"] },
   { "grade": 1, "why": "five dogs and three cats, compare", "skills": ["compare-groups"] },
   { "grade": 1, "why": "nine strawberries in rows of three", "skills": ["count-objects"] },
   { "grade": 1, "why": "two swans and five frogs, count", "skills": ["count-objects"] },
@@ -31,35 +43,51 @@
     "why": "three kinds of flowers, nine in all",
     "skills": ["count-objects", "enumeration"]
   },
-  { "grade": 1, "why": "seven ladybugs in a jar, count", "skills": ["count-objects"] },
+  { "grade": 1, "why": "seven ladybirds in a jar, count", "skills": ["count-objects"] },
   { "grade": 1, "why": "ten crayons against six pencils, compare", "skills": ["compare-groups"] },
-  { "grade": 2, "why": "nine chicks shared among three hens" },
+  { "grade": 2, "why": "nine chicks shared among three hens", "skills": ["equal-groups"] },
   { "grade": 1, "why": "four birds and six peaches, one each", "skills": ["compare-groups"] },
   {
     "grade": 1,
     "why": "six fruits of three kinds on a plate",
     "skills": ["count-objects", "sure-to-get"]
   },
-  { "grade": 2, "why": "fifteen balloons in rows of five" },
-  { "grade": 2, "why": "two ponds of two kinds, compare totals" },
+  { "grade": 2, "why": "fifteen balloons in rows of five", "skills": ["equal-groups"] },
+  { "grade": 2, "why": "two ponds of two kinds, compare totals", "skills": ["make-it-equal"] },
   { "grade": 1, "why": "five flowers and four bees, compare", "skills": ["compare-groups"] },
-  { "grade": 2, "why": "pairs of socks against single shoes" },
+  { "grade": 2, "why": "pairs of socks against single shoes", "skills": ["make-it-equal"] },
   {
     "grade": 1,
     "why": "six carrots and four tomatoes, count",
     "skills": ["count-objects", "sure-to-get"]
   },
-  { "grade": 2, "why": "twenty coins in rows of five" },
+  { "grade": 2, "why": "twenty coins in rows of five", "skills": ["equal-groups"] },
   {
     "grade": 1,
     "why": "seven lemons against eleven handfuls, compare",
     "skills": ["compare-groups"]
   },
-  { "grade": 3, "why": "insects and snails, legs by multiplying" },
-  { "grade": 3, "why": "gifts growing by three, the table of three" },
-  { "grade": 4, "why": "square numbers in jars, predict the tenth jar" },
-  { "grade": 5, "why": "fractions of a set of twenty-four fruits" },
-  { "grade": 6, "why": "move candies between jars to make a ratio two to one" },
+  { "grade": 3, "why": "insects and snails, legs by multiplying", "skills": ["number-patterns"] },
+  {
+    "grade": 3,
+    "why": "gifts growing by three, the table of three",
+    "skills": ["number-patterns"]
+  },
+  {
+    "grade": 4,
+    "why": "square numbers in jars, predict the tenth jar",
+    "skills": ["number-walls-and-rows"]
+  },
+  {
+    "grade": 5,
+    "why": "fractions of a set of twenty-four fruits",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  {
+    "grade": 6,
+    "why": "move sweets between jars to make a ratio two to one",
+    "skills": ["fractions-and-percents"]
+  },
   { "grade": 1, "why": "one fruit and one drink, how many choices", "skills": ["enumeration"] },
   { "grade": 1, "why": "pairs of treats from four, listed in order", "skills": ["enumeration"] },
   { "grade": 1, "why": "taking out enough to be sure of gloves", "skills": ["sure-to-get"] },
@@ -67,7 +95,7 @@
   { "grade": 1, "why": "boxes of sweets in rows, which holds more", "skills": ["compare-groups"] },
   {
     "grade": 1,
-    "why": "candies and chocolates in a box, three rows of four",
+    "why": "sweets and chocolates in a box, three rows of four",
     "skills": ["count-objects"]
   },
   {

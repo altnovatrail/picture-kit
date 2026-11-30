@@ -130,13 +130,13 @@ test("reaches finds the one thing the gaps lead to, and reads every thing, wall 
   assert.deepEqual(answer(robot, { ask: "reaches" }, { walker: "toy.robot" }), {
     thing: "toy.gift",
   });
-  // From the pear's room, the gaps lead to the apple, the cookie and the carrot.
+  // From the pear's room, the gaps lead to the apple, the biscuit and the carrot.
   const pear = { ...mouseMaze, cells: mouseMaze.cells.map((row) => [...row]) };
   pear.cells[1]![1] = "";
   pear.cells[1]![2] = at("animal.mouse");
   assert.match(
     String(answer(pear, { ask: "reaches" }, { walker: "animal.mouse" })),
-    /reaches an apple and a carrot and a cookie/,
+    /reaches an apple and a carrot and a biscuit/,
   );
   const shut = { ...mouseMaze, doors: mouseMaze.doors.slice(3) };
   const none = ask(shut, { ask: "reaches" }, { walker: "animal.mouse" });

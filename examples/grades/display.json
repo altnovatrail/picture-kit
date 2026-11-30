@@ -1,0 +1,102 @@
+[
+  {
+    "grade": 3,
+    "why": "count the lit segments of a four-digit year",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 3,
+    "why": "read a card of digits turned upside down",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 3,
+    "why": "which digits stay digits when turned upside down",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 3,
+    "why": "count the segments a clock lights for one time",
+    "skills": ["matches-and-segments"]
+  },
+  {
+    "grade": 4,
+    "why": "count the segments that switch as the hour turns",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "a clock seen in a mirror: what time is it really?",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "add the numbers on the pieces of a cut strip",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "which of four times lights the fewest segments",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 4,
+    "why": "which digits still read as digits in a mirror",
+    "skills": ["match-and-segment-digits"]
+  },
+  {
+    "grade": 5,
+    "why": "broken segments marked: how many times can the clock show?",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "dark segments may be broken: the largest number shown",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "a number reflected in water: read the real one",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "add four two-digit numbers cut from a long strip",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 5,
+    "why": "dark segments may be broken: count the two-digit readings",
+    "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "cut the strip so that its numbers add up to a sum",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "many broken segments: count the valid times of the day",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "any dark segment may be broken: the latest time",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "a 12-hour clock with broken segments: the earliest time",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "digits that stay digits when reflected in water",
+    "skills": ["codes-pixels-and-displays"]
+  },
+  {
+    "grade": 6,
+    "why": "a clock turned upside down: which time does it show?",
+    "skills": ["codes-pixels-and-displays"]
+  }
+]

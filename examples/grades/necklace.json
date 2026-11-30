@@ -5,19 +5,130 @@
     "skills": ["alternation", "patterns"]
   },
   { "grade": 1, "why": "continue a repeating red, red, yellow pattern", "skills": ["patterns"] },
-  { "grade": 2, "why": "which necklace is the same one turned round" },
-  { "grade": 2, "why": "a pattern of three shapes round a clasp" },
-  { "grade": 3, "why": "count fruit charms in order round a bracelet" },
-  { "grade": 4, "why": "cut a necklace open: which string do you get" },
-  { "grade": 3, "why": "read a word clockwise from the clasp, find the letter" },
-  { "grade": 4, "why": "tell a turned necklace from one turned over" },
-  { "grade": 5, "why": "a pattern of three that does not fit sixteen beads" },
-  { "grade": 5, "why": "find the two necklaces that match after turning" },
-  { "grade": 6, "why": "fill gaps so that no neighbours share a colour" },
+  {
+    "grade": 2,
+    "why": "which necklace is the same one turned round",
+    "skills": ["flips-turns-and-folds"]
+  },
+  {
+    "grade": 2,
+    "why": "a pattern of three shapes round a clasp",
+    "skills": ["rows-and-rules", "places-round-a-circle"]
+  },
+  {
+    "grade": 3,
+    "why": "count fruit charms in order round a bracelet",
+    "skills": ["opposite-places-on-a-ring"]
+  },
+  {
+    "grade": 4,
+    "why": "cut a necklace open: which string do you get",
+    "skills": ["rings-and-bracelets"]
+  },
+  {
+    "grade": 3,
+    "why": "read a word clockwise from the clasp, find the letter",
+    "skills": ["opposite-places-on-a-ring"]
+  },
+  {
+    "grade": 4,
+    "why": "tell a turned necklace from one turned over",
+    "skills": ["rings-and-bracelets"]
+  },
+  {
+    "grade": 5,
+    "why": "a pattern of three that does not fit sixteen beads",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 5,
+    "why": "find the two necklaces that match after turning",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 6,
+    "why": "fill gaps so that no neighbours share a colour",
+    "skills": ["rings-and-turning-discs"]
+  },
   { "grade": 1, "why": "six beads in a ring, six gaps", "skills": ["posts-and-gaps"] },
   {
     "grade": 1,
     "why": "five beads on an open string, the gaps between",
     "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 3,
+    "why": "three steps of four charms round a ring of nine",
+    "skills": ["number-patterns"]
+  },
+  {
+    "grade": 3,
+    "why": "a pattern of four colours round a clasp, one bead wrong",
+    "skills": ["number-patterns"]
+  },
+  {
+    "grade": 4,
+    "why": "three neighbouring digits read clockwise: the largest number",
+    "skills": ["rings-and-bracelets"]
+  },
+  {
+    "grade": 4,
+    "why": "two blue beads split the ring: most reds, none touching",
+    "skills": ["rings-and-bracelets"]
+  },
+  {
+    "grade": 4,
+    "why": "patterns of two and three: where both strings have red",
+    "skills": ["rings-and-bracelets"]
+  },
+  {
+    "grade": 5,
+    "why": "four necklaces: the one with no line of symmetry",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 5,
+    "why": "any four neighbours add to 20 round ten cards",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 5,
+    "why": "one cut made: the second cut that halves the sum",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 5,
+    "why": "red meets blue an even number of times round any bracelet",
+    "skills": ["rings-beads-and-counting-out"]
+  },
+  {
+    "grade": 6,
+    "why": "which of four bracelets is this one turned or flipped over",
+    "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 6,
+    "why": "every second child of ten leaves the ring: who stays",
+    "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 6,
+    "why": "three bracelets of twelve: count the lines of symmetry of each",
+    "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 6,
+    "why": "three colours, no neighbours alike: count two gaps, then multiply",
+    "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 6,
+    "why": "count the bracelets of these six beads, turned or flipped alike",
+    "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 6,
+    "why": "swapping neighbours: the fewest swaps until the colours alternate",
+    "skills": ["rings-and-turning-discs"]
   }
 ]
