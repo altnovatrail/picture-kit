@@ -5,6 +5,10 @@ import {
   type Answer,
   type BalanceScene,
   balanceSolver,
+  type CalendarGivens,
+  type CalendarQuestion,
+  type ClockGivens,
+  type ClockQuestion,
   type CoinsQuestion,
   type CoinsScene,
   type ColorName,
@@ -13,14 +17,19 @@ import {
   type CommandsScene,
   type CountfigQuestion,
   type CountfigScene,
+  calendarSolver,
   check,
   checkTask,
+  clockSolver,
   coinsSolver,
   colorNames,
   commandsSolver,
   countfigSolver,
   describe,
   type EmojiSource,
+  type EnumerateGivens,
+  type EnumerateQuestion,
+  enumerateSolver,
   type GridGivens,
   type GridQuestion,
   type GridScene,
@@ -32,12 +41,19 @@ import {
   matches,
   noto,
   type Option,
+  type OrderEvent,
+  type OrderGivens,
+  type OrderQuestion,
   objects,
+  orderSolver,
   type PiecesGivens,
   type PiecesQuestion,
   type PiecesScene,
+  type PigeonholeGivens,
+  type PigeonholeQuestion,
   type Proof,
   piecesSolver,
+  pigeonholeSolver,
   prove,
   provesKey,
   type Rendered,
@@ -164,6 +180,36 @@ export const floor: TilesScene = {
   layout: "row",
   tiles: [{ empty: true }],
 };
+
+// An order, the ways to choose and orders of things are answered from the statement alone too.
+const leaves: OrderEvent = { who: "Ana", does: "leaves" };
+const queue: OrderGivens = { children: ["Ana", "Mei", "Raj"], events: [leaves] };
+const front: OrderQuestion = { ask: "first" };
+export const queueFront: Proof = orderSolver.solve(undefined, front, queue);
+const cards: EnumerateGivens = { count: 4, eachWay: true };
+const pairs: EnumerateQuestion = { ask: "how-many-pairs-within" };
+export const sent: Proof = enumerateSolver.solve(undefined, pairs, cards);
+const jar: GroupsScene = {
+  kind: "groups",
+  groups: [{ holder: "jar", items: [{ thing: { ball: "red" }, count: 3 }] }],
+};
+const sure: PigeonholeQuestion = { ask: "sure-k-of" };
+const two: PigeonholeGivens = { k: 2 };
+export const taken: Proof = pigeonholeSolver.solve(jar, sure, two);
+const after: CalendarQuestion = { ask: "date-after" };
+const week: CalendarGivens = { days: 7 };
+export const date: Proof = calendarSolver.solve(
+  { kind: "calendar", style: "sheets", sheets: [{ day: 3 }] },
+  after,
+  week,
+);
+const later: ClockQuestion = { ask: "later-by" };
+const hours: ClockGivens = { hours: [2] };
+export const time: Proof = clockSolver.solve(
+  { kind: "clock", clocks: [{ time: "7:30" }] },
+  later,
+  hours,
+);
 
 // @ts-expect-error A question of groups asks one of its questions.
 export const wrongAsk: GroupsQuestion = { ask: "how-much" };

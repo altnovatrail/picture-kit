@@ -1,12 +1,17 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
+import { calendarSolver } from "./calendar.ts";
+import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
+import { enumerateSolver } from "./enumerate.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
+import { orderSolver } from "./order.ts";
 import { piecesSolver } from "./pieces.ts";
+import { pigeonholeSolver } from "./pigeonhole.ts";
 import { checkOption, type Option, type Proof, provesKey, type Solver, unread } from "./proof.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -18,6 +23,11 @@ export const solvers: readonly Solver[] = [
   gridSolver,
   commandsSolver,
   piecesSolver,
+  orderSolver,
+  enumerateSolver,
+  pigeonholeSolver,
+  calendarSolver,
+  clockSolver,
 ];
 
 function problemsOf(

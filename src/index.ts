@@ -25,10 +25,23 @@ export {
   type Question,
   solve as solveBalance,
 } from "./solve/balance.ts";
+export {
+  type CalendarGivens,
+  type CalendarQuestion,
+  calendarSolver,
+  type DayRef,
+} from "./solve/calendar.ts";
+export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from "./solve/clock.ts";
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
 export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
 export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
+export {
+  type EnumerateGivens,
+  type EnumerateQuestion,
+  enumerateSolver,
+  type ShelfRule,
+} from "./solve/enumerate.ts";
 export {
   type GroupsQuestion,
   groupsSolver,
@@ -37,6 +50,19 @@ export {
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
 export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
+export {
+  type OrderClue,
+  type OrderEvent,
+  type OrderGivens,
+  type OrderQuestion,
+  orderSolver,
+  type Who,
+} from "./solve/order.ts";
+export {
+  type PigeonholeGivens,
+  type PigeonholeQuestion,
+  pigeonholeSolver,
+} from "./solve/pigeonhole.ts";
 export {
   matches,
   type Option,
