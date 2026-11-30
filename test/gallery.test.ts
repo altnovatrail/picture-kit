@@ -13,11 +13,16 @@ test("the gallery draws every example scene, a bundle for each kind", () => {
   const built = build(out);
   const data = JSON.parse(readFileSync(join(out, "data.json"), "utf8")) as {
     kinds: { kind: string; count: number }[];
-    scenes: { n: string; kind: string }[];
+    scenes: { n: string; kind: string; grades: number[]; skills: string[] }[];
+    course: { course: string; grades: { grade: number }[] };
   };
   assert.equal(built.scenes, data.scenes.length);
   assert.ok(built.scenes > 500);
   assert.equal("tasks" in data, false);
+  assert.equal(data.course.course, "novatrail/olympiad-tasks");
+  const first = data.scenes.filter((s) => s.grades.includes(1));
+  assert.ok(first.length > 0 && first.every((s) => s.skills.length > 0));
+  assert.ok(data.scenes.filter((s) => !s.grades.includes(1)).every((s) => s.skills.length === 0));
   assert.deepEqual(data.kinds.map((k) => k.kind).sort(), kinds.map((k) => k.kind).sort());
   for (const { kind, count } of data.kinds) {
     assert.ok(count > 0, kind);

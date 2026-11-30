@@ -1,46 +1,19 @@
 [
+  { "grade": 1, "why": "adds numbers up to 10 row by row", "skills": ["number-puzzles"] },
+  { "grade": 1, "why": "a missing brick, sums within 10", "skills": ["number-puzzles"] },
+  { "grade": 2, "why": "three rows of additions up to 20" },
+  { "grade": 2, "why": "an apple stands for a number, subtraction within 20" },
+  { "grade": 3, "why": "work back from the top, the middle counts three times" },
+  { "grade": 3, "why": "five rows, fill gaps up and down, sums under 60" },
+  { "grade": 4, "why": "multiplication table products up to 72" },
+  { "grade": 4, "why": "the middle pair counts three times, reasoning not guessing" },
+  { "grade": 5, "why": "an unknown x used twice, a simple equation" },
+  { "grade": 5, "why": "a wall with gaps, two unknowns found from the rows" },
+  { "grade": 6, "why": "products as powers, 432 is 16 times a cube" },
+  { "grade": 1, "why": "a missing middle brick, sums within 10", "skills": ["number-puzzles"] },
   {
     "grade": 1,
-    "why": "adds numbers up to 10 row by row"
-  },
-  {
-    "grade": 1,
-    "why": "a missing brick, sums within 10"
-  },
-  {
-    "grade": 2,
-    "why": "three rows of additions up to 20"
-  },
-  {
-    "grade": 2,
-    "why": "an apple stands for a number, subtraction within 20"
-  },
-  {
-    "grade": 3,
-    "why": "work back from the top, the middle counts three times"
-  },
-  {
-    "grade": 3,
-    "why": "five rows, fill gaps up and down, sums under 60"
-  },
-  {
-    "grade": 4,
-    "why": "multiplication table products up to 72"
-  },
-  {
-    "grade": 4,
-    "why": "the middle pair counts three times, reasoning not guessing"
-  },
-  {
-    "grade": 5,
-    "why": "an unknown x used twice, a simple equation"
-  },
-  {
-    "grade": 5,
-    "why": "a wall with gaps, two unknowns found from the rows"
-  },
-  {
-    "grade": 6,
-    "why": "products as powers, 432 is 16 times a cube"
+    "why": "a missing bottom brick, working back from sums",
+    "skills": ["number-puzzles"]
   }
 ]

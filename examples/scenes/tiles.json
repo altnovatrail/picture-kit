@@ -906,5 +906,17 @@
       { "parts": [{ "part": "corner", "color": "red" }], "dots": { "count": 3 }, "turn": 1 },
       { "ask": true }
     ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 2,
+    "tiles": [
+      { "parts": [{ "part": "quarter", "color": "blue", "at": 2 }] },
+      { "parts": [{ "part": "quarter", "color": "blue", "at": 3 }] },
+      { "parts": [{ "part": "quarter", "color": "blue", "at": 1 }] },
+      { "ask": true }
+    ]
   }
 ]

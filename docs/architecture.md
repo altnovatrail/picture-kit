@@ -97,8 +97,8 @@ What the code is as built. The points above that it has not settled stay open th
 
 ### 3.5. The examples and the gallery
 
-- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why. All of them are synthetic, written for the package.
-- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
+- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why, and, where `examples/skills.json` names the module of that grade in a course, the skills of the module whose tasks it suits. The skills are examples the gallery shows; the package knows none. All of them are synthetic, written for the package.
+- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON, with filters by kind, grade and skill — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
 
 ### 3.6. The checks
 

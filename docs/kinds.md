@@ -39,6 +39,6 @@ An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word,
 ## Tests and examples
 
 - `test/<kind>.test.ts` (`node --test`): a good scene passes `check` and renders; each limit refuses with its path; counts in the SVG equal the scene's (count `<use href="#e<code>"` for emoji, by `uses` of `test/uses.ts`); `describe` says the counts. A test imports what tests share from `test/uses.ts`, never from another test file, which would run that file's tests again.
-- `examples/scenes/<kind>.json` — a list of example scenes, each a different situation from an olympiad task (different objects, colours, sizes, edge cases), all passing `check`; `examples/grades/<kind>.json` — for each scene, in the same order, the grade whose tasks it suits and why, `{ "grade": 2, "why": "…" }`.
-- Look at them: `just gallery` draws every example scene into `gallery/` and serves it at `http://127.0.0.1:5180/`, with a filter by kind and by grade.
+- `examples/scenes/<kind>.json` — a list of example scenes, each a different situation from an olympiad task (different objects, colours, sizes, edge cases), all passing `check`; `examples/grades/<kind>.json` — for each scene, in the same order, the grade whose tasks it suits and why, `{ "grade": 2, "why": "…" }`, and, for a grade whose module `examples/skills.json` names, the skills of that module whose tasks it suits, `"skills": ["coins"]`: at least one, and at least four scenes for each skill.
+- Look at them: `just gallery` draws every example scene into `gallery/` and serves it at `http://127.0.0.1:5180/`, with a filter by kind, by grade and by skill.
 - `just ci-lint` and `just ci-test` stay green.

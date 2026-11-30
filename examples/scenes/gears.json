@@ -407,5 +407,22 @@
         "crossed": true
       }
     ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      { "id": "A", "teeth": 10, "color": "red", "turn": "clockwise" },
+      { "id": "B", "teeth": 10, "color": "green", "next": "A", "at": "right" },
+      { "id": "C", "teeth": 10, "color": "blue", "next": "B", "at": "right" },
+      { "id": "D", "teeth": 10, "color": "yellow", "next": "C", "at": "right", "ask": true }
+    ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      { "id": "A", "teeth": 14, "color": "purple", "turn": "anticlockwise" },
+      { "id": "B", "teeth": 9, "color": "orange", "next": "A", "at": "down-right" },
+      { "id": "C", "teeth": 12, "color": "green", "next": "B", "at": "up-right", "ask": true }
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 [
-  { "grade": 1, "why": "adding two small scores" },
-  { "grade": 1, "why": "adding the points of hoops on pegs" },
+  { "grade": 1, "why": "adding two small scores", "skills": ["number-puzzles"] },
+  { "grade": 1, "why": "adding the points of hoops on pegs", "skills": ["number-puzzles"] },
   { "grade": 2, "why": "comparing two sums of three darts" },
   { "grade": 2, "why": "adding three scores, comparing two totals" },
   { "grade": 3, "why": "which totals three darts can and cannot make" },
@@ -9,5 +9,11 @@
   { "grade": 4, "why": "finding a peg's score from the total" },
   { "grade": 5, "why": "checking totals, finding a missing score" },
   { "grade": 5, "why": "five darts, scores up to twenty, a total" },
-  { "grade": 6, "why": "which totals are possible: parity and combinations" }
+  { "grade": 6, "why": "which totals are possible: parity and combinations" },
+  {
+    "grade": 1,
+    "why": "adding three small scores and comparing two",
+    "skills": ["number-puzzles"]
+  },
+  { "grade": 1, "why": "adding the points of three hoops", "skills": ["number-puzzles"] }
 ]

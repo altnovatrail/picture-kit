@@ -1,5 +1,5 @@
 [
-  { "grade": 1, "why": "follow the open pipes to the one bucket" },
+  { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
   { "grade": 2, "why": "five balls take turns at a switch" },
   { "grade": 2, "why": "halving 8 litres twice" },
   { "grade": 3, "why": "halving 16 litres three times" },

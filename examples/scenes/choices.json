@@ -539,5 +539,68 @@
       { "kind": "die", "dice": [{ "top": 6, "front": 4, "right": 5 }] },
       { "kind": "die", "dice": [{ "top": 3, "front": 2, "right": 6 }] }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "clock", "clocks": [{ "time": "1:00", "color": "blue" }] },
+      { "kind": "clock", "clocks": [{ "time": "5:00", "color": "blue" }] },
+      { "kind": "clock", "clocks": [{ "time": "7:00", "color": "blue" }] },
+      { "kind": "clock", "clocks": [{ "time": "10:00", "color": "blue" }] },
+      { "kind": "clock", "clocks": [{ "time": "12:00", "color": "blue" }] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [{ "card": "3" }, { "card": "4" }, { "card": "5" }, { "card": "6" }, { "card": "7" }]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "pieces", "pieces": [{ "cells": [[0, 0], [0, 1]], "color": "blue" }] },
+      { "kind": "pieces", "pieces": [{ "cells": [[0, 0], [0, 1], [0, 2]], "color": "blue" }] },
+      { "kind": "pieces", "pieces": [{ "cells": [[0, 0], [1, 0], [1, 1]], "color": "blue" }] },
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [0, 1], [1, 0], [1, 1]], "color": "blue" }]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "figure",
+        "card": {
+          "shape": "square",
+          "colors": ["white"],
+          "marks": [{ "at": "top-left", "dot": "red" }]
+        }
+      },
+      {
+        "kind": "figure",
+        "card": {
+          "shape": "square",
+          "colors": ["white"],
+          "marks": [{ "at": "top-right", "dot": "red" }]
+        }
+      },
+      {
+        "kind": "figure",
+        "card": {
+          "shape": "square",
+          "colors": ["white"],
+          "marks": [{ "at": "bottom-left", "dot": "red" }]
+        }
+      },
+      {
+        "kind": "figure",
+        "card": {
+          "shape": "square",
+          "colors": ["white"],
+          "marks": [{ "at": "bottom-right", "dot": "red" }]
+        }
+      }
+    ]
   }
 ]

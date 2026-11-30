@@ -1,0 +1,33 @@
+{
+  "course": "novatrail/olympiad-tasks",
+  "title": "Olympiad tasks",
+  "grades": [
+    {
+      "grade": 1,
+      "module": "novatrail/olympiad-tasks-1",
+      "skills": [
+        { "id": "count-objects", "title": "Counting in a picture" },
+        { "id": "compare-groups", "title": "More, fewer, the same" },
+        { "id": "coins", "title": "Paying with coins" },
+        { "id": "balance", "title": "Which is heavier" },
+        { "id": "patterns", "title": "What comes next" },
+        { "id": "posts-and-gaps", "title": "Posts and gaps" },
+        { "id": "shape-sums", "title": "Shapes stand for numbers" },
+        { "id": "number-puzzles", "title": "Pyramids, magic figures, targets" },
+        { "id": "ordering", "title": "Who is first, who is taller" },
+        { "id": "enumeration", "title": "How many ways" },
+        { "id": "alternation", "title": "Turns and in-turns" },
+        { "id": "sure-to-get", "title": "Sure to get" },
+        { "id": "clocks", "title": "Clock times" },
+        { "id": "calendar", "title": "Days of the week" },
+        { "id": "figure-counting", "title": "How many triangles or squares" },
+        { "id": "pieces", "title": "Which piece fits" },
+        { "id": "paths", "title": "Mazes, paths and commands" },
+        { "id": "cubes-and-dice", "title": "Cubes and dice" },
+        { "id": "mirror-and-turn", "title": "Mirrors, folds and turns" },
+        { "id": "matchsticks", "title": "Matchstick shapes" },
+        { "id": "dominoes", "title": "Dominoes and dots" }
+      ]
+    }
+  ]
+}

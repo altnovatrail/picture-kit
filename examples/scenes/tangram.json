@@ -485,5 +485,28 @@
         "at": [1.5, 4]
       }
     ]
+  },
+  {
+    "kind": "tangram",
+    "apart": [
+      { "piece": "square", "color": "yellow", "label": "A" },
+      { "piece": "small triangle", "color": "green", "label": "B" },
+      { "piece": "parallelogram", "color": "pink", "label": "C" },
+      { "piece": "medium triangle", "turn": 90, "color": "blue", "label": "D" }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "house",
+    "pieces": [
+      { "piece": "large triangle", "at": [0, 1] },
+      { "piece": "large triangle", "at": [0, 1], "turn": 180, "missing": true },
+      { "piece": "medium triangle", "at": [0, 0], "turn": 135 }
+    ],
+    "apart": [
+      { "piece": "square", "label": "A" },
+      { "piece": "large triangle", "turn": 180, "label": "B" },
+      { "piece": "parallelogram", "label": "C" }
+    ]
   }
 ]

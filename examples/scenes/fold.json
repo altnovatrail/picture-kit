@@ -188,5 +188,26 @@
       }
     ],
     "show": "ask"
+  },
+  {
+    "kind": "fold",
+    "sheet": { "rows": 4, "cols": 2, "color": "yellow" },
+    "folds": ["top onto bottom"],
+    "holes": [{ "at": [1, 1], "shape": "star" }],
+    "show": "result"
+  },
+  {
+    "kind": "fold",
+    "sheet": { "rows": 2, "cols": 2, "color": "blue" },
+    "folds": ["left onto right"],
+    "holes": [{ "at": [1, 1], "shape": "square" }],
+    "show": "steps"
+  },
+  {
+    "kind": "fold",
+    "sheet": { "rows": 3, "cols": 4, "color": "green" },
+    "folds": ["right onto left"],
+    "holes": [{ "at": [2, 1], "shape": "triangle" }],
+    "show": "ask"
   }
 ]
