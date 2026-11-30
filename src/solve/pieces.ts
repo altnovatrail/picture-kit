@@ -1,11 +1,19 @@
 import type { Board, Half, PiecesScene, Square } from "../kinds/pieces.ts";
 import type { Apart, Placed, TangramScene } from "../kinds/tangram.ts";
 import type { TilesScene } from "../kinds/tiles.ts";
-import { isObj, list, only, type Problems } from "../read.ts";
-import { check as checkScene } from "../render.ts";
+import type { Problems } from "../read.ts";
 import { colors } from "../style.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, flagOf } from "./question.ts";
+import { choicesOf } from "./choice-scenes.ts";
+import {
+  letters,
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+} from "./proof.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /**
  * The questions about pieces cut from squared paper or from a tangram. A
@@ -20,9 +28,8 @@ import { askOf, flagOf } from "./question.ts";
  *   are its pieces apart, each with a label, the answer a text; a piece fits
  *   when it is the same piece, the parallelogram the same way round unless
  *   flip. On a floor of square tiles in a grid, its tiles plain, the gap is
- *   its empty places and the options the givens, `{"options": [scene, …]}`,
- *   pieces scenes of one piece each with no board, as the picture of choices
- *   shows them, the answer a letter: the first option is A. None or two
+ *   its empty places and the options the task's picture options, pieces
+ *   scenes of one piece each with no board, the answer a letter. None or two
  *   options that fit have no answer.
  * - `how-many-cover`: how many copies of the one piece of a scene of pieces
  *   cover its board with no gap and no overlap, a number; a board they
@@ -38,7 +45,8 @@ import { askOf, flagOf } from "./question.ts";
  *   refused unless the question says anyColor, as the statement does when
  *   the colour does not count.
  *
- * Every question reads every piece, and the board or the gap.
+ * Every question reads every piece, and the board or the gap. None takes
+ * givens.
  */
 export type PiecesQuestion =
   | { ask: "fills-gap"; flip?: boolean }
@@ -46,8 +54,8 @@ export type PiecesQuestion =
   | { ask: "which-pair"; flip?: boolean }
   | { ask: "odd-one-out"; flip?: boolean; anyColor?: boolean };
 
-/** The givens of fills-gap on a floor of tiles: the options' scenes, one piece each. */
-export type PiecesGivens = { options?: PiecesScene[] };
+/** The givens of pieces: none. */
+export type PiecesGivens = Record<string, never>;
 
 type Scene = PiecesScene | TangramScene | TilesScene;
 
@@ -60,7 +68,6 @@ const members = {
 
 /** The largest board how-many-cover lays copies on, in squares. */
 const mostCovered = 36;
-const letters = "ABCDEF";
 
 // A shape is a set of quarters of squares: each square is cut along both diagonals into its top,
 // right, bottom and left quarter, so that a half square is two quarters and a turned or flipped
@@ -188,7 +195,13 @@ function checkLabels(
     problems.push(`${list_}: ${ask} names a piece by its label, and two pieces share one`);
 }
 
-function checkTiles(scene: TilesScene, givens: unknown, problems: Problems): void {
+/** onePiece refuses a picture option that is not one piece with no board. */
+function onePiece(o: PiecesScene, path: string, problems: Problems): void {
+  if (o.pieces.length !== 1) problems.push(`${path}.pieces: an option is one piece`);
+  if (o.board !== undefined) problems.push(`${path}.board: an option is a piece with no board`);
+}
+
+function checkTiles(scene: TilesScene, offered: Offered | undefined, problems: Problems): void {
   if (scene.shape !== "square" || scene.layout !== "grid")
     problems.push("scene: fills-gap reads a floor of square tiles in a grid");
   const plain = ["fill", "empty"];
@@ -199,27 +212,15 @@ function checkTiles(scene: TilesScene, givens: unknown, problems: Problems): voi
   });
   if (!scene.tiles.some((t) => t.empty))
     problems.push("tiles: fills-gap needs the gap, empty places of the floor");
-  if (!isObj(givens)) {
-    problems.push('givens: must be an object with options, as {"options": [scene, …]}');
-    return;
-  }
-  only(givens, ["options"], "givens", problems, "the givens of fills-gap");
-  list(givens.options, "givens.options", problems, 2, letters.length).forEach((o, i) => {
-    const path = `givens.options[${i}]`;
-    if (!isObj(o) || o.kind !== "pieces") {
-      problems.push(`${path}: must be a pieces scene of one piece`);
-      return;
-    }
-    const known = checkScene(o);
-    for (const p of known) problems.push(`${path}.${p}`);
-    if (known.length > 0) return;
-    if ((o as PiecesScene).pieces.length !== 1)
-      problems.push(`${path}.pieces: an option is one piece`);
-    if (o.board !== undefined) problems.push(`${path}.board: an option is a piece with no board`);
-  });
+  choicesOf(offered, "fills-gap", "pieces", onePiece, problems);
 }
 
-function checkFor(ask: string, scene: Scene, givens: unknown, q: Record<string, unknown>) {
+function checkFor(
+  ask: string,
+  scene: Scene,
+  offered: Offered | undefined,
+  q: Record<string, unknown>,
+) {
   const problems: Problems = [];
   if (ask === "fills-gap") {
     if (isPieces(scene)) {
@@ -227,11 +228,11 @@ function checkFor(ask: string, scene: Scene, givens: unknown, q: Record<string, 
       return problems;
     }
     if (!isTangram(scene)) {
-      checkTiles(scene, givens, problems);
+      checkTiles(scene, offered, problems);
       return problems;
     }
-    if (givens !== undefined)
-      problems.push("givens: fills-gap on a tangram figure takes none; its options are apart");
+    if ((offered?.choices ?? []).length > 0)
+      problems.push("choices: fills-gap on a tangram figure reads its pieces apart, labelled");
     const gaps = (scene.pieces ?? []).filter((p) => p.missing).length;
     if (gaps !== 1) problems.push(`pieces: fills-gap needs exactly one missing piece, not ${gaps}`);
     const apart = scene.apart ?? [];
@@ -245,7 +246,6 @@ function checkFor(ask: string, scene: Scene, givens: unknown, q: Record<string, 
       );
     return problems;
   }
-  if (givens !== undefined) problems.push(`givens: ${ask} takes none`);
   if (!isPieces(scene)) {
     problems.push(`scene.kind: ${ask} reads a scene of pieces`);
     return problems;
@@ -278,13 +278,20 @@ function checkFor(ask: string, scene: Scene, givens: unknown, q: Record<string, 
   return problems;
 }
 
-function check(question: unknown, givens: unknown, scene: Scene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: Scene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
+  if (givens !== undefined) problems.push(`givens: ${read.ask} takes none`);
   flagOf(read.q.flip, "question.flip", problems);
   flagOf(read.q.anyColor, "question.anyColor", problems);
-  if (scene) problems.push(...checkFor(read.ask, scene, givens, read.q));
+  if (scene) problems.push(...checkFor(read.ask, scene, offered, read.q));
+  else sceneless(read.ask, "a scene of pieces, a tangram or a floor of tiles", problems);
   return problems;
 }
 
@@ -296,7 +303,12 @@ function fitting(fit: readonly string[], reads: string[], value: "text" | "lette
   return unsolved(`${fit.join(" and ")} all fill the gap exactly`, reads);
 }
 
-function solve(scene: Scene | undefined, question: PiecesQuestion, givens: PiecesGivens): Proof {
+function solve(
+  scene: Scene | undefined,
+  question: PiecesQuestion,
+  _givens: PiecesGivens,
+  offered?: Offered,
+): Proof {
   if (!scene) return noScene;
   const flip = question.flip === true;
   if (isTangram(scene)) {
@@ -310,7 +322,7 @@ function solve(scene: Scene | undefined, question: PiecesQuestion, givens: Piece
   if (!isPieces(scene)) {
     const hole = holeOf(scene);
     const reads = scene.tiles.map((_, i) => `tiles[${i}]`);
-    const fit = (givens.options ?? []).flatMap((o, i) =>
+    const fit = ((offered?.choices ?? []) as PiecesScene[]).flatMap((o, i) =>
       sameShape(shapeOf(o.pieces[0]!.cells), hole, flip) ? [letters[i]!] : [],
     );
     return fitting(fit, reads, "letter");

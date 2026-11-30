@@ -39,6 +39,8 @@ test("the topic's plates round a table prove their key under every order of the 
 test("a scene, a wrong question and wrong givens are refused with their paths", () => {
   assert.deepEqual(refused({ kind: "necklace", necklaces: [] }, { ask: "ring-size" }), [
     "scene.kind: the solver parity reads no scene",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "ring-size" }), [
     'givens: must be an object with count, as {"count": 7}',
   ]);
   assert.deepEqual(refused(undefined, { ask: "ring-size", of: 2 }, { count: 11, kinds: 2 }), [

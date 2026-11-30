@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Layer, LayersScene } from "../src/kinds/layers.ts";
+import { type Layer, type LayersScene, overlaps } from "../src/kinds/layers.ts";
 import { check, describe, SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { layersSolver, overlaps } from "../src/solve/layers.ts";
+import { layersSolver } from "../src/solve/layers.ts";
 import { examples, turns } from "./uses.ts";
 
 const gallery = examples("layers") as LayersScene[];
@@ -141,6 +141,8 @@ test("the place is the givens', and unlabelled sheets each need a colour of thei
   assert.deepEqual(refused(five, { place: 1 }, { ask: "layer-order", of: "red" }), [
     "question.of: not a member of a question layer-order",
   ]);
-  assert.deepEqual(layersSolver.check({ ask: "layer-order" }, { place: 8 }, undefined), []);
+  assert.deepEqual(refused(undefined, { place: 8 }), [
+    "scene: layer-order reads a scene of layers, the pile, and the task has none",
+  ]);
   assert.equal(layersSolver.solve(undefined, { ask: "layer-order" }, { place: 1 }).proved, false);
 });

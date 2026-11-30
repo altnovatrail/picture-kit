@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
-import { checkTask, prove, solvers } from "../src/solve/index.ts";
+import { checkTask, prove, solvers, turned } from "../src/solve/index.ts";
 import {
   checkOption,
   matches,
@@ -155,7 +155,7 @@ test("prove refuses an unknown solver, a missing scene, a scene of another kind 
     `solver: must be one of ${solvers.map((s) => s.name).join(", ")}`,
   ]);
   assert.deepEqual(problems("groups", undefined, { ask: "how-many" }), [
-    "scene: the solver groups reads a scene of groups",
+    "scene: how-many reads a scene of groups, and the task has none",
   ]);
   assert.deepEqual(problems("groups", { kind: "die", dice: [{ top: 1 }] }, { ask: "how-many" }), [
     "scene.kind: the solver groups reads groups",
@@ -163,8 +163,11 @@ test("prove refuses an unknown solver, a missing scene, a scene of another kind 
   assert.deepEqual(problems("coins", { kind: "coins" }, { ask: "total" }), [
     "scene: must give goods, groups of money, or both",
   ]);
+  // The solver's own check runs on a scene that passed its check, so a broken scene comes first.
   assert.deepEqual(problems("coins", { kind: "coins" }, 7), [
     "scene: must give goods, groups of money, or both",
+  ]);
+  assert.deepEqual(problems("coins", { kind: "coins", groups: [{ items: [{ coin: 5 }] }] }, 7), [
     'question: must be an object with ask, as {"ask": "total"}',
   ]);
   const names = solvers.map((s) => s.name);
@@ -196,4 +199,100 @@ test("checkTask checks the options and the key before it proves", () => {
   };
   for (const turned of turns(good)) assert.deepEqual(checkTask(turned), []);
   assert.deepEqual(checkTask({ ...good, key: 3 }), ["key: options[2] matches, not options[3]"]);
+});
+
+test("a task with no scene reaches its solver, which refuses a question that reads one", () => {
+  const options = [{ number: 2 }, { number: 3 }, { number: 4 }];
+  for (const solver of solvers) {
+    if (solver.kinds.length === 0) continue;
+    for (const ask of solver.questions) {
+      const problems = checkTask({ solver: solver.name, question: { ask }, options, key: 0 });
+      const told = problems.some((p) => p.startsWith(`scene: ${ask} reads `));
+      // order and enumerate answer some questions from the statement alone.
+      if (!told) assert.ok(["order", "enumerate"].includes(solver.name), `${solver.name} ${ask}`);
+    }
+  }
+});
+
+test("what a task offers is checked: its options, and its picture options lettered by their places", () => {
+  const card = (dot: string, at = "top-left") => ({
+    kind: "figure",
+    card: { shape: "square", colors: ["white"], marks: [{ at, dot }] },
+    show: "result",
+  });
+  const scene = {
+    kind: "figure",
+    card: { shape: "square", colors: ["white"], marks: [{ at: "top-left", dot: "red" }] },
+    flip: "horizontal",
+    show: "ask",
+  };
+  const task = {
+    solver: "figure",
+    scene,
+    question: { ask: "mirror-image" },
+    options: [{ letter: "A" }, { letter: "B" }],
+    key: 0,
+  };
+  assert.deepEqual(checkTask({ ...task, choices: [card("red")] }), [
+    "choices: must hold at least 2",
+    "choices: 1 scenes for 2 letter options; each picture option is a letter option with its scene",
+  ]);
+  assert.deepEqual(checkTask({ ...task, choices: "x" } as never), [
+    "choices: must be a list",
+    "choices: 0 scenes for 2 letter options; each picture option is a letter option with its scene",
+  ]);
+  assert.deepEqual(
+    checkTask({
+      ...task,
+      choices: [{ kind: "choices", options: ["fruit.pear", "fruit.apple"] }, 7, { kind: "figure" }],
+      options: [{ letter: "A" }, { letter: "C" }, { letter: "B" }],
+    }),
+    [
+      "choices[0]: a picture option is a scene of another kind than choices",
+      "choices[1]: must be an object with a kind",
+      "choices[2].card: must be a card with a shape and colours",
+      "options[1].letter: must be B; a picture option is lettered by its place among the letter options, A first",
+      "options[2].letter: must be C; a picture option is lettered by its place among the letter options, A first",
+    ],
+  );
+  // The card in the mirror is B's scene, so the key at A is wrong and at B is right.
+  const right = { ...task, choices: [card("red"), card("red", "top-right")] };
+  assert.deepEqual(checkTask(right), ["key: options[1] matches, not options[0]"]);
+  assert.deepEqual(checkTask({ ...right, key: 1 }), []);
+  assert.throws(
+    () => prove("figure", scene, { ask: "mirror-image" }, undefined, { options: [5] }),
+    (error: unknown) =>
+      error instanceof SceneError && error.problems[0]!.startsWith("options[0]: must be one of"),
+  );
+});
+
+test("a turn of the options moves each picture option's scene with it and letters them anew", () => {
+  const task = {
+    solver: "figure",
+    question: { ask: "mirror-image" },
+    options: [{ letter: "A" }, { undecided: true as const }, { letter: "B" }, { letter: "C" }],
+    choices: ["a", "b", "c"],
+    key: 2,
+  };
+  assert.deepEqual(turned(task, 1), {
+    ...task,
+    options: [{ undecided: true }, { letter: "A" }, { letter: "B" }, { letter: "C" }],
+    choices: ["b", "c", "a"],
+    key: 1,
+  });
+  assert.deepEqual(turned(task, 2).options, [
+    { letter: "A" },
+    { letter: "B" },
+    { letter: "C" },
+    { undecided: true },
+  ]);
+  assert.deepEqual(turned(task, 2).choices, ["b", "c", "a"]);
+  assert.deepEqual(turned(task, 2).key, 0);
+  const { choices: _, ...plain } = task;
+  assert.deepEqual(turned(plain, 1).options, [
+    { undecided: true },
+    { letter: "B" },
+    { letter: "C" },
+    { letter: "A" },
+  ]);
 });

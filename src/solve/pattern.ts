@@ -1,14 +1,15 @@
-import type { ChoicesScene } from "../kinds/choices.ts";
 import type { LineScene } from "../kinds/line.ts";
 import type { NecklaceScene } from "../kinds/necklace.ts";
 import { hexEdges, squareEdges, type Tile, type TilesScene } from "../kinds/tiles.ts";
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
-import { check as checkScene } from "../render.ts";
 import type { ColorName } from "../style.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { choicesOf } from "./choice-scenes.ts";
 import { lineFacts, necklaceFacts } from "./gaps.ts";
 import {
+  letters,
   noScene,
+  type Offered,
   type Proof,
   type Solver,
   sameValue,
@@ -16,7 +17,7 @@ import {
   unsolved,
   type Value,
 } from "./proof.ts";
-import { askOf, flagOf } from "./question.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /**
  * The questions of a row that repeats a part or grows by a step: things in a
@@ -38,10 +39,10 @@ import { askOf, flagOf } from "./question.ts";
  * rules that disagree are its candidates, so that "it cannot be told" matches.
  *
  * - `next-in-row`: what stands at the "?" that ends a row: a thing; a number,
- *   for a row of number cards or of tiles of dots; or the letter of the
- *   matching one of `choices` in the givens — the options drawn as a scene of
- *   choices, each a thing, or a tiles scene of one tile —, which a row of
- *   tiles but for dots needs.
+ *   for a row of number cards or of tiles of dots; or, for a row of tiles
+ *   whose options are pictures, the letter of the task's picture option that
+ *   draws it, each a tiles scene of one tile of the row's shape, which a row
+ *   of tiles but for dots needs.
  * - `missing-in-row`: what stands at a "?" that does not end a row, or at a
  *   "?" round a ring, answered as next-in-row is.
  * - `at-place`: what stands at the place `place` of the givens, counted from
@@ -64,7 +65,7 @@ export type PatternQuestion =
   | { ask: "lands-on"; not?: boolean };
 
 /** What the statement tells besides the picture; which a question takes is in PatternQuestion. */
-export type PatternGivens = { place?: number; length?: number; choices?: ChoicesScene };
+export type PatternGivens = { place?: number; length?: number };
 
 export type PatternScene = LineScene | NecklaceScene | TilesScene;
 
@@ -79,9 +80,9 @@ const members = {
 type Ask = keyof typeof members;
 
 const takes: Record<Ask, readonly string[]> = {
-  "next-in-row": ["choices"],
-  "missing-in-row": ["choices"],
-  "at-place": ["place", "choices"],
+  "next-in-row": [],
+  "missing-in-row": [],
+  "at-place": ["place"],
   "how-many-of": ["length"],
   "part-of-ring": [],
   "lands-on": [],
@@ -91,7 +92,6 @@ const takes: Record<Ask, readonly string[]> = {
 const longest = 4;
 /** The largest number a row grows to, and the furthest place asked. */
 const most = 20;
-const letters = "ABCDEF";
 
 // --- the row ---------------------------------------------------------------------------------
 
@@ -304,53 +304,39 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
   return givens;
 }
 
-/** choiceKeys are what each choice draws, in the terms a predicted place is compared in. */
-function choiceKeys(choices: ChoicesScene, row: Row): string[] {
-  return choices.options.map((o) => {
-    if (row.shape === undefined) return JSON.stringify(o);
-    const t = (o as TilesScene).tiles[0]!;
-    return drawnOf(t, row.shape);
-  });
+/** choiceKeys are what each picture option draws, in the terms a predicted tile is compared in. */
+function choiceKeys(choices: readonly TilesScene[], row: Row): string[] {
+  return choices.map((o) => drawnOf(o.tiles[0]!, row.shape!));
 }
 
-function checkChoices(c: unknown, row: Row, problems: Problems): void {
-  if (!isObj(c) || c.kind !== "choices") {
+function checkChoices(row: Row, ask: Ask, offered: Offered | undefined, problems: Problems): void {
+  const pictures = (offered?.choices ?? []).length > 0;
+  if (pictures && row.shape === undefined) {
     problems.push(
-      'givens.choices: must be a scene of choices, {"kind": "choices", "options": […]}',
+      `choices: a row of ${cards(row) ? "numbers" : "things"} is answered by its ${cards(row) ? "number" : "thing"}, and its options are no pictures`,
     );
     return;
   }
+  if (row.shape === undefined || ask === "how-many-of") return;
+  if (!pictures && onlyDots(row)) return;
   const before = problems.length;
-  for (const p of checkScene(c)) problems.push(`givens.choices.${p}`);
+  const choices = choicesOf<TilesScene>(
+    offered,
+    ask,
+    "tiles",
+    (o, path) => {
+      if (o.shape !== row.shape || o.tiles.length !== 1)
+        problems.push(`${path}: an option for a row of tiles is one ${row.shape} tile`);
+      else if (o.tiles[0]!.ask || o.tiles[0]!.empty)
+        problems.push(`${path}: an option shows a tile, not a "?" or an empty place`);
+    },
+    problems,
+  );
   if (problems.length > before) return;
-  if (cards(row)) {
-    problems.push("givens.choices: a row of numbers is answered by its number; leave choices out");
-    return;
-  }
-  const options = (c as ChoicesScene).options;
-  options.forEach((o, i) => {
-    const path = `givens.choices.options[${i}]`;
-    if (row.shape === undefined) {
-      if (isObj(o) && "kind" in o)
-        problems.push(`${path}: an option for a row of things is a thing`);
-      else if (typeof o === "object" && ("ask" in o || "empty" in o))
-        problems.push(`${path}: an option shows a thing, not a "?" or an empty place`);
-      return;
-    }
-    const scene = o as Obj;
-    const tiles = scene.tiles as Tile[] | undefined;
-    if (scene.kind !== "tiles" || scene.shape !== row.shape || tiles?.length !== 1)
-      problems.push(
-        `${path}: an option for a row of tiles is one ${row.shape} tile, a tiles scene`,
-      );
-    else if (tiles[0]!.ask || tiles[0]!.empty)
-      problems.push(`${path}: an option shows a tile, not a "?" or an empty place`);
-  });
-  if (problems.length > before) return;
-  const keys = choiceKeys(c as ChoicesScene, row);
+  const keys = choiceKeys(choices, row);
   keys.forEach((key, j) => {
     const i = keys.indexOf(key);
-    if (i < j) problems.push(`givens.choices.options[${j}]: draws what options[${i}] draws`);
+    if (i < j) problems.push(`choices[${j}]: draws what choices[${i}] draws`);
   });
 }
 
@@ -417,11 +403,6 @@ function checkRow(row: Row, ask: Ask, q: Obj, g: Obj, problems: Problems): void 
     if (!row.places.some((p) => p.cell !== undefined && sameThing(p.cell as Thing, of)))
       problems.push(`question.of: no place of the row holds ${wordOf(of, 2)}`);
   }
-  if (row.shape !== undefined && ask !== "how-many-of" && g.choices === undefined && !onlyDots(row))
-    problems.push(
-      "givens.choices: a row of tiles but for dots is answered by the letter of a choice; give the choices",
-    );
-  if (g.choices !== undefined) checkChoices(g.choices, row, problems);
 }
 
 function checkRing(scene: PatternScene, problems: Problems): void {
@@ -481,7 +462,12 @@ function checkLands(scene: PatternScene, problems: Problems): void {
   });
 }
 
-function check(question: unknown, givens: unknown, scene: PatternScene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: PatternScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
@@ -493,12 +479,19 @@ function check(question: unknown, givens: unknown, scene: PatternScene | undefin
     else checkThing(q.of, "question.of", problems);
   }
   if (ask === "lands-on") flagOf(q.not, "question.not", problems);
-  if (!scene || problems.length > 0) return problems;
+  if (!scene) {
+    sceneless(ask, "a row: a line of style row, a necklace or tiles", problems);
+    return problems;
+  }
+  if (problems.length > 0) return problems;
   if (ask === "part-of-ring") checkRing(scene, problems);
   else if (ask === "lands-on") checkLands(scene, problems);
   else {
     const row = rowOf(scene, problems);
-    if (row) checkRow(row, ask, q, g, problems);
+    if (row) {
+      checkRow(row, ask, q, g, problems);
+      checkChoices(row, ask, offered, problems);
+    }
   }
   return problems;
 }
@@ -536,7 +529,12 @@ function tell(found: (Value | undefined)[]): Told {
   return { values, none: found.some((v) => v === undefined) };
 }
 
-function solveRow(scene: PatternScene, question: PatternQuestion, g: PatternGivens): Proof {
+function solveRow(
+  scene: PatternScene,
+  question: PatternQuestion,
+  g: PatternGivens,
+  choices: readonly TilesScene[],
+): Proof {
   const row = rowOf(scene, [])!;
   const reads = row.places.map((p) => p.path);
   const askAt = row.places.findIndex((p) => p.ask);
@@ -560,7 +558,7 @@ function solveRow(scene: PatternScene, question: PatternQuestion, g: PatternGive
         ? cards(row)
           ? "number"
           : "thing"
-        : g.choices
+        : choices.length > 0
           ? "tile"
           : "dots";
   const features = featuresOf(cells, mode, row);
@@ -570,7 +568,7 @@ function solveRow(scene: PatternScene, question: PatternQuestion, g: PatternGive
       `the row shows no part of up to ${longest} that repeats, nor a steady step, that tells it`,
       reads,
     );
-  const keys = g.choices ? choiceKeys(g.choices, row) : [];
+  const keys = choices.length > 0 ? choiceKeys(choices, row) : [];
   const letterOf = (key: string): Value | undefined => {
     const i = keys.indexOf(key);
     return i < 0 ? undefined : { letter: letters[i]! };
@@ -589,10 +587,7 @@ function solveRow(scene: PatternScene, question: PatternQuestion, g: PatternGive
       const n = at[0] as number;
       return n >= 0 && n <= most ? { number: n } : undefined;
     }
-    if (mode === "thing") {
-      if (g.choices) return letterOf(at[0] as string);
-      return { thing: JSON.parse(at[0] as string) as Thing };
-    }
+    if (mode === "thing") return { thing: JSON.parse(at[0] as string) as Thing };
     const tile = tileOf(at[0] as string, at[1] as string, at[2] as number, at[3] as number);
     return tile ? letterOf(drawnOf(tile, row.shape!)) : undefined;
   });
@@ -603,8 +598,8 @@ function solveRow(scene: PatternScene, question: PatternQuestion, g: PatternGive
   const many = told.values.length > 1;
   const why = many
     ? "the row goes on in more than one way"
-    : g.choices
-      ? "no choice draws what the row puts there"
+    : choices.length > 0
+      ? "no picture option draws what the row puts there"
       : `the row would run past ${most} or below none`;
   return unsolved(why, reads, many ? told.values : []);
 }
@@ -648,11 +643,12 @@ function solve(
   scene: PatternScene | undefined,
   question: PatternQuestion,
   givens?: PatternGivens,
+  offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
   if (question.ask === "part-of-ring") return solveRing(scene as NecklaceScene);
   if (question.ask === "lands-on") return solveLands(scene as LineScene, question);
-  return solveRow(scene, question, givens ?? {});
+  return solveRow(scene, question, givens ?? {}, (offered?.choices ?? []) as TilesScene[]);
 }
 
 /**

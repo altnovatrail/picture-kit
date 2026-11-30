@@ -3,21 +3,22 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { patternSolver } from "../src/solve/pattern.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const lines = examples("line");
 const necklaces = examples("necklace");
 const tiles = examples("tiles");
-const ask = (scene: unknown, question: unknown, givens?: unknown) =>
-  prove("pattern", scene, question, givens);
-const answer = (scene: unknown, question: unknown, givens?: unknown) => {
-  const proof = ask(scene, question, givens);
+/** choices, when given, are the task's picture options, A first. */
+const ask = (scene: unknown, question: unknown, givens?: unknown, choices?: unknown[]) =>
+  prove("pattern", scene, question, givens, choices && pictures(choices));
+const answer = (scene: unknown, question: unknown, givens?: unknown, choices?: unknown[]) => {
+  const proof = ask(scene, question, givens, choices);
   assert.ok(proof.proved, JSON.stringify(proof));
   return proof.answer;
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, choices?: unknown[]) => {
   try {
-    prove("pattern", scene, question, givens);
+    prove("pattern", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -26,7 +27,6 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
 };
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 const things = (...ts: string[]) => ts.map((thing) => ({ thing }));
-const letters = (...ls: string[]) => ls.map((letter) => ({ letter }));
 const ball = (color: string) => ({ ball: color });
 const balls = (...cs: string[]) => cs.map(ball);
 const E = { empty: true };
@@ -34,11 +34,9 @@ const Q = { ask: true };
 const row = (...ts: unknown[]) => ({ kind: "line", style: "row", things: ts });
 const open = (...beads: unknown[]) => ({ kind: "necklace", necklaces: [{ open: true, beads }] });
 const ring = (...beads: unknown[]) => ({ kind: "necklace", necklaces: [{ beads }] });
-/** choices draws each tile as an option of its own, a row of one square tile. */
-const choices = (...ts: object[]) => ({
-  kind: "choices",
-  options: ts.map((t) => ({ kind: "tiles", shape: "square", layout: "row", tiles: [t] })),
-});
+/** choices draws each tile as a picture option of its own, a row of one square tile. */
+const choices = (...ts: object[]) =>
+  ts.map((t) => ({ kind: "tiles", shape: "square", layout: "row", tiles: [t] }));
 const quarter = (color: string, turn: number) => ({ parts: [{ part: "quarter", color }], turn });
 const half = (color: string, turn: number) => ({ parts: [{ part: "half", color }], turn });
 
@@ -63,11 +61,11 @@ test("tiles go on by each of their rules at once: dots that grow, a turn, a colo
     { parts: [{ part: "quarter", color: "red", at: 3 }] },
     quarter("red", 1),
   );
-  assert.deepEqual(answer(tiles[6], { ask: "next-in-row" }, { choices: corner }), {
+  assert.deepEqual(answer(tiles[6], { ask: "next-in-row" }, undefined, corner), {
     letter: "C",
   });
   const fills = choices({ fill: "blue" }, { fill: "red" }, { fill: "yellow" });
-  assert.deepEqual(answer(tiles[8], { ask: "missing-in-row" }, { choices: fills }), {
+  assert.deepEqual(answer(tiles[8], { ask: "missing-in-row" }, undefined, fills), {
     letter: "B",
   });
   // Round a ring of six hexagons the tile turns a step at a time, and the turns close.
@@ -77,11 +75,7 @@ test("tiles go on by each of their rules at once: dots that grow, a turn, a colo
     layout: "row",
     tiles: [{ ...(tiles[2] as { tiles: object[] }).tiles[0], turn }],
   }));
-  const hexes = ask(
-    tiles[2],
-    { ask: "missing-in-row" },
-    { choices: { kind: "choices", options: arcs } },
-  );
+  const hexes = ask(tiles[2], { ask: "missing-in-row" }, undefined, arcs);
   assert.deepEqual(hexes.proved && hexes.answer, { letter: "A" });
   assert.equal(hexes.reads.length, 6);
 });
@@ -92,11 +86,11 @@ test("at-place reads a place past the row: a far tile, a bead after the string, 
     { parts: [{ part: "half", color: "blue" }], turn: 2 },
     { parts: [{ part: "diagonal", color: "green", at: 1 }] },
   );
-  assert.deepEqual(answer(tiles[14], { ask: "at-place" }, { place: 20, choices: parts }), {
+  assert.deepEqual(answer(tiles[14], { ask: "at-place" }, { place: 20 }, parts), {
     letter: "B",
   });
   const turning = choices(half("red", 3), half("blue", 3), half("blue", 1), half("yellow", 3));
-  assert.deepEqual(answer(tiles[15], { ask: "at-place" }, { place: 20, choices: turning }), {
+  assert.deepEqual(answer(tiles[15], { ask: "at-place" }, { place: 20 }, turning), {
     letter: "B",
   });
   assert.deepEqual(
@@ -145,9 +139,10 @@ test("number cards grow by a step, and a row past 20, or one no rule tells, has 
   const none = ask(
     tiles[6],
     { ask: "next-in-row" },
-    { choices: choices(quarter("red", 0), quarter("blue", 3)) },
+    undefined,
+    choices(quarter("red", 0), quarter("blue", 3)),
   );
-  assert.deepEqual(!none.proved && none.why, "no choice draws what the row puts there");
+  assert.deepEqual(!none.proved && none.why, "no picture option draws what the row puts there");
 });
 
 test("how-many-of fills the row's empty places, or runs it on to the length given, and counts", () => {
@@ -281,8 +276,9 @@ test("the topics' examples prove their keys under every order of the options", (
           Q,
         ],
       },
-      givens: {
-        choices: choices(
+      question: { ask: "next-in-row" },
+      ...pictures(
+        choices(
           ...(
             [
               ["blue", 3],
@@ -296,9 +292,7 @@ test("the topics' examples prove their keys under every order of the options", (
             turn,
           })),
         ),
-      },
-      question: { ask: "next-in-row" },
-      options: letters("A", "B", "C", "D", "E"),
+      ),
       key: 0,
     },
     {
@@ -357,18 +351,14 @@ test("a fact the question does not read refuses the task: the picture distracts"
     solver: "pattern",
     scene: tiles[2],
     question: { ask: "missing-in-row" },
-    givens: {
-      choices: {
-        kind: "choices",
-        options: [0, 3].map((turn) => ({
-          kind: "tiles",
-          shape: "hexagon",
-          layout: "row",
-          tiles: [{ ...(tiles[2] as { tiles: object[] }).tiles[0], turn }],
-        })),
-      },
-    },
-    options: letters("A", "B"),
+    ...pictures(
+      [0, 3].map((turn) => ({
+        kind: "tiles",
+        shape: "hexagon",
+        layout: "row",
+        tiles: [{ ...(tiles[2] as { tiles: object[] }).tiles[0], turn }],
+      })),
+    ),
     key: 1,
   };
   assert.deepEqual(checkTask(hexes), [
@@ -408,7 +398,7 @@ test("a row that is not one, or a question it cannot ask, is refused with its pa
   ]);
   assert.deepEqual(refused(lines[23], { ask: "next-in-row" }, 1), ["givens: must be an object"]);
   assert.deepEqual(refused(tiles[6], { ask: "next-in-row" }), [
-    "givens.choices: a row of tiles but for dots is answered by the letter of a choice; give the choices",
+    "choices: next-in-row answers by the letter of a picture option, and the task has none; give two or more",
   ]);
   assert.deepEqual(refused(lines[23], { ask: "skip" }), [
     "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on",
@@ -439,7 +429,7 @@ test("at-place and how-many-of refuse a place the picture shows, and a row they 
     "givens.place: the row draws place 4, so the picture answers",
   ]);
   const parts = choices(quarter("red", 0), half("blue", 2));
-  assert.deepEqual(refused(tiles[14], { ask: "at-place" }, { place: 19, choices: parts }), [
+  assert.deepEqual(refused(tiles[14], { ask: "at-place" }, { place: 19 }, parts), [
     "tiles[7].label: names place 20, and the tile stands for place 19",
   ]);
   const shifted = {
@@ -448,7 +438,7 @@ test("at-place and how-many-of refuse a place the picture shows, and a row they 
       i === 0 ? { ...t, label: "2" } : t,
     ),
   };
-  assert.deepEqual(refused(shifted, { ask: "at-place" }, { place: 20, choices: parts }), [
+  assert.deepEqual(refused(shifted, { ask: "at-place" }, { place: 20 }, parts), [
     "tiles[0].label: names place 2, and the tile stands for place 1",
   ]);
   assert.deepEqual(refused(tiles[3], { ask: "how-many-of", of: "fruit.apple" }, { length: 30 }), [
@@ -483,62 +473,61 @@ test("at-place and how-many-of refuse a place the picture shows, and a row they 
 });
 
 test("choices are refused unless each draws one option the row could take, all different", () => {
-  const corner = (c: unknown) => refused(tiles[6], { ask: "next-in-row" }, { choices: c });
-  assert.deepEqual(corner([1, 2]), [
-    'givens.choices: must be a scene of choices, {"kind": "choices", "options": […]}',
-  ]);
-  assert.deepEqual(corner({ kind: "choices", options: ["fruit.apple"] }), [
-    "givens.choices.options: must hold at least 2",
-  ]);
+  const corner = (c: unknown[]) => refused(tiles[6], { ask: "next-in-row" }, undefined, c);
+  assert.deepEqual(corner(choices(quarter("red", 3))), ["choices: must hold at least 2"]);
   assert.deepEqual(
-    corner({
-      kind: "choices",
-      options: ["fruit.apple", { kind: "tiles", shape: "hexagon", layout: "row", tiles: [{}] }],
-    }),
+    corner([
+      examples("die")[0],
+      { kind: "tiles", shape: "hexagon", layout: "row", tiles: [{}] },
+      { kind: "tiles", shape: "square", layout: "row", tiles: [{}, {}] },
+    ]),
     [
-      "givens.choices.options[0]: an option for a row of tiles is one square tile, a tiles scene",
-      "givens.choices.options[1]: an option for a row of tiles is one square tile, a tiles scene",
+      "choices[0]: must be a scene of tiles",
+      "choices[1]: an option for a row of tiles is one square tile",
+      "choices[2]: an option for a row of tiles is one square tile",
     ],
   );
   assert.deepEqual(corner(choices(Q, quarter("red", 3))), [
-    'givens.choices.options[0]: an option shows a tile, not a "?" or an empty place',
+    'choices[0]: an option shows a tile, not a "?" or an empty place',
   ]);
   assert.deepEqual(
     corner(
       choices(quarter("red", 3), { parts: [{ part: "quarter", color: "red", at: 1 }], turn: 2 }),
     ),
-    ["givens.choices.options[1]: draws what options[0] draws"],
+    ["choices[1]: draws what choices[0] draws"],
   );
-  const lamps = (c: unknown) => refused(lines[23], { ask: "next-in-row" }, { choices: c });
-  assert.deepEqual(
-    lamps({
-      kind: "choices",
-      options: [
-        "thing.bulb",
-        { kind: "die", standard: true, dice: [{ top: 1, front: 2, right: 3 }] },
-        Q,
-      ],
-    }),
-    [
-      "givens.choices.options[1]: an option for a row of things is a thing",
-      'givens.choices.options[2]: an option shows a thing, not a "?" or an empty place',
-    ],
-  );
-  assert.deepEqual(
-    answer(
-      lines[23],
-      { ask: "next-in-row" },
-      { choices: { kind: "choices", options: ["thing.oil-lamp", "thing.bulb"] } },
-    ),
-    { letter: "B" },
-  );
+  assert.deepEqual(refused(lines[23], { ask: "next-in-row" }, undefined, choices(Q, Q)), [
+    "choices: a row of things is answered by its thing, and its options are no pictures",
+  ]);
   assert.deepEqual(
     refused(
       row({ card: "1" }, { card: "2" }, { card: "3" }, Q),
       { ask: "next-in-row" },
-      { choices: { kind: "choices", options: [{ card: "4" }, { card: "5" }] } },
+      undefined,
+      choices(quarter("red", 3), quarter("red", 1)),
     ),
-    ["givens.choices: a row of numbers is answered by its number; leave choices out"],
+    ["choices: a row of numbers is answered by its number, and its options are no pictures"],
+  );
+  // A row of dots alone is answered by its number, or by the letter of a tile when it has choices.
+  const dots = (n: number) => ({
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    tiles: [{ dots: { count: n } }],
+  });
+  assert.deepEqual(answer(tiles[3], { ask: "next-in-row" }, undefined, [dots(8), dots(9)]), {
+    letter: "B",
+  });
+  assert.deepEqual(
+    refused(
+      undefined,
+      { ask: "next-in-row" },
+      undefined,
+      choices(quarter("red", 3), quarter("red", 1)),
+    ),
+    [
+      "scene: next-in-row reads a row: a line of style row, a necklace or tiles, and the task has none",
+    ],
   );
 });
 

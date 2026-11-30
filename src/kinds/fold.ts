@@ -218,10 +218,23 @@ function originOf(final: readonly Atom[]): { r: number; c: number; rows: number;
   return { r, c, rows: Math.ceil(box.y1) - r, cols: Math.ceil(box.x1) - c };
 }
 
-type Image = { r: number; c: number; shape: HoleShape; turn: number };
+/**
+ * Image is a hole as it lies on the sheet laid open: its square, from 0 at the top left, its shape,
+ * and its turn, 0 for a shape that looks the same turned.
+ */
+export type Image = { r: number; c: number; shape: HoleShape; turn: number };
 
-/** unfold works out the flat sheet: the atoms that stay, and every image of every hole. */
-function unfold(scene: FoldScene, folded: Folded): { atoms: Atom[]; holes: Image[] } {
+/**
+ * unfold works out the sheet of a checked scene laid open, as the kind draws and words it: the
+ * atoms of the sheet that stay, the parts cut away gone, and every image of every hole, in the
+ * order of their squares. An open sheet, with no folds, is itself.
+ */
+export function unfold(scene: FoldScene): { atoms: Atom[]; holes: Image[] } {
+  return laidOpen(scene, foldSheet(scene.sheet, scene.folds ?? [])!);
+}
+
+/** laidOpen is unfold of a sheet already folded. */
+function laidOpen(scene: FoldScene, folded: Folded): { atoms: Atom[]; holes: Image[] } {
   const o = originOf(folded.final);
   const cut = new Set<number>();
   for (const c of scene.cuts ?? [])
@@ -606,7 +619,7 @@ function sayPlace(r: number, c: number): string {
 
 /** flatWords says the sheet unfolded: its holes, the parts cut away, the pieces it falls into. */
 function flatWords(scene: FoldScene, folded: Folded): string {
-  const { atoms, holes } = unfold(scene, folded);
+  const { atoms, holes } = laidOpen(scene, folded);
   const out: string[] = [];
   const groups = new Map<string, { count: number; places: string[] }>();
   for (const h of holes) {
@@ -712,7 +725,7 @@ export const fold: Kind = {
           drawHole(pen, h.shape, h.turn ?? 0, c.x, c.y, s);
         }
       } else if (frame.what === "flat") {
-        const { atoms, holes } = unfold(typed, folded);
+        const { atoms, holes } = laidOpen(typed, folded);
         drawPaper(pen, atoms, at, typed);
         for (const h of holes) {
           const c = at({ x: h.c + 0.5, y: h.r + 0.5 });

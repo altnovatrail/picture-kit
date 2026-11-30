@@ -3,8 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Task } from "../src/solve/index.ts";
-import { type Option, provesKey, type Solver } from "../src/solve/proof.ts";
+import { type Task, turned } from "../src/solve/index.ts";
 
 /** uses counts how many times a picture places an emoji. */
 export function uses(svg: string, code: string): number {
@@ -19,29 +18,20 @@ export function examples(kind: string): unknown[] {
 }
 
 /**
- * turns gives the task under every rotation of its options, the key moved with its option, so
- * that a test holds a task's key whatever the order the options are shown in.
+ * turns gives the task under every turn of its options, as the gate turns them: the key moved with
+ * its option, and each picture option's scene with it, lettered anew by its place.
  */
 export function turns(task: Task): Task[] {
-  const n = task.options.length;
-  return task.options.map((_, r) => ({
-    ...task,
-    options: task.options.map((_, i) => task.options[(i + r) % n]),
-    key: (task.key - r + n) % n,
-  }));
+  return task.options.map((_, by) => turned(task, by));
 }
 
 /**
- * alone holds a task with no scene to its key through its solver alone: the question and the
- * givens pass the solver's check, and exactly one option matches its proof, whatever the order of
- * the options. prove and checkTask refuse a task with no scene for a solver that reads a kind,
- * though a solver of an order or of ways also answers from the statement alone.
+ * pictures is what a task offers when every option is a picture option: a letter option for each
+ * scene, A first, and the scenes as its choices.
  */
-export function alone(solver: Solver, task: Omit<Task, "solver" | "scene">): string[] {
-  const problems = solver.check(task.question, task.givens, undefined);
-  if (problems.length > 0) return problems;
-  const proof = solver.solve(undefined, task.question, task.givens);
-  return turns({ solver: solver.name, ...task }).flatMap((t) =>
-    provesKey(proof, t.options as Option[], t.key),
-  );
+export function pictures(choices: readonly unknown[]): {
+  options: { letter: string }[];
+  choices: readonly unknown[];
+} {
+  return { options: choices.map((_, i) => ({ letter: "ABCDEF"[i]! })), choices };
 }

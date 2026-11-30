@@ -51,7 +51,7 @@ A task's statement leans on these meanings; the words say what a model needs of 
 
 ## A topic's solver
 
-A kind may have a topic's solver, `src/solve/<kind>.ts`, which proves a task's key from the scene (`docs/architecture.md` describes the API). Its `facts(scene)` names, by path, every member of a scene that shows a fact — a count, a value, a point —, and every proof names in `reads` each member it read; the gate refuses a task whose scene shows a fact no read covers. A new member of a kind that shows a fact enters its solver's `facts`, and the solver reads it or refuses the question, so that no picture shows what its task does not need. A kind's own counting, as countfig's of its `facts`, is exported from the kind's file and called by the solver, never written twice.
+A kind may have a topic's solver, `src/solve/<kind>.ts`, which proves a task's key from the scene (`docs/architecture.md` describes the API). Its `facts(scene)` names, by path, every member of a scene that shows a fact — a count, a value, a point —, and every proof names in `reads` each member it read; the gate refuses a task whose scene shows a fact no read covers. A new member of a kind that shows a fact enters its solver's `facts`, and the solver reads it or refuses the question, so that no picture shows what its task does not need. A kind's own reading of a scene is exported from the kind's file and called by the solver, never written twice: countfig's counting of its `facts`, the trains of `gears`, the overlaps of `layers`, `unfold` of `fold`, `together` of `overlay`, the picture of `cubes`, triangle by triangle, and the digits' matches of `matchsticks`. These exports are the package's own: `src/index.ts` does not export them.
 
 ## Tests and examples
 

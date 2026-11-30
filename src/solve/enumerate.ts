@@ -2,9 +2,18 @@ import type { GroupsScene } from "../kinds/groups.ts";
 import type { MapScene } from "../kinds/map.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { choicesOf } from "./choice-scenes.ts";
 import { permutations } from "./order.ts";
-import { type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, flagOf } from "./question.ts";
+import {
+  letters,
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+} from "./proof.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /**
  * A rule of an order of things on a shelf: at and not-at put a thing at an
@@ -25,8 +34,7 @@ export type ShelfRule =
  * - `how-many-pairs-within`: count, the number in the group, and eachWay,
  *   true when a pair is counted once from each side (a card from A to B and
  *   one from B to A).
- * - `which-is-missing`: kinds, the things of each kind a way takes one of,
- *   and options, the way each option (A), (B) … shows, as its things.
+ * - `which-is-missing`: kinds, the things of each kind a way takes one of.
  * - `how-many-orders`: things, the names of the things to order, and rules.
  */
 export type EnumerateGivens = {
@@ -37,7 +45,6 @@ export type EnumerateGivens = {
   count?: number;
   eachWay?: boolean;
   kinds?: Thing[][];
-  options?: Thing[][];
   things?: string[];
   rules?: ShelfRule[];
 };
@@ -58,7 +65,8 @@ export type EnumerateGivens = {
  *   number; it reads no scene.
  * - `which-is-missing`: the one way of all those that take one thing of
  *   each of givens.kinds that no group of the scene shows, each group a way,
- *   answered by the letter of the option that shows it.
+ *   answered by the letter of the task's picture option that shows it, each
+ *   a scene of groups of one group, a way.
  * - `how-many-orders`: the orders of givens.things, at most four, that keep
  *   every rule, a number; it reads no scene.
  */
@@ -84,7 +92,7 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "how-many-pairs": ["counts"],
   "how-many-routes": ["from", "via", "to"],
   "how-many-pairs-within": ["count", "eachWay"],
-  "which-is-missing": ["kinds", "options"],
+  "which-is-missing": ["kinds"],
   "how-many-orders": ["things", "rules"],
 };
 
@@ -97,7 +105,6 @@ const reading: Record<EnumerateQuestion["ask"], string | undefined> = {
   "how-many-orders": undefined,
 };
 
-const letters = "ABCDEF";
 const orderMost = 4;
 const shelfRules = ["at", "not-at", "next-to", "not-next-to", "left-of", "right-of"] as const;
 type Scene = GroupsScene | MapScene;
@@ -116,10 +123,10 @@ function waysOf(kinds: readonly Thing[][]): Thing[][] {
 }
 
 /** groupThings lists the things of a group, refusing a thing that stands in it twice. */
-function groupThings(scene: GroupsScene, i: number, problems: Problems): Thing[] {
+function groupThings(scene: GroupsScene, i: number, problems: Problems, at = ""): Thing[] {
   const out: Thing[] = [];
   scene.groups[i]!.items.forEach((item, j) => {
-    const path = `groups[${i}].items[${j}]`;
+    const path = `${at}${at ? "." : ""}groups[${i}].items[${j}]`;
     if (item.count !== 1)
       problems.push(`${path}.count: each choice stands once; ${item.count} alike are one choice`);
     if (out.some((t) => sameThing(t, item.thing)))
@@ -142,7 +149,17 @@ function checkThings(value: unknown, path: string, problems: Problems, least: nu
   return out;
 }
 
-function checkMissing(g: Obj, scene: GroupsScene, problems: Problems): void {
+/** wayOf is the way a picture option shows: the things of its one group, each once. */
+function wayOf(choice: GroupsScene): Thing[] {
+  return choice.groups[0]!.items.map((item) => item.thing);
+}
+
+function checkMissing(
+  g: Obj,
+  scene: GroupsScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
   const before = problems.length;
   const kinds = list(g.kinds, "givens.kinds", problems, 2, 3).map((k, i) =>
     checkThings(k, `givens.kinds[${i}]`, problems, 2),
@@ -152,9 +169,16 @@ function checkMissing(g: Obj, scene: GroupsScene, problems: Problems): void {
     if (all.findIndex((o) => sameThing(o, t)) !== i)
       problems.push(`givens.kinds: ${wordOf(t)} is in two kinds`);
   });
-  list(g.options, "givens.options", problems, 2, 6).forEach((o, i) => {
-    checkThings(o, `givens.options[${i}]`, problems, 1);
-  });
+  choicesOf<GroupsScene>(
+    offered,
+    "which-is-missing",
+    "groups",
+    (o, path) => {
+      if (o.groups.length !== 1) problems.push(`${path}: must be a scene of one group, a way`);
+      else groupThings(o, 0, problems, path);
+    },
+    problems,
+  );
   if (problems.length > before) return;
   const shown: Thing[][] = [];
   scene.groups.forEach((_, i) => {
@@ -211,7 +235,12 @@ function placeOf(scene: MapScene, id: unknown, path: string, problems: Problems)
     problems.push(`${path}: must be the id of a place of the map`);
 }
 
-function check(question: unknown, givens: unknown, scene: Scene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: Scene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
@@ -243,7 +272,7 @@ function check(question: unknown, givens: unknown, scene: Scene | undefined): st
       break;
     case "how-many-routes": {
       if (!scene) {
-        problems.push("scene: how-many-routes reads a map");
+        sceneless(ask, "a map", problems);
         break;
       }
       const map = scene as MapScene;
@@ -262,8 +291,8 @@ function check(question: unknown, givens: unknown, scene: Scene | undefined): st
       flagOf(g.eachWay, "givens.eachWay", problems);
       break;
     case "which-is-missing":
-      if (!scene) problems.push("scene: which-is-missing reads the groups of the ways shown");
-      else checkMissing(g, scene as GroupsScene, problems);
+      if (!scene) sceneless(ask, "the ways shown, a scene of groups", problems);
+      else checkMissing(g, scene as GroupsScene, offered, problems);
       break;
     case "how-many-orders":
       checkRules(g, problems);
@@ -320,6 +349,7 @@ function solve(
   scene: Scene | undefined,
   question: EnumerateQuestion,
   givens: EnumerateGivens,
+  offered?: Offered,
 ): Proof {
   const g = givens ?? {};
   switch (question.ask) {
@@ -344,12 +374,13 @@ function solve(
       return solved({ number: g.eachWay ? n * (n - 1) : (n * (n - 1)) / 2 }, []);
     }
     case "which-is-missing": {
+      if (!scene) return noScene;
       const groups = scene as GroupsScene;
       const shown = groups.groups.map((gr) => gr.items.map((item) => item.thing));
       const missing = waysOf(g.kinds!).filter((w) => !shown.some((s) => sameSet(s, w)));
       const reads = itemReads(groups);
-      const hits = g.options!.flatMap((o, i) =>
-        missing.some((w) => sameSet(w, o)) ? [{ letter: letters[i]! }] : [],
+      const hits = ((offered?.choices ?? []) as GroupsScene[]).flatMap((o, i) =>
+        missing.some((w) => sameSet(w, wayOf(o))) ? [{ letter: letters[i]! }] : [],
       );
       if (missing.length === 1 && hits.length === 1) return solved(hits[0]!, reads);
       const ways = missing.map((w) => w.map((t) => wordOf(t)).join(" and "));

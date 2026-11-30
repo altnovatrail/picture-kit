@@ -263,6 +263,8 @@ test("the facts are the sheets, or the page and its marks; the question and give
     "givens: must be an object",
   ]);
   assert.equal(calendarSolver.solve(undefined, { ask: "date-after" }, { days: 1 }).proved, false);
-  assert.deepEqual(calendarSolver.check({ ask: "date-after" }, { days: 1 }, undefined), []);
+  assert.deepEqual(calendarSolver.check({ ask: "date-after" }, { days: 1 }, undefined), [
+    "scene: date-after reads a scene of calendar, and the task has none",
+  ]);
   assert.equal(calendarSolver.questions.length, 4);
 });

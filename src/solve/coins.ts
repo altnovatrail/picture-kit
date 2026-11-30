@@ -3,7 +3,7 @@ import { int, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import type { HolderRef } from "./groups.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, flagOf, namedGroups, noGivens, refOf } from "./question.ts";
+import { askOf, flagOf, namedGroups, noGivens, refOf, sceneless } from "./question.ts";
 
 /** A good on the shelf of a scene of coins, by its index in goods or by its label. */
 export type GoodRef = number | string;
@@ -108,7 +108,11 @@ function check(question: unknown, givens: unknown, scene: CoinsScene | undefined
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
+  if (!scene) {
+    sceneless(read.ask, "a scene of coins", problems);
+    return problems;
+  }
   const { q, ask } = read;
   const groups = groupsOf(scene);
   const labels = groups.map((g) => g.label);

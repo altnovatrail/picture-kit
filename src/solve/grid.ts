@@ -3,7 +3,7 @@ import { isObj, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The questions about a maze or a board of squares, a grid with things in
@@ -75,6 +75,7 @@ function check(question: unknown, givens: unknown, scene: GridScene | undefined)
   if (!read) return problems;
   const { ask } = read;
   const wanted = ask === "reaches" ? ["walker"] : ["walker", "goal"];
+  if (!scene) sceneless(ask, "a scene of grid, the maze", problems);
   if (!isObj(givens)) {
     problems.push(
       `givens: must be an object with ${wanted.join(" and ")}, as {"walker": "animal.mouse"}`,
