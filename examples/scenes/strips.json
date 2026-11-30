@@ -1,0 +1,166 @@
+[
+  {
+    "kind": "strips",
+    "cells": 8,
+    "folds": [{}, {}, {}],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 8,
+    "color": "green",
+    "folds": [
+      {},
+      {
+        "move": "right",
+        "way": "under"
+      },
+      {}
+    ],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 16,
+    "color": "blue",
+    "folds": [{}, {}, {}, {}],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 10,
+    "color": "orange",
+    "folds": [
+      {
+        "line": 3
+      },
+      {
+        "line": 4,
+        "move": "right"
+      },
+      {}
+    ],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": ["A", "B", "C", "D", "E", "F", "G", "H"],
+    "color": "pink",
+    "folds": [
+      {
+        "fan": 4
+      },
+      {}
+    ],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 12,
+    "color": "green",
+    "folds": [
+      {
+        "fan": 3
+      }
+    ],
+    "cuts": [1]
+  },
+  {
+    "kind": "strips",
+    "cells": 10,
+    "folds": [
+      {},
+      {
+        "line": 2,
+        "move": "right"
+      }
+    ],
+    "cuts": [0, 2]
+  },
+  {
+    "kind": "strips",
+    "cells": 6,
+    "color": "purple",
+    "folds": [
+      {
+        "line": 2,
+        "move": "right"
+      },
+      {}
+    ],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 12,
+    "color": "pink",
+    "folds": [
+      {},
+      {
+        "fan": 3
+      }
+    ],
+    "holes": [0]
+  },
+  {
+    "kind": "strips",
+    "cells": 16,
+    "folds": [{}, {}, {}]
+  },
+  {
+    "kind": "strips",
+    "cells": 9,
+    "color": "orange",
+    "folds": [
+      {
+        "fan": 3,
+        "way": "over"
+      }
+    ],
+    "holes": [0, 2]
+  },
+  {
+    "kind": "strips",
+    "cells": 14,
+    "color": "blue",
+    "folds": [
+      {
+        "line": 4,
+        "way": "under"
+      },
+      {
+        "line": 4,
+        "move": "right"
+      },
+      {
+        "line": 2
+      },
+      {},
+      {}
+    ],
+    "ask": true
+  },
+  {
+    "kind": "strips",
+    "cells": 8,
+    "color": "white",
+    "folds": [{}, {}, {}],
+    "cuts": [0]
+  },
+  {
+    "kind": "strips",
+    "cells": ["Mo", "Tu", "We", "Th", "Fr", "Sa"],
+    "color": "blue",
+    "folds": [
+      {
+        "fan": 3,
+        "way": "over"
+      },
+      {
+        "move": "right",
+        "way": "under"
+      }
+    ],
+    "ask": true
+  }
+]
