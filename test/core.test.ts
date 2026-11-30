@@ -18,6 +18,15 @@ test("a symbol prefixes every id and every reference to one", () => {
   assert.doesNotMatch(symbol, /"#g1"|\(#g1\)/);
 });
 
+test("comments are dropped from a symbol, and no part of one is left behind", () => {
+  const wrap = (body: string) => symbolOf("1f350", `<svg viewBox="0 0 128 128">${body}</svg>`);
+  assert.equal(wrap('<!-- a --><path d="M0 0"/><!-- b -->'), wrap('<path d="M0 0"/>'));
+  assert.equal(wrap('<!--<!-- x -->--><path d="M0 0"/>'), wrap('--><path d="M0 0"/>'));
+  assert.equal(wrap('<path d="M0 0"/><!-- never closed <g/>'), wrap('<path d="M0 0"/>'));
+  for (const body of ["<!-<!---->-->", "<!--->", "<<!---->!--x-->"])
+    assert.doesNotMatch(wrap(body), /<!--/, body);
+});
+
 test("Illustrator's private elements and attributes are dropped from a symbol", () => {
   const file =
     '<svg xmlns:i="ns" viewBox="0 0 128 128"><g i:extraneous="self"><path d="M0 0"/></g><i:aipgf id="a" i:pgfEncoding="zstd">QUJD</i:aipgf><i:pgf/></svg>';
