@@ -27,4 +27,5 @@ The code is the package `@altnovatrail/picture-kit` in the root: the library in 
 - **Versions.** Exact, and a third-party one at least three days old when it is installed, transitive ones too.
 - **Run time.** Nothing under `src/` imports a module of Node or another package, or uses the DOM: the package has no dependency at run time and draws in Node and in a browser alike. Biome's rule against non-null assertions is off: under `noUncheckedIndexedAccess`, an index the code has bounded is asserted with `!`.
 - **Generated files.** After an object is added to `src/objects.ts`, or after a move to a new tag of Noto Emoji in `scripts/noto.ts`, `just noto` writes `src/noto.ts` and `NOTICE` anew. Neither is edited by hand.
+- **The release.** `.github/workflows/release.yml` and `just release-files` write and check the files of a release; its paths name what a consumer gets, and a change of one of them gives a new version on its merge. A change of the package's public types changes `scripts/consumer/main.ts` too.
 - **The gallery.** `just gallery` builds `gallery/` and serves it at `http://127.0.0.1:5180/`. It is never committed and never ships.

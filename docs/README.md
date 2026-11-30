@@ -11,6 +11,11 @@ The repository opens in its devcontainer, which has Node.js and just; `just --li
 - `just ci` — the four checks CI runs: `ci-lint`, `ci-test`, `ci-vuln` and `ci-licenses`. `ci-lint` and `ci-licenses` need the network, and `ci-licenses` needs `spec/` checked out.
 - `just noto` — the emoji of the list of objects, `src/noto.ts`, and `NOTICE`, written anew from Noto Emoji after an object is added.
 - `just fmt` — formats the code as `ci-lint` checks it.
+- `just release-files v0.1.0` — the files of a release into `dist/`, as the shared release builds them: what a pull request's trial and a release run. Nobody tags by hand: a release comes out by itself after CI on `main`.
+
+## Contributing
+
+Report a bug or propose a change in an [issue](https://github.com/altnovatrail/picture-kit/issues), in English, and open one before a pull request unless the pull request fixes a typo or a broken link. How a change comes in, with every commit signed off, and what every change keeps to are in the organization's [CONTRIBUTING.md](https://github.com/altnovatrail/.github/blob/main/CONTRIBUTING.md); the rules every NovaTrail repository shares are in spec's [RULES.md](https://github.com/altnovatrail/spec/blob/main/RULES.md): code comes with its tests. Report a vulnerability privately, as the [security policy](https://github.com/altnovatrail/picture-kit/security/policy) says, never in a public issue.
 
 ## The documents
 

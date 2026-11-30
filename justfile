@@ -6,7 +6,8 @@
 # Firefox and has no recipe ci-engines.
 # Only ci-licenses reads spec/: it runs spec's recipes licenses-check-repo and release-verify-npm,
 # and the licenses job alone gets the submodule. The code and its tests read nothing of spec/, and
-# the documents are checked by spec's own recipe, just -f spec/justfile docs-check-repo.
+# the documents are checked by spec's own recipe, just -f spec/justfile docs-check-repo. One more
+# recipe is .github's shared release.yml's: release-files writes the files of a release.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -30,7 +31,8 @@ ci-lint: _install
 
 # Build the package, run the tests in Node with the coverage of the package's sources, which
 # .github's TypeScript wrapper sends to Codecov from coverage/lcov.info, and check the package the
-# way a consumer takes it. The tests print to the terminal, and the report goes to its file.
+# way a consumer takes it: its files and what it draws, and its declarations under a consumer's
+# TypeScript. The tests print to the terminal, and the report goes to its file.
 ci-test: build
     rm -rf coverage
     mkdir coverage
@@ -39,6 +41,7 @@ ci-test: build
         --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \
         'test/**/*.test.ts'
     node scripts/package.ts
+    node scripts/consumer.ts
 
 # Fail on a published advisory, high or above, for a package the package ships with: it ships
 # with none, so the check holds the line for the first one. Of the tools of development,
@@ -65,6 +68,44 @@ ci-licenses:
 build: _install
     rm -rf lib
     {{ bin }}/tsc -p tsconfig.build.json
+
+# Write the files of the release of a version, v0.1.0 say, into dist/, as .github's shared
+# release.yml runs it: in the toolchain-core stage, on the tree of the commit alone, with no git, no
+# spec submodule and no token. They are the package's archive, as npm pack makes it, with the
+# version without its v and NOTICE in it; LICENSE; and SHA256SUMS of the two. The archive is packed
+# from a copy of what npm pack takes of the tree, by npm's own list, with the version set there, so
+# that the package.json of the tree keeps 0.0.0. scripts/release.ts checks the archive itself and
+# names it, and the trial consumer takes it as a consumer's TypeScript does, under NodeNext and
+# Bundler: a release a consumer could not build with is no release. npm pack fixes every file's
+# time and order, so a build of the same commit gives the same sums, and the sums are printed for
+# whoever builds it again to compare.
+release-files version: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version={{ quote(version) }}
+    if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+        echo "release-files: the version is v<major>.<minor>.<patch>, as v0.1.0, not ${version}" >&2
+        exit 1
+    fi
+    number="${version#v}"
+    node scripts/package.ts
+    rm -rf dist
+    mkdir dist
+    stage="$(mktemp -d)"
+    trap 'rm -rf "$stage"' EXIT
+    # What npm pack takes of the tree, copied as it is: the list is npm's own, from package.json.
+    npm pack --dry-run --json --ignore-scripts \
+        | node -e 'for (const { path } of JSON.parse(require("fs").readFileSync(0, "utf8"))[0].files) console.log(path)' \
+        | while IFS= read -r path; do cp --parents -- "$path" "$stage"; done
+    # npm pack keeps the modes of what it packs, which the umask of whoever built lib/ and copied it
+    # gave: one set of modes, whoever builds, for the same sums.
+    chmod -R u=rwX,go=rX "$stage"
+    packed="$(cd "$stage" && npm pkg set version="$number" && npm pack --json --ignore-scripts --pack-destination "$OLDPWD/dist")"
+    archive="$(node scripts/release.ts "$number" <<< "$packed")"
+    node scripts/consumer.ts --release
+    cp LICENSE dist/LICENSE
+    (cd dist && sha256sum -- "$archive" LICENSE > SHA256SUMS)
+    cat dist/SHA256SUMS
 
 # Build the gallery of the example scenes anew into gallery/ — every scene of examples/scenes/,
 # its words and its JSON — and serve it at
