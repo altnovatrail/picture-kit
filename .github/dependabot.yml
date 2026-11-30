@@ -1,0 +1,22 @@
+version: 2
+
+updates:
+  # The actions of the workflows, and the references to .github's shared workflows with them.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      # Every reference to a shared workflow of .github in one pull request, to one release:
+      # Dependabot names each altnovatrail/.github/.github/workflows/<file>.yml.
+      shared-workflows:
+        patterns: ["altnovatrail/.github/*"]
+
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3

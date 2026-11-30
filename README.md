@@ -1,1 +1,22 @@
 # picture-kit
+
+[![CI](https://github.com/altnovatrail/picture-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/altnovatrail/picture-kit/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/altnovatrail/picture-kit/actions/workflows/codeql.yml/badge.svg)](https://github.com/altnovatrail/picture-kit/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/altnovatrail/picture-kit/badge)](https://scorecard.dev/viewer/?uri=github.com/altnovatrail/picture-kit)
+[![License](https://img.shields.io/github/license/altnovatrail/picture-kit)](LICENSE)
+
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=altnovatrail_picture-kit&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=altnovatrail_picture-kit)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=altnovatrail_picture-kit&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=altnovatrail_picture-kit)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=altnovatrail_picture-kit&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=altnovatrail_picture-kit)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=altnovatrail_picture-kit&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=altnovatrail_picture-kit)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=altnovatrail_picture-kit&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=altnovatrail_picture-kit)
+
+picture-kit draws the pictures of tasks from scenes. A scene is data, not a drawing: the kind of the picture — balances, groups of things, a grid, cubes, dice, a clock and others of a closed list — and its members, as JSON. The library checks a scene against its kind, draws it as SVG, the same scene always the same bytes, and words it as the picture's text alternative.
+
+A model that writes a task writes its scene, and a program draws it, so the picture shows exactly what the task says, and a solver can read the same scene to prove the task's key. The objects in a picture are Noto Emoji's SVGs; the rest the library draws in one style of its own.
+
+A component of [NovaTrail](https://github.com/altnovatrail/spec), a universal open platform for adaptive learning, interactive lessons and AI tutoring.
+
+It is a library for the pictures of the tasks of `modules`, and later for a module's task generator and for `app`, which may draw a picture on the device; it calls no other component.
+
+Its card is in the architecture of [spec](https://github.com/altnovatrail/spec); its own documents, its decisions and its plan are in [docs/](docs/README.md).
