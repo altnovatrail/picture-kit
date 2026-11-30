@@ -1,0 +1,14 @@
+[
+  { "grade": 6, "why": "a building beside its views; pick the view from above" },
+  { "grade": 6, "why": "a plan with heights; pick the view from the front" },
+  { "grade": 6, "why": "views from the front and right; the most cubes" },
+  { "grade": 6, "why": "views from the front and left; the fewest cubes" },
+  { "grade": 6, "why": "three views of a building; the fewest cubes it needs" },
+  { "grade": 6, "why": "a plan with hidden stacks; the views tell one" },
+  { "grade": 6, "why": "stamps of a building; find the side of each" },
+  { "grade": 6, "why": "take cubes away and keep the front and right views" },
+  { "grade": 6, "why": "rain on a platform of towers; how much water stays" },
+  { "grade": 6, "why": "rain on towers; how many separate lakes form" },
+  { "grade": 6, "why": "three views settle every stack of the plan; count cubes" },
+  { "grade": 6, "why": "a blue building seen from the back; pick the left view" }
+]

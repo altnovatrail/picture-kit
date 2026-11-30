@@ -2,6 +2,7 @@ import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
 import { calendarSolver } from "./calendar.ts";
+import { chordsSolver } from "./chords.ts";
 import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
@@ -40,11 +41,13 @@ import {
 } from "./proof.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { roundSolver } from "./round.ts";
+import { sectionsSolver } from "./sections.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
 import { tubesSolver } from "./tubes.ts";
+import { viewsSolver } from "./views.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -82,6 +85,9 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  sectionsSolver,
+  viewsSolver,
+  chordsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
