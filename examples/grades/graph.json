@@ -1,0 +1,90 @@
+[
+  {
+    "grade": 4,
+    "why": "count the lines that meet at one friend"
+  },
+  {
+    "grade": 4,
+    "why": "add the lengths along a few roads and take the least"
+  },
+  {
+    "grade": 4,
+    "why": "walk over every bridge once: count bridges at each island"
+  },
+  {
+    "grade": 4,
+    "why": "follow one-way arrows to find where a walk can go"
+  },
+  {
+    "grade": 4,
+    "why": "count the routes along the arrows, place by place"
+  },
+  {
+    "grade": 4,
+    "why": "count every game line between six children, crossings too"
+  },
+  {
+    "grade": 5,
+    "why": "the two points with an odd count start and end"
+  },
+  {
+    "grade": 5,
+    "why": "fewest colours so that joined countries differ"
+  },
+  {
+    "grade": 5,
+    "why": "four odd points need two strokes"
+  },
+  {
+    "grade": 5,
+    "why": "join every house with the least cable"
+  },
+  {
+    "grade": 5,
+    "why": "five roads join six towns; the rest can close"
+  },
+  {
+    "grade": 5,
+    "why": "every point meets an even count: start anywhere"
+  },
+  {
+    "grade": 6,
+    "why": "four islands with odd bridges: no walk crosses each once"
+  },
+  {
+    "grade": 6,
+    "why": "fewest watchers so that every path is watched"
+  },
+  {
+    "grade": 6,
+    "why": "colours forced one by one from the neighbours"
+  },
+  {
+    "grade": 6,
+    "why": "count the shortest routes through a middle town"
+  },
+  {
+    "grade": 6,
+    "why": "one reversed arrow leaves a town with no way out"
+  },
+  {
+    "grade": 6,
+    "why": "list every route that never comes back"
+  },
+  {
+    "grade": 6,
+    "why": "the shortest route along one-way roads with lengths"
+  },
+  {
+    "grade": 4,
+    "why": "add the lengths of the highlighted roads"
+  },
+  {
+    "grade": 6,
+    "why": "join eight farms with the least length of pipes"
+  },
+  {
+    "grade": 6,
+    "why": "an odd wheel needs a fourth colour"
+  }
+]

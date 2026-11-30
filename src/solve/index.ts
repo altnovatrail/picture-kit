@@ -1,12 +1,14 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
+import { blocksSolver } from "./blocks.ts";
 import { calendarSolver } from "./calendar.ts";
 import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
+import { cutsSolver } from "./cuts.ts";
 import { dieSolver } from "./die.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
@@ -15,6 +17,7 @@ import { figureSolver } from "./figure.ts";
 import { foldSolver } from "./fold.ts";
 import { gapsSolver } from "./gaps.ts";
 import { gearsSolver } from "./gears.ts";
+import { graphSolver } from "./graph.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
@@ -82,6 +85,9 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  cutsSolver,
+  blocksSolver,
+  graphSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

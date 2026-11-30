@@ -1,5 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { balance } from "./balance.ts";
+import { blocks } from "./blocks.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
@@ -11,6 +12,7 @@ import { commands } from "./commands.ts";
 import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
+import { cuts } from "./cuts.ts";
 import { die } from "./die.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
@@ -20,6 +22,7 @@ import { fold } from "./fold.ts";
 import { fraction } from "./fraction.ts";
 import { gauges } from "./gauges.ts";
 import { gears } from "./gears.ts";
+import { graph } from "./graph.ts";
 import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
 import { lanes } from "./lanes.ts";
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  cuts,
+  blocks,
+  graph,
 ];
