@@ -19,7 +19,10 @@ const refused = (scene: unknown, question: unknown, givens?: unknown, offered?: 
 };
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 
-/** The question each scene of the gallery is drawn for, and its answer; a view is a picture option. */
+/**
+ * The question each scene of the gallery is drawn for, and its answer; a view
+ * is a picture option.
+ */
 const asked: [number, unknown, unknown][] = [
   [0, { ask: "seen-after" }, { text: "3, 7 and 11" }],
   [1, { ask: "which-turn", of: { thing: "animal.bear" } }, { number: 3 }],
@@ -39,7 +42,10 @@ const asked: [number, unknown, unknown][] = [
   [16, { ask: "which-turn", of: { text: "red" } }, { number: 3 }],
 ];
 
-/** viewsOf are the views of a ring's cards after each of the turns, as picture options draw them. */
+/**
+ * viewsOf are the views of a ring's cards after each of the turns, as picture
+ * options draw them.
+ */
 function viewsOf(scene: DiscsScene, ks: readonly number[]): DiscsScene[] {
   return ks.map((k) => ({
     kind: "discs",

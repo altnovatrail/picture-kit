@@ -25,6 +25,7 @@ import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
 import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
+import { lever } from "./lever.ts";
 import { line } from "./line.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
@@ -102,4 +103,5 @@ export const kinds: readonly Kind[] = [
   streets,
   discs,
   spinner,
+  lever,
 ];

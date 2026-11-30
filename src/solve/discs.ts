@@ -102,7 +102,10 @@ function moves(s: DiscsScene): boolean {
   return s.cards.some((c) => c.turn !== undefined || c.slide !== undefined);
 }
 
-/** lastTurn is how many turns or slides a question may look at: before a ring comes back, while a board's card stays on. */
+/**
+ * lastTurn is how many turns or slides a question may look at: before a ring
+ * comes back, while a board's card stays on.
+ */
 function lastTurn(s: DiscsScene): number {
   if (isRing(s)) return periodOf(s);
   let k = 0;

@@ -19,6 +19,7 @@ import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
+import { leverSolver } from "./lever.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { orderSolver } from "./order.ts";
@@ -86,6 +87,7 @@ export const solvers: readonly Solver[] = [
   streetsSolver,
   discsSolver,
   spinnerSolver,
+  leverSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

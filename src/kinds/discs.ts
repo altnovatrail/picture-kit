@@ -16,10 +16,11 @@ import { sectorPath } from "./target.ts";
  * over it that shows only some of it. The face is round — places round a
  * circle, place 1 at the top and the rest clockwise — or a board of cells,
  * given row by row from the top. A place is a text of up to 3 characters,
- * an object of the list, or an object with a fill and a text or a thing. A round card as big as the face has round
- * windows over some places and turns by so many places each turn, the way
- * an arrow round it shows; or it is a dial in the middle of the face, with
- * arrows that point at places. Two round cards may lie one on the other,
+ * an object of the list, or an object with a fill and a text or a thing.
+ * A round card as big as the face has round windows over some places and
+ * turns by so many places each turn, the way an arrow round it shows; or it
+ * is a dial in the middle of the face, with arrows that point at places.
+ * Two round cards may lie one on the other,
  * the first at the bottom, each turning its own way or staying still: a
  * place shows only through a window of each. On a board, a card of so many
  * rows and columns lies with its top left corner on a cell and slides by so
@@ -110,7 +111,10 @@ export function placeAt(s: DiscsScene, at: number | At): FacePlace {
   return typeof at === "number" ? s.ring![at - 1]! : s.grid![at[0] - 1]![at[1] - 1]!;
 }
 
-/** A place seen through the windows: its place on the face — a number on a ring, [row, column] on a board — and what it shows. */
+/**
+ * A place seen through the windows: its place on the face — a number on a ring,
+ * [row, column] on a board — and what it shows.
+ */
 export type Seen = { place: number | At; face: FacePlace };
 
 function stepOf(card: DiscCard): number {
@@ -118,7 +122,10 @@ function stepOf(card: DiscCard): number {
   return card.turn.way === "clockwise" ? card.turn.steps : -card.turn.steps;
 }
 
-/** ringAfter lists the places a round card's windows, or a dial's arrows, stand over after k turns. */
+/**
+ * ringAfter lists the places a round card's windows, or a dial's arrows, stand
+ * over after k turns.
+ */
 export function ringAfter(s: DiscsScene, card: DiscCard, k: number): number[] {
   const count = s.ring!.length;
   const from = (card.windows ?? card.arrows ?? []) as number[];
@@ -131,7 +138,10 @@ function cornerAfter(card: DiscCard, k: number): At {
   return [r0 + k * (card.slide?.down ?? 0), c0 + k * (card.slide?.right ?? 0)];
 }
 
-/** gridAfter lists the cells of a board its card's windows stand over after k slides, some maybe off it. */
+/**
+ * gridAfter lists the cells of a board its card's windows stand over after k
+ * slides, some maybe off it.
+ */
 export function gridAfter(s: DiscsScene, k: number): At[] {
   const card = s.cards[0]!;
   const [top, left] = cornerAfter(card, k);
@@ -163,7 +173,9 @@ export function seenAfter(s: DiscsScene, k: number): { seen: Seen[] } | { off: n
   const cells = gridAfter(s, k);
   const off = cells.findIndex((c) => !onBoard(s, c));
   if (off >= 0) return { off };
-  return { seen: [...cells].sort(byCell).map((c) => ({ place: c, face: placeAt(s, c) })) };
+  return {
+    seen: [...cells].sort((a, b) => byCell(a, b)).map((c) => ({ place: c, face: placeAt(s, c) })),
+  };
 }
 
 /** seenAtStart is what the windows show as the cards lie, which a checked scene always has. */
@@ -218,7 +230,10 @@ export function viewKey(s: DiscsScene, k: number): string {
   return JSON.stringify(["grid", cornerAfter(card, k), card.size, cells]);
 }
 
-/** coveredAt tells which cells of a board its card hides after k slides: those under it but its windows. */
+/**
+ * coveredAt tells which cells of a board its card hides after k slides: those
+ * under it but its windows.
+ */
 function coveredAt(s: DiscsScene, k: number): (r: number, c: number) => boolean {
   const card = s.cards[0]!;
   const [top, left] = cornerAfter(card, k);
@@ -266,7 +281,10 @@ function unite(a: Box, b: Box): Box {
   };
 }
 
-/** turnText is what the arrow of a turn says: a quarter, a half or three quarters, or the places. */
+/**
+ * turnText is what the arrow of a turn says: a quarter, a half or three
+ * quarters, or the places.
+ */
 function turnText(turn: DiscTurn, count: number): string {
   if (turn.steps * 4 === count) return "1/4 turn";
   if (turn.steps * 2 === count) return "1/2 turn";
@@ -534,7 +552,10 @@ function slidesOf(slide: DiscSlide): Slid[] {
 const slideLength = 46;
 const slideRow = 64;
 
-/** drawSlide draws the arrows of a slide one under the other at 0, 0, the cells each moves on it. */
+/**
+ * drawSlide draws the arrows of a slide one under the other at 0, 0, the cells
+ * each moves on it.
+ */
 function drawSlide(pen: Pen, slide: DiscSlide): void {
   slidesOf(slide).forEach((part, i) => {
     const mid = { x: 36, y: i * slideRow + slideRow / 2 };
@@ -557,7 +578,10 @@ function drawSlide(pen: Pen, slide: DiscSlide): void {
 
 // --- the layout -------------------------------------------------------------------------------
 
-/** A part of the picture: its box about where it is drawn, the height its middle stands at, a label under it. */
+/**
+ * A part of the picture: its box about where it is drawn, the height its middle
+ * stands at, a label under it.
+ */
 type Block = { box: Box; mid: number; draw: (pen: Pen) => void; label?: string };
 
 function ringBlocks(s: DiscsScene): Block[] {

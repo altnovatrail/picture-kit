@@ -106,7 +106,10 @@ export function numberOf(x: Sector): number | undefined {
   return x.text !== undefined && /^\d+$/.test(x.text) ? Number(x.text) : undefined;
 }
 
-/** An outcome of two: the first's and the second's numbers, what the op makes of them, and its chance. */
+/**
+ * An outcome of two: the first's and the second's numbers, what the op makes of
+ * them, and its chance.
+ */
 export type Pair = { first: number; second: number; result: number; chance: Frac };
 
 /** apply is what op makes of two numbers. */
@@ -204,8 +207,8 @@ function sayTable(s: SpinnerScene): string {
     );
     return `A table of the outcomes of the two spinners: the numbers of ${a} down the side, those of ${b} along the top${cells}.`;
   }
-  const rows = (t.rows ?? dieFaces).map(String);
-  const cols = (t.cols ?? dieFaces).map(String);
+  const rows = (t.rows ?? dieFaces).map((v) => String(v));
+  const cols = (t.cols ?? dieFaces).map((v) => String(v));
   return `A table of the outcomes of two dice: the faces of the first die, ${listOf(rows)}, down the side, those of the second, ${listOf(cols)}, along the top${cells}.`;
 }
 
@@ -316,11 +319,11 @@ function drawTable(outer: Pen, s: SpinnerScene): { width: number; height: number
   const rows =
     spinners.length === 2
       ? spinners[0]!.sectors.map((x) => x.text!)
-      : (t.rows ?? dieFaces).map(String);
+      : (t.rows ?? dieFaces).map((v) => String(v));
   const cols =
     spinners.length === 2
       ? spinners[1]!.sectors.map((x) => x.text!)
-      : (t.cols ?? dieFaces).map(String);
+      : (t.cols ?? dieFaces).map((v) => String(v));
   const w = (cols.length + 1) * cell;
   const h = (rows.length + 1) * cell;
   pen.el("rect", { x: 0, y: 0, width: w, height: cell, fill: soft });
@@ -451,7 +454,10 @@ function layout(s: SpinnerScene): { placed: Placed[]; width: number; height: num
 
 // --- the check --------------------------------------------------------------------------------
 
-/** fits tells whether something w pixels wide fits a part of sweep radians at the radius of its texts. */
+/**
+ * fits tells whether something w pixels wide fits a part of sweep radians at
+ * the radius of its texts.
+ */
 function fits(w: number, sweep: number, r: number): boolean {
   return w <= 2 * r * textAt * Math.sin(Math.min(sweep, Math.PI) / 2) - 4;
 }
@@ -480,7 +486,10 @@ function checkSector(value: unknown, path: string, problems: Problems): void {
     int(value.angle, `${path}.angle`, problems, leastAngle, 360 - leastAngle);
 }
 
-/** checkAngles refuses angles given to some parts only, angles that do not make a whole turn, and angles the picture cannot show. */
+/**
+ * checkAngles refuses angles given to some parts only, angles that do not make
+ * a whole turn, and angles the picture cannot show.
+ */
 function checkAngles(sp: Spinner, path: string, degrees: boolean, problems: Problems): void {
   const given = sp.sectors.filter((x) => x.angle !== undefined).length;
   if (given === 0) return;

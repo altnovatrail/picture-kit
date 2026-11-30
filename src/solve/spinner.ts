@@ -102,7 +102,10 @@ function partValue(x: Sector, byColour: boolean): Value {
 
 const keyOf = (v: Value) => JSON.stringify(v);
 
-/** outcomesOf are a source's outcomes, those alike joined, their chances added, in the order they first come. */
+/**
+ * outcomesOf are a source's outcomes, those alike joined, their chances added,
+ * in the order they first come.
+ */
 function outcomesOf(s: SpinnerScene, source: Source, byColour: boolean): Outcome[] {
   const raw: Outcome[] =
     "spinner" in source
@@ -153,7 +156,10 @@ function resultReads(s: SpinnerScene): string[] {
   return [...spinners, ...(s.table ? ["table"] : [])];
 }
 
-/** extreme is the outcome of the largest chance, or of the smallest; alike in chance, they are candidates. */
+/**
+ * extreme is the outcome of the largest chance, or of the smallest; alike in
+ * chance, they are candidates.
+ */
 function extreme<T>(items: readonly T[], chanceOf: (t: T) => Frac, least: boolean): T[] {
   const sign = least ? -1 : 1;
   const best = items.reduce((b, t) => (compare(chanceOf(t), chanceOf(b)) * sign > 0 ? t : b));
@@ -317,7 +323,10 @@ function check(question: unknown, givens: unknown, scene: SpinnerScene | undefin
 
 // --- solving ----------------------------------------------------------------------------------
 
-/** sure answers a "sure" question by the pigeonhole solver, the jar read as the one group of a scene of groups. */
+/**
+ * sure answers a "sure" question by the pigeonhole solver, the jar read as the
+ * one group of a scene of groups.
+ */
 function sure(
   s: SpinnerScene,
   i: number,
@@ -445,7 +454,10 @@ function facts(scene: SpinnerScene): string[] {
   return [...spinners, ...bags, ...(scene.table ? ["table"] : [])];
 }
 
-/** spinnerSolver answers the questions of SpinnerQuestion: chances of spinners, jars and tables of outcomes. */
+/**
+ * spinnerSolver answers the questions of SpinnerQuestion: chances of spinners,
+ * jars and tables of outcomes.
+ */
 export const spinnerSolver: Solver<SpinnerScene, SpinnerQuestion, Record<string, never>> = {
   name: "spinner",
   kinds: ["spinner"],
