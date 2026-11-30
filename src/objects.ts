@@ -48,7 +48,7 @@ export const objects: Record<string, ObjectEntry> = {
   "food.cake": o("1f370", "piece of cake", "pieces of cake"),
   "food.birthday-cake": o("1f382", "birthday cake"),
   "food.cupcake": o("1f9c1", "cupcake"),
-  "food.candy": o("1f36c", "candy", "candies"),
+  "food.candy": o("1f36c", "sweet"),
   "food.lollipop": o("1f36d", "lollipop"),
   "food.doughnut": o("1f369", "doughnut"),
   "food.chocolate": o("1f36b", "chocolate bar"),
@@ -141,7 +141,7 @@ export const objects: Record<string, ObjectEntry> = {
   // toys and play
   "toy.soccer-ball": o("26bd", "football"),
   "toy.basketball": o("1f3c0", "basketball"),
-  "toy.tennis-ball": o("1f3be", "tennis ball"),
+  "toy.tennis-racket": o("1f3be", "tennis racket"),
   "toy.baseball": o("26be", "baseball"),
   "toy.volleyball": o("1f3d0", "volleyball"),
   "toy.balloon": o("1f388", "balloon"),

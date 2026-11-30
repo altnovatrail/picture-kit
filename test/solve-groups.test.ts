@@ -33,7 +33,7 @@ const scene = (...groups: unknown[]) => ({ kind: "groups", groups });
 const twoTrees = gallery[0]; // A: 6 pears, 3 apples; B: 8 pears, 4 apples
 const bush = gallery[1]; // 8 roses, 3 butterflies
 const baskets = gallery[3]; // A: 7, B: 5, C: 9 tangerines
-const jars = gallery[6]; // Ann: 12 candies, Ben: 8
+const jars = gallery[6]; // Ann: 12 sweets, Ben: 8
 const balls = gallery[7]; // a box: 4 footballs, 2 basketballs
 const cherries = gallery[8]; // a tree: 10 pairs of cherries
 const trees = gallery[9]; // 1, 2, 3: 5 apples each
@@ -41,7 +41,7 @@ const hens = gallery[18]; // 3 hens, 9 chicks
 const birds = gallery[19]; // a tree: 4 birds, 6 peaches
 const plate = gallery[20]; // 2 bananas, 1 bunch of grapes, 3 kiwis
 const bugs = gallery[28]; // 2 snails, 6 ants, 3 ladybugs
-const moreJars = gallery[32]; // Ann: 18 candies, Ben: 6
+const moreJars = gallery[32]; // Ann: 18 sweets, Ben: 6
 
 test("how-many counts the things of a selection, and reads every item of its holders", () => {
   assert.deepEqual(ask(twoTrees, { ask: "how-many", of: "fruit.pear" }), {
@@ -506,12 +506,12 @@ test("the examples of the topics count-objects and compare-groups prove their ke
     "count-objects 3": {
       scene: scene(
         group("box", [
-          ["toy.tennis-ball", 4],
+          ["toy.tennis-racket", 4],
           ["toy.basketball", 2],
           ["toy.volleyball", 3],
         ]),
       ),
-      question: { ask: "how-many", of: ["toy.tennis-ball", "toy.basketball", "toy.volleyball"] },
+      question: { ask: "how-many", of: ["toy.tennis-racket", "toy.basketball", "toy.volleyball"] },
       options: numbers(3, 4, 6, 9, 10),
       key: 3,
     },
