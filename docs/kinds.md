@@ -28,7 +28,7 @@ The library runs wherever JavaScript does: nothing under `src/` imports a module
 
 ## Objects
 
-An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word, singular and plural. An emoji that shows a pair — scissors, glasses, socks, gloves, cherries — is named by its plural noun alone, for one and for many, and `article` puts nothing before it: "pair of" reads as one thing or as two. Its emoji's SVG is in `src/noto.ts`, which `just noto` writes from Noto Emoji at the commit `scripts/noto.ts` pins: a new object is added to the list, then `just noto` writes the module and `NOTICE` again. Neither is edited by hand, and `ci-lint` fails unless both are what Noto Emoji gives.
+An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word, singular and plural. Its emoji's SVG is in `src/noto.ts`, which `just noto` writes from Noto Emoji at the commit `scripts/noto.ts` pins: a new object is added to the list, then `just noto` writes the module and `NOTICE` again. Neither is edited by hand, and `ci-lint` fails unless both are what Noto Emoji gives.
 
 ## Exact by construction
 
