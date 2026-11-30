@@ -24,7 +24,10 @@ test("the gallery draws every example scene, a bundle for each kind", () => {
   assert.ok(first.length > 0 && first.every((s) => s.skills.length > 0));
   assert.ok(data.scenes.filter((s) => !s.grades.includes(1)).every((s) => s.skills.length === 0));
   const byName = (a: string, b: string) => a.localeCompare(b);
-  assert.deepEqual(data.kinds.map((k) => k.kind).sort(byName), kinds.map((k) => k.kind).sort(byName));
+  assert.deepEqual(
+    data.kinds.map((k) => k.kind).sort(byName),
+    kinds.map((k) => k.kind).sort(byName),
+  );
   for (const { kind, count } of data.kinds) {
     assert.ok(count > 0, kind);
     const bundle = JSON.parse(readFileSync(join(out, "p", `k-${kind}.json`), "utf8"));
