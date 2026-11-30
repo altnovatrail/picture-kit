@@ -537,7 +537,7 @@ function onLine(line: Line, p: P): boolean {
 }
 
 /** drawArrow draws the grey arrow from one step to the next. */
-function drawArrow(pen: Pen, x: number, mid: number): void {
+export function drawArrow(pen: Pen, x: number, mid: number): void {
   const b = x + arrowW;
   pen.el("path", {
     d: poly([

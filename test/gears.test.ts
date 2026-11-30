@@ -88,10 +88,10 @@ test("meshing gears stand exactly where their teeth fit, a gap keeps them apart"
       ],
     }).svg,
   );
-  // A gap is counted in steps of 8 px between the tips of the teeth.
+  // A gap of 1 keeps the tips 18 px apart, plainly not touching, and each more adds 8 px.
   assert.ok(
-    Math.abs(apart[1]!.y - apart[0]!.y - (2 * (48 + 5.5) + 10 * 8)) < 0.2,
-    "a gap of 10 keeps the tips 80 px apart",
+    Math.abs(apart[1]!.y - apart[0]!.y - (2 * (48 + 5.5) + 18 + 9 * 8)) < 0.2,
+    "a gap of 10 keeps the tips 90 px apart",
   );
 });
 
@@ -333,4 +333,36 @@ test("teeth that cannot fit in a ring of an even count are still refused", () =>
   }
   assert.ok(found.length > 0);
   assert.match(found[0]!, /^gears\[3\]: meets gear A too, but their teeth do not fit there/);
+});
+
+test("gears set apart stand plainly apart, at the least gap too, and meshing gears touch", () => {
+  for (const [a, b] of [
+    [8, 20],
+    [12, 12],
+    [9, 36],
+  ] as const) {
+    const [p, q] = hubs(
+      drawn({
+        kind: "gears",
+        gears: [
+          { id: "A", teeth: a },
+          { id: "B", teeth: b, next: "A", at: "right", gap: 1 },
+        ],
+      }).svg,
+    );
+    // A gear's tips stand 4 px a tooth and the addendum from its hub.
+    const room = Math.hypot(q!.x - p!.x, q!.y - p!.y) - (a + b) * 4 - 2 * 5.5;
+    assert.ok(Math.abs(room - 18) < 0.2, `${a} and ${b}: ${room}`);
+  }
+  const [p, q] = hubs(
+    drawn({
+      kind: "gears",
+      gears: [
+        { id: "A", teeth: 12 },
+        { id: "B", teeth: 12, next: "A", at: "right" },
+      ],
+    }).svg,
+  );
+  // Meshing: the pitch circles meet, so the teeth of each reach into the other.
+  assert.ok(Math.abs(Math.hypot(q!.x - p!.x, q!.y - p!.y) - 2 * 12 * 4) < 0.2);
 });

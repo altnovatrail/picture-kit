@@ -15,6 +15,7 @@ import {
 import { n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
 import { article } from "../words.ts";
+import { drawTurn } from "./figure.ts";
 import {
   type Atom,
   andThen,
@@ -349,31 +350,7 @@ function drawMove(pen: Pen, card: Card, x: number, y: number): void {
   const turn = card.turn ?? 0;
   if (turn !== 0)
     signs.push((cx) => {
-      const back = turn === 270;
-      const r = 11;
-      const ox = cx - 16;
-      const start = back ? { x: ox - r, y } : { x: ox + r, y };
-      const end = { x: ox, y: y - r };
-      pen.el("path", {
-        class: "turn",
-        d: `M${n(start.x)} ${n(start.y)}A${r} ${r} 0 1 ${back ? 0 : 1} ${n(end.x)} ${n(end.y)}`,
-        fill: "none",
-        stroke: ink,
-        "stroke-width": 2.5,
-      });
-      const dir = back ? -1 : 1;
-      pen.el("path", {
-        d: poly([
-          { x: end.x + dir * 7, y: end.y },
-          { x: end.x - dir * 2, y: end.y - 6 },
-          { x: end.x - dir * 2, y: end.y + 6 },
-        ]),
-        fill: ink,
-        stroke: ink,
-        "stroke-width": 1.5,
-        "stroke-linejoin": "round",
-      });
-      pen.text(cx + 17, y, `${back ? 90 : turn}°`, { size: 15 });
+      drawTurn(pen, { x: cx, y }, 14, turn, "turn");
     });
   const width = 56;
   signs.forEach((sign, i) => {

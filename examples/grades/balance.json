@@ -34,5 +34,14 @@
   { "grade": 5, "why": "three pairs weighed, add all three balances to find each" },
   { "grade": 5, "why": "four balance three, together 700 g, split by the ratio" },
   { "grade": 6, "why": "two balances as a system, take one from the other" },
-  { "grade": 6, "why": "pair sums level and tipped, combine them to find the lightest" }
+  { "grade": 6, "why": "pair sums level and tipped, combine them to find the lightest" },
+  { "grade": 5, "why": "nine coins, one lighter: two weighings shown, name it" },
+  { "grade": 5, "why": "two labels swapped: two weighings show which" },
+  { "grade": 5, "why": "three level balances: which one tells nothing new" },
+  { "grade": 5, "why": "weights on both pans: the parcel weighs the difference" },
+  { "grade": 6, "why": "two light coins among five, two weighings name both" },
+  { "grade": 6, "why": "two level balances with weights on both sides, solve both" },
+  { "grade": 6, "why": "tipped balances squeeze a whole number of grams to one value" },
+  { "grade": 6, "why": "coins taken from three bags, one weighing names the fake bag" },
+  { "grade": 6, "why": "five weights 1 to 5 g, three balances fix them all" }
 ]
