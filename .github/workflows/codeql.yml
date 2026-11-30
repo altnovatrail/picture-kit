@@ -20,5 +20,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # Actions alone until the first code, which adds javascript-typescript as the input languages.
     uses: altnovatrail/.github/.github/workflows/codeql.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    # The repository's language besides actions, which is always analysed.
+    with:
+      languages: javascript-typescript
