@@ -66,8 +66,8 @@ build: _install
     rm -rf lib
     {{ bin }}/tsc -p tsconfig.build.json
 
-# Build the gallery of the example scenes anew into gallery/ — every scene of examples/scenes/ and
-# the balance tasks of examples/tasks/ with the solver's verdict — and serve it at
+# Build the gallery of the example scenes anew into gallery/ — every scene of examples/scenes/,
+# its words and its JSON — and serve it at
 # http://127.0.0.1:5180/ until Ctrl+C. The page fetches its data, so it opens from the server, not
 # as a file; VS Code forwards the port, and in its terminal the browser outside the container opens
 # by itself. The gallery is never committed and never ships.

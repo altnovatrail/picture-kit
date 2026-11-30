@@ -57,7 +57,7 @@ The points of the card's *To decide when detailed* — a subsection for each. Ea
 
 - **Gist:** whether a topic's solver — of balances, for one, which proves the heaviest thing or a weight from the scene — lives in this package beside its kind or in the module beside its topic.
 - **What is known:** a solver reads only the scene and what the statement gives; a module is data, not code, and the module format's solvers are Starlark of task templates.
-- **What the code does:** the solver of balances is in the package for now, `src/solve/balance.ts`, exported as `solveBalance`, so that the gallery shows its verdict on the balance tasks of `examples/tasks/`.
+- **What the code does:** the solver of balances is in the package for now, `src/solve/balance.ts`, exported as `solveBalance`; its tests hold it to scenes of balances.
 - **Options:** empty for now — the task brings them.
 
 ### 2.7. How a kind or an object comes into the list
@@ -96,8 +96,8 @@ What the code is as built. The points above that it has not settled stay open th
 
 ### 3.5. The examples and the gallery
 
-- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why. `examples/tasks/` holds the balance tasks — statement, scene, question, options, key and traps — with their grades. All of them are synthetic, written for the package.
-- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON, and the balance tasks with the solver's verdict on each key — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
+- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why. All of them are synthetic, written for the package.
+- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
 
 ### 3.6. The checks
 

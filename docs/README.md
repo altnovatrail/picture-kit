@@ -6,7 +6,7 @@ What the [README](../README.md) of the repository leaves out, which says only wh
 
 The repository opens in its devcontainer, which has Node.js and just; `just --list` names every recipe, and a recipe that runs the code installs the packages of `package-lock.json` first.
 
-- `just gallery` — builds the gallery of the example scenes and the balance tasks into `gallery/` and serves it at http://127.0.0.1:5180/ until Ctrl+C. The page fetches its data, so it opens from the server, not as a file; in VS Code the port is forwarded and the browser opens by itself.
+- `just gallery` — builds the gallery of the example scenes into `gallery/` and serves it at http://127.0.0.1:5180/ until Ctrl+C. The page fetches its data, so it opens from the server, not as a file; in VS Code the port is forwarded and the browser opens by itself.
 - `just build` — the package into `lib/`.
 - `just ci` — the four checks CI runs: `ci-lint`, `ci-test`, `ci-vuln` and `ci-licenses`. `ci-lint` and `ci-licenses` need the network, and `ci-licenses` needs `spec/` checked out.
 - `just noto` — the emoji of the list of objects, `src/noto.ts`, and `NOTICE`, written anew from Noto Emoji after an object is added.

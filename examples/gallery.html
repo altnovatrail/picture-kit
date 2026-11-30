@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>picture-kit gallery</title>
 <style>
-/* Layout: squared notebook hero, then the tasks of a topic, then a wide gallery of picture cards. No font is fetched: the page works with no network. */
+/* Layout: squared notebook hero, then a wide gallery of picture cards. No font is fetched: the page works with no network. */
 :root {
   --paper: #f6f7fb; --card: #ffffff; --ink: #1a2132; --muted: #586379; --line: #d8deea;
   --grid: rgba(36, 99, 201, 0.07); --program: #2463c9; --program-soft: #e8f0fc;
@@ -63,20 +63,6 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); 
 a { color: var(--program); }
 :focus-visible { outline: 2px solid var(--program); outline-offset: 2px; }
 
-/* tasks */
-.tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 1rem; margin-top: 1rem; }
-.task { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: 0.7rem; min-width: 0; }
-.task .st { font-weight: 600; font-size: 1.05rem; }
-.task .pic { background: #fff; border-radius: 8px; border: 1px solid var(--line); padding: 0.4rem; display: flex; justify-content: center; }
-.task .pic img { max-width: 100%; height: auto; max-height: 230px; }
-.opts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.opt { font-size: 0.88rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); }
-.opt.key { background: var(--good-soft); border-color: var(--good); color: var(--good); font-weight: 600; }
-.opt.trap { border-style: dashed; }
-.verdict { font-size: 0.85rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.badge { font-size: 0.75rem; font-weight: 600; padding: 0.08rem 0.5rem; border-radius: 999px; }
-.badge.ok { background: var(--good-soft); color: var(--good); }
-.badge.no { background: var(--bad-soft); color: var(--bad); }
 
 /* gallery */
 .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 1rem; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding: 0.6rem 0; background: var(--paper); }
@@ -108,21 +94,13 @@ figure.card { margin: 0; background: var(--card); border: 1px solid var(--line);
 <header class="hero"><div class="wrap">
   <div class="eyebrow"><span>NovaTrail</span><span>picture-kit</span><span>Example scenes</span></div>
   <h1>The pictures of tasks, from scenes</h1>
-  <p class="lede">picture-kit draws the picture of a task from its scene: JSON that names a kind of picture and its members. The objects are Noto Emoji; everything else — balances, trees, cells, cubes, tiles, fences, clocks — the library draws itself, in one style. Below are the tasks of one topic with the solver's verdict, and every example scene, a card each.</p>
+  <p class="lede">picture-kit draws the picture of a task from its scene: JSON that names a kind of picture and its members. The objects are Noto Emoji; everything else — balances, trees, cells, cubes, tiles, fences, clocks — the library draws itself, in one style. Below is every example scene, a card each.</p>
   <div class="stats" id="stats" aria-live="polite">
     <div class="stat"><b>…</b><span>scenes</span></div>
   </div>
 </div></header>
 
 <div class="wrap">
-<section id="topic">
-  <div class="col">
-    <h2>The topic “Which is heavier”</h2>
-    <p>Each task's picture is drawn by picture-kit, and the solver reads only the scene and what the statement gives to prove the key. When the picture does not give the answer, the solver says so, and the key is the option “cannot tell”. The key is green; a dashed option is a trap from the topic's catalogue of mistakes.</p>
-  </div>
-  <div class="tasks" id="tasks"></div>
-</section>
-
 <section id="gallery">
   <div class="col">
     <h2>Every scene</h2>
@@ -157,25 +135,13 @@ const gradeText = (g) => (g.length === 0 ? "" : g.length === 1 ? `grade ${g[0]}`
 function stats() {
   const el = document.getElementById("stats");
   const kinds = data.kinds.filter((k) => k.count > 0).length;
-  const ok = data.tasks.filter((t) => t.agrees).length;
   el.innerHTML = [
     [data.scenes.length, "scenes"],
     [kinds, "kinds of scenes"],
     [data.objects, "Noto objects"],
-    [`${ok} / ${data.tasks.length}`, "keys proved by the solver"],
   ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 }
 
-function tasks() {
-  document.getElementById("tasks").innerHTML = data.tasks.map((t) => `
-    <article class="task">
-      <div class="st">${t.grades?.length ? `<span class="grade" title="${esc(t.why)}">${gradeText(t.grades)}</span> ` : ""}${esc(t.statement)}</div>
-      <div class="pic"><img src="p/task-${esc(t.id)}.svg" alt="${esc(t.alt)}" loading="lazy"></div>
-      ${t.pictured ? `<div class="pic"><img src="p/task-${esc(t.id)}-options.svg" alt="The options of the answer" loading="lazy"></div>` : ""}
-      <div class="opts">${t.options.map((o, i) => `<span class="opt ${i === t.key ? "key" : ""} ${t.traps[i] ? "trap" : ""}" title="${t.traps[i] ? `trap: ${esc(t.traps[i])}` : ""}">(${"ABCDEF"[i]}) ${esc(o)}</span>`).join("")}</div>
-      <div class="verdict"><span class="badge ${t.agrees ? "ok" : "no"}">${t.agrees ? "key proved" : "key not proved"}</span><span>${esc(t.verdict)}</span></div>
-    </article>`).join("");
-}
 
 function gradeFilters() {
   const el = document.getElementById("grades");
@@ -224,7 +190,7 @@ document.getElementById("grid").addEventListener("click", (e) => {
 
 fetch("data.json").then((r) => r.json()).then(async (d) => {
   data = d;
-  stats(); tasks(); filters(); gradeFilters(); grid();
+  stats(); filters(); gradeFilters(); grid();
   const kinds = data.kinds.filter((k) => k.count > 0).map((k) => k.kind);
   const bundles = await Promise.all(kinds.map((k) => fetch(`p/k-${k}.json`).then((r) => r.json())));
   for (const bundle of bundles)
