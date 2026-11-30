@@ -25,6 +25,7 @@ import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
+import { pilesSolver } from "./piles.ts";
 import {
   checkOption,
   letters,
@@ -74,6 +75,7 @@ export const solvers: readonly Solver[] = [
   matchsticksSolver,
   roundSolver,
   signsSolver,
+  pilesSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
