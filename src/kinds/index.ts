@@ -15,6 +15,7 @@ import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
+import { discs } from "./discs.ts";
 import { display } from "./display.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
@@ -28,6 +29,7 @@ import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
 import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
+import { lever } from "./lever.ts";
 import { line } from "./line.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
@@ -49,6 +51,7 @@ import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
+import { spinner } from "./spinner.ts";
 import { streets } from "./streets.ts";
 import { strips } from "./strips.ts";
 import { tangram } from "./tangram.ts";
@@ -120,4 +123,7 @@ export const kinds: readonly Kind[] = [
   pie,
   bins,
   numberline,
+  discs,
+  spinner,
+  lever,
 ];

@@ -126,7 +126,7 @@ function drawTray(pen: Pen, things: readonly Thing[], rows: number): Box {
 }
 
 /** drawGroup draws one holder with its things, its top left at 0, 0. */
-function drawGroup(pen: Pen, group: Group, fit: number): Box {
+export function drawGroup(pen: Pen, group: Group, fit: number): Box {
   const things = expand(group);
   const k = things.length;
   const room = Math.max(k, fit);
