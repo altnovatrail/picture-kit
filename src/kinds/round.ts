@@ -162,22 +162,22 @@ export function gapsOf(count: number, from: number, to: number): number[] {
 
 type Frac = { p: number; q: number };
 
-function gcd(a: number, b: number): number {
+export function gcd(a: number, b: number): number {
   let x = Math.abs(a);
   let y = Math.abs(b);
   while (y) [x, y] = [y, x % y];
   return x || 1;
 }
 
-function frac(p: number, q = 1): Frac {
+export function frac(p: number, q = 1): Frac {
   const g = gcd(p, q) * (q < 0 ? -1 : 1);
   return { p: p / g, q: q / g };
 }
 
-const plus = (a: Frac, b: Frac): Frac => frac(a.p * b.q + b.p * a.q, a.q * b.q);
-const minus = (a: Frac, b: Frac): Frac => frac(a.p * b.q - b.p * a.q, a.q * b.q);
-const times = (a: Frac, b: Frac): Frac => frac(a.p * b.p, a.q * b.q);
-const over = (a: Frac, b: Frac): Frac => frac(a.p * b.q, a.q * b.p);
+export const plus = (a: Frac, b: Frac): Frac => frac(a.p * b.q + b.p * a.q, a.q * b.q);
+export const minus = (a: Frac, b: Frac): Frac => frac(a.p * b.q - b.p * a.q, a.q * b.q);
+export const times = (a: Frac, b: Frac): Frac => frac(a.p * b.p, a.q * b.q);
+export const over = (a: Frac, b: Frac): Frac => frac(a.p * b.q, a.q * b.p);
 
 /**
  * arcValue tells what the lengths of a ring's arcs, and of the whole ring,
