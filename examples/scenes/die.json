@@ -86,5 +86,20 @@
     "standard": true,
     "same": true,
     "dice": [{ "top": 1, "front": 2, "right": 3 }, { "top": 3, "front": 5, "right": "?" }]
+  },
+  {
+    "kind": "die",
+    "dice": [
+      { "face": 2, "turn": 0 },
+      { "face": 2, "turn": 90 },
+      { "face": 3, "turn": 90 },
+      { "face": 6, "turn": 90 },
+      { "face": 6, "turn": 0 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [{ "top": 3, "front": 2, "right": 6, "turns": { "top": 90, "front": 0, "right": 90 } }]
   }
 ]

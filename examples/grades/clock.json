@@ -12,5 +12,7 @@
   { "grade": 5, "why": "a clock without numbers seen in a mirror" },
   { "grade": 5, "why": "gaps growing by ten minutes, the next time" },
   { "grade": 6, "why": "the angle between the hands, the hour hand moves too" },
-  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" }
+  { "grade": 6, "why": "a clock losing six minutes an hour, the real time" },
+  { "grade": 2, "why": "a clock seen in a mirror, whole hours, the real time" },
+  { "grade": 3, "why": "a mirrored face without numbers, half past, the real time" }
 ]

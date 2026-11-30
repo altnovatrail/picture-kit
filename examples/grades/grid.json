@@ -30,5 +30,7 @@
   { "grade": 5, "why": "hidden factors of a multiplication table from its products" },
   { "grade": 5, "why": "knight moves round rocks, the fewest to reach the carrot" },
   { "grade": 6, "why": "count right-or-down paths round rocks, adding cell by cell" },
-  { "grade": 6, "why": "every door once: count the doors of each room" }
+  { "grade": 6, "why": "every door once: count the doors of each room" },
+  { "grade": 1, "why": "sums of each row on the right, find the missing number" },
+  { "grade": 2, "why": "fruits stand for numbers, sums of rows and columns" }
 ]

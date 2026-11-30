@@ -14,6 +14,7 @@ import {
 } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * Tiles: square or hexagonal tiles in a row, a grid or a ring, touching or
@@ -463,7 +464,7 @@ function sayPart(shape: TileShape, p: Part, turn: number): string {
     case "wedge":
       return `the ${color} triangle from the centre to the ${squareEdges[k]} edge`;
     default:
-      return `a ${color} quarter circle in the ${squareCorners[k]} corner`;
+      return `${article(color)} quarter circle in the ${squareCorners[k]} corner`;
   }
 }
 
@@ -484,7 +485,7 @@ function sayTile(shape: TileShape, tile: Tile): string {
         ? (edges.indexOf(l.from) - edges.indexOf(l.to) + 4) % 2 === 0
         : (edges.indexOf(l.from) - edges.indexOf(l.to) + 6) % 6 === 3);
     bits.push(
-      `a ${colors[l.color].word} ${straight ? "line" : "arc"} joining the ${a} and ${b} edges`,
+      `${article(colors[l.color].word)} ${straight ? "line" : "arc"} joining the ${a} and ${b} edges`,
     );
   }
   if (tile.dots) {
@@ -503,7 +504,7 @@ function sayTile(shape: TileShape, tile: Tile): string {
               " turned a quarter turn anticlockwise",
             ][turn]
           : ` turned ${turn * 60} degrees clockwise`;
-    bits.push(`${/^[aeiou]/.test(wordOf(tile.thing)) ? "an" : "a"} ${wordOf(tile.thing)}${turned}`);
+    bits.push(`${article(wordOf(tile.thing))}${turned}`);
   }
   return bits.length === 1 ? `${bits[0]}, plain` : `${bits[0]}, with ${bits.slice(1).join(", ")}`;
 }
@@ -632,7 +633,7 @@ export const tiles: Kind = {
     }
     const round =
       shape === "square"
-        ? `${k} square tiles round the edge of a ${typed.columns ?? 3} by ${typed.rows ?? 3} square`
+        ? `${k} square tiles round the edge of ${article(String(typed.columns ?? 3))} by ${typed.rows ?? 3} square`
         : "6 hexagonal tiles round a middle place";
     const centre = typed.centre ? ` ${say(typed.centre, "In the middle")}` : "";
     return `A ring of ${round}, ${touch}, clockwise from the top left. ${typed.tiles

@@ -16,5 +16,7 @@
   { "grade": 5, "why": "a painted cube of twenty-seven, sort small cubes by painted faces" },
   { "grade": 5, "why": "a block with a pit, count the faces on the outside" },
   { "grade": 6, "why": "three tunnels cross at the centre, count the cubes left" },
-  { "grade": 6, "why": "which shape is the first one turned, not mirrored" }
+  { "grade": 6, "why": "which shape is the first one turned, not mirrored" },
+  { "grade": 1, "why": "count the painted faces in sight" },
+  { "grade": 3, "why": "a painted block: count its painted faces side by side" }
 ]

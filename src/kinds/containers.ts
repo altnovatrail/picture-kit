@@ -4,7 +4,8 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { article, mix } from "./cubes.ts";
+import { article } from "../words.ts";
+import { mix } from "./cubes.ts";
 
 /**
  * Containers: vessels that hold a liquid — jugs, glasses, bottles, buckets,

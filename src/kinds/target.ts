@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, only, type Problems, text } from "../read.t
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { el, n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * A target: a round board of rings, from the centre out, each with its
@@ -687,10 +688,6 @@ export function sumOf(b: Board): number | undefined {
 
 // --- words ----------------------------------------------------------------------------
 
-function an(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 function joinAnd(words: readonly string[]): string {
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
@@ -720,7 +717,7 @@ function sayBoard(b: Board): string {
     const k = b.rings.length;
     const parts = b.rings.map((s, j) => {
       const c = colors[scoreOf(s).color ?? ringColors[j]!].word;
-      return j === 0 ? `${an(c)} centre ${worth(s)}` : `${an(c)} ring ${worth(s)}`;
+      return j === 0 ? `${article(c)} centre ${worth(s)}` : `${article(c)} ring ${worth(s)}`;
     });
     out.push(`a target of ${k} rings; from the centre out: ${joinAnd(parts)}.`);
     const hits = b.hits ?? [];
@@ -740,14 +737,14 @@ function sayBoard(b: Board): string {
     const k = b.zones.length;
     const parts = b.zones.map(
       (s, i) =>
-        `${an(colors[scoreOf(s).color ?? zoneColors[i % zoneColors.length]!].word)} part ${worth(s)}`,
+        `${article(colors[scoreOf(s).color ?? zoneColors[i % zoneColors.length]!].word)} part ${worth(s)}`,
     );
     out.push(
       `a round target cut into ${k} equal parts; clockwise from the top: ${joinAnd(parts)}.`,
     );
     if (b.bull !== undefined)
       out.push(
-        `In the middle, ${an(colors[scoreOf(b.bull).color ?? "yellow"].word)} circle ${worth(b.bull)}.`,
+        `In the middle, ${article(colors[scoreOf(b.bull).color ?? "yellow"].word)} circle ${worth(b.bull)}.`,
       );
     const hits = b.hits ?? [];
     if (hits.length > 0) {

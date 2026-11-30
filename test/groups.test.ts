@@ -66,3 +66,94 @@ test("an object outside the list is refused", () => {
     ['groups[0].items[0].thing: "fruit.durian" is not an object of the list'],
   );
 });
+
+/** places reads where a picture puts an emoji, as [x, y] of each use, in order. */
+function places(svg: string, code: string): [number, number][] {
+  return [
+    ...svg.matchAll(new RegExp(`<use href="#e${code}" x="([-\\d.]+)" y="([-\\d.]+)"`, "g")),
+  ].map((m) => [Number(m[1]), Number(m[2])]);
+}
+
+test("things in rows stand in equal rows, with no holder or in a box", () => {
+  for (const holder of ["none", "box"]) {
+    for (const [rows, k] of [
+      [3, 12],
+      [1, 5],
+      [2, 16],
+      [6, 24],
+    ] as const) {
+      const scene = {
+        kind: "groups",
+        groups: [{ holder, rows, items: [{ thing: "fruit.apple", count: k }] }],
+      };
+      const svg = render(scene, emoji).svg;
+      const at = places(svg, "1f34e");
+      assert.equal(at.length, k, `${holder} ${rows} rows`);
+      const ys = new Map<number, number>();
+      for (const [, y] of at) ys.set(y, (ys.get(y) ?? 0) + 1);
+      assert.equal(ys.size, rows, `${holder}: ${rows} rows`);
+      for (const n of ys.values()) assert.equal(n, k / rows, `${holder}: ${k / rows} in a row`);
+    }
+  }
+  const words = render(
+    {
+      kind: "groups",
+      groups: [
+        {
+          holder: "box",
+          rows: 2,
+          items: [
+            { thing: "fruit.apple", count: 3 },
+            { thing: "fruit.pear", count: 5 },
+          ],
+        },
+        { rows: 1, items: [{ thing: "fruit.apple", count: 4 }] },
+        {
+          rows: 2,
+          items: [
+            { thing: "fruit.apple", count: 2 },
+            { thing: "fruit.pear", count: 2 },
+          ],
+        },
+      ],
+    },
+    emoji,
+  ).alt;
+  assert.equal(
+    words,
+    "Box 1: 3 apples and 5 pears, in 2 rows of 4, in that order row by row from the bottom, each row from the left. Group 2: 4 apples, in a row of 4. Group 3: 2 apples and 2 pears, in 2 rows of 2, in that order row by row from the top, each row from the left.",
+  );
+  assert.equal(
+    render(
+      { kind: "groups", groups: [{ rows: 3, items: [{ thing: "fruit.apple", count: 12 }] }] },
+      emoji,
+    ).alt,
+    "A group: 12 apples, in 3 rows of 4.",
+  );
+});
+
+test("rows must be equal, at most 8 long, and only with no holder or in a box", () => {
+  const one = (group: object) => ({ kind: "groups", groups: [group] });
+  const apples = (count: number) => [{ thing: "fruit.apple", count }];
+  assert.deepEqual(check(one({ rows: 5, items: apples(12) })), [
+    "groups[0].rows: 12 things do not make 5 equal rows",
+  ]);
+  assert.deepEqual(check(one({ rows: 1, items: apples(9) })), [
+    "groups[0].rows: at most 8 things in a row; use more rows",
+  ]);
+  assert.deepEqual(check(one({ rows: 0, items: apples(2) })), [
+    "groups[0].rows: must be from 1 to 6",
+  ]);
+  assert.deepEqual(check(one({ rows: 2.5, items: apples(2) })), [
+    "groups[0].rows: must be a whole number",
+  ]);
+  assert.deepEqual(check(one({ holder: "jar", rows: 2, items: apples(4) })), [
+    "groups[0].rows: things stand in rows with no holder or in a box, not in a jar",
+  ]);
+  assert.deepEqual(check(one({ holder: "cup", rows: 2, items: apples(4) })), [
+    "groups[0].holder: must be one of none, tree, bush, plate, basket, box, pond, jar",
+  ]);
+  assert.deepEqual(check(one({ rows: 2, items: [{ thing: "fruit.apple", count: 0 }] })), [
+    "groups[0].items[0].count: must be from 1 to 24",
+  ]);
+});

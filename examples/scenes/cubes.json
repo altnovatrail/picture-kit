@@ -179,5 +179,32 @@
         "label": "C"
       }
     ]
+  },
+  {
+    "kind": "cubes",
+    "structures": [
+      {
+        "color": "white",
+        "cubes": [
+          { "at": [0, 0, 0], "faces": { "front": "red" } },
+          [0, 0, 1],
+          { "at": [1, 0, 0], "faces": { "top": "blue", "right": "yellow" } }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "cubes",
+    "structures": [
+      {
+        "color": "white",
+        "cubes": [
+          { "at": [0, 0, 0], "faces": { "top": "red" } },
+          { "at": [1, 0, 0], "faces": { "top": "red", "right": "green" } },
+          { "at": [0, 1, 0], "faces": { "top": "red", "front": "blue" } },
+          { "at": [1, 1, 0], "faces": { "top": "red", "front": "blue", "right": "green" } }
+        ]
+      }
+    ]
   }
 ]

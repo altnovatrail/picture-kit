@@ -697,5 +697,26 @@
       { "holder": "jar", "items": [{ "thing": "food.candy", "count": 18 }], "label": "Ann" },
       { "holder": "jar", "items": [{ "thing": "food.candy", "count": 6 }], "label": "Ben" }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "rows": 3, "items": [{ "thing": "fruit.apple", "count": 12 }] }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "rows": 2,
+        "items": [{ "thing": "food.chocolate", "count": 10 }],
+        "label": "Ann"
+      },
+      {
+        "holder": "box",
+        "rows": 3,
+        "items": [{ "thing": "food.chocolate", "count": 9 }],
+        "label": "Ben"
+      }
+    ]
   }
 ]

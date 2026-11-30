@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import type { Kind } from "../src/kind.ts";
-import { angles, clock } from "../src/kinds/clock.ts";
+import { angles, clock, mirrored } from "../src/kinds/clock.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 
@@ -127,5 +127,68 @@ test("the words say where each hand points", () => {
       ],
     }),
     "2 clocks in a row, each with the numbers 1 to 12. Clock A: 12:07: the minute hand points between 1 and 2, at minute 7, the hour hand is between 12 and 1. Clock B: no hands, a question mark in the middle.",
+  );
+});
+
+test("a mirrored clock is drawn left for right, its hands and numbers too", () => {
+  const { svg } = drawn(clock, { kind: "clock", clocks: [{ time: "3:00", mirror: true }] });
+  const mirror = svg.indexOf('<g class="mirror" transform="translate(');
+  assert.ok(mirror >= 0);
+  assert.match(svg, /<g class="mirror" transform="translate\([\d.]+ 0\) scale\(-1 1\)">/);
+  // the hands keep the real time, and the mirror turns them
+  assert.ok(svg.indexOf('class="hour"') > mirror);
+  assert.ok(svg.indexOf('class="numbers"') > mirror);
+  assert.deepEqual(turns(svg, "hour"), [90]);
+  assert.ok(svg.endsWith("</g>"));
+  const plain = drawn(clock, { kind: "clock", clocks: [{ time: "3:00" }] }).svg;
+  assert.equal(plain.includes("mirror"), false);
+  // an asked clock's "?" is drawn outside the mirror, so that it reads
+  const asked = drawn(clock, { kind: "clock", clocks: [{ ask: true, mirror: true }] }).svg;
+  assert.ok(asked.indexOf("</g>", asked.indexOf('class="mirror"')) < asked.indexOf(">?</text>"));
+  assert.equal(parts(asked, "hour"), 0);
+});
+
+test("a mirror shows the time turned back from 12", () => {
+  for (const [time, seen] of [
+    ["3:00", "9:00"],
+    ["2:20", "9:40"],
+    ["12:00", "12:00"],
+    ["6:00", "6:00"],
+    ["0:30", "11:30"],
+    ["15:45", "8:15"],
+    ["11:59", "12:01"],
+  ] as const) {
+    assert.equal(mirrored(time), seen, time);
+    const real = angles(time);
+    const shown = angles(seen);
+    assert.equal((real.minute + shown.minute) % 360, 0, `${time}: minute hand`);
+    assert.equal((real.hour + shown.hour) % 360, 0, `${time}: hour hand`);
+  }
+});
+
+test("a mirrored clock is refused with digits, and its words say what the mirror shows", () => {
+  const one = (c: Obj, more: Obj = {}): Obj => ({ kind: "clock", clocks: [c], ...more });
+  assert.deepEqual(checked(clock, one({ time: "3:00", mirror: "yes" })), [
+    "clocks[0].mirror: must be true or false",
+  ]);
+  assert.deepEqual(checked(clock, one({ time: "3:00", mirror: true, digital: true })), [
+    "clocks[0].digital: a mirrored clock shows no digits; draw the clock as it is beside it for that",
+  ]);
+  assert.deepEqual(checked(clock, one({ time: "3:00", mirror: false, digital: true })), []);
+  assert.equal(
+    clock.describe(one({ time: "3:00", mirror: true })),
+    "A clock with the numbers 1 to 12, seen in a mirror: its numbers are drawn back to front and run anticlockwise, 12 at the top, 3 on the left, 6 at the bottom and 9 on the right; its hands stand as an ordinary clock's do at 9:00: the minute hand points at 12, the hour hand points at 9, the places named as on an ordinary clock.",
+  );
+  assert.equal(
+    clock.describe({
+      kind: "clock",
+      face: "ticks",
+      clocks: [{ time: "2:20" }, { time: "2:20", mirror: true }],
+    }),
+    "2 clocks in a row, each with marks but no numbers. Clock 1: 2:20: the minute hand points at 4, the hour hand is between 2 and 3. Clock 2: seen in a mirror; its hands stand as an ordinary clock's do at 9:40: the minute hand points at 8, the hour hand is between 9 and 10, the places named as on an ordinary clock.",
+  );
+  assert.match(
+    clock.describe(one({ ask: true, mirror: true }, { face: "quarters" })),
+    /seen in a mirror: its numbers are drawn back to front, 12 at the top, 3 on the left, 6 at the bottom and 9 on the right; no hands, a question mark in the middle\.$/,
   );
 });

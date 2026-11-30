@@ -5,7 +5,8 @@ import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
-import { article, mix } from "./cubes.ts";
+import { article } from "../words.ts";
+import { mix } from "./cubes.ts";
 
 /**
  * Gauges: measuring instruments, one to five of one sort side by side — a

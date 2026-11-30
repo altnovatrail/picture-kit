@@ -31,5 +31,7 @@
   { "grade": 3, "why": "gifts growing by three, the table of three" },
   { "grade": 4, "why": "square numbers in jars, predict the tenth jar" },
   { "grade": 5, "why": "fractions of a set of twenty-four fruits" },
-  { "grade": 6, "why": "move candies between jars to make a ratio two to one" }
+  { "grade": 6, "why": "move candies between jars to make a ratio two to one" },
+  { "grade": 1, "why": "count apples standing in three rows of four" },
+  { "grade": 1, "why": "boxes of sweets in rows, which holds more" }
 ]

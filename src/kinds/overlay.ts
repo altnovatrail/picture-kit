@@ -14,10 +14,10 @@ import {
 } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
+import { article } from "../words.ts";
 import {
   type Atom,
   andThen,
-  article,
   atomsOf,
   cellWords,
   identity,

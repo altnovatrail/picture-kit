@@ -5,7 +5,8 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article, mix } from "./cubes.ts";
+import { article } from "../words.ts";
+import { mix } from "./cubes.ts";
 
 /**
  * Coins: money and goods. Groups of coins and banknotes, each in a holder the

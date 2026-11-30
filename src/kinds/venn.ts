@@ -14,6 +14,7 @@ import {
 } from "../style.ts";
 import type { P } from "../svg.ts";
 import { checkThing, count, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 
 /**
  * A Venn or Euler diagram: one to three circles, each a set with a label and
@@ -518,10 +519,6 @@ function checkRegion(
 
 // --- words ------------------------------------------------------------------
 
-function an(words: string): string {
-  return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
-}
-
 function nameOf(v: VennScene, i: number): string {
   const s = v.sets[i]!;
   return s.label ? `"${s.label}"` : `the ${colors[colorOf(v, i)].word} circle`;
@@ -529,8 +526,8 @@ function nameOf(v: VennScene, i: number): string {
 
 function circleOf(v: VennScene, i: number): string {
   const s = v.sets[i]!;
-  const marked = s.thing !== undefined ? ` marked with ${an(wordOf(s.thing))}` : "";
-  return `${an(colors[colorOf(v, i)].word)} circle${s.label ? ` "${s.label}"` : ""}${marked}`;
+  const marked = s.thing !== undefined ? ` marked with ${article(wordOf(s.thing))}` : "";
+  return `${article(colors[colorOf(v, i)].word)} circle${s.label ? ` "${s.label}"` : ""}${marked}`;
 }
 
 function joinAnd(words: readonly string[]): string {

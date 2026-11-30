@@ -5,6 +5,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { type ColorName, colorNames, colors, ground, ink, isColor } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { article, capital } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 
 /**
@@ -240,7 +241,7 @@ export const lanes: Kind = {
       const from = s.tops[s.trace.from - 1]!;
       const to = s.bottoms?.[end - 1];
       out.push(
-        `A ${colors[s.trace.color ?? "orange"].word} line traces the way down from the ${wordOf(from)} at the top of lane ${s.trace.from} to the bottom of lane ${end}${to ? `, at the ${wordOf(to)}` : ""}.`,
+        `${capital(article(colors[s.trace.color ?? "orange"].word))} line traces the way down from the ${wordOf(from)} at the top of lane ${s.trace.from} to the bottom of lane ${end}${to ? `, at the ${wordOf(to)}` : ""}.`,
       );
     }
     return out.join(" ");

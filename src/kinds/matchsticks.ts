@@ -4,6 +4,7 @@ import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
 import { byCodeUnit, n, type P } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Matchsticks: matches laid on a table. Either a text — digits as on a digital
@@ -408,7 +409,7 @@ function describeGrid(s: MatchsticksScene): string {
   const coloured = ordered.filter((t) => t.mark !== undefined && t.mark !== "ghost");
   if (coloured.length > 0)
     out.push(
-      `Coloured matches: ${coloured.map((t) => `a ${colors[t.mark as ColorName].word} one from ${say([t.at[0], t.at[1]])} to ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
+      `Coloured matches: ${coloured.map((t) => `${article(colors[t.mark as ColorName].word)} one from ${say([t.at[0], t.at[1]])} to ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
     );
   const ghosts = ordered.filter((t) => t.mark === "ghost");
   if (ghosts.length > 0)

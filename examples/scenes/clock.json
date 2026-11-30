@@ -82,5 +82,17 @@
       { "time": "12:30", "label": "shows", "color": "yellow" },
       { "ask": true, "label": "real", "color": "yellow" }
     ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "3:00", "mirror": true, "label": "mirror" },
+      { "ask": true, "label": "real" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [{ "time": "10:30", "mirror": true, "color": "green" }]
   }
 ]

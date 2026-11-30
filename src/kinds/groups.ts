@@ -5,19 +5,29 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { colors, ink, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
+import { article, capital } from "../words.ts";
 
 /**
  * Groups: things in groups, each group in a holder the picture draws itself —
  * a tree, a bush, a plate, a basket, a box, a pond, a jar — or in none. The
  * holder has places, and the picture puts each thing in a place of its own,
- * so a group shows exactly as many things as the scene says.
+ * so a group shows exactly as many things as the scene says. A group with no
+ * holder or in a box may stand in rows: an array of equal rows, as "3 rows of 4".
  */
 export const holders = ["none", "tree", "bush", "plate", "basket", "box", "pond", "jar"] as const;
 export type Holder = (typeof holders)[number];
-export type Group = { holder?: Holder; items: { thing: Thing; count: number }[]; label?: string };
+export type Group = {
+  holder?: Holder;
+  items: { thing: Thing; count: number }[];
+  label?: string;
+  rows?: number;
+};
 export type GroupsScene = { kind: "groups"; groups: Group[] };
 
 const most = 24;
+/** The holders whose things may stand in rows, and the most things a row holds. */
+const rowHolders: readonly Holder[] = ["none", "box"];
+const mostInRow = 8;
 
 /** rowsIn lays k places out in rows that fit a shape, given each row's width. */
 function rowsIn(k: number, height: number, widthAt: (y: number) => number, size: number): P[] {
@@ -183,9 +193,11 @@ function drawGroup(pen: Pen, group: Group, fit: number): Box {
     case "box":
     case "jar": {
       const s = 36;
-      const cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(room * 1.4))));
+      const cols = group.rows
+        ? k / group.rows
+        : Math.min(5, Math.max(2, Math.ceil(Math.sqrt(room * 1.4))));
       const rows = Math.ceil(k / cols);
-      const fitRows = Math.ceil(room / cols);
+      const fitRows = group.rows ?? Math.ceil(room / cols);
       const w = cols * s + 30;
       const cx = w / 2 + 17;
       const place = (i: number, base: number): P => {
@@ -275,7 +287,9 @@ function drawGroup(pen: Pen, group: Group, fit: number): Box {
     }
     case "none": {
       const s = 44;
-      const cols = Math.min(6, Math.max(1, Math.ceil(Math.sqrt(k * 1.6))));
+      const cols = group.rows
+        ? k / group.rows
+        : Math.min(6, Math.max(1, Math.ceil(Math.sqrt(k * 1.6))));
       const rows = Math.ceil(k / cols);
       things.forEach((t, i) => {
         const row = Math.floor(i / cols);
@@ -304,7 +318,7 @@ export const groups: Kind = {
         problems.push(`${path}: must be a group`);
         return;
       }
-      only(g, ["holder", "items", "label"], path, problems);
+      only(g, ["holder", "items", "label", "rows"], path, problems);
       if (g.holder !== undefined) oneOf(g.holder, holders, `${path}.holder`, problems);
       let total = 0;
       list(g.items, `${path}.items`, problems, 1, 4).forEach((item, j) => {
@@ -318,6 +332,21 @@ export const groups: Kind = {
       });
       if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
       if (g.label !== undefined) text(g.label, `${path}.label`, problems, 10);
+      if (g.rows !== undefined) {
+        const before = problems.length;
+        const rows = int(g.rows, `${path}.rows`, problems, 1, 6);
+        const holder = g.holder ?? "none";
+        if (holders.includes(holder as Holder) && !rowHolders.includes(holder as Holder))
+          problems.push(
+            `${path}.rows: things stand in rows with no holder or in a box, not in ${article(String(holder))}`,
+          );
+        if (problems.length === before && total > 0) {
+          if (total % rows !== 0)
+            problems.push(`${path}.rows: ${total} things do not make ${rows} equal rows`);
+          else if (total / rows > mostInRow)
+            problems.push(`${path}.rows: at most ${mostInRow} things in a row; use more rows`);
+        }
+      }
     });
   },
   draw(scene: Obj, pen: Pen) {
@@ -342,13 +371,17 @@ export const groups: Kind = {
     const list_ = (scene as unknown as GroupsScene).groups;
     return list_
       .map((g, i) => {
-        const what = g.items.map((item) => count(item.thing, item.count)).join(" and ");
+        const things = g.items.map((item) => count(item.thing, item.count)).join(" and ");
+        const k = g.items.reduce((sum, item) => sum + item.count, 0);
+        const what = g.rows
+          ? `${things}, in ${g.rows === 1 ? "a row" : `${g.rows} rows`} of ${k / g.rows}${g.items.length > 1 ? `, in that order row by row from the ${g.holder === "box" ? "bottom" : "top"}, each row from the left` : ""}`
+          : things;
         const holder = g.holder && g.holder !== "none" ? g.holder : "group";
         const name = g.label
           ? `${holder[0]!.toUpperCase()}${holder.slice(1)} ${g.label}`
           : list_.length > 1
             ? `${holder[0]!.toUpperCase()}${holder.slice(1)} ${i + 1}`
-            : `A ${holder}`;
+            : capital(article(holder));
         return `${name}: ${what}.`;
       })
       .join(" ");

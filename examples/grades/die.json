@@ -11,5 +11,7 @@
   { "grade": 4, "why": "which view cannot be a standard die, opposites add to seven" },
   { "grade": 5, "why": "a standard die rolled along a path, track every face" },
   { "grade": 5, "why": "three views of one die give its opposite faces" },
-  { "grade": 6, "why": "standard die turned; only its handedness fixes the hidden face" }
+  { "grade": 6, "why": "standard die turned; only its handedness fixes the hidden face" },
+  { "grade": 1, "why": "count the pips, however a face lies" },
+  { "grade": 3, "why": "a die as it lies: the pips of 2, 3 and 6 turned" }
 ]

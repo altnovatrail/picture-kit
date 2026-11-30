@@ -4,6 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { byCodeUnit, n, type P, poly } from "../svg.ts";
+import { article } from "../words.ts";
 
 /**
  * Gears: toothed gears and smooth wheels on a board, each but the first set
@@ -860,8 +861,8 @@ export const gears: Kind = {
       const color = colors[b.color ?? "gray"].word;
       out.push(
         b.crossed
-          ? `A ${color} belt runs round ${ends}, crossed between them like a figure eight.`
-          : `A ${color} belt runs round ${ends}, not crossed.`,
+          ? `${capital(article(color))} belt runs round ${ends}, crossed between them like a figure eight.`
+          : `${capital(article(color))} belt runs round ${ends}, not crossed.`,
       );
     }
     return out.join(" ");

@@ -241,3 +241,20 @@ test("every limit refuses with its path", () => {
     "card.marks: must hold at most 9",
   );
 });
+
+test("an orange card or mark is said with an", () => {
+  const words = figure.describe({
+    kind: "figure",
+    card: { shape: "circle", colors: ["orange"], marks: [{ at: "centre", arrow: "orange" }] },
+  });
+  assert.equal(words, "An orange round card; on it an orange arrow in the centre pointing up.");
+  assert.match(
+    figure.describe({
+      kind: "figure",
+      card: { shape: "square", colors: ["white"], marks: [{ at: "top", dot: "orange" }] },
+      turn: 180,
+      show: "both",
+    }),
+    /On the left, a white square card; on it an orange dot at the top\..* an orange dot at the bottom\.$/,
+  );
+});

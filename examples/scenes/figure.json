@@ -174,5 +174,15 @@
     "turn": 90,
     "swap": [["yellow", "green"], ["red", "blue"]],
     "show": "ask"
+  },
+  {
+    "kind": "figure",
+    "card": {
+      "shape": "square",
+      "colors": ["white"],
+      "marks": [{ "at": "top-left", "arrow": "orange" }, { "at": "bottom-right", "dot": "orange" }]
+    },
+    "turn": 180,
+    "show": "ask"
   }
 ]
