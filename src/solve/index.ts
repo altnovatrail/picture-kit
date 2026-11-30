@@ -11,6 +11,7 @@ import { dieSolver } from "./die.ts";
 import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
+import { featuresSolver } from "./features.ts";
 import { figureSolver } from "./figure.ts";
 import { foldSolver } from "./fold.ts";
 import { gapsSolver } from "./gaps.ts";
@@ -26,6 +27,7 @@ import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
+import { pilesSolver } from "./piles.ts";
 import {
   checkOption,
   letters,
@@ -39,9 +41,13 @@ import {
 } from "./proof.ts";
 import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
+import { signsSolver } from "./signs.ts";
+import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
 import { trihexSolver } from "./trihex.ts";
+import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -73,6 +79,12 @@ export const solvers: readonly Solver[] = [
   overlaySolver,
   layersSolver,
   matchsticksSolver,
+  roundSolver,
+  signsSolver,
+  pilesSolver,
+  tubesSolver,
+  featuresSolver,
+  streetsSolver,
   displaySolver,
   puzzlegridSolver,
   trihexSolver,

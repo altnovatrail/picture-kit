@@ -3,6 +3,7 @@ import {
   cellOf,
   columnsOf,
   datesOf,
+  dayWords,
   ordinal,
   type Sheet,
   type Weekday,
@@ -33,7 +34,8 @@ export type CalendarGivens = {
 
 /**
  * The questions of the days of the week. A weekday answers as a text of its
- * three letters, as a scene names it, "Mon"; a date as a number.
+ * whole name, "Monday", as a child reads it, though a scene names it by three
+ * letters; a date as a number.
  *
  * - `weekday-after`, `weekday-before`: the weekday givens.days after or
  *   before today, on torn-off sheets, the week going round; it reads the
@@ -124,7 +126,7 @@ function onSheets(ask: CalendarQuestion["ask"], g: Obj, c: CalendarScene, proble
         `sheets[${t}].day: the sheet shows the ${ordinal(target.day)}, and the day counted to is the ${date >= 1 ? ordinal(date) : "day before the 1st"}`,
       );
     if (problems.length > before) return undefined;
-    return { answer: { text: weekday! }, reads };
+    return { answer: { text: dayWords[weekday!] }, reads };
   }
   if (date === undefined) {
     problems.push(`sheets[${s}].day: the sheet shows no date to count from`);
@@ -165,7 +167,7 @@ function weekdayOfDate(g: Obj, c: CalendarScene, problems: Problems): Worked | u
   asked(c, date, problems);
   if (problems.length > before) return undefined;
   const weekday = columnsOf(c)[cellOf(c, date).col]!;
-  return { answer: { text: weekday }, reads: [...pageReads(c), ...markOn(c, date)] };
+  return { answer: { text: dayWords[weekday] }, reads: [...pageReads(c), ...markOn(c, date)] };
 }
 
 function dateAfter(g: Obj, c: CalendarScene, problems: Problems): Worked | undefined {

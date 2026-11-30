@@ -1,0 +1,98 @@
+[
+  {
+    "grade": 2,
+    "why": "two rules, a tick and a cross, over six cards"
+  },
+  {
+    "grade": 2,
+    "why": "count the creatures that have two features at once"
+  },
+  {
+    "grade": 2,
+    "why": "one card of five differs in a single feature"
+  },
+  {
+    "grade": 2,
+    "why": "a row repeats two cards; the legs at the question mark"
+  },
+  {
+    "grade": 3,
+    "why": "find the rule of Zogs from examples and non-examples"
+  },
+  {
+    "grade": 3,
+    "why": "three rules over eight cards; count those that keep them all"
+  },
+  {
+    "grade": 3,
+    "why": "follow a tree of two questions to a box"
+  },
+  {
+    "grade": 3,
+    "why": "a part of three cards repeats; the legs at the end"
+  },
+  {
+    "grade": 4,
+    "why": "find the one feature every Blib has and no other creature has"
+  },
+  {
+    "grade": 4,
+    "why": "check a statement about every creature with a hat"
+  },
+  {
+    "grade": 4,
+    "why": "a three-by-three grid: every row holds each number of legs once"
+  },
+  {
+    "grade": 4,
+    "why": "a tree of three questions; count the creatures in one box"
+  },
+  {
+    "grade": 4,
+    "why": "three rules over eight cards; the one card that keeps them all"
+  },
+  {
+    "grade": 5,
+    "why": "two features make the rule; pick the creature that keeps both"
+  },
+  {
+    "grade": 5,
+    "why": "count the creatures that have either of two features"
+  },
+  {
+    "grade": 5,
+    "why": "a tree three questions deep; count the creatures in a box"
+  },
+  {
+    "grade": 5,
+    "why": "six cards; the difference hides in a feature hard to count"
+  },
+  {
+    "grade": 5,
+    "why": "a grid of colours, eyes and bodies; which creature fills the gap"
+  },
+  {
+    "grade": 6,
+    "why": "a statement about creatures with two features, over twelve cards"
+  },
+  {
+    "grade": 6,
+    "why": "a rule of two features joined by and, from two groups"
+  },
+  {
+    "grade": 6,
+    "why": "a rule that is a feature missing; which creature belongs"
+  },
+  {
+    "grade": 6,
+    "why": "a tree of five questions; follow one creature down"
+  },
+  {
+    "grade": 6,
+    "why": "three rows of four; each row holds every number of horns"
+  },
+  {
+    "grade": 6,
+    "why": "four rules over twelve cards; count those that keep them all"
+  }
+]

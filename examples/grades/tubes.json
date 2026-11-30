@@ -1,0 +1,98 @@
+[
+  {
+    "grade": 2,
+    "why": "one tube, four cards: take and put in turn"
+  },
+  {
+    "grade": 2,
+    "why": "sort two colours with a spare tube, fewest moves"
+  },
+  {
+    "grade": 2,
+    "why": "a pile of books: who took which, from the top"
+  },
+  {
+    "grade": 2,
+    "why": "move a tower of two discs, never big on small"
+  },
+  {
+    "grade": 3,
+    "why": "tower of three discs: seven moves, the halves twice"
+  },
+  {
+    "grade": 3,
+    "why": "five moves between two tubes of fruit, follow each"
+  },
+  {
+    "grade": 3,
+    "why": "a pile of boxes with undo cards, track the top"
+  },
+  {
+    "grade": 3,
+    "why": "two colours mixed in two tubes, sort them with a spare"
+  },
+  {
+    "grade": 4,
+    "why": "four discs: fifteen moves, by doubling and one more"
+  },
+  {
+    "grade": 4,
+    "why": "which disc moves sixth on the fewest way"
+  },
+  {
+    "grade": 4,
+    "why": "rearrange two piles of boxes to the goal"
+  },
+  {
+    "grade": 4,
+    "why": "a lift of toys: children take, undo, who took which"
+  },
+  {
+    "grade": 4,
+    "why": "ball onto its own colour only, fewest moves"
+  },
+  {
+    "grade": 5,
+    "why": "a tower in pieces on two pegs, gather it fastest"
+  },
+  {
+    "grade": 5,
+    "why": "the disc of move twelve, by the doubling pattern"
+  },
+  {
+    "grade": 5,
+    "why": "ten cards, two undos in a row, count what stays"
+  },
+  {
+    "grade": 5,
+    "why": "three colours in four tubes: plan nine moves ahead"
+  },
+  {
+    "grade": 5,
+    "why": "a fourth peg: how few moves for four discs"
+  },
+  {
+    "grade": 6,
+    "why": "move twenty of five discs, from the binary of twenty"
+  },
+  {
+    "grade": 6,
+    "why": "six discs on four pegs, split the tower cleverly"
+  },
+  {
+    "grade": 6,
+    "why": "alternating colours, a ball only onto its own colour"
+  },
+  {
+    "grade": 6,
+    "why": "turn a pile of four books upside down"
+  },
+  {
+    "grade": 6,
+    "why": "twelve cards across three tubes with undos"
+  },
+  {
+    "grade": 6,
+    "why": "a tower split onto two pegs, fewest moves"
+  }
+]
