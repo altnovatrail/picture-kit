@@ -1,0 +1,481 @@
+[
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "red"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "yellow"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "red",
+            "angle": 180
+          },
+          {
+            "color": "blue",
+            "angle": 90
+          },
+          {
+            "color": "green",
+            "angle": 90
+          }
+        ],
+        "pointer": "rim"
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "bags": [
+      {
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 3
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 5
+          },
+          {
+            "thing": {
+              "ball": "green"
+            },
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "green"
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "yellow"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "bags": [
+      {
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 2
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 3
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 3
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 6
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "bags": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 4
+          },
+          {
+            "thing": {
+              "ball": "yellow"
+            },
+            "count": 3
+          },
+          {
+            "thing": {
+              "ball": "green"
+            },
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "yellow",
+            "thing": "fruit.apple"
+          },
+          {
+            "color": "green",
+            "thing": "fruit.pear"
+          },
+          {
+            "color": "yellow",
+            "thing": "fruit.apple"
+          },
+          {
+            "color": "blue",
+            "thing": "fruit.lemon"
+          },
+          {
+            "color": "green",
+            "thing": "fruit.apple"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "orange",
+            "text": "1"
+          },
+          {
+            "color": "blue",
+            "text": "2"
+          },
+          {
+            "color": "green",
+            "text": "3"
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "sectors": [
+          {
+            "color": "yellow",
+            "text": "1"
+          },
+          {
+            "color": "pink",
+            "text": "2"
+          },
+          {
+            "color": "purple",
+            "text": "3"
+          },
+          {
+            "color": "gray",
+            "text": "4"
+          }
+        ],
+        "label": "B"
+      }
+    ],
+    "table": {
+      "op": "+"
+    }
+  },
+  {
+    "kind": "spinner",
+    "table": {
+      "op": "+"
+    }
+  },
+  {
+    "kind": "spinner",
+    "table": {
+      "op": "×",
+      "blank": true
+    }
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "red",
+            "angle": 150
+          },
+          {
+            "color": "blue",
+            "angle": 120
+          },
+          {
+            "color": "yellow",
+            "angle": 90
+          }
+        ]
+      }
+    ],
+    "degrees": true
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "blue",
+            "text": "1",
+            "angle": 180
+          },
+          {
+            "color": "yellow",
+            "text": "2",
+            "angle": 90
+          },
+          {
+            "color": "red",
+            "text": "3",
+            "angle": 90
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "sectors": [
+          {
+            "color": "green",
+            "text": "2",
+            "angle": 120
+          },
+          {
+            "color": "orange",
+            "text": "4",
+            "angle": 240
+          }
+        ],
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "bags": [
+      {
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 5
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 4
+          },
+          {
+            "thing": {
+              "ball": "green"
+            },
+            "count": 3
+          },
+          {
+            "thing": {
+              "ball": "yellow"
+            },
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "green"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "sectors": [
+          {
+            "color": "green",
+            "angle": 120
+          },
+          {
+            "color": "red",
+            "angle": 240
+          }
+        ],
+        "label": "B"
+      },
+      {
+        "sectors": [
+          {
+            "color": "green"
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "color": "red"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "blue"
+          },
+          {
+            "color": "yellow"
+          },
+          {
+            "color": "green"
+          },
+          {
+            "color": "red"
+          }
+        ],
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "bags": [
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 4
+          },
+          {
+            "thing": "fruit.pear",
+            "count": 2
+          },
+          {
+            "thing": "fruit.lemon",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "red",
+            "text": "1"
+          },
+          {
+            "color": "yellow",
+            "text": "2"
+          },
+          {
+            "color": "blue",
+            "text": "3"
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "sectors": [
+          {
+            "color": "green",
+            "text": "2"
+          },
+          {
+            "color": "purple",
+            "text": "3"
+          },
+          {
+            "color": "orange",
+            "text": "4"
+          },
+          {
+            "color": "pink",
+            "text": "5"
+          }
+        ],
+        "label": "B"
+      }
+    ],
+    "table": {
+      "op": "×"
+    }
+  }
+]
