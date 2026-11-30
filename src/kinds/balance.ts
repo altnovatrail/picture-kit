@@ -37,10 +37,19 @@ const size = 46;
 const perRow = 4;
 /** The tilt of a tipped beam: steep enough that the lower pan shows at a glance. */
 export const angle = (18 * Math.PI) / 180;
-/** How many times the height of its rows of things a pan hangs below its hook. */
-const reach = 3;
+/**
+ * How much wider than its rows of things a pan reaches on either side, at least: little, so that a
+ * picture stays narrow and the strings hang the higher to clear the top row. A wide row takes a
+ * quarter of its reach more, or its strings would hang more than five times as high as its things.
+ */
+const spare = 16;
 /** The least room between a thing and a string. */
 const clear = 4;
+/** Half the width of the stand's pole at its foot, and the least room between it and a pan. */
+const pole = 9;
+const apart = 8;
+/** How far a pan's bowl reaches past the ends of its strings. */
+const lip = 4;
 
 function weightOf(facts: BalanceScene["facts"], thing: Thing): number | undefined {
   return facts?.weights.find((one) => sameThing(one.thing, thing))?.weight;
@@ -77,51 +86,71 @@ function inRows(k: number): number {
 export function room(scales: readonly Scale[]): { across: number; rows: number } {
   const pans = scales.flatMap((scale) => [scale.left, scale.right]);
   return {
-    across: Math.max(2, ...pans.map((pan) => inRows(pan.length))),
+    across: Math.max(1, ...pans.map((pan) => inRows(pan.length))),
     rows: Math.max(1, ...pans.map((pan) => Math.ceil(pan.length / perRow))),
   };
 }
 
-/**
- * hanging is how wide a pan of a scene is and how far below its hook its rim hangs: the top row
- * of things, at its outer corners, stays clear inside the two strings from the hook to the rim.
- */
-export function hanging({ across, rows }: { across: number; rows: number }): {
-  panW: number;
+/** Frame is what every balance of a scene shares, so that all are drawn the same size. */
+type Frame = {
+  /** Half a pan's width, from the hook to either end of its strings. */
+  side: number;
+  /** How far below its hook a pan's rim hangs. */
   hang: number;
-} {
+  /** Half the beam, from the pivot to a hook. */
+  half: number;
+  /** How far a hook of a tipped beam rises or drops: of every balance of the scene alike. */
+  drop: number;
+  labelled: boolean;
+};
+
+/**
+ * frameOf sizes the balances of a scene: each pan as wide as the fullest pan's rows of things and
+ * a little more; its rim far enough below its hook that the top row of things, at its outer
+ * corners, stays clear inside the two strings from the hook to the rim; and the beam long enough
+ * that at full tilt no pan comes nearer the pole than apart.
+ */
+export function frameOf(scales: readonly Scale[]): Frame {
+  const { across, rows } = room(scales);
   // The things of a full row reach this far either side of the middle, and the top row this high
   // above the rim.
   const out = (across * size) / 2 - 2 + clear;
   const high = size - 1 + (rows - 1) * (size - 4);
-  const hang = reach * high;
-  // A string is out wide at the rim and narrows to nothing at the hook, so at the top row's height
-  // it is out * hang / (hang - high) from the middle.
-  return { panW: (2 * out * hang) / (hang - high), hang };
+  const side = out + Math.max(spare, out / 4);
+  // A string is side wide at the rim and narrows to nothing at the hook, so at the top row's height
+  // it is side * (1 - high / hang) from the middle: as far out as the things for this hang.
+  // The other rows are lower, and none is wider.
+  const hang = (high * side) / (side - out);
+  const tipped = scales.some((s) => s.tilt !== "level");
+  const half = (side + lip + pole + apart) / Math.cos(tipped ? angle : 0);
+  return {
+    side,
+    hang,
+    half,
+    drop: tipped ? half * Math.sin(angle) : 0,
+    labelled: scales.some((s) => s.label),
+  };
 }
 
-/** drawScale draws one balance into a pen of its own, at 0, 0, its pans sized for the scene. */
-function drawScale(
-  pen: Pen,
-  scale: Scale,
-  { across, rows }: { across: number; rows: number },
-): { width: number; height: number } {
-  const { panW, hang } = hanging({ across, rows });
-  const half = panW / 2 + 22;
+/**
+ * drawScale draws one balance into a pen of its own, at 0, 0, in its scene's frame: every balance
+ * of a scene has its pivot at one height and its foot at one depth, tipped or level.
+ */
+function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; height: number } {
+  const { side, hang, half, drop } = frame;
+  const panW = 2 * side;
   const tip = scale.tilt === "level" ? 0 : scale.tilt === "left" ? 1 : -1;
   const dx = half * Math.cos(angle * Math.abs(tip));
   const dy = half * Math.sin(angle) * Math.abs(tip);
   const depth = 16;
-  // Pivot at x = cx, y = py; the higher beam end is py - dy.
-  const cx = dx + panW / 2 + margin;
-  const top = margin + 6;
-  const py = top + dy + 8;
+  // Pivot at x = cx, y = py; a hook of a tipped beam is drop above or below it.
+  const cx = half + side + lip + margin;
+  const py = margin + 6 + drop + 8;
   const ends = [
     { x: cx - dx, y: py + dy * tip, things: scale.left },
     { x: cx + dx, y: py - dy * tip, things: scale.right },
   ];
-  const lowest = Math.max(...ends.map((e) => e.y + hang + depth));
-  const baseY = lowest + 22;
+  const baseY = py + drop + hang + depth + 22;
   // stand
   pen.el("path", {
     d: poly([
@@ -200,12 +229,8 @@ function drawScale(
       "stroke-linejoin": "round",
     });
   }
-  let height = baseY + 2 + margin;
-  if (scale.label) {
-    pen.text(cx, baseY + 22, scale.label, { size: 18 });
-    height += 26;
-  }
-  return { width: cx + dx + panW / 2 + margin, height };
+  if (scale.label) pen.text(cx, baseY + 22, scale.label, { size: 18 });
+  return { width: 2 * cx, height: baseY + 2 + margin + (frame.labelled ? 26 : 0) };
 }
 
 export const balance: Kind = {
@@ -259,10 +284,10 @@ export const balance: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const typed = scene as unknown as BalanceScene;
-    const sized = room(typed.scales);
+    const frame = frameOf(typed.scales);
     const drawn = typed.scales.map((s) => {
       const sub = pen.sub();
-      return { sub, ...drawScale(sub, s, sized) };
+      return { sub, ...drawScale(sub, s, frame) };
     });
     const height = Math.max(...drawn.map((d) => d.height));
     let x = 0;

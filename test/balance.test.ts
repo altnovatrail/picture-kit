@@ -63,16 +63,33 @@ function inside(pan: Pan, x: number, y: number): boolean {
   );
 }
 
+/** stand reads each balance of a picture as where it stands: its pivot and the top of its foot. */
+function stand(svg: string): { x: number; y: number; foot: number }[] {
+  return svg
+    .split('<g transform="translate(')
+    .slice(1)
+    .map((part) => {
+      const [, x, y] = part.match(/^([\d.]+) ([\d.]+)\)/)!;
+      const [, cx, cy] = part.match(/<circle cx="([\d.]+)" cy="([\d.]+)" r="7"/)!;
+      const [, foot] = part.match(/<rect x="[\d.]+" y="([\d.]+)" width="104"/)!;
+      return {
+        x: Number(x) + Number(cx),
+        y: Number(y) + Number(cy),
+        foot: Number(y) + Number(foot),
+      };
+    });
+}
+
 test("every row of things on a pan lies inside its strings", () => {
-  for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const [j, k] of [1, 2].flatMap((j) => [1, 2, 3, 4, 5, 6, 7, 8].map((k) => [j, k]))) {
     const svg = drawn({
       kind: "balance",
       scales: [
-        { left: fruit("fruit.pineapple", 2), right: fruit("fruit.strawberry", k), tilt: "right" },
+        { left: fruit("fruit.pineapple", j!), right: fruit("fruit.strawberry", k!), tilt: "right" },
       ],
     });
     const [left, right] = pans(svg)[0]!;
-    assert.equal(left!.things.length + right!.things.length, 2 + k, `${k} things`);
+    assert.equal(left!.things.length + right!.things.length, j! + k!, `${k} things`);
     for (const pan of [left!, right!])
       for (const t of pan.things) {
         assert.ok(
@@ -100,19 +117,45 @@ test("a pan's things stand in rows as even as can be", () => {
   assert.deepEqual(rows(8), [4, 4]);
 });
 
-test("the balances of one scene are drawn the same size", () => {
+test("the balances of one scene are drawn the same size, tipped or level", () => {
   const svg = drawn({
     kind: "balance",
     scales: [
       { left: ["thing.teapot"], right: fruit("food.cupcake", 2), tilt: "level", label: "1" },
-      { left: ["thing.teapot"], right: fruit("thing.spoon", 6), tilt: "level", label: "2" },
+      { left: ["thing.teapot"], right: fruit("thing.spoon", 6), tilt: "left", label: "2" },
+      { left: fruit("food.cupcake", 3), right: ["thing.teapot"], tilt: "right" },
     ],
   });
-  const [one, two] = pans(svg);
-  const widths = (b: Pan[]) => b.map((p) => p.right - p.left);
-  const depths = (b: Pan[]) => b.map((p) => p.rim - p.hook.y);
-  assert.deepEqual(widths(one!), widths(two!));
-  assert.deepEqual(depths(one!), depths(two!));
+  const all = pans(svg);
+  // The markup rounds its numbers to two places, a difference to the third.
+  const near = (v: number) => Math.round(v * 100) / 100;
+  const widths = (b: Pan[]) => b.map((p) => near(p.right - p.left));
+  const depths = (b: Pan[]) => b.map((p) => near(p.rim - p.hook.y));
+  for (const other of all.slice(1)) {
+    assert.deepEqual(widths(other), widths(all[0]!));
+    assert.deepEqual(depths(other), depths(all[0]!));
+  }
+  const stands = stand(svg);
+  assert.equal(stands.length, 3);
+  for (const one of stands.slice(1)) {
+    assert.equal(near(one.y), near(stands[0]!.y), "pivots at one height");
+    assert.equal(near(one.foot), near(stands[0]!.foot), "feet at one depth");
+  }
+});
+
+test("at full tilt no pan comes within 8 px of the stand's pole", () => {
+  for (const tilt of ["left", "right", "level"])
+    for (const k of [1, 4, 8]) {
+      const svg = drawn({
+        kind: "balance",
+        scales: [{ left: fruit("fruit.pear", k), right: ["fruit.apple"], tilt }],
+      });
+      const [left, right] = pans(svg)[0]!;
+      const { x } = stand(svg)[0]!;
+      // The pole is 9 px wide either side of the pivot at its foot, the bowl 4 px past its strings.
+      assert.ok(x - 9 - (left!.right + 4) >= 8 - 1e-9, `${tilt} ${k}: left pan near the pole`);
+      assert.ok(right!.left - 4 - (x + 9) >= 8 - 1e-9, `${tilt} ${k}: right pan near the pole`);
+    }
 });
 
 test("a tipped beam hangs its lower pan plainly lower, the level one neither", () => {
