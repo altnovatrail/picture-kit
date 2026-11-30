@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "automaton",
+    "start": ["......#......"],
+    "rule": {
+      "row": ["#..", "##.", "..#", ".##"]
+    },
+    "show": 3,
+    "ask": 6,
+    "color": "purple"
+  },
+  {
+    "kind": "automaton",
+    "start": ["##..#...."],
+    "rule": {
+      "row": ["#..", "#.#", "##.", "###"]
+    },
+    "ring": true,
+    "show": 3,
+    "ask": 7,
+    "color": "orange"
+  },
+  {
+    "kind": "automaton",
+    "start": [".....", ".....", "..#..", ".....", "#...."],
+    "rule": {
+      "near": "sides",
+      "born": [1, 2, 3, 4],
+      "stays": [0, 1, 2, 3, 4]
+    },
+    "show": 2,
+    "color": "green"
+  },
+  {
+    "kind": "automaton",
+    "start": [".....", "..#..", "..#..", "..#..", "....."],
+    "rule": {
+      "near": "around",
+      "born": [3],
+      "stays": [2, 3]
+    },
+    "show": 2,
+    "ask": 5,
+    "color": "blue"
+  },
+  {
+    "kind": "automaton",
+    "start": ["#.##......"],
+    "rule": {
+      "row": ["#..", "#.#", "##.", "###"]
+    },
+    "show": 3,
+    "color": "brown"
+  },
+  {
+    "kind": "automaton",
+    "start": ["#.....", ".#....", "..#...", "...#..", "....#.", ".....#"],
+    "rule": {
+      "near": "sides",
+      "born": [2, 3, 4],
+      "stays": [0, 1, 2, 3, 4]
+    },
+    "show": 2,
+    "color": "red"
+  },
+  {
+    "kind": "automaton",
+    "start": ["....##....."],
+    "rule": {
+      "row": ["#..", ".#.", "..#", "###"]
+    },
+    "show": 3,
+    "ask": 5,
+    "color": "green"
+  },
+  {
+    "kind": "automaton",
+    "start": ["......", "......", "..#...", "......", "......"],
+    "rule": {
+      "near": "sides",
+      "born": [1],
+      "stays": [0, 1, 2, 3, 4]
+    },
+    "show": 3,
+    "ask": 4,
+    "color": "pink"
+  },
+  {
+    "kind": "automaton",
+    "start": ["..#..#.."],
+    "rule": {
+      "near": "row",
+      "born": [1, 2],
+      "stays": []
+    },
+    "show": 4,
+    "color": "yellow"
+  },
+  {
+    "kind": "automaton",
+    "start": ["......", ".##...", ".##...", "....#.", "......"],
+    "rule": {
+      "near": "around",
+      "born": [3],
+      "stays": [2, 3]
+    },
+    "show": 2,
+    "color": "brown"
+  },
+  {
+    "kind": "automaton",
+    "start": ["...#........"],
+    "rule": {
+      "near": "row",
+      "born": [1, 2],
+      "stays": [0, 1, 2]
+    },
+    "ring": true,
+    "show": 3,
+    "color": "blue"
+  }
+]

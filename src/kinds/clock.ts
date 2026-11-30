@@ -287,7 +287,9 @@ export const clock: Kind = {
       const c = s.clocks[0]!;
       return `A clock ${face}${c.label ? `, labelled ${c.label}` : ""}, ${c.mirror ? "" : "showing "}${one(c)}.`;
     }
-    return `${s.clocks.length} clocks in a row, each ${face}. ${s.clocks
+    const rows = Math.ceil(s.clocks.length / across(s.clocks.length));
+    const where = rows > 1 ? `in ${rows} rows, read row by row, from the left` : "in a row";
+    return `${s.clocks.length} clocks ${where}, each ${face}. ${s.clocks
       .map((c, i) => `Clock ${c.label ?? i + 1}: ${one(c)}.`)
       .join(" ")}`;
   },

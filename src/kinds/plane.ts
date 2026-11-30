@@ -52,13 +52,13 @@ export type PlaneScene = { kind: "plane"; shapes: PlaneShape[] };
 
 const span = 40;
 const sideSize = 18;
-const angleSize = 16;
-const letterSize = 18;
+export const angleSize = 16;
+export const letterSize = 18;
 const insideSize = 18;
-const arcFirst = 17;
-const arcStep = 5;
-const rightSize = 12;
-const tickHalf = 7;
+export const arcFirst = 17;
+export const arcStep = 5;
+export const rightSize = 12;
+export const tickHalf = 7;
 const names = /^[A-Z][0-9]?$/;
 const lengthUnits: Record<string, number> = { mm: 1, cm: 10, dm: 100, m: 1000, km: 1000000 };
 

@@ -1,0 +1,283 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { BitsScene } from "../src/kinds/bits.ts";
+import { SceneError } from "../src/render.ts";
+import { bitsSolver } from "../src/solve/bits.ts";
+import { checkTask, prove } from "../src/solve/index.ts";
+import { type Option, unread, type Value } from "../src/solve/proof.ts";
+import { examples, turns } from "./uses.ts";
+
+const gallery = examples("bits") as BitsScene[];
+const ask = (scene: unknown, question: unknown, givens?: unknown) =>
+  prove("bits", scene, question, givens);
+const answer = (scene: unknown, question: unknown) => {
+  const proof = ask(scene, question);
+  assert.ok(proof.proved, `${JSON.stringify(question)}: ${JSON.stringify(proof)}`);
+  return proof.answer;
+};
+const unproved = (scene: unknown, question: unknown) => {
+  const proof = ask(scene, question);
+  assert.ok(!proof.proved, `${JSON.stringify(question)}: ${JSON.stringify(proof)}`);
+  return proof;
+};
+const refuses = (scene: unknown, question: unknown, problem: string, givens?: unknown) => {
+  try {
+    prove("bits", scene, question, givens);
+  } catch (error) {
+    assert.ok(error instanceof SceneError);
+    assert.ok(
+      error.problems.some((p) => p.startsWith(problem)),
+      `expected "${problem}", got ${JSON.stringify(error.problems)}`,
+    );
+    return;
+  }
+  assert.fail(`${JSON.stringify(question)} was not refused`);
+};
+const text = (t: string): Value => ({ text: t });
+const number = (n: number): Value => ({ number: n });
+const texts = (...ts: string[]) => ts.map((t) => text(t));
+const numbers = (...ns: number[]) => ns.map((n) => number(n));
+const undecided: Option = { undecided: true };
+const shown = { ask: "shown" };
+const make = { ask: "make" };
+const yes = { truth: true };
+const no = { truth: false };
+
+/** The task each gallery scene was drawn for: its question, its answer and four wrong options. */
+const tasks: [number, object, Value, Option[]][] = [
+  [0, shown, number(11), numbers(15, 12, 10, 4)],
+  [1, make, text("8, 2 and 1"), texts("8 and 2", "4, 2 and 1", "8, 4 and 1", "8 and 1")],
+  [2, shown, number(245), numbers(254, 542, 11, 425)],
+  [3, { ask: "fewest", total: 13 }, number(3), numbers(2, 4, 5, 13)],
+  [4, shown, number(6), numbers(8, 4, 7, 3)],
+  [5, shown, number(21), numbers(31, 11, 23, 5)],
+  [6, make, text("16, 2 and 1"), texts("16 and 2", "8, 4, 2 and 1", "16, 4 and 1", "16 and 1")],
+  [7, { ask: "move", to: "largest" }, number(2305), numbers(1316, 2306, 1406, 2296)],
+  [8, { ask: "pan", of: 3 }, text("left"), [...texts("right", "neither", "both"), undecided]],
+  [9, { ask: "totals" }, number(15), numbers(16, 8, 14, 4)],
+  [
+    10,
+    { ask: "make", total: 45 },
+    text("A, C, D and F"),
+    texts("A, B and F", "A, C and E", "B, C, D and F", "A, D and F"),
+  ],
+  [11, { ask: "totals" }, number(40), numbers(13, 27, 39, 80)],
+  [12, { ask: "totals", beads: 3 }, number(10), numbers(3, 6, 9, 27)],
+  [13, shown, number(90), numbers(75, 91, 45, 106)],
+  [14, { ask: "fewest", total: 16 }, number(3), numbers(2, 4, 5, 6)],
+  [15, { ask: "fewest" }, number(4), numbers(1, 2, 3, 5)],
+  [16, { ask: "totals", on: 2 }, number(10), numbers(5, 20, 25, 31)],
+  [17, shown, number(97), numbers(3, 342, 77, 92)],
+  [18, { ask: "move", to: "smallest" }, number(1092), numbers(1091, 2091, 1191, 2082)],
+  [19, { ask: "totals", pans: "one" }, number(15), numbers(8, 4, 16, 30)],
+  [
+    20,
+    make,
+    text("B, C, D and F"),
+    texts("C, D and F", "A, B and F", "B, C and E", "A, C, D and F"),
+  ],
+  [21, { ask: "totals" }, number(15), numbers(16, 11, 14, 27)],
+  [22, shown, number(23), numbers(31, 27, 40, 13)],
+];
+
+test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
+  assert.equal(tasks.length, gallery.length);
+  for (const [n, question, key, others] of tasks) {
+    assert.deepEqual(answer(gallery[n], question), key, `scene ${n}`);
+    const task = { solver: "bits", scene: gallery[n], question, options: [key, ...others], key: 0 };
+    for (const t of turns(task)) assert.deepEqual(checkTask(t), [], `scene ${n}`);
+  }
+});
+
+test("which places make a total, how few, whether it can be made, and where a weight goes", () => {
+  const rods = {
+    kind: "bits",
+    look: "rods",
+    places: [
+      { value: 10, beads: "?" },
+      { value: 1, beads: 3 },
+    ],
+    total: 53,
+  };
+  assert.deepEqual(answer(rods, make), number(5));
+  assert.deepEqual(answer(rods, { ask: "fewest" }), number(8));
+  assert.deepEqual(answer(gallery[21], { ask: "can", total: 11 }), no);
+  assert.deepEqual(answer(gallery[21], { ask: "can", total: 12 }), yes);
+  assert.deepEqual(answer(gallery[8], { ask: "can" }), yes);
+  for (const t of turns({
+    solver: "bits",
+    scene: gallery[21],
+    question: { ask: "can", total: 11 },
+    options: [no, yes],
+    key: 0,
+  }))
+    assert.deepEqual(checkTask(t), []);
+  assert.deepEqual(answer(gallery[8], { ask: "pan", of: 9 }), text("right"));
+  assert.deepEqual(answer(gallery[15], { ask: "pan", of: 9 }), text("left"));
+  assert.deepEqual(answer(gallery[15], { ask: "fewest" }), number(4));
+  assert.deepEqual(answer(gallery[19], { ask: "totals" }), number(15));
+  const labelled = {
+    kind: "bits",
+    look: "weights",
+    thing: "food.cheese",
+    mass: 2,
+    places: [
+      { value: 1, label: "X" },
+      { value: 3, label: "Y" },
+    ],
+  };
+  assert.deepEqual(answer(labelled, { ask: "pan", of: "X" }), text("left"));
+  // Two weights of one value are told apart only by their labels.
+  refuses(
+    { ...labelled, places: [{ value: 1 }, { value: 1 }] },
+    { ask: "pan", of: 1 },
+    "question.of: must be a weight's label, or a value no other weight has",
+  );
+});
+
+test("a question the places answer in several ways, or in none, is not proved", () => {
+  const fib = {
+    ...gallery[14]!,
+    places: gallery[14]!.places.map((p) => ({ ...p, on: "?" })),
+    total: 8,
+  };
+  const two = unproved(fib, make);
+  assert.deepEqual(two.candidates, texts("8", "3 and 5", "1, 2 and 5"));
+  assert.equal(two.why, '3 ways answer "8", "3 and 5", and "1, 2 and 5"');
+  assert.deepEqual(answer(fib, { ask: "fewest" }), number(1));
+  const none = unproved(gallery[3], { ask: "fewest", total: 19 });
+  assert.equal(none.why, "no way of the places makes the total");
+  assert.equal(
+    unproved(gallery[3], { ask: "make", total: 19 }).why,
+    "no way of the places makes the total",
+  );
+  const pair = {
+    kind: "bits",
+    look: "weights",
+    thing: "food.cheese",
+    mass: 3,
+    places: [{ value: 1 }, { value: 2 }, { value: 3 }],
+  };
+  const either = unproved(pair, { ask: "pan", of: 3 });
+  assert.deepEqual(either.candidates, texts("right", "neither"));
+  const heavy = { ...pair, mass: 9 };
+  assert.equal(
+    unproved(heavy, { ask: "pan", of: 3 }).why,
+    "no way of the weights weighs the thing",
+  );
+  assert.equal(unproved(heavy, { ask: "fewest" }).why, "no way of the places makes the total");
+  assert.deepEqual(answer(heavy, { ask: "can" }), no);
+});
+
+test("each wrong question or givens is refused with its path", () => {
+  const rods = gallery[12]!;
+  const cases: [unknown, unknown, string, unknown?][] = [
+    [gallery[0], { ask: "guess" }, "question.ask: must be one of"],
+    [gallery[0], { ask: "shown", total: 3 }, "question.total: not a member"],
+    [gallery[0], shown, "givens.x: not a member", { x: 1 }],
+    [
+      gallery[1],
+      shown,
+      'question.ask: shown reads the number the places show, and the scene\'s total is not "?"',
+    ],
+    [
+      gallery[8],
+      shown,
+      'question.ask: shown reads the number the places show, and the scene\'s mass is not "?"',
+    ],
+    [gallery[8], make, "question.ask: make reads cards, lamps or rods; ask pan of weights"],
+    [
+      gallery[0],
+      make,
+      "question.ask: make needs a total to make, in the scene or as question.total",
+    ],
+    [
+      gallery[1],
+      { ask: "make", total: 5 },
+      "question.total: the scene shows the places' states or a total already",
+    ],
+    [gallery[3], { ask: "fewest", total: 0 }, "question.total: must be from 1 to 99999"],
+    [rods, { ask: "make", total: 5 }, 'question.ask: make reads the beads of one rod with "?"'],
+    [
+      gallery[11],
+      { ask: "fewest" },
+      "question.ask: fewest weighs the thing, and the scene shows none of a known mass",
+    ],
+    [
+      gallery[4],
+      { ask: "can" },
+      "question.ask: can weighs the thing, and the scene shows none of a known mass",
+    ],
+    [
+      { ...gallery[8]!, places: [{ value: 1, pan: "right" }, { value: 3 }, { value: 9 }] },
+      { ask: "fewest" },
+      "question.ask: fewest places the weights, so they lie beside the balance",
+    ],
+    [gallery[8], { ask: "fewest", total: 3 }, "question.total: the thing's mass is the total"],
+    [
+      gallery[8],
+      { ask: "totals" },
+      "question.ask: totals counts what the weights weigh, and the scene shows a thing",
+    ],
+    [
+      gallery[0],
+      { ask: "totals" },
+      "question.ask: totals counts what the places can show, and the scene shows their states",
+    ],
+    [rods, { ask: "totals" }, "question.beads: give how many beads, as 3"],
+    [rods, { ask: "totals", beads: 28 }, "question.beads: must be from 1 to 27"],
+    [gallery[9], { ask: "totals", beads: 2 }, "question.beads: only rods have beads"],
+    [gallery[9], { ask: "totals", on: 5 }, "question.on: must be from 1 to 4"],
+    [rods, { ask: "totals", beads: 2, on: 1 }, "question.on: only cards and lamps are on"],
+    [gallery[9], { ask: "totals", pans: "one" }, "question.pans: only weights have pans"],
+    [gallery[11], { ask: "totals", pans: "two" }, "question.pans: must be one of one, both"],
+    [gallery[9], { ask: "pan", of: 1 }, "question.ask: pan reads weights"],
+    [
+      gallery[8],
+      { ask: "pan", of: 5 },
+      "question.of: must be a weight's label, or a value no other weight has",
+    ],
+    [
+      gallery[9],
+      { ask: "move", to: "largest" },
+      "question.ask: move reads rods that show their beads",
+    ],
+    [rods, { ask: "move", to: "largest" }, "question.ask: move reads rods that show their beads"],
+    [gallery[7], { ask: "move", to: "middle" }, "question.to: must be one of largest, smallest"],
+  ];
+  for (const [scene, question, problem, givens] of cases) refuses(scene, question, problem, givens);
+});
+
+test("a task with no scene is refused, for every question reads the places", () => {
+  for (const a of bitsSolver.questions)
+    assert.ok(
+      bitsSolver
+        .check({ ask: a }, undefined, undefined)
+        .includes(
+          `scene: ${a} reads a scene of bits, its places and their values, and the task has none`,
+        ),
+      a,
+    );
+  assert.equal(bitsSolver.solve(undefined, { ask: "shown" }, undefined).proved, false);
+});
+
+test("the reads cover every fact of the places: each place, and the total or the mass", () => {
+  for (const [n, question] of tasks) {
+    const proof = ask(gallery[n], question);
+    assert.deepEqual(unread(bitsSolver.facts(gallery[n]!), proof.reads), [], `scene ${n}`);
+  }
+  assert.deepEqual(bitsSolver.facts(gallery[1]!), [
+    "places[0]",
+    "places[1]",
+    "places[2]",
+    "places[3]",
+    "total",
+  ]);
+  assert.deepEqual(bitsSolver.facts(gallery[0]!), [
+    "places[0]",
+    "places[1]",
+    "places[2]",
+    "places[3]",
+  ]);
+  assert.deepEqual(bitsSolver.facts(gallery[8]!), ["places[0]", "places[1]", "places[2]", "mass"]);
+});

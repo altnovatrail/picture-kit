@@ -243,7 +243,7 @@ function regions(
  * are rounded, and a rounded end moves the centre of an arc near a half turn
  * by pixels, so the sector would stand off its circle.
  */
-function sectorPath(c: P, r: number, a0: number, a1: number): string {
+export function sectorPath(c: P, r: number, a0: number, a1: number): string {
   const at = (a: number) => ({ x: c.x + r * Math.sin(a), y: c.y - r * Math.cos(a) });
   const p0 = at(a0);
   const k = Math.max(1, Math.ceil((a1 - a0) / (Math.PI / 2) - 1e-9));
@@ -256,7 +256,7 @@ function sectorPath(c: P, r: number, a0: number, a1: number): string {
 }
 
 /** circlePath is a whole circle, in four quarter arcs for the same reason. */
-function circlePath(c: P, r: number): string {
+export function circlePath(c: P, r: number): string {
   const at = (a: number) => ({ x: c.x + r * Math.sin(a), y: c.y - r * Math.cos(a) });
   const start = at(0);
   let d = `M${n(start.x)} ${n(start.y)}`;

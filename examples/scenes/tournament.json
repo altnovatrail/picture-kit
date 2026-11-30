@@ -1,0 +1,225 @@
+[
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": ["A", "B", "C", "D"],
+    "cells": [[null, 3, "?", 3], [0, null, 3, null], [null, 0, null, 0], [0, null, 3, null]],
+    "points": [7, 4, 1, 4],
+    "sport": "toy.soccer-ball"
+  },
+  {
+    "kind": "tournament",
+    "rule": "1-½-0",
+    "show": "points",
+    "teams": ["Ann", "Ben", "Cat", "Dan", "Eve"],
+    "cells": [
+      [null, 1, null, 1, null],
+      [0, null, 1, null, null],
+      [null, 0, null, 1, null],
+      [0, null, 0, null, null],
+      [null, null, null, null, null]
+    ],
+    "points": [2.5, 2, 1.5, 1, "?"],
+    "sport": "toy.trophy"
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "results",
+    "teams": [
+      {
+        "label": "Owls",
+        "thing": "animal.owl"
+      },
+      {
+        "label": "Foxes",
+        "thing": "animal.fox"
+      },
+      {
+        "label": "Bears",
+        "thing": "animal.bear"
+      },
+      {
+        "label": "Lions",
+        "thing": "animal.lion"
+      }
+    ],
+    "cells": [
+      [null, "W", "L", "D"],
+      ["L", null, "D", "?"],
+      ["W", "D", null, "L"],
+      ["D", null, "W", null]
+    ],
+    "points": [4, 4, 4, 4]
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "goals",
+    "teams": [
+      {
+        "label": "Reds",
+        "color": "red"
+      },
+      {
+        "label": "Blues",
+        "color": "blue"
+      },
+      {
+        "label": "Greens",
+        "color": "green"
+      },
+      {
+        "label": "Golds",
+        "color": "yellow"
+      }
+    ],
+    "cells": [
+      [null, "2:1", "0:0", null],
+      ["1:2", null, "3:2", null],
+      ["0:0", "2:3", null, "0:2"],
+      ["?", null, "2:0", null]
+    ],
+    "points": [4, 4, 1, 7],
+    "goals": ["3:4", "5:5", "2:5", "6:2"],
+    "sport": "toy.soccer-ball"
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": [
+      {
+        "label": "Owls",
+        "thing": "animal.owl"
+      },
+      {
+        "label": "Foxes",
+        "thing": "animal.fox"
+      },
+      {
+        "label": "Bears",
+        "thing": "animal.bear"
+      },
+      {
+        "label": "Lions",
+        "thing": "animal.lion"
+      },
+      {
+        "label": "Pandas",
+        "thing": "animal.panda"
+      },
+      {
+        "label": "Frogs",
+        "thing": "animal.frog"
+      }
+    ],
+    "cells": [
+      [null, null, null, null, null, null],
+      [null, null, null, null, null, null],
+      [null, null, null, null, null, null],
+      [null, null, null, null, null, null],
+      [null, null, null, null, null, null],
+      [null, null, null, null, null, null]
+    ]
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": ["North", "South", "East", "West"],
+    "cells": [
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null]
+    ],
+    "points": [9, 6, 3, "?"],
+    "sport": "toy.soccer-ball"
+  },
+  {
+    "kind": "tournament",
+    "rule": "2-1-0",
+    "show": "results",
+    "teams": ["A", "B", "C", "D", "E"],
+    "cells": [
+      [null, "W", null, "L", "W"],
+      ["L", null, "W", "W", "D"],
+      [null, "L", null, null, null],
+      ["W", "L", null, null, null],
+      ["L", "D", null, null, null]
+    ],
+    "points": [5, 5, "?", null, null]
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": ["Ada", "Bo", "Cy", "Di", "Ed"],
+    "cells": [
+      [null, null, 3, 0, 3],
+      [null, null, 3, null, 3],
+      [0, 0, null, 0, null],
+      [3, null, 3, null, 3],
+      [0, 0, null, 0, null]
+    ],
+    "points": [7, 8, 1, null, 1]
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "results",
+    "teams": ["P", "Q", "R", "S", "T"],
+    "cells": [
+      [null, "W", "D", "W", "L"],
+      ["L", null, "W", "D", "W"],
+      ["D", "L", null, "W", "D"],
+      ["L", "D", "L", null, "L"],
+      ["W", "L", "D", "W", null]
+    ],
+    "sport": "toy.medal"
+  },
+  {
+    "kind": "tournament",
+    "rule": "1-½-0",
+    "show": "points",
+    "teams": ["Kim", "Lee", "Max", "Ned"],
+    "cells": [
+      [null, 1, 0.5, null],
+      [0, null, 1, null],
+      [0.5, 0, null, null],
+      [null, null, null, null]
+    ],
+    "points": [2.5, null, null, null],
+    "sport": "toy.trophy"
+  },
+  {
+    "kind": "tournament",
+    "rule": "1-½-0",
+    "show": "points",
+    "teams": ["Kim", "Lee", "Max", "Ned"],
+    "cells": [
+      [null, 0.5, 1, null],
+      [0.5, null, 0.5, 1],
+      [0, 0.5, null, "?"],
+      [null, 0, null, null]
+    ],
+    "points": [1.5, 2, 1, 1.5]
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "goals",
+    "teams": ["A", "B", "C", "D", "E"],
+    "cells": [
+      [null, "1:0", "2:2", "0:1", "3:1"],
+      ["0:1", null, "2:0", null, "0:2"],
+      ["2:2", "0:2", null, "4:1", "1:1"],
+      ["1:0", "?", "1:4", null, "2:3"],
+      ["1:3", "2:0", "1:1", "3:2", null]
+    ],
+    "goals": ["6:4", "3:4", "7:6", "5:8", "7:6"],
+    "sport": "toy.soccer-ball"
+  }
+]

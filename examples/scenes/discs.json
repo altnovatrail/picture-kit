@@ -1,0 +1,360 @@
+[
+  {
+    "kind": "discs",
+    "ring": ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
+    "cards": [
+      {
+        "windows": [1, 5, 9],
+        "turn": {
+          "steps": 3,
+          "way": "clockwise"
+        }
+      }
+    ],
+    "show": "laid"
+  },
+  {
+    "kind": "discs",
+    "ring": [
+      "animal.cat",
+      "animal.dog",
+      "animal.rabbit",
+      "animal.owl",
+      "animal.frog",
+      "animal.fox",
+      "animal.bear",
+      "animal.mouse"
+    ],
+    "cards": [
+      {
+        "windows": [1, 4],
+        "color": "yellow",
+        "turn": {
+          "steps": 2,
+          "way": "clockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": [
+      {
+        "fill": "red"
+      },
+      {
+        "fill": "yellow"
+      },
+      {
+        "fill": "green"
+      },
+      {
+        "fill": "blue"
+      },
+      {
+        "fill": "purple"
+      },
+      {
+        "fill": "orange"
+      }
+    ],
+    "cards": [
+      {
+        "arrows": [1],
+        "color": "gray",
+        "turn": {
+          "steps": 1,
+          "way": "anticlockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "grid": [["1", "2", "3", "4"], ["5", "6", "7", "8"], ["9", "10", "11", "12"]],
+    "cards": [
+      {
+        "size": [2, 2],
+        "at": [1, 1],
+        "windows": [[1, 1], [2, 2]],
+        "slide": {
+          "right": 1
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "cards": [
+      {
+        "windows": [1],
+        "color": "green",
+        "turn": {
+          "steps": 3,
+          "way": "clockwise"
+        }
+      }
+    ],
+    "show": "laid"
+  },
+  {
+    "kind": "discs",
+    "ring": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+    "cards": [
+      {
+        "windows": [1, 2, 5, 9],
+        "color": "purple",
+        "turn": {
+          "steps": 6,
+          "way": "clockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["1", "2", "3", "4", "5", "6", "7", "8"],
+    "cards": [
+      {
+        "windows": [1, 3, 5, 7],
+        "color": "red",
+        "label": "A"
+      },
+      {
+        "windows": [1, 2, 3],
+        "color": "green",
+        "label": "B",
+        "turn": {
+          "steps": 1,
+          "way": "clockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "grid": [
+      ["3", "8", "1", "6", "4"],
+      ["7", "2", "9", "5", "8"],
+      ["4", "6", "3", "7", "1"],
+      ["9", "1", "5", "2", "6"]
+    ],
+    "cards": [
+      {
+        "size": [2, 3],
+        "at": [1, 1],
+        "windows": [[1, 2], [2, 1], [2, 3]],
+        "color": "orange",
+        "slide": {
+          "right": 1,
+          "down": 1
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["4", "9", "2", "7", "5", "3", "8", "1", "6"],
+    "cards": [
+      {
+        "windows": [1, 4, 7],
+        "color": "blue",
+        "turn": {
+          "steps": 1,
+          "way": "clockwise"
+        }
+      }
+    ],
+    "show": "laid"
+  },
+  {
+    "kind": "discs",
+    "ring": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    "cards": [
+      {
+        "arrows": [1, 7],
+        "color": "pink",
+        "turn": {
+          "steps": 5,
+          "way": "clockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"],
+    "cards": [
+      {
+        "windows": [1, 5, 9, 13],
+        "color": "green",
+        "turn": {
+          "steps": 6,
+          "way": "clockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
+    "cards": [
+      {
+        "windows": [1, 4, 7, 10],
+        "color": "blue",
+        "turn": {
+          "steps": 1,
+          "way": "clockwise"
+        }
+      },
+      {
+        "windows": [1, 2, 3, 4, 5, 6],
+        "color": "yellow",
+        "turn": {
+          "steps": 2,
+          "way": "anticlockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "grid": [
+      ["5", "2", "8", "1", "9", "4"],
+      ["3", "7", "6", "4", "2", "8"],
+      ["9", "1", "4", "7", "5", "3"],
+      ["2", "8", "5", "3", "6", "1"],
+      ["6", "4", "1", "9", "8", "7"]
+    ],
+    "cards": [
+      {
+        "size": [3, 3],
+        "at": [1, 1],
+        "windows": [[1, 1], [2, 3], [3, 2]],
+        "color": "purple",
+        "slide": {
+          "right": 1
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": [
+      "fruit.apple",
+      "fruit.pear",
+      "fruit.lemon",
+      "fruit.banana",
+      "fruit.cherries",
+      "fruit.grapes",
+      "fruit.strawberry",
+      "fruit.peach",
+      "fruit.kiwi",
+      "fruit.mango"
+    ],
+    "cards": [
+      {
+        "windows": [1, 2, 6],
+        "color": "red",
+        "turn": {
+          "steps": 4,
+          "way": "anticlockwise"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "discs",
+    "ring": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"],
+    "cards": [
+      {
+        "windows": [1, 6, 11],
+        "color": "orange",
+        "turn": {
+          "steps": 4,
+          "way": "clockwise"
+        }
+      }
+    ],
+    "show": "laid"
+  },
+  {
+    "kind": "discs",
+    "ring": ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
+    "cards": [
+      {
+        "windows": [2, 5, 8, 11],
+        "color": "blue"
+      },
+      {
+        "windows": [11, 12, 1, 2, 3, 4],
+        "color": "yellow"
+      }
+    ],
+    "show": "view"
+  },
+  {
+    "kind": "discs",
+    "ring": [
+      {
+        "text": "1",
+        "fill": "red"
+      },
+      {
+        "text": "2",
+        "fill": "blue"
+      },
+      {
+        "text": "3",
+        "fill": "yellow"
+      },
+      {
+        "text": "4",
+        "fill": "red"
+      },
+      {
+        "text": "5",
+        "fill": "green"
+      },
+      {
+        "text": "6",
+        "fill": "blue"
+      },
+      {
+        "text": "7",
+        "fill": "yellow"
+      },
+      {
+        "text": "8",
+        "fill": "green"
+      },
+      {
+        "text": "9",
+        "fill": "red"
+      },
+      {
+        "text": "10",
+        "fill": "blue"
+      },
+      {
+        "text": "11",
+        "fill": "yellow"
+      },
+      {
+        "text": "12",
+        "fill": "green"
+      }
+    ],
+    "cards": [
+      {
+        "windows": [1, 5],
+        "color": "gray",
+        "turn": {
+          "steps": 7,
+          "way": "anticlockwise"
+        }
+      }
+    ]
+  }
+]

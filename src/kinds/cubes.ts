@@ -42,7 +42,7 @@ const smallest = 18;
 const room = 640 - 2 * margin;
 const tallest = 420;
 const gap = 40;
-const across = Math.cos(Math.PI / 6);
+export const across = Math.cos(Math.PI / 6);
 /** The side of the square a sticker on a face is drawn in, before it is laid on the face. */
 export const box = 64;
 
@@ -301,7 +301,12 @@ function checkStructure(st: Obj, path: string, problems: Problems): void {
   });
 }
 
-function drawStructure(pen: Pen, st: Structure, cubes: readonly Cube[], at: Projector): void {
+export function drawStructure(
+  pen: Pen,
+  st: Structure,
+  cubes: readonly Cube[],
+  at: Projector,
+): void {
   const seen = sight(cubes);
   const order = cubes
     .map((_, i) => i)

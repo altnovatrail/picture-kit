@@ -1,0 +1,14 @@
+[
+  { "grade": 6, "why": "handshakes across a round table; count where they cross" },
+  { "grade": 6, "why": "every chord of five points; count the triangles of the star" },
+  { "grade": 6, "why": "all chords of six points; three of them meet in the middle" },
+  { "grade": 6, "why": "six points spaced unevenly, every chord; count the regions" },
+  { "grade": 6, "why": "an eight-pointed star of chords; count its crossings" },
+  { "grade": 6, "why": "a fan of chords from one point cut by another chord" },
+  { "grade": 6, "why": "numbered regions; how many sides a region has" },
+  { "grade": 6, "why": "arcs in degrees round the whole circle; find the missing one" },
+  { "grade": 6, "why": "nine animals in a ring; triangles with corners among them" },
+  { "grade": 6, "why": "six diameters of a clock face meet at one point" },
+  { "grade": 6, "why": "parallel chords cut by one across them; count the pieces" },
+  { "grade": 6, "why": "points spaced unevenly; how many chords one chord crosses" }
+]

@@ -204,6 +204,28 @@ test("routes through a stop: every way along the roads, an arrow taken its way",
   assert.deepEqual(enumerateSolver.facts(maps[3] as never).at(-1), "route");
 });
 
+test("every map of the gallery with no highlighted way proves a count of its routes, its places read by name", () => {
+  for (const [i, map] of maps.entries()) {
+    const m = map as { places: { id: string }[]; route?: string[] };
+    if (m.route) continue;
+    const from = m.places[0]!.id;
+    const to = m.places.at(-1)!.id;
+    const question = { ask: "how-many-routes" };
+    const givens = { from, to };
+    const proof = prove("enumerate", map, question, givens);
+    assert.ok(proof.proved, `map ${i}`);
+    const n = (proof.answer as { number: number }).number;
+    const task = { solver: "enumerate", scene: map, question, givens };
+    const options = numbers(n, n + 1, n + 2, n + 3);
+    for (const turned of turns({ ...task, options, key: 0 }))
+      assert.deepEqual(checkTask(turned), [], `map ${i}`);
+    assert.ok(
+      proof.reads.every((r) => !r.endsWith(".at")),
+      `map ${i}`,
+    );
+  }
+});
+
 test("pairs within one group, once in all or once from each side", () => {
   assert.deepEqual(told("how-many-pairs-within", { count: 4 }), { number: 6 });
   assert.deepEqual(told("how-many-pairs-within", { count: 3, eachWay: true }), { number: 6 });
@@ -381,6 +403,10 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs" }, 3), ["givens: must be an object"]);
   assert.deepEqual(enumerateSolver.facts(snacks as never).length, 6);
-  assert.deepEqual(enumerateSolver.facts(maps[0] as never).length, 9);
+  // A map's places are facts by their names and looks, never by where they stand.
+  const facts = enumerateSolver.facts(maps[0] as never);
+  assert.deepEqual(facts.slice(0, 3), ["places[0].id", "places[0].look", "places[0].label"]);
+  assert.equal(facts.length, 4 * 3 + 5);
+  assert.ok(facts.every((f) => !f.endsWith(".at")));
   assert.equal(enumerateSolver.questions.length, 5);
 });
