@@ -162,7 +162,7 @@ export function gapsOf(count: number, from: number, to: number): number[] {
 
 type Frac = { p: number; q: number };
 
-export function gcd(a: number, b: number): number {
+function gcd(a: number, b: number): number {
   let x = Math.abs(a);
   let y = Math.abs(b);
   while (y) [x, y] = [y, x % y];
