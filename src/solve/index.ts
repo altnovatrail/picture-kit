@@ -7,6 +7,7 @@ import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
+import { circuitSolver } from "./circuit.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
@@ -34,6 +35,7 @@ import { matchsticksSolver } from "./matchsticks.ts";
 import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
+import { pairsSolver } from "./pairs.ts";
 import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { pieSolver } from "./pie.ts";
@@ -54,6 +56,7 @@ import {
 import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { riverSolver } from "./river.ts";
+import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
@@ -122,6 +125,9 @@ export const solvers: readonly Solver[] = [
   anglesSolver,
   tournamentSolver,
   automatonSolver,
+  circuitSolver,
+  pairsSolver,
+  roomsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

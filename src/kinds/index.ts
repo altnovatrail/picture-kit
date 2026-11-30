@@ -9,6 +9,7 @@ import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
 import { chess } from "./chess.ts";
 import { choices } from "./choices.ts";
+import { circuit } from "./circuit.ts";
 import { clock } from "./clock.ts";
 import { codes } from "./codes.ts";
 import { coins } from "./coins.ts";
@@ -43,6 +44,7 @@ import { necklace } from "./necklace.ts";
 import { net } from "./net.ts";
 import { numberline } from "./numberline.ts";
 import { overlay } from "./overlay.ts";
+import { pairs } from "./pairs.ts";
 import { pie } from "./pie.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
@@ -51,6 +53,7 @@ import { plane } from "./plane.ts";
 import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
 import { river } from "./river.ts";
+import { rooms } from "./rooms.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
@@ -138,4 +141,7 @@ export const kinds: readonly Kind[] = [
   angles,
   tournament,
   automaton,
+  circuit,
+  pairs,
+  rooms,
 ];
