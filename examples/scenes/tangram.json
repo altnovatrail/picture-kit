@@ -1,0 +1,489 @@
+[
+  {
+    "kind": "tangram",
+    "name": "house",
+    "pieces": [
+      {
+        "piece": "large triangle",
+        "at": [0, 1]
+      },
+      {
+        "piece": "large triangle",
+        "at": [0, 1],
+        "turn": 180
+      },
+      {
+        "piece": "medium triangle",
+        "at": [0, 0],
+        "turn": 135,
+        "missing": true
+      }
+    ],
+    "apart": [
+      {
+        "piece": "medium triangle",
+        "turn": 315,
+        "label": "A"
+      },
+      {
+        "piece": "square",
+        "label": "B"
+      },
+      {
+        "piece": "small triangle",
+        "turn": 45,
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "apart": [
+      {
+        "piece": "large triangle",
+        "color": "red"
+      },
+      {
+        "piece": "large triangle",
+        "turn": 135,
+        "color": "blue"
+      },
+      {
+        "piece": "medium triangle",
+        "turn": 270,
+        "color": "purple"
+      },
+      {
+        "piece": "square",
+        "turn": 45,
+        "color": "yellow"
+      },
+      {
+        "piece": "small triangle",
+        "turn": 90,
+        "color": "green"
+      },
+      {
+        "piece": "small triangle",
+        "turn": 225,
+        "color": "orange"
+      },
+      {
+        "piece": "parallelogram",
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "boat",
+    "pieces": [
+      {
+        "piece": "small triangle",
+        "at": [0, 3],
+        "turn": 180
+      },
+      {
+        "piece": "square",
+        "at": [1, 3],
+        "missing": true
+      },
+      {
+        "piece": "small triangle",
+        "at": [2, 3],
+        "turn": 90
+      },
+      {
+        "piece": "large triangle",
+        "at": [1, 1]
+      },
+      {
+        "piece": "medium triangle",
+        "at": [0, 1],
+        "turn": 45
+      },
+      {
+        "piece": "parallelogram",
+        "at": [1, 0]
+      }
+    ],
+    "apart": [
+      {
+        "piece": "small triangle",
+        "label": "A"
+      },
+      {
+        "piece": "square",
+        "turn": 45,
+        "label": "B"
+      },
+      {
+        "piece": "parallelogram",
+        "label": "C"
+      },
+      {
+        "piece": "medium triangle",
+        "turn": 270,
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "fish",
+    "pieces": [
+      {
+        "piece": "large triangle",
+        "at": [1, 0]
+      },
+      {
+        "piece": "large triangle",
+        "at": [1, 2],
+        "turn": 90
+      },
+      {
+        "piece": "medium triangle",
+        "at": [0, 1],
+        "turn": 225
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 0],
+        "turn": 180
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 3],
+        "turn": 270
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "fish",
+    "look": "silhouette",
+    "pieces": [
+      {
+        "piece": "large triangle",
+        "at": [1, 0]
+      },
+      {
+        "piece": "large triangle",
+        "at": [1, 2],
+        "turn": 90
+      },
+      {
+        "piece": "medium triangle",
+        "at": [0, 1],
+        "turn": 225
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 0],
+        "turn": 180
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 3],
+        "turn": 270
+      }
+    ],
+    "apart": [
+      {
+        "piece": "large triangle",
+        "turn": 45,
+        "label": "A"
+      },
+      {
+        "piece": "medium triangle",
+        "label": "B"
+      },
+      {
+        "piece": "square",
+        "label": "C"
+      },
+      {
+        "piece": "small triangle",
+        "turn": 180,
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "cat",
+    "pieces": [
+      {
+        "piece": "medium triangle",
+        "at": [1, 1],
+        "turn": 315,
+        "missing": true
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 0]
+      },
+      {
+        "piece": "small triangle",
+        "at": [2, 0],
+        "turn": 270
+      },
+      {
+        "piece": "large triangle",
+        "at": [2, 2]
+      },
+      {
+        "piece": "large triangle",
+        "at": [0, 2],
+        "turn": 270
+      },
+      {
+        "piece": "parallelogram",
+        "at": [4, 3]
+      },
+      {
+        "piece": "square",
+        "at": [1.5, 4]
+      }
+    ],
+    "apart": [
+      {
+        "piece": "large triangle",
+        "turn": 315,
+        "label": "A"
+      },
+      {
+        "piece": "medium triangle",
+        "turn": 135,
+        "label": "B"
+      },
+      {
+        "piece": "small triangle",
+        "turn": 135,
+        "label": "C"
+      },
+      {
+        "piece": "parallelogram",
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "set": "free",
+    "name": "house",
+    "pieces": [
+      {
+        "piece": "trapezoid",
+        "at": [0, 0],
+        "missing": true
+      },
+      {
+        "piece": "rectangle",
+        "at": [0.5, 1]
+      },
+      {
+        "piece": "square",
+        "at": [0.5, 2]
+      },
+      {
+        "piece": "square",
+        "at": [1.5, 2]
+      }
+    ],
+    "apart": [
+      {
+        "piece": "trapezoid",
+        "turn": 180,
+        "label": "A"
+      },
+      {
+        "piece": "rectangle",
+        "label": "B"
+      },
+      {
+        "piece": "parallelogram",
+        "flip": true,
+        "label": "C"
+      },
+      {
+        "piece": "large triangle",
+        "turn": 135,
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "set": "free",
+    "name": "big triangle",
+    "pieces": [
+      {
+        "piece": "medium triangle",
+        "at": [0, 1],
+        "turn": 135,
+        "color": "orange"
+      },
+      {
+        "piece": "medium triangle",
+        "at": [2, 1],
+        "turn": 135,
+        "color": "orange"
+      },
+      {
+        "piece": "medium triangle",
+        "at": [1, 1],
+        "turn": 315,
+        "color": "orange"
+      },
+      {
+        "piece": "medium triangle",
+        "at": [1, 0],
+        "turn": 135,
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "cat",
+    "pieces": [
+      {
+        "piece": "medium triangle",
+        "at": [1, 1],
+        "turn": 315
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 0]
+      },
+      {
+        "piece": "small triangle",
+        "at": [2, 0],
+        "turn": 270
+      },
+      {
+        "piece": "large triangle",
+        "at": [2, 2]
+      },
+      {
+        "piece": "large triangle",
+        "at": [0, 2],
+        "turn": 270
+      },
+      {
+        "piece": "parallelogram",
+        "at": [4, 3],
+        "missing": true
+      },
+      {
+        "piece": "square",
+        "at": [1.5, 4]
+      }
+    ],
+    "apart": [
+      {
+        "piece": "parallelogram",
+        "flip": true,
+        "label": "A"
+      },
+      {
+        "piece": "parallelogram",
+        "turn": 90,
+        "label": "B"
+      },
+      {
+        "piece": "parallelogram",
+        "turn": 180,
+        "label": "C"
+      },
+      {
+        "piece": "parallelogram",
+        "flip": true,
+        "turn": 90,
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "square",
+    "pieces": [
+      {
+        "piece": "large triangle",
+        "at": [0, 0],
+        "turn": 315
+      },
+      {
+        "piece": "large triangle",
+        "at": [0, 0],
+        "turn": 225
+      },
+      {
+        "piece": "medium triangle",
+        "at": [1.4142, 1.4142],
+        "turn": 270
+      },
+      {
+        "piece": "square",
+        "at": [1.4142, 0.7071],
+        "turn": 45
+      },
+      {
+        "piece": "small triangle",
+        "at": [2.1213, 0],
+        "turn": 45
+      },
+      {
+        "piece": "small triangle",
+        "at": [0.7071, 1.4142],
+        "turn": 135
+      },
+      {
+        "piece": "parallelogram",
+        "at": [0, 2.1213],
+        "turn": 135,
+        "flip": true
+      }
+    ]
+  },
+  {
+    "kind": "tangram",
+    "name": "cat",
+    "look": "silhouette",
+    "color": "purple",
+    "pieces": [
+      {
+        "piece": "medium triangle",
+        "at": [1, 1],
+        "turn": 315
+      },
+      {
+        "piece": "small triangle",
+        "at": [1, 0]
+      },
+      {
+        "piece": "small triangle",
+        "at": [2, 0],
+        "turn": 270
+      },
+      {
+        "piece": "large triangle",
+        "at": [2, 2]
+      },
+      {
+        "piece": "large triangle",
+        "at": [0, 2],
+        "turn": 270
+      },
+      {
+        "piece": "parallelogram",
+        "at": [4, 3]
+      },
+      {
+        "piece": "square",
+        "at": [1.5, 4]
+      }
+    ]
+  }
+]

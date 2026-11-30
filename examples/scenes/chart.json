@@ -1,0 +1,148 @@
+[
+  {
+    "kind": "chart",
+    "style": "pictures",
+    "bars": [
+      { "thing": "fruit.apple", "value": 4 },
+      { "thing": "fruit.pear", "value": 2 },
+      { "thing": "fruit.banana", "value": 5 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "style": "pictures",
+    "horizontal": true,
+    "bars": [
+      { "thing": "animal.duck", "value": 5 },
+      { "thing": "animal.hen", "value": 3 },
+      { "thing": "animal.chick", "value": 7 },
+      { "thing": "animal.goat", "value": 1 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "title": "Our pets",
+    "max": 8,
+    "bars": [
+      { "thing": "animal.cat", "label": "cats", "value": 5, "color": "orange" },
+      { "thing": "animal.dog", "label": "dogs", "value": 7, "color": "brown" },
+      { "thing": "animal.fish", "label": "fish", "value": 3, "color": "blue" },
+      { "thing": "animal.rabbit", "label": "rabbits", "value": 2, "color": "gray" }
+    ]
+  },
+  {
+    "kind": "chart",
+    "horizontal": true,
+    "title": "Books read in May",
+    "color": "green",
+    "max": 10,
+    "bars": [
+      { "thing": "person.girl", "label": "Ann", "value": 6 },
+      { "thing": "person.boy", "label": "Ben", "value": 4 },
+      { "thing": "person.girl", "label": "Cora", "value": 8 },
+      { "thing": "person.boy", "label": "Dan", "ask": true }
+    ]
+  },
+  {
+    "kind": "chart",
+    "style": "pictures",
+    "horizontal": true,
+    "icon": "nature.star",
+    "unit": 2,
+    "bars": [
+      { "label": "Monday", "value": 6 },
+      { "label": "Tuesday", "value": 3 },
+      { "label": "Wednesday", "value": 8 },
+      { "label": "Thursday", "value": 5 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "title": "Ice creams sold",
+    "step": 5,
+    "color": "pink",
+    "bars": [
+      { "label": "Mon", "value": 15 },
+      { "label": "Tue", "value": 25 },
+      { "label": "Wed", "value": 10 },
+      { "label": "Thu", "value": 20 },
+      { "label": "Fri", "value": 30 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "style": "pictures",
+    "horizontal": true,
+    "title": "Cookies baked",
+    "icon": "food.cookie",
+    "unit": 2,
+    "key": "ask",
+    "bars": [
+      { "thing": "person.girl", "label": "Ann", "value": 8 },
+      { "thing": "person.boy", "label": "Ben", "value": 5 },
+      { "thing": "person.child", "label": "Kim", "value": 6 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "horizontal": true,
+    "title": "Favourite sport",
+    "step": 2,
+    "max": 12,
+    "bars": [
+      { "thing": "toy.basketball", "label": "basketball", "value": 10, "color": "orange" },
+      { "thing": "transport.bicycle", "label": "cycling", "value": 8, "color": "green" },
+      { "thing": "toy.volleyball", "label": "volleyball", "ask": true },
+      { "thing": "toy.baseball", "label": "baseball", "value": 6, "color": "blue" }
+    ]
+  },
+  {
+    "kind": "chart",
+    "title": "Rainy days in a year",
+    "step": 2,
+    "max": 12,
+    "color": "blue",
+    "bars": [
+      { "label": "Jan", "value": 8 },
+      { "label": "Feb", "value": 6 },
+      { "label": "Mar", "value": 7 },
+      { "label": "Apr", "value": 10 },
+      { "label": "May", "value": 9 },
+      { "label": "Jun", "value": 4 },
+      { "label": "Jul", "value": 3 },
+      { "label": "Aug", "value": 5 },
+      { "label": "Sep", "value": 8 },
+      { "label": "Oct", "value": 11 },
+      { "label": "Nov", "value": 12 },
+      { "label": "Dec", "value": 9 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "style": "pictures",
+    "title": "Children in clubs",
+    "icon": "person.child",
+    "unit": 10,
+    "bars": [
+      { "thing": "toy.puzzle", "label": "chess", "value": 35 },
+      { "thing": "thing.crayon", "label": "art", "value": 20 },
+      { "thing": "toy.guitar", "label": "music", "value": 45 },
+      { "thing": "toy.basketball", "label": "sport", "value": 50 }
+    ]
+  },
+  {
+    "kind": "chart",
+    "title": "Visitors to the museum",
+    "step": 50,
+    "max": 300,
+    "color": "purple",
+    "bars": [
+      { "label": "Mon", "value": 150 },
+      { "label": "Tue", "value": 225 },
+      { "label": "Wed", "value": 100 },
+      { "label": "Thu", "value": 275 },
+      { "label": "Fri", "value": 300 },
+      { "label": "Sat", "ask": true }
+    ]
+  }
+]

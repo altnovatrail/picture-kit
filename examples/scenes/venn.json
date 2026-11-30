@@ -1,0 +1,199 @@
+[
+  {
+    "kind": "venn",
+    "sets": [{ "label": "animals", "color": "green" }],
+    "box": true,
+    "regions": [
+      { "in": [1], "things": ["animal.cat", "animal.dog", "animal.rabbit", "animal.duck"] },
+      { "in": [], "things": ["transport.car", "toy.kite", "toy.teddy"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "apart",
+    "sets": [{ "label": "flies", "color": "blue" }, { "label": "swims", "color": "green" }],
+    "regions": [
+      { "in": [1], "things": ["animal.bee", "animal.butterfly", "animal.owl", "animal.parrot"] },
+      { "in": [2], "things": ["animal.fish", "animal.dolphin", "animal.octopus"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "sets": [
+      { "label": "cat", "thing": "animal.cat", "color": "orange" },
+      { "label": "dog", "thing": "animal.dog", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "things": ["person.girl", "person.boy", "person.girl"] },
+      { "in": [1, 2], "things": ["person.boy", "person.girl"] },
+      { "in": [2], "things": ["person.boy", "person.boy", "person.girl", "person.girl"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "Class 2B",
+    "sets": [{ "label": "a sister", "color": "pink" }, { "label": "a brother", "color": "blue" }],
+    "regions": [
+      { "in": [1], "count": 6 },
+      { "in": [1, 2], "ask": true },
+      { "in": [2], "count": 5 },
+      { "in": [], "count": 7 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "numbers 1 to 20",
+    "sets": [
+      { "label": "even", "color": "yellow" },
+      { "label": "more than 10", "color": "purple" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["2", "4", "6", "8"] },
+      { "in": [1, 2], "texts": ["12", "14", "16"] },
+      { "in": [2], "texts": ["11", "13", "15", "17"] },
+      { "in": [], "texts": ["1", "3", "5", "9"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "inside",
+    "box": true,
+    "sets": [
+      { "label": "animals", "color": "green" },
+      { "label": "birds", "thing": "animal.bird", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1, 2], "things": ["animal.owl", "animal.parrot", "animal.duck", "animal.penguin"] },
+      { "in": [1], "things": ["animal.dog", "animal.fish", "animal.frog"] },
+      { "in": [], "things": ["toy.robot", "toy.kite"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "chain",
+    "sets": [
+      { "label": "red", "color": "red" },
+      { "label": "round", "color": "gray" },
+      { "label": "blue", "color": "blue" }
+    ],
+    "regions": [
+      {
+        "in": [1],
+        "things": [{ "shape": "square", "color": "red" }, { "shape": "star", "color": "red" }]
+      },
+      {
+        "in": [1, 2],
+        "things": [{ "shape": "circle", "color": "red" }, { "shape": "oval", "color": "red" }]
+      },
+      {
+        "in": [2],
+        "things": [{ "shape": "circle", "color": "yellow" }, { "shape": "oval", "color": "green" }]
+      },
+      { "in": [2, 3], "things": [{ "shape": "circle", "color": "blue" }] },
+      {
+        "in": [3],
+        "things": [
+          { "shape": "triangle", "color": "blue" },
+          { "shape": "heart", "color": "blue" },
+          { "shape": "square", "color": "blue" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "Class 4A",
+    "sets": [
+      { "label": "football", "thing": "toy.volleyball", "color": "green" },
+      { "label": "chess", "color": "yellow" },
+      { "label": "swimming", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "count": 4 },
+      { "in": [1, 2], "count": 2 },
+      { "in": [2], "count": 3 },
+      { "in": [1, 3], "count": 1 },
+      { "in": [1, 2, 3], "ask": true },
+      { "in": [2, 3], "count": 2 },
+      { "in": [3], "count": 5 },
+      { "in": [], "count": 2 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "inside",
+    "box": true,
+    "sets": [
+      { "label": "has corners", "color": "orange" },
+      { "label": "3 corners", "color": "pink" },
+      { "label": "4 corners", "color": "blue" }
+    ],
+    "regions": [
+      {
+        "in": [1, 2],
+        "things": [
+          { "shape": "triangle", "color": "red" },
+          { "shape": "triangle", "color": "green" }
+        ]
+      },
+      {
+        "in": [1, 3],
+        "things": [
+          { "shape": "square", "color": "yellow" },
+          { "shape": "diamond", "color": "purple" }
+        ]
+      },
+      {
+        "in": [1],
+        "things": [
+          { "shape": "pentagon", "color": "green" },
+          { "shape": "hexagon", "color": "yellow" },
+          { "shape": "star", "color": "red" }
+        ]
+      },
+      {
+        "in": [],
+        "things": [
+          { "shape": "circle", "color": "blue" },
+          { "shape": "oval", "color": "pink" },
+          { "shape": "heart", "color": "red" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "1 to 30",
+    "sets": [
+      { "label": "even", "color": "yellow" },
+      { "label": "×3 table", "color": "green" },
+      { "label": "×5 table", "color": "pink" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["4", "8", "14"] },
+      { "in": [1, 2], "texts": ["6", "12", "18"] },
+      { "in": [2], "texts": ["9", "21", "27"] },
+      { "in": [1, 3], "texts": ["10", "20"] },
+      { "in": [1, 2, 3], "texts": [{ "ask": true }] },
+      { "in": [2, 3], "texts": ["15"] },
+      { "in": [3], "texts": ["5", "25"] },
+      { "in": [], "texts": ["7", "11", "13"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "nested",
+    "box": "30 pupils",
+    "sets": [
+      { "label": "can swim", "color": "blue" },
+      { "label": "can dive", "color": "green" },
+      { "label": "won a medal", "thing": "toy.medal", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "count": 6 },
+      { "in": [1, 2, 3], "count": 4 },
+      { "in": [], "count": 5 }
+    ]
+  }
+]

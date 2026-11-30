@@ -1,0 +1,13 @@
+[
+  { "grade": 2, "why": "one fold, one punch: where the two holes lie" },
+  { "grade": 1, "why": "a strip folded once doubles the heart" },
+  { "grade": 3, "why": "two folds make one punch into four holes" },
+  { "grade": 4, "why": "a diagonal fold mirrors holes across the diagonal" },
+  { "grade": 4, "why": "two folds turn the triangle hole's images" },
+  { "grade": 3, "why": "a corner cut of a twice folded square" },
+  { "grade": 2, "why": "a strip folded twice: count the holes" },
+  { "grade": 5, "why": "a snowflake cut along both diagonals" },
+  { "grade": 6, "why": "three folds with a diagonal: the heart's images" },
+  { "grade": 5, "why": "find the folds and punches behind this sheet" },
+  { "grade": 5, "why": "two shaped holes mirrored twice, tips and points" }
+]

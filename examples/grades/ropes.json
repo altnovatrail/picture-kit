@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "trace each leash from a child to a pet" },
+  { "grade": 1, "why": "count the places where the rope crosses itself" },
+  { "grade": 2, "why": "pegs inside a winding closed loop" },
+  { "grade": 2, "why": "which rope lies on top of all the others" },
+  { "grade": 3, "why": "over and under: does the rope make a knot?" },
+  { "grade": 4, "why": "which rings are linked, from over and under" },
+  { "grade": 4, "why": "two ropes alike but for one crossing: which knots?" },
+  { "grade": 3, "why": "a twisted band: count the pegs inside its loops" },
+  { "grade": 5, "why": "three rings: which pairs are linked" },
+  { "grade": 5, "why": "a knot with an extra twist: knot or not?" },
+  { "grade": 6, "why": "three rings, no two linked, yet held together" }
+]

@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "counting pictures in columns, one picture is one" },
+  { "grade": 1, "why": "comparing rows of pictures, counting up to seven" },
+  { "grade": 2, "why": "reading bars against a scale of ones" },
+  { "grade": 2, "why": "reading lying bars, a missing bar from a hint" },
+  { "grade": 3, "why": "one picture stands for two, half pictures" },
+  { "grade": 3, "why": "a scale in fives, differences between bars" },
+  { "grade": 4, "why": "finding the key's unit from a known row" },
+  { "grade": 4, "why": "a missing bar from the total, scale in twos" },
+  { "grade": 5, "why": "twelve bars with half steps, months above a level" },
+  { "grade": 5, "why": "one picture stands for ten, totals with halves" },
+  { "grade": 6, "why": "a scale in fifties with half steps, sums and means" }
+]

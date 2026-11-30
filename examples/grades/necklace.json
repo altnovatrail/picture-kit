@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "two colours take turns: find the missing bead" },
+  { "grade": 1, "why": "continue a repeating red, red, yellow pattern" },
+  { "grade": 2, "why": "which necklace is the same one turned round" },
+  { "grade": 2, "why": "a pattern of three shapes round a clasp" },
+  { "grade": 3, "why": "count fruit charms in order round a bracelet" },
+  { "grade": 4, "why": "cut a necklace open: which string do you get" },
+  { "grade": 3, "why": "read a word clockwise from the clasp, find the letter" },
+  { "grade": 4, "why": "tell a turned necklace from one turned over" },
+  { "grade": 5, "why": "a pattern of three that does not fit sixteen beads" },
+  { "grade": 5, "why": "find the two necklaces that match after turning" },
+  { "grade": 6, "why": "fill gaps so that no neighbours share a colour" }
+]

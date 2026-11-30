@@ -1,0 +1,153 @@
+[
+  {
+    "kind": "coins",
+    "groups": [
+      {
+        "holder": "purse",
+        "items": [{ "coin": 5 }, { "coin": 2, "count": 2 }, { "coin": 1, "count": 3 }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "toy.soccer-ball", "price": "6" },
+      { "thing": "toy.teddy", "price": "9" },
+      { "thing": "toy.kite", "price": "12" },
+      { "thing": "toy.yo-yo", "price": "4" }
+    ],
+    "groups": [{ "holder": "hand", "items": [{ "coin": 5 }, { "coin": 2 }, { "coin": 1 }] }]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      {
+        "holder": "piggy",
+        "label": "Tim",
+        "items": [{ "coin": 10, "count": 4 }, { "coin": 2, "count": 3 }]
+      },
+      {
+        "holder": "piggy",
+        "label": "Kate",
+        "color": "purple",
+        "items": [{ "coin": 20, "count": 2 }, { "coin": 5 }, { "coin": 1, "count": 2 }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [{ "thing": "toy.robot", "price": "37" }],
+    "groups": [
+      {
+        "label": "coins",
+        "items": [
+          { "coin": 1, "color": "orange" },
+          { "coin": 2, "color": "orange" },
+          { "coin": 5, "color": "orange" },
+          { "coin": 10, "color": "gray" },
+          { "coin": 20, "color": "gray" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "toy.balloon", "count": 3, "price": "12" },
+      { "thing": "toy.balloon", "count": 2, "price": "?" }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "food.pie", "price": "45", "label": "A" },
+      { "thing": "food.cake", "price": "28", "label": "B" },
+      { "thing": "food.cookie", "count": 2, "price": "16", "label": "C" }
+    ],
+    "groups": [{ "holder": "hand", "items": [{ "note": 50, "color": "blue" }] }]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "thing.backpack", "price": "180" },
+      { "thing": "toy.guitar", "price": "260" },
+      { "thing": "thing.umbrella", "price": "95" },
+      { "thing": "toy.teddy", "price": "140" }
+    ],
+    "groups": [
+      {
+        "holder": "purse",
+        "color": "brown",
+        "items": [
+          { "note": 100, "color": "purple" },
+          { "note": 50, "color": "blue", "count": 2 },
+          { "coin": 10, "color": "gray", "count": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      {
+        "holder": "hand",
+        "items": [{ "coin": 10, "count": 2 }, { "coin": 5 }, { "coin": "?" }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      { "holder": "hand", "label": "before", "items": [{ "note": 50, "color": "pink" }] },
+      {
+        "label": "after",
+        "items": [
+          { "coin": 10, "color": "gray", "count": 3 },
+          { "coin": 5, "color": "orange", "count": 4 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      {
+        "holder": "purse",
+        "label": "A",
+        "color": "blue",
+        "items": [{ "coin": 50 }, { "coin": 10, "count": 2 }, { "coin": 2, "count": 4 }]
+      },
+      {
+        "holder": "purse",
+        "label": "B",
+        "color": "green",
+        "items": [{ "coin": 20, "count": 3 }, { "coin": 5, "count": 2 }, { "coin": 1 }]
+      },
+      {
+        "holder": "purse",
+        "label": "C",
+        "color": "orange",
+        "items": [{ "coin": 50 }, { "coin": 5, "count": 3 }, { "coin": 2 }, { "coin": 1 }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "food.juice", "price": "125" },
+      { "thing": "food.croissant", "price": "80" },
+      { "thing": "food.ice-cream", "price": "45" }
+    ],
+    "groups": [
+      {
+        "holder": "piggy",
+        "items": [
+          { "note": 100, "color": "green" },
+          { "coin": 50, "color": "gray" },
+          { "coin": 20, "color": "gray", "count": 3 },
+          { "coin": 5, "color": "orange", "count": 5 }
+        ]
+      }
+    ]
+  }
+]

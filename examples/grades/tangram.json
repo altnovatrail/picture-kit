@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "which piece is the house's missing roof" },
+  { "grade": 1, "why": "name and compare the seven tangram pieces" },
+  { "grade": 2, "why": "which piece fills the boat's gap" },
+  { "grade": 2, "why": "a fish laid from five pieces" },
+  { "grade": 3, "why": "a silhouette: which piece is not in it" },
+  { "grade": 3, "why": "the cat's head: a piece fits once turned" },
+  { "grade": 4, "why": "free pieces: which turned piece makes the roof" },
+  { "grade": 2, "why": "count the triangles, small and big" },
+  { "grade": 4, "why": "which parallelogram fits without flipping it over" },
+  { "grade": 5, "why": "the square of seven pieces: each piece's share" },
+  { "grade": 6, "why": "lay all seven pieces into the cat's silhouette" }
+]

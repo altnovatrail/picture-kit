@@ -1,0 +1,267 @@
+[
+  {
+    "kind": "branches",
+    "lines": "elbow",
+    "root": {
+      "label": "Granny Rose",
+      "color": "pink",
+      "children": [
+        {
+          "label": "Mum",
+          "children": [
+            { "thing": "person.girl", "label": "Mia" },
+            { "thing": "person.boy", "label": "Leo" }
+          ]
+        },
+        { "label": "Uncle Tom", "children": [{ "thing": "person.baby", "label": "Ivy" }] },
+        {
+          "label": "Aunt Kate",
+          "children": [
+            { "thing": "person.boy", "label": "Sam" },
+            { "thing": "person.girl", "label": "Zoe" },
+            { "thing": "person.child", "label": "Max" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "shapes",
+      "children": [
+        {
+          "label": "red",
+          "color": "red",
+          "children": [
+            { "thing": { "shape": "circle", "color": "red" } },
+            { "thing": { "shape": "square", "color": "red" } },
+            { "thing": { "shape": "triangle", "color": "red" } }
+          ]
+        },
+        {
+          "label": "blue",
+          "color": "blue",
+          "children": [
+            { "thing": { "shape": "circle", "color": "blue" } },
+            { "thing": { "shape": "square", "color": "blue" } },
+            { "ask": true }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "Is it red?",
+      "children": [
+        {
+          "branch": "yes",
+          "label": "Is it big?",
+          "children": [
+            { "branch": "yes", "thing": "fruit.apple" },
+            { "branch": "no", "thing": "fruit.strawberry" }
+          ]
+        },
+        {
+          "branch": "no",
+          "label": "Is it long?",
+          "children": [
+            { "branch": "yes", "thing": "fruit.banana" },
+            { "branch": "no", "ask": true }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "bracket": true,
+    "root": {
+      "thing": "animal.fox",
+      "children": [
+        { "ask": true, "children": [{ "thing": "animal.cat" }, { "thing": "animal.fox" }] },
+        { "ask": true, "children": [{ "thing": "animal.dog" }, { "thing": "animal.owl" }] }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "ask": true,
+      "children": [
+        {
+          "label": "9",
+          "color": "yellow",
+          "children": [{ "label": "4" }, { "label": "5" }]
+        },
+        {
+          "ask": true,
+          "children": [{ "label": "3" }, { "label": "6" }, { "label": "2" }]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "grow": "right",
+    "root": {
+      "label": "Lunch",
+      "color": "green",
+      "children": [
+        {
+          "thing": "food.pizza",
+          "children": [{ "thing": "food.juice" }, { "thing": "food.milk" }]
+        },
+        {
+          "thing": "food.pie",
+          "children": [{ "thing": "food.juice" }, { "thing": "food.milk" }]
+        },
+        {
+          "thing": "food.pancakes",
+          "children": [{ "thing": "food.juice" }, { "ask": true }]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "grow": "left",
+    "bracket": true,
+    "root": {
+      "ask": true,
+      "children": [
+        {
+          "thing": "animal.lion",
+          "children": [
+            {
+              "thing": "animal.lion",
+              "children": [{ "thing": "animal.lion" }, { "thing": "animal.zebra" }]
+            },
+            {
+              "thing": "animal.bear",
+              "children": [{ "thing": "animal.bear" }, { "thing": "animal.monkey" }]
+            }
+          ]
+        },
+        {
+          "ask": true,
+          "children": [
+            {
+              "thing": "animal.tiger",
+              "children": [{ "thing": "animal.panda" }, { "thing": "animal.tiger" }]
+            },
+            {
+              "ask": true,
+              "children": [{ "thing": "animal.koala" }, { "thing": "animal.fox" }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "Is it even?",
+      "children": [
+        {
+          "branch": "yes",
+          "label": "More than 10?",
+          "children": [
+            { "branch": "yes", "label": "A", "color": "yellow" },
+            { "branch": "no", "label": "B", "color": "green" }
+          ]
+        },
+        {
+          "branch": "no",
+          "label": "More than 10?",
+          "children": [
+            { "branch": "yes", "label": "C", "color": "blue" },
+            { "branch": "no", "label": "D", "color": "purple" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "grow": "up",
+    "lines": "elbow",
+    "root": {
+      "thing": "person.child",
+      "label": "Kim",
+      "children": [
+        {
+          "label": "Mum",
+          "color": "pink",
+          "children": [{ "label": "Grandma Ann" }, { "label": "Grandpa Bob" }]
+        },
+        {
+          "label": "Dad",
+          "color": "blue",
+          "children": [{ "label": "Grandma Liz" }, { "ask": true }]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "50",
+      "color": "orange",
+      "children": [
+        { "label": "30", "children": [{ "label": "20" }, { "label": "40" }] },
+        {
+          "label": "70",
+          "children": [
+            { "ask": true },
+            { "label": "80", "children": [{ "label": "75" }, { "label": "90" }] }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "start",
+      "color": "gray",
+      "children": [
+        {
+          "branch": "•",
+          "label": "E",
+          "children": [
+            {
+              "branch": "•",
+              "label": "I",
+              "children": [{ "branch": "•", "label": "S" }, { "branch": "–", "label": "U" }]
+            },
+            {
+              "branch": "–",
+              "label": "A",
+              "children": [{ "branch": "•", "label": "R" }, { "branch": "–", "ask": true }]
+            }
+          ]
+        },
+        {
+          "branch": "–",
+          "label": "T",
+          "children": [
+            {
+              "branch": "•",
+              "label": "N",
+              "children": [{ "branch": "•", "label": "D" }, { "branch": "–", "label": "K" }]
+            },
+            {
+              "branch": "–",
+              "label": "M",
+              "children": [{ "branch": "•", "label": "G" }, { "branch": "–", "label": "O" }]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

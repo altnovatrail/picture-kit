@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "two small cards laid together: what is coloured" },
+  { "grade": 2, "why": "dots on two cards: what is seen together" },
+  { "grade": 3, "why": "a card flipped like a mirror before laying" },
+  { "grade": 2, "why": "pick two cards that together cover the grid" },
+  { "grade": 3, "why": "half squares on two cards join into whole ones" },
+  { "grade": 4, "why": "a card turned a quarter turn before laying" },
+  { "grade": 4, "why": "three cards, one flipped from top to bottom" },
+  { "grade": 2, "why": "opaque colours: the upper card's colour is seen" },
+  { "grade": 6, "why": "three cards, a half turn and a mirror flip" },
+  { "grade": 5, "why": "shapes turn and mirror with a flipped card" },
+  { "grade": 5, "why": "the view alone: which pair of cards made it" }
+]

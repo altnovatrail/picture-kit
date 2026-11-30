@@ -1,0 +1,86 @@
+[
+  { "kind": "clock", "clocks": [{ "time": "3:00" }] },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "7:30", "label": "A" },
+      { "time": "8:00", "label": "B" },
+      { "time": "8:30", "label": "C" },
+      { "ask": true, "label": "D" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "9:15", "digital": true, "color": "green" },
+      { "time": "3:45", "digital": true, "color": "green" },
+      { "time": "12:45", "digital": true, "color": "green" }
+    ]
+  },
+  { "kind": "clock", "face": "quarters", "clocks": [{ "time": "9:15", "color": "red" }] },
+  { "kind": "clock", "face": "ticks", "clocks": [{ "time": "2:45", "color": "purple" }] },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "8:00", "label": "start", "digital": true, "color": "orange" },
+      { "ask": true, "label": "end", "digital": true, "color": "orange" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "1:00", "color": "yellow" },
+      { "time": "2:10", "color": "yellow" },
+      { "time": "3:20", "color": "yellow" },
+      { "time": "4:30", "color": "yellow" },
+      { "ask": true, "color": "yellow" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "15:30", "digital": true, "label": "Tea", "color": "pink" },
+      { "time": "6:05", "label": "Milk", "color": "blue" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [
+      { "time": "9:45", "label": "start", "color": "blue" },
+      { "time": "13:20", "label": "end", "color": "blue" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "22:47", "digital": true, "label": "leaves", "color": "purple" },
+      { "time": "1:15", "digital": true, "label": "arrives", "color": "purple" }
+    ]
+  },
+  {
+    "kind": "clock",
+    "face": "ticks",
+    "clocks": [{ "time": "3:40", "label": "mirror", "color": "green" }]
+  },
+  {
+    "kind": "clock",
+    "face": "quarters",
+    "clocks": [
+      { "time": "2:15", "color": "orange" },
+      { "time": "2:25", "color": "orange" },
+      { "time": "2:45", "color": "orange" },
+      { "time": "3:15", "color": "orange" },
+      { "ask": true, "color": "orange" }
+    ]
+  },
+  { "kind": "clock", "clocks": [{ "time": "7:20", "color": "red" }] },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "8:00", "label": "set", "color": "yellow" },
+      { "time": "12:30", "label": "shows", "color": "yellow" },
+      { "ask": true, "label": "real", "color": "yellow" }
+    ]
+  }
+]

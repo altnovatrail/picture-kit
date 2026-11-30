@@ -1,0 +1,499 @@
+[
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0]],
+        "color": "red",
+        "label": "A"
+      },
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "blue",
+        "label": "B"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "green",
+        "label": "C"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [0, 3]],
+        "color": "yellow",
+        "label": "D"
+      },
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "purple",
+        "label": "E"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "orange",
+        "label": "F"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
+        "color": "pink",
+        "label": "G"
+      }
+    ],
+    "board": {
+      "rows": 1,
+      "cols": 10
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+        "color": "yellow"
+      },
+      {
+        "cells": [[0, 0, "se"], [0, 1], [0, 2], [0, 3, "sw"]],
+        "color": "blue"
+      }
+    ],
+    "board": {
+      "cells": [[0, 1], [0, 2], [1, 1], [1, 2], [2, 0, "ne"], [2, 1], [2, 2], [2, 3, "nw"]],
+      "label": "boat"
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [1, 1]],
+        "color": "purple",
+        "label": "A"
+      },
+      {
+        "cells": [[0, 0], [1, 0], [2, 0], [2, 1]],
+        "color": "orange",
+        "label": "B"
+      },
+      {
+        "cells": [[0, 1], [0, 2], [1, 0], [1, 1]],
+        "color": "green",
+        "label": "C"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+        "color": "yellow",
+        "label": "D"
+      },
+      {
+        "cells": [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]],
+        "color": "red",
+        "label": "E"
+      }
+    ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [1, 0], [2, 0], [2, 1]],
+        "color": "blue"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [1, 1]],
+        "color": "green"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 1], [1, 2]],
+        "color": "red"
+      }
+    ],
+    "board": {
+      "rows": 3,
+      "cols": 4
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "red"
+      },
+      {
+        "cells": [[0, 0], [1, 0]],
+        "color": "red"
+      },
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "red"
+      }
+    ],
+    "board": {
+      "rows": 2,
+      "cols": 3
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [1, 0], [1, 1]],
+        "color": "green"
+      }
+    ],
+    "board": {
+      "rows": 4,
+      "cols": 4
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [1, 0], [1, 1]],
+        "color": "orange",
+        "label": "1"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "blue",
+        "label": "2"
+      }
+    ],
+    "board": {
+      "cells": [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2]],
+      "label": "stairs"
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [1, 0]],
+        "color": "red",
+        "label": "A"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [0, 3]],
+        "color": "blue",
+        "label": "B"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 1], [1, 2]],
+        "color": "green",
+        "label": "C"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "yellow",
+        "label": "D"
+      },
+      {
+        "cells": [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]],
+        "color": "purple",
+        "label": "E"
+      }
+    ],
+    "board": {
+      "cells": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1]]
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0, "sw"]],
+        "color": "red"
+      },
+      {
+        "cells": [[0, 0, "ne"]],
+        "color": "blue"
+      },
+      {
+        "cells": [[0, 0, "sw"]],
+        "color": "green"
+      },
+      {
+        "cells": [[0, 0, "se"]],
+        "color": "yellow"
+      }
+    ],
+    "board": {
+      "cells": [[0, 0, "sw"], [1, 0], [1, 1, "sw"]]
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+        "color": "brown"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "brown"
+      },
+      {
+        "cells": [[0, 0], [1, 0], [1, 1]],
+        "color": "brown"
+      },
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "brown"
+      }
+    ],
+    "board": {
+      "rows": 3,
+      "cols": 4,
+      "color": "brown",
+      "label": "whole bar"
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0]],
+        "color": "red",
+        "label": "1"
+      },
+      {
+        "cells": [[0, 0], [0, 1]],
+        "color": "orange",
+        "label": "2"
+      },
+      {
+        "cells": [[0, 0], [1, 0], [1, 1]],
+        "color": "yellow",
+        "label": "3"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+        "color": "green",
+        "label": "4"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [1, 2]],
+        "color": "blue",
+        "label": "5"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2]],
+        "color": "purple",
+        "label": "6"
+      },
+      {
+        "cells": [[0, 1], [1, 0], [1, 1], [1, 2]],
+        "color": "pink",
+        "label": "7"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2]],
+        "color": "gray",
+        "label": "8"
+      },
+      {
+        "cells": [[0, 0], [1, 0], [2, 0], [3, 0]],
+        "color": "brown",
+        "label": "9"
+      },
+      {
+        "cells": [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]],
+        "color": "black",
+        "label": "10"
+      }
+    ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [1, 0], [2, 0], [2, 1]],
+        "color": "blue",
+        "label": "A"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [1, 0]],
+        "color": "blue",
+        "label": "B"
+      },
+      {
+        "cells": [[0, 0], [0, 1], [1, 1], [2, 1]],
+        "color": "blue",
+        "label": "C"
+      },
+      {
+        "cells": [[0, 1], [1, 1], [2, 1], [2, 0]],
+        "color": "blue",
+        "label": "D"
+      },
+      {
+        "cells": [[1, 0], [1, 1], [1, 2], [0, 2]],
+        "color": "blue",
+        "label": "E"
+      }
+    ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+        "color": "blue"
+      },
+      {
+        "cells": [[0, 0, "se"]],
+        "color": "red"
+      },
+      {
+        "cells": [[0, 0, "sw"]],
+        "color": "red"
+      }
+    ],
+    "board": {
+      "cells": [[0, 0, "se"], [0, 1, "sw"], [1, 0], [1, 1], [2, 0], [2, 1]],
+      "label": "house"
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0]], "color": "red", "label": "A" },
+      { "cells": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 1]], "color": "blue", "label": "B" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2]], "color": "green", "label": "C" },
+      { "cells": [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], "color": "yellow", "label": "D" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [1, 2], [1, 3], [1, 4]], "color": "purple", "label": "E" }
+    ],
+    "board": { "rows": 4, "cols": 4 }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      {
+        "cells": [[0, 0], [0, 1], [0, 2], [1, 0, "ne"], [1, 2, "nw"]],
+        "color": "red",
+        "label": "A"
+      },
+      {
+        "cells": [[0, 0, "se"], [0, 1], [0, 2, "sw"], [1, 0, "ne"], [1, 1], [1, 2, "nw"]],
+        "color": "blue",
+        "label": "B"
+      },
+      {
+        "cells": [[0, 1, "se"], [0, 2], [0, 3, "nw"], [1, 0, "se"], [1, 1], [1, 2, "nw"]],
+        "color": "green",
+        "label": "C"
+      },
+      {
+        "cells": [[0, 0, "ne"], [0, 1], [0, 2, "sw"], [1, 0, "se"], [1, 1], [1, 2, "nw"]],
+        "color": "yellow",
+        "label": "D"
+      },
+      { "cells": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0, "ne"]], "color": "purple", "label": "E" }
+    ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [0, 1], [1, 1], [1, 2], [1, 3], [2, 1]], "color": "green", "label": "A" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2], [3, 2]], "color": "green", "label": "B" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2], [2, 3]], "color": "green", "label": "C" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 1]], "color": "green", "label": "D" },
+      { "cells": [[0, 1], [0, 2], [1, 0], [1, 1], [2, 1], [3, 1]], "color": "green", "label": "E" }
+    ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 1], [0, 2], [1, 0], [1, 1], [2, 1]], "color": "red" },
+      { "cells": [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1]], "color": "blue" },
+      { "cells": [[0, 1], [1, 1], [2, 0], [2, 1], [3, 0]], "color": "green" },
+      { "cells": [[0, 0], [0, 2], [1, 0], [1, 1], [1, 2]], "color": "yellow" },
+      { "cells": [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], "color": "purple" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]], "color": "orange" }
+    ],
+    "board": { "rows": 5, "cols": 6 }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [0, 1], [0, 2], [0, 3]], "color": "red", "label": "A" },
+      { "cells": [[0, 0], [0, 1], [1, 0], [1, 1]], "color": "yellow", "label": "B" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [1, 1]], "color": "purple", "label": "C" },
+      { "cells": [[0, 1], [0, 2], [1, 0], [1, 1]], "color": "green", "label": "D" },
+      { "cells": [[0, 0], [1, 0], [2, 0], [2, 1]], "color": "blue", "label": "E" }
+    ],
+    "board": {
+      "cells": [
+        [0, 1],
+        [0, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+        [2, 3],
+        [3, 0],
+        [3, 1],
+        [3, 2],
+        [3, 3],
+        [4, 1],
+        [4, 2]
+      ]
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [{ "cells": [[0, 0], [0, 1]], "color": "orange" }],
+    "board": {
+      "cells": [
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [0, 5],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4],
+        [1, 5],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+        [2, 3],
+        [2, 4],
+        [2, 5],
+        [3, 0],
+        [3, 1],
+        [3, 2],
+        [3, 3],
+        [3, 4],
+        [3, 5],
+        [4, 0],
+        [4, 1],
+        [4, 2],
+        [4, 3],
+        [4, 4],
+        [4, 5],
+        [5, 0],
+        [5, 1],
+        [5, 2],
+        [5, 3],
+        [5, 4]
+      ]
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [0, 1], [0, 2], [0, 3]], "color": "red" },
+      { "cells": [[0, 0], [0, 1], [1, 0], [1, 1]], "color": "yellow" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [1, 1]], "color": "purple" },
+      { "cells": [[0, 1], [0, 2], [1, 0], [1, 1]], "color": "green" },
+      { "cells": [[0, 0], [1, 0], [2, 0], [2, 1]], "color": "blue" }
+    ],
+    "board": { "rows": 4, "cols": 5 }
+  }
+]

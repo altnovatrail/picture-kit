@@ -1,0 +1,110 @@
+[
+  {
+    "kind": "calendar",
+    "month": "May",
+    "first": "Wed",
+    "days": 31,
+    "marks": [{ "day": 9, "color": "red" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "first": "Mon",
+    "start": 3,
+    "count": 7,
+    "ask": [6],
+    "color": "blue"
+  },
+  {
+    "kind": "calendar",
+    "month": "June",
+    "first": "Thu",
+    "days": 30,
+    "color": "green",
+    "marks": [{ "day": 12, "thing": "food.birthday-cake" }, { "day": 20, "thing": "toy.balloon" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "orange",
+    "sheets": [
+      { "month": "April", "day": 14, "weekday": "Tue" },
+      { "month": "April", "weekday": "Fri", "ask": "day" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "month": "March",
+    "first": "Fri",
+    "days": 31,
+    "color": "purple",
+    "blots": [5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 25, 26, 27, 28, 29, 30, 31],
+    "ask": [24]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "month": "June – July",
+    "first": "Sat",
+    "start": 27,
+    "count": 8,
+    "days": 30,
+    "ask": [4],
+    "marks": [{ "day": 1, "color": "yellow" }]
+  },
+  {
+    "kind": "calendar",
+    "month": "September",
+    "first": "Tue",
+    "days": 30,
+    "color": "blue",
+    "marks": [
+      { "day": 1, "thing": "animal.dolphin" },
+      { "day": 3, "thing": "animal.dolphin" },
+      { "day": 8, "thing": "animal.dolphin" },
+      { "day": 10, "thing": "animal.dolphin" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "green",
+    "sheets": [
+      { "month": "March", "day": 6, "weekday": "Mon" },
+      { "month": "March", "weekday": "Thu", "ask": "day" },
+      { "month": "March", "day": 31, "ask": "weekday" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "month": "February",
+    "weekStart": "Sun",
+    "first": "Sun",
+    "days": 28,
+    "color": "pink",
+    "marks": [
+      { "day": 14, "color": "pink", "thing": "thing.heart" },
+      { "day": 3, "color": "yellow" },
+      { "day": 25, "color": "yellow" }
+    ]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "first": "Thu",
+    "start": 25,
+    "count": 14,
+    "days": 31,
+    "blots": [28, 29, 30, 2, 3, 4, 5],
+    "ask": [7],
+    "marks": [{ "day": 25, "thing": "nature.star" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "sheets": [
+      { "month": "March", "day": 15, "weekday": "Wed" },
+      { "month": "June", "day": 23, "ask": "weekday" }
+    ]
+  }
+]

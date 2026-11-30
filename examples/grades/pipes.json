@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "follow the open pipes to the one bucket" },
+  { "grade": 2, "why": "five balls take turns at a switch" },
+  { "grade": 2, "why": "halving 8 litres twice" },
+  { "grade": 3, "why": "halving 16 litres three times" },
+  { "grade": 3, "why": "two funnels share a bucket: add the halves" },
+  { "grade": 4, "why": "water meets again at a junction: halves add up" },
+  { "grade": 4, "why": "splitting 27 litres into thirds, twice" },
+  { "grade": 5, "why": "fractions on pipes: a third, then halves" },
+  { "grade": 5, "why": "eleven balls through three alternating switches" },
+  { "grade": 6, "why": "percentages on pipes: 25 and 75, then 40 and 60" },
+  { "grade": 6, "why": "two funnels, a closed pipe and water meeting again" }
+]

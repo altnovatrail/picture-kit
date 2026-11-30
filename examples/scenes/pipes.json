@@ -1,0 +1,150 @@
+[
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1" }],
+    "junctions": [
+      { "id": "J1", "to": [{ "to": "A", "closed": true }, "J2"] },
+      { "id": "J2", "to": [{ "to": "B", "closed": true }, "C"] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "red" },
+      { "id": "B", "label": "B", "color": "yellow" },
+      { "id": "C", "label": "C", "color": "green" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "flow": "balls",
+    "inlets": [{ "id": "T", "to": "J", "balls": 5, "color": "blue" }],
+    "junctions": [{ "id": "J", "to": ["L", "R"], "rule": "turns" }],
+    "buckets": [{ "id": "L", "color": "orange", "ask": true }, { "id": "R", "color": "purple" }]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "8 L" }],
+    "junctions": [{ "id": "J1", "to": ["J2", "C"] }, { "id": "J2", "to": ["A", "B"] }],
+    "buckets": [
+      { "id": "A", "label": "A" },
+      { "id": "B", "label": "B" },
+      { "id": "C", "label": "C" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "16 L" }],
+    "junctions": [
+      { "id": "J1", "to": ["J2", "D"] },
+      { "id": "J2", "to": ["J3", "C"] },
+      { "id": "J3", "to": ["A", "B"] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "red" },
+      { "id": "B", "label": "B", "color": "orange" },
+      { "id": "C", "label": "C", "color": "green" },
+      { "id": "D", "label": "D", "color": "blue", "ask": true }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [
+      { "id": "P", "to": "J1", "amount": "6 L" },
+      { "id": "Q", "to": "J2", "amount": "10 L" }
+    ],
+    "junctions": [{ "id": "J1", "to": ["A", "B"] }, { "id": "J2", "to": ["B", "C"] }],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "yellow" },
+      { "id": "B", "label": "B", "color": "pink", "ask": true },
+      { "id": "C", "label": "C", "color": "purple" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "12 L" }],
+    "junctions": [
+      { "id": "J1", "to": ["J2", "J3"] },
+      { "id": "J2", "to": ["A", "J4"] },
+      { "id": "J3", "to": ["J4", "D"] },
+      { "id": "J4", "to": ["B", "C"] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A" },
+      { "id": "B", "label": "B" },
+      { "id": "C", "label": "C" },
+      { "id": "D", "label": "D" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "27 L" }],
+    "junctions": [{ "id": "J1", "to": ["A", "J2", "E"] }, { "id": "J2", "to": ["B", "C", "D"] }],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "green" },
+      { "id": "B", "label": "B", "color": "yellow" },
+      { "id": "C", "label": "C", "color": "red", "ask": true },
+      { "id": "D", "label": "D", "color": "yellow" },
+      { "id": "E", "label": "E", "color": "green" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "18 L" }],
+    "junctions": [
+      { "id": "J1", "to": [{ "to": "A", "label": "1/3" }, { "to": "J2", "label": "2/3" }] },
+      { "id": "J2", "to": [{ "to": "B", "label": "1/2" }, { "to": "C", "label": "1/2" }] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "blue" },
+      { "id": "B", "label": "B", "color": "red" },
+      { "id": "C", "label": "C", "color": "orange" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "flow": "balls",
+    "inlets": [{ "id": "T", "to": "J1", "balls": 11, "color": "green" }],
+    "junctions": [
+      { "id": "J1", "to": ["J2", "J3"], "rule": "turns" },
+      { "id": "J2", "to": ["A", "B"], "rule": "turns" },
+      { "id": "J3", "to": ["D", "C"], "rule": "turns" }
+    ],
+    "buckets": [
+      { "id": "A", "label": "1", "color": "red" },
+      { "id": "B", "label": "2", "color": "yellow" },
+      { "id": "C", "label": "3", "color": "blue" },
+      { "id": "D", "label": "4", "color": "purple" }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [{ "id": "T", "to": "J1", "amount": "40 L" }],
+    "junctions": [
+      { "id": "J1", "to": [{ "to": "J2", "label": "25%" }, { "to": "J3", "label": "75%" }] },
+      { "id": "J2", "to": ["A", "B"] },
+      { "id": "J3", "to": [{ "to": "C", "label": "40%" }, { "to": "D", "label": "60%" }] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "gray" },
+      { "id": "B", "label": "B", "color": "gray" },
+      { "id": "C", "label": "C", "color": "gray" },
+      { "id": "D", "label": "D", "color": "gray", "ask": true }
+    ]
+  },
+  {
+    "kind": "pipes",
+    "inlets": [
+      { "id": "P", "to": "J1", "amount": "30 L" },
+      { "id": "Q", "to": "J3", "amount": "15 L" }
+    ],
+    "junctions": [
+      { "id": "J1", "to": ["A", "J2", { "to": "J3", "closed": true }] },
+      { "id": "J2", "to": ["B", "C"] },
+      { "id": "J3", "to": ["C", "D"] }
+    ],
+    "buckets": [
+      { "id": "A", "label": "A", "color": "blue" },
+      { "id": "B", "label": "B", "color": "green" },
+      { "id": "C", "label": "C", "color": "yellow" },
+      { "id": "D", "label": "D", "color": "red" }
+    ]
+  }
+]

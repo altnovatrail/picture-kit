@@ -1,0 +1,201 @@
+[
+  {
+    "kind": "overlay",
+    "rows": 2,
+    "cols": 2,
+    "cards": [{ "marks": [{ "at": [1, 1] }] }, { "marks": [{ "at": [2, 2] }, { "at": [1, 2] }] }]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 3,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "shape": "circle", "color": "red" },
+          { "at": [2, 2], "shape": "circle", "color": "red" },
+          { "at": [3, 3], "shape": "circle", "color": "red" }
+        ]
+      },
+      {
+        "marks": [
+          { "at": [1, 3], "shape": "circle", "color": "red" },
+          { "at": [2, 2], "shape": "circle", "color": "red" },
+          { "at": [3, 1], "shape": "circle", "color": "red" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 3,
+    "cards": [
+      { "marks": [{ "at": [1, 1] }, { "at": [2, 1] }, { "at": [3, 2] }] },
+      { "marks": [{ "at": [1, 1] }, { "at": [2, 3] }], "flip": "horizontal" }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 2,
+    "cols": 3,
+    "show": "cards",
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "color": "blue" },
+          { "at": [2, 2], "color": "blue" },
+          { "at": [1, 3], "color": "blue" }
+        ]
+      },
+      { "marks": [{ "at": [2, 1], "color": "blue" }, { "at": [1, 2], "color": "blue" }] },
+      {
+        "marks": [
+          { "at": [2, 1], "color": "blue" },
+          { "at": [1, 2], "color": "blue" },
+          { "at": [2, 3], "color": "blue" }
+        ]
+      },
+      { "marks": [{ "at": [1, 1], "color": "blue" }, { "at": [2, 3], "color": "blue" }] }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 4,
+    "cols": 4,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "part": "se" },
+          { "at": [2, 2], "part": "se" },
+          { "at": [3, 3], "part": "se" },
+          { "at": [4, 4], "part": "se" }
+        ]
+      },
+      {
+        "marks": [
+          { "at": [1, 1], "part": "nw" },
+          { "at": [1, 4], "part": "sw" },
+          { "at": [4, 1], "part": "ne" },
+          { "at": [4, 4], "part": "nw" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 3,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "color": "green" },
+          { "at": [1, 2], "color": "green" },
+          { "at": [2, 2], "color": "green" }
+        ]
+      },
+      {
+        "marks": [{ "at": [1, 1], "color": "green" }, { "at": [3, 1], "color": "green" }],
+        "turn": 90
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 4,
+    "cols": 4,
+    "cards": [
+      { "label": "A", "marks": [{ "at": [1, 1] }, { "at": [1, 2] }, { "at": [4, 4] }] },
+      { "label": "B", "marks": [{ "at": [2, 2] }, { "at": [3, 3] }, { "at": [1, 4] }] },
+      {
+        "label": "C",
+        "marks": [{ "at": [1, 1] }, { "at": [2, 1] }, { "at": [3, 4] }],
+        "flip": "vertical"
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 4,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "color": "red" },
+          { "at": [1, 2], "color": "red" },
+          { "at": [2, 2], "color": "red" },
+          { "at": [3, 4], "color": "red" }
+        ]
+      },
+      {
+        "marks": [
+          { "at": [1, 2], "color": "yellow" },
+          { "at": [2, 3], "color": "yellow" },
+          { "at": [3, 4], "color": "yellow" },
+          { "at": [3, 1], "color": "yellow" }
+        ]
+      }
+    ],
+    "show": "result"
+  },
+  {
+    "kind": "overlay",
+    "rows": 4,
+    "cols": 4,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "part": "nw", "color": "purple" },
+          { "at": [2, 3], "part": "top", "color": "purple" },
+          { "at": [4, 2], "color": "purple" }
+        ]
+      },
+      {
+        "marks": [
+          { "at": [1, 1], "part": "ne", "color": "purple" },
+          { "at": [3, 3], "part": "left", "color": "purple" }
+        ],
+        "turn": 180
+      },
+      { "marks": [{ "at": [2, 4], "part": "sw", "color": "purple" }], "flip": "horizontal" }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 3,
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1], "shape": "triangle", "color": "orange" },
+          { "at": [2, 3], "shape": "heart", "color": "red" }
+        ]
+      },
+      {
+        "marks": [
+          { "at": [1, 1], "shape": "triangle", "color": "blue", "turn": 90 },
+          { "at": [3, 2], "shape": "moon", "color": "yellow" }
+        ],
+        "flip": "horizontal"
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 5,
+    "cols": 5,
+    "show": "together",
+    "cards": [
+      {
+        "marks": [
+          { "at": [1, 1] },
+          { "at": [2, 2] },
+          { "at": [3, 3] },
+          { "at": [4, 4] },
+          { "at": [5, 5] }
+        ]
+      },
+      { "marks": [{ "at": [1, 1] }, { "at": [1, 2] }, { "at": [1, 3] }], "turn": 90 }
+    ]
+  }
+]

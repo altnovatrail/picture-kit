@@ -1,0 +1,90 @@
+[
+  { "kind": "die", "standard": true, "dice": [{ "top": 1, "front": 2, "right": 3 }] },
+  { "kind": "die", "standard": true, "dice": [{ "top": "?", "front": 5, "right": 4 }] },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 1, "front": 3, "right": 5 },
+      { "top": 2, "front": 6, "right": 3 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "arrows": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 4, "front": 2, "right": 1 },
+      { "top": "?", "front": 2, "right": 4 }
+    ]
+  },
+  { "kind": "die", "dice": [{ "face": 6 }, { "face": 4 }, { "face": 5 }] },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 5, "front": 1, "right": 3, "label": "Ann" },
+      { "top": 2, "front": 6, "right": 4, "label": "Ben" }
+    ]
+  },
+  {
+    "kind": "die",
+    "arrows": true,
+    "dice": [{ "face": 1 }, { "face": 2 }, { "face": 3 }, { "face": "?" }, { "face": 5 }]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [{ "top": 6, "front": 3, "right": 5 }, { "face": "?", "label": "bottom" }]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      { "top": 1, "front": 3, "right": 5, "label": "A" },
+      { "top": 2, "front": 4, "right": 6, "label": "B" },
+      { "top": 6, "front": 5, "right": 4, "label": "C" },
+      { "top": 3, "front": 1, "right": 2, "label": "D" }
+    ]
+  },
+  {
+    "kind": "die",
+    "dice": [
+      { "top": 1, "front": 2, "right": 3, "label": "A" },
+      { "top": 6, "front": 4, "right": 5, "label": "B" },
+      { "top": 2, "front": 5, "right": 1, "label": "C" },
+      { "top": 3, "front": 6, "right": 2, "label": "D" }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "arrows": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 4, "front": 2, "right": 1 },
+      { "top": 5, "front": 4, "right": 1 },
+      { "top": "?", "front": 4, "right": 5 }
+    ]
+  },
+  {
+    "kind": "die",
+    "same": true,
+    "dice": [
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 1, "front": 3, "right": 6 },
+      { "top": 5, "front": 2, "right": 1 },
+      { "top": 4, "front": "?", "right": 3 }
+    ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "same": true,
+    "dice": [{ "top": 1, "front": 2, "right": 3 }, { "top": 3, "front": 5, "right": "?" }]
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "kind": "fraction",
+    "figures": [
+      { "shape": "circle", "parts": ["red", "white"], "label": "A" },
+      { "shape": "square", "cut": "columns", "parts": ["red", "white", "white"], "label": "B" },
+      { "shape": "bar", "parts": ["red", "white", "white", "white"], "label": "C" }
+    ],
+    "facts": {
+      "shares": [
+        { "figure": 0, "color": "red", "share": "1/2" },
+        { "figure": 1, "color": "red", "share": "1/3" },
+        { "figure": 2, "color": "red", "share": "1/4" }
+      ]
+    }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      { "shape": "circle", "parts": ["pink", "pink", "white", "pink", "white", "white"] }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "pink", "share": "1/2" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [{ "shape": "circle", "parts": ["gray", "white", "white", "white"] }],
+    "facts": { "shares": [{ "figure": 0, "color": "gray", "share": "1/4" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [{ "shape": "rectangle", "cut": "rows", "parts": ["white", "green", "red"] }],
+    "facts": { "shares": [{ "figure": 0, "color": "green", "share": "1/3" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "cut": "columns",
+        "sizes": [1, 2, 1],
+        "parts": ["red", "white", "red"]
+      }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "white", "share": "1/2" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [
+          ["white", "white", "brown", "brown", "brown"],
+          ["white", "brown", "brown", "brown", "brown"]
+        ]
+      }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "brown", "share": "7/10" }] }
+  },
+  {
+    "kind": "fraction",
+    "layout": "column",
+    "figures": [
+      { "shape": "bar", "parts": ["blue", "white"], "label": "A" },
+      { "shape": "bar", "parts": ["green", "white", "white"], "label": "B" },
+      { "shape": "bar", "parts": ["orange", "white", "white", "white"], "label": "C" },
+      {
+        "shape": "bar",
+        "parts": ["purple", "white", "white", "white", "white", "white"],
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "square",
+        "grid": [
+          ["gray", "white", "white", { "cut": "anti-diagonal", "parts": ["white", "gray"] }],
+          ["white", "gray", { "cut": "diagonal", "parts": ["gray", "white"] }, "white"],
+          ["white", { "cut": "diagonal", "parts": ["white", "gray"] }, "gray", "white"],
+          [{ "cut": "anti-diagonal", "parts": ["gray", "white"] }, "white", "white", "gray"]
+        ]
+      }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "gray", "share": "3/8" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "square",
+        "cut": "columns",
+        "parts": [
+          "gray",
+          {
+            "cut": "rows",
+            "parts": ["white", { "cut": "columns", "parts": ["gray", "white"] }]
+          }
+        ]
+      }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "gray", "share": "5/8" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [{ "shape": "circle", "sizes": [3, 1, 2], "parts": ["blue", "yellow", "red"] }],
+    "facts": {
+      "shares": [
+        { "figure": 0, "color": "blue", "share": "1/2" },
+        { "figure": 0, "color": "yellow", "share": "1/6" },
+        { "figure": 0, "color": "red", "share": "1/3" }
+      ]
+    }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "cut": "rows",
+        "parts": [
+          {
+            "cut": "columns",
+            "sizes": [1, 3],
+            "parts": ["gray", { "cut": "diagonal", "parts": ["white", "gray"] }]
+          },
+          { "cut": "diagonals", "parts": ["gray", "white", "gray", "white"] }
+        ]
+      }
+    ],
+    "facts": { "shares": [{ "figure": 0, "color": "gray", "share": "9/16" }] }
+  }
+]

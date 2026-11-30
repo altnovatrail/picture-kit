@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "count the matches in a three-digit number" },
+  { "grade": 1, "why": "squares in a row: count squares and matches" },
+  { "grade": 2, "why": "move one match within a digit to fix a sum" },
+  { "grade": 2, "why": "a moved match shown: is the sum now right?" },
+  { "grade": 3, "why": "move one match from a digit to the sign" },
+  { "grade": 3, "why": "count all squares in a two-by-two grid" },
+  { "grade": 4, "why": "move the match of the plus onto a digit" },
+  { "grade": 4, "why": "take the blue match away: how many triangles remain?" },
+  { "grade": 5, "why": "count all triangles in a triangle of side three" },
+  { "grade": 5, "why": "two spokes gone: count the triangles and rhombi left" },
+  { "grade": 6, "why": "take the four red matches away: how many squares remain?" }
+]

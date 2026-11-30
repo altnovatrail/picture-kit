@@ -1,0 +1,13 @@
+[
+  { "grade": 1, "why": "follow five arrows on a grid, pick the cell" },
+  { "grade": 1, "why": "continue a repeating pattern of arrows" },
+  { "grade": 2, "why": "find the missing arrow that reaches the carrot" },
+  { "grade": 2, "why": "count how many times a two-arrow loop must run" },
+  { "grade": 3, "why": "turn a drawn path into arrow commands" },
+  { "grade": 3, "why": "find the arrow inside a loop that reaches the cheese" },
+  { "grade": 4, "why": "steps and turns seen from the walker's own facing" },
+  { "grade": 4, "why": "follow turns through a loop, keeping track of facing" },
+  { "grade": 5, "why": "find the missing turn among relative steps and turns" },
+  { "grade": 5, "why": "a loop with a condition: jump over each rock" },
+  { "grade": 6, "why": "trace a loop whose condition turns the robot" }
+]
