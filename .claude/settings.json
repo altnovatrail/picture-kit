@@ -1,0 +1,25 @@
+{
+  "claudeMdExcludes": [
+    "**/picture-kit/spec/CLAUDE.md",
+    "**/picture-kit/spec/**/CLAUDE.md",
+    "**/picture-kit/spec/.claude/rules/**"
+  ],
+  "autoCompactWindow": 400000,
+  "disableClaudeAiConnectors": true,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/spec/tools/session/main.mjs"]
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": ["Read(//workspaces/.epics/*/modules/modules/*/eval/*)"]
+  }
+}
