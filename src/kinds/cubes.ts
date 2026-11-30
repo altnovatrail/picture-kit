@@ -116,12 +116,15 @@ export function onFace(corners: readonly P[]): string {
   return `matrix(${f((tr.x - tl.x) / box)} ${f((tr.y - tl.y) / box)} ${f((bl.x - tl.x) / box)} ${f((bl.y - tl.y) / box)} ${f(tl.x)} ${f(tl.y)})`;
 }
 
+/** A place of the building: x along a row, y the row from the back, z the height, from 0. */
+export type Place = { x: number; y: number; z: number };
+
 /**
  * The picture is a grid of small triangles, and each face of a cube covers
  * two of them. triangles names them; a triangle shows the face of the cube
  * nearest the eye, the one whose x + y + z is greatest.
  */
-function triangles(c: Cube, face: Face): string[] {
+export function triangles(c: Place, face: Face): string[] {
   const u = 3 * (c.x - c.y);
   const v = c.x + c.y - 2 * c.z;
   if (face === "top") return [`${u - 1},${v - 1}`, `${u + 1},${v - 1}`];
@@ -129,23 +132,29 @@ function triangles(c: Cube, face: Face): string[] {
   return [`${u + 1},${v + 1}`, `${u + 2},${v}`];
 }
 
-/** sight says, for each cube and face, how many of its two triangles are in sight. */
-export function sight(cubes: readonly Cube[]): Record<Face, number>[] {
-  const owner = new Map<string, number>();
-  const depth = (c: Cube) => c.x + c.y + c.z;
+/**
+ * pictureOf is what cubes show: each small triangle in sight, by its name, and the face of the
+ * cube it shows, top, front or right, with the cube's index. Two buildings with the same picture,
+ * face for face, are drawn alike but for their colours.
+ */
+export function pictureOf(cubes: readonly Place[]): Map<string, { face: Face; cube: number }> {
+  const out = new Map<string, { face: Face; cube: number }>();
+  const depth = (c: Place) => c.x + c.y + c.z;
   cubes.forEach((c, i) => {
     for (const face of faces)
       for (const t of triangles(c, face)) {
-        const was = owner.get(t);
-        if (was === undefined || depth(cubes[was]!) < depth(c)) owner.set(t, i);
+        const was = out.get(t);
+        if (was === undefined || depth(cubes[was.cube]!) < depth(c)) out.set(t, { face, cube: i });
       }
   });
-  return cubes.map((c, i) => {
-    const seen = { top: 0, front: 0, right: 0 };
-    for (const face of faces)
-      seen[face] = triangles(c, face).filter((t) => owner.get(t) === i).length;
-    return seen;
-  });
+  return out;
+}
+
+/** sight says, for each cube and face, how many of its two triangles are in sight. */
+export function sight(cubes: readonly Cube[]): Record<Face, number>[] {
+  const seen = cubes.map(() => ({ top: 0, front: 0, right: 0 }));
+  for (const { face, cube } of pictureOf(cubes).values()) seen[cube]![face]++;
+  return seen;
 }
 
 type Bounds = { uMin: number; uMax: number; vMin: number; vMax: number };

@@ -77,3 +77,11 @@ export function flagOf(value: unknown, path: string, problems: Problems): void {
   if (value !== undefined && typeof value !== "boolean")
     problems.push(`${path}: must be true or false`);
 }
+
+/**
+ * sceneless refuses a question that reads a scene, asked of a task with none: what names the scene
+ * it reads, as "a scene of groups".
+ */
+export function sceneless(ask: string, what: string, problems: Problems): void {
+  problems.push(`scene: ${ask} reads ${what}, and the task has none`);
+}

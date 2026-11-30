@@ -3,13 +3,14 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { clockSolver } from "../src/solve/clock.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("clock");
 const choices = examples("choices");
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+type Offer = { options?: readonly unknown[]; choices?: readonly unknown[] };
+const refused = (scene: unknown, question: unknown, givens?: unknown, offer?: Offer) => {
   try {
-    prove("clock", scene, question, givens);
+    prove("clock", scene, question, givens, offer);
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -23,6 +24,8 @@ const answer = (scene: unknown, question: unknown, givens?: unknown) => {
 const times = (...ts: string[]) => ts.map((text) => ({ text }));
 const one = (time: string) => ({ kind: "clock", clocks: [{ time }] });
 const faces = (...ts: string[]) => ({ kind: "choices", options: ts.map(one) });
+/** offer is a task's picture options, one clock each. */
+const offer = (...ts: string[]) => pictures(ts.map(one));
 
 test("the topic's examples prove their keys under every order of the options", () => {
   const tasks = [
@@ -56,8 +59,14 @@ test("the topic's examples prove their keys under every order of the options", (
       scene: one("10:00"),
       question: { ask: "later-by" },
       givens: { hours: [4] },
-      options: times("2:00", "6:00", "12:00", "1:00", "3:00"),
+      ...offer("2:00", "6:00", "12:00", "1:00", "3:00"),
       key: 0,
+    },
+    {
+      question: { ask: "which-clock" },
+      givens: { time: "4:00" },
+      ...offer("12:20", "4:30", "4:00", "8:00", "3:00"),
+      key: 2,
     },
     {
       scene: one("5:30"),
@@ -158,6 +167,55 @@ test("which clock shows a time: one option, by its letter", () => {
   assert.deepEqual(refused(choices[15], { ask: "read-time" }), [
     "scene.kind: read-time reads a scene of clocks",
   ]);
+});
+
+test("a time answered among clock pictures is the letter of the clock that shows it", () => {
+  const later = prove(
+    "clock",
+    one("10:00"),
+    { ask: "later-by" },
+    { hours: [4] },
+    offer("6:00", "2:00", "12:00"),
+  );
+  assert.deepEqual(later, { proved: true, answer: { letter: "B" }, reads: ["clocks[0]"] });
+  const none = prove("clock", one("10:00"), { ask: "read-time" }, undefined, offer("6:00", "2:00"));
+  assert.deepEqual(!none.proved && none.why, "no option shows 10:00");
+  assert.deepEqual(
+    prove("clock", undefined, { ask: "which-clock" }, { time: "2:00" }, offer("6:00", "2:00")),
+    { proved: true, answer: { letter: "B" }, reads: [] },
+  );
+  assert.deepEqual(
+    refused(
+      one("10:00"),
+      { ask: "later-by" },
+      { hours: [4] },
+      pictures([one("2:00"), gallery[14]]),
+    ),
+    ["choices[1]: must be a clock scene of one clock"],
+  );
+  assert.deepEqual(refused(gallery[14], { ask: "how-long" }, undefined, offer("6:00", "2:00")), [
+    "choices: how-long answers with a number of hours, not a picture option",
+  ]);
+  assert.deepEqual(
+    refused(choices[15], { ask: "which-clock" }, { time: "2:00" }, offer("6:00", "2:00")),
+    ["choices: the scene of choices draws the clocks; offer them once"],
+  );
+  assert.deepEqual(refused(undefined, { ask: "which-clock" }, { time: "2:00" }), [
+    "scene: which-clock reads clocks offered as options, a scene of choices or the task's picture options, and the task has none",
+  ]);
+  assert.deepEqual(
+    refused(
+      undefined,
+      { ask: "which-clock" },
+      { time: "2:00" },
+      pictures([one("1:00"), gallery[2]]),
+    ),
+    ["choices[1]: must be a clock scene of one clock"],
+  );
+  assert.deepEqual(refused(undefined, { ask: "later-by" }, { hours: [1] }), [
+    "scene: later-by reads a scene of clocks, and the task has none",
+  ]);
+  assert.equal(clockSolver.solve(undefined, { ask: "which-clock" }, {}).proved, false);
 });
 
 test("how long from one clock to a later one, in whole hours round 12", () => {
@@ -267,6 +325,5 @@ test("the facts are the clocks, or the options, and no scene proves nothing", ()
   ]);
   assert.equal(clockSolver.facts(choices[15] as never).length, 5);
   assert.equal(clockSolver.solve(undefined, { ask: "read-time" }, {}).proved, false);
-  assert.deepEqual(clockSolver.check({ ask: "read-time" }, undefined, undefined), []);
   assert.equal(clockSolver.questions.length, 6);
 });

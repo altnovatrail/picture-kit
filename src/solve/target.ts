@@ -1,7 +1,7 @@
 import { type Board, type Score, sumOf, type TargetScene } from "../kinds/target.ts";
-import { int, isObj, list, only, type Problems } from "../read.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, refOf } from "./question.ts";
+import { int, isObj, only, type Problems } from "../read.ts";
+import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { askOf, refOf, sceneless } from "./question.ts";
 
 /** A board of a scene of targets, by its index in targets or by its label. */
 export type BoardRef = number | string;
@@ -16,11 +16,11 @@ export type BoardRef = number | string;
  * - `score`: what the darts or hoops of a board score, a number. A board
  *   that shows its total already, has nothing on it, or has a dart in a ring
  *   whose score is asked, is refused.
- * - `impossible-total`: which of the totals among — the totals of the
- *   task's options — the darts the statement names, givens.darts, cannot
- *   score all together on a board of rings or zones, every dart hitting it:
- *   a number. Every way the darts can land is tried, at most 4 darts. A board
- *   with a dart drawn shows what the task does not need.
+ * - `impossible-total`: which of the totals the task's options offer, each
+ *   a number, the darts the statement names, givens.darts, cannot score all
+ *   together on a board of rings or zones, every dart hitting it: a number.
+ *   Every way the darts can land is tried, at most 4 darts. A board with a
+ *   dart drawn shows what the task does not need.
  * - `which-holder-most`, `which-holder-fewest`: the board whose darts or
  *   hoops score the most or the fewest, named by its label as a text; there
  *   are two boards or more, each with a label of its own. A tie has no answer.
@@ -29,7 +29,7 @@ export type BoardRef = number | string;
  */
 export type TargetQuestion =
   | { ask: "score"; board?: BoardRef }
-  | { ask: "impossible-total"; among: number[]; board?: BoardRef }
+  | { ask: "impossible-total"; board?: BoardRef }
   | { ask: "which-holder-most" | "which-holder-fewest" };
 
 export type TargetGivens = {
@@ -39,7 +39,7 @@ export type TargetGivens = {
 
 const members = {
   score: ["board"],
-  "impossible-total": ["among", "board"],
+  "impossible-total": ["board"],
   "which-holder-most": [],
   "which-holder-fewest": [],
 } as const;
@@ -92,7 +92,17 @@ function unreadable(b: Board, at: string): string[] {
   });
 }
 
-function check(question: unknown, givens: unknown, scene: TargetScene | undefined): string[] {
+/** totalsOf are the totals the options offer, each once. */
+const totalsOf = (offered: Offered | undefined) => [
+  ...new Set((offered?.options ?? []).flatMap((o) => ("number" in o ? [o.number] : []))),
+];
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: TargetScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   const ask = read?.ask;
@@ -109,9 +119,23 @@ function check(question: unknown, givens: unknown, scene: TargetScene | undefine
       if (givens.darts !== undefined) int(givens.darts, "givens.darts", problems, 1, mostDarts);
     }
   }
-  if (ask === "impossible-total" && (!isObj(givens) || givens.darts === undefined))
-    problems.push("givens.darts: impossible-total needs the number of darts the statement names");
-  if (!read || !scene) return problems;
+  if (ask === "impossible-total") {
+    if (!isObj(givens) || givens.darts === undefined)
+      problems.push("givens.darts: impossible-total needs the number of darts the statement names");
+    (offered?.options ?? []).forEach((o, i) => {
+      if (!("number" in o) || !Number.isInteger(o.number) || o.number < 0)
+        problems.push(`options[${i}]: impossible-total offers totals, each a whole number`);
+    });
+    if (totalsOf(offered).length < 2)
+      problems.push(
+        "options: impossible-total asks which of the totals offered; offer two or more",
+      );
+  }
+  if (!read) return problems;
+  if (!scene) {
+    sceneless(read.ask, "a scene of targets", problems);
+    return problems;
+  }
   const { q } = read;
   if (ask === "score") {
     const i = boardOf(q, scene, ask, problems);
@@ -124,11 +148,6 @@ function check(question: unknown, givens: unknown, scene: TargetScene | undefine
     problems.push(...unreadable(b, at));
   }
   if (ask === "impossible-total") {
-    const among = list(q.among, "question.among", problems, 2, 6);
-    among.forEach((t, j) => {
-      int(t, `question.among[${j}]`, problems, 0, 9999);
-      if (among.indexOf(t) < j) problems.push(`question.among[${j}]: is named twice`);
-    });
     const i = boardOf(q, scene, ask, problems);
     if (i === undefined) return problems;
     const b = scene.targets[i]!;
@@ -176,6 +195,7 @@ function solve(
   scene: TargetScene | undefined,
   question: TargetQuestion,
   givens: TargetGivens = {},
+  offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
   const labels = scene.targets.map((b) => b.label);
@@ -192,11 +212,12 @@ function solve(
       const b = scene.targets[i]!;
       const reads = regionsOf(b, `targets[${i}]`);
       const can = totals(b, givens.darts!);
-      const cannot = question.among.filter((t) => !can.has(t));
+      const offers = totalsOf(offered);
+      const cannot = offers.filter((t) => !can.has(t));
       if (cannot.length === 1) return solved({ number: cannot[0]! }, reads);
       const why =
         cannot.length === 0
-          ? `the darts can score every one of ${question.among.join(", ")}`
+          ? `the darts can score every one of ${offers.join(", ")}`
           : `the darts can score none of ${cannot.join(", ")}`;
       return unsolved(why, reads);
     }

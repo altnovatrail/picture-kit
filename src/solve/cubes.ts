@@ -1,7 +1,16 @@
-import { type Cube, type CubesScene, cubesOf, type Face, faces } from "../kinds/cubes.ts";
+import {
+  type Cube,
+  type CubesScene,
+  cubesOf,
+  type Face,
+  faces,
+  type Place,
+  pictureOf,
+  triangles,
+} from "../kinds/cubes.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
-import { askOf, refOf } from "./question.ts";
+import { askOf, refOf, sceneless } from "./question.ts";
 
 /** A structure of a scene of cubes, by its index in structures or by its label. */
 export type StructureRef = number | string;
@@ -52,39 +61,6 @@ const members = {
 const reach = 9;
 const most = 100_000;
 
-type Place = { x: number; y: number; z: number };
-
-/**
- * trianglesOf names the two small triangles of the isometric grid that a
- * face of a cube covers, as the kind's drawing lays them; the triangle shows
- * the face of the cube nearest the eye, the one whose x + y + z is greatest.
- */
-function trianglesOf(c: Place, face: Face): string[] {
-  const u = 3 * (c.x - c.y);
-  const v = c.x + c.y - 2 * c.z;
-  if (face === "top") return [`${u - 1},${v - 1}`, `${u + 1},${v - 1}`];
-  if (face === "front") return [`${u - 1},${v + 1}`, `${u - 2},${v}`];
-  return [`${u + 1},${v + 1}`, `${u + 2},${v}`];
-}
-
-/**
- * pictureOf is what a building shows: each small triangle in sight and the
- * face of a cube it shows, top, front or right. Two buildings with the same
- * picture are drawn alike, but for their colours.
- */
-export function pictureOf(cubes: readonly Place[]): Map<string, { face: Face; cube: number }> {
-  const out = new Map<string, { face: Face; cube: number }>();
-  const depth = (c: Place) => c.x + c.y + c.z;
-  cubes.forEach((c, i) => {
-    for (const face of faces)
-      for (const t of trianglesOf(c, face)) {
-        const was = out.get(t);
-        if (was === undefined || depth(cubes[was.cube]!) < depth(c)) out.set(t, { face, cube: i });
-      }
-  });
-  return out;
-}
-
 function samePicture(a: Map<string, { face: Face }>, b: Map<string, { face: Face }>): boolean {
   if (a.size !== b.size) return false;
   for (const [t, seen] of a) if (b.get(t)?.face !== seen.face) return false;
@@ -117,7 +93,7 @@ function counts(cubes: readonly Cube[], on: Ground): number[] | undefined {
   const picture = pictureOf(cubes);
   const squares = squaresOf(cubes, on);
   const least = on === "row" ? 0 : 1;
-  const inside = (p: Place) => faces.every((f) => trianglesOf(p, f).every((t) => picture.has(t)));
+  const inside = (p: Place) => faces.every((f) => triangles(p, f).every((t) => picture.has(t)));
   const tops = squares.map(([x, y]) => {
     let h = 0;
     while (h <= reach && inside({ x, y, z: h })) h++;
@@ -282,6 +258,7 @@ function check(question: unknown, givens: unknown, scene: CubesScene | undefined
   const g = isObj(givens) ? givens : undefined;
   if (!read) return problems;
   const { q, ask } = read;
+  if (!scene) sceneless(ask, "a scene of cubes, the building", problems);
   if (ask === "how-many-cubes") {
     if (g) only(g, ["on"], "givens", problems, "the givens of how-many-cubes");
     if (g?.on === undefined)

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MatchsticksScene } from "../src/kinds/matchsticks.ts";
-import { check, SceneError } from "../src/render.ts";
+import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { matchsticksSolver } from "../src/solve/matchsticks.ts";
 import { examples, turns } from "./uses.ts";
@@ -9,13 +9,14 @@ import { examples, turns } from "./uses.ts";
 const gallery = examples("matchsticks") as MatchsticksScene[];
 const numbers = (list: number[]) => list.map((number) => ({ number }));
 const texts = (list: string[]) => list.map((text) => ({ text }));
-const answer = (scene: unknown, ask: string, givens?: unknown) => {
-  const proof = prove("matchsticks", scene, { ask }, givens);
+/** options, when given, are what the task offers. */
+const answer = (scene: unknown, ask: string, givens?: unknown, options?: unknown[]) => {
+  const proof = prove("matchsticks", scene, { ask }, givens, options && { options });
   return proof.proved ? proof.answer : { why: proof.why, candidates: proof.candidates };
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, options?: unknown[]) => {
   try {
-    prove("matchsticks", scene, question, givens);
+    prove("matchsticks", scene, question, givens, options && { options });
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -23,15 +24,6 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   assert.fail("the question was not refused");
 };
 const text = (t: string) => ({ kind: "matchsticks", text: t });
-const places = [
-  "top",
-  "upper-left",
-  "upper-right",
-  "middle",
-  "lower-left",
-  "lower-right",
-  "bottom",
-];
 
 test("the topic's examples prove their keys under every order of the options", () => {
   const twoSquares = {
@@ -86,14 +78,12 @@ test("the topic's examples prove their keys under every order of the options", (
     {
       scene: text("6"),
       question: { ask: "move-one" },
-      givens: { options: digits },
       options: digits,
       key: 4,
     },
     {
       scene: text("5+3=7"),
       question: { ask: "move-one" },
-      givens: { options: sums },
       options: sums,
       key: 0,
     },
@@ -103,19 +93,14 @@ test("the topic's examples prove their keys under every order of the options", (
       assert.deepEqual(checkTask(turned), []);
 });
 
-test("the solver's digits are the kind's, match for match", () => {
-  // The kind refuses an empty place where a digit has a match, and a coloured match where it has none.
-  for (const digit of "0123456789") {
-    const has = places.filter(
-      (place) => check({ ...text(digit), marks: [{ char: 0, place, mark: "red" }] }).length === 0,
+test("how-many-matches counts the matches of each digit and sign", () => {
+  const counts = [6, 2, 5, 5, 4, 5, 6, 3, 7, 6];
+  for (const digit of "0123456789")
+    assert.deepEqual(
+      answer(text(digit), "how-many-matches"),
+      { number: counts[Number(digit)] },
+      digit,
     );
-    const lit = answer(text(digit), "how-many-matches");
-    assert.deepEqual(lit, { number: has.length }, digit);
-    for (const place of places) {
-      const empty = check({ ...text(digit), marks: [{ char: 0, place, mark: "ghost" }] });
-      assert.equal(empty.length === 0, !has.includes(place), `${digit} ${place}`);
-    }
-  }
   assert.deepEqual(answer(text("1+1=2"), "how-many-matches"), { number: 13 });
   assert.deepEqual(answer(text("9−3 = 6"), "how-many-matches"), { number: 20 });
 });
@@ -161,28 +146,25 @@ test("a mark on a text, and an empty place a count leaves out, are facts it does
 });
 
 test("move-one names the one offered option one match moved reaches", () => {
-  assert.deepEqual(
-    answer(gallery[2], "move-one", { options: texts(["0+4=4", "8+4=4", "6-4=2"]) }),
-    {
-      text: "0+4=4",
-    },
-  );
+  assert.deepEqual(answer(gallery[2], "move-one", undefined, texts(["0+4=4", "8+4=4", "6-4=2"])), {
+    text: "0+4=4",
+  });
   // Both 9 and 0 can be made of a 6: offered together, it cannot be told which is meant.
-  assert.deepEqual(answer(text("6"), "move-one", { options: numbers([0, 9]) }), {
+  assert.deepEqual(answer(text("6"), "move-one", undefined, numbers([0, 9])), {
     why: "more than one option offered is reached by moving one match",
     candidates: numbers([0, 9]),
   });
-  assert.deepEqual(answer(text("6"), "move-one", { options: numbers([5, 8]) }), {
+  assert.deepEqual(answer(text("6"), "move-one", undefined, numbers([5, 8])), {
     why: "no option offered is reached by moving one match",
     candidates: [],
   });
   // A false sum reached is no answer.
-  assert.deepEqual(answer(text("5+3=7"), "move-one", { options: texts(["5+3=9", "6+3=8"]) }), {
+  assert.deepEqual(answer(text("5+3=7"), "move-one", undefined, texts(["5+3=9", "6+3=8"])), {
     why: "no option offered is reached by moving one match to a true sum",
     candidates: [],
   });
   // The top of the 7 laid on the 1 makes 1 7: a move between two numbers proves nothing.
-  assert.deepEqual(answer(text("7 1"), "move-one", { options: numbers([17, 77]) }), {
+  assert.deepEqual(answer(text("7 1"), "move-one", undefined, numbers([17, 77])), {
     why: "only a match moved between two numbers, or between a number and a sign, reaches it",
     candidates: [],
   });
@@ -196,7 +178,7 @@ test("a question of matches is refused where its picture or its givens do not fi
     "question.ask: count-squares counts the squares of sticks on a square grid",
   ]);
   assert.deepEqual(refused(gallery[1], { ask: "count-squares" }, { length: 4 }), [
-    "givens.length: not a member of the givens of count-squares, which takes none",
+    "givens.length: not a member of the givens of count-squares",
   ]);
   assert.deepEqual(refused(gallery[1], { ask: "how-many-matches" }, { length: 3 }), [
     "givens.length: the row drawn has 3 squares already; ask a longer one",
@@ -213,44 +195,37 @@ test("a question of matches is refused where its picture or its givens do not fi
   assert.deepEqual(refused(gallery[1], { ask: "how-many-matches" }, { options: [] }), [
     "givens.options: not a member of the givens of how-many-matches",
   ]);
-  assert.deepEqual(refused(gallery[1], { ask: "move-one" }, { options: numbers([1, 2]) }), [
+  assert.deepEqual(refused(gallery[1], { ask: "move-one" }, undefined, numbers([1, 2])), [
     "question.ask: move-one moves a match of a text of digits",
   ]);
   assert.deepEqual(refused(text("6"), { ask: "move-one" }), [
-    'givens.options: give the options offered, as [{"number": 9}, …]',
+    "options: move-one asks which option one match moved reaches; offer them",
   ]);
   assert.deepEqual(
-    refused(
-      text("5+3=7"),
-      { ask: "move-one" },
-      { options: [{ number: 8 }, { text: "5 + 2 = 7" }, { text: "5+2=7" }, 3, { truth: true }] },
-    ),
+    refused(text("5+3=7"), { ask: "move-one" }, undefined, [
+      { number: 8 },
+      { text: "5 + 2 = 7" },
+      { text: "5+2=7" },
+      { truth: true },
+    ]),
     [
-      'givens.options[0]: a sum\'s options are texts, as {"text": "5 + 2 = 7"}',
-      "givens.options[2]: is the same as givens.options[1]",
-      'givens.options[3]: must be {"number": …} or {"text": …}, as the task\'s option',
-      'givens.options[4]: must be {"number": …} or {"text": …}, as the task\'s option',
+      'options[0]: a sum\'s options are texts, as {"text": "5 + 2 = 7"}',
+      "options[2]: is the same as options[1]",
+      "options[3]: move-one offers a number or a text",
     ],
   );
-  assert.deepEqual(
-    refused(text("6"), { ask: "move-one" }, { options: [{ number: 9, text: "9" }, { number: 0 }] }),
-    ['givens.options[0]: must be {"number": …} or {"text": …}, as the task\'s option'],
-  );
-  assert.deepEqual(
-    refused(text("6"), { ask: "move-one" }, { options: [{ number: 9, mark: 1 }, { number: 0 }] }),
-    ["givens.options[0].mark: not a member of an option of move-one"],
-  );
+  assert.deepEqual(refused(text("6"), { ask: "move-one" }, undefined, numbers([9, 1.5])), [
+    "options[1].number: must be a whole number, as a text of digits shows",
+  ]);
+  assert.deepEqual(refused(text("6"), { ask: "move-one" }, { options: [] }, numbers([9, 0])), [
+    "givens.options: not a member of the givens of move-one",
+  ]);
   assert.deepEqual(refused(text("6"), { ask: "move-one" }, 9), ["givens: must be an object"]);
   assert.deepEqual(refused(text("6"), { ask: "burn" }), [
     "question.ask: must be one of how-many-matches, count-squares, move-one",
   ]);
-  assert.deepEqual(
-    matchsticksSolver.check({ ask: "how-many-matches" }, { length: 3 }, undefined),
-    [],
-  );
-  assert.deepEqual(
-    matchsticksSolver.check({ ask: "move-one" }, { options: numbers([1, 2]) }, undefined),
-    [],
-  );
+  assert.deepEqual(refused(undefined, { ask: "move-one" }, undefined, numbers([1, 2])), [
+    "scene: move-one reads a scene of matchsticks, and the task has none",
+  ]);
   assert.equal(matchsticksSolver.solve(undefined, { ask: "count-squares" }, {}).proved, false);
 });

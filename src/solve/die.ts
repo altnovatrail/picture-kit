@@ -1,7 +1,7 @@
 import type { Die, DieScene, View } from "../kinds/die.ts";
 import { oneOf, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
-import { askOf, noGivens, refOf } from "./question.ts";
+import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /** A die of a scene of dice, by its index in dice or by its label. */
 export type DieRef = number | string;
@@ -70,6 +70,7 @@ function check(question: unknown, givens: unknown, scene: DieScene | undefined):
   const { q, ask } = read;
   if (ask === "opposite-face")
     oneOf(q.face, Object.keys(across) as HiddenFace[], "question.face", problems);
+  if (!scene) sceneless(ask, "a scene of dice", problems);
   if (!scene || problems.length > 0) return problems;
   if (q.die !== undefined)
     refOf(

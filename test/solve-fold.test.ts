@@ -4,13 +4,12 @@ import type { FoldScene } from "../src/kinds/fold.ts";
 import { SceneError } from "../src/render.ts";
 import { foldSolver } from "../src/solve/fold.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("fold") as FoldScene[];
-const letters = (word: string) => [...word].map((letter) => ({ letter }));
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, choices?: unknown[], givens?: unknown) => {
   try {
-    prove("fold", scene, question, givens);
+    prove("fold", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -56,15 +55,15 @@ test("the topic's example proves its key under every order of the options", () =
   const task = {
     solver: "fold",
     scene: punched,
-    question: { ask: "unfolded", choices },
-    options: letters("ABCDE"),
+    question: { ask: "unfolded" },
+    ...pictures(choices),
     key: 0,
   };
   for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
-  const one = prove("fold", punched, { ask: "unfolded", option: choices[0] });
+  const one = prove("fold", punched, { ask: "unfolded" }, undefined, pictures(choices));
   assert.deepEqual(one, {
     proved: true,
-    answer: { truth: true },
+    answer: { letter: "A" },
     reads: ["sheet", "folds[0]", "holes[0]"],
   });
 });
@@ -89,78 +88,87 @@ test("unfolded opens the gallery's sheets: holes through every layer, mirrored a
   for (const [n, other] of cases) {
     const scene = gallery[n]!;
     const choices = [open(scene, other), open(scene)];
-    const proof = prove("fold", scene, { ask: "unfolded", choices });
+    const proof = prove("fold", scene, { ask: "unfolded" }, undefined, pictures(choices));
     assert.deepEqual(proof.proved && proof.answer, { letter: "B" }, `scene ${n}`);
     assert.deepEqual(proof.reads, foldSolver.facts(scene));
   }
   // A sheet shown in its steps does not draw it open either.
   const steps = gallery[6]!;
-  const proof = prove("fold", steps, { ask: "unfolded", option: open(steps) });
-  assert.deepEqual(proof.proved && proof.answer, { truth: true });
+  const proof = prove(
+    "fold",
+    steps,
+    { ask: "unfolded" },
+    undefined,
+    pictures([open(steps), flat([[1, 1]])]),
+  );
+  assert.deepEqual(proof.proved && proof.answer, { letter: "A" });
 });
 
 test("two options that look the same are refused, however they are given", () => {
   // Folded first across and then down, or first down and then across, the sheet opens the same.
   const twice = gallery[2]!;
   assert.deepEqual(
-    refused(twice, {
-      ask: "unfolded",
-      choices: [open(twice), open(twice, { folds: ["top onto bottom", "left onto right"] })],
-    }),
-    ["question.choices[1]: looks the same as question.choices[0]"],
+    refused(twice, { ask: "unfolded" }, [
+      open(twice),
+      open(twice, { folds: ["top onto bottom", "left onto right"] }),
+    ]),
+    ["choices[1]: looks the same as choices[0]"],
   );
   assert.deepEqual(
-    refused(punched, {
-      ask: "unfolded",
-      choices: [
-        flat([
-          [1, 2],
-          [1, 3],
-        ]),
-        flat([[1, 3]]),
-        open(punched),
-      ],
-    }),
-    ["question.choices[2]: looks the same as question.choices[0]"],
+    refused(punched, { ask: "unfolded" }, [
+      flat([
+        [1, 2],
+        [1, 3],
+      ]),
+      flat([[1, 3]]),
+      open(punched),
+    ]),
+    ["choices[2]: looks the same as choices[0]"],
   );
 });
 
 test("no option that is right has no answer", () => {
-  const proof = prove("fold", punched, {
-    ask: "unfolded",
-    choices: [flat([[1, 3]]), flat([[1, 2]])],
-  });
+  const proof = prove(
+    "fold",
+    punched,
+    { ask: "unfolded" },
+    undefined,
+    pictures([flat([[1, 3]]), flat([[1, 2]])]),
+  );
   assert.deepEqual(proof.proved, false);
   assert.deepEqual(!proof.proved && [proof.why, proof.candidates], [
-    "no option shows the sheet opened again",
+    "no picture option shows the sheet opened again",
     [],
   ]);
 });
 
 test("the statement folds the sheet, punches or cuts it, and never draws it open", () => {
-  const ask = { ask: "unfolded", option: flat([[1, 3]]) };
-  assert.deepEqual(refused({ ...punched, folds: [] }, ask), [
+  const ask = { ask: "unfolded" };
+  const choices = [flat([[1, 3]]), flat([[1, 2]])];
+  assert.deepEqual(refused({ ...punched, folds: [] }, ask, choices), [
     "folds: the sheet is not folded, so opening it changes nothing",
   ]);
-  assert.deepEqual(refused({ ...punched, holes: [] }, ask), [
+  assert.deepEqual(refused({ ...punched, holes: [] }, ask, choices), [
     "holes: the folded sheet is neither punched nor cut",
   ]);
-  assert.deepEqual(refused(gallery[1], ask), [
+  assert.deepEqual(refused(gallery[1], ask, choices), [
     'show: "result" draws the open sheet, the answer; show "ask" or "steps"',
   ]);
-  assert.deepEqual(refused(gallery[9], ask), [
+  assert.deepEqual(refused(gallery[9], ask, choices), [
     'show: "unfolded" draws the open sheet, the answer; show "ask" or "steps"',
   ]);
-  assert.deepEqual(refused(punched, { ask: "unfolded", option: { ...punched, show: "steps" } }), [
-    'question.option.show: an option shows "unfolded"',
+  assert.deepEqual(refused(punched, ask, [choices[0], { ...punched, show: "steps" }]), [
+    'choices[1].show: a picture option shows "unfolded"',
   ]);
-  assert.deepEqual(refused(punched, { ask: "unfolded", option: { kind: "fold", sheet } }), [
-    'question.option.show: an option shows "unfolded"',
+  assert.deepEqual(refused(punched, ask, [choices[0], { kind: "fold", sheet }]), [
+    'choices[1].show: a picture option shows "unfolded"',
   ]);
-  assert.deepEqual(refused(punched, ask, { holes: 2 }), [
+  assert.deepEqual(refused(punched, ask, choices, { holes: 2 }), [
     "givens.holes: not a member of the givens of this solver, which takes none",
   ]);
   assert.deepEqual(refused(punched, { ask: "folded" }), ["question.ask: must be one of unfolded"]);
-  assert.deepEqual(foldSolver.check(ask, undefined, undefined), []);
-  assert.equal(foldSolver.solve(undefined, { ask: "unfolded", option: punched }, {}).proved, false);
+  assert.deepEqual(refused(undefined, ask, choices), [
+    "scene: unfolded reads a scene of fold, the sheet folded, and the task has none",
+  ]);
+  assert.equal(foldSolver.solve(undefined, { ask: "unfolded" }, {}).proved, false);
 });

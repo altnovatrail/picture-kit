@@ -3,7 +3,7 @@ import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, namedGroups, refOf } from "./question.ts";
+import { askOf, namedGroups, refOf, sceneless } from "./question.ts";
 
 /** A holder of a scene of groups, by its index in groups or by its label. */
 export type HolderRef = number | string;
@@ -340,7 +340,10 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
     (ask === "which-holder-most" || ask === "which-holder-fewest" || ask === "which-holder-holds")
   )
     namedGroups(labels, ask, problems);
-  if (!scene) return problems;
+  if (!scene) {
+    sceneless(ask, "a scene of groups", problems);
+    return problems;
+  }
   const state = stateOf(scene, moves, problems);
   if (problems.length > 0) return problems;
   if (ask === "which-thing-most" || ask === "which-thing-fewest")

@@ -1,8 +1,8 @@
-import type { Layer, LayersScene } from "../kinds/layers.ts";
+import { type Layer, type LayersScene, overlaps } from "../kinds/layers.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
 import { colors } from "../style.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The question about a pile of sheets put down one after another, each
@@ -20,8 +20,8 @@ import { askOf } from "./question.ts";
  * must lie under it and b that must lie on it can be put down anywhere from
  * place a + 1 to place n − b, so the answer is proved when one sheet alone
  * can be at the place, and otherwise the candidates are every sheet that can.
- * Two sheets overlap where the kind's check sees them both, at the samples it
- * looks at the picture by. Every sheet is read.
+ * Two sheets overlap where the kind sees them both, at the samples it looks
+ * at the picture by. Every sheet is read.
  */
 export type LayersQuestion = { ask: "layer-order" };
 
@@ -29,86 +29,6 @@ export type LayersQuestion = { ask: "layer-order" };
 export type LayersGivens = { place: "first" | "last" | number };
 
 const members = { "layer-order": [] } as const;
-
-/** Samples per unit of the grid, as the kind's check looks at the picture. */
-const fine = 10;
-
-/** containsOf tells whether a point in units lies inside a sheet, as the kind draws it. */
-function containsOf(sheet: Layer): (x: number, y: number) => boolean {
-  const [x0, y0] = sheet.at;
-  const [w, h] = sheet.size;
-  const [x1, y1] = [x0 + w, y0 + h];
-  const [cx, cy] = [x0 + w / 2, y0 + h / 2];
-  if (sheet.shape === "circle") return (x, y) => (x - cx) ** 2 + (y - cy) ** 2 < (w / 2) ** 2;
-  const corners: Record<Exclude<Layer["shape"], "circle" | "triangle">, [number, number][]> = {
-    rectangle: [
-      [x0, y0],
-      [x1, y0],
-      [x1, y1],
-      [x0, y1],
-    ],
-    diamond: [
-      [cx, y0],
-      [x1, cy],
-      [cx, y1],
-      [x0, cy],
-    ],
-    hexagon: [
-      [x0, cy],
-      [x0 + w / 4, y0],
-      [x1 - w / 4, y0],
-      [x1, cy],
-      [x1 - w / 4, y1],
-      [x0 + w / 4, y1],
-    ],
-  };
-  const triangles: Record<number, [number, number][]> = {
-    0: [
-      [cx, y0],
-      [x1, y1],
-      [x0, y1],
-    ],
-    90: [
-      [x1, cy],
-      [x0, y1],
-      [x0, y0],
-    ],
-    180: [
-      [cx, y1],
-      [x0, y0],
-      [x1, y0],
-    ],
-    270: [
-      [x0, cy],
-      [x1, y0],
-      [x1, y1],
-    ],
-  };
-  const points = sheet.shape === "triangle" ? triangles[sheet.turn ?? 0]! : corners[sheet.shape];
-  return (x, y) =>
-    points.every(([ax, ay], i) => {
-      const [bx, by] = points[(i + 1) % points.length]!;
-      return (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0;
-    });
-}
-
-/** overlaps tells, for every two sheets, whether some sample of the picture lies in both. */
-export function overlaps(sheets: readonly Layer[]): boolean[][] {
-  const x0 = Math.min(...sheets.map((s) => s.at[0]));
-  const y0 = Math.min(...sheets.map((s) => s.at[1]));
-  const x1 = Math.max(...sheets.map((s) => s.at[0] + s.size[0]));
-  const y1 = Math.max(...sheets.map((s) => s.at[1] + s.size[1]));
-  const inside = sheets.map(containsOf);
-  const out = sheets.map(() => sheets.map(() => false));
-  for (let r = 0; r < (y1 - y0) * fine; r++)
-    for (let c = 0; c < (x1 - x0) * fine; c++) {
-      const x = x0 + (c + 0.5) / fine;
-      const y = y0 + (r + 0.5) / fine;
-      const here = inside.flatMap((f, i) => (f(x, y) ? [i] : []));
-      for (const i of here) for (const j of here) if (i !== j) out[i]![j] = true;
-    }
-  return out;
-}
 
 /** spans gives each sheet the first and the last place in the pile the picture allows it. */
 function spans(sheets: readonly Layer[]): [number, number][] {
@@ -130,7 +50,8 @@ const nameOf = (sheet: Layer): Value => ({ text: sheet.label ?? sheet.color });
 
 function check(question: unknown, givens: unknown, scene: LayersScene | undefined): string[] {
   const problems: Problems = [];
-  askOf(question, members, problems);
+  const read = askOf(question, members, problems);
+  if (read && !scene) sceneless(read.ask, "a scene of layers, the pile", problems);
   if (!isObj(givens)) {
     problems.push('givens: must give the place asked, as {"place": "first"}');
     return problems;

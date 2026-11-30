@@ -177,14 +177,6 @@
       {
         "cell": [5, 5],
         "side": "right"
-      },
-      {
-        "cell": [2, 3],
-        "side": "right"
-      },
-      {
-        "cell": [4, 2],
-        "side": "right"
       }
     ],
     "doors": [

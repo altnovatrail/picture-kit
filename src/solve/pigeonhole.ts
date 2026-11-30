@@ -1,8 +1,8 @@
 import type { GroupsScene } from "../kinds/groups.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The givens of what one is sure to get: k, how many alike are wanted, and
@@ -24,14 +24,19 @@ export type PigeonholeGivens = { k?: number; of?: Thing | Thing[] };
  * - `sure-one-of-each`: to be sure of one of each thing, or of each of the
  *   things givens.of.
  *
- * A "sure" that cannot happen — two green balls from a jar with one — has
- * no answer.
+ * A "sure" that cannot happen — two green balls from a jar with one — is
+ * never sure, however many are taken: its answer is the text "never", a
+ * definite answer, which an option {"text": "never"} names and "it cannot be
+ * told" does not.
  */
 export type PigeonholeQuestion = { ask: "sure-k-of" | "sure-one-of-each" };
 
 const members = { "sure-k-of": [], "sure-one-of-each": [] } as const;
 
 type Pile = { thing: Thing; count: number };
+
+/** The answer of a "sure" that cannot happen. */
+const never: Value = { text: "never" };
 
 function pilesOf(scene: GroupsScene): Pile[] {
   return scene.groups[0]!.items.map((item) => ({ thing: item.thing, count: item.count }));
@@ -49,7 +54,8 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   const g: Obj = givens ?? {};
   only(g, ask === "sure-k-of" ? ["k", "of"] : ["of"], "givens", problems, `the givens of ${ask}`);
   const before = problems.length;
-  if (scene) {
+  if (!scene) sceneless(ask, "the container, a scene of groups drawn or hidden", problems);
+  else {
     if (scene.groups.length !== 1)
       problems.push("groups: the things are taken from one container, one group");
     else
@@ -93,15 +99,10 @@ function solve(
     const of = givens.of as Thing | undefined;
     if (of !== undefined) {
       const wanted = piles.find((p) => isOf(p, of))!;
-      if (wanted.count < k)
-        return unsolved(
-          `the container holds ${wanted.count} ${wordOf(of, wanted.count)}, fewer than ${k}`,
-          reads,
-        );
+      if (wanted.count < k) return solved(never, reads);
       return solved({ number: total - wanted.count + k }, reads);
     }
-    if (!piles.some((p) => p.count >= k))
-      return unsolved(`no thing of the container is there ${k} times`, reads);
+    if (!piles.some((p) => p.count >= k)) return solved(never, reads);
     return solved({ number: piles.reduce((s, p) => s + Math.min(p.count, k - 1), 0) + 1 }, reads);
   }
   const of = (givens?.of as Thing[] | undefined) ?? piles.map((p) => p.thing);

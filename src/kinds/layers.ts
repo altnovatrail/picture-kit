@@ -156,7 +156,8 @@ type Look = {
   thickness: number[][];
 };
 
-function look(sheets: readonly Layer[]): Look {
+/** sample looks at the picture every 2 pixels: which sheet is seen there, and which lie there. */
+function sample(sheets: readonly Layer[]): Pick<Look, "cols" | "rows" | "top" | "under"> {
   const box = boxOf(sheets);
   const cols = (box.x1 - box.x0) * fine;
   const rows = (box.y1 - box.y0) * fine;
@@ -173,6 +174,27 @@ function look(sheets: readonly Layer[]): Look {
         under[r * cols + c] = under[r * cols + c]! | (1 << i);
       });
     }
+  return { cols, rows, top, under };
+}
+
+/**
+ * overlaps tells, for every two sheets of a checked scene, whether they overlap: whether some
+ * sample of the picture, as the kind looks at it, lies in both. The check makes the picture show
+ * which of two that overlap lies on the other.
+ */
+export function overlaps(sheets: readonly Layer[]): boolean[][] {
+  const { under } = sample(sheets);
+  const out = sheets.map(() => sheets.map(() => false));
+  for (const here of new Set(under))
+    for (let i = 0; i < sheets.length; i++)
+      for (let j = 0; j < sheets.length; j++)
+        if (i !== j && (here & (1 << i)) !== 0 && (here & (1 << j)) !== 0) out[i]![j] = true;
+  return out;
+}
+
+function look(sheets: readonly Layer[]): Look {
+  const box = boxOf(sheets);
+  const { cols, rows, top, under } = sample(sheets);
   const k = sheets.length;
   const spots = sheets.map((_, i) => {
     const dist = distances(cols, rows, (j) => top[j] === i);

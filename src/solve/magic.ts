@@ -3,7 +3,7 @@ import { contentOf, type Entry, numberOf } from "../kinds/magic-parts.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf } from "./question.ts";
+import { askOf, sceneless } from "./question.ts";
 
 /**
  * The question about a magic figure, whose lines each add up to a sum.
@@ -79,7 +79,9 @@ function check(question: unknown, givens: unknown, scene: MagicScene | undefined
     }
   }
   const read = askOf(question, members, problems);
-  if (!read || !scene || problems.length > 0) return problems;
+  if (!read) return problems;
+  if (!scene) sceneless(read.ask, "a scene of magic, the figure", problems);
+  if (!scene || problems.length > 0) return problems;
   const asks = asksOf(scene).length;
   if (asks !== 1)
     problems.push(

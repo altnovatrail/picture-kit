@@ -85,17 +85,25 @@ test("the unluckiest handful of the gallery's containers, and one more", () => {
   });
 });
 
-test("a sure that cannot happen has no answer", () => {
+test("a sure that cannot happen is never sure, an option of its own", () => {
   const jar = balls("jar", ["green", 1], ["red", 4]);
   const two = prove("pigeonhole", jar, { ask: "sure-k-of" }, { k: 2, of: { ball: "green" } });
   assert.deepEqual(two, {
-    proved: false,
-    candidates: [],
-    why: "the container holds 1 green ball, fewer than 2",
+    proved: true,
+    answer: { text: "never" },
     reads: ["groups[0].items[0]", "groups[0].items[1]"],
   });
   const five = prove("pigeonhole", jar, { ask: "sure-k-of" }, { k: 5 });
-  assert.match(!five.proved ? five.why : "", /no thing of the container is there 5 times/);
+  assert.deepEqual(five.proved && five.answer, { text: "never" });
+  const task = {
+    solver: "pigeonhole",
+    scene: jar,
+    question: { ask: "sure-k-of" },
+    givens: { k: 2, of: { ball: "green" } },
+    options: [{ number: 2 }, { number: 3 }, { number: 5 }, { text: "never" }],
+    key: 3,
+  };
+  assert.deepEqual(checkTask(task), []);
 });
 
 test("a question that does not fit the container is refused with its path", () => {
