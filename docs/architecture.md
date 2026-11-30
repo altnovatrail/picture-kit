@@ -1,6 +1,6 @@
 # picture-kit — architecture
 
-> Status: the first code, 2026-11-30: the package, its kinds and objects, the solver of balances and the gallery are built; what the card left to decide is still open.
+> Status: the first release, 2026-11-30: the package, its kinds and objects, the solver of balances and the gallery are built and released; what the card left to decide is still open.
 >
 > What the component does, what it does not do, and what is still to decide about it. This is the detail of its card in `spec/docs/architecture.md`, the one its heading names `picture-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «В реестр spec».
 >
@@ -75,7 +75,8 @@ What the code is as built. The points above that it has not settled stay open th
 
 - **What it is:** the npm package `@altnovatrail/picture-kit`, ES modules, built by `tsc` from `src/` into `lib/` — JavaScript and its declarations — with one entry point, `lib/index.js`, and no dependency at run time. Nothing under `src/` imports a module of Node or uses the DOM: `tsconfig.build.json` sees neither, and `scripts/package.ts` checks that the build loads its own modules alone, so the package draws in Node at a module's build and in a browser alike. Importing it has no side effect.
 - **What it gives:** `render(scene, emoji)` checks a scene and draws it — `{ svg, width, height, alt }` — or throws `SceneError` with the problems; `check(scene)` lists the problems, each with its path, an empty list when the scene can be drawn; `describe(scene)` words a checked scene; `noto` is the source of the emoji the package holds. With them come the closed lists — `kinds`, `objects`, `colorNames`, `shapeNames` —, `wordOf` and `sameThing` for a thing, and `solveBalance`. What `src/index.ts` does not export is the package's own.
-- **Not yet:** it is not released. The release adds its workflow of `.github`'s shared `release.yml`, the recipe that writes the release's files, and npm's trusted publishing; `package.json` already names what ships, `lib/` and `NOTICE`.
+- **Its release:** `.github/workflows/release.yml` calls `.github`'s shared `release.yml`, in the line its `RELEASE_LINE` sets: after CI of a push to `main`, when a path of the release has changed, the next patch of the line goes out, its files signed, and a pull request tries it, publishing nothing. `just release-files <version>` writes the files — the package's archive as `npm pack` makes it, at the release's number with `NOTICE` in it, `LICENSE` and `SHA256SUMS` —, checks the archive by `scripts/release.ts` and lets a trial consumer, `scripts/consumer.ts` with `scripts/consumer/main.ts`, type-check its declarations as NodeNext and as Bundler resolve modules, with the types of neither Node nor the DOM. The same commit gives the same sums. npm gets the release's archive itself, the same bytes, so that a consumer's lock file holds what spec's `release-verify-npm` accepts: the first version by the author's hand, and from the next on by the release itself, through trusted publishing; until npm holds the package, a release goes out on GitHub alone.
+- **Install:** `npm install --save-exact @altnovatrail/picture-kit@<version>`, then `just -f spec/justfile release-verify-npm package-lock.json` in the consumer, before the package enters its code.
 
 ### 3.2. The scene and the kinds
 

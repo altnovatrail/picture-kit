@@ -6,3 +6,5 @@
 /coverage/
 # The gallery of the example scenes: just gallery builds it anew on each run, and it never ships.
 /gallery/
+# The files of a release: just release-files writes them anew on each run.
+/dist/

@@ -1,7 +1,11 @@
 # picture-kit
 
 [![CI](https://github.com/altnovatrail/picture-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/altnovatrail/picture-kit/actions/workflows/ci.yml)
+[![Release](https://github.com/altnovatrail/picture-kit/actions/workflows/release.yml/badge.svg)](https://github.com/altnovatrail/picture-kit/actions/workflows/release.yml)
 [![CodeQL](https://github.com/altnovatrail/picture-kit/actions/workflows/codeql.yml/badge.svg)](https://github.com/altnovatrail/picture-kit/actions/workflows/codeql.yml)
+[![Latest release](https://img.shields.io/github/v/release/altnovatrail/picture-kit)](https://github.com/altnovatrail/picture-kit/releases/latest)
+[![TypeScript version](https://img.shields.io/github/package-json/dependency-version/altnovatrail/picture-kit/dev/typescript)](package.json)
+[![Coverage](https://codecov.io/gh/altnovatrail/picture-kit/branch/main/graph/badge.svg)](https://codecov.io/gh/altnovatrail/picture-kit)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/altnovatrail/picture-kit/badge)](https://scorecard.dev/viewer/?uri=github.com/altnovatrail/picture-kit)
 [![License](https://img.shields.io/github/license/altnovatrail/picture-kit)](LICENSE)
 

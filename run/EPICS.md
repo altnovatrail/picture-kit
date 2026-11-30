@@ -9,4 +9,3 @@ Table 2 of [RUN.md](../RUN.md).
 
 | ID | Epic | Result | Basis |
 |---|---|---|---|
-| E2 | Первый выпуск | the first release on GitHub and npm of the code T09 brought: `release-files` and `release.yml` by `skill-map`'s, npm trusted publishing, the OpenSSF Best Practices project; shaped by what E1 decided | the author: once the repository is set up, write and release the first version of the drawer; the first code came before E1 by the author's word |
