@@ -258,5 +258,148 @@
     "sums": [10, 10, 10],
     "pool": [1, 5, 6, 7],
     "facts": { "values": [1, 2, 3, 4, 7, 6, 5] }
+  },
+  {
+    "kind": "magic",
+    "shape": "cross",
+    "arm": 2,
+    "slots": [5, null, 6, 8, { "ask": true }, null, 3, 4, 9],
+    "pool": [1, 2, 7],
+    "facts": { "values": [5, 1, 6, 8, 7, 2, 3, 4, 9] }
+  },
+  {
+    "kind": "magic",
+    "shape": "triangle",
+    "perSide": 4,
+    "slot": "box",
+    "slots": [1, 7, null, 3, null, 4, 2, null, 9],
+    "sums": [17, 17, 17],
+    "pool": [5, 6, 8],
+    "facts": { "values": [1, 7, 6, 3, 8, 4, 2, 5, 9] }
+  },
+  {
+    "kind": "magic",
+    "shape": "square",
+    "perSide": 4,
+    "slots": [null, 1, 7, null, 5, 4, null, 10, 2, null, 8, 3],
+    "pool": [6, 9, 11, 12],
+    "facts": { "values": [12, 1, 7, 9, 5, 4, 11, 10, 2, 6, 8, 3] }
+  },
+  {
+    "kind": "magic",
+    "shape": "grid",
+    "rows": 3,
+    "columns": 4,
+    "slots": [2, 7, 4, 9, 6, null, { "ask": true }, 1, 5, 1, null, 8],
+    "sums": [22, 15, 20, 13, 13, 13, 18],
+    "facts": { "values": [2, 7, 4, 9, 6, 5, 3, 1, 5, 1, 6, 8] }
+  },
+  {
+    "kind": "magic",
+    "shape": "square",
+    "perSide": 3,
+    "slot": "box",
+    "slots": [null, 7, null, 1, null, 3, null, 6],
+    "sums": [14, 14, 15, 12],
+    "pool": [2, 4, 5, 8],
+    "facts": { "values": [2, 7, 5, 1, 8, 3, 4, 6] }
+  },
+  {
+    "kind": "magic",
+    "shape": "wheel",
+    "lines": 3,
+    "perArm": 2,
+    "slot": "box",
+    "slots": [{ "ask": true }, 1, null, 3, 6, 2, null, null, 5, 11, 7, null, 4],
+    "pool": [8, 9, 10, 12, 13],
+    "facts": { "values": [10, 1, 9, 3, 6, 2, 13, 12, 5, 11, 7, 8, 4] }
+  },
+  {
+    "kind": "magic",
+    "shape": "triangle",
+    "perSide": 5,
+    "slots": [null, null, null, null, null, null, null, null, null, null, null, null],
+    "pool": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "facts": { "values": [10, 4, 9, 2, 12, 7, 6, 1, 11, 3, 8, 5] }
+  },
+  {
+    "kind": "magic",
+    "shape": "star",
+    "slots": [2, null, 3, 5, 12, null, { "ask": true }, 4, null, 10],
+    "pool": [6, 8, 11, 14],
+    "facts": { "values": [2, 11, 3, 5, 12, 8, 14, 4, 6, 10] }
+  },
+  {
+    "kind": "magic",
+    "shape": "cross",
+    "arm": 3,
+    "slots": [null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "facts": { "values": [1, 12, 6, 13, 2, 11, 7, 4, 9, 3, 10, 5, 8] }
+  },
+  {
+    "kind": "magic",
+    "shape": "star",
+    "points": 6,
+    "slots": [{ "ask": true }, 9, null, 4, null, 8, null, 1, null, 3, null, 5],
+    "pool": [2, 6, 7, 10, 11, 12],
+    "facts": { "values": [7, 9, 2, 4, 6, 8, 12, 1, 11, 3, 10, 5] }
+  },
+  {
+    "kind": "magic",
+    "shape": "wheel",
+    "lines": 4,
+    "perArm": 2,
+    "slots": [{ "ask": true }, null, 1, 8, 3, 2, null, 7, 12, 16, 4, null, 15, 17, 6, 5, null],
+    "pool": [9, 10, 11, 13, 14],
+    "facts": { "values": [13, 14, 1, 8, 3, 2, 10, 7, 12, 16, 4, 9, 15, 17, 6, 5, 11] }
+  },
+  {
+    "kind": "magic",
+    "shape": "grid",
+    "rows": 4,
+    "columns": 4,
+    "diagonals": true,
+    "slots": [1, null, 14, 4, 12, 6, null, null, null, 10, { "ask": true }, 5, null, 3, 2, null],
+    "facts": { "values": [1, 15, 14, 4, 12, 6, 7, 9, 8, 10, 11, 5, 13, 3, 2, 16] }
+  },
+  {
+    "kind": "magic",
+    "shape": "square",
+    "perSide": 5,
+    "slots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "facts": { "values": [16, 1, 4, 14, 13, 2, 7, 11, 15, 3, 8, 10, 12, 5, 6, 9] }
+  },
+  {
+    "kind": "magic",
+    "shape": "grid",
+    "diagonals": true,
+    "slots": [13, 8, null, null, null, null, { "ask": true }, null, 11],
+    "facts": { "values": [13, 8, 15, 14, 12, 10, 9, 16, 11] }
+  },
+  {
+    "kind": "magic",
+    "shape": "triangle",
+    "centre": true,
+    "slots": [null, null, null, null, null, null, { "ask": true }],
+    "sums": [13, 8, 14, 15, 15, 8],
+    "pool": [1, 2, 3, 4, 5, 6, 7],
+    "facts": { "values": [7, 2, 4, 3, 1, 6, 5] }
   }
 ]

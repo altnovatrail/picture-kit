@@ -19,5 +19,20 @@
     "grade": 1,
     "why": "seven matches make three triangles, count both",
     "skills": ["matchsticks", "figure-counting"]
-  }
+  },
+  { "grade": 3, "why": "move one match so the sum is right" },
+  { "grade": 3, "why": "take two matches from a two by two, leave two squares" },
+  { "grade": 4, "why": "move one match in a sum of two-digit numbers" },
+  { "grade": 4, "why": "a strip of triangles, matches for a longer strip" },
+  { "grade": 4, "why": "move one match to make the largest number" },
+  { "grade": 5, "why": "the fewest matches to take so no square is left" },
+  { "grade": 5, "why": "move two matches so the sum is right" },
+  { "grade": 5, "why": "triangles of side one, two, three, matches for side ten" },
+  { "grade": 5, "why": "all these matches laid again as the largest number" },
+  { "grade": 6, "why": "move two matches in a sum of two-digit numbers" },
+  { "grade": 6, "why": "the fewest matches to take so no square of any size survives" },
+  { "grade": 6, "why": "the fewest matches to take so no triangle is left" },
+  { "grade": 6, "why": "all these matches laid again as the smallest number" },
+  { "grade": 6, "why": "take eight matches away, leave exactly two squares" },
+  { "grade": 6, "why": "move one match in a sum of three numbers" }
 ]
