@@ -25,6 +25,7 @@ import { groups } from "./groups.ts";
 import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
 import { line } from "./line.ts";
+import { lines } from "./lines.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
 import { matchsticks } from "./matchsticks.ts";
@@ -36,11 +37,13 @@ import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
 import { plane } from "./plane.ts";
 import { pyramid } from "./pyramid.ts";
+import { rects } from "./rects.ts";
 import { ropes } from "./ropes.ts";
 import { round } from "./round.ts";
 import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
+import { states } from "./states.ts";
 import { streets } from "./streets.ts";
 import { tangram } from "./tangram.ts";
 import { target } from "./target.ts";
@@ -98,4 +101,7 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  rects,
+  lines,
+  states,
 ];

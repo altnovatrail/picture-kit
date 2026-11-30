@@ -1,0 +1,66 @@
+[
+  {
+    "grade": 5,
+    "why": "two lines with sums; fill the corner first, then the ?"
+  },
+  {
+    "grade": 5,
+    "why": "three lines through a centre, equal sums, cards to place"
+  },
+  {
+    "grade": 5,
+    "why": "rows of three trees in a square of nine"
+  },
+  {
+    "grade": 5,
+    "why": "count where four segments cross"
+  },
+  {
+    "grade": 5,
+    "why": "how many segments the red one crosses"
+  },
+  {
+    "grade": 5,
+    "why": "a ladder of slots, each line with its sum"
+  },
+  {
+    "grade": 5,
+    "why": "rows of three trees in a triangle with its middles"
+  },
+  {
+    "grade": 6,
+    "why": "four lines, six crossings, cards 1 to 6: parity"
+  },
+  {
+    "grade": 6,
+    "why": "four lines through a centre; the least equal sum"
+  },
+  {
+    "grade": 6,
+    "why": "moving letters so lines stay lines: a triangle"
+  },
+  {
+    "grade": 6,
+    "why": "moving letters so lines stay lines: four lines"
+  },
+  {
+    "grade": 6,
+    "why": "chords of a circle; count the crossings"
+  },
+  {
+    "grade": 6,
+    "why": "trees on a grid five steps apart"
+  },
+  {
+    "grade": 6,
+    "why": "nine trees in rows of three"
+  },
+  {
+    "grade": 6,
+    "why": "two circles and a line with equal sums"
+  },
+  {
+    "grade": 6,
+    "why": "three lines through a centre; the greatest equal sum"
+  }
+]
