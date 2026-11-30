@@ -2,7 +2,7 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
+import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
@@ -452,32 +452,7 @@ function drawMove(pen: Pen, how: Change, x: number, mid: number, w: number): voi
   const turn = how.turn ?? 0;
   if (turn !== 0)
     signs.push((cx, cy) => {
-      const back = turn === 270;
-      const r = 12;
-      const ox = cx - 14;
-      // A curved arrow, three quarters of a circle ending at the top, its
-      // head there pointing the way it turns: clockwise unless back.
-      const start = back ? { x: ox - r, y: cy } : { x: ox + r, y: cy };
-      const end = { x: ox, y: cy - r };
-      pen.el("path", {
-        d: `M${n(start.x)} ${n(start.y)}A${r} ${r} 0 1 ${back ? 0 : 1} ${n(end.x)} ${n(end.y)}`,
-        fill: "none",
-        stroke: ink,
-        "stroke-width": 2.5,
-      });
-      const dir = back ? -1 : 1;
-      pen.el("path", {
-        d: poly([
-          { x: end.x + dir * 7, y: end.y },
-          { x: end.x - dir * 2, y: end.y - 6 },
-          { x: end.x - dir * 2, y: end.y + 6 },
-        ]),
-        fill: ink,
-        stroke: ink,
-        "stroke-width": 1.5,
-        "stroke-linejoin": "round",
-      });
-      pen.text(cx + 18, cy, `${back ? 90 : turn}°`, { size: 16 });
+      drawTurn(pen, { x: cx, y: cy }, 15, turn);
     });
   for (const [c1, c2] of how.swap ?? [])
     signs.push((cx, cy) => {
@@ -618,6 +593,48 @@ function checkCard(card: unknown, problems: Problems): void {
       problems.push(`${path}.turn: must be one of ${turns.join(", ")}`);
     if (m.mirror !== undefined && typeof m.mirror !== "boolean")
       problems.push(`${path}.mirror: must be true or false`);
+  });
+}
+
+/**
+ * drawTurn draws a turn as a child reads it, with no number of degrees: a faint circle, the
+ * part of it the turn sweeps shaded from the top, a quarter or a half, and an arrow along that
+ * part, clockwise, or back a quarter for a turn of 270.
+ */
+export function drawTurn(pen: Pen, c: P, r: number, turn: number, className?: string): void {
+  const back = turn === 270;
+  const sweep = back ? 90 : turn;
+  const dir = back ? -1 : 1;
+  const top = { x: c.x, y: c.y - r };
+  const e = ((-90 + dir * sweep) * Math.PI) / 180;
+  const end = { x: c.x + r * Math.cos(e), y: c.y + r * Math.sin(e) };
+  const large = sweep > 180 ? 1 : 0;
+  const sweepFlag = back ? 0 : 1;
+  pen.el("circle", { cx: c.x, cy: c.y, r, fill: "none", stroke: faint, "stroke-width": 2 });
+  pen.el("path", {
+    d: `M${n(c.x)} ${n(c.y)}L${n(top.x)} ${n(top.y)}A${r} ${r} 0 ${large} ${sweepFlag} ${n(end.x)} ${n(end.y)}Z`,
+    fill: faint,
+  });
+  pen.el("path", {
+    class: className,
+    d: `M${n(top.x)} ${n(top.y)}A${r} ${r} 0 ${large} ${sweepFlag} ${n(end.x)} ${n(end.y)}`,
+    fill: "none",
+    stroke: ink,
+    "stroke-width": 2.5,
+  });
+  // The head points along the circle, the way of the turn, at the arc's end.
+  const t = { x: -Math.sin(e) * dir, y: Math.cos(e) * dir };
+  const across = { x: -t.y, y: t.x };
+  pen.el("path", {
+    d: poly([
+      { x: end.x + t.x * 7, y: end.y + t.y * 7 },
+      { x: end.x - t.x * 2 + across.x * 6, y: end.y - t.y * 2 + across.y * 6 },
+      { x: end.x - t.x * 2 - across.x * 6, y: end.y - t.y * 2 - across.y * 6 },
+    ]),
+    fill: ink,
+    stroke: ink,
+    "stroke-width": 1.5,
+    "stroke-linejoin": "round",
   });
 }
 

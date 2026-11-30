@@ -1,0 +1,200 @@
+[
+  {
+    "kind": "bits",
+    "look": "cards",
+    "dots": true,
+    "places": [
+      { "value": 8, "on": true },
+      { "value": 4, "on": false },
+      { "value": 2, "on": true },
+      { "value": 1, "on": true }
+    ],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "lamps",
+    "places": [
+      { "value": 8, "on": "?" },
+      { "value": 4, "on": "?" },
+      { "value": 2, "on": "?" },
+      { "value": 1, "on": "?" }
+    ],
+    "total": 11
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [
+      { "value": 100, "beads": 2 },
+      { "value": 10, "beads": 4 },
+      { "value": 1, "beads": 5 }
+    ],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 10 }, { "value": 5 }, { "value": 2 }, { "value": 1 }]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "thing": "fruit.pineapple",
+    "mass": "?",
+    "places": [{ "value": 1, "pan": "right" }, { "value": 2 }, { "value": 5, "pan": "right" }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "dots": true,
+    "places": [
+      { "value": 16, "on": true },
+      { "value": 8, "on": false },
+      { "value": 4, "on": true },
+      { "value": 2, "on": false },
+      { "value": 1, "on": true }
+    ],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "lamps",
+    "places": [
+      { "value": 16, "on": "?" },
+      { "value": 8, "on": "?" },
+      { "value": 4, "on": "?" },
+      { "value": 2, "on": "?" },
+      { "value": 1, "on": "?" }
+    ],
+    "total": 19
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [
+      { "value": 1000, "beads": 1 },
+      { "value": 100, "beads": 3 },
+      { "value": 10, "beads": 0 },
+      { "value": 1, "beads": 6 }
+    ]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "thing": "food.cheese",
+    "mass": 7,
+    "places": [{ "value": 1 }, { "value": 3 }, { "value": 9 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 8 }, { "value": 4 }, { "value": 2 }, { "value": 1 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [
+      { "value": 32, "label": "A" },
+      { "value": 16, "label": "B" },
+      { "value": 8, "label": "C" },
+      { "value": 4, "label": "D" },
+      { "value": 2, "label": "E" },
+      { "value": 1, "label": "F" }
+    ]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "places": [{ "value": 1 }, { "value": 3 }, { "value": 9 }, { "value": 27 }]
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [{ "value": 100 }, { "value": 10 }, { "value": 1 }]
+  },
+  {
+    "kind": "bits",
+    "look": "lamps",
+    "places": [
+      { "value": 64, "on": true },
+      { "value": 32, "on": false },
+      { "value": 16, "on": true },
+      { "value": 8, "on": true },
+      { "value": 4, "on": false },
+      { "value": 2, "on": true },
+      { "value": 1, "on": false }
+    ],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 1 }, { "value": 2 }, { "value": 3 }, { "value": 5 }, { "value": 8 }]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "unit": "kg",
+    "thing": "fruit.watermelon",
+    "mass": 22,
+    "places": [{ "value": 1 }, { "value": 3 }, { "value": 9 }, { "value": 27 }]
+  },
+  {
+    "kind": "bits",
+    "look": "lamps",
+    "places": [{ "value": 16 }, { "value": 8 }, { "value": 4 }, { "value": 2 }, { "value": 1 }]
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "most": 4,
+    "places": [{ "value": 25, "beads": 3 }, { "value": 5, "beads": 4 }, { "value": 1, "beads": 2 }],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [
+      { "value": 1000, "beads": 2 },
+      { "value": 100, "beads": 0 },
+      { "value": 10, "beads": 9 },
+      { "value": 1, "beads": 1 }
+    ]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "places": [{ "value": 1 }, { "value": 2 }, { "value": 4 }, { "value": 8 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [
+      { "value": 32, "label": "A", "on": "?" },
+      { "value": 16, "label": "B", "on": true },
+      { "value": 8, "label": "C", "on": "?" },
+      { "value": 4, "label": "D", "on": "?" },
+      { "value": 2, "label": "E", "on": false },
+      { "value": 1, "label": "F", "on": "?" }
+    ],
+    "total": 29
+  },
+  {
+    "kind": "bits",
+    "look": "lamps",
+    "places": [{ "value": 3 }, { "value": 5 }, { "value": 9 }, { "value": 10 }]
+  },
+  {
+    "kind": "bits",
+    "look": "weights",
+    "thing": "toy.teddy",
+    "mass": "?",
+    "places": [
+      { "value": 1, "pan": "left" },
+      { "value": 3, "pan": "left" },
+      { "value": 9 },
+      { "value": 27, "pan": "right" }
+    ]
+  }
+]

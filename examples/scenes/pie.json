@@ -1,0 +1,257 @@
+[
+  {
+    "kind": "pie",
+    "charts": [
+      {
+        "title": "Favourite sports",
+        "parts": [
+          { "share": "40%", "color": "green", "label": "Football" },
+          { "share": "25%", "color": "blue", "label": "Swimming" },
+          { "share": "15%", "color": "yellow", "label": "Tennis" },
+          { "share": "20%", "color": "purple", "label": "Chess", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "style": "square",
+    "charts": [
+      {
+        "title": "The flower bed",
+        "parts": [
+          { "share": "36%", "color": "red", "label": "Tulips" },
+          { "share": "24%", "color": "pink", "label": "Roses" },
+          { "share": "40%", "color": "yellow", "label": "Daisies", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "style": "bar",
+    "unit": "apples",
+    "charts": [
+      {
+        "title": "Apples sold",
+        "total": 240,
+        "parts": [
+          { "share": "45%", "color": "red", "label": "Red" },
+          { "share": "30%", "color": "green", "label": "Green" },
+          { "share": "25%", "color": "yellow", "label": "Yellow", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "unit": "pupils",
+    "write": "fraction",
+    "charts": [
+      {
+        "title": "How we get to school",
+        "total": 40,
+        "parts": [
+          { "share": "1/2", "color": "blue", "label": "Walk" },
+          { "share": "1/4", "color": "red", "label": "Bus" },
+          { "share": "1/8", "color": "yellow", "label": "Car" },
+          { "share": "1/8", "color": "green", "label": "Bike", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "cells": 12,
+    "write": "none",
+    "charts": [
+      {
+        "title": "Lunch orders",
+        "parts": [
+          { "share": "5/12", "color": "orange", "label": "Pizza" },
+          { "share": "1/3", "color": "pink", "label": "Pasta" },
+          { "share": "1/4", "color": "green", "label": "Salad" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "unit": "pupils",
+    "write": "fraction",
+    "charts": [
+      {
+        "title": "Class 5A",
+        "total": 24,
+        "parts": [
+          { "share": "1/4", "color": "green", "label": "Football" },
+          { "share": "1/2", "color": "blue", "label": "Running" },
+          { "share": "1/4", "color": "orange", "label": "Dance" }
+        ]
+      },
+      {
+        "title": "Class 5B",
+        "total": 35,
+        "parts": [
+          { "share": "1/5", "color": "green", "label": "Football" },
+          { "share": "2/5", "color": "blue", "label": "Running" },
+          { "share": "2/5", "color": "orange", "label": "Dance" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "write": "degrees",
+    "charts": [
+      {
+        "title": "The garden plan",
+        "parts": [
+          { "share": "150°", "color": "green", "label": "Lawn" },
+          { "share": "90°", "color": "brown", "label": "Vegetables" },
+          { "share": "60°", "color": "pink", "label": "Flowers" },
+          { "share": "60°", "color": "blue", "label": "Pond", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "write": "count",
+    "unit": "books",
+    "charts": [
+      {
+        "title": "Books in the library",
+        "total": 600,
+        "writeTotal": "ask",
+        "parts": [
+          { "share": "30%", "color": "red", "label": "Stories" },
+          { "share": "25%", "color": "blue", "label": "Science", "write": "percent" },
+          { "share": "45%", "color": "green", "label": "Other", "write": "percent" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "write": "degrees",
+    "unit": "hours",
+    "charts": [
+      {
+        "title": "A day of a cat",
+        "total": 24,
+        "parts": [
+          { "share": "210°", "color": "blue", "label": "Sleep", "ask": true },
+          { "share": "60°", "color": "yellow", "label": "Play" },
+          { "share": "45°", "color": "orange", "label": "Hunt" },
+          { "share": "45°", "color": "green", "label": "Eat" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "style": "bar",
+    "unit": "people",
+    "charts": [
+      {
+        "title": "How people travel",
+        "total": 300,
+        "parts": [
+          { "share": "35%", "color": "red", "label": "Bus" },
+          { "share": "25%", "color": "blue", "label": "Car" },
+          { "share": "15%", "color": "yellow", "label": "Bike" },
+          { "share": "25%", "color": "green", "label": "Walk" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "write": "fraction",
+    "charts": [
+      {
+        "title": "Pets in our street",
+        "parts": [
+          { "share": "1/2", "color": "orange", "label": "Cats" },
+          { "share": "1/3", "color": "brown", "label": "Dogs" },
+          { "share": "1/6", "color": "blue", "label": "Fish" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "style": "square",
+    "charts": [
+      {
+        "title": "A juice mix",
+        "parts": [
+          { "share": "0.45", "color": "green", "label": "Apple" },
+          { "share": "0.35", "color": "orange", "label": "Orange", "ask": true },
+          { "share": "0.2", "color": "purple", "label": "Grape" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "unit": "ices",
+    "charts": [
+      {
+        "title": "Monday",
+        "total": 40,
+        "parts": [
+          { "share": "30%", "color": "yellow", "label": "Vanilla" },
+          { "share": "70%", "color": "brown", "label": "Chocolate" }
+        ]
+      },
+      {
+        "title": "Tuesday",
+        "total": 60,
+        "parts": [
+          { "share": "25%", "color": "yellow", "label": "Vanilla" },
+          { "share": "75%", "color": "brown", "label": "Chocolate" }
+        ]
+      },
+      {
+        "title": "Wednesday",
+        "total": 50,
+        "parts": [
+          { "share": "20%", "color": "yellow", "label": "Vanilla" },
+          { "share": "80%", "color": "brown", "label": "Chocolate" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "charts": [
+      {
+        "title": "Seeds sown",
+        "parts": [
+          { "share": "62.5%", "color": "green", "label": "Came up" },
+          { "share": "12.5%", "color": "gray", "label": "Did not" },
+          { "share": "25%", "color": "blue", "label": "Eaten", "ask": true }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "pie",
+    "write": "count",
+    "unit": "marbles",
+    "charts": [
+      {
+        "title": "Marbles in a bag",
+        "total": 48,
+        "parts": [
+          { "share": "1/4", "color": "red", "label": "Red" },
+          { "share": "3/8", "color": "blue", "label": "Blue" },
+          { "share": "1/8", "color": "green", "label": "Green" },
+          { "share": "1/4", "color": "yellow", "label": "Yellow", "ask": true }
+        ]
+      }
+    ]
+  }
+]

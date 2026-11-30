@@ -11,5 +11,16 @@
   { "grade": 4, "why": "minutes along a marked way, arrival time past the hour" },
   { "grade": 5, "why": "walk every road once; the odd crossings fix the start" },
   { "grade": 5, "why": "count one-way routes on a grid with two roads closed" },
-  { "grade": 6, "why": "keep the shortest roads that still join every village" }
+  { "grade": 6, "why": "keep the shortest roads that still join every village" },
+  { "grade": 3, "why": "to the pond and back, no road twice, the shortest walk" },
+  { "grade": 4, "why": "the upper way is three kilometres longer, find the hidden road" },
+  { "grade": 5, "why": "every island once and back to port, the shortest tour" },
+  { "grade": 5, "why": "turn one road round so every place reaches every other" },
+  { "grade": 5, "why": "the shortest way to school that passes the well" },
+  { "grade": 6, "why": "clear every road and come back, which roads twice" },
+  { "grade": 6, "why": "add roads so each of five villages has three roads" },
+  { "grade": 6, "why": "every house from the post, ending anywhere, the shortest walk" },
+  { "grade": 6, "why": "the cheapest trip to Far with at most one change" },
+  { "grade": 6, "why": "one pupil per village, where the school makes the least walking" },
+  { "grade": 6, "why": "count the one-way routes, two diagonal shortcuts change the sums" }
 ]

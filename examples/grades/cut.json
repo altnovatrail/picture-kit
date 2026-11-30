@@ -1,0 +1,21 @@
+[
+  { "grade": 4, "why": "four equal parts of a square, a star in each" },
+  { "grade": 4, "why": "read the area of a lettered part along the cut" },
+  { "grade": 4, "why": "check whether the three parts of a cut are equal" },
+  { "grade": 4, "why": "count the ways to cut a rectangle into two L pieces" },
+  { "grade": 4, "why": "area of a figure, each half square counting a half" },
+  { "grade": 4, "why": "whether the two parts of a figure make a long rectangle" },
+  { "grade": 5, "why": "count the ways to cut a figure into two equal halves" },
+  { "grade": 5, "why": "fewest colours for a map, no two neighbours alike" },
+  { "grade": 5, "why": "count the parts of a map that border one part" },
+  { "grade": 5, "why": "four equal parts of a square, a grey square in each" },
+  { "grade": 5, "why": "count the ways dominoes cover a strip two squares high" },
+  { "grade": 5, "why": "check that four triangles cut along diagonals are equal" },
+  { "grade": 5, "why": "whether four parts drawn apart fill a long rectangle" },
+  { "grade": 6, "why": "ways to cut a square with a hole into four, alike once" },
+  { "grade": 6, "why": "whether the two steps of a rectangle make a square" },
+  { "grade": 6, "why": "ways to halve a square along the grid, alike ones once" },
+  { "grade": 6, "why": "four equal parts, each with a star and a strawberry" },
+  { "grade": 6, "why": "show that T pieces cannot cover a six by six square" },
+  { "grade": 6, "why": "two halves of a house are equal only turned over" }
+]

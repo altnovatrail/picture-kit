@@ -1,0 +1,837 @@
+import type { Kind } from "../kind.ts";
+import { margin } from "../kind.ts";
+import { isObject, objects } from "../objects.ts";
+import type { Pen } from "../pen.ts";
+import { textWidth } from "../pen.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colors, ink, outline, soft } from "../style.ts";
+import { n } from "../svg.ts";
+import { drawThing } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
+
+/**
+ * River: a river crossing. Characters — objects of the list — stand on the
+ * two banks; a boat that holds `seats` of them, and at most `limit`
+ * kilograms when it has one, waits at one bank. Each crossing takes one to
+ * `seats` of those on the boat's bank to the other; the boat never crosses
+ * empty, and when some characters carry an oar only they row, one of them
+ * in every crossing. The rules, drawn as signs above, hold on both banks
+ * after every crossing, those in the boat counted on the bank it reaches:
+ * two characters may not stay together without a third; and where there
+ * is any of one kind, there may not be more of another. Both hold once
+ * everyone is across, or the crossing could never end. A
+ * character may carry its weight in kilograms, or the minutes it takes to
+ * cross: a crossing takes as long as its slowest rider. `log` lists the
+ * crossings made so far from the picture, in order, each its riders; they
+ * cross from the boat's bank, then back, and so on, and may break a rule.
+ * The words name every character, rule and crossing the picture shows, and
+ * never what comes next or how many crossings it takes.
+ */
+export type Side = "left" | "right";
+export type Character = {
+  thing: string;
+  label?: string;
+  rows?: boolean;
+  weight?: number;
+  time?: number;
+  bank?: Side;
+};
+export type Apart = { apart: [number, number]; unless: number };
+export type Outnumber = { more: string; than: string };
+export type RiverRule = Apart | Outnumber;
+export type RiverScene = {
+  kind: "river";
+  characters: Character[];
+  boat: { seats: number; limit?: number; side?: Side };
+  rules?: RiverRule[];
+  log?: number[][];
+};
+
+/**
+ * State is where everyone is: a bit for each character on the right bank,
+ * the first character the lowest bit, and the boat's bank.
+ */
+export type State = { right: number; boat: Side };
+
+/** The most characters a crossing may have, so that every state, at most 2 to the 9th, is tried. */
+export const mostCharacters = 8;
+const mostRules = 4;
+const mostLog = 10;
+const labelMost = 6;
+const sides = ["left", "right"] as const;
+const emoji = 40;
+const slot = 64;
+const slotH = 72;
+const bankW = 2 * slot + 16;
+const riverW = 300;
+const sign = 34;
+
+// --- the crossing's own working ----------------------------------------------------------------
+
+const other = (side: Side): Side => (side === "left" ? "right" : "left");
+const isApart = (r: RiverRule): r is Apart => "apart" in r;
+
+/** startOf is the state the picture shows. */
+export function startOf(s: RiverScene): State {
+  const right = s.characters.reduce(
+    (all, c, i) => all | ((c.bank ?? "left") === "right" ? 1 << i : 0),
+    0,
+  );
+  return { right, boat: s.boat.side ?? "left" };
+}
+
+/** onBank lists the characters on a side in a state. */
+export function onBank(s: RiverScene, st: State, side: Side): number[] {
+  return s.characters.flatMap((_, i) =>
+    (((st.right >> i) & 1) === 1) === (side === "right") ? [i] : [],
+  );
+}
+
+/** brokenOn is the rule a bank breaks with these characters on it, as its index, or -1. */
+function brokenOn(s: RiverScene, here: readonly number[]): number {
+  return (s.rules ?? []).findIndex((r) => {
+    if (isApart(r))
+      return here.includes(r.apart[0]) && here.includes(r.apart[1]) && !here.includes(r.unless);
+    const many = here.filter((i) => s.characters[i]!.thing === r.more).length;
+    const few = here.filter((i) => s.characters[i]!.thing === r.than).length;
+    return few > 0 && many > few;
+  });
+}
+
+/** brokenIn names the rule a state breaks on either bank, or undefined. */
+export function brokenIn(s: RiverScene, st: State): string | undefined {
+  for (const side of sides) {
+    const r = brokenOn(s, onBank(s, st, side));
+    if (r >= 0) return `rules[${r}]`;
+  }
+  return undefined;
+}
+
+/** cross is the state after riders cross from the boat's bank. */
+export function cross(st: State, riders: readonly number[]): State {
+  const mask = riders.reduce((all, i) => all | (1 << i), 0);
+  return { right: st.right ^ mask, boat: other(st.boat) };
+}
+
+/**
+ * breaks names what a crossing of riders from a state breaks — no rower
+ * among them, the boat's limit, a rule after it — or undefined when it
+ * keeps them all. Whether they stand on the boat's bank and fit its seats
+ * the kind's check holds, and the moves of movesOf keep.
+ */
+export function breaks(s: RiverScene, st: State, riders: readonly number[]): string | undefined {
+  const rowers = s.characters.some((c) => c.rows);
+  if (rowers && !riders.some((i) => s.characters[i]!.rows)) return "no rower";
+  if (
+    s.boat.limit !== undefined &&
+    riders.reduce((all, i) => all + s.characters[i]!.weight!, 0) > s.boat.limit
+  )
+    return "the limit";
+  return brokenIn(s, cross(st, riders));
+}
+
+/** movesOf lists every crossing that keeps the rules from a state, each its riders, fewer riders first. */
+export function movesOf(s: RiverScene, st: State): number[][] {
+  const here = onBank(s, st, st.boat);
+  const out: number[][] = [];
+  const go = (from: number, riders: number[]): void => {
+    if (riders.length > 0 && breaks(s, st, riders) === undefined) out.push(riders);
+    if (riders.length === s.boat.seats) return;
+    for (let k = from; k < here.length; k++) go(k + 1, [...riders, here[k]!]);
+  };
+  go(0, []);
+  return out.sort((a, b) => a.length - b.length);
+}
+
+const keyOf = (st: State): string => `${st.right},${st.boat}`;
+const done = (s: RiverScene, st: State): boolean => st.right === (1 << s.characters.length) - 1;
+
+/**
+ * costs gives, for every state that keeps the rules, the least cost of
+ * bringing everyone to the right bank from it: each crossing costs 1, or,
+ * by time, as long as its slowest rider. A crossing undone by its riders
+ * keeps the rules too, so the costs are found back from the goal, which
+ * the kind's check holds to keep them, every state once, at most 2 to the
+ * 9th.
+ */
+export function costs(s: RiverScene, byTime = false): Map<string, number> {
+  const all = (1 << s.characters.length) - 1;
+  const out = new Map<string, number>();
+  const queue: { st: State; cost: number }[] = [];
+  for (const boat of sides) queue.push({ st: { right: all, boat }, cost: 0 });
+  while (queue.length > 0) {
+    queue.sort((a, b) => a.cost - b.cost);
+    const { st, cost } = queue.shift()!;
+    if (out.has(keyOf(st))) continue;
+    out.set(keyOf(st), cost);
+    for (const riders of movesOf(s, st)) {
+      const next = cross(st, riders);
+      if (out.has(keyOf(next))) continue;
+      const step = byTime ? Math.max(...riders.map((i) => s.characters[i]!.time!)) : 1;
+      queue.push({ st: next, cost: cost + step });
+    }
+  }
+  return out;
+}
+
+/** costOf is the least cost from a state, or undefined when everyone cannot be brought across. */
+export function costOf(s: RiverScene, st: State, byTime = false): number | undefined {
+  if (done(s, st)) return 0;
+  return costs(s, byTime).get(keyOf(st));
+}
+
+/** afterLog is the state the log's crossings lead to, and the first of them that breaks something, numbered from 1. */
+export function afterLog(s: RiverScene): { state: State; broken?: { trip: number; what: string } } {
+  let st = startOf(s);
+  let broken: { trip: number; what: string } | undefined;
+  (s.log ?? []).forEach((riders, k) => {
+    const what = breaks(s, st, riders);
+    if (what !== undefined && broken === undefined) broken = { trip: k + 1, what };
+    st = cross(st, riders);
+  });
+  return broken ? { state: st, broken } : { state: st };
+}
+
+/** nameOf names a character: its label, or its object's word. */
+export function nameOf(s: RiverScene, i: number): string {
+  const c = s.characters[i]!;
+  return c.label ?? objects[c.thing]!.word;
+}
+
+/** namesOf names a group of characters in their order, the unlabelled of one object counted: "Tom, 2 goats and hen", or "none". */
+export function namesOf(s: RiverScene, group: readonly number[]): string {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const i of [...group].sort((a, b) => a - b)) {
+    const c = s.characters[i]!;
+    if (c.label !== undefined) {
+      parts.push(c.label);
+      continue;
+    }
+    if (seen.has(c.thing)) continue;
+    seen.add(c.thing);
+    const k = group.filter(
+      (j) => s.characters[j]!.thing === c.thing && s.characters[j]!.label === undefined,
+    ).length;
+    parts.push(k === 1 ? objects[c.thing]!.word : `${k} ${objects[c.thing]!.words}`);
+  }
+  return parts.length === 0 ? "none" : listOf(parts);
+}
+
+// --- words ---------------------------------------------------------------------------------
+
+function extrasOf(c: Character): string[] {
+  return [
+    ...(c.weight !== undefined ? [`${c.weight} kg`] : []),
+    ...(c.time !== undefined ? [`${c.time} min`] : []),
+    ...(c.rows ? ["with an oar"] : []),
+  ];
+}
+
+function whoWords(s: RiverScene, i: number): string {
+  const c = s.characters[i]!;
+  const word = objects[c.thing]!.word;
+  const extra = extrasOf(c);
+  if (c.label !== undefined) return `${c.label} (${[article(word), ...extra].join(", ")})`;
+  return extra.length === 0 ? article(word) : `${article(word)} (${extra.join(", ")})`;
+}
+
+function ruleWords(s: RiverScene, r: RiverRule): string {
+  if (isApart(r)) {
+    const [a, b] = r.apart;
+    const pair = `${theName(s, a)} and ${theName(s, b)}`;
+    return `${capital(pair)} may not stay together without ${theName(s, r.unless)}.`;
+  }
+  return `Where there is any ${objects[r.than]!.word}, there may not be more ${objects[r.more]!.words} than ${objects[r.than]!.words}.`;
+}
+
+function theName(s: RiverScene, i: number): string {
+  const c = s.characters[i]!;
+  return c.label ?? `the ${objects[c.thing]!.word}`;
+}
+
+function bankWords(s: RiverScene, side: Side): string {
+  const here = s.characters.flatMap((c, i) => ((c.bank ?? "left") === side ? [i] : []));
+  if (here.length === 0) return `Nobody is on the ${side} bank`;
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const i of here) {
+    const c = s.characters[i]!;
+    if (c.label === undefined && seen.has(c.thing)) continue;
+    if (c.label === undefined) seen.add(c.thing);
+    const k = c.label === undefined ? here.filter((j) => twins(s.characters[j]!, c)).length : 1;
+    parts.push(k === 1 ? whoWords(s, i) : manyWords(s, i, k));
+  }
+  return `On the ${side} bank: ${listOf(parts)}`;
+}
+
+/** manyWords says k characters alike: "3 goats", "2 lions (each 90 kg)". */
+function manyWords(s: RiverScene, i: number, k: number): string {
+  const extra = extrasOf(s.characters[i]!);
+  const head = `${k} ${objects[s.characters[i]!.thing]!.words}`;
+  return extra.length === 0 ? head : `${head} (each ${extra.join(", ")})`;
+}
+
+/** ridersWords names a crossing's riders, those alike counted: "Tom and the fox", "a goat and a lion", "2 lions". */
+function ridersWords(s: RiverScene, riders: readonly number[]): string {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const i of riders) {
+    const c = s.characters[i]!;
+    if (s.characters.filter((o) => twins(o, c)).length <= 1) {
+      parts.push(theName(s, i));
+      continue;
+    }
+    if (seen.has(c.thing)) continue;
+    seen.add(c.thing);
+    const k = riders.filter((j) => twins(s.characters[j]!, c)).length;
+    parts.push(k === 1 ? article(objects[c.thing]!.word) : `${k} ${objects[c.thing]!.words}`);
+  }
+  return listOf(parts);
+}
+
+function tripWords(s: RiverScene): string {
+  const log = s.log ?? [];
+  if (log.length === 0) return "";
+  let side = s.boat.side ?? "left";
+  const each = log.map((riders, k) => {
+    const to = other(side);
+    side = to;
+    return `crossing ${k + 1} takes ${ridersWords(s, riders)} to the ${to} bank`;
+  });
+  return ` The crossings so far: ${each.join("; ")}.`;
+}
+
+function describeScene(s: RiverScene): string {
+  const b = s.boat;
+  const boat = `A boat that holds ${b.seats === 1 ? "one" : `${b.seats}`}${b.limit !== undefined ? ` and at most ${b.limit} kg` : ""} is at the ${b.side ?? "left"} bank.`;
+  const rowers = s.characters.some((c) => c.rows)
+    ? " Only those with an oar can row, and the boat never crosses empty."
+    : " Anyone can row, and the boat never crosses empty.";
+  const rules = (s.rules ?? []).map((r) => ruleWords(s, r));
+  const ruleText =
+    rules.length > 0 ? ` The rules, on both banks after every crossing: ${rules.join(" ")}` : "";
+  const time = s.characters.some((c) => c.time !== undefined)
+    ? " A crossing takes as long as its slowest rider."
+    : "";
+  return `A river with two banks. ${bankWords(s, "left")}. ${bankWords(s, "right")}. ${boat}${rowers}${time}${ruleText}${tripWords(s)}`;
+}
+
+// --- drawing -------------------------------------------------------------------------------
+
+type Card = { width: number; draw: (pen: Pen, x: number, cy: number) => void };
+
+function drawNo(pen: Pen, cx: number, cy: number): void {
+  pen.add('<g class="no">');
+  pen.el("circle", { cx, cy, r: 11, fill: "#ffffff", stroke: colors.red.fill, "stroke-width": 3 });
+  pen.el("path", {
+    d: `M${n(cx - 7.5)} ${n(cy + 7.5)}L${n(cx + 7.5)} ${n(cy - 7.5)}`,
+    stroke: colors.red.fill,
+    "stroke-width": 3,
+    "stroke-linecap": "round",
+  });
+  pen.add("</g>");
+}
+
+function drawOar(pen: Pen, cx: number, cy: number, size: number): void {
+  pen.add('<g class="oar">');
+  pen.el("path", {
+    d: `M${n(cx - size * 0.45)} ${n(cy + size * 0.45)}L${n(cx + size * 0.2)} ${n(cy - size * 0.2)}`,
+    stroke: colors.brown.dark,
+    "stroke-width": 3,
+    "stroke-linecap": "round",
+  });
+  pen.el("ellipse", {
+    cx: cx + size * 0.3,
+    cy: cy - size * 0.3,
+    rx: size * 0.26,
+    ry: size * 0.12,
+    transform: `rotate(-45 ${n(cx + size * 0.3)} ${n(cy - size * 0.3)})`,
+    fill: colors.brown.fill,
+    stroke: ink,
+    "stroke-width": 1.8,
+  });
+  pen.add("</g>");
+}
+
+function icon(s: RiverScene, i: number): Card {
+  const c = s.characters[i]!;
+  const w = Math.max(sign, c.label ? textWidth(c.label, 14) + 4 : 0);
+  return {
+    width: w,
+    draw(pen, x, cy) {
+      drawThing(pen, c.thing, x + w / 2, cy - (c.label ? 7 : 0), c.label ? 28 : sign - 4);
+      if (c.label) pen.text(x + w / 2, cy + 15, c.label, { size: 14 });
+    },
+  };
+}
+
+function textCard(words: string, size = 15): Card {
+  const w = textWidth(words, size);
+  return {
+    width: w,
+    draw(pen, x, cy) {
+      pen.text(x + w / 2, cy, words, { size, weight: 600 });
+    },
+  };
+}
+
+const noCard: Card = { width: 24, draw: (pen, x, cy) => drawNo(pen, x + 12, cy) };
+
+function ruleCards(s: RiverScene, r: RiverRule): Card[] {
+  if (isApart(r)) {
+    const pair = [icon(s, r.apart[0]), icon(s, r.apart[1]), noCard];
+    return [...pair, textCard("without"), icon(s, r.unless)];
+  }
+  const kind = (thing: string): Card => ({
+    width: sign,
+    draw: (pen, x, cy) => drawThing(pen, thing, x + sign / 2, cy, sign - 4),
+  });
+  return [kind(r.more), textCard(">", 20), kind(r.than), noCard];
+}
+
+/** A sign of the panel above: its cards side by side on a soft board. */
+type Sign = { width: number; cards: Card[] };
+
+function signsOf(s: RiverScene): Sign[] {
+  const out: Sign[] = (s.rules ?? []).map((r) => {
+    const cards = ruleCards(s, r);
+    return { width: cards.reduce((all, c) => all + c.width + 6, -6) + 20, cards };
+  });
+  if (s.characters.some((c) => c.rows)) {
+    const cards: Card[] = [
+      { width: 26, draw: (pen, x, cy) => drawOar(pen, x + 13, cy, 26) },
+      textCard("rows"),
+    ];
+    out.push({ width: cards.reduce((all, c) => all + c.width + 6, -6) + 20, cards });
+  }
+  return out;
+}
+
+const signH = 50;
+
+function signRows(s: RiverScene, width: number): Sign[][] {
+  const rows: Sign[][] = [];
+  let line: Sign[] = [];
+  let used = 0;
+  for (const sg of signsOf(s)) {
+    if (line.length > 0 && used + 10 + sg.width > width) {
+      rows.push(line);
+      line = [];
+      used = 0;
+    }
+    used += (line.length > 0 ? 10 : 0) + sg.width;
+    line.push(sg);
+  }
+  if (line.length > 0) rows.push(line);
+  return rows;
+}
+
+function drawSigns(pen: Pen, s: RiverScene, x: number, y: number, width: number): number {
+  const rows = signRows(s, width);
+  rows.forEach((row, k) => {
+    const total = row.reduce((all, sg) => all + sg.width + 10, -10);
+    let sx = x + (width - total) / 2;
+    const top = y + k * (signH + 8);
+    for (const sg of row) {
+      pen.el("rect", {
+        x: sx,
+        y: top,
+        width: sg.width,
+        height: signH,
+        rx: 8,
+        fill: soft,
+        stroke: ink,
+        "stroke-width": 2,
+        class: "rule",
+      });
+      let cx = sx + 10;
+      for (const c of sg.cards) {
+        c.draw(pen, cx, top + signH / 2);
+        cx += c.width + 6;
+      }
+      sx += sg.width + 10;
+    }
+  });
+  return rows.length === 0 ? 0 : rows.length * (signH + 8) + 6;
+}
+
+function tagOf(c: Character): string[] {
+  return [
+    ...(c.label !== undefined ? [c.label] : []),
+    ...(c.weight !== undefined ? [`${c.weight} kg`] : []),
+    ...(c.time !== undefined ? [`${c.time} min`] : []),
+  ];
+}
+
+const tagLines = (s: RiverScene): number =>
+  Math.max(0, ...s.characters.map((c) => tagOf(c).length));
+
+function drawCharacter(pen: Pen, s: RiverScene, i: number, cx: number, top: number): void {
+  const c = s.characters[i]!;
+  pen.add('<g class="character">');
+  drawThing(pen, c.thing, cx, top + emoji / 2 + 2, emoji);
+  pen.add("</g>");
+  if (c.rows) drawOar(pen, cx + 24, top + emoji / 2 + 10, 22);
+  tagOf(c).forEach((line, k) => {
+    pen.text(cx, top + emoji + 14 + k * 17, line, {
+      size: 14,
+      weight: k === 0 && c.label ? 700 : 600,
+    });
+  });
+}
+
+function landH(s: RiverScene): number {
+  const most = Math.max(
+    ...sides.map((side) => s.characters.filter((c) => (c.bank ?? "left") === side).length),
+    1,
+  );
+  const rows = Math.max(2, Math.ceil(most / 2));
+  return rows * (slotH + tagLines(s) * 17 - 14) + 28;
+}
+
+function drawBoat(pen: Pen, s: RiverScene, cx: number, cy: number): void {
+  const seats = s.boat.seats;
+  const w = 46 + seats * 26;
+  pen.add('<g class="boat">');
+  pen.el("path", {
+    d: `M${n(cx - w / 2)} ${n(cy - 12)}H${n(cx + w / 2)}Q${n(cx + w / 2 - 8)} ${n(cy + 16)} ${n(cx + w / 2 - 22)} ${n(cy + 16)}H${n(cx - w / 2 + 22)}Q${n(cx - w / 2 + 8)} ${n(cy + 16)} ${n(cx - w / 2)} ${n(cy - 12)}Z`,
+    fill: colors.brown.fill,
+    stroke: ink,
+    "stroke-width": outline,
+    "stroke-linejoin": "round",
+  });
+  for (let k = 0; k < seats; k++)
+    pen.el("rect", {
+      x: cx - (seats * 26) / 2 + k * 26 + 4,
+      y: cy - 17,
+      width: 18,
+      height: 7,
+      rx: 2,
+      fill: colors.yellow.fill,
+      stroke: ink,
+      "stroke-width": 1.5,
+      class: "seat",
+    });
+  pen.add("</g>");
+  const lines = [
+    `holds ${seats}`,
+    ...(s.boat.limit !== undefined ? [`up to ${s.boat.limit} kg`] : []),
+  ];
+  const tw = Math.max(...lines.map((l) => textWidth(l, 15))) + 16;
+  pen.el("rect", {
+    x: cx - tw / 2,
+    y: cy + 24,
+    width: tw,
+    height: lines.length * 19 + 6,
+    rx: 6,
+    fill: "#ffffff",
+    stroke: ink,
+    "stroke-width": 1.5,
+  });
+  lines.forEach((l, k) => {
+    pen.text(cx, cy + 36 + k * 19, l, { size: 15 });
+  });
+}
+
+function drawLand(pen: Pen, s: RiverScene, x: number, y: number, h: number): void {
+  const left = x;
+  const riverX = x + bankW;
+  const right = riverX + riverW;
+  for (const bx of [left, right])
+    pen.el("rect", {
+      x: bx,
+      y,
+      width: bankW,
+      height: h,
+      rx: 6,
+      fill: "#cfe9c4",
+      stroke: ink,
+      "stroke-width": 2,
+      class: "bank",
+    });
+  pen.el("rect", { x: riverX, y, width: riverW, height: h, fill: "#bcd9f5", class: "river" });
+  for (const bx of [riverX - 9, right])
+    pen.el("rect", { x: bx, y: y + 1, width: 9, height: h - 2, fill: "#efdcae" });
+  // The waves keep to the half of the river the boat is not at.
+  const far = (s.boat.side ?? "left") === "left" ? riverX + riverW / 2 + 10 : riverX + 30;
+  for (let k = 0; k < 3; k++) {
+    const wy = y + 26 + k * ((h - 52) / 2);
+    const wx = far + (k % 2) * 30;
+    pen.el("path", {
+      d: `M${n(wx)} ${n(wy)}q12 -7 24 0t24 0t24 0`,
+      fill: "none",
+      stroke: colors.blue.fill,
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+    });
+  }
+  pen.el("path", {
+    d: `M${n(riverX)} ${n(y)}V${n(y + h)}M${n(right)} ${n(y)}V${n(y + h)}`,
+    stroke: ink,
+    "stroke-width": 2,
+  });
+  const row = slotH + tagLines(s) * 17 - 14;
+  for (const side of sides) {
+    const bx = side === "left" ? left : right;
+    s.characters
+      .flatMap((c, i) => ((c.bank ?? "left") === side ? [i] : []))
+      .forEach((i, k) => {
+        drawCharacter(pen, s, i, bx + 8 + ((k % 2) + 0.5) * slot, y + 12 + Math.floor(k / 2) * row);
+      });
+  }
+  const side = s.boat.side ?? "left";
+  const w = 46 + s.boat.seats * 26;
+  const bcx = side === "left" ? riverX + w / 2 + 10 : right - w / 2 - 10;
+  drawBoat(pen, s, bcx, y + h / 2 - 16);
+}
+
+const logRow = 40;
+
+function logColumns(s: RiverScene): number {
+  return (s.log ?? []).length > 5 ? 2 : 1;
+}
+
+function drawLog(pen: Pen, s: RiverScene, x: number, y: number, width: number): number {
+  const log = s.log ?? [];
+  if (log.length === 0) return 0;
+  const cols = logColumns(s);
+  const perCol = Math.ceil(log.length / cols);
+  const h = perCol * logRow + 14;
+  pen.el("rect", {
+    x,
+    y,
+    width,
+    height: h,
+    rx: 8,
+    fill: "#fbf3dc",
+    stroke: ink,
+    "stroke-width": 2,
+    class: "log",
+  });
+  let side = s.boat.side ?? "left";
+  const colW = width / cols;
+  log.forEach((riders, k) => {
+    const to = other(side);
+    side = to;
+    const cx0 = x + Math.floor(k / perCol) * colW + 16;
+    const cy = y + 7 + (k % perCol) * logRow + logRow / 2;
+    pen.add('<g class="trip">');
+    pen.text(cx0 + 8, cy, `${k + 1}.`, { size: 16 });
+    const arrowX = cx0 + 34;
+    pen.el("path", {
+      d:
+        to === "right"
+          ? `M${n(arrowX)} ${n(cy)}H${n(arrowX + 30)}M${n(arrowX + 22)} ${n(cy - 6)}L${n(arrowX + 30)} ${n(cy)}L${n(arrowX + 22)} ${n(cy + 6)}`
+          : `M${n(arrowX + 30)} ${n(cy)}H${n(arrowX)}M${n(arrowX + 8)} ${n(cy - 6)}L${n(arrowX)} ${n(cy)}L${n(arrowX + 8)} ${n(cy + 6)}`,
+      fill: "none",
+      stroke: colors.blue.dark,
+      "stroke-width": 2.5,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    });
+    let rx = arrowX + 50;
+    for (const i of riders) {
+      const c = s.characters[i]!;
+      drawThing(pen, c.thing, rx, cy, 30);
+      rx += 22;
+      if (c.label) {
+        pen.text(rx, cy, c.label, { size: 14, anchor: "start" });
+        rx += textWidth(c.label, 14);
+      }
+      rx += 26;
+    }
+    pen.add("</g>");
+  });
+  return h;
+}
+
+/** logWidth is how wide the log's widest column is: the number, the arrow, and each rider with its label. */
+function logWidth(s: RiverScene): number {
+  const trip = (riders: readonly number[]) =>
+    84 +
+    riders.reduce((all, i) => {
+      const label = s.characters[i]!.label;
+      return all + 48 + (label ? textWidth(label, 14) : 0);
+    }, 0);
+  return logColumns(s) * Math.max(0, ...(s.log ?? []).map((t) => trip(t))) + 16;
+}
+
+const widthOf = (): number => 2 * bankW + riverW;
+
+function drawScene(s: RiverScene, pen: Pen): { width: number; height: number } {
+  const width = widthOf();
+  let y = margin;
+  y += drawSigns(pen, s, margin, y, width);
+  const h = landH(s);
+  drawLand(pen, s, margin, y, h);
+  y += h;
+  if ((s.log ?? []).length > 0) y += 12 + drawLog(pen, s, margin, y + 12, width);
+  return { width: width + 2 * margin, height: y + margin };
+}
+
+// --- checking ------------------------------------------------------------------------------
+
+function checkCharacter(c: unknown, i: number, all: unknown[], problems: Problems): void {
+  const path = `characters[${i}]`;
+  if (!isObj(c)) {
+    problems.push(`${path}: must be a character, as {"thing": "animal.goat"}`);
+    return;
+  }
+  only(c, ["thing", "label", "rows", "weight", "time", "bank"], path, problems, "a character");
+  if (!isObject(c.thing))
+    problems.push(`${path}.thing: must be an object of the list, as "animal.goat"`);
+  if (c.label !== undefined) {
+    text(c.label, `${path}.label`, problems, labelMost);
+    if (all.findIndex((o) => isObj(o) && o.label === c.label) < i)
+      problems.push(`${path}.label: ${String(c.label)} labels an earlier character`);
+  }
+  if (c.rows !== undefined && typeof c.rows !== "boolean")
+    problems.push(`${path}.rows: must be true or false`);
+  if (c.weight !== undefined) int(c.weight, `${path}.weight`, problems, 1, 999);
+  if (c.time !== undefined) int(c.time, `${path}.time`, problems, 1, 99);
+  if (c.bank !== undefined) oneOf(c.bank, sides, `${path}.bank`, problems);
+  for (const m of ["weight", "time"] as const)
+    if (c[m] === undefined && all.some((o) => isObj(o) && o[m] !== undefined))
+      problems.push(`${path}.${m}: give every character's ${m} or none`);
+}
+
+/** twins tells whether two characters look the same and have no label: the picture cannot tell them apart. */
+function twins(a: Character, b: Character): boolean {
+  return a.thing === b.thing && a.label === undefined && b.label === undefined;
+}
+
+function checkTwins(s: RiverScene, problems: Problems): void {
+  s.characters.forEach((c, i) => {
+    const j = s.characters.findIndex((o) => twins(o, c));
+    if (j < 0 || j >= i) return;
+    const d = s.characters[j]!;
+    if (c.rows !== d.rows || c.weight !== d.weight || c.time !== d.time)
+      problems.push(
+        `characters[${i}].label: looks like characters[${j}] and differs from it; label them apart`,
+      );
+  });
+}
+
+function checkRule(s: RiverScene, r: unknown, i: number, problems: Problems): void {
+  const path = `rules[${i}]`;
+  const count = s.characters.length;
+  if (!isObj(r)) {
+    problems.push(
+      `${path}: must be a rule, as {"apart": [1, 2], "unless": 0} or {"more": "animal.lion", "than": "animal.goat"}`,
+    );
+    return;
+  }
+  if (r.apart !== undefined) {
+    only(r, ["apart", "unless"], path, problems, "a rule of apart");
+    const before = problems.length;
+    const pair = list(r.apart, `${path}.apart`, problems, 2, 2);
+    if (problems.length > before) return;
+    const who = [...pair, r.unless];
+    const paths = [`${path}.apart[0]`, `${path}.apart[1]`, `${path}.unless`];
+    who.forEach((w, k) => {
+      int(w, paths[k]!, problems, 0, count - 1);
+      const c = s.characters[w as number];
+      if (c && s.characters.some((o, j) => j !== w && twins(o, c)))
+        problems.push(
+          `${paths[k]}: names one of two ${objects[c.thing]!.words} with no label; label them`,
+        );
+    });
+    if (new Set(who).size < who.length) problems.push(`${path}: names a character twice`);
+    return;
+  }
+  only(r, ["more", "than"], path, problems, "a rule of more");
+  for (const m of ["more", "than"] as const)
+    if (!s.characters.some((c) => c.thing === r[m]))
+      problems.push(`${path}.${m}: must be the object of some character`);
+  if (r.more === r.than) problems.push(`${path}.than: must differ from more`);
+}
+
+function checkLog(s: RiverScene, problems: Problems): void {
+  const trips = list(s.log, "log", problems, 1, mostLog);
+  let st = startOf(s);
+  for (const [k, t] of trips.entries()) {
+    const path = `log[${k}]`;
+    const before = problems.length;
+    const riders = list(t, path, problems, 1, s.boat.seats);
+    riders.forEach((r, j) => {
+      int(r, `${path}[${j}]`, problems, 0, s.characters.length - 1);
+    });
+    if (problems.length > before) return;
+    const ids = riders as number[];
+    if (new Set(ids).size < ids.length) {
+      problems.push(`${path}: names a rider twice`);
+      return;
+    }
+    const away = ids.filter((i) => !onBank(s, st, st.boat).includes(i));
+    if (away.length > 0) {
+      problems.push(
+        `${path}: ${nameOf(s, away[0]!)} is not on the ${st.boat} bank, where the boat is`,
+      );
+      return;
+    }
+    st = cross(st, ids);
+  }
+}
+
+function checkBoat(scene: Obj, problems: Problems): void {
+  const b = scene.boat;
+  if (!isObj(b)) {
+    problems.push('boat: must be a boat, as {"seats": 2}');
+    return;
+  }
+  only(b, ["seats", "limit", "side"], "boat", problems, "a boat");
+  int(b.seats, "boat.seats", problems, 1, 4);
+  if (b.side !== undefined) oneOf(b.side, sides, "boat.side", problems);
+  if (b.limit === undefined) return;
+  int(b.limit, "boat.limit", problems, 1, 9999);
+  const chars = Array.isArray(scene.characters) ? scene.characters : [];
+  if (chars.some((c) => isObj(c) && c.weight === undefined))
+    problems.push("boat.limit: a limit needs every character's weight");
+}
+
+export const river: Kind = {
+  kind: "river",
+  members: ["kind", "characters", "boat", "rules", "log"],
+  check(scene: Obj, problems: Problems) {
+    only(scene, this.members, "scene", problems);
+    const before = problems.length;
+    const chars = list(scene.characters, "characters", problems, 2, mostCharacters);
+    chars.forEach((c, i) => {
+      checkCharacter(c, i, chars, problems);
+    });
+    checkBoat(scene, problems);
+    if (problems.length > before) return;
+    const s = scene as unknown as RiverScene;
+    checkTwins(s, problems);
+    if (scene.rules !== undefined)
+      list(scene.rules, "rules", problems, 1, mostRules).forEach((r, i) => {
+        checkRule(s, r, i, problems);
+      });
+    if (problems.length > before) return;
+    const start = startOf(s);
+    if (start.right === (1 << s.characters.length) - 1)
+      problems.push("characters: everyone is on the right bank already");
+    if (onBank(s, start, start.boat).length === 0)
+      problems.push(`boat.side: nobody is on the ${start.boat} bank to take the boat`);
+    const broken = brokenIn(s, start);
+    if (broken !== undefined)
+      problems.push(`${broken}: the picture breaks it before anyone crosses`);
+    const end = brokenIn(s, { right: (1 << s.characters.length) - 1, boat: "right" });
+    if (end !== undefined)
+      problems.push(`${end}: everyone across breaks it, so the crossing could never end`);
+    if (problems.length > before) return;
+    if (scene.log !== undefined) checkLog(s, problems);
+    if (problems.length > before) return;
+    // A sign of three icons labelled with six letters each fits the width; a long log may not.
+    const width = widthOf();
+    if (logWidth(s) > width)
+      problems.push(`log: a crossing would be wider than ${width} px; use shorter labels`);
+  },
+  draw(scene: Obj, pen: Pen) {
+    return drawScene(scene as unknown as RiverScene, pen);
+  },
+  describe(scene: Obj) {
+    return describeScene(scene as unknown as RiverScene);
+  },
+};
