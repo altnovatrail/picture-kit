@@ -15,9 +15,10 @@ import { listOf } from "../words.ts";
  *
  * Every balance of a scene is drawn the same size, its pans as wide and as deep
  * as the fullest pan of the scene needs, so that none looks heavier for being
- * larger. A pan hangs by two strings that leave the beam's end, spread out at
- * once and run down outside its rows of things, so that no string crosses a
- * thing. A tipped beam leans far enough that the lower pan hangs plainly lower.
+ * larger. A pan hangs by two straight strings from a hook at the beam's end to
+ * the ends of its rim, high and wide enough that every row of things stands
+ * below them and no string crosses a thing. A tipped beam leans far enough that
+ * the lower pan hangs plainly lower.
  */
 export type Scale = {
   left: Thing[];
@@ -36,8 +37,10 @@ const size = 46;
 const perRow = 4;
 /** The tilt of a tipped beam: steep enough that the lower pan shows at a glance. */
 export const angle = (18 * Math.PI) / 180;
-/** How far below the beam's end the hook hangs that the strings leave. */
-const hook = 12;
+/** How many times the height of its rows of things a pan hangs below its hook. */
+const reach = 3;
+/** The least room between a thing and a string. */
+const clear = 4;
 
 function weightOf(facts: BalanceScene["facts"], thing: Thing): number | undefined {
   return facts?.weights.find((one) => sameThing(one.thing, thing))?.weight;
@@ -79,21 +82,35 @@ export function room(scales: readonly Scale[]): { across: number; rows: number }
   };
 }
 
+/**
+ * hanging is how wide a pan of a scene is and how far below its hook its rim hangs: the top row
+ * of things, at its outer corners, stays clear inside the two strings from the hook to the rim.
+ */
+export function hanging({ across, rows }: { across: number; rows: number }): {
+  panW: number;
+  hang: number;
+} {
+  // The things of a full row reach this far either side of the middle, and the top row this high
+  // above the rim.
+  const out = (across * size) / 2 - 2 + clear;
+  const high = size - 1 + (rows - 1) * (size - 4);
+  const hang = reach * high;
+  // A string is out wide at the rim and narrows to nothing at the hook, so at the top row's height
+  // it is out * hang / (hang - high) from the middle.
+  return { panW: (2 * out * hang) / (hang - high), hang };
+}
+
 /** drawScale draws one balance into a pen of its own, at 0, 0, its pans sized for the scene. */
 function drawScale(
   pen: Pen,
   scale: Scale,
   { across, rows }: { across: number; rows: number },
 ): { width: number; height: number } {
-  const panW = across * size + 26;
+  const { panW, hang } = hanging({ across, rows });
   const half = panW / 2 + 22;
   const tip = scale.tilt === "level" ? 0 : scale.tilt === "left" ? 1 : -1;
   const dx = half * Math.cos(angle * Math.abs(tip));
   const dy = half * Math.sin(angle) * Math.abs(tip);
-  // The strings spread from the hook as steeply as the beam can lean, so that they pass below it,
-  // then go straight down to the rim above the top row of things.
-  const shoulder = hook + Math.max(36, panW * 0.22);
-  const hang = rows * (size - 4) + 10 + shoulder;
   const depth = 16;
   // Pivot at x = cx, y = py; the higher beam end is py - dy.
   const cx = dx + panW / 2 + margin;
@@ -158,7 +175,7 @@ function drawScale(
     const l = end.x - panW / 2;
     const r = end.x + panW / 2;
     pen.el("path", {
-      d: `M${n(l)} ${n(rim)}V${n(end.y + shoulder)}L${n(end.x)} ${n(end.y + hook)}L${n(r)} ${n(end.y + shoulder)}V${n(rim)}M${n(end.x)} ${n(end.y)}V${n(end.y + hook)}`,
+      d: `M${n(l)} ${n(rim)}L${n(end.x)} ${n(end.y)}L${n(r)} ${n(rim)}`,
       fill: "none",
       stroke: ink,
       "stroke-width": 1.6,
@@ -176,7 +193,7 @@ function drawScale(
       drawThing(pen, thing, x, y, size - 4);
     });
     pen.el("path", {
-      d: `M${l - 4} ${rim}H${r + 4}Q${r - 6} ${rim + depth * 1.6} ${end.x} ${rim + depth * 1.6}Q${l + 6} ${rim + depth * 1.6} ${l - 4} ${rim}Z`,
+      d: `M${n(l - 4)} ${n(rim)}H${n(r + 4)}Q${n(r - 6)} ${n(rim + depth * 1.6)} ${n(end.x)} ${n(rim + depth * 1.6)}Q${n(l + 6)} ${n(rim + depth * 1.6)} ${n(l - 4)} ${n(rim)}Z`,
       fill: colors.yellow.fill,
       stroke: ink,
       "stroke-width": outline,

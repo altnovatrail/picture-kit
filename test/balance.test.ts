@@ -14,12 +14,18 @@ function drawn(scene: Obj): string {
   return pen.markup();
 }
 
-type Pan = { left: number; right: number; shoulder: number; rim: number; things: Box[] };
+type Pan = {
+  left: number;
+  right: number;
+  hook: { x: number; y: number };
+  rim: number;
+  things: Box[];
+};
 type Box = { x: number; y: number; w: number };
 
 /**
- * pans reads each balance of a picture, in order, as its two pans: where the strings run down,
- * where they stop spreading, where the rim is, and the boxes of the things placed between.
+ * pans reads each balance of a picture, in order, as its two pans: where the strings meet the rim,
+ * the hook they hang from, where the rim is, and the boxes of the things placed between.
  */
 function pans(svg: string): Pan[][] {
   return svg
@@ -28,7 +34,7 @@ function pans(svg: string): Pan[][] {
     .map((part) => {
       const strings = [
         ...part.matchAll(
-          /d="M([\d.]+) ([\d.]+)V([\d.]+)L[\d.]+ [\d.]+L([\d.]+) [\d.]+V[\d.]+M[^"]*"[^>]*class="strings"/g,
+          /d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)L([\d.]+) [\d.]+"[^>]*class="strings"/g,
         ),
       ];
       const things = [
@@ -38,8 +44,8 @@ function pans(svg: string): Pan[][] {
         const pan = {
           left: Number(m[1]),
           rim: Number(m[2]),
-          shoulder: Number(m[3]),
-          right: Number(m[4]),
+          hook: { x: Number(m[3]), y: Number(m[4]) },
+          right: Number(m[5]),
         };
         return { ...pan, things: things.filter((t) => t.x >= pan.left && t.x < pan.right) };
       });
@@ -48,8 +54,17 @@ function pans(svg: string): Pan[][] {
 
 const fruit = (thing: string, k: number) => Array.from({ length: k }, () => thing);
 
-test("every row of things on a pan lies inside its strings, below where they spread", () => {
-  for (const k of [1, 3, 4, 5, 6, 8]) {
+/** inside tells whether a point lies between a pan's two strings, at least 2 px from each. */
+function inside(pan: Pan, x: number, y: number): boolean {
+  const down = (y - pan.hook.y) / (pan.rim - pan.hook.y);
+  return (
+    x > pan.hook.x + (pan.left - pan.hook.x) * down + 2 &&
+    x < pan.hook.x + (pan.right - pan.hook.x) * down - 2
+  );
+}
+
+test("every row of things on a pan lies inside its strings", () => {
+  for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const svg = drawn({
       kind: "balance",
       scales: [
@@ -60,8 +75,10 @@ test("every row of things on a pan lies inside its strings, below where they spr
     assert.equal(left!.things.length + right!.things.length, 2 + k, `${k} things`);
     for (const pan of [left!, right!])
       for (const t of pan.things) {
-        assert.ok(t.x > pan.left && t.x + t.w < pan.right, `${k}: a thing crosses a string`);
-        assert.ok(t.y > pan.shoulder, `${k}: a thing stands above where the strings spread`);
+        assert.ok(
+          inside(pan, t.x, t.y) && inside(pan, t.x + t.w, t.y),
+          `${k}: a thing crosses a string`,
+        );
         assert.ok(t.y + t.w <= pan.rim + 1, `${k}: a thing sinks below the rim`);
       }
   }
@@ -93,7 +110,7 @@ test("the balances of one scene are drawn the same size", () => {
   });
   const [one, two] = pans(svg);
   const widths = (b: Pan[]) => b.map((p) => p.right - p.left);
-  const depths = (b: Pan[]) => b.map((p) => p.rim - p.shoulder);
+  const depths = (b: Pan[]) => b.map((p) => p.rim - p.hook.y);
   assert.deepEqual(widths(one!), widths(two!));
   assert.deepEqual(depths(one!), depths(two!));
 });
