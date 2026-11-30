@@ -4,12 +4,15 @@ import { balanceSolver } from "./balance.ts";
 import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
+import { chessSolver } from "./chess.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
+import { countersSolver } from "./counters.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
+import { cutSolver } from "./cut.ts";
 import { dieSolver } from "./die.ts";
 import { discsSolver } from "./discs.ts";
 import { displaySolver } from "./display.ts";
@@ -110,6 +113,9 @@ export const solvers: readonly Solver[] = [
   discsSolver,
   spinnerSolver,
   leverSolver,
+  countersSolver,
+  chessSolver,
+  cutSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

@@ -5,6 +5,7 @@ import { bits } from "./bits.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
+import { chess } from "./chess.ts";
 import { choices } from "./choices.ts";
 import { clock } from "./clock.ts";
 import { codes } from "./codes.ts";
@@ -12,8 +13,10 @@ import { coins } from "./coins.ts";
 import { column } from "./column.ts";
 import { commands } from "./commands.ts";
 import { containers } from "./containers.ts";
+import { counters } from "./counters.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
+import { cut } from "./cut.ts";
 import { die } from "./die.ts";
 import { discs } from "./discs.ts";
 import { display } from "./display.ts";
@@ -126,4 +129,7 @@ export const kinds: readonly Kind[] = [
   discs,
   spinner,
   lever,
+  counters,
+  chess,
+  cut,
 ];
