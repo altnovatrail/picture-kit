@@ -35,13 +35,13 @@ export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from
 export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
 export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
 export { type CountfigQuestion, countfigSolver } from "./solve/countfig.ts";
-export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
   type EnumerateGivens,
   type EnumerateQuestion,
   enumerateSolver,
   type ShelfRule,
 } from "./solve/enumerate.ts";
+export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
   type GroupsQuestion,
   groupsSolver,
@@ -49,7 +49,6 @@ export {
   type Selection,
 } from "./solve/groups.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
-export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
 export {
   type OrderClue,
   type OrderEvent,
@@ -58,6 +57,7 @@ export {
   orderSolver,
   type Who,
 } from "./solve/order.ts";
+export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
 export {
   type PigeonholeGivens,
   type PigeonholeQuestion,
