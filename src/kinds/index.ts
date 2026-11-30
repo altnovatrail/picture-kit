@@ -12,6 +12,7 @@ import { containers } from "./containers.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { die } from "./die.ts";
+import { discs } from "./discs.ts";
 import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { features } from "./features.ts";
@@ -98,4 +99,5 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  discs,
 ];
