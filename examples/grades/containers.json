@@ -9,5 +9,21 @@
   { "grade": 6, "why": "the 8, 5 and 3 pouring puzzle, steps ahead" },
   { "grade": 5, "why": "tap, sink and two vessels, tracking amounts" },
   { "grade": 2, "why": "how much more fills each jug, reading marks" },
-  { "grade": 5, "why": "marks every 20 litres, buckets of 15 to divide" }
+  { "grade": 5, "why": "marks every 20 litres, buckets of 15 to divide" },
+  { "grade": 3, "why": "fill a bucket exactly with two jugs, fewest jugfuls" },
+  { "grade": 3, "why": "a bottle shared into three glasses, what is left" },
+  { "grade": 4, "why": "a tap, jugs of 9 and 4 litres: measure 1 litre" },
+  { "grade": 4, "why": "four glasses made equal in the fewest pours" },
+  { "grade": 4, "why": "read the tank's marks, then count the jugs that fill it" },
+  { "grade": 4, "why": "half poured back and forth each time, the next amounts" },
+  { "grade": 5, "why": "a tap and a sink: fewest pours to measure 2 litres" },
+  { "grade": 5, "why": "working back from the last row to the first" },
+  { "grade": 5, "why": "share twelve litres in halves with jugs of 8 and 5" },
+  { "grade": 5, "why": "two jugfuls overfill the bucket by 2 l: the jug's size" },
+  { "grade": 6, "why": "halves of ten litres with jugs of 7 and 3: fewest pours" },
+  { "grade": 6, "why": "jugs of 6 l and 9 l: which amounts can be measured" },
+  { "grade": 6, "why": "twenty-four litres shared in three equal parts, fewest pours" },
+  { "grade": 6, "why": "each pour doubles the glass it fills: work back to the start" },
+  { "grade": 6, "why": "tap and sink: fewest pours for 4 litres in two jugs" },
+  { "grade": 6, "why": "fill a 100-litre tank exactly with 8 and 5 litre buckets" }
 ]
