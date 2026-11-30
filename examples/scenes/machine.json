@@ -1,0 +1,239 @@
+[
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "ops": ["+5", "×2"],
+        "values": [7, null, "?"]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "green",
+        "ops": ["-4", "×3"],
+        "values": ["?", null, 27]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "purple",
+        "ops": ["×3", "+8"],
+        "values": [5, "?", 23]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "orange",
+        "ops": ["+6", "?"],
+        "values": [4, 10, 20]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "red",
+        "ops": ["+7", "halve"],
+        "values": [9, null, "?"]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "ops": ["halve", "+7", "reverse"],
+        "values": [56, 28, 35, "?"]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "green",
+        "ops": ["×2", "+6", "÷4"],
+        "values": ["?", null, null, 9]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "label": "A",
+        "ops": ["×2", "+10"],
+        "values": ["?", null, null]
+      },
+      {
+        "label": "B",
+        "ops": ["×4", "-6"],
+        "values": ["?", null, null]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "purple",
+        "ops": ["×2", "+1"],
+        "values": [3, null, null]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "orange",
+        "ops": ["reverse", "-45", "×2"],
+        "values": [38, null, null, "?"]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "pink",
+        "ops": ["digit sum", "×5"],
+        "values": ["?", null, 35]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "blue",
+        "ops": ["square", "-1", "÷8"],
+        "values": ["?", null, null, 6]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "pink",
+        "ops": ["×3", "+4", "÷2", "-7", "double", "digit sum"],
+        "values": [12, 36, 40, 20, 13, 26, "?"]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "label": "A",
+        "color": "green",
+        "ops": ["×3", "-4"],
+        "values": ["?", null, null]
+      },
+      {
+        "label": "B",
+        "color": "red",
+        "ops": ["+4", "×2"],
+        "values": ["?", null, null]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "orange",
+        "ops": ["÷4", "?"],
+        "values": [36, 9, 81]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "purple",
+        "ops": ["×3", "+6", "÷3", "-2"],
+        "values": ["?", null, null, null, 15]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "green",
+        "ops": ["reverse", "×2"],
+        "values": ["?", null, 84]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "red",
+        "ops": ["×3", "+2"],
+        "values": [1, null, null]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "label": "A",
+        "color": "blue",
+        "ops": ["square"],
+        "values": ["?", null]
+      },
+      {
+        "label": "B",
+        "color": "orange",
+        "ops": ["×5", "+6"],
+        "values": ["?", null, null]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "brown",
+        "ops": ["×5", "?", "square", "-1", "digit sum"],
+        "values": [8, 40, 10, 100, 99, 18]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "pink",
+        "ops": ["square", "-4", "reverse"],
+        "values": ["?", null, null, 23]
+      }
+    ]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "green",
+        "ops": ["reverse", "+9"],
+        "values": [13, null, null]
+      }
+    ]
+  }
+]

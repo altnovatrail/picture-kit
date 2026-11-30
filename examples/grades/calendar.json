@@ -16,5 +16,21 @@
     "grade": 1,
     "why": "weekday names hidden, the 1st known, find the 15th",
     "skills": ["calendar"]
-  }
+  },
+  { "grade": 3, "why": "only the first week shows: how many Fridays in June" },
+  { "grade": 3, "why": "March has 31 days: the weekday of the 1st of April" },
+  { "grade": 4, "why": "a February of 28 days: the same date in March" },
+  { "grade": 4, "why": "the 13th is a Friday: the weekday of the next month's 1st" },
+  { "grade": 4, "why": "the next month whose 2nd falls on a Wednesday" },
+  { "grade": 5, "why": "three Sundays fall on even dates: the weekday of the 20th" },
+  { "grade": 5, "why": "in a leap year: the weekday after 28 February" },
+  { "grade": 5, "why": "every third and every fourth day, past the month's end" },
+  { "grade": 5, "why": "five Fridays, Saturdays and Sundays: the weekday of the 18th" },
+  { "grade": 5, "why": "Monday the 28th to Wednesday the 6th: the month's length" },
+  { "grade": 6, "why": "from the 1st of September to Christmas: the weekday" },
+  { "grade": 6, "why": "counting back from a March date to the 1st of January" },
+  { "grade": 6, "why": "Friday the 13th in January: the next month it returns" },
+  { "grade": 6, "why": "seven running dates total 76, so they cross a month's end" },
+  { "grade": 6, "why": "born on 29 February: the weekday of the next real birthday" },
+  { "grade": 6, "why": "a March page: the weekday of the 1st of May" }
 ]

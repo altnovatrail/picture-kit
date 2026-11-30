@@ -184,7 +184,7 @@ test("the words say every value the picture writes, and a question mark for the 
   );
   assert.equal(
     motion.describe(river),
-    "A river flowing from left to right, its current 3 km/h. Piers along it, from left to right: A and B. Distances: from A to B, 30 km. A log raft at A goes right, downstream, with no speed of its own, drifting with the current. A sailboat at B goes left, upstream, at 12 km/h in still water.",
+    "A river flowing from left to right, its current 3 km/h. Piers along it, from left to right: A and B. Distances: from A to B, 30 km. A log raft at A goes right, downstream, with no speed of its own, drifting with the current. A sailing boat at B goes left, upstream, at 12 km/h in still water.",
   );
   assert.equal(
     motion.describe(ring),

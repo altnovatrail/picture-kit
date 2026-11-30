@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
-import { holders } from "../src/kinds/groups.ts";
+import { type GroupsScene, groupsLayout, holders } from "../src/kinds/groups.ts";
 import { check, render } from "../src/render.ts";
-import { uses } from "./uses.ts";
+import { examples, uses } from "./uses.ts";
 
 const emoji = noto;
 
@@ -246,4 +246,77 @@ test("five holders and more keep within 640 pixels, on lines when one is too nar
     wide.alt,
     /^3 groups in 2 lines, one under another\. Line 1 from the top, from left to right: a plate with 24 biscuits; a plate with 24 biscuits\. Line 2 /,
   );
+});
+
+type Rect = { x0: number; y0: number; x1: number; y1: number };
+type Shape = Rect | { cx: number; cy: number; rx: number; ry: number };
+
+/** within tells whether a point lies in a shape. */
+function within(x: number, y: number, s: Shape): boolean {
+  if ("cx" in s) return ((x - s.cx) / s.rx) ** 2 + ((y - s.cy) / s.ry) ** 2 <= 1 + 1e-9;
+  return x >= s.x0 - 1e-9 && x <= s.x1 + 1e-9 && y >= s.y0 - 1e-9 && y <= s.y1 + 1e-9;
+}
+
+/** inside tells whether every point along a box's edges lies in the union of the shapes. */
+function inside(box: Rect, holds: readonly Shape[]): boolean {
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const x = box.x0 + t * (box.x1 - box.x0);
+    const y = box.y0 + t * (box.y1 - box.y0);
+    for (const [px, py] of [
+      [x, box.y0],
+      [x, box.y1],
+      [box.x0, y],
+      [box.x1, y],
+    ] as const)
+      if (!holds.some((s) => within(px, py, s))) return false;
+  }
+  return true;
+}
+
+const gapOf = (a: Rect, b: Rect) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1);
+
+test("every thing a holder holds is drawn whole inside it, at every count and next to any fuller holder", () => {
+  for (const holder of holders.filter((h) => h !== "none"))
+    for (let k = 1; k <= 24; k++)
+      for (const fuller of [k, 24]) {
+        const scene = {
+          kind: "groups" as const,
+          groups: [
+            { holder, items: [{ thing: "fruit.pear", count: k }] },
+            { holder, items: [{ thing: "fruit.apple", count: fuller }] },
+          ],
+        };
+        for (const [i, g] of groupsLayout(scene).entries()) {
+          assert.ok(g.holds.length > 0, `${holder} ${k}`);
+          for (const t of g.things)
+            assert.ok(inside(t, g.holds), `${holder} ${k}/${fuller}: group ${i}`);
+        }
+      }
+});
+
+test("the things of a box in rows lie in its cells, and the gallery's holders hold theirs inside", () => {
+  for (const [n, scene] of examples("groups").entries())
+    for (const g of groupsLayout(scene as GroupsScene))
+      for (const t of g.things)
+        if (g.holds.length > 0) assert.ok(inside(t, g.holds), `scene ${n + 1}`);
+});
+
+test("all holders of a scene are drawn for the fullest, and loose things keep clear of them", () => {
+  const scene: GroupsScene = {
+    kind: "groups",
+    groups: [
+      { holder: "box", items: [{ thing: "fruit.pear", count: 2 }] },
+      { holder: "box", items: [{ thing: "fruit.pear", count: 9 }] },
+      { items: [{ thing: "fruit.apple", count: 3 }] },
+      { holder: "basket", items: [{ thing: "fruit.pear", count: 1 }] },
+    ],
+  };
+  const [a, b, loose, c] = groupsLayout(scene);
+  const size = (r: Rect) => [Math.round(r.x1 - r.x0), Math.round(r.y1 - r.y0)];
+  assert.deepEqual(size(a!.box), size(b!.box));
+  assert.deepEqual(size(a!.holds[0] as Rect), size(c!.holds[0] as Rect));
+  for (const t of loose!.things)
+    for (const g of [a!, b!, c!])
+      for (const h of g.holds) assert.ok(gapOf(t, h as Rect) >= 30, "loose things stand apart");
 });

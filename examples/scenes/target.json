@@ -144,5 +144,142 @@
         "total": "ask"
       }
     ]
-  }
+  },
+  {
+    "kind": "target",
+    "targets": [
+      {
+        "pegs": [
+          { "score": 3, "hoops": 2 },
+          { "score": 5 },
+          { "score": 8, "hoops": 1 },
+          { "score": 10, "hoops": 1 }
+        ],
+        "label": "Kim",
+        "color": "green"
+      },
+      {
+        "pegs": [
+          { "score": 3 },
+          { "score": 5, "hoops": 3 },
+          { "score": 8 },
+          { "score": 10, "hoops": 1 }
+        ],
+        "label": "Tom",
+        "color": "blue"
+      }
+    ]
+  },
+  { "kind": "target", "targets": [{ "zones": [2, 3, 5, 7], "bull": 10, "color": "purple" }] },
+  { "kind": "target", "targets": [{ "zones": [1, 3, 5, 7, 9, 11], "color": "orange" }] },
+  { "kind": "target", "targets": [{ "rings": [25, 10, 5, 1], "color": "green" }] },
+  { "kind": "target", "targets": [{ "zones": [3, 4, 6, 8, 9], "color": "blue" }] },
+  {
+    "kind": "target",
+    "targets": [
+      {
+        "zones": [2, { "ask": true }, 5, { "ask": true }],
+        "hits": [2, 2, 4],
+        "label": "A",
+        "total": 17,
+        "color": "purple"
+      },
+      {
+        "zones": [2, { "ask": true }, 5, { "ask": true }],
+        "hits": [2, 4, 4],
+        "label": "B",
+        "total": 22,
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "kind": "target",
+    "targets": [
+      { "pegs": [{ "score": 3 }, { "score": 5 }, { "score": 8 }, { "score": 11 }], "color": "red" }
+    ]
+  },
+  {
+    "kind": "target",
+    "targets": [
+      {
+        "pegs": [{ "ask": true, "hoops": 1 }, { "ask": true, "hoops": 1 }, { "ask": true }],
+        "label": "Ann",
+        "total": 9,
+        "color": "pink"
+      },
+      {
+        "pegs": [{ "ask": true }, { "ask": true, "hoops": 1 }, { "ask": true, "hoops": 1 }],
+        "label": "Ben",
+        "total": 11,
+        "color": "pink"
+      },
+      {
+        "pegs": [{ "ask": true, "hoops": 1 }, { "ask": true }, { "ask": true, "hoops": 1 }],
+        "label": "Cat",
+        "total": 10,
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "kind": "target",
+    "targets": [
+      { "rings": [{ "ask": true }, 6, 3], "hits": [1, 1, 2], "label": "Ann", "color": "purple" },
+      { "rings": [{ "ask": true }, 6, 3], "hits": [2, 3, 3], "label": "Ben", "color": "green" }
+    ]
+  },
+  { "kind": "target", "targets": [{ "rings": [20, 12, 7, 3], "color": "blue" }] },
+  { "kind": "target", "targets": [{ "rings": [7, 5], "color": "red" }] },
+  {
+    "kind": "target",
+    "targets": [
+      {
+        "rings": [{ "ask": true }, { "ask": true }, { "ask": true }],
+        "hits": [1, 1, 3],
+        "label": "A",
+        "total": 22,
+        "color": "green"
+      },
+      {
+        "rings": [{ "ask": true }, { "ask": true }, { "ask": true }],
+        "hits": [2, 2, 3],
+        "label": "B",
+        "total": 12,
+        "color": "green"
+      },
+      {
+        "rings": [{ "ask": true }, { "ask": true }, { "ask": true }],
+        "hits": [1, 3, 3],
+        "label": "C",
+        "total": 14,
+        "color": "green"
+      },
+      {
+        "rings": [{ "ask": true }, { "ask": true }, { "ask": true }],
+        "hits": [1, 2, 2],
+        "label": "D",
+        "total": "ask",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "kind": "target",
+    "targets": [
+      {
+        "pegs": [
+          { "score": 1 },
+          { "score": 2 },
+          { "score": 4 },
+          { "score": 8 },
+          { "score": 16 },
+          { "score": 32 }
+        ],
+        "color": "orange"
+      }
+    ]
+  },
+  { "kind": "target", "targets": [{ "rings": [40, 39, 24, 23, 17, 16], "color": "purple" }] },
+  { "kind": "target", "targets": [{ "zones": [6, 9, 12, 15], "bull": 24, "color": "yellow" }] }
 ]

@@ -195,5 +195,238 @@
       { "in": [1, 2, 3], "count": 4 },
       { "in": [], "count": 5 }
     ]
+  },
+  {
+    "kind": "venn",
+    "box": "words",
+    "sets": [
+      { "label": "has letter a", "color": "orange" },
+      { "label": "has letter e", "color": "green" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["cat", "map", "hand"] },
+      { "in": [1, 2], "texts": ["cake", "sea", "late"] },
+      { "in": [2], "texts": ["bee", "tree", "lamb", "pen"] },
+      { "in": [], "texts": ["dog", "sun", "milk"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "Class 3B",
+    "sets": [{ "label": "chess: 14", "color": "yellow" }, { "label": "art: 10", "color": "pink" }],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "count": 4 },
+      { "in": [2], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "25 pupils",
+    "sets": [
+      { "label": "apples: 16", "thing": "fruit.apple", "color": "red" },
+      { "label": "pears: 14", "thing": "fruit.pear", "color": "green" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "ask": true },
+      { "in": [2], "ask": true },
+      { "in": [], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "inside",
+    "box": "32 pupils",
+    "sets": [
+      { "label": "has a pet", "color": "green" },
+      { "label": "a cat", "thing": "animal.cat", "color": "orange" },
+      { "label": "a dog", "thing": "animal.dog", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "count": 9 },
+      { "in": [1, 3], "count": 7 },
+      { "in": [], "count": 5 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "chain",
+    "box": "1 to 15",
+    "sets": [
+      { "label": "odd", "color": "yellow" },
+      { "label": "×3 table", "color": "purple" },
+      { "label": "even", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["1", "5", "7", "13"] },
+      { "in": [1, 2], "texts": ["3", "9", "15"] },
+      { "in": [2, 3], "texts": ["6", "12"] },
+      { "in": [3], "texts": ["2", "4", "8", "10", "14"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "30 pupils",
+    "sets": [
+      { "label": "cinema: 17", "color": "purple" },
+      { "label": "theatre: 12", "color": "red" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "ask": true },
+      { "in": [2], "ask": true },
+      { "in": [], "count": 6 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "25 pupils",
+    "sets": [
+      { "label": "English: 14", "color": "blue" },
+      { "label": "French: 11", "color": "red" },
+      { "label": "German: 8", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1], "count": 6 },
+      { "in": [1, 2], "ask": true },
+      { "in": [2], "count": 4 },
+      { "in": [1, 3], "ask": true },
+      { "in": [1, 2, 3], "count": 2 },
+      { "in": [2, 3], "ask": true },
+      { "in": [3], "count": 3 },
+      { "in": [], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "numbers 1 to 7",
+    "sets": [{ "color": "blue" }, { "color": "yellow" }, { "color": "red" }],
+    "regions": [
+      { "in": [1], "texts": ["1"] },
+      { "in": [1, 2], "texts": ["7"] },
+      { "in": [1, 2, 3], "texts": ["4"] },
+      { "in": [2, 3], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "numbers",
+    "sets": [{ "label": "odd", "color": "yellow" }, { "label": "prime", "color": "green" }],
+    "regions": [
+      { "in": [1], "texts": ["1", "9", "15", "21"] },
+      { "in": [1, 2], "texts": ["3", "7", "13", "23"] },
+      { "in": [2], "ask": true },
+      { "in": [], "texts": ["4", "10", "16", "22"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "the class",
+    "sets": [
+      { "label": "chess: 1/2", "color": "yellow" },
+      { "label": "cards: 1/3", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "texts": ["1/4"] },
+      { "in": [2], "ask": true },
+      { "in": [], "count": 5 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "1 to 100",
+    "sets": [{ "label": "squares", "color": "blue" }, { "label": "cubes", "color": "orange" }],
+    "regions": [
+      { "in": [1], "texts": ["4", "9", "16", "25", "36", "49", "81", "100"] },
+      { "in": [1, 2], "texts": ["1", "64"] },
+      { "in": [2], "texts": ["8", "27"] },
+      { "in": [], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "numbers 1 to 7",
+    "sets": [{ "color": "blue" }, { "color": "yellow" }, { "color": "red" }]
+  },
+  {
+    "kind": "venn",
+    "box": "26 pupils",
+    "sets": [
+      { "label": "chess: 10", "color": "yellow" },
+      { "label": "art: 12", "color": "pink" },
+      { "label": "drama: 11", "color": "purple" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "ask": true },
+      { "in": [2], "ask": true },
+      { "in": [1, 3], "ask": true },
+      { "in": [1, 2, 3], "count": 2 },
+      { "in": [2, 3], "ask": true },
+      { "in": [3], "ask": true },
+      { "in": [], "count": 4 }
+    ]
+  },
+  {
+    "kind": "venn",
+    "sets": [
+      { "label": "English: 70%", "color": "blue" },
+      { "label": "German: 50%", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "count": 6 },
+      { "in": [2], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "sets": [
+      { "label": "divides 24", "color": "green" },
+      { "label": "divides 36", "color": "orange" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["8", "24"] },
+      { "in": [1, 2], "texts": ["1", "2", "3", "4", "6", { "ask": true }] },
+      { "in": [2], "texts": ["9", "18", "36"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "layout": "chain",
+    "box": "28 pupils",
+    "sets": [
+      { "label": "football: 12", "color": "green" },
+      { "label": "running: 11", "color": "orange" },
+      { "label": "chess: 10", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [1, 2], "count": 5 },
+      { "in": [2], "ask": true },
+      { "in": [2, 3], "count": 4 },
+      { "in": [3], "ask": true },
+      { "in": [], "ask": true }
+    ]
+  },
+  {
+    "kind": "venn",
+    "sets": [
+      { "label": "dance: 19", "color": "blue" },
+      { "label": "art: 17", "color": "pink" },
+      { "label": "music: 16", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1], "count": 10 },
+      { "in": [1, 2], "count": 4 },
+      { "in": [2], "count": 7 },
+      { "in": [1, 3], "count": 3 },
+      { "in": [1, 2, 3], "ask": true },
+      { "in": [2, 3], "ask": true },
+      { "in": [3], "ask": true }
+    ]
   }
 ]

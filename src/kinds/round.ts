@@ -162,22 +162,22 @@ export function gapsOf(count: number, from: number, to: number): number[] {
 
 type Frac = { p: number; q: number };
 
-function gcd(a: number, b: number): number {
+export function gcd(a: number, b: number): number {
   let x = Math.abs(a);
   let y = Math.abs(b);
   while (y) [x, y] = [y, x % y];
   return x || 1;
 }
 
-function frac(p: number, q = 1): Frac {
+export function frac(p: number, q = 1): Frac {
   const g = gcd(p, q) * (q < 0 ? -1 : 1);
   return { p: p / g, q: q / g };
 }
 
-const plus = (a: Frac, b: Frac): Frac => frac(a.p * b.q + b.p * a.q, a.q * b.q);
-const minus = (a: Frac, b: Frac): Frac => frac(a.p * b.q - b.p * a.q, a.q * b.q);
-const times = (a: Frac, b: Frac): Frac => frac(a.p * b.p, a.q * b.q);
-const over = (a: Frac, b: Frac): Frac => frac(a.p * b.q, a.q * b.p);
+export const plus = (a: Frac, b: Frac): Frac => frac(a.p * b.q + b.p * a.q, a.q * b.q);
+export const minus = (a: Frac, b: Frac): Frac => frac(a.p * b.q - b.p * a.q, a.q * b.q);
+export const times = (a: Frac, b: Frac): Frac => frac(a.p * b.p, a.q * b.q);
+export const over = (a: Frac, b: Frac): Frac => frac(a.p * b.q, a.q * b.p);
 
 /**
  * arcValue tells what the lengths of a ring's arcs, and of the whole ring,
@@ -448,12 +448,12 @@ function grow(box: Box, p: P, rx = 0, ry = rx): void {
   box.y1 = Math.max(box.y1, p.y + ry);
 }
 
-function polar(r: number, a: number): P {
+export function polar(r: number, a: number): P {
   return { x: r * Math.cos(a), y: r * Math.sin(a) };
 }
 
 /** outside is where a text w by h stands just outside radius r at angle a: its box touches the circle from outside. */
-function outside(r: number, a: number, w: number, h: number): P {
+export function outside(r: number, a: number, w: number, h: number): P {
   const u = polar(1, a);
   const reach = r + Math.abs(u.x) * (w / 2) + Math.abs(u.y) * (h / 2);
   return polar(reach, a);
@@ -492,7 +492,7 @@ function reachOf(ring: Ring, places: readonly RoundPlace[]): number {
   return reach;
 }
 
-function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void {
+export function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void {
   const len = Math.hypot(dir.x, dir.y) || 1;
   const u = { x: dir.x / len, y: dir.y / len };
   const back = { x: tip.x - u.x * size, y: tip.y - u.y * size };
@@ -509,7 +509,7 @@ function arrowHead(pen: Pen, tip: P, dir: P, color: string, size: number): void 
   });
 }
 
-function arcPath(r: number, a0: number, a1: number): string {
+export function arcPath(r: number, a0: number, a1: number): string {
   const p0 = polar(r, a0);
   const p1 = polar(r, a1);
   const sweep = a1 > a0 ? 1 : 0;

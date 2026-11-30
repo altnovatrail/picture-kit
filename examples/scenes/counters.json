@@ -1,0 +1,609 @@
+[
+  {
+    "kind": "counters",
+    "cells": ["animal.frog", "animal.frog", null, "animal.turtle", "animal.turtle"],
+    "goal": ["animal.turtle", "animal.turtle", null, "animal.frog", "animal.frog"],
+    "moves": ["slide", "jump"],
+    "ways": [
+      {
+        "thing": "animal.frog",
+        "way": "right"
+      },
+      {
+        "thing": "animal.turtle",
+        "way": "left"
+      }
+    ]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "card": "2"
+      },
+      {
+        "card": "4"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "card": "3"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      }
+    ],
+    "goal": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "orange"
+      },
+      {
+        "ball": "orange"
+      },
+      null,
+      {
+        "ball": "orange"
+      },
+      null
+    ],
+    "moves": ["capture"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "animal.rabbit",
+      "animal.rabbit",
+      "animal.rabbit",
+      null,
+      "animal.hedgehog",
+      "animal.hedgehog",
+      "animal.hedgehog"
+    ],
+    "goal": [
+      "animal.hedgehog",
+      "animal.hedgehog",
+      "animal.hedgehog",
+      null,
+      "animal.rabbit",
+      "animal.rabbit",
+      "animal.rabbit"
+    ],
+    "moves": ["slide", "jump"],
+    "ways": [
+      {
+        "thing": "animal.rabbit",
+        "way": "right"
+      },
+      {
+        "thing": "animal.hedgehog",
+        "way": "left"
+      }
+    ]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "thing.coin",
+      "thing.coin",
+      "thing.coin",
+      "thing.coin",
+      "thing.coin",
+      "thing.coin",
+      "thing.coin",
+      "thing.coin"
+    ],
+    "moves": ["pile"],
+    "over": 2
+  },
+  {
+    "kind": "counters",
+    "cells": ["animal.chick", null, "animal.chick", "animal.duck", "animal.duck"],
+    "goal": ["animal.duck", "animal.duck", null, "animal.chick", "animal.chick"],
+    "moves": ["slide", "jump"],
+    "ways": [
+      {
+        "thing": "animal.chick",
+        "way": "right"
+      },
+      {
+        "thing": "animal.duck",
+        "way": "left"
+      }
+    ]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      null,
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      null
+    ],
+    "goal": [
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      null,
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      null
+    ],
+    "moves": ["slide", "jump"],
+    "ring": true
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      null,
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      null
+    ],
+    "moves": ["capture"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      null,
+      null
+    ],
+    "goal": [
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "black"
+      },
+      null,
+      null
+    ],
+    "moves": ["pair"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "card": "4"
+      },
+      {
+        "card": "6"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "card": "3"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "5"
+      }
+    ],
+    "moves": ["swap-any"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "animal.ladybug",
+      "animal.ladybug",
+      "animal.ladybug",
+      null,
+      "animal.ant",
+      "animal.ant"
+    ],
+    "goal": [
+      "animal.ant",
+      "animal.ant",
+      null,
+      "animal.ladybug",
+      "animal.ladybug",
+      "animal.ladybug"
+    ],
+    "moves": ["slide", "jump"],
+    "ways": [
+      {
+        "thing": "animal.ladybug",
+        "way": "right"
+      },
+      {
+        "thing": "animal.ant",
+        "way": "left"
+      }
+    ]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie",
+      "food.cookie"
+    ],
+    "moves": ["pile"],
+    "over": 2
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "yellow",
+        "label": "1"
+      },
+      {
+        "ball": "yellow",
+        "label": "2"
+      },
+      {
+        "ball": "yellow",
+        "label": "3"
+      },
+      {
+        "ball": "yellow",
+        "label": "4"
+      },
+      null
+    ],
+    "goal": [
+      {
+        "ball": "yellow",
+        "label": "4"
+      },
+      {
+        "ball": "yellow",
+        "label": "3"
+      },
+      {
+        "ball": "yellow",
+        "label": "2"
+      },
+      {
+        "ball": "yellow",
+        "label": "1"
+      },
+      null
+    ],
+    "moves": ["slide", "jump"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "animal.frog",
+      "animal.frog",
+      "animal.frog",
+      "animal.frog",
+      null,
+      "animal.turtle",
+      "animal.turtle",
+      "animal.turtle",
+      "animal.turtle"
+    ],
+    "goal": [
+      "animal.turtle",
+      "animal.turtle",
+      "animal.turtle",
+      "animal.turtle",
+      null,
+      "animal.frog",
+      "animal.frog",
+      "animal.frog",
+      "animal.frog"
+    ],
+    "moves": ["slide", "jump"],
+    "ways": [
+      {
+        "thing": "animal.frog",
+        "way": "right"
+      },
+      {
+        "thing": "animal.turtle",
+        "way": "left"
+      }
+    ]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      null,
+      {
+        "ball": "purple"
+      },
+      {
+        "ball": "purple"
+      },
+      {
+        "ball": "purple"
+      },
+      null,
+      {
+        "ball": "purple"
+      },
+      {
+        "ball": "purple"
+      },
+      {
+        "ball": "purple"
+      },
+      null
+    ],
+    "moves": ["capture"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "card": "1"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "3"
+      },
+      null
+    ],
+    "goal": [
+      {
+        "card": "3"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "1"
+      },
+      null
+    ],
+    "moves": ["slide"],
+    "ring": true
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "card": "3"
+      },
+      {
+        "card": "7"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "card": "5"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "6"
+      },
+      {
+        "card": "4"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "white"
+      },
+      null,
+      null
+    ],
+    "goal": [
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "white"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "black"
+      },
+      {
+        "ball": "black"
+      },
+      null,
+      null
+    ],
+    "moves": ["pair"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      null,
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      null
+    ],
+    "goal": [
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      null,
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      null
+    ],
+    "moves": ["slide", "jump"],
+    "ring": true
+  }
+]
