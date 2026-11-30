@@ -1,6 +1,7 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
+import { barsSolver } from "./bars.ts";
 import { calendarSolver } from "./calendar.ts";
 import { clockSolver } from "./clock.ts";
 import { coinsSolver } from "./coins.ts";
@@ -18,6 +19,7 @@ import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
+import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { orderSolver } from "./order.ts";
@@ -40,6 +42,7 @@ import {
 } from "./proof.ts";
 import { pyramidSolver } from "./pyramid.ts";
 import { roundSolver } from "./round.ts";
+import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
@@ -82,6 +85,9 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  machineSolver,
+  barsSolver,
+  shadeSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
