@@ -110,6 +110,11 @@ function alone(fig: Figure): boolean[] {
   return fig.at.map((p) => fig.segs.every(([a, b]) => toSegment(p, a, b) > near));
 }
 
+/** lonePoints tells which points of a scene lie on no segment, so that no shape has them. */
+export function lonePoints(f: CountfigScene): boolean[] {
+  return alone(figureOf(f));
+}
+
 /** letterPlaces finds a place for each point's letter, in pixels from the figure's top left. */
 function letterPlaces(f: CountfigScene, fig: Figure, unit: number): { at: P; clear: number }[] {
   const px = fig.at.map((p) => ({ x: p.x * unit, y: p.y * unit }));

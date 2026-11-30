@@ -10,15 +10,16 @@ export function isObj(value: unknown): value is Obj {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** only records a problem for every member that the kind does not know. */
+/** only records a problem for every member that the kind, or another reader, does not know. */
 export function only(
   value: Obj,
   members: readonly string[],
   path: string,
   problems: Problems,
+  of = "this kind",
 ): void {
   for (const key of Object.keys(value)) {
-    if (!members.includes(key)) problems.push(`${path}.${key}: not a member of this kind`);
+    if (!members.includes(key)) problems.push(`${path}.${key}: not a member of ${of}`);
   }
 }
 
