@@ -1,0 +1,771 @@
+[
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 2],
+        "slot": 7
+      },
+      {
+        "at": [3, 2],
+        "slot": {
+          "ask": true
+        }
+      },
+      {
+        "at": [6, 2],
+        "slot": null
+      },
+      {
+        "at": [6, 5],
+        "slot": 5
+      },
+      {
+        "at": [6, 8],
+        "slot": 4
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1, 2],
+        "sum": 20
+      },
+      {
+        "through": [2, 3, 4],
+        "sum": 17
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [4, 4],
+        "slot": {
+          "ask": true
+        }
+      },
+      {
+        "at": [4, 2],
+        "slot": 3
+      },
+      {
+        "at": [4, 0],
+        "slot": 5
+      },
+      {
+        "at": [2, 5],
+        "slot": null
+      },
+      {
+        "at": [0, 6],
+        "slot": null
+      },
+      {
+        "at": [6, 5],
+        "slot": null
+      },
+      {
+        "at": [8, 6],
+        "slot": null
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1, 2]
+      },
+      {
+        "through": [0, 3, 4]
+      },
+      {
+        "through": [0, 5, 6]
+      }
+    ],
+    "sum": "equal",
+    "pool": [1, 2, 4, 6, 7],
+    "facts": {
+      "values": [4, 3, 5, 1, 7, 2, 6]
+    }
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [2, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [4, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [0, 2],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [2, 2],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [4, 2],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [0, 4],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [2, 4],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [4, 4],
+        "thing": "nature.tree"
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 1]
+      },
+      {
+        "at": [6, 3]
+      },
+      {
+        "at": [1, 5]
+      },
+      {
+        "at": [5, 0]
+      },
+      {
+        "at": [0, 3]
+      },
+      {
+        "at": [6, 5]
+      },
+      {
+        "at": [3, 0]
+      },
+      {
+        "at": [2, 6]
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1]
+      },
+      {
+        "through": [2, 3]
+      },
+      {
+        "through": [4, 5]
+      },
+      {
+        "through": [6, 7]
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 2]
+      },
+      {
+        "at": [7, 1]
+      },
+      {
+        "at": [1, 6]
+      },
+      {
+        "at": [6, 0]
+      },
+      {
+        "at": [0, 4]
+      },
+      {
+        "at": [7, 6]
+      },
+      {
+        "at": [2, 0]
+      },
+      {
+        "at": [4, 7]
+      },
+      {
+        "at": [3, 0]
+      },
+      {
+        "at": [7, 4]
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1]
+      },
+      {
+        "through": [2, 3]
+      },
+      {
+        "through": [4, 5],
+        "color": "red"
+      },
+      {
+        "through": [6, 7]
+      },
+      {
+        "through": [8, 9]
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 0],
+        "slot": 2
+      },
+      {
+        "at": [3, 0],
+        "slot": null
+      },
+      {
+        "at": [6, 0],
+        "slot": 4
+      },
+      {
+        "at": [0, 3],
+        "slot": null
+      },
+      {
+        "at": [3, 3],
+        "slot": 1
+      },
+      {
+        "at": [6, 3],
+        "slot": {
+          "ask": true
+        }
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1, 2],
+        "sum": 13
+      },
+      {
+        "through": [3, 4, 5],
+        "sum": 12
+      },
+      {
+        "through": [0, 3],
+        "sum": 8
+      },
+      {
+        "through": [1, 4],
+        "sum": 8
+      },
+      {
+        "through": [2, 5],
+        "sum": 9
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [6, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [3, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [3, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [1.5, 3],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [4.5, 3],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [3, 4],
+        "thing": "nature.tree"
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [1, 4],
+        "slot": null
+      },
+      {
+        "at": [4, 4],
+        "slot": null
+      },
+      {
+        "at": [6, 4],
+        "slot": null
+      },
+      {
+        "at": [1, 1],
+        "slot": null
+      },
+      {
+        "at": [1, 9],
+        "slot": null
+      },
+      {
+        "at": [5, 5],
+        "slot": null
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1, 2],
+        "run": true
+      },
+      {
+        "through": [3, 0, 4],
+        "run": true
+      },
+      {
+        "through": [3, 1, 5],
+        "run": true
+      },
+      {
+        "through": [2, 5, 4],
+        "run": true
+      }
+    ],
+    "sum": "equal",
+    "pool": [1, 2, 3, 4, 5, 6]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [3, 3],
+        "slot": null
+      },
+      {
+        "at": [0, 0],
+        "slot": null
+      },
+      {
+        "at": [6, 6],
+        "slot": null
+      },
+      {
+        "at": [3, 0],
+        "slot": null
+      },
+      {
+        "at": [3, 6],
+        "slot": null
+      },
+      {
+        "at": [6, 0],
+        "slot": null
+      },
+      {
+        "at": [0, 6],
+        "slot": null
+      },
+      {
+        "at": [0, 3],
+        "slot": null
+      },
+      {
+        "at": [6, 3],
+        "slot": null
+      }
+    ],
+    "lines": [
+      {
+        "through": [1, 0, 2]
+      },
+      {
+        "through": [3, 0, 4]
+      },
+      {
+        "through": [5, 0, 6]
+      },
+      {
+        "through": [7, 0, 8]
+      }
+    ],
+    "sum": "equal",
+    "pool": [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 0],
+        "name": "A"
+      },
+      {
+        "at": [3, 0],
+        "name": "B"
+      },
+      {
+        "at": [6, 0],
+        "name": "C"
+      },
+      {
+        "at": [1.5, 3],
+        "name": "D"
+      },
+      {
+        "at": [4.5, 3],
+        "name": "E"
+      },
+      {
+        "at": [3, 6],
+        "name": "F"
+      }
+    ],
+    "lines": [
+      {
+        "through": ["A", "B", "C"]
+      },
+      {
+        "through": ["A", "D", "F"]
+      },
+      {
+        "through": ["C", "E", "F"]
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [1, 4],
+        "name": "A"
+      },
+      {
+        "at": [4, 4],
+        "name": "B"
+      },
+      {
+        "at": [6, 4],
+        "name": "C"
+      },
+      {
+        "at": [1, 1],
+        "name": "D"
+      },
+      {
+        "at": [1, 9],
+        "name": "E"
+      },
+      {
+        "at": [5, 5],
+        "name": "F"
+      }
+    ],
+    "lines": [
+      {
+        "through": ["A", "B", "C"],
+        "run": true
+      },
+      {
+        "through": ["D", "A", "E"],
+        "run": true
+      },
+      {
+        "through": ["D", "B", "F"],
+        "run": true
+      },
+      {
+        "through": ["C", "F", "E"],
+        "run": true
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": {
+          "on": 0,
+          "angle": 0
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 45
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 90
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 135
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 180
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 225
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 270
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 315
+        }
+      }
+    ],
+    "lines": [
+      {
+        "circle": {
+          "centre": [4, 4],
+          "radius": 3.5
+        },
+        "through": [0, 1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "through": [0, 3]
+      },
+      {
+        "through": [1, 6]
+      },
+      {
+        "through": [2, 5]
+      },
+      {
+        "through": [4, 7]
+      },
+      {
+        "through": [3, 6]
+      },
+      {
+        "through": [2, 7]
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "lattice": true,
+    "points": [
+      {
+        "at": [0, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [3, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [0, 4],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [3, 4],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [6, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [6, 4],
+        "thing": "nature.tree"
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [0, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [4, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [10, 0],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [0, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [6, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [10, 6],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [2.4, 2.4],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [5, 3],
+        "thing": "nature.tree"
+      },
+      {
+        "at": [7.6, 3.6],
+        "thing": "nature.tree"
+      }
+    ]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [8, 1],
+        "slot": 3
+      },
+      {
+        "at": [8, 9],
+        "slot": null
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 270
+        },
+        "slot": null
+      },
+      {
+        "at": {
+          "on": 1,
+          "angle": 90
+        },
+        "slot": 6
+      },
+      {
+        "at": [8, 5],
+        "slot": {
+          "ask": true
+        }
+      },
+      {
+        "at": {
+          "on": 0,
+          "angle": 225
+        },
+        "slot": 5
+      },
+      {
+        "at": {
+          "on": 1,
+          "angle": 135
+        },
+        "slot": null
+      }
+    ],
+    "lines": [
+      {
+        "circle": {
+          "centre": [5, 5],
+          "radius": 5
+        },
+        "through": [0, 2, 5, 1]
+      },
+      {
+        "circle": {
+          "centre": [11, 5],
+          "radius": 5
+        },
+        "through": [0, 3, 6, 1]
+      },
+      {
+        "through": [0, 4, 1]
+      }
+    ],
+    "sum": "equal",
+    "pool": [1, 2, 4, 7]
+  },
+  {
+    "kind": "lines",
+    "points": [
+      {
+        "at": [4, 4],
+        "slot": null
+      },
+      {
+        "at": [4, 2],
+        "slot": null
+      },
+      {
+        "at": [4, 0],
+        "slot": null
+      },
+      {
+        "at": [2, 5],
+        "slot": null
+      },
+      {
+        "at": [0, 6],
+        "slot": null
+      },
+      {
+        "at": [6, 5],
+        "slot": null
+      },
+      {
+        "at": [8, 6],
+        "slot": null
+      }
+    ],
+    "lines": [
+      {
+        "through": [0, 1, 2]
+      },
+      {
+        "through": [0, 3, 4]
+      },
+      {
+        "through": [0, 5, 6]
+      }
+    ],
+    "sum": "equal",
+    "pool": [1, 2, 3, 4, 5, 6, 7]
+  }
+]

@@ -38,6 +38,7 @@ import { groupsSolver } from "./groups.ts";
 import { growthSolver } from "./growth.ts";
 import { layersSolver } from "./layers.ts";
 import { leverSolver } from "./lever.ts";
+import { linesSolver } from "./lines.ts";
 import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
@@ -66,6 +67,7 @@ import {
 } from "./proof.ts";
 import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { rectsSolver } from "./rects.ts";
 import { riverSolver } from "./river.ts";
 import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
@@ -74,6 +76,7 @@ import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
 import { spinnerSolver } from "./spinner.ts";
+import { statesSolver } from "./states.ts";
 import { streetsSolver } from "./streets.ts";
 import { stripsSolver } from "./strips.ts";
 import { tanksSolver } from "./tanks.ts";
@@ -160,6 +163,9 @@ export const solvers: readonly Solver[] = [
   motionSolver,
   timelineSolver,
   tracksSolver,
+  rectsSolver,
+  linesSolver,
+  statesSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

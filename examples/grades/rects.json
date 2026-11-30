@@ -1,0 +1,70 @@
+[
+  {
+    "grade": 5,
+    "why": "four areas of a split rectangle; the fourth from the other three"
+  },
+  {
+    "grade": 5,
+    "why": "perimeters of four parts: opposite corners add up alike"
+  },
+  {
+    "grade": 5,
+    "why": "two carpets on a floor; the overlap from the bare floor"
+  },
+  {
+    "grade": 5,
+    "why": "a strip folded twice; perimeters drop by twice the fold"
+  },
+  {
+    "grade": 5,
+    "why": "two overlapping squares; perimeter of the outline from three lengths"
+  },
+  {
+    "grade": 5,
+    "why": "a floor plan of rooms; one room from the others"
+  },
+  {
+    "grade": 5,
+    "why": "perimeter of the whole from a square and a strip"
+  },
+  {
+    "grade": 6,
+    "why": "five identical rectangles in a rectangle of known perimeter"
+  },
+  {
+    "grade": 6,
+    "why": "a rectangle tiled by squares; its perimeter from one side"
+  },
+  {
+    "grade": 6,
+    "why": "a staircase of three squares; the last side from the perimeter"
+  },
+  {
+    "grade": 6,
+    "why": "four identical rectangles round a square; one rectangle area"
+  },
+  {
+    "grade": 6,
+    "why": "three identical overlapping squares; the area they cover"
+  },
+  {
+    "grade": 6,
+    "why": "squares and strips with perimeters; perimeter of the whole"
+  },
+  {
+    "grade": 6,
+    "why": "a sheet folded right then left; the middle perimeter"
+  },
+  {
+    "grade": 6,
+    "why": "a strip folded twice; its length from two perimeters"
+  },
+  {
+    "grade": 6,
+    "why": "three equal areas; perimeter of the whole from one side"
+  },
+  {
+    "grade": 6,
+    "why": "six rooms, two lengths; the last room by stages"
+  }
+]

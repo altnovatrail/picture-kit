@@ -45,6 +45,7 @@ import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
 import { lever } from "./lever.ts";
 import { line } from "./line.ts";
+import { lines } from "./lines.ts";
 import { machine } from "./machine.ts";
 import { magic } from "./magic.ts";
 import { map } from "./map.ts";
@@ -63,6 +64,7 @@ import { pixels } from "./pixels.ts";
 import { plane } from "./plane.ts";
 import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
+import { rects } from "./rects.ts";
 import { river } from "./river.ts";
 import { rooms } from "./rooms.ts";
 import { ropes } from "./ropes.ts";
@@ -73,6 +75,7 @@ import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
 import { spinner } from "./spinner.ts";
+import { states } from "./states.ts";
 import { streets } from "./streets.ts";
 import { strips } from "./strips.ts";
 import { tangram } from "./tangram.ts";
@@ -176,4 +179,7 @@ export const kinds: readonly Kind[] = [
   motion,
   timeline,
   tracks,
+  rects,
+  lines,
+  states,
 ];
