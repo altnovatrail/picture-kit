@@ -172,7 +172,7 @@ function drawFlat(pen: Pen, value: Value, turn: Turn, x: number, y: number, size
 }
 
 /** facePrint draws the pips of a value, or a "?", on a box × box face, turned 90 a quarter turn clockwise. */
-function facePrint(pen: Pen, value: Value, turn: Turn = 0): void {
+export function facePrint(pen: Pen, value: Value, turn: Turn = 0): void {
   if (value === "?") {
     pen.text(box / 2, box / 2, "?", { size: 40 });
     return;

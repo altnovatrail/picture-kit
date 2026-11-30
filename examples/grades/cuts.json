@@ -1,0 +1,94 @@
+[
+  {
+    "grade": 4,
+    "why": "three cuts across a cake, each pair crossing inside"
+  },
+  {
+    "grade": 4,
+    "why": "three cuts through the centre of a pizza"
+  },
+  {
+    "grade": 5,
+    "why": "count the squares a diagonal of a bar passes through"
+  },
+  {
+    "grade": 4,
+    "why": "see whether every slice of the cake gets a candle"
+  },
+  {
+    "grade": 4,
+    "why": "count the strawberries on each quarter of a pancake"
+  },
+  {
+    "grade": 5,
+    "why": "a cut through the hole of a bagel makes two pieces"
+  },
+  {
+    "grade": 5,
+    "why": "choose the second cut that gives each cherry its own piece"
+  },
+  {
+    "grade": 4,
+    "why": "find the piece of the cake with no rose"
+  },
+  {
+    "grade": 4,
+    "why": "one cut across the teeth of a comb"
+  },
+  {
+    "grade": 6,
+    "why": "four cuts, every two crossing inside, at separate points"
+  },
+  {
+    "grade": 6,
+    "why": "three cuts across a bagel, two through the hole"
+  },
+  {
+    "grade": 6,
+    "why": "a slanting cut across the letter E"
+  },
+  {
+    "grade": 6,
+    "why": "which third cut crosses both cuts inside the cake"
+  },
+  {
+    "grade": 6,
+    "why": "squares a diagonal crosses: width plus height less their common part"
+  },
+  {
+    "grade": 6,
+    "why": "nine pieces of a cake: which hold two candles"
+  },
+  {
+    "grade": 6,
+    "why": "two cuts across a frame with a hole"
+  },
+  {
+    "grade": 6,
+    "why": "move four cuts so that no three meet at one point"
+  },
+  {
+    "grade": 5,
+    "why": "the diagonals and the middle line meet at one point"
+  },
+  {
+    "grade": 6,
+    "why": "five cuts: each new cut adds one more than it crosses"
+  },
+  {
+    "grade": 5,
+    "why": "a cut along a grid line and a diagonal of the board"
+  },
+  {
+    "grade": 4,
+    "why": "three cuts across a chocolate bar that never meet"
+  },
+  {
+    "grade": 6,
+    "why": "two cuts across the letter L, crossing inside it"
+  },
+  {
+    "grade": 5,
+    "why": "count the pieces that hold exactly one cherry"
+  }
+]

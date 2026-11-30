@@ -6,6 +6,7 @@ import { balanceSolver } from "./balance.ts";
 import { barsSolver } from "./bars.ts";
 import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
+import { blocksSolver } from "./blocks.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
 import { chordsSolver } from "./chords.ts";
@@ -18,6 +19,7 @@ import { countersSolver } from "./counters.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { cutSolver } from "./cut.ts";
+import { cutsSolver } from "./cuts.ts";
 import { dieSolver } from "./die.ts";
 import { discsSolver } from "./discs.ts";
 import { displaySolver } from "./display.ts";
@@ -30,6 +32,7 @@ import { foldSolver } from "./fold.ts";
 import { frameSolver } from "./frame.ts";
 import { gapsSolver } from "./gaps.ts";
 import { gearsSolver } from "./gears.ts";
+import { graphSolver } from "./graph.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { growthSolver } from "./growth.ts";
@@ -148,6 +151,9 @@ export const solvers: readonly Solver[] = [
   growthSolver,
   pixelsSolver,
   flowchartSolver,
+  cutsSolver,
+  blocksSolver,
+  graphSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

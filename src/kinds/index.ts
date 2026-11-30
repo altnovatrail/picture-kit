@@ -5,6 +5,7 @@ import { balance } from "./balance.ts";
 import { bars } from "./bars.ts";
 import { bins } from "./bins.ts";
 import { bits } from "./bits.ts";
+import { blocks } from "./blocks.ts";
 import { branches } from "./branches.ts";
 import { calendar } from "./calendar.ts";
 import { chart } from "./chart.ts";
@@ -22,6 +23,7 @@ import { counters } from "./counters.ts";
 import { countfig } from "./countfig.ts";
 import { cubes } from "./cubes.ts";
 import { cut } from "./cut.ts";
+import { cuts } from "./cuts.ts";
 import { die } from "./die.ts";
 import { discs } from "./discs.ts";
 import { display } from "./display.ts";
@@ -35,6 +37,7 @@ import { fraction } from "./fraction.ts";
 import { frame } from "./frame.ts";
 import { gauges } from "./gauges.ts";
 import { gears } from "./gears.ts";
+import { graph } from "./graph.ts";
 import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
 import { growth } from "./growth.ts";
@@ -164,4 +167,7 @@ export const kinds: readonly Kind[] = [
   growth,
   pixels,
   flowchart,
+  cuts,
+  blocks,
+  graph,
 ];
