@@ -16,12 +16,15 @@ import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { features } from "./features.ts";
 import { figure } from "./figure.ts";
+import { flowchart } from "./flowchart.ts";
 import { fold } from "./fold.ts";
 import { fraction } from "./fraction.ts";
+import { frame } from "./frame.ts";
 import { gauges } from "./gauges.ts";
 import { gears } from "./gears.ts";
 import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
+import { growth } from "./growth.ts";
 import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
 import { line } from "./line.ts";
@@ -34,6 +37,7 @@ import { overlay } from "./overlay.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
+import { pixels } from "./pixels.ts";
 import { plane } from "./plane.ts";
 import { pyramid } from "./pyramid.ts";
 import { ropes } from "./ropes.ts";
@@ -98,4 +102,8 @@ export const kinds: readonly Kind[] = [
   tubes,
   features,
   streets,
+  frame,
+  growth,
+  pixels,
+  flowchart,
 ];

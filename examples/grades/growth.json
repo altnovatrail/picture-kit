@@ -1,0 +1,18 @@
+[
+  { "grade": 6, "why": "a row of squares: three more matches each time" },
+  { "grade": 6, "why": "triangular numbers: the sum of 1 to 10" },
+  { "grade": 6, "why": "a border round a square: count the border alone" },
+  { "grade": 6, "why": "a house of cards: which storey count uses exactly 100" },
+  { "grade": 6, "why": "pentagonal numbers: each new pentagon adds three sides" },
+  { "grade": 6, "why": "a staircase of squares: work back from 70 matches" },
+  { "grade": 6, "why": "a hexagon of dots grows by a ring of six" },
+  { "grade": 6, "why": "the perimeter of a cross of tiles at stage 10" },
+  { "grade": 6, "why": "a square grid of matches: rows and columns of sticks" },
+  { "grade": 6, "why": "triangles in a row: two more matches each time" },
+  { "grade": 6, "why": "odd rows of tiles make a square number" },
+  { "grade": 6, "why": "rectangles of dots: is 100 one of them" },
+  { "grade": 6, "why": "a row of hexagons: the most from 100 matches" },
+  { "grade": 6, "why": "all the tiles of stages 1 to 12 together" },
+  { "grade": 6, "why": "a square outline of dots: which stage has 48" },
+  { "grade": 6, "why": "a triangle of small triangles: three matches for each" }
+]

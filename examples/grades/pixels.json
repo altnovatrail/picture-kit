@@ -1,0 +1,15 @@
+[
+  { "grade": 6, "why": "decode run lengths row by row, then count black cells" },
+  { "grade": 6, "why": "write a row as run lengths, starting black means 0" },
+  { "grade": 6, "why": "delete even rows, then even columns: what is left" },
+  { "grade": 6, "why": "two cards laid together: black where exactly one is" },
+  { "grade": 6, "why": "black only where both cards are black: which picture" },
+  { "grade": 6, "why": "rows as binary numbers: draw the picture they code" },
+  { "grade": 6, "why": "read a row of cells as a binary number" },
+  { "grade": 6, "why": "colour by digits, then a quarter turn clockwise" },
+  { "grade": 6, "why": "a turn then a mirror: follow two changes in order" },
+  { "grade": 6, "why": "swap colours then turn: count the white cells" },
+  { "grade": 6, "why": "black where either card is: count what stays white" },
+  { "grade": 6, "why": "decode run lengths to find one cell's colour" },
+  { "grade": 6, "why": "three colours: a half turn, then delete even columns" }
+]
