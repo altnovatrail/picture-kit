@@ -1,10 +1,9 @@
 # NovaTrail's shared release, pinned to a release of .github by SHA with its version beside it, as
 # skill-map's release is. RELEASE_LINE is the line the releases are numbered in; paths, what they
 # are built from: all a consumer gets of the package. A run after CI on main, and the button,
-# publish the release; a pull request tries it, publishing nothing: it builds the files, signs them
-# and checks them. npm's step runs on a pull request alone for now, where it checks the package's
-# archive and tries its publishing without doing it: npm takes the first version of a package by
-# hand, from the release's archive, and a trusted publisher only once the package is there.
+# publish the release and the same archive to npm, through trusted publishing, with no token kept
+# anywhere; a pull request tries it, publishing nothing: it builds the files, signs them and checks
+# them, and npm's step checks the package's archive and tries its publishing without doing it.
 
 name: Release
 
@@ -58,4 +57,4 @@ jobs:
         .devcontainer/Dockerfile
         .github/workflows/release.yml
       publish: ${{ github.event_name != 'pull_request' }}
-      npm-package: ${{ github.event_name == 'pull_request' && '@altnovatrail/picture-kit' || '' }}
+      npm-package: "@altnovatrail/picture-kit"
