@@ -29,12 +29,15 @@ import { domino } from "./domino.ts";
 import { dotgrid } from "./dotgrid.ts";
 import { features } from "./features.ts";
 import { figure } from "./figure.ts";
+import { flowchart } from "./flowchart.ts";
 import { fold } from "./fold.ts";
 import { fraction } from "./fraction.ts";
+import { frame } from "./frame.ts";
 import { gauges } from "./gauges.ts";
 import { gears } from "./gears.ts";
 import { grid } from "./grid.ts";
 import { groups } from "./groups.ts";
+import { growth } from "./growth.ts";
 import { lanes } from "./lanes.ts";
 import { layers } from "./layers.ts";
 import { lever } from "./lever.ts";
@@ -52,6 +55,7 @@ import { pie } from "./pie.ts";
 import { pieces } from "./pieces.ts";
 import { piles } from "./piles.ts";
 import { pipes } from "./pipes.ts";
+import { pixels } from "./pixels.ts";
 import { plane } from "./plane.ts";
 import { puzzlegrid } from "./puzzlegrid.ts";
 import { pyramid } from "./pyramid.ts";
@@ -156,4 +160,8 @@ export const kinds: readonly Kind[] = [
   machine,
   bars,
   shade,
+  frame,
+  growth,
+  pixels,
+  flowchart,
 ];

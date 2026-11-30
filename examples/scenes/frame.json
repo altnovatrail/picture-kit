@@ -1,0 +1,94 @@
+[
+  {
+    "kind": "frame",
+    "solid": "cube",
+    "letters": true,
+    "marks": [
+      { "at": "A", "number": 3 },
+      { "at": "F", "number": 1 },
+      { "at": "H", "number": 5 },
+      { "at": "G", "ask": true }
+    ]
+  },
+  {
+    "kind": "frame",
+    "solid": "cuboid",
+    "size": [4, 3, 2],
+    "letters": true,
+    "marks": [{ "at": "A", "thing": "animal.ant" }, { "at": "G", "thing": "animal.ladybug" }]
+  },
+  { "kind": "frame", "solid": "octahedron", "letters": true },
+  {
+    "kind": "frame",
+    "solid": "cube",
+    "letters": true,
+    "marks": [{ "at": "A", "thing": "animal.ant" }]
+  },
+  { "kind": "frame", "solid": "prism", "sides": 3, "letters": true, "hidden": true },
+  { "kind": "frame", "solid": "pyramid", "sides": 5, "letters": true },
+  { "kind": "frame", "solid": "prism", "sides": 6 },
+  {
+    "kind": "frame",
+    "solid": "cube",
+    "letters": true,
+    "missing": ["AB", "CG", "EH"],
+    "marks": [{ "at": "A", "thing": "animal.ant" }]
+  },
+  {
+    "kind": "frame",
+    "solid": "cuboid",
+    "size": [5, 3, 2],
+    "letters": true,
+    "walk": ["A", "B", "C", "G", "H"]
+  },
+  {
+    "kind": "frame",
+    "solid": "pyramid",
+    "sides": 4,
+    "hidden": true,
+    "letters": true,
+    "marks": [
+      { "at": "A", "number": 2 },
+      { "at": "B", "number": 7 },
+      { "at": "C", "number": 4 },
+      { "at": "D", "number": 9 },
+      { "at": "E", "number": 3 }
+    ]
+  },
+  {
+    "kind": "frame",
+    "solid": "pyramid",
+    "sides": 3,
+    "letters": true,
+    "marks": [{ "at": "A", "thing": "animal.ant" }, { "at": "B", "thing": "animal.bee" }]
+  },
+  { "kind": "frame", "solid": "cuboid", "size": [5, 2, 3] },
+  {
+    "kind": "frame",
+    "solid": "cube",
+    "marks": [
+      { "at": "AB", "number": 10 },
+      { "at": "CG", "number": 12 },
+      { "at": "HE", "number": 11 },
+      { "at": "DH", "number": 3 },
+      { "at": "FG", "number": 1 }
+    ]
+  },
+  {
+    "kind": "frame",
+    "solid": "octahedron",
+    "letters": true,
+    "marks": [
+      { "at": "AE", "number": 12 },
+      { "at": "AD", "number": 8 },
+      { "at": "CD", "number": 3 },
+      { "at": "BC", "ask": true }
+    ]
+  },
+  {
+    "kind": "frame",
+    "solid": "cube",
+    "letters": true,
+    "marks": [{ "at": "A", "thing": "animal.ant" }, { "at": "G", "thing": "food.honey" }]
+  }
+]

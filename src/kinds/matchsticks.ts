@@ -296,7 +296,7 @@ function checkSticks(scene: Obj, problems: Problems): void {
  * slanting down to the right has it at the lower end, so that at a point of the triangular
  * grid no two heads meet at 60 degrees, where they would touch.
  */
-function match(pen: Pen, a: P, b: P, inset: number, mark?: Mark): void {
+export function match(pen: Pen, a: P, b: P, inset: number, mark?: Mark): void {
   const [upper, lower] =
     a.y < b.y - 0.01 || (Math.abs(a.y - b.y) <= 0.01 && a.x <= b.x) ? [a, b] : [b, a];
   const slantsRight = lower.x > upper.x + 0.01 && lower.y > upper.y + 0.01;
