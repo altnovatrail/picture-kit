@@ -47,7 +47,9 @@ import { shapes } from "./shapes.ts";
 import { signs } from "./signs.ts";
 import { solids } from "./solids.ts";
 import { streets } from "./streets.ts";
+import { strips } from "./strips.ts";
 import { tangram } from "./tangram.ts";
+import { tanks } from "./tanks.ts";
 import { target } from "./target.ts";
 import { tiles } from "./tiles.ts";
 import { trihex } from "./trihex.ts";
@@ -110,4 +112,6 @@ export const kinds: readonly Kind[] = [
   codes,
   bits,
   river,
+  tanks,
+  strips,
 ];
