@@ -179,5 +179,12 @@
         "label": "C"
       }
     ]
+  },
+  {
+    "kind": "cubes",
+    "structures": [
+      { "heights": [[3]], "color": "red", "label": "A" },
+      { "heights": [[2, 2]], "color": "yellow", "label": "B" }
+    ]
   }
 ]

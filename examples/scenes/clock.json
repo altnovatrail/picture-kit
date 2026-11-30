@@ -82,5 +82,19 @@
       { "time": "12:30", "label": "shows", "color": "yellow" },
       { "ask": true, "label": "real", "color": "yellow" }
     ]
+  },
+  {
+    "kind": "clock",
+    "clocks": [{ "time": "6:00", "color": "green" }, { "time": "9:00", "color": "green" }]
+  },
+  { "kind": "clock", "clocks": [{ "time": "4:30", "color": "red" }] },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "2:00", "label": "A", "color": "purple" },
+      { "time": "3:00", "label": "B", "color": "purple" },
+      { "time": "4:00", "label": "C", "color": "purple" },
+      { "ask": true, "label": "D", "color": "purple" }
+    ]
   }
 ]

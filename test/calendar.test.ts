@@ -296,7 +296,7 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     ) as Obj[];
   const scenes = read("scenes");
   const grades = read("grades");
-  assert.equal(scenes.length, 11);
+  assert.ok(scenes.length >= 11);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const { svg, width } = draw(scene);

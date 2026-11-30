@@ -1,6 +1,6 @@
 [
-  { "grade": 1, "why": "follow five arrows on a grid, pick the cell" },
-  { "grade": 1, "why": "continue a repeating pattern of arrows" },
+  { "grade": 1, "why": "follow five arrows on a grid, pick the cell", "skills": ["paths"] },
+  { "grade": 1, "why": "continue a repeating pattern of arrows", "skills": ["paths", "patterns"] },
   { "grade": 2, "why": "find the missing arrow that reaches the carrot" },
   { "grade": 2, "why": "count how many times a two-arrow loop must run" },
   { "grade": 3, "why": "turn a drawn path into arrow commands" },
@@ -9,5 +9,7 @@
   { "grade": 4, "why": "follow turns through a loop, keeping track of facing" },
   { "grade": 5, "why": "find the missing turn among relative steps and turns" },
   { "grade": 5, "why": "a loop with a condition: jump over each rock" },
-  { "grade": 6, "why": "trace a loop whose condition turns the robot" }
+  { "grade": 6, "why": "trace a loop whose condition turns the robot" },
+  { "grade": 1, "why": "one missing arrow on a way of five", "skills": ["paths"] },
+  { "grade": 1, "why": "four arrows on a small board, where it ends", "skills": ["paths"] }
 ]

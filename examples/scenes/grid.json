@@ -1063,5 +1063,12 @@
       { "cell": [2, 2], "side": "bottom" },
       { "cell": [2, 3], "side": "bottom" }
     ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "fill": "yellow" }, { "fill": "yellow" }],
+      [{ "fill": "yellow" }, { "fill": "yellow" }]
+    ]
   }
 ]

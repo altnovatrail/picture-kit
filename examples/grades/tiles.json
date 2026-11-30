@@ -2,11 +2,19 @@
   { "grade": 3, "why": "arc tiles, match colours across the edges" },
   { "grade": 2, "why": "which tile is a turned copy of another" },
   { "grade": 4, "why": "hexagon tiles turned step by step round a ring" },
-  { "grade": 1, "why": "dots growing by two, the next count" },
-  { "grade": 1, "why": "three fruits once in each row and column" },
+  { "grade": 1, "why": "dots growing by two, the next count", "skills": ["patterns"] },
+  { "grade": 1, "why": "three fruits once in each row and column", "skills": ["patterns"] },
   { "grade": 2, "why": "half-square tiles completing a diamond" },
-  { "grade": 1, "why": "a red corner moving round the square" },
-  { "grade": 1, "why": "count yellow and orange cells of a honeycomb" },
+  {
+    "grade": 1,
+    "why": "a red corner moving round the square",
+    "skills": ["patterns", "mirror-and-turn"]
+  },
+  {
+    "grade": 1,
+    "why": "count yellow and orange cells of a honeycomb",
+    "skills": ["count-objects"]
+  },
   { "grade": 2, "why": "three colours repeating round a ring" },
   { "grade": 3, "why": "hexagon parts growing by a sixth" },
   { "grade": 2, "why": "even dot counts up and down round a ring" },
@@ -16,5 +24,6 @@
   { "grade": 4, "why": "a pattern repeating every three tiles, find tile twenty" },
   { "grade": 5, "why": "turns repeat every four, colours every three: tile twenty" },
   { "grade": 5, "why": "touching hexagons differ in colour; deduce the asked one" },
-  { "grade": 6, "why": "three rules at once: dots by row, turn by column, colour" }
+  { "grade": 6, "why": "three rules at once: dots by row, turn by column, colour" },
+  { "grade": 1, "why": "which quarter tile completes the middle square", "skills": ["pieces"] }
 ]

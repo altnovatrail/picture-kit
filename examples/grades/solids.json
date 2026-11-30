@@ -1,5 +1,5 @@
 [
-  { "grade": 1, "why": "naming solids and which of them can roll" },
+  { "grade": 1, "why": "naming solids and which of them can roll", "skills": ["cubes-and-dice"] },
   { "grade": 2, "why": "shadows of a cylinder from above and the side" },
   { "grade": 2, "why": "which solid casts a rectangular shadow" },
   { "grade": 3, "why": "matching a tower to its view from above" },

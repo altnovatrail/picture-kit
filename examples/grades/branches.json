@@ -1,6 +1,10 @@
 [
-  { "grade": 1, "why": "read a family tree: who are Granny's grandchildren" },
-  { "grade": 1, "why": "sort shapes by colour, find the missing one" },
+  {
+    "grade": 1,
+    "why": "read a family tree: who are Granny's grandchildren",
+    "skills": ["count-objects"]
+  },
+  { "grade": 1, "why": "sort shapes by colour, find the missing one", "skills": ["enumeration"] },
   { "grade": 2, "why": "follow yes and no answers down a decision tree" },
   { "grade": 2, "why": "four-player bracket: work out who reached the final" },
   { "grade": 2, "why": "each box is the sum of the boxes below it" },

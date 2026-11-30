@@ -1,6 +1,6 @@
 [
-  { "grade": 1, "why": "reading the weekday of a marked date" },
-  { "grade": 1, "why": "consecutive dates in one week" },
+  { "grade": 1, "why": "reading the weekday of a marked date", "skills": ["calendar"] },
+  { "grade": 1, "why": "consecutive dates in one week", "skills": ["calendar"] },
   { "grade": 2, "why": "counting days between two marked dates" },
   { "grade": 2, "why": "weekday order, the date three days later" },
   { "grade": 3, "why": "dates in one column differ by seven" },
@@ -9,5 +9,7 @@
   { "grade": 4, "why": "the weekday of a date weeks later" },
   { "grade": 5, "why": "weeks starting on Sunday, days between marked dates" },
   { "grade": 5, "why": "two weeks across a month's end, blotted dates" },
-  { "grade": 6, "why": "the weekday of a date a hundred days later" }
+  { "grade": 6, "why": "the weekday of a date a hundred days later" },
+  { "grade": 1, "why": "counting days on from a birthday", "skills": ["calendar"] },
+  { "grade": 1, "why": "the day after Monday", "skills": ["calendar"] }
 ]

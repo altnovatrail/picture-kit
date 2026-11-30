@@ -87,9 +87,9 @@ What the code is as built, and what is decided for it where the code is still to
 
 ### 3.5. The examples and the gallery
 
-- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why. All of them are synthetic, written for the package.
-- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
-- **Skills:** beside each example scene the gallery names the skills of the course "Olympiad tasks" that the scene suits, as examples for whoever writes the course's tasks, as it names the scene's grade; the package's programming interface names none, and the module keeps the list. For now the gallery names no skill.
+- **Examples:** `examples/scenes/<kind>.json` holds a list of example scenes of each kind, and `examples/grades/<kind>.json`, in the same order, the grade each suits and why, and, where `examples/skills.json` names the module of that grade in a course, the skills of the module whose tasks it suits. The skills are examples the gallery shows; the package knows none. All of them are synthetic, written for the package.
+- **The gallery:** `just gallery` builds `gallery/` by `examples/gallery.ts` — every example scene, its words and its JSON, with filters by kind, grade and skill — and serves it with `examples/serve.ts`, a server of Node's own on `127.0.0.1:5180`, until it is stopped. The page loads its data by fetch, so it opens from the server, not as a file. The gallery is never committed and never ships.
+- **Skills:** the package's programming interface names no skill: the gallery names, beside each example scene of a grade whose module a course has, the skills of that module the scene suits, as examples for whoever writes the course's tasks, and the module keeps the list.
 
 ### 3.6. How a picture reaches the learner
 

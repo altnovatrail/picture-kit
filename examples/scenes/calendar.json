@@ -106,5 +106,24 @@
       { "month": "March", "day": 15, "weekday": "Wed" },
       { "month": "June", "day": 23, "ask": "weekday" }
     ]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "first": "Fri",
+    "start": 8,
+    "count": 10,
+    "color": "orange",
+    "marks": [{ "day": 10, "thing": "food.birthday-cake" }],
+    "ask": [14]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "blue",
+    "sheets": [
+      { "month": "May", "day": 5, "weekday": "Mon" },
+      { "month": "May", "day": 6, "ask": "weekday" }
+    ]
   }
 ]

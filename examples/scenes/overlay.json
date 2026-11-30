@@ -197,5 +197,39 @@
       },
       { "marks": [{ "at": [1, 1] }, { "at": [1, 2] }, { "at": [1, 3] }], "turn": 90 }
     ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 2,
+    "cols": 3,
+    "show": "result",
+    "cards": [
+      { "marks": [{ "at": [1, 1], "color": "red" }, { "at": [2, 3], "color": "red" }] },
+      { "marks": [{ "at": [1, 2], "color": "red" }] }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 3,
+    "cols": 3,
+    "cards": [
+      { "marks": [{ "at": [2, 2], "shape": "star", "color": "yellow" }] },
+      {
+        "marks": [
+          { "at": [1, 1], "shape": "heart", "color": "red" },
+          { "at": [3, 3], "shape": "circle", "color": "blue" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "overlay",
+    "rows": 2,
+    "cols": 2,
+    "show": "cards",
+    "cards": [
+      { "label": "A", "marks": [{ "at": [1, 1] }, { "at": [2, 2] }] },
+      { "label": "B", "marks": [{ "at": [1, 2] }, { "at": [2, 1] }] }
+    ]
   }
 ]

@@ -727,5 +727,25 @@
         "at": 6
       }
     ]
+  },
+  {
+    "kind": "lanes",
+    "tops": ["animal.turtle", "animal.snail", "animal.rabbit"],
+    "bottoms": [
+      { "card": "1", "color": "yellow" },
+      { "card": "2", "color": "yellow" },
+      { "card": "3", "color": "yellow" }
+    ],
+    "rungs": [{ "between": [1, 2], "at": 1 }, { "between": [2, 3], "at": 2 }]
+  },
+  {
+    "kind": "lanes",
+    "tops": ["animal.bee", "animal.butterfly", "animal.ladybug"],
+    "bottoms": ["nature.sunflower", "nature.tulip", "nature.rose"],
+    "rungs": [
+      { "between": [1, 2], "at": 1 },
+      { "between": [2, 3], "at": 2 },
+      { "between": [1, 2], "at": 3 }
+    ]
   }
 ]

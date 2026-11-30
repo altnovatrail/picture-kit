@@ -798,5 +798,35 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "open": true,
+        "beads": [
+          "fruit.cherries",
+          "fruit.cherries",
+          "fruit.cherries",
+          "fruit.cherries",
+          "fruit.cherries"
+        ]
+      }
+    ]
   }
 ]

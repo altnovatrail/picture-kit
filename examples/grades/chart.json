@@ -1,6 +1,14 @@
 [
-  { "grade": 1, "why": "counting pictures in columns, one picture is one" },
-  { "grade": 1, "why": "comparing rows of pictures, counting up to seven" },
+  {
+    "grade": 1,
+    "why": "counting pictures in columns, one picture is one",
+    "skills": ["count-objects", "compare-groups"]
+  },
+  {
+    "grade": 1,
+    "why": "comparing rows of pictures, counting up to seven",
+    "skills": ["count-objects", "compare-groups"]
+  },
   { "grade": 2, "why": "reading bars against a scale of ones" },
   { "grade": 2, "why": "reading lying bars, a missing bar from a hint" },
   { "grade": 3, "why": "one picture stands for two, half pictures" },

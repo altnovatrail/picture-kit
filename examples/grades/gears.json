@@ -1,6 +1,6 @@
 [
-  { "grade": 1, "why": "two meshing gears turn opposite ways" },
-  { "grade": 1, "why": "three gears in a row: the turn alternates" },
+  { "grade": 1, "why": "two meshing gears turn opposite ways", "skills": ["alternation"] },
+  { "grade": 1, "why": "three gears in a row: the turn alternates", "skills": ["alternation"] },
   { "grade": 2, "why": "five labelled gears in a row, alternating turns" },
   { "grade": 2, "why": "an open belt turns both wheels the same way" },
   { "grade": 3, "why": "a crossed belt reverses the turn, an open one keeps it" },
@@ -9,5 +9,11 @@
   { "grade": 5, "why": "teeth counts: turns of the small gear per big turn" },
   { "grade": 6, "why": "three gears: turns compared through their teeth counts" },
   { "grade": 4, "why": "a ring of four gears and a fifth: which way it turns" },
-  { "grade": 5, "why": "gears, a gap and a crossed belt in one machine" }
+  { "grade": 5, "why": "gears, a gap and a crossed belt in one machine" },
+  { "grade": 1, "why": "four gears in a row, the turn takes turns", "skills": ["alternation"] },
+  {
+    "grade": 1,
+    "why": "three gears in a bend, each turns the other way",
+    "skills": ["alternation"]
+  }
 ]

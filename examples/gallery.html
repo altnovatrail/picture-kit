@@ -68,6 +68,7 @@ a { color: var(--program); }
 .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 1rem; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding: 0.6rem 0; background: var(--paper); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
 .grades-row { position: static; margin-top: -1rem; padding-top: 0; z-index: auto; }
+.filters .row-label { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); align-self: center; margin-right: 0.3rem; }
 .chip { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0.25rem 0.7rem; border-radius: 999px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip small { color: inherit; opacity: 0.7; font-variant-numeric: tabular-nums; margin-left: 0.25rem; }
@@ -80,6 +81,8 @@ figure.card { margin: 0; background: var(--card); border: 1px solid var(--line);
 .card .num { font-family: var(--mono); color: var(--ink); font-weight: 500; }
 .grade { font-size: 0.72rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--people-soft); color: var(--people); white-space: nowrap; }
 .card .top .tags { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; }
+.card .skills { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.skill { font-size: 0.72rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--ai-soft); color: var(--ai); }
 .card .kind { font-size: 0.72rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--program-soft); color: var(--program); }
 .card .alt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .alt.open { -webkit-line-clamp: unset; display: block; }
@@ -104,10 +107,11 @@ figure.card { margin: 0; background: var(--card); border: 1px solid var(--line);
 <section id="gallery">
   <div class="col">
     <h2>Every scene</h2>
-    <p>A card for each scene. The caption under a picture is the text the library writes from the scene, for a screen reader and for solving with no picture. “Scene” shows its JSON — exactly what a generator writes. The amber badge is the grades whose olympiad tasks such a picture suits; hover over it to see why.</p>
+    <p>A card for each scene. The caption under a picture is the text the library writes from the scene, for a screen reader and for solving with no picture. “Scene” shows its JSON — exactly what a generator writes. The amber badge is the grades whose olympiad tasks such a picture suits; hover over it to see why. The violet badges are the skills of the course's module for that grade whose tasks the picture suits; hover over one to see its id.</p>
   </div>
   <div class="filters" id="filters" role="toolbar" aria-label="Kinds of scenes"></div>
   <div class="filters grades-row" id="grades" role="toolbar" aria-label="Grades"></div>
+  <div class="filters grades-row" id="skills" role="toolbar" aria-label="Skills"></div>
   <div class="grid" id="grid"></div>
 </section>
 </div>
@@ -130,6 +134,10 @@ let data = null;
 const pictures = {};
 let current = "all";
 let grade = 0;
+let skill = "all";
+const skillList = () => (data.course?.grades ?? []).flatMap((g) => g.skills);
+const skillTitle = (id) => skillList().find((s) => s.id === id)?.title ?? id;
+const shown = (s, k = skill) => (current === "all" || s.kind === current) && (grade === 0 || s.grades.includes(grade)) && (k === "all" || s.skills.includes(k));
 const gradeText = (g) => (g.length === 0 ? "" : g.length === 1 ? `grade ${g[0]}` : `grades ${g[0]}–${g[g.length - 1]}`);
 
 function stats() {
@@ -149,6 +157,18 @@ function gradeFilters() {
   el.innerHTML = chips.map(({ g, count }) => `<button class="chip" type="button" data-grade="${g}" aria-pressed="${g === grade}">${g === 0 ? "All grades" : `Grade ${g}`}<small>${count}</small></button>`).join("");
 }
 
+// The counts of the skills are of the scenes the kind and grade chosen leave.
+function skillFilters() {
+  const el = document.getElementById("skills");
+  const course = data.course;
+  if (!course) { el.innerHTML = ""; return; }
+  const label = course.grades.map((g) => `${course.title}, grade ${g.grade}`).join("; ");
+  const chips = [{ id: "all", title: "All skills" }, ...skillList()];
+  const buttons = chips.map((k) =>
+    `<button class="chip" type="button" data-skill="${esc(k.id)}" title="${esc(k.id)}" aria-pressed="${k.id === skill}">${esc(k.title)}<small>${data.scenes.filter((s) => shown(s, k.id)).length}</small></button>`).join("");
+  el.innerHTML = `<span class="row-label">${esc(label)}</span>${buttons}`;
+}
+
 function filters() {
   const counts = data.kinds.filter((k) => k.count > 0);
   const chips = [{ kind: "all", count: data.scenes.length }, ...counts];
@@ -157,12 +177,13 @@ function filters() {
 }
 
 function grid() {
-  const list = data.scenes.filter((s) => (current === "all" || s.kind === current) && (grade === 0 || s.grades.includes(grade)));
-  document.getElementById("grid").innerHTML = list.length === 0 ? `<p class="empty">No scenes of this kind.</p>` : list.map((s) => `
+  const list = data.scenes.filter((s) => shown(s));
+  document.getElementById("grid").innerHTML = list.length === 0 ? `<p class="empty">No scenes match these filters.</p>` : list.map((s) => `
     <figure class="card">
       <div class="frame">${pictures[s.n] ? `<img src="${pictures[s.n]}" alt="${esc(s.alt)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" loading="lazy">` : `<div class="skel" aria-hidden="true"></div>`}</div>
       <figcaption>
         <div class="top"><span class="num">No. ${s.n}</span><span class="tags">${s.grades.length ? `<span class="grade" title="${esc(s.why)}">${gradeText(s.grades)}</span>` : ""}<span class="kind">${esc(names[s.kind] ?? s.kind)}</span></span></div>
+        ${s.skills.length ? `<div class="skills">${s.skills.map((id) => `<span class="skill" title="${esc(id)}">${esc(skillTitle(id))}</span>`).join("")}</div>` : ""}
         <div class="alt">${esc(s.alt)}</div>
         <details><summary>Scene</summary><pre>${esc(JSON.stringify(s.scene, null, 1))}</pre></details>
       </figcaption>
@@ -174,13 +195,20 @@ document.getElementById("filters").addEventListener("click", (e) => {
   if (!b) return;
   current = b.dataset.kind;
   for (const c of document.querySelectorAll("#filters .chip")) c.setAttribute("aria-pressed", String(c.dataset.kind === current));
-  grid();
+  skillFilters(); grid();
 });
 document.getElementById("grades").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-grade]");
   if (!b) return;
   grade = Number(b.dataset.grade);
   for (const c of document.querySelectorAll("#grades .chip")) c.setAttribute("aria-pressed", String(Number(c.dataset.grade) === grade));
+  skillFilters(); grid();
+});
+document.getElementById("skills").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-skill]");
+  if (!b) return;
+  skill = b.dataset.skill;
+  for (const c of document.querySelectorAll("#skills .chip")) c.setAttribute("aria-pressed", String(c.dataset.skill === skill));
   grid();
 });
 document.getElementById("grid").addEventListener("click", (e) => {
@@ -190,7 +218,7 @@ document.getElementById("grid").addEventListener("click", (e) => {
 
 fetch("data.json").then((r) => r.json()).then(async (d) => {
   data = d;
-  stats(); filters(); gradeFilters(); grid();
+  stats(); filters(); gradeFilters(); skillFilters(); grid();
   const kinds = data.kinds.filter((k) => k.count > 0).map((k) => k.kind);
   const bundles = await Promise.all(kinds.map((k) => fetch(`p/k-${k}.json`).then((r) => r.json())));
   for (const bundle of bundles)

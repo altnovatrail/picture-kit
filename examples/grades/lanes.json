@@ -1,6 +1,6 @@
 [
-  { "grade": 1, "why": "follow three lanes and two crossings to the food" },
-  { "grade": 1, "why": "a traced example, then follow the dog's lane" },
+  { "grade": 1, "why": "follow three lanes and two crossings to the food", "skills": ["paths"] },
+  { "grade": 1, "why": "a traced example, then follow the dog's lane", "skills": ["paths"] },
   { "grade": 2, "why": "five lanes, seven rungs: who gets which toy" },
   { "grade": 2, "why": "which colour comes out at the question mark" },
   { "grade": 3, "why": "six lanes, ten rungs: letters to numbers" },
@@ -9,5 +9,11 @@
   { "grade": 4, "why": "seven animals, twelve rungs: track each one carefully" },
   { "grade": 5, "why": "five numbers through bars over distant lanes" },
   { "grade": 6, "why": "eight lanes, eighteen rungs: undo the ladder backwards" },
-  { "grade": 5, "why": "six numbers through alternating rounds of comparators" }
+  { "grade": 5, "why": "six numbers through alternating rounds of comparators" },
+  {
+    "grade": 1,
+    "why": "three runners follow lanes to their places",
+    "skills": ["ordering", "paths"]
+  },
+  { "grade": 1, "why": "follow three lanes with three crossings", "skills": ["paths"] }
 ]

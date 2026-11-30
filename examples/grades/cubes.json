@@ -1,12 +1,24 @@
 [
   { "grade": 3, "why": "a staircase of ten cubes, some hidden" },
-  { "grade": 1, "why": "one stack of five cubes, two colours" },
+  {
+    "grade": 1,
+    "why": "one stack of five cubes, two colours",
+    "skills": ["cubes-and-dice", "alternation"]
+  },
   { "grade": 3, "why": "seven cubes, one hidden under another" },
   { "grade": 3, "why": "two small structures, count hidden cubes to compare" },
   { "grade": 2, "why": "stairs of one to four, ten cubes" },
   { "grade": 2, "why": "a two by two by two block, one hidden" },
-  { "grade": 1, "why": "a three-step stair of six cubes, all in sight" },
-  { "grade": 1, "why": "numbers on three cubes in a row, a pattern" },
+  {
+    "grade": 1,
+    "why": "a three-step stair of six cubes, all in sight",
+    "skills": ["cubes-and-dice"]
+  },
+  {
+    "grade": 1,
+    "why": "numbers on three cubes in a row, a pattern",
+    "skills": ["cubes-and-dice", "patterns"]
+  },
   { "grade": 2, "why": "a bridge of five cubes with a gap" },
   { "grade": 4, "why": "four shapes of four cubes, compare in space" },
   { "grade": 3, "why": "a layer of nine with one on top, centre hidden" },
@@ -16,5 +28,10 @@
   { "grade": 5, "why": "a painted cube of twenty-seven, sort small cubes by painted faces" },
   { "grade": 5, "why": "a block with a pit, count the faces on the outside" },
   { "grade": 6, "why": "three tunnels cross at the centre, count the cubes left" },
-  { "grade": 6, "why": "which shape is the first one turned, not mirrored" }
+  { "grade": 6, "why": "which shape is the first one turned, not mirrored" },
+  {
+    "grade": 1,
+    "why": "two small builds, which has more cubes",
+    "skills": ["cubes-and-dice", "compare-groups"]
+  }
 ]

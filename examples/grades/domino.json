@@ -1,46 +1,23 @@
 [
   {
     "grade": 1,
-    "why": "pips up to 6, a pattern going up by one"
+    "why": "pips up to 6, a pattern going up by one",
+    "skills": ["dominoes", "patterns"]
   },
+  { "grade": 1, "why": "touching halves match, counting pips to 5", "skills": ["dominoes"] },
+  { "grade": 2, "why": "pips up to 9, total given, subtract what is seen" },
+  { "grade": 2, "why": "equal row sums of 12" },
+  { "grade": 3, "why": "square frame, every side 9 pips, corners counted twice" },
+  { "grade": 3, "why": "matching halves and a total: two equal hidden halves" },
+  { "grade": 4, "why": "frame of six tiles, sides of 12" },
+  { "grade": 4, "why": "a 4 by 4 square, each row 10 pips" },
+  { "grade": 5, "why": "equal rows and equal columns, sums found from full lines" },
+  { "grade": 5, "why": "find the side sum first, five halves a side" },
+  { "grade": 6, "why": "rows and columns equal, a hidden tile from the set" },
   {
     "grade": 1,
-    "why": "touching halves match, counting pips to 5"
+    "why": "doubles going up by one, the next domino",
+    "skills": ["dominoes", "patterns"]
   },
-  {
-    "grade": 2,
-    "why": "pips up to 9, total given, subtract what is seen"
-  },
-  {
-    "grade": 2,
-    "why": "equal row sums of 12"
-  },
-  {
-    "grade": 3,
-    "why": "square frame, every side 9 pips, corners counted twice"
-  },
-  {
-    "grade": 3,
-    "why": "matching halves and a total: two equal hidden halves"
-  },
-  {
-    "grade": 4,
-    "why": "frame of six tiles, sides of 12"
-  },
-  {
-    "grade": 4,
-    "why": "a 4 by 4 square, each row 10 pips"
-  },
-  {
-    "grade": 5,
-    "why": "equal rows and equal columns, sums found from full lines"
-  },
-  {
-    "grade": 5,
-    "why": "find the side sum first, five halves a side"
-  },
-  {
-    "grade": 6,
-    "why": "rows and columns equal, a hidden tile from the set"
-  }
+  { "grade": 1, "why": "pip sums of three dominoes, compare", "skills": ["dominoes"] }
 ]

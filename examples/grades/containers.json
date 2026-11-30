@@ -1,5 +1,5 @@
 [
-  { "grade": 1, "why": "comparing levels by counting marks" },
+  { "grade": 1, "why": "comparing levels by counting marks", "skills": ["ordering"] },
   { "grade": 2, "why": "how many 2 dl glasses a 6 dl bottle fills" },
   { "grade": 2, "why": "how many 2 l jugs fill a 10 l bucket" },
   { "grade": 3, "why": "evening out three amounts with one pour" },
