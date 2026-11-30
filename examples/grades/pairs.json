@@ -1,0 +1,18 @@
+[
+  { "grade": 5, "why": "three children, three gifts, two lines each: count the pairings" },
+  { "grade": 5, "why": "handshakes between two groups: both columns' counts add up alike" },
+  { "grade": 5, "why": "a card with one line must take it, and the rest follows" },
+  { "grade": 5, "why": "two pupils want the same one club: the most pairs" },
+  { "grade": 5, "why": "first and second choices of three: the most first choices" },
+  { "grade": 5, "why": "one pair already made: count the ways to finish" },
+  { "grade": 5, "why": "who must take the drum: one player has a single line" },
+  { "grade": 6, "why": "five and five split into two blocks: the product of their ways" },
+  { "grade": 6, "why": "four children, five gifts, the most first choices: which is left" },
+  { "grade": 6, "why": "two tents wanted first by two campers each: the best pairing" },
+  { "grade": 6, "why": "ranked choices in a cycle: the most first choices" },
+  { "grade": 6, "why": "handshakes of four and five: the missing count by adding" },
+  { "grade": 6, "why": "four pupils share three jobs: the most pairs of six" },
+  { "grade": 6, "why": "five riders, a chain of second choices forced by one" },
+  { "grade": 6, "why": "a seat already taken forces a chain through five" },
+  { "grade": 6, "why": "a plot already given: count the ways for the other three" }
+]
