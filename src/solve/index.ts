@@ -1,9 +1,12 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
 import { balanceSolver } from "./balance.ts";
+import { binsSolver } from "./bins.ts";
+import { bitsSolver } from "./bits.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
 import { clockSolver } from "./clock.ts";
+import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
 import { commandsSolver } from "./commands.ts";
 import { countersSolver } from "./counters.ts";
@@ -11,6 +14,8 @@ import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { cutSolver } from "./cut.ts";
 import { dieSolver } from "./die.ts";
+import { discsSolver } from "./discs.ts";
+import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { featuresSolver } from "./features.ts";
@@ -21,12 +26,15 @@ import { gearsSolver } from "./gears.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { layersSolver } from "./layers.ts";
+import { leverSolver } from "./lever.ts";
 import { magicSolver } from "./magic.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
+import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
 import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
+import { pieSolver } from "./pie.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { pilesSolver } from "./piles.ts";
@@ -41,12 +49,18 @@ import {
   type Solver,
   unread,
 } from "./proof.ts";
+import { puzzlegridSolver } from "./puzzlegrid.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { riverSolver } from "./river.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
+import { spinnerSolver } from "./spinner.ts";
 import { streetsSolver } from "./streets.ts";
+import { stripsSolver } from "./strips.ts";
+import { tanksSolver } from "./tanks.ts";
 import { targetSolver } from "./target.ts";
+import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -85,6 +99,20 @@ export const solvers: readonly Solver[] = [
   tubesSolver,
   featuresSolver,
   streetsSolver,
+  displaySolver,
+  puzzlegridSolver,
+  trihexSolver,
+  codesSolver,
+  bitsSolver,
+  riverSolver,
+  tanksSolver,
+  stripsSolver,
+  pieSolver,
+  binsSolver,
+  numberlineSolver,
+  discsSolver,
+  spinnerSolver,
+  leverSolver,
   countersSolver,
   chessSolver,
   cutSolver,

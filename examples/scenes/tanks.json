@@ -1,0 +1,285 @@
+[
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [25, 20, 30],
+        "water": 12,
+        "drop": [
+          {
+            "block": [10, 10, 10],
+            "color": "gray"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "label": "before",
+        "size": [40, 25, 30],
+        "water": 18,
+        "drop": [
+          {
+            "stone": "?"
+          }
+        ]
+      },
+      {
+        "label": "after",
+        "after": true,
+        "water": 21,
+        "things": [
+          {
+            "stone": "?"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [20, 10, 15],
+        "water": 9,
+        "drop": [
+          {
+            "stone": 25,
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [20, 15, 20],
+        "water": 6,
+        "drop": [
+          {
+            "block": [10, 5, 15],
+            "color": "red"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "litres": true,
+    "tanks": [
+      {
+        "size": [50, 40, 30],
+        "tap": 4
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "litres": true,
+    "tanks": [
+      {
+        "size": [60, 50, 40],
+        "water": 10,
+        "tap": 5,
+        "drain": 2
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "label": "A",
+        "size": [20, 15, 12],
+        "water": "full"
+      },
+      {
+        "label": "B",
+        "size": [30, 20, 10]
+      }
+    ],
+    "pour": {
+      "from": "A",
+      "to": "B"
+    }
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [4, 3, 5],
+        "lid": true,
+        "show": "faces"
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [25, 15, 20],
+        "water": 8,
+        "drop": [
+          {
+            "block": [5, 5, 5],
+            "color": "yellow",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "after": true,
+        "water": "?",
+        "things": [
+          {
+            "block": [5, 5, 5],
+            "color": "yellow",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [30, 10, 20],
+        "lid": true,
+        "water": 15
+      },
+      {
+        "after": true,
+        "size": [30, 20, 10],
+        "water": "?"
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "litres": true,
+    "tanks": [
+      {
+        "label": "A",
+        "size": [30, 20, 20],
+        "tap": 2.5
+      },
+      {
+        "label": "B",
+        "size": [20, 20, 30],
+        "water": 15,
+        "tap": 1.5
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [15, 10, 12],
+        "water": 10.5,
+        "drop": [
+          {
+            "stone": 20,
+            "thing": {
+              "ball": "green"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "unit": "dm",
+    "tanks": [
+      {
+        "size": [6, 4, 5]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "litres": true,
+    "tanks": [
+      {
+        "size": [40, 25, 30],
+        "water": 24,
+        "drain": 3
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [20, 20, 15],
+        "water": 13,
+        "drop": [
+          {
+            "block": [10, 10, 10],
+            "color": "blue"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [8, 4, 6],
+        "lid": true,
+        "show": "faces"
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "size": [30, 20, 18],
+        "water": 8,
+        "things": [
+          {
+            "stone": 200,
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      {
+        "label": "A",
+        "size": [20, 10, 10],
+        "water": "full"
+      },
+      {
+        "label": "B",
+        "size": [25, 20, 20],
+        "things": [
+          {
+            "block": [10, 10, 15],
+            "color": "orange"
+          }
+        ]
+      }
+    ],
+    "pour": {
+      "from": "A",
+      "to": "B"
+    }
+  }
+]

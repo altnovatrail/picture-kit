@@ -1,0 +1,805 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { noto } from "../src/index.ts";
+import {
+  latinOf,
+  marksOf,
+  type PuzzlegridScene,
+  puzzlegrid,
+  tourOf,
+} from "../src/kinds/puzzlegrid.ts";
+import {
+  budget,
+  type MarksPuzzle,
+  searchLatin,
+  searchMarks,
+  searchTour,
+  seenOf,
+} from "../src/kinds/puzzlegrid-parts.ts";
+import { Pen } from "../src/pen.ts";
+import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { examples, uses } from "./uses.ts";
+
+const gallery = examples("puzzlegrid") as Obj[];
+
+function checked(scene: Obj): string[] {
+  const problems: string[] = [];
+  puzzlegrid.check(scene, problems);
+  return problems;
+}
+
+function drawn(scene: Obj): { svg: string; width: number; height: number } {
+  assert.deepEqual(checked(scene), []);
+  const pen = new Pen();
+  const size = puzzlegrid.draw(scene, pen);
+  return { svg: pen.markup(), ...size };
+}
+
+const parts = (svg: string, name: string) => svg.split(`class="${name}"`).length - 1;
+const texts = (svg: string, words: string) => svg.split(`>${words}</text>`).length - 1;
+const grid = (rows: number, cols: number) =>
+  Array.from({ length: rows }, () => Array.from({ length: cols }, () => ""));
+const latin = (more: Obj = {}): Obj => ({
+  kind: "puzzlegrid",
+  rule: "latin",
+  cells: grid(3, 3),
+  ...more,
+});
+
+test("every place, cage, sign, thing and number outside is drawn once", () => {
+  const holes = drawn(gallery[18]!).svg;
+  assert.equal(parts(holes, "place"), 32);
+  assert.equal(parts(holes, "none"), 4);
+  assert.equal(texts(holes, "12"), 1);
+  assert.equal(texts(holes, "?"), 1);
+  const cages = drawn(gallery[9]!).svg;
+  assert.equal(parts(cages, "cage"), 12);
+  assert.equal(parts(cages, "place"), 25);
+  assert.equal(texts(cages, "9"), 3);
+  const signs = drawn(gallery[15]!).svg;
+  assert.equal(parts(signs, "sign"), 18);
+  const animals = drawn(gallery[1]!).svg;
+  assert.equal(uses(animals, "1f408"), 2);
+  assert.equal(animals.split('href="#e').length - 1, 7);
+  const towers = drawn(gallery[6]!);
+  // 2, 3, 1, 2 above; 3 below; 2, 1, 2, 2 on the left; 4 on the right.
+  assert.equal(texts(towers.svg, "2"), 5);
+  assert.equal(texts(towers.svg, "3"), 2);
+  assert.equal(texts(towers.svg, "1"), 2);
+  assert.equal(texts(towers.svg, "4"), 1);
+  const stars = drawn({
+    kind: "puzzlegrid",
+    rule: "marks",
+    mark: "nature.star",
+    cells: [
+      ["1", { mark: true }, ""],
+      ["", "", { mark: true }],
+    ],
+    rowCounts: [1, 1],
+  }).svg;
+  assert.equal(uses(stars, "2b50"), 2);
+  assert.match(stars, /class="place"[^>]*fill="#eef1f6"/);
+  const balls = drawn({
+    kind: "puzzlegrid",
+    rule: "marks",
+    cells: [[{ mark: true }, "", ""], grid(1, 3)[0]!],
+    noTouch: true,
+  });
+  assert.equal(uses(balls.svg, "2b50"), 0);
+  assert.ok(balls.width <= 640 && balls.height < 200);
+  const wide = drawn({ kind: "puzzlegrid", rule: "tour", cells: grid(2, 8) });
+  assert.ok(wide.width <= 640, String(wide.width));
+});
+
+test("each limit is refused with its path", () => {
+  const cases: [Obj, string[]][] = [
+    [{ kind: "puzzlegrid" }, ["rule: must be one of latin, marks, tour"]],
+    [
+      { kind: "puzzlegrid", rule: "latin", cells: [["1"]], size: 3 },
+      [
+        "scene.size: not a member of this kind",
+        "cells: must hold at least 2",
+        "cells[0]: must hold at least 2",
+      ],
+    ],
+    [latin({ cells: grid(2, 2) }), ["cells: a latin grid has 3 rows or more"]],
+    [
+      latin({ cells: grid(2, 3) }),
+      ["cells: a latin grid is square, 2 by 2", "cells: a latin grid has 3 rows or more"],
+    ],
+    [
+      latin({ cells: grid(2, 9) }),
+      ["cells[0]: must hold at most 8", "cells[1]: must hold at most 8"],
+    ],
+    [
+      latin({
+        cells: [
+          ["", "", ""],
+          ["", ""],
+          ["", "", ""],
+        ],
+      }),
+      ["cells[1]: must hold 3 places, as cells[0] does"],
+    ],
+    [
+      latin({
+        cells: [
+          ["123", "?", ""],
+          [5, {}, { text: "1", ask: true }],
+          [{ ask: 1 }, { mark: 2 }, { colour: 1 }],
+        ],
+      }),
+      [
+        "cells[0][0]: at most 2 characters",
+        'cells[0][1]: write {"ask": true} for the place the question asks',
+        "cells[1][0]: must be a text, null for no place, or an object with text, thing, mark or ask",
+        "cells[1][1]: holds one of text, thing, mark and ask",
+        "cells[1][2]: holds one of text, thing, mark and ask",
+        "cells[2][0].ask: must be true",
+        "cells[2][1].mark: must be true",
+        "cells[2][2].colour: not a member of this kind",
+        "cells[2][2]: holds one of text, thing, mark and ask",
+      ],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "1", "4"],
+          [null, { mark: true }, "A"],
+          ["", "", ""],
+        ],
+      }),
+      [
+        "cells[0][2]: is none of the symbols",
+        "cells[1][0]: a latin grid has every place",
+        "cells[1][1]: only a grid of rule marks holds marks",
+        "cells[1][2]: is none of the symbols",
+      ],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "1", ""],
+          ["", "", ""],
+          ["3", "", "3"],
+        ],
+      }),
+      ['cells[0][1]: "1" stands in row 1 twice', 'cells[2][2]: "3" stands in row 3 twice'],
+    ],
+    [
+      latin({
+        cells: [
+          ["", { thing: "animal.cat" }, ""],
+          [{ thing: "animal.cat" }, "", ""],
+          ["", "", ""],
+        ],
+        symbols: ["animal.cat", "animal.dog", "animal.cow"],
+        regions: ["AAB", "ABB", "CCC"],
+      }),
+      ['cells[1][0]: a cat stands in the region "A" twice'],
+    ],
+    [
+      latin({ mark: "nature.star", moves: "king", noTouch: true }),
+      [
+        "mark: only a grid of rule marks has mark",
+        "noTouch: only a grid of rule marks has noTouch",
+        "moves: only a grid of rule tour has moves",
+      ],
+    ],
+    [
+      latin({ regions: ["AAB", "ABB", "CC"] }),
+      ["regions[2]: must be a text of 3 letters, one for each place of row 3"],
+    ],
+    [
+      latin({ regions: ["AAA", "BBB", "CCD"] }),
+      [
+        "regions: name 3 regions, one for each symbol; they name 4",
+        'regions: the region "C" has 2 places, and each has 3',
+        'regions: the region "D" has 1 place, and each has 3',
+      ],
+    ],
+    [
+      latin({ regions: ["ABA", "BAB", "CCC"] }),
+      [
+        'regions: the region "A" is in more than one piece',
+        'regions: the region "B" is in more than one piece',
+      ],
+    ],
+    [
+      latin({ symbols: ["A", "A", ""] }),
+      [
+        "symbols[1]: is the same as symbols[0]",
+        "symbols[2]: must be a text of 1 or 2 characters, or a thing",
+      ],
+    ],
+    [latin({ symbols: ["A", "B"] }), ["symbols: must hold at least 3"]],
+    [
+      latin({ symbols: ["A", "B", { weight: "1 kg" }] }),
+      ["symbols[2]: a symbol is a text, an object, a shape or a ball"],
+    ],
+    [
+      latin({ symbols: ["A", "B", "thing.nope"] }),
+      ["symbols[2]: must be a text of 1 or 2 characters, or a thing"],
+    ],
+    [
+      latin({
+        symbols: ["A", "B", "C"],
+        cages: [{ cells: [[1, 1]], sum: 1 }],
+        signs: [],
+        seen: { top: [1, 1, 1] },
+      }),
+      [
+        "cages: needs symbols that are whole numbers, as the digits 1 to 3",
+        "signs: needs symbols that are whole numbers, as the digits 1 to 3",
+        "seen: needs symbols that are whole numbers, as the digits 1 to 3",
+      ],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "2", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        cages: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+            ],
+            sum: 2,
+          },
+          {
+            cells: [
+              [1, 2],
+              [3, 3],
+              [4, 1],
+            ],
+            sum: 100,
+          },
+          {
+            cells: [
+              [2, 1],
+              [2, 1],
+            ],
+            sum: 3,
+          },
+          {
+            cells: [
+              [3, 1],
+              [3, 2],
+              [2, 3],
+            ],
+            sum: 3,
+          },
+          { cells: "x" },
+          { cells: [[1, 3]], sum: 2, colour: 1 },
+          7,
+          { cells: [[3, 3], 4], sum: 2 },
+        ],
+      }),
+      [
+        "cages[1].cells[0]: row 1, column 2 is in cages[0]",
+        "cages[1].cells[2][0]: must be from 1 to 3",
+        "cages[1].sum: must be from 1 to 99",
+        "cages[2].cells[1]: row 2, column 1 is in this cage already",
+        "cages[3].cells: a cage's places join by their sides",
+        "cages[4].cells: must be a list",
+        "cages[4].sum: must be a whole number",
+        "cages[5].colour: not a member of this kind",
+        "cages[6]: must be a cage with cells and sum",
+        "cages[7].cells[0]: row 3, column 3 is in cages[1]",
+        "cages[7].cells[1]: must be [row, column], counted from 1 at the top left",
+      ],
+    ],
+    [
+      latin({
+        cages: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+            ],
+            sum: 7,
+          },
+        ],
+      }),
+      ["cages[0].sum: 2 places hold from 2 to 6"],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "3", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        cages: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+            ],
+            sum: 5,
+          },
+        ],
+      }),
+      ["cages[0].sum: the digits given in the cage already make it 4"],
+    ],
+    [
+      latin({
+        cells: [
+          ["3", "", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        cages: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+              [1, 3],
+            ],
+            sum: 4,
+          },
+        ],
+      }),
+      ["cages[0].sum: the digits given in the cage already make it more than 4"],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "2", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        signs: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+            ],
+            sign: ">",
+          },
+          {
+            cells: [
+              [1, 1],
+              [2, 2],
+            ],
+            sign: "<",
+          },
+          {
+            cells: [
+              [1, 2],
+              [1, 1],
+            ],
+            sign: "<",
+          },
+          { cells: [[2, 1]], sign: "=" },
+          7,
+        ],
+      }),
+      [
+        "signs[1].cells: a sign stands between two places beside each other",
+        "signs[2].cells: another sign stands between these places",
+        "signs[3].sign: must be one of <, >",
+        "signs[3].cells: must hold at least 2",
+        "signs[4]: must be a sign with cells and sign",
+      ],
+    ],
+    [
+      latin({
+        cells: [
+          ["1", "2", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+        signs: [
+          {
+            cells: [
+              [1, 1],
+              [1, 2],
+            ],
+            sign: ">",
+          },
+        ],
+      }),
+      ["signs[0]: the digits given break the sign"],
+    ],
+    [
+      latin({ seen: { top: [1, 2], left: [0, null, 4], up: [1] } }),
+      [
+        "seen.up: not a member of seen",
+        "seen.top: must hold at least 3",
+        "seen.left[0]: must be from 1 to 3",
+        "seen.left[2]: must be from 1 to 3",
+      ],
+    ],
+    [latin({ seen: {} }), ["seen: give top, bottom, left or right"]],
+    [latin({ seen: 3 }), ["seen: must be an object with top, bottom, left or right"]],
+    [
+      { kind: "puzzlegrid", rule: "marks", cells: grid(2, 2) },
+      ["rule: a grid of marks needs counts in places, rowCounts, colCounts, a window or noTouch"],
+    ],
+    [
+      { kind: "puzzlegrid", rule: "marks", cells: grid(2, 2), mark: { ask: true }, noTouch: true },
+      ["mark: a mark is a thing that can be seen, not ask or empty"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: [
+          ["9", "x", ""],
+          ["4", { thing: "animal.cat" }, ""],
+          ["", { mark: true }, "1"],
+        ],
+      },
+      [
+        "cells[0][0]: a number in a grid of marks counts the places round it, 0 to 8",
+        "cells[0][1]: a number in a grid of marks counts the places round it, 0 to 8",
+        "cells[1][0]: counts 4, and only 2 places round it can hold a mark",
+        "cells[1][1]: a grid of marks holds counts and marks, not things",
+      ],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: [
+          ["2", { mark: true }, { mark: true }],
+          [{ mark: true }, { mark: true }, ""],
+        ],
+      },
+      ["cells[0][0]: counts 2, and 3 marks round it are given"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: [
+          ["", "1", ""],
+          ["", "", ""],
+        ],
+        rowCounts: [3, null],
+      },
+      ["cells: a count asks for more marks than its places can hold"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: [
+          [{ mark: true }, { mark: true }, ""],
+          ["", "", ""],
+        ],
+        window: { rows: 1, cols: 3, marks: 1, most: true },
+      },
+      ["cells: the marks given are more than a count, a window or noTouch allows"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: grid(2, 3),
+        rowCounts: [1, 4],
+        colCounts: [1, 2],
+        window: { rows: 1, cols: 1, marks: 2, most: "yes", shape: 1 },
+        noTouch: "no",
+      },
+      [
+        "rowCounts[1]: must be from 0 to 3",
+        "colCounts: must hold at least 3",
+        "window.shape: not a member of a window",
+        "window.marks: must be from 0 to 1",
+        "window.most: must be true or false",
+        "window: a window holds two places or more",
+        "noTouch: must be true or false",
+      ],
+    ],
+    [
+      { kind: "puzzlegrid", rule: "marks", cells: grid(2, 3), window: 3 },
+      ["window: must be an object with rows, cols and marks"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "tour",
+        cells: [
+          ["1", null],
+          [null, ""],
+        ],
+      },
+      ["cells: a tour visits 4 places or more"],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "tour",
+        cells: [
+          ["1", "", ""],
+          ["0", "1", { mark: true }],
+          ["a", { thing: "animal.cat" }, "12"],
+        ],
+        moves: "rook",
+      },
+      [
+        "moves: must be one of side, king",
+        "cells[1][0]: a tour numbers its 9 places from 1 to 9",
+        "cells[1][1]: 1 stands in cells[0][0] too",
+        "cells[1][2]: a tour holds numbers, not marks",
+        "cells[2][0]: a tour numbers its 9 places from 1 to 9",
+        "cells[2][1]: a tour holds numbers, not things",
+        "cells[2][2]: a tour numbers its 9 places from 1 to 9",
+      ],
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "tour",
+        cells: [
+          ["1", "", "9"],
+          ["", "", ""],
+          ["", "", "3"],
+        ],
+      },
+      ["cells[2][2]: 3 stands 4 steps from 1, more than 2"],
+    ],
+  ];
+  for (const [scene, problems] of cases)
+    assert.deepEqual(checked(scene), problems, JSON.stringify(scene));
+  // A king steps across a corner, so 3 stands near enough 1.
+  assert.deepEqual(
+    checked({
+      kind: "puzzlegrid",
+      rule: "tour",
+      moves: "king",
+      cells: [
+        ["1", "", "9"],
+        ["", "", ""],
+        ["", "", "3"],
+      ],
+    }),
+    [],
+  );
+});
+
+test("the words name every place, region, cage, sign and number outside", () => {
+  assert.equal(
+    puzzlegrid.describe(gallery[4]!),
+    "A puzzle grid of 4 rows and 4 columns. Places are (row, column), counted from 1 at the top left. Row 1 from the left: empty, empty, empty, 3. Row 2 from the left: ?, empty, empty, empty. Row 3 from the left: 4, empty, empty, empty. Row 4 from the left: empty, empty, 2, empty. Signs between places beside each other, the point at the smaller: (1, 1) < (1, 2); (2, 3) > (2, 4); (3, 1) > (4, 1); (2, 2) < (3, 2); (3, 3) > (3, 4); (1, 3) < (2, 3).",
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[2]!),
+    /Row 4 from the left: empty, \?, a blue square, empty\. Thick lines divide the grid into 4 regions: rows 1 to 2 and columns 1 to 2; rows 1 to 2 and columns 3 to 4; rows 3 to 4 and columns 1 to 2; rows 3 to 4 and columns 3 to 4\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[5]!),
+    /4 regions: \(1, 1\), \(1, 2\), \(1, 3\) and \(2, 2\); \(1, 4\), \(2, 3\), \(2, 4\) and \(3, 4\);/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[6]!),
+    /Numbers outside the grid: above the columns, from the left, 2, 3, 1, 2; below the columns, from the left, none, none, 3, none; on the left of the rows, from the top, 2, 1, 2, 2; on the right of the rows, from the top, none, 4, none, none\.$/,
+  );
+  assert.match(puzzlegrid.describe(gallery[7]!), /The places with a number have a grey ground\.$/);
+  assert.match(
+    puzzlegrid.describe(gallery[16]!),
+    /Every place is empty\. 8 dashed cages, each with its sum in its top left corner: 4 round row 1 and columns 1 to 2; .*7 round \(2, 4\), \(2, 5\) and \(3, 5\);/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[17]!),
+    /On the right of the rows, from the top: 2, 0, 2, 1, 1\. Below the columns, from the left: 1, 2, 1, 0, 2\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[18]!),
+    /Row 2 from the left: empty, no place, 12, empty, no place, empty\..* Each square marked no place is grey: it is not a place of the grid\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(latin({ cages: [{ cells: [[2, 2]], sum: 3 }] })),
+    /A dashed cage, its sum in its top left corner: 3 round \(2, 2\)\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe({
+      kind: "puzzlegrid",
+      rule: "marks",
+      cells: [
+        ["1", { mark: true }, ""],
+        ["", "", { ask: true }],
+      ],
+      noTouch: true,
+    }),
+    /Row 1 from the left: 1, a black ball, empty\. Row 2 from the left: empty, empty, \?\./,
+  );
+  assert.match(
+    puzzlegrid.describe({
+      kind: "puzzlegrid",
+      rule: "marks",
+      mark: "nature.star",
+      cells: [
+        [{ mark: true }, "", ""],
+        ["", "", ""],
+      ],
+      noTouch: true,
+    }),
+    /Row 1 from the left: a star, empty, empty\./,
+  );
+});
+
+test("the searches fill a grid every way its rule allows, and stop where they must", () => {
+  assert.equal(seenOf([2, 1, 4, 3]), 2);
+  assert.equal(seenOf([]), 0);
+  // A 3 by 3 Latin square with A in its corner has 4 fillings; a visitor may stop the search.
+  const corner = latinOf(
+    latin({
+      cells: [
+        ["1", "", ""],
+        ["", "", ""],
+        ["", "", ""],
+      ],
+    }) as unknown as PuzzlegridScene,
+  );
+  let k = 0;
+  assert.equal(
+    searchLatin(corner, () => ++k > 0),
+    true,
+  );
+  assert.equal(k, 4);
+  assert.equal(
+    searchLatin(corner, () => false),
+    false,
+  );
+  // Givens that break a cage, a sign or a view leave no filling at all.
+  for (const more of [
+    {
+      cages: [
+        {
+          cells: [
+            [1, 1],
+            [1, 2],
+          ],
+          sum: 3,
+        },
+      ],
+      cells: [
+        ["1", "1", ""],
+        ["", "", ""],
+        ["", "", ""],
+      ],
+    },
+    {
+      signs: [
+        {
+          cells: [
+            [1, 1],
+            [1, 2],
+          ],
+          sign: ">",
+        },
+      ],
+      cells: [
+        ["1", "", ""],
+        ["", "", ""],
+        ["", "", ""],
+      ],
+    },
+    {
+      seen: { left: [3, null, null] },
+      cells: [
+        ["2", "", ""],
+        ["", "", ""],
+        ["", "", ""],
+      ],
+    },
+  ]) {
+    let found = 0;
+    const p = latinOf(latin(more) as unknown as PuzzlegridScene);
+    assert.equal(
+      searchLatin(p, () => ++found > 0),
+      true,
+    );
+    assert.equal(found, 0, JSON.stringify(more));
+  }
+  // An empty square of 8 has far more fillings than the budget lets the search try.
+  const big = latinOf(latin({ cells: grid(8, 8) }) as unknown as PuzzlegridScene);
+  assert.equal(
+    searchLatin(big, () => true),
+    false,
+  );
+  // Marks: the most and the fewest, and a search the budget stops.
+  const free = (size: number): MarksPuzzle => ({
+    size,
+    fixed: Array.from({ length: size }, () => undefined),
+    groups: [{ cells: [0, 1], least: 1, most: 1 }],
+  });
+  const counts: number[] = [];
+  assert.equal(
+    searchMarks(free(4), (m) => counts.push(m.filter((v) => v).length) > 0, "most"),
+    true,
+  );
+  assert.deepEqual(counts, [3]);
+  counts.length = 0;
+  assert.equal(
+    searchMarks(free(4), (m) => counts.push(m.filter((v) => v).length) > 0, "fewest"),
+    true,
+  );
+  assert.deepEqual(counts, [1]);
+  assert.equal(
+    searchMarks(free(30), () => true),
+    false,
+  );
+  assert.ok(budget < 2 ** 29);
+  // A mark given beyond a group's most leaves no filling.
+  let none = 0;
+  assert.equal(
+    searchMarks(
+      { size: 2, fixed: [true, true], groups: [{ cells: [0, 1], least: 0, most: 1 }] },
+      () => ++none > 0,
+    ),
+    true,
+  );
+  assert.equal(none, 0);
+  assert.equal(
+    searchMarks(marksOf(gallery[11] as unknown as PuzzlegridScene), () => false),
+    false,
+  );
+  // Tours: a board with no 1 given starts anywhere; a number given fixes where the next stands.
+  const open = tourOf({
+    kind: "puzzlegrid",
+    rule: "tour",
+    cells: [
+      ["", ""],
+      ["", ""],
+    ],
+  });
+  let tours = 0;
+  assert.equal(
+    searchTour(open, () => ++tours > 0),
+    true,
+  );
+  assert.equal(tours, 8);
+  assert.equal(
+    searchTour(open, () => false),
+    false,
+  );
+  const far = tourOf({
+    kind: "puzzlegrid",
+    rule: "tour",
+    cells: [
+      ["", "", "2"],
+      ["", "", ""],
+    ],
+  });
+  let fars = 0;
+  assert.equal(
+    searchTour(far, () => ++fars > 0),
+    true,
+  );
+  assert.equal(fars, 3);
+  const apart = tourOf({
+    kind: "puzzlegrid",
+    rule: "tour",
+    cells: [
+      ["1", "", ""],
+      ["", "", "2"],
+    ],
+  });
+  assert.equal(
+    searchTour(apart, () => assert.fail("1 and 2 stand apart")),
+    true,
+  );
+  const huge = tourOf({ kind: "puzzlegrid", rule: "tour", moves: "king", cells: grid(8, 8) });
+  assert.equal(
+    searchTour(huge, () => true),
+    false,
+  );
+});
+
+test("every example passes its check and draws the same bytes twice", () => {
+  assert.ok(gallery.length >= 20);
+  for (const scene of gallery) {
+    assert.deepEqual(checked(scene), [], JSON.stringify(scene));
+    const a = render(scene, noto);
+    assert.equal(a.svg, render(scene, noto).svg);
+    assert.ok(a.width <= 640, String(a.width));
+  }
+});
