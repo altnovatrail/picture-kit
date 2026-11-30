@@ -26,6 +26,7 @@ import { paritySolver } from "./parity.ts";
 import { patternSolver } from "./pattern.ts";
 import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
+import { pilesSolver } from "./piles.ts";
 import {
   checkOption,
   letters,
@@ -38,7 +39,9 @@ import {
   unread,
 } from "./proof.ts";
 import { pyramidSolver } from "./pyramid.ts";
+import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
+import { signsSolver } from "./signs.ts";
 import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
 import { tubesSolver } from "./tubes.ts";
@@ -73,6 +76,9 @@ export const solvers: readonly Solver[] = [
   overlaySolver,
   layersSolver,
   matchsticksSolver,
+  roundSolver,
+  signsSolver,
+  pilesSolver,
   tubesSolver,
   featuresSolver,
   streetsSolver,

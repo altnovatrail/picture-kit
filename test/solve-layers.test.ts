@@ -71,6 +71,9 @@ test("where the overlaps do not decide a place, every sheet that can be there is
   assert.deepEqual(at(bridge, "first"), texts(["red", "blue"]));
   assert.deepEqual(at(bridge, 2), texts(["red", "blue"]));
   assert.deepEqual(at(bridge, "last"), { text: "green" });
+  // A colour answers by its word, as the picture's words and the options say it.
+  const grey = { kind: "layers", sheets: [sheet("red", 0, 0, 6, 6), sheet("gray", 4, 2, 6, 6)] };
+  assert.deepEqual(at(grey, "last"), { text: "grey" });
   const task = {
     solver: "layers",
     scene: bridge,

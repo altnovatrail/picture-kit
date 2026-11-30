@@ -274,7 +274,9 @@ function drawnOf(t: Tile, shape: TilesScene["shape"]): string {
   const edges: readonly string[] = shape === "square" ? squareEdges : hexEdges;
   const turn = t.turn ?? 0;
   const turned = (k: number) => (k + turn) % sides;
-  const parts = (t.parts ?? []).map((p) => `${p.part} ${p.color} ${turned(p.at ?? 0)}`).sort();
+  const parts = (t.parts ?? [])
+    .map((p) => `${p.part} ${p.color} ${turned(p.at ?? 0)}`)
+    .sort((a, b) => a.localeCompare(b));
   const links = (t.links ?? [])
     .map((l) => {
       const a = turned(edges.indexOf(l.from));
@@ -282,7 +284,7 @@ function drawnOf(t: Tile, shape: TilesScene["shape"]): string {
       const straight = l.straight === true || wrap(a - b, sides) === sides / 2;
       return `${Math.min(a, b)} ${Math.max(a, b)} ${l.color} ${straight}`;
     })
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   const dots = t.dots
     ? `${t.dots.count} ${t.dots.color ?? "black"} ${dotsTurn(t.dots.count, turn, shape)}`
     : "";

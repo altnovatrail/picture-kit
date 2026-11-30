@@ -1,0 +1,916 @@
+[
+  {
+    "kind": "round",
+    "count": 6,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl",
+        "label": "Mia"
+      },
+      {
+        "at": 2,
+        "thing": "person.boy",
+        "label": "Leo"
+      },
+      {
+        "at": 3,
+        "thing": "person.girl",
+        "label": "Zoe"
+      },
+      {
+        "at": 4,
+        "thing": "person.boy",
+        "label": "Sam"
+      },
+      {
+        "at": 5,
+        "thing": "person.girl",
+        "label": "Ivy"
+      },
+      {
+        "at": 6,
+        "thing": "person.boy",
+        "label": "Tom"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "look": "lake",
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "thing": "animal.frog"
+      }
+    ],
+    "start": 1,
+    "jumps": {
+      "step": 2,
+      "count": 1
+    }
+  },
+  {
+    "kind": "round",
+    "count": 6,
+    "look": "plate",
+    "places": [
+      {
+        "at": 1,
+        "thing": "food.cookie"
+      },
+      {
+        "at": 2,
+        "thing": "fruit.strawberry"
+      },
+      {
+        "at": 3,
+        "thing": "food.doughnut"
+      },
+      {
+        "at": 4,
+        "thing": "food.cupcake"
+      },
+      {
+        "at": 5,
+        "thing": "food.lollipop"
+      },
+      {
+        "at": 6,
+        "thing": "food.chocolate"
+      }
+    ],
+    "after": [
+      {
+        "at": 2,
+        "thing": "food.cookie"
+      },
+      {
+        "at": 4,
+        "thing": {
+          "ask": true
+        }
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 5,
+    "look": "lake",
+    "places": [
+      {
+        "at": 1,
+        "thing": "animal.cat"
+      },
+      {
+        "at": 2,
+        "thing": "animal.dog"
+      },
+      {
+        "at": 3,
+        "thing": "animal.rabbit"
+      },
+      {
+        "at": 4,
+        "thing": "animal.mouse"
+      },
+      {
+        "at": 5,
+        "thing": "animal.bear"
+      }
+    ],
+    "start": 1,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 30,
+    "look": "wheel",
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1
+      },
+      {
+        "at": 4,
+        "fill": "red"
+      },
+      {
+        "at": 19,
+        "thing": {
+          "ask": true
+        }
+      }
+    ],
+    "chords": [[4, 19]]
+  },
+  {
+    "kind": "round",
+    "count": 30,
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 6,
+        "thing": "person.child"
+      },
+      {
+        "at": 7,
+        "thing": "person.child",
+        "fill": "yellow"
+      },
+      {
+        "at": 8,
+        "thing": "person.child"
+      },
+      {
+        "at": 21,
+        "thing": "person.child"
+      },
+      {
+        "at": 22,
+        "thing": "person.child",
+        "fill": "yellow"
+      },
+      {
+        "at": 23,
+        "thing": "person.child"
+      }
+    ],
+    "chords": [[7, 22]]
+  },
+  {
+    "kind": "round",
+    "count": 6,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl",
+        "label": "Kim"
+      },
+      {
+        "at": 2,
+        "thing": {
+          "ask": true
+        }
+      },
+      {
+        "at": 4,
+        "thing": "person.boy",
+        "label": "Lev"
+      },
+      {
+        "at": 6,
+        "thing": "person.girl",
+        "label": "Nia"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 4,
+    "look": "lake",
+    "places": [
+      {
+        "at": 1,
+        "thing": "place.tent",
+        "label": "A"
+      },
+      {
+        "at": 2,
+        "thing": "place.tent",
+        "label": "B"
+      },
+      {
+        "at": 3,
+        "thing": "place.tent",
+        "label": "C"
+      },
+      {
+        "at": 4,
+        "thing": "place.tent",
+        "label": "D"
+      }
+    ],
+    "arcs": [
+      {
+        "from": 1,
+        "to": 2,
+        "length": 3
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "length": 4
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "length": 2
+      },
+      {
+        "from": 4,
+        "to": 1,
+        "ask": true
+      }
+    ],
+    "around": 12,
+    "unit": "km"
+  },
+  {
+    "kind": "round",
+    "count": 10,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.child"
+      },
+      {
+        "at": 2,
+        "thing": "person.child"
+      },
+      {
+        "at": 3,
+        "thing": "person.child"
+      },
+      {
+        "at": 4,
+        "thing": "person.child"
+      },
+      {
+        "at": 5,
+        "thing": "person.child"
+      },
+      {
+        "at": 6,
+        "thing": "person.child"
+      },
+      {
+        "at": 7,
+        "thing": "person.child"
+      },
+      {
+        "at": 8,
+        "thing": "person.child"
+      },
+      {
+        "at": 9,
+        "thing": "person.child"
+      },
+      {
+        "at": 10,
+        "thing": "person.child"
+      }
+    ],
+    "start": 1,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 12,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "thing": "animal.kangaroo"
+      }
+    ],
+    "start": 1,
+    "jumps": {
+      "step": 5,
+      "count": 2
+    }
+  },
+  {
+    "kind": "round",
+    "count": 40,
+    "look": "table",
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1
+      },
+      {
+        "at": 13,
+        "thing": {
+          "ask": true
+        }
+      },
+      {
+        "at": 33,
+        "fill": "blue"
+      }
+    ],
+    "chords": [[33, 13]]
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "places": [
+      {
+        "at": 1,
+        "thing": "animal.horse"
+      },
+      {
+        "at": 2,
+        "thing": "animal.giraffe"
+      },
+      {
+        "at": 3,
+        "thing": "animal.elephant"
+      },
+      {
+        "at": 4,
+        "thing": "animal.lion"
+      },
+      {
+        "at": 5,
+        "thing": "animal.zebra"
+      },
+      {
+        "at": 6,
+        "thing": "animal.camel"
+      },
+      {
+        "at": 7,
+        "thing": "animal.unicorn"
+      },
+      {
+        "at": 8,
+        "thing": "animal.tiger"
+      }
+    ],
+    "after": [
+      {
+        "at": 1,
+        "thing": "animal.lion"
+      },
+      {
+        "at": 2,
+        "thing": "animal.zebra"
+      },
+      {
+        "at": 7,
+        "thing": {
+          "ask": true
+        }
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 7,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl",
+        "label": "Ada"
+      },
+      {
+        "at": 3,
+        "thing": "person.boy",
+        "label": "Eli"
+      },
+      {
+        "at": 5,
+        "thing": {
+          "ask": true
+        }
+      },
+      {
+        "at": 6,
+        "thing": "person.boy",
+        "label": "Gus"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 9,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "thing": {
+          "ball": "red"
+        }
+      },
+      {
+        "at": 2,
+        "thing": {
+          "ball": "blue"
+        }
+      },
+      {
+        "at": 3,
+        "thing": {
+          "ball": "green"
+        }
+      },
+      {
+        "at": 4,
+        "thing": {
+          "ball": "yellow"
+        }
+      },
+      {
+        "at": 5,
+        "thing": {
+          "ball": "purple"
+        }
+      },
+      {
+        "at": 6,
+        "thing": {
+          "ball": "orange"
+        }
+      },
+      {
+        "at": 7,
+        "thing": {
+          "ball": "pink"
+        }
+      },
+      {
+        "at": 8,
+        "thing": {
+          "ball": "white"
+        }
+      },
+      {
+        "at": 9,
+        "thing": {
+          "ball": "brown"
+        }
+      }
+    ],
+    "start": 3,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 13,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 2,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 3,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 4,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 5,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 6,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 7,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 8,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 9,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 10,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 11,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 12,
+        "thing": "toy.teddy"
+      },
+      {
+        "at": 13,
+        "thing": "toy.teddy"
+      }
+    ],
+    "start": 1,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 50,
+    "look": "table",
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1
+      },
+      {
+        "at": 17,
+        "fill": "green"
+      },
+      {
+        "at": 42,
+        "fill": "green"
+      }
+    ],
+    "chords": [[17, 42]]
+  },
+  {
+    "kind": "round",
+    "count": 5,
+    "look": "lake",
+    "places": [
+      {
+        "at": 1,
+        "thing": "place.house",
+        "label": "A"
+      },
+      {
+        "at": 2,
+        "thing": "place.house",
+        "label": "B"
+      },
+      {
+        "at": 3,
+        "thing": "place.house",
+        "label": "C"
+      },
+      {
+        "at": 4,
+        "thing": "place.house",
+        "label": "D"
+      },
+      {
+        "at": 5,
+        "thing": "place.house",
+        "label": "E"
+      }
+    ],
+    "arcs": [
+      {
+        "from": 1,
+        "to": 3,
+        "length": 7
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "length": 9
+      },
+      {
+        "from": 3,
+        "to": 5,
+        "length": 10
+      },
+      {
+        "from": 4,
+        "to": 1,
+        "length": 8
+      },
+      {
+        "from": 5,
+        "to": 2,
+        "length": 6
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "ask": true
+      }
+    ],
+    "unit": "km",
+    "facts": {
+      "gaps": [3, 4, 5, 5, 3]
+    }
+  },
+  {
+    "kind": "round",
+    "count": 12,
+    "look": "wheel",
+    "numbers": true,
+    "places": [
+      {
+        "at": 1,
+        "fill": "orange"
+      }
+    ],
+    "start": 1,
+    "way": "anticlockwise"
+  },
+  {
+    "kind": "round",
+    "count": 15,
+    "numbers": true,
+    "places": [
+      {
+        "at": 7,
+        "thing": {
+          "ball": "green"
+        }
+      }
+    ],
+    "start": 7,
+    "way": "anticlockwise",
+    "jumps": {
+      "step": 4,
+      "count": 1
+    }
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl",
+        "label": "Uma"
+      },
+      {
+        "at": 3,
+        "thing": "person.boy",
+        "label": "Wes"
+      },
+      {
+        "at": 6,
+        "thing": {
+          "ask": true
+        }
+      },
+      {
+        "at": 7,
+        "thing": "person.boy",
+        "label": "Kai"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 16,
+    "numbers": true,
+    "places": [
+      {
+        "at": 3,
+        "out": true
+      },
+      {
+        "at": 8,
+        "out": true
+      },
+      {
+        "at": 11,
+        "out": true
+      }
+    ],
+    "start": 5,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 76,
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1
+      },
+      {
+        "at": 23,
+        "fill": "pink"
+      },
+      {
+        "at": 61,
+        "fill": "pink"
+      }
+    ],
+    "chords": [[23, 61]]
+  },
+  {
+    "kind": "round",
+    "count": 6,
+    "look": "lake",
+    "places": [
+      {
+        "at": 1,
+        "thing": "place.house",
+        "label": "A"
+      },
+      {
+        "at": 2,
+        "thing": "place.tent",
+        "label": "B"
+      },
+      {
+        "at": 3,
+        "thing": "place.house",
+        "label": "C"
+      },
+      {
+        "at": 4,
+        "thing": "place.tent",
+        "label": "D"
+      },
+      {
+        "at": 5,
+        "thing": "place.house",
+        "label": "E"
+      },
+      {
+        "at": 6,
+        "thing": "place.tent",
+        "label": "F"
+      }
+    ],
+    "arcs": [
+      {
+        "from": 1,
+        "to": 3,
+        "length": 10
+      },
+      {
+        "from": 3,
+        "to": 5,
+        "length": 12
+      },
+      {
+        "from": 5,
+        "to": 1,
+        "length": 14
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "length": 11
+      },
+      {
+        "from": 4,
+        "to": 6,
+        "length": 13
+      },
+      {
+        "from": 6,
+        "to": 2,
+        "ask": true
+      }
+    ],
+    "unit": "m",
+    "facts": {
+      "gaps": [4, 6, 5, 7, 6, 8]
+    }
+  },
+  {
+    "kind": "round",
+    "count": 9,
+    "look": "plate",
+    "places": [
+      {
+        "at": 1,
+        "thing": "fruit.apple"
+      },
+      {
+        "at": 2,
+        "thing": "fruit.pear"
+      },
+      {
+        "at": 3,
+        "thing": "fruit.apple"
+      },
+      {
+        "at": 4,
+        "thing": "fruit.pear"
+      },
+      {
+        "at": 5,
+        "thing": "fruit.apple"
+      },
+      {
+        "at": 6,
+        "thing": "fruit.pear"
+      },
+      {
+        "at": 7,
+        "thing": "fruit.apple"
+      },
+      {
+        "at": 8,
+        "thing": "fruit.pear"
+      },
+      {
+        "at": 9,
+        "thing": "fruit.lemon"
+      }
+    ],
+    "after": [
+      {
+        "at": 2,
+        "thing": "fruit.lemon"
+      },
+      {
+        "at": 3,
+        "thing": "fruit.apple"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl",
+        "label": "Dee"
+      },
+      {
+        "at": 5,
+        "thing": {
+          "ask": true
+        }
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 100,
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      {
+        "at": 1
+      },
+      {
+        "at": 37,
+        "thing": "person.child"
+      },
+      {
+        "at": 87,
+        "thing": {
+          "ask": true
+        }
+      }
+    ],
+    "chords": [[37, 87]]
+  }
+]

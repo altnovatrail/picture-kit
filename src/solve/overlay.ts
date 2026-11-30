@@ -26,8 +26,12 @@ const members = { "seen-together": [] } as const;
 /** viewOf names what is seen through the cards laid together, one name for views alike. */
 function viewOf(scene: OverlayScene): string {
   const laid = together(scene);
-  const fills = [...laid.fills].map(([k, f]) => `${k} ${f.color}`).sort();
-  const shapes = [...laid.shapes].map(([at, m]) => `${at} ${m.shape} ${m.color} ${m.turn}`).sort();
+  const fills = [...laid.fills]
+    .map(([k, f]) => `${k} ${f.color}`)
+    .sort((a, b) => a.localeCompare(b));
+  const shapes = [...laid.shapes]
+    .map(([at, m]) => `${at} ${m.shape} ${m.color} ${m.turn}`)
+    .sort((a, b) => a.localeCompare(b));
   return JSON.stringify([scene.rows, scene.cols, fills, shapes]);
 }
 
