@@ -23,5 +23,20 @@
   { "grade": 5, "why": "two overlapping distances and the whole give the middle gap" },
   { "grade": 5, "why": "jumps forward 70 and back 30, a pair gains 40" },
   { "grade": 6, "why": "pieces in the ratio one to two to three" },
-  { "grade": 6, "why": "climbing by one or two steps, count the ways" }
+  { "grade": 6, "why": "climbing by one or two steps, count the ways" },
+  {
+    "grade": 1,
+    "why": "ten numbered posts, the middle hidden, count the gaps",
+    "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 1,
+    "why": "trees every two metres, the middle hidden, the length",
+    "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 1,
+    "why": "lamps and bulbs take turns, what comes next",
+    "skills": ["patterns", "alternation"]
+  }
 ]

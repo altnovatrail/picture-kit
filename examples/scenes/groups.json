@@ -759,5 +759,25 @@
         "label": "Ben"
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "rows": 3,
+        "items": [{ "thing": "food.candy", "count": 8 }, { "thing": "food.chocolate", "count": 4 }]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "pond", "label": "1", "items": [{ "thing": "animal.duck", "count": 3 }] },
+      { "holder": "pond", "label": "2", "items": [{ "thing": "animal.duck", "count": 4 }] },
+      { "holder": "pond", "label": "3", "items": [{ "thing": "animal.duck", "count": 5 }] },
+      { "holder": "pond", "label": "4", "items": [{ "thing": "animal.duck", "count": 6 }] },
+      { "holder": "pond", "label": "5", "items": [{ "thing": "animal.duck", "count": 7 }] }
+    ]
   }
 ]

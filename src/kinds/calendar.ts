@@ -23,7 +23,9 @@ import { article } from "../words.ts";
  * torn-off sheets, each with a month, a date and a weekday. A date may be
  * coloured or carry a thing, a "?" may stand in place of a date, and an ink
  * blot may cover one. Dates are named by their number, weekdays by their
- * first three letters: "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun".
+ * first three letters: "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun". A
+ * month page may show "?" in place of the names of some weekdays above their
+ * columns, as a torn-off sheet may in place of its weekday.
  */
 export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export type Weekday = (typeof weekdays)[number];
@@ -51,6 +53,7 @@ export type CalendarScene = {
   blots?: number[];
   sheets?: Sheet[];
   color?: ColorName;
+  askWeekdays?: Weekday[];
 };
 
 const dayWords: Record<Weekday, string> = {
@@ -65,7 +68,7 @@ const dayWords: Record<Weekday, string> = {
 
 /** The members each style takes besides kind and style. */
 const styleMembers: Record<CalendarStyle, readonly string[]> = {
-  month: ["month", "first", "days", "weekStart", "marks", "ask", "blots", "color"],
+  month: ["month", "first", "days", "weekStart", "marks", "ask", "blots", "color", "askWeekdays"],
   strip: ["month", "first", "days", "start", "count", "marks", "ask", "blots", "color"],
   sheets: ["sheets", "color"],
 };
@@ -150,6 +153,16 @@ function checkPage(scene: Obj, style: "month" | "strip", problems: Problems): vo
     int(scene.days, "days", problems, 28, 31);
     if (scene.weekStart !== undefined)
       oneOf(scene.weekStart, ["Mon", "Sun"], "weekStart", problems);
+    if (scene.askWeekdays !== undefined) {
+      const seen = new Set<unknown>();
+      list(scene.askWeekdays, "askWeekdays", problems, 1, 7).forEach((w, i) => {
+        const before = problems.length;
+        oneOf(w, weekdays, `askWeekdays[${i}]`, problems);
+        if (problems.length > before) return;
+        if (seen.has(w)) problems.push(`askWeekdays[${i}]: names ${String(w)} twice`);
+        seen.add(w);
+      });
+    }
   } else {
     if (scene.first !== undefined) oneOf(scene.first, weekdays, "first", problems);
     const days = scene.days === undefined ? 31 : int(scene.days, "days", problems, 28, 31);
@@ -325,7 +338,9 @@ function monthPage(pen: Pen, c: CalendarScene): Drawn {
   band(pen, c, width, top);
   pen.el("rect", { x: 0, y: top, width, height: head, fill: soft });
   columnsOf(c).forEach((w, i) => {
-    pen.text((i + 0.5) * cellW, top + head / 2, w, { size: 15, weight: 700 });
+    if (c.askWeekdays?.includes(w))
+      drawThing(pen, { ask: true }, (i + 0.5) * cellW, top + head / 2, 28);
+    else pen.text((i + 0.5) * cellW, top + head / 2, w, { size: 15, weight: 700 });
   });
   for (let day = 1; day <= c.days!; day++) {
     const { row, col } = cellOf(c, day);
@@ -477,6 +492,7 @@ export const calendar: Kind = {
     "blots",
     "sheets",
     "color",
+    "askWeekdays",
   ],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -546,12 +562,20 @@ export const calendar: Kind = {
     }
     const cols = columnsOf(c);
     const rows = rowsOf(c);
-    const head = `A calendar page${c.month ? ` for ${c.month}` : ""}: ${c.days} days in ${rows} rows of weeks, the columns from ${dayWords[cols[0]!]} to ${dayWords[cols[6]!]}.`;
+    // Once a weekday's name is asked, a column is named by its place, never by its weekday.
+    const asked = c.askWeekdays ?? [];
+    const columns =
+      asked.length === 0
+        ? `the columns from ${dayWords[cols[0]!]} to ${dayWords[cols[6]!]}`
+        : `in 7 columns headed, from left to right: ${cols.map((w) => (asked.includes(w) ? "?" : dayWords[w])).join(", ")}`;
+    const under = (col: number) =>
+      asked.length === 0 ? `under ${dayWords[cols[col]!]}` : `in the ${ordinal(col + 1)} column`;
+    const head = `A calendar page${c.month ? ` for ${c.month}` : ""}: ${c.days} days in ${rows} rows of weeks, ${columns}.`;
     const hidden = (c.ask?.length ?? 0) + (c.blots?.length ?? 0) > 0;
     const out = [head];
     if (!hidden)
       out.push(
-        `The 1st is in the first row under ${dayWords[c.first!]}, and the dates follow in order, a row for each week, up to the ${ordinal(c.days!)}.`,
+        `The 1st is in the first row ${under(cellOf(c, 1).col)}, and the dates follow in order, a row for each week, up to the ${ordinal(c.days!)}.`,
       );
     else
       for (let r = 0; r < rows; r++) {
@@ -565,7 +589,7 @@ export const calendar: Kind = {
     const where = (day: number) => {
       if (!c.ask?.includes(day)) return `The ${ordinal(day)}`;
       const { row, col } = cellOf(c, day);
-      return `The question mark in row ${row + 1} under ${dayWords[cols[col]!]}`;
+      return `The question mark in row ${row + 1} ${under(col)}`;
     };
     out.push(...sayMarks(c, where));
     return out.join(" ");

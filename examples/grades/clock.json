@@ -17,5 +17,10 @@
   { "grade": 1, "why": "a half hour on a clock face", "skills": ["clocks"] },
   { "grade": 1, "why": "hours going up by one, the next clock", "skills": ["clocks", "patterns"] },
   { "grade": 2, "why": "a clock seen in a mirror, whole hours, the real time" },
-  { "grade": 3, "why": "a mirrored face without numbers, half past, the real time" }
+  { "grade": 3, "why": "a mirrored face without numbers, half past, the real time" },
+  {
+    "grade": 1,
+    "why": "a clock in a mirror beside three real ones",
+    "skills": ["clocks", "mirror-and-turn"]
+  }
 ]

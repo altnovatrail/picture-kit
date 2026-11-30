@@ -11,5 +11,7 @@
   { "grade": 5, "why": "a loop with a condition: jump over each rock" },
   { "grade": 6, "why": "trace a loop whose condition turns the robot" },
   { "grade": 1, "why": "one missing arrow on a way of five", "skills": ["paths"] },
-  { "grade": 1, "why": "four arrows on a small board, where it ends", "skills": ["paths"] }
+  { "grade": 1, "why": "four arrows on a small board, where it ends", "skills": ["paths"] },
+  { "grade": 1, "why": "arrows round walls to the cheese, one missing", "skills": ["paths"] },
+  { "grade": 2, "why": "a step, a jump over a rock, a step: where" }
 ]

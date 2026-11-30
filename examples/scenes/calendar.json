@@ -125,5 +125,13 @@
       { "month": "May", "day": 5, "weekday": "Mon" },
       { "month": "May", "day": 6, "ask": "weekday" }
     ]
+  },
+  {
+    "kind": "calendar",
+    "month": "April",
+    "first": "Wed",
+    "days": 30,
+    "askWeekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "marks": [{ "day": 1, "color": "yellow" }, { "day": 15, "color": "green" }]
   }
 ]

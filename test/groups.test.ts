@@ -121,7 +121,7 @@ test("things in rows stand in equal rows, with no holder or in a box", () => {
   ).alt;
   assert.equal(
     words,
-    "Box 1: 3 apples and 5 pears, in 2 rows of 4, in that order row by row from the bottom, each row from the left. Group 2: 4 apples, in a row of 4. Group 3: 2 apples and 2 pears, in 2 rows of 2, in that order row by row from the top, each row from the left.",
+    "3 groups, from left to right: a box with 3 apples and 5 pears, in 2 rows of 4, in that order row by row from the top, each row from the left; a group with 4 apples, in a row of 4; a group with 2 apples and 2 pears, in 2 rows of 2, in that order row by row from the top, each row from the left.",
   );
   assert.equal(
     render(
@@ -156,4 +156,94 @@ test("rows must be equal, at most 8 long, and only with no holder or in a box", 
   assert.deepEqual(check(one({ rows: 2, items: [{ thing: "fruit.apple", count: 0 }] })), [
     "groups[0].items[0].count: must be from 1 to 24",
   ]);
+});
+
+test("a box whose things stand in rows holds them inside its walls, a cell for each", () => {
+  for (const [rows, k] of [
+    [2, 10],
+    [3, 9],
+    [6, 24],
+    [1, 8],
+  ] as const) {
+    const svg = render(
+      {
+        kind: "groups",
+        groups: [{ holder: "box", rows, items: [{ thing: "food.chocolate", count: k }] }],
+      },
+      emoji,
+    ).svg;
+    const inside =
+      /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#eef1f6"/.exec(
+        svg,
+      )!;
+    const [x, y, w, h] = inside.slice(1).map(Number) as [number, number, number, number];
+    const at = places(svg, "1f36b");
+    assert.equal(at.length, k);
+    const size = Number(/<use href="#e1f36b"[^>]* width="([\d.]+)"/.exec(svg)![1]);
+    for (const [ux, uy] of at) {
+      assert.ok(ux >= x && ux + size <= x + w, `${rows} rows: ${ux} across`);
+      assert.ok(uy >= y && uy + size <= y + h, `${rows} rows: ${uy} down`);
+    }
+    assert.equal(new Set(at.map(([, uy]) => uy)).size, rows);
+  }
+});
+
+test("five holders and more keep within 640 pixels, on lines when one is too narrow", () => {
+  const plates = (k: number, holder = "plate") => ({
+    kind: "groups",
+    groups: Array.from({ length: k }, (_, i) => ({
+      holder,
+      label: `P${i + 1}`,
+      items: [{ thing: "food.cookie", count: i + 1 }],
+    })),
+  });
+  for (const holder of ["plate", "tree", "basket", "jar", "box", "pond", "bush", "none"])
+    for (const k of [1, 2, 3, 4, 5, 6]) {
+      const r = render(plates(k, holder), emoji);
+      assert.ok(r.width <= 640, `${k} ${holder}s: ${r.width} wide`);
+      assert.equal(uses(r.svg, "1f36a"), (k * (k + 1)) / 2, `${k} ${holder}s: cookies`);
+    }
+  // Five plates go on two lines, three above two, drawn a little smaller.
+  const five = render(plates(5), emoji);
+  assert.match(five.svg, /scale\(0\.9\d+\)/);
+  assert.equal(
+    five.alt,
+    "5 groups in 2 lines, one under another. Line 1 from the top, from left to right: plate P1 with 1 cookie; plate P2 with 2 cookies; plate P3 with 3 cookies. Line 2 from the top, from left to right: plate P4 with 4 cookies; plate P5 with 5 cookies.",
+  );
+  // Holders that fit in a line stand in it at their own size, the words left to right.
+  const two = render(plates(2), emoji);
+  assert.equal(two.svg.includes("scale("), false);
+  assert.equal(
+    two.alt,
+    "2 groups, from left to right: plate P1 with 1 cookie; plate P2 with 2 cookies.",
+  );
+  assert.equal(
+    render(
+      {
+        kind: "groups",
+        groups: [
+          { holder: "basket", items: [{ thing: "fruit.apple", count: 2 }] },
+          { items: [{ thing: "fruit.pear", count: 1 }] },
+        ],
+      },
+      emoji,
+    ).alt,
+    "2 groups, from left to right: a basket with 2 apples; a group with 1 pear.",
+  );
+  // The widest holders still go two to a line, drawn smaller.
+  const wide = render(
+    {
+      kind: "groups",
+      groups: Array.from({ length: 3 }, () => ({
+        holder: "plate",
+        items: [{ thing: "food.cookie", count: 24 }],
+      })),
+    },
+    emoji,
+  );
+  assert.ok(wide.width <= 640);
+  assert.match(
+    wide.alt,
+    /^3 groups in 2 lines, one under another\. Line 1 from the top, from left to right: a plate with 24 cookies; a plate with 24 cookies\. Line 2 /,
+  );
 });

@@ -108,5 +108,14 @@
     "kind": "clock",
     "face": "ticks",
     "clocks": [{ "time": "10:30", "mirror": true, "color": "green" }]
+  },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "2:00", "mirror": true, "label": "mirror" },
+      { "time": "10:00", "label": "A" },
+      { "time": "2:00", "label": "B" },
+      { "time": "4:00", "label": "C" }
+    ]
   }
 ]

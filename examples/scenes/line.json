@@ -223,5 +223,32 @@
     "labels": ["1", "2", "3", "4", "5", "6"],
     "marks": [{ "at": 0, "thing": "animal.cat" }, { "at": 6, "thing": "toy.gift" }],
     "color": "orange"
+  },
+  {
+    "kind": "line",
+    "style": "fence",
+    "count": 6,
+    "unseen": 3,
+    "labels": ["1", "2", "3", "", "", "10"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["nature.tree", "nature.tree", "nature.tree", "nature.tree", "nature.tree"],
+    "unseen": 2,
+    "gaps": ["2 m", "", "2 m", "2 m"],
+    "total": "?"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "thing.oil-lamp",
+      "thing.bulb",
+      "thing.oil-lamp",
+      "thing.bulb",
+      "thing.oil-lamp",
+      { "ask": true }
+    ]
   }
 ]

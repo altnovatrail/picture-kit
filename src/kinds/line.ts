@@ -14,6 +14,9 @@ import { article, capital } from "../words.ts";
  * picture draws exactly as many posts, things, cuts, ticks, steps or holes as
  * the scene counts, each in a place of its own; labels go on the points, on
  * the gaps between them and on the whole length, and "?" marks the asked one.
+ * A fence, a row or a strip may go on unseen in its middle: dots stand in one
+ * gap, so that a task asks how many posts or gaps there are and the picture
+ * does not count them for the learner.
  */
 export const lineStyles = ["fence", "row", "log", "numbers", "stairs", "belt"] as const;
 export type LineStyle = (typeof lineStyles)[number];
@@ -34,16 +37,17 @@ export type LineScene = {
   jumps?: Jump[];
   marks?: Mark[];
   color?: ColorName;
+  unseen?: number;
 };
 
 /** The members each style takes besides kind and style. */
 const styleMembers: Record<LineStyle, readonly string[]> = {
-  fence: ["count", "labels", "gaps", "lengths", "total", "color"],
-  row: ["things", "labels", "gaps", "lengths", "total", "jumps"],
+  fence: ["count", "labels", "gaps", "lengths", "total", "color", "unseen"],
+  row: ["things", "labels", "gaps", "lengths", "total", "jumps", "unseen"],
   log: ["count", "gaps", "lengths", "total", "color"],
   numbers: ["count", "start", "by", "labels", "jumps", "marks"],
   stairs: ["count", "labels", "marks", "color"],
-  belt: ["count", "labels", "gaps", "lengths", "total", "color"],
+  belt: ["count", "labels", "gaps", "lengths", "total", "color", "unseen"],
 };
 
 /** What count counts in each style, and its limits. */
@@ -117,8 +121,21 @@ function spread(
   return xs;
 }
 
+/** The unseen middle of a line is this much wider than its other gaps: room for its dots. */
+const unseenLength = 2.2;
+
 function lengthsOf(scene: LineScene): number[] {
-  return scene.lengths ?? Array.from({ length: gapCount(scene) }, () => 1);
+  return (
+    scene.lengths ??
+    Array.from({ length: gapCount(scene) }, (_, i) => (i + 1 === scene.unseen ? unseenLength : 1))
+  );
+}
+
+/** dots draws the three dots of a line's unseen middle, centred at x, y. */
+function dots(pen: Pen, x: number, y: number): void {
+  pen.add('<g class="unseen">');
+  for (const dx of [-12, 0, 12]) pen.el("circle", { cx: x + dx, cy: y, r: 3.6, fill: ink });
+  pen.add("</g>");
 }
 
 /** valueAt is the number a tick of a number line stands for. */
@@ -274,19 +291,28 @@ function drawFence(scene: LineScene, pen: Pen): Drawn {
     "stroke-linecap": "round",
   });
   for (let i = 0; i + 1 < xs.length; i++) {
-    for (const y of [top + 22, top + 52]) {
-      pen.el("rect", {
-        x: xs[i]!,
-        y,
-        width: xs[i + 1]! - xs[i]!,
-        height: 10,
-        fill: c.fill,
-        stroke: ink,
-        "stroke-width": outline,
-        class: "rail",
-      });
-    }
+    // The unseen middle shows only the ends of its rails, as if they went on, and dots.
+    const pieces: [number, number][] =
+      i + 1 === scene.unseen
+        ? [
+            [xs[i]!, xs[i]! + 16],
+            [xs[i + 1]! - 16, xs[i + 1]!],
+          ]
+        : [[xs[i]!, xs[i + 1]!]];
+    for (const y of [top + 22, top + 52])
+      for (const [a, b] of pieces)
+        pen.el("rect", {
+          x: a,
+          y,
+          width: b - a,
+          height: 10,
+          fill: c.fill,
+          stroke: ink,
+          "stroke-width": outline,
+          class: pieces.length === 1 ? "rail" : "rail-end",
+        });
   }
+  if (scene.unseen) dots(pen, (xs[scene.unseen - 1]! + xs[scene.unseen]!) / 2, top + 42);
   xs.forEach((x, i) => {
     pen.el("path", {
       d: poly([
@@ -328,6 +354,7 @@ function drawRow(scene: LineScene, pen: Pen): Drawn {
   scene.things!.forEach((t, i) => {
     drawThing(pen, t, xs[i]!, cy, thingSize);
   });
+  if (scene.unseen) dots(pen, (xs[scene.unseen - 1]! + xs[scene.unseen]!) / 2, cy);
   for (const j of jumps) {
     const x1 = xs[j.from - 1]!;
     const x2 = xs[j.to - 1]!;
@@ -448,6 +475,28 @@ function drawBelt(scene: LineScene, pen: Pen): Drawn {
       "stroke-width": 2,
       "stroke-dasharray": "6 5",
     });
+  if (scene.unseen) {
+    // The unseen middle is torn out of the strip: two jagged edges, and dots between them.
+    const l = xs[scene.unseen - 1]! + 15;
+    const r = xs[scene.unseen]! - 15;
+    const zig = (x: number, dir: number) =>
+      Array.from({ length: 7 }, (_, j) => ({
+        x: x + (j % 2 === 0 ? 0 : dir * 6),
+        y: top - 3 + (j * (h + 6)) / 6,
+      }));
+    const left = zig(l, 1);
+    const right = zig(r, -1).reverse();
+    pen.el("path", { d: poly([...left, ...right]), fill: "#ffffff", stroke: "none" });
+    for (const edge of [left, right])
+      pen.el("path", {
+        d: poly(edge, false),
+        fill: "none",
+        stroke: ink,
+        "stroke-width": outline,
+        "stroke-linejoin": "round",
+      });
+    dots(pen, (l + r) / 2, top + h / 2);
+  }
   xs.forEach((x, i) => {
     pen.el("circle", {
       cx: x,
@@ -588,14 +637,39 @@ function ordinal(i: number): string {
 
 const a = (thing: Thing) => article(wordOf(thing));
 
-function sayGaps(gaps: readonly string[] | undefined, what: string): string {
-  if (!gaps?.some((g) => g !== "")) return "";
-  return ` The ${what}, from left to right: ${gaps.map((g) => (g === "" ? "not marked" : g)).join(", ")}.`;
+/** dotted puts "…" where a line's unseen middle stands, after its unseen-th point. */
+function dotted(words: string[], unseen: number | undefined, gaps = false): string[] {
+  if (!unseen) return words;
+  return gaps
+    ? words.map((w, i) => (i + 1 === unseen ? "…" : w))
+    : [...words.slice(0, unseen), "…", ...words.slice(unseen)];
 }
 
-function sayLabels(labels: readonly string[] | undefined, what: string): string {
+function sayGaps(gaps: readonly string[] | undefined, what: string, unseen?: number): string {
+  if (!gaps?.some((g) => g !== "")) return "";
+  return ` The ${what}, from left to right: ${dotted(
+    gaps.map((g) => (g === "" ? "not marked" : g)),
+    unseen,
+    true,
+  ).join(", ")}.`;
+}
+
+function sayLabels(labels: readonly string[] | undefined, what: string, unseen?: number): string {
   if (!labels?.some((l) => l !== "")) return "";
-  return ` The ${what} are marked, from left to right: ${labels.map((l) => (l === "" ? "no mark" : l)).join(", ")}.`;
+  return ` The ${what} are marked, from left to right: ${dotted(
+    labels.map((l) => (l === "" ? "no mark" : l)),
+    unseen,
+  ).join(", ")}.`;
+}
+
+/**
+ * sayUnseen says where a line goes on unseen: how many points show at each end, never how many
+ * the unseen middle holds.
+ */
+function sayUnseen(s: LineScene, line: string, what: string): string {
+  if (!s.unseen) return "";
+  const right = points(s) - s.unseen;
+  return ` The ${line} goes on; its middle is not shown: dots stand between the ${s.unseen} ${s.unseen === 1 ? what.replace(/s$/, "") : what} seen at its left end and the ${right} seen at its right end.`;
 }
 
 // --- the kind ----------------------------------------------------------------
@@ -616,6 +690,7 @@ export const line: Kind = {
     "jumps",
     "marks",
     "color",
+    "unseen",
   ],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -683,6 +758,32 @@ export const line: Kind = {
         problems.push(
           `lengths: too uneven to draw; the shortest gap would be under ${room[style as keyof typeof room].least} px beside the others, so make them closer or fewer`,
         );
+    }
+    if (scene.unseen !== undefined && takes.includes("unseen")) {
+      const before = problems.length;
+      const u = int(scene.unseen, "unseen", problems, 1, p - 1);
+      if (problems.length === before) {
+        if (scene.lengths !== undefined)
+          problems.push(
+            "lengths: a line whose middle is not shown has its gaps equal; leave lengths out",
+          );
+        else if (
+          spread(style as keyof typeof room, lengthsOf({ ...typed, unseen: u })) === undefined
+        )
+          problems.push(
+            `unseen: no room for the unseen middle beside ${p - 1} gaps; draw fewer ${style === "row" ? "things" : countOf[style as "fence" | "belt"].word}`,
+          );
+        if (
+          Array.isArray(scene.gaps) &&
+          scene.gaps[u - 1] !== undefined &&
+          scene.gaps[u - 1] !== ""
+        )
+          problems.push(
+            `gaps[${u - 1}]: the unseen middle is not one gap, so it carries no measure; write "" there`,
+          );
+        if (scene.jumps !== undefined)
+          problems.push("jumps: a row whose middle is not shown takes no jumps");
+      }
     }
     if (style === "numbers") {
       const start = scene.start === undefined ? 0 : int(scene.start, "start", problems, 0, 999);
@@ -767,7 +868,7 @@ export const line: Kind = {
       : "";
     switch (s.style) {
       case "fence":
-        return `${capital(article(color("brown")))} fence of ${p} posts in a row, every two neighbouring posts joined by rails.${sayLabels(s.labels, "posts")}${sayGaps(s.gaps, "gaps between neighbouring posts")}${total.replace("whole length", "length from the first post to the last")}`;
+        return `${capital(article(color("brown")))} fence of ${s.unseen ? "" : `${p} `}posts in a row, every two neighbouring posts joined by rails.${sayUnseen(s, "fence", "posts")}${sayLabels(s.labels, "posts", s.unseen)}${sayGaps(s.gaps, "gaps between neighbouring posts", s.unseen)}${total.replace("whole length", "length from the first post to the last")}`;
       case "row": {
         const things = s.things!.map(
           (t, i) => `${a(t)}${s.labels?.[i] ? ` (${s.labels[i]})` : ""}`,
@@ -778,12 +879,12 @@ export const line: Kind = {
               ` An arrow goes from the ${ordinal(j.from)} to the ${ordinal(j.to)}${j.label ? `, marked ${j.label}` : ""}.`,
           )
           .join("");
-        return `${p} things in a row, from left to right: ${things.join(", ")}.${sayGaps(s.gaps, "distances between neighbours")}${total.replace("whole length", "distance from the first to the last")}${jumps}`;
+        return `${s.unseen ? "Things" : `${p} things`} in a row, from left to right: ${dotted(things, s.unseen).join(", ")}.${sayUnseen(s, "row", "things")}${sayGaps(s.gaps, "distances between neighbours", s.unseen)}${total.replace("whole length", "distance from the first to the last")}${jumps}`;
       }
       case "log":
         return `${capital(article(color("brown")))} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${total.replace("whole length", "whole log")}`;
       case "belt":
-        return `${capital(article(color("yellow")))} strip with ${p} holes in a row.${sayLabels(s.labels, "holes")}${sayGaps(s.gaps, "distances between neighbouring holes")}${total.replace("whole length", "distance from the first hole to the last")}`;
+        return `${capital(article(color("yellow")))} strip with ${s.unseen ? "" : `${p} `}holes in a row.${sayUnseen(s, "strip", "holes")}${sayLabels(s.labels, "holes", s.unseen)}${sayGaps(s.gaps, "distances between neighbouring holes", s.unseen)}${total.replace("whole length", "distance from the first hole to the last")}`;
       case "numbers": {
         const by = s.by ?? 1;
         const changed = (s.labels ?? [])

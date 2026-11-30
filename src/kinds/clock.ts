@@ -28,7 +28,10 @@ export type ClockScene = { kind: "clock"; clocks: Clock[]; face?: Face };
 
 const most = 6;
 const perRow = 4;
-const gap = 22;
+const gap = 12;
+/** Half a digit's width on a face, and half its height, for each pixel of the numbers' size. */
+const digitWidth = 0.3;
+const digitHeight = 0.37;
 
 /** parse reads "H:MM", H from 0 to 23 and MM from 00 to 59. */
 export function parse(time: string): { h: number; m: number } | undefined {
@@ -101,11 +104,16 @@ function drawClock(pen: Pen, clock: Clock, face: Face, cx: number, cy: number, r
   }
   if (face !== "ticks") {
     const size = Math.max(14, r * 0.2);
-    const rn = inner - Math.max(6, r * 0.11) - 6 - size * 0.7;
+    // Each number stands as near the hour marks as its box lets it, the box as wide as its
+    // digits and as tall as a digit, a few pixels inside the marks: so 12 stands higher than 11
+    // and 1, and the two-digit numbers at the top keep apart at every size a face is drawn at.
+    const ring = inner - Math.max(6, r * 0.11) - 6;
     const shown = face === "numbers" ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [12, 3, 6, 9];
     let numbers = "";
     for (const h of shown) {
       const a = (h * Math.PI) / 6;
+      const half = { x: String(h).length * digitWidth * size, y: digitHeight * size };
+      const rn = ring - half.x * Math.abs(Math.sin(a)) - half.y * Math.abs(Math.cos(a));
       const x = cx + rn * Math.sin(a);
       const y = cy - rn * Math.cos(a) + size * 0.36;
       numbers += `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-weight="700" text-anchor="middle" fill="${ink}" font-family="${esc(font)}">${h}</text>`;

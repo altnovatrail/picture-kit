@@ -109,7 +109,7 @@ test("every limit refuses with its path", () => {
     [scene("fence", { count: 2.5 }), "count: must be a whole number"],
     [
       scene("fence", { count: 3, jumps: [] }),
-      "jumps: not a member of a line of style fence; it takes count, labels, gaps, lengths, total, color",
+      "jumps: not a member of a line of style fence; it takes count, labels, gaps, lengths, total, color, unseen",
     ],
     [scene("fence", { count: 3, height: 2 }), "scene.height: not a member of this kind"],
     [
@@ -227,4 +227,97 @@ test("the words say every count, label and gap", () => {
     line.describe(scene("row", { things: ["nature.tree", "thing.flag", "nature.tree"] })),
     /^3 things in a row, from left to right: a tree, a flag, a tree\.$/,
   );
+});
+
+test("a fence, a row or a strip may go on unseen: dots in its middle, and no count in its words", () => {
+  const fence = drawn(
+    line,
+    scene("fence", {
+      count: 6,
+      unseen: 3,
+      labels: ["1", "2", "3", "", "", "?"],
+      gaps: ["2 m", "2 m", "", "2 m", "2 m"],
+      total: "20 m",
+    }),
+  );
+  assert.equal(parts(fence.svg, "post"), 6);
+  assert.equal(parts(fence.svg, "rail"), 2 * 4);
+  assert.equal(parts(fence.svg, "rail-end"), 4);
+  assert.equal(parts(fence.svg, "unseen"), 1);
+  assert.equal(parts(fence.svg, "measure"), 5);
+  const words = line.describe(
+    scene("fence", {
+      count: 6,
+      unseen: 3,
+      labels: ["1", "2", "3", "", "", "?"],
+      gaps: ["2 m", "2 m", "", "2 m", "2 m"],
+      total: "20 m",
+    }),
+  );
+  assert.equal(
+    words,
+    "A brown fence of posts in a row, every two neighbouring posts joined by rails. The fence goes on; its middle is not shown: dots stand between the 3 posts seen at its left end and the 3 seen at its right end. The posts are marked, from left to right: 1, 2, 3, …, no mark, no mark, ?. The gaps between neighbouring posts, from left to right: 2 m, 2 m, …, 2 m, 2 m. The length from the first post to the last: 20 m.",
+  );
+  assert.doesNotMatch(words, /\b6\b/);
+  const trees = ["nature.tree", "nature.tree", "nature.tree", "nature.tree"];
+  const row = drawn(line, scene("row", { things: trees, unseen: 1 }));
+  assert.equal(uses(row.svg, "1f333"), 4);
+  assert.equal(parts(row.svg, "unseen"), 1);
+  assert.equal(
+    line.describe(scene("row", { things: trees, unseen: 1 })),
+    "Things in a row, from left to right: a tree, …, a tree, a tree, a tree. The row goes on; its middle is not shown: dots stand between the 1 thing seen at its left end and the 3 seen at its right end.",
+  );
+  const belt = drawn(line, scene("belt", { count: 7, unseen: 4 }));
+  assert.equal(parts(belt.svg, "hole"), 7);
+  assert.equal(parts(belt.svg, "unseen"), 1);
+  assert.equal(
+    line.describe(scene("belt", { count: 7, unseen: 4, color: "green" })),
+    "A green strip with holes in a row. The strip goes on; its middle is not shown: dots stand between the 4 holes seen at its left end and the 3 seen at its right end.",
+  );
+  // The unseen middle is wider than the gaps beside it, and the rest are equal.
+  const xs = [...belt.svg.matchAll(/<circle cx="([\d.]+)"[^>]*class="hole"/g)].map((m) =>
+    Number(m[1]),
+  );
+  const gaps = xs.slice(1).map((x, i) => Math.round(x - xs[i]!));
+  assert.deepEqual(new Set(gaps.filter((_, i) => i !== 3)).size, 1);
+  assert.ok(gaps[3]! > gaps[0]!);
+});
+
+test("an unseen middle is refused where it cannot be drawn or would be measured", () => {
+  const cases: [Obj, string][] = [
+    [scene("fence", { count: 4, unseen: 4 }), "unseen: must be from 1 to 3"],
+    [scene("fence", { count: 4, unseen: 0 }), "unseen: must be from 1 to 3"],
+    [
+      scene("log", { count: 4, unseen: 2 }),
+      "unseen: not a member of a line of style log; it takes count, gaps, lengths, total, color",
+    ],
+    [
+      scene("fence", { count: 4, unseen: 2, lengths: [1, 2, 1] }),
+      "lengths: a line whose middle is not shown has its gaps equal; leave lengths out",
+    ],
+    [
+      scene("belt", { count: 4, unseen: 2, gaps: ["1", "1", "1"] }),
+      'gaps[1]: the unseen middle is not one gap, so it carries no measure; write "" there',
+    ],
+    [
+      scene("row", {
+        things: ["nature.tree", "nature.tree", "nature.tree"],
+        unseen: 1,
+        jumps: [{ from: 1, to: 3 }],
+      }),
+      "jumps: a row whose middle is not shown takes no jumps",
+    ],
+    [
+      scene("row", { things: Array.from({ length: 12 }, () => "nature.tree"), unseen: 6 }),
+      "unseen: no room for the unseen middle beside 11 gaps; draw fewer things",
+    ],
+  ];
+  for (const [s, problem] of cases)
+    assert.ok(
+      checked(line, s).includes(problem),
+      `${problem}\n got: ${checked(line, s).join(" | ")}`,
+    );
+  for (const count of [2, 16])
+    assert.deepEqual(checked(line, scene("fence", { count, unseen: 1 })), []);
+  assert.deepEqual(checked(line, scene("belt", { count: 14, unseen: 7 })), []);
 });

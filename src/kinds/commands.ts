@@ -13,12 +13,13 @@ import { smallText } from "./commands-parts.ts";
  * Commands: a program, a strip of command tiles read from the left — arrows
  * that move one cell up, down, left or right whatever way the walker faces,
  * or blocks that step forward, jump, turn left or turn right from the way it
- * faces —, with a repeat drawn as a frame round the commands it repeats and
- * an if-block as a frame with a thing to check, a row for yes (✓) and a row
- * for no (✗). Beside or under the strip may stand a board: the walker (the
- * robot or an animal) on its start, a pointer on the side it faces, a
- * target, obstacles, other things, cells marked with letters and a drawn
- * path. A place is [row, column], counted from 1 at the top left.
+ * faces, a jump two cells forward, over the cell ahead and whatever stands on
+ * it —, with a repeat drawn as a frame round the commands it repeats and an
+ * if-block as a frame with a thing to check, a row for yes (✓) and a row for
+ * no (✗). Beside or under the strip may stand a board: the walker (the robot
+ * or an animal) on its start, a pointer on the side it faces, a target,
+ * obstacles, other things, cells marked with letters, walls between cells and
+ * a drawn path. A place is [row, column], counted from 1 at the top left.
  * {"ask": true} stands for a command, or a repeat's count, that the question
  * asks.
  */
@@ -42,6 +43,7 @@ export type Board = {
   obstacles?: { at: At; thing?: Thing }[];
   things?: Spot[];
   marks?: { at: At; label: string }[];
+  walls?: [At, At][];
   path?: At[];
 };
 export type CommandsScene = {
@@ -250,14 +252,23 @@ function turnGlyph(pen: Pen, side: 1 | -1, c: P): void {
   head(pen, { x: c.x + side * 16, y: c.y - 9 }, { x: side, y: 0 }, fill);
 }
 
-/** jumpGlyph is an arrow that hops over a little bar. */
+/**
+ * jumpGlyph is an arrow that hops from a cell over the next, and a bar on it, to the cell after:
+ * three cells of a floor under it.
+ */
 function jumpGlyph(pen: Pen, c: P): void {
   const fill = colors.purple.fill;
+  pen.el("path", {
+    d: `M${n(c.x - 19)} ${n(c.y + 17)}H${n(c.x + 19)}M${n(c.x - 6.5)} ${n(c.y + 13)}V${n(c.y + 17)}M${n(c.x + 6.5)} ${n(c.y + 13)}V${n(c.y + 17)}`,
+    stroke: ink,
+    "stroke-width": 2,
+    "stroke-linecap": "round",
+  });
   pen.el("rect", {
-    x: c.x - 5,
-    y: c.y + 4,
-    width: 8,
-    height: 11,
+    x: c.x - 3.5,
+    y: c.y + 5,
+    width: 7,
+    height: 12,
     rx: 2,
     fill: colors.gray.fill,
     stroke: ink,
@@ -265,11 +276,11 @@ function jumpGlyph(pen: Pen, c: P): void {
   });
   thick(
     pen,
-    `M${n(c.x - 14)} ${n(c.y + 14)}C${n(c.x - 14)} ${n(c.y - 17)} ${n(c.x + 13)} ${n(c.y - 17)} ${n(c.x + 13)} ${n(c.y + 3)}`,
+    `M${n(c.x - 13)} ${n(c.y + 12)}C${n(c.x - 13)} ${n(c.y - 17)} ${n(c.x + 13)} ${n(c.y - 17)} ${n(c.x + 13)} ${n(c.y + 1)}`,
     fill,
     5,
   );
-  head(pen, { x: c.x + 13, y: c.y + 16 }, { x: 0, y: 1 }, fill, 8);
+  head(pen, { x: c.x + 13, y: c.y + 14 }, { x: 0, y: 1 }, fill, 7.5);
 }
 
 function drawTile(pen: Pen, c: Move | Ask, x: number, cy: number): void {
@@ -428,6 +439,11 @@ function key(at: At): string {
   return `${at[0]},${at[1]}`;
 }
 
+/** wallKey names the wall between two cells, whichever is named first. */
+function wallKey(a: At, b: At): string {
+  return [key(a), key(b)].sort().join(" ");
+}
+
 function walkerOf(s: CommandsScene): string {
   return s.walker ?? "toy.robot";
 }
@@ -451,6 +467,16 @@ function drawBoard(pen: Pen, s: CommandsScene, board: Board, x: number, y: numbe
     stroke: ink,
     "stroke-width": outline + 0.5,
   });
+  for (const [a, b] of board.walls ?? []) {
+    // A wall stands on the whole edge two cells share.
+    const row = Math.max(a[0], b[0]);
+    const col = Math.max(a[1], b[1]);
+    const d =
+      a[0] === b[0]
+        ? `M${n(x + (col - 1) * c)} ${n(y + (row - 1) * c)}V${n(y + row * c)}`
+        : `M${n(x + (col - 1) * c)} ${n(y + (row - 1) * c)}H${n(x + col * c)}`;
+    pen.el("path", { d, stroke: ink, "stroke-width": 7, class: "wall" });
+  }
   const centre = (at: At): P => ({ x: x + (at[1] - 0.5) * c, y: y + (at[0] - 0.5) * c });
   const start = s.start?.at;
   if (board.path && start) {
@@ -630,7 +656,12 @@ function checkCommand(c: unknown, path: string, problems: Problems, depth: numbe
 }
 
 function checkBoard(b: Obj, start: unknown, problems: Problems): void {
-  only(b, ["rows", "cols", "target", "obstacles", "things", "marks", "path"], "board", problems);
+  only(
+    b,
+    ["rows", "cols", "target", "obstacles", "things", "marks", "walls", "path"],
+    "board",
+    problems,
+  );
   const before = problems.length;
   const board = {
     rows: int(b.rows, "board.rows", problems, 1, 8),
@@ -688,6 +719,27 @@ function checkBoard(b: Obj, start: unknown, problems: Problems): void {
       put(checkAt(o.at, `${path}.at`, problems, board), `${path}.at`, path);
     });
   }
+  const walls = new Set<string>();
+  if (b.walls !== undefined)
+    list(b.walls, "board.walls", problems, 1, 24).forEach((w, i) => {
+      const path = `board.walls[${i}]`;
+      if (!Array.isArray(w) || w.length !== 2) {
+        problems.push(
+          `${path}: must be two cells beside each other, [[row, column], [row, column]]`,
+        );
+        return;
+      }
+      const a = checkAt(w[0], `${path}[0]`, problems, board);
+      const c = checkAt(w[1], `${path}[1]`, problems, board);
+      if (!a || !c) return;
+      if (Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) !== 1)
+        problems.push(
+          `${path}: ${name(a)} and ${name(c)} are not beside each other; a wall stands between two cells that share a side`,
+        );
+      else if (walls.has(wallKey(a, c)))
+        problems.push(`${path}: another wall stands between ${name(a)} and ${name(c)}`);
+      walls.add(wallKey(a, c));
+    });
   if (b.path === undefined) return;
   const obstacles = new Set(
     (Array.isArray(b.obstacles) ? b.obstacles : [])
@@ -709,6 +761,10 @@ function checkBoard(b: Obj, start: unknown, problems: Problems): void {
       );
     if (obstacles.has(key(here)))
       problems.push(`${path}: ${name(here)} holds an obstacle; a path goes round obstacles`);
+    if (prev && walls.has(wallKey(prev, here)))
+      problems.push(
+        `${path}: a wall stands between ${name(prev)} and ${name(here)}; a path goes round walls`,
+      );
     if (seen.has(key(here)))
       problems.push(`${path}: the path came to ${name(here)} before; it visits a cell once`);
     seen.add(key(here));
@@ -724,7 +780,7 @@ function sayOne(c: Command): string {
   if (isAsk(c)) return "a question mark";
   if (typeof c === "string") {
     if (c === "step") return "step forward";
-    if (c === "jump") return "jump";
+    if (c === "jump") return "jump two cells forward, over the cell ahead";
     if (c === "turn-left") return "turn left";
     if (c === "turn-right") return "turn right";
     return `arrow ${c}`;
@@ -877,6 +933,10 @@ export const commands: Kind = {
       if (b.marks)
         out.push(
           `Cells marked with letters: ${b.marks.map((m) => `${m.label} at ${name(m.at)}`).join("; ")}.`,
+        );
+      if (b.walls)
+        out.push(
+          `Walls stand between ${b.walls.map(([a, c]) => `${name(a)} and ${name(c)}`).join("; between ")}.`,
         );
       if (b.path && s.start?.at) {
         const steps = b.path;

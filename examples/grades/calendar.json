@@ -11,5 +11,10 @@
   { "grade": 5, "why": "two weeks across a month's end, blotted dates" },
   { "grade": 6, "why": "the weekday of a date a hundred days later" },
   { "grade": 1, "why": "counting days on from a birthday", "skills": ["calendar"] },
-  { "grade": 1, "why": "the day after Monday", "skills": ["calendar"] }
+  { "grade": 1, "why": "the day after Monday", "skills": ["calendar"] },
+  {
+    "grade": 1,
+    "why": "weekday names hidden, the 1st known, find the 15th",
+    "skills": ["calendar"]
+  }
 ]

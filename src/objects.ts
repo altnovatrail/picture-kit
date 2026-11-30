@@ -202,6 +202,7 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.heart": o("2764", "heart"),
   "thing.flag": o("1f6a9", "flag"),
   "thing.lantern": o("1f3ee", "lantern"),
+  "thing.oil-lamp": o("1fa94", "oil lamp"),
   // transport and places
   "transport.bicycle": o("1f6b2", "bicycle"),
   "transport.car": o("1f697", "car"),

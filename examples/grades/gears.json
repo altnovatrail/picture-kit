@@ -15,5 +15,6 @@
     "grade": 1,
     "why": "three gears in a bend, each turns the other way",
     "skills": ["alternation"]
-  }
+  },
+  { "grade": 1, "why": "three gears in a ring, can they turn", "skills": ["alternation"] }
 ]

@@ -170,17 +170,6 @@ test("each limit refuses with its path", () => {
       {
         kind: "gears",
         gears: [
-          { id: "A", teeth: 12 },
-          { id: "B", teeth: 12, next: "A", at: "right" },
-          { id: "C", teeth: 12, next: "A", at: 150 },
-        ],
-      },
-      "gears: the ring B – A – C – B locks and cannot turn",
-    ],
-    [
-      {
-        kind: "gears",
-        gears: [
           { id: "A", teeth: 16, turn: "clockwise" },
           { id: "B", teeth: 10, next: "A", at: "right", turn: "clockwise" },
         ],
@@ -267,4 +256,81 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
+});
+
+test("a ring that locks is drawn with every tooth in place, and its words name the meshes, not the lock", () => {
+  const triangle: Obj = {
+    kind: "gears",
+    gears: [
+      { id: "A", teeth: 12, turn: "clockwise" },
+      { id: "B", teeth: 12, next: "A", at: "right" },
+      { id: "C", teeth: 12, next: "A", at: 150 },
+    ],
+  };
+  const pentagon = (t: number): Obj => ({
+    kind: "gears",
+    gears: [
+      { id: "A", teeth: t },
+      { id: "B", teeth: t, next: "A", at: 54 },
+      { id: "C", teeth: t, next: "B", at: 126 },
+      { id: "D", teeth: t, next: "C", at: 198 },
+      { id: "E", teeth: t, next: "D", at: 270 },
+    ],
+  });
+  for (const scene of [triangle, pentagon(10), pentagon(12), pentagon(9)]) {
+    const { svg } = drawn(scene);
+    assert.equal(parts(svg, "gear"), (scene.gears as unknown[]).length);
+    const words = gears.describe(scene);
+    assert.doesNotMatch(words, /\block|cannot|can't|\bturns (?:anti)?clockwise/);
+  }
+  assert.equal(
+    gears.describe(triangle),
+    "3 gears. Gear A: orange, with 12 teeth; an arrow shows it turning clockwise. Gear B: blue, with 12 teeth, to the right of gear A, meshing with it. Gear C: green, with 12 teeth, down and to the right of gear A, meshing with it. Gear C also meshes with gear B.",
+  );
+  assert.match(gears.describe(pentagon(10)), / Gear E also meshes with gear A\.$/);
+  // The first gear is turned to fit the ring; a scene whose teeth fit as placed keeps its turn.
+  const first = (svg: string) => /<path d="M([-\d.]+) ([-\d.]+)/.exec(svg)!.slice(1).join(" ");
+  const open: Obj = { kind: "gears", gears: (triangle.gears as Obj[]).slice(0, 2) };
+  assert.notEqual(
+    first(drawn(triangle).svg),
+    first(
+      drawn({
+        ...open,
+        gears: [{ id: "A", teeth: 12, turn: "clockwise" }, (open.gears as Obj[])[1]!],
+      }).svg,
+    ),
+  );
+  // A second arrow in a train that locks cannot agree with the first.
+  assert.deepEqual(
+    checked({
+      ...triangle,
+      gears: [
+        { id: "A", teeth: 12, turn: "clockwise" },
+        { id: "B", teeth: 12, next: "A", at: "right", turn: "anticlockwise" },
+        { id: "C", teeth: 12, next: "A", at: 150 },
+      ],
+    }),
+    [
+      "gears[1].turn: gear B is in a train with a ring that locks, as gear A is, so no second arrow can agree with the first; leave it out",
+    ],
+  );
+});
+
+test("teeth that cannot fit in a ring of an even count are still refused", () => {
+  // Four gears round a ring, unlike in size, so that the last one meets the first between teeth.
+  const found: string[] = [];
+  for (let t = 8; t <= 20 && found.length === 0; t++) {
+    const problems = checked({
+      kind: "gears",
+      gears: [
+        { id: "A", teeth: 12 },
+        { id: "B", teeth: t, next: "A", at: "right" },
+        { id: "C", teeth: 12, next: "B", at: "down" },
+        { id: "D", teeth: t, next: "C", at: "left" },
+      ],
+    });
+    found.push(...problems.filter((p) => p.includes("their teeth do not fit there")));
+  }
+  assert.ok(found.length > 0);
+  assert.match(found[0]!, /^gears\[3\]: meets gear A too, but their teeth do not fit there/);
 });

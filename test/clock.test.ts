@@ -192,3 +192,51 @@ test("a mirrored clock is refused with digits, and its words say what the mirror
     /seen in a mirror: its numbers are drawn back to front, 12 at the top, 3 on the left, 6 at the bottom and 9 on the right; no hands, a question mark in the middle\.$/,
   );
 });
+
+test("the numbers of a face keep apart and inside its hour marks, at every size and in a mirror", () => {
+  for (const face of ["numbers", "quarters"]) {
+    for (let k = 1; k <= 6; k++) {
+      for (const mirror of [false, true]) {
+        const clocks = Array.from({ length: k }, () => ({ time: "4:00", mirror }));
+        const { svg } = drawn(clock, { kind: "clock", face, clocks });
+        const at = `${face}, ${k} clocks${mirror ? ", mirrored" : ""}`;
+        const rims = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map(
+          (m) => ({ x: Number(m[1]), y: Number(m[2]), r: Number(m[3]) }),
+        );
+        const groups = [...svg.matchAll(/<g class="numbers">(.*?)<\/g>/g)];
+        assert.equal(groups.length, k, at);
+        for (const [g, group] of groups.entries()) {
+          // A face's outer circle, then its white inner one; the numbers stand inside the marks.
+          const rim = rims[3 * g] ?? rims[0]!;
+          const inner = rims.find((c) => c.x === rim.x && c.y === rim.y && c.r < rim.r)!;
+          const boxes = [
+            ...group[1]!.matchAll(/x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*>(\d+)</g),
+          ].map((m) => {
+            const size = Number(m[3]);
+            // A digit is about 0.56 of the size wide and 0.72 tall, the box round its middle.
+            const w = m[4]!.length * 0.56 * size;
+            return { x: Number(m[1]), y: Number(m[2]) - 0.36 * size, w, h: 0.72 * size, n: m[4] };
+          });
+          assert.equal(boxes.length, face === "numbers" ? 12 : 4, at);
+          for (const [i, a] of boxes.entries()) {
+            const reach = Math.hypot(
+              Math.abs(a.x - rim.x) + a.w / 2,
+              Math.abs(a.y - rim.y) + a.h / 2,
+            );
+            assert.ok(
+              reach < inner.r - Math.max(6, rim.r * 0.11),
+              `${at}: ${a.n} reaches the marks`,
+            );
+            for (const b of boxes.slice(i + 1)) {
+              const apart = Math.max(
+                Math.abs(a.x - b.x) - (a.w + b.w) / 2,
+                Math.abs(a.y - b.y) - (a.h + b.h) / 2,
+              );
+              assert.ok(apart >= 4, `${at}: ${a.n} and ${b.n} are ${apart.toFixed(1)} px apart`);
+            }
+          }
+        }
+      }
+    }
+  }
+});

@@ -64,5 +64,15 @@
   { "grade": 1, "why": "pairs of treats from four, listed in order", "skills": ["enumeration"] },
   { "grade": 1, "why": "taking out enough to be sure of gloves", "skills": ["sure-to-get"] },
   { "grade": 1, "why": "count apples standing in three rows of four", "skills": ["count-objects"] },
-  { "grade": 1, "why": "boxes of sweets in rows, which holds more", "skills": ["compare-groups"] }
+  { "grade": 1, "why": "boxes of sweets in rows, which holds more", "skills": ["compare-groups"] },
+  {
+    "grade": 1,
+    "why": "candies and chocolates in a box, three rows of four",
+    "skills": ["count-objects"]
+  },
+  {
+    "grade": 1,
+    "why": "five ponds, one more duck in each",
+    "skills": ["patterns", "count-objects"]
+  }
 ]

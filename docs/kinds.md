@@ -36,6 +36,18 @@ An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word,
 - Colours come only from the palette, so that a statement can name them.
 - The answer is never written on the picture; the place a question asks about is `ask` ("?").
 - The same scene always gives the same bytes: no randomness, no time, no environment.
+- No text overlaps other text: a clock's numbers stand each as near its hour marks as its box lets it, so that 11, 12 and 1 keep apart at every size, and in a mirror.
+- A picture keeps within 640 px: groups put their holders on more lines when one would be wider — drawn a little smaller first, down to 0.8 —, and their words name them left to right, line by line from the top.
+
+## What some members mean
+
+A task's statement leans on these meanings; the words say what a model needs of them.
+
+- `commands`: an arrow moves the walker one cell the way it points; `step` moves it one cell the way it faces, `jump` two cells, over the cell ahead and whatever stands on it, and `turn-left` and `turn-right` turn it a quarter in place. The jump's tile shows a hop from a cell over the next, a bar on it, to the cell after. `board.walls` stand on the edge two cells share: no move passes a wall, a jump neither, and a drawn path goes round them.
+- `line`: `unseen`, for a fence, a row or a strip, puts dots in one gap: the line goes on there, its middle not shown, so that a task asks how many posts or gaps there are and the picture does not count them. `count` or `things` are the points drawn; the words say how many show at each end and never a count of the whole line. The unseen gap is drawn wider and carries no measure, and the others are equal.
+- `gears`: a ring of wheels that locks, with an odd number of meshes and crossed belts round it, is drawn: a gear set apart from the others — the first, or one with a gap — is turned so that every tooth fits, and teeth that no turn can fit, as round some even rings, are refused. The words name each wheel and each mesh, never whether a train turns: a task's solver decides. Such a train shows one arrow at most, the way it is pushed.
+- `calendar`: `askWeekdays`, on a month page, shows "?" in place of the names above those columns, as a torn-off sheet's `ask` does in place of its weekday; the words then name every column by its place, never by its weekday.
+- `groups`: a box whose things stand in `rows` is a box seen from above, a cell for each thing inside its walls, the rows from the top.
 
 ## A topic's solver
 
