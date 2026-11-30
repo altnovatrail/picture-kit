@@ -10,6 +10,7 @@ import { cubesSolver } from "./cubes.ts";
 import { dieSolver } from "./die.ts";
 import { dominoSolver } from "./domino.ts";
 import { enumerateSolver } from "./enumerate.ts";
+import { featuresSolver } from "./features.ts";
 import { figureSolver } from "./figure.ts";
 import { foldSolver } from "./fold.ts";
 import { gapsSolver } from "./gaps.ts";
@@ -41,7 +42,9 @@ import { pyramidSolver } from "./pyramid.ts";
 import { roundSolver } from "./round.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
+import { streetsSolver } from "./streets.ts";
 import { targetSolver } from "./target.ts";
+import { tubesSolver } from "./tubes.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -76,6 +79,9 @@ export const solvers: readonly Solver[] = [
   roundSolver,
   signsSolver,
   pilesSolver,
+  tubesSolver,
+  featuresSolver,
+  streetsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

@@ -1,0 +1,1531 @@
+[
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "eyes",
+        "is": 3
+      },
+      {
+        "feature": "hat",
+        "is": true,
+        "not": true
+      }
+    ],
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "eyes": 3,
+        "hat": true,
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "legs": 6,
+        "horns": 2,
+        "pattern": "spots"
+      },
+      {
+        "label": "C",
+        "color": "orange",
+        "body": "square",
+        "eyes": 3,
+        "legs": 3,
+        "horns": 1,
+        "tail": true
+      },
+      {
+        "label": "D",
+        "color": "purple",
+        "body": "triangle",
+        "eyes": 1,
+        "legs": 5,
+        "pattern": "stripes",
+        "mouth": "open"
+      },
+      {
+        "label": "E",
+        "color": "pink",
+        "body": "oval",
+        "legs": 0,
+        "horns": 3,
+        "mouth": "sad",
+        "pattern": "stripes"
+      },
+      {
+        "label": "F",
+        "color": "yellow",
+        "legs": 2,
+        "horns": 2,
+        "hat": true,
+        "pattern": "spots"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "red",
+        "pattern": "spots",
+        "legs": 4
+      },
+      {
+        "color": "blue",
+        "legs": 4
+      },
+      {
+        "color": "green",
+        "pattern": "spots",
+        "legs": 2,
+        "body": "square"
+      },
+      {
+        "color": "yellow",
+        "pattern": "spots",
+        "legs": 4,
+        "horns": 1
+      },
+      {
+        "color": "purple",
+        "pattern": "stripes",
+        "legs": 4,
+        "body": "oval"
+      },
+      {
+        "color": "orange",
+        "pattern": "spots",
+        "legs": 3,
+        "body": "triangle"
+      },
+      {
+        "color": "pink",
+        "pattern": "spots",
+        "legs": 4,
+        "body": "oval"
+      },
+      {
+        "color": "blue",
+        "pattern": "spots",
+        "legs": 0,
+        "eyes": 3
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "horns": 2,
+        "legs": 2
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "body": "square",
+        "horns": 2,
+        "legs": 4
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "horns": 1,
+        "legs": 4
+      },
+      {
+        "label": "D",
+        "color": "blue",
+        "body": "square",
+        "horns": 2,
+        "legs": 2
+      },
+      {
+        "label": "E",
+        "color": "green",
+        "body": "oval",
+        "horns": 2,
+        "legs": 4
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "color": "red",
+        "legs": 2
+      },
+      {
+        "color": "blue",
+        "legs": 4,
+        "body": "square"
+      },
+      {
+        "color": "red",
+        "legs": 2
+      },
+      {
+        "color": "blue",
+        "legs": 4,
+        "body": "square"
+      },
+      {
+        "color": "red",
+        "legs": 2
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "These are Zogs",
+        "cards": [
+          {
+            "color": "red",
+            "horns": 2,
+            "legs": 4
+          },
+          {
+            "color": "blue",
+            "body": "square",
+            "horns": 2
+          },
+          {
+            "color": "green",
+            "body": "oval",
+            "horns": 2,
+            "legs": 3,
+            "pattern": "spots"
+          }
+        ]
+      },
+      {
+        "title": "These are not Zogs",
+        "cards": [
+          {
+            "color": "red",
+            "horns": 1,
+            "legs": 4
+          },
+          {
+            "color": "yellow",
+            "body": "triangle"
+          },
+          {
+            "color": "blue",
+            "horns": 3,
+            "legs": 3,
+            "pattern": "spots"
+          }
+        ]
+      },
+      {
+        "title": "Which is a Zog?",
+        "cards": [
+          {
+            "label": "A",
+            "color": "purple",
+            "horns": 1
+          },
+          {
+            "label": "B",
+            "color": "orange",
+            "body": "square",
+            "horns": 3,
+            "legs": 4
+          },
+          {
+            "label": "C",
+            "color": "pink",
+            "body": "oval",
+            "horns": 2,
+            "legs": 1
+          },
+          {
+            "label": "D",
+            "color": "gray",
+            "body": "triangle",
+            "legs": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "pattern",
+        "is": "spots"
+      },
+      {
+        "feature": "eyes",
+        "is": 2
+      },
+      {
+        "feature": "tail",
+        "is": true,
+        "not": true
+      }
+    ],
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "orange",
+        "pattern": "spots"
+      },
+      {
+        "color": "green",
+        "pattern": "spots",
+        "tail": true
+      },
+      {
+        "color": "blue",
+        "eyes": 3,
+        "pattern": "spots",
+        "body": "square"
+      },
+      {
+        "color": "pink",
+        "body": "oval",
+        "legs": 4
+      },
+      {
+        "color": "yellow",
+        "pattern": "spots",
+        "horns": 2,
+        "legs": 4
+      },
+      {
+        "color": "purple",
+        "pattern": "stripes",
+        "body": "triangle"
+      },
+      {
+        "color": "red",
+        "pattern": "spots",
+        "body": "square",
+        "eyes": 1,
+        "tail": true
+      },
+      {
+        "color": "brown",
+        "pattern": "spots",
+        "body": "oval",
+        "horns": 1,
+        "legs": 3
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "horns": 2,
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "body": "square",
+        "legs": 4
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "horns": 1,
+        "legs": 2,
+        "pattern": "spots"
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "body": "triangle",
+        "horns": 2,
+        "legs": 3
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "body": "oval",
+        "legs": 2
+      }
+    ],
+    "tree": {
+      "feature": "horns",
+      "is": 0,
+      "yes": {
+        "box": "1"
+      },
+      "no": {
+        "feature": "legs",
+        "is": 4,
+        "yes": {
+          "box": "2"
+        },
+        "no": {
+          "box": "3"
+        }
+      }
+    }
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "color": "orange",
+        "legs": 2,
+        "eyes": 1
+      },
+      {
+        "color": "orange",
+        "legs": 4,
+        "eyes": 2
+      },
+      {
+        "color": "orange",
+        "legs": 6,
+        "eyes": 3
+      },
+      {
+        "color": "orange",
+        "legs": 2,
+        "eyes": 1
+      },
+      {
+        "color": "orange",
+        "legs": 4,
+        "eyes": 2
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "These are Blibs",
+        "cards": [
+          {
+            "color": "red",
+            "pattern": "stripes",
+            "legs": 2
+          },
+          {
+            "color": "green",
+            "pattern": "stripes",
+            "body": "square",
+            "legs": 4,
+            "horns": 1
+          },
+          {
+            "color": "blue",
+            "pattern": "stripes",
+            "body": "oval",
+            "eyes": 3,
+            "legs": 3
+          },
+          {
+            "color": "yellow",
+            "pattern": "stripes",
+            "body": "triangle",
+            "eyes": 1,
+            "horns": 2
+          }
+        ]
+      },
+      {
+        "title": "These are not Blibs",
+        "cards": [
+          {
+            "color": "red",
+            "legs": 4,
+            "horns": 1
+          },
+          {
+            "color": "green",
+            "pattern": "spots",
+            "body": "triangle",
+            "eyes": 3,
+            "legs": 2
+          },
+          {
+            "color": "blue",
+            "body": "square",
+            "eyes": 1,
+            "horns": 2,
+            "legs": 3
+          },
+          {
+            "color": "yellow",
+            "pattern": "spots",
+            "body": "oval",
+            "legs": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "red",
+        "hat": true,
+        "tail": true,
+        "legs": 4
+      },
+      {
+        "color": "blue",
+        "tail": true,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "hat": true,
+        "tail": true,
+        "body": "oval",
+        "eyes": 3
+      },
+      {
+        "color": "yellow",
+        "body": "triangle",
+        "legs": 3
+      },
+      {
+        "color": "purple",
+        "hat": true,
+        "legs": 2,
+        "horns": 2
+      },
+      {
+        "color": "orange",
+        "hat": true,
+        "tail": true,
+        "pattern": "spots",
+        "body": "square"
+      },
+      {
+        "color": "pink",
+        "tail": true,
+        "eyes": 1,
+        "body": "oval"
+      },
+      {
+        "color": "brown",
+        "legs": 6,
+        "horns": 1
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 3,
+    "cards": [
+      {
+        "color": "red",
+        "eyes": 1,
+        "legs": 2
+      },
+      {
+        "color": "blue",
+        "eyes": 2,
+        "legs": 4
+      },
+      {
+        "color": "green",
+        "eyes": 3,
+        "legs": 6
+      },
+      {
+        "color": "blue",
+        "eyes": 1,
+        "legs": 4,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "eyes": 2,
+        "legs": 6,
+        "body": "square"
+      },
+      {
+        "color": "red",
+        "eyes": 3,
+        "legs": 2,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "eyes": 1,
+        "legs": 6,
+        "body": "triangle"
+      },
+      {
+        "color": "red",
+        "eyes": 2,
+        "legs": 2,
+        "body": "triangle"
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "pattern": "spots",
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "body": "square",
+        "hat": true
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "pattern": "spots",
+        "hat": true,
+        "legs": 3
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "body": "triangle",
+        "eyes": 3
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "body": "oval",
+        "pattern": "stripes",
+        "hat": true
+      },
+      {
+        "label": "F",
+        "color": "orange",
+        "pattern": "spots",
+        "eyes": 1,
+        "horns": 2
+      }
+    ],
+    "tree": {
+      "feature": "hat",
+      "is": true,
+      "yes": {
+        "feature": "pattern",
+        "is": "spots",
+        "yes": {
+          "box": "P"
+        },
+        "no": {
+          "box": "Q"
+        }
+      },
+      "no": {
+        "feature": "eyes",
+        "is": 2,
+        "yes": {
+          "box": "R"
+        },
+        "no": {
+          "box": "Q"
+        }
+      }
+    }
+  },
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "legs",
+        "is": 4
+      },
+      {
+        "feature": "horns",
+        "is": 0,
+        "not": true
+      },
+      {
+        "feature": "pattern",
+        "is": "stripes",
+        "not": true
+      }
+    ],
+    "perRow": 4,
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "legs": 4,
+        "horns": 2,
+        "pattern": "stripes"
+      },
+      {
+        "label": "C",
+        "color": "green",
+        "legs": 3,
+        "horns": 1,
+        "body": "square"
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "legs": 4,
+        "horns": 1,
+        "pattern": "spots",
+        "body": "oval"
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "legs": 2,
+        "horns": 2,
+        "body": "triangle"
+      },
+      {
+        "label": "F",
+        "color": "orange",
+        "legs": 4,
+        "pattern": "spots"
+      },
+      {
+        "label": "G",
+        "color": "pink",
+        "legs": 4,
+        "horns": 3,
+        "pattern": "stripes",
+        "body": "oval"
+      },
+      {
+        "label": "H",
+        "color": "brown",
+        "legs": 6,
+        "horns": 2,
+        "eyes": 3
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "These are Wugs",
+        "cards": [
+          {
+            "color": "red",
+            "pattern": "spots",
+            "tail": true,
+            "legs": 2
+          },
+          {
+            "color": "blue",
+            "pattern": "spots",
+            "tail": true,
+            "body": "square",
+            "legs": 4,
+            "horns": 1
+          },
+          {
+            "color": "green",
+            "pattern": "spots",
+            "tail": true,
+            "body": "oval",
+            "eyes": 3
+          }
+        ]
+      },
+      {
+        "title": "These are not Wugs",
+        "cards": [
+          {
+            "color": "red",
+            "pattern": "spots",
+            "legs": 4,
+            "horns": 1
+          },
+          {
+            "color": "blue",
+            "tail": true,
+            "body": "oval",
+            "legs": 2
+          },
+          {
+            "color": "green",
+            "pattern": "stripes",
+            "tail": true,
+            "body": "square",
+            "eyes": 3
+          },
+          {
+            "color": "yellow",
+            "pattern": "spots",
+            "body": "square",
+            "legs": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 5,
+    "cards": [
+      {
+        "color": "red",
+        "legs": 0
+      },
+      {
+        "color": "blue",
+        "hat": true,
+        "legs": 4
+      },
+      {
+        "color": "green",
+        "body": "square",
+        "legs": 3
+      },
+      {
+        "color": "yellow",
+        "legs": 0,
+        "hat": true,
+        "body": "oval"
+      },
+      {
+        "color": "purple",
+        "body": "triangle",
+        "legs": 2,
+        "horns": 1
+      },
+      {
+        "color": "orange",
+        "legs": 6,
+        "pattern": "spots"
+      },
+      {
+        "color": "pink",
+        "hat": true,
+        "legs": 2,
+        "body": "oval"
+      },
+      {
+        "color": "brown",
+        "legs": 0,
+        "body": "square",
+        "horns": 2
+      },
+      {
+        "color": "gray",
+        "legs": 4,
+        "eyes": 3
+      },
+      {
+        "color": "blue",
+        "legs": 5,
+        "pattern": "stripes",
+        "body": "triangle"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 4,
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "eyes": 3,
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "body": "square",
+        "tail": true
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "eyes": 3,
+        "tail": true,
+        "horns": 2
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "body": "triangle",
+        "eyes": 1,
+        "tail": true,
+        "horns": 1
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "body": "oval",
+        "eyes": 3,
+        "pattern": "stripes",
+        "horns": 1
+      },
+      {
+        "label": "F",
+        "color": "orange",
+        "horns": 2,
+        "legs": 3
+      },
+      {
+        "label": "G",
+        "color": "pink",
+        "eyes": 3,
+        "tail": true,
+        "body": "oval"
+      },
+      {
+        "label": "H",
+        "color": "brown",
+        "horns": 1,
+        "legs": 6,
+        "tail": true
+      }
+    ],
+    "tree": {
+      "feature": "eyes",
+      "is": 3,
+      "yes": {
+        "feature": "tail",
+        "is": true,
+        "yes": {
+          "box": "1"
+        },
+        "no": {
+          "feature": "horns",
+          "is": 0,
+          "yes": {
+            "box": "2"
+          },
+          "no": {
+            "box": "3"
+          }
+        }
+      },
+      "no": {
+        "feature": "horns",
+        "is": 1,
+        "yes": {
+          "box": "3"
+        },
+        "no": {
+          "feature": "legs",
+          "is": 3,
+          "yes": {
+            "box": "2"
+          },
+          "no": {
+            "box": "1"
+          }
+        }
+      }
+    }
+  },
+  {
+    "kind": "features",
+    "perRow": 3,
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "body": "square",
+        "eyes": 1,
+        "legs": 4
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "eyes": 3,
+        "legs": 4,
+        "horns": 2
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "body": "oval",
+        "eyes": 1,
+        "legs": 4,
+        "horns": 2
+      },
+      {
+        "label": "D",
+        "color": "blue",
+        "body": "square",
+        "eyes": 3,
+        "legs": 3,
+        "pattern": "spots"
+      },
+      {
+        "label": "E",
+        "color": "green",
+        "body": "oval",
+        "eyes": 1,
+        "legs": 4,
+        "horns": 2,
+        "pattern": "spots"
+      },
+      {
+        "label": "F",
+        "color": "green",
+        "eyes": 3,
+        "legs": 4,
+        "pattern": "stripes"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 3,
+    "cards": [
+      {
+        "color": "red",
+        "eyes": 1
+      },
+      {
+        "color": "blue",
+        "eyes": 2
+      },
+      {
+        "color": "yellow",
+        "eyes": 3
+      },
+      {
+        "color": "blue",
+        "eyes": 3,
+        "body": "square"
+      },
+      {
+        "color": "yellow",
+        "eyes": 1,
+        "body": "square"
+      },
+      {
+        "color": "red",
+        "eyes": 2,
+        "body": "square"
+      },
+      {
+        "color": "yellow",
+        "eyes": 2,
+        "body": "triangle"
+      },
+      {
+        "ask": true
+      },
+      {
+        "color": "blue",
+        "eyes": 1,
+        "body": "triangle"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "red",
+        "pattern": "spots",
+        "horns": 2,
+        "legs": 4
+      },
+      {
+        "color": "blue",
+        "horns": 2,
+        "legs": 2
+      },
+      {
+        "color": "green",
+        "pattern": "spots",
+        "body": "square",
+        "legs": 4
+      },
+      {
+        "color": "yellow",
+        "pattern": "spots",
+        "horns": 2,
+        "body": "oval",
+        "legs": 4,
+        "eyes": 3
+      },
+      {
+        "color": "purple",
+        "pattern": "stripes",
+        "horns": 2,
+        "legs": 3
+      },
+      {
+        "color": "orange",
+        "pattern": "spots",
+        "horns": 1,
+        "legs": 2,
+        "body": "triangle"
+      },
+      {
+        "color": "pink",
+        "pattern": "spots",
+        "horns": 2,
+        "legs": 4,
+        "hat": true
+      },
+      {
+        "color": "brown",
+        "horns": 2,
+        "legs": 4,
+        "body": "square"
+      },
+      {
+        "color": "gray",
+        "pattern": "spots",
+        "horns": 2,
+        "legs": 3,
+        "body": "triangle"
+      },
+      {
+        "color": "green",
+        "pattern": "spots",
+        "legs": 6,
+        "eyes": 1
+      },
+      {
+        "color": "blue",
+        "pattern": "spots",
+        "horns": 3,
+        "legs": 4,
+        "body": "oval"
+      },
+      {
+        "color": "red",
+        "pattern": "stripes",
+        "horns": 2,
+        "legs": 4,
+        "tail": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "These are Quibs",
+        "cards": [
+          {
+            "color": "red",
+            "horns": 2,
+            "legs": 3,
+            "eyes": 1
+          },
+          {
+            "color": "blue",
+            "horns": 2,
+            "legs": 3,
+            "body": "square",
+            "pattern": "spots"
+          },
+          {
+            "color": "green",
+            "horns": 2,
+            "legs": 3,
+            "body": "triangle",
+            "eyes": 3
+          }
+        ]
+      },
+      {
+        "title": "These are not Quibs",
+        "cards": [
+          {
+            "color": "red",
+            "horns": 2,
+            "legs": 4,
+            "eyes": 3
+          },
+          {
+            "color": "blue",
+            "horns": 1,
+            "legs": 3,
+            "body": "oval",
+            "eyes": 1
+          },
+          {
+            "color": "green",
+            "legs": 3,
+            "body": "square",
+            "pattern": "spots"
+          },
+          {
+            "color": "yellow",
+            "horns": 2,
+            "legs": 2,
+            "body": "triangle",
+            "eyes": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "These are Nebs",
+        "cards": [
+          {
+            "color": "purple",
+            "legs": 3,
+            "pattern": "spots"
+          },
+          {
+            "color": "orange",
+            "body": "square",
+            "legs": 4,
+            "eyes": 3
+          },
+          {
+            "color": "blue",
+            "body": "oval",
+            "legs": 2,
+            "hat": true
+          }
+        ]
+      },
+      {
+        "title": "These are not Nebs",
+        "cards": [
+          {
+            "color": "purple",
+            "horns": 1,
+            "legs": 4
+          },
+          {
+            "color": "orange",
+            "body": "oval",
+            "horns": 2,
+            "legs": 2,
+            "hat": true
+          },
+          {
+            "color": "blue",
+            "body": "square",
+            "horns": 3,
+            "legs": 3,
+            "pattern": "spots"
+          }
+        ]
+      },
+      {
+        "title": "Which is a Neb?",
+        "cards": [
+          {
+            "label": "A",
+            "color": "green",
+            "horns": 2,
+            "legs": 3
+          },
+          {
+            "label": "B",
+            "color": "red",
+            "body": "triangle",
+            "horns": 1
+          },
+          {
+            "label": "C",
+            "color": "yellow",
+            "body": "oval",
+            "legs": 5,
+            "pattern": "stripes"
+          },
+          {
+            "label": "D",
+            "color": "pink",
+            "body": "square",
+            "horns": 3,
+            "eyes": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 5,
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "legs": 0,
+        "eyes": 3
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "body": "square",
+        "pattern": "spots",
+        "legs": 4
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "pattern": "stripes",
+        "horns": 2,
+        "legs": 2,
+        "eyes": 3
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "body": "triangle",
+        "eyes": 3,
+        "legs": 4,
+        "pattern": "spots"
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "body": "oval",
+        "legs": 0,
+        "mouth": "open"
+      }
+    ],
+    "tree": {
+      "feature": "legs",
+      "is": 0,
+      "yes": {
+        "feature": "eyes",
+        "is": 3,
+        "yes": {
+          "box": "W"
+        },
+        "no": {
+          "box": "X"
+        }
+      },
+      "no": {
+        "feature": "pattern",
+        "is": "spots",
+        "yes": {
+          "feature": "body",
+          "is": "square",
+          "yes": {
+            "box": "Y"
+          },
+          "no": {
+            "box": "Z"
+          }
+        },
+        "no": {
+          "feature": "eyes",
+          "is": 2,
+          "yes": {
+            "box": "X"
+          },
+          "no": {
+            "box": "Y"
+          }
+        }
+      }
+    }
+  },
+  {
+    "kind": "features",
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "purple",
+        "horns": 0,
+        "legs": 2
+      },
+      {
+        "color": "purple",
+        "horns": 1,
+        "legs": 3
+      },
+      {
+        "color": "purple",
+        "horns": 2,
+        "legs": 4
+      },
+      {
+        "color": "purple",
+        "horns": 3,
+        "legs": 5
+      },
+      {
+        "color": "green",
+        "horns": 2,
+        "legs": 3,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "horns": 3,
+        "legs": 4,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "horns": 0,
+        "legs": 5,
+        "body": "square"
+      },
+      {
+        "color": "green",
+        "horns": 1,
+        "legs": 2,
+        "body": "square"
+      },
+      {
+        "color": "orange",
+        "horns": 1,
+        "legs": 4,
+        "body": "oval"
+      },
+      {
+        "color": "orange",
+        "horns": 0,
+        "legs": 5,
+        "body": "oval"
+      },
+      {
+        "ask": true
+      },
+      {
+        "color": "orange",
+        "horns": 2,
+        "legs": 3,
+        "body": "oval"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "eyes",
+        "is": 1,
+        "not": true
+      },
+      {
+        "feature": "legs",
+        "is": 0,
+        "not": true
+      },
+      {
+        "feature": "hat",
+        "is": true
+      },
+      {
+        "feature": "mouth",
+        "is": "sad",
+        "not": true
+      }
+    ],
+    "perRow": 4,
+    "cards": [
+      {
+        "color": "red",
+        "hat": true,
+        "legs": 2
+      },
+      {
+        "color": "blue",
+        "hat": true,
+        "eyes": 1,
+        "legs": 4
+      },
+      {
+        "color": "green",
+        "hat": true,
+        "legs": 0,
+        "eyes": 3
+      },
+      {
+        "color": "yellow",
+        "hat": true,
+        "legs": 3,
+        "mouth": "sad"
+      },
+      {
+        "color": "purple",
+        "legs": 2,
+        "eyes": 3
+      },
+      {
+        "color": "orange",
+        "hat": true,
+        "legs": 4,
+        "eyes": 3,
+        "mouth": "open"
+      },
+      {
+        "color": "pink",
+        "hat": true,
+        "legs": 6,
+        "body": "oval"
+      },
+      {
+        "color": "brown",
+        "hat": true,
+        "legs": 2,
+        "eyes": 1,
+        "body": "square"
+      },
+      {
+        "color": "gray",
+        "legs": 0,
+        "body": "triangle"
+      },
+      {
+        "color": "white",
+        "hat": true,
+        "legs": 3,
+        "body": "square",
+        "mouth": "sad",
+        "eyes": 3
+      },
+      {
+        "color": "blue",
+        "hat": true,
+        "legs": 5,
+        "body": "triangle",
+        "eyes": 3
+      },
+      {
+        "color": "green",
+        "legs": 4,
+        "pattern": "spots",
+        "eyes": 1
+      }
+    ]
+  }
+]
