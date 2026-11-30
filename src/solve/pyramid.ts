@@ -3,7 +3,7 @@ import type { PyramidScene } from "../kinds/pyramid.ts";
 import type { Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, noGivens } from "./question.ts";
+import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The question about a wall of bricks, a number pyramid, where every brick
@@ -53,7 +53,11 @@ function check(question: unknown, givens: unknown, scene: PyramidScene | undefin
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
+  if (!scene) {
+    sceneless(read.ask, "a scene of pyramid, the wall", problems);
+    return problems;
+  }
   if (scene.rule === undefined)
     problems.push("rule: brick needs the rule the bricks follow, sum or product");
   const asks = asksOf(scene).length;

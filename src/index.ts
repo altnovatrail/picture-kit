@@ -109,6 +109,7 @@ export {
 } from "./solve/pigeonhole.ts";
 export {
   matches,
+  type Offered,
   type Option,
   type Proof,
   provesKey,

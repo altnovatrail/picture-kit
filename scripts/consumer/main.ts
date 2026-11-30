@@ -66,6 +66,7 @@ import {
   matches,
   matchsticksSolver,
   noto,
+  type Offered,
   type Option,
   type OrderEvent,
   type OrderGivens,
@@ -169,6 +170,21 @@ export const three: boolean = sameValue({ number: 3 }, { number: 3 });
 export const missed: string[] = unread(groupsSolver.facts(groups), proof.reads);
 const task: Task = { solver: "groups", scene: groups, question: howMany, options, key: 0 };
 export const gate: string[] = checkTask(task);
+// A picture option is a letter option, and its scene is in choices, A's first.
+const card = (dot: "red" | "blue") => ({
+  kind: "figure",
+  card: { shape: "square", colors: ["white"], marks: [{ at: "top-left", dot }] },
+  show: "result",
+});
+const mirrored: Task = {
+  solver: "figure",
+  scene: { ...card("red"), flip: "horizontal", show: "ask" },
+  question: { ask: "mirror-image" },
+  options: [{ letter: "A" }, { letter: "B" }],
+  choices: [card("red"), card("blue")],
+  key: 0,
+};
+export const pictured: string[] = checkTask(mirrored);
 const coins: CoinsScene = { kind: "coins", groups: [{ holder: "hand", items: [{ coin: 5 }] }] };
 const total: CoinsQuestion = { ask: "total" };
 export const worth: Proof = coinsSolver.solve(coins, total, {});
@@ -209,8 +225,15 @@ const board: CommandsScene = {
   board: { rows: 2, cols: 2, target: { at: [1, 2], thing: "toy.gift" } },
 };
 const which: CommandsQuestion = { ask: "which-program" };
-const programs: CommandsGivens = { options: [{ kind: "commands", commands: ["up", "right"] }] };
-export const program: Proof = commandsSolver.solve(board, which, programs);
+const programs: CommandsGivens = {};
+const programsDrawn: Offered = {
+  options: [{ letter: "A" }, { letter: "B" }],
+  choices: [
+    { kind: "commands", commands: ["up", "right"] },
+    { kind: "commands", commands: ["right", "up"] },
+  ],
+};
+export const program: Proof = commandsSolver.solve(board, which, programs, programsDrawn);
 const domino: PiecesScene = {
   kind: "pieces",
   pieces: [
@@ -289,9 +312,10 @@ const slot: MagicQuestion = { ask: "slot" };
 const sum: MagicGivens = { sum: 9 };
 export const middle: Proof = magicSolver.solve(cross, slot, sum);
 const targetBoard: TargetScene = { kind: "target", targets: [{ rings: [5, 3, 1] }] };
-const impossible: TargetQuestion = { ask: "impossible-total", among: [2, 7] };
+const impossible: TargetQuestion = { ask: "impossible-total" };
 const darts: TargetGivens = { darts: 2 };
-export const cannot: Proof = targetSolver.solve(targetBoard, impossible, darts);
+const totals: Offered = { options: [{ number: 2 }, { number: 7 }], choices: [] };
+export const cannot: Proof = targetSolver.solve(targetBoard, impossible, darts, totals);
 const tiles: DominoScene = { kind: "domino", layout: "row", tiles: [[2, "cloud"]] };
 const hidden: DominoQuestion = { ask: "hidden-half" };
 const dots: DominoGivens = { total: 5 };
@@ -304,12 +328,15 @@ const cubes: CubesQuestion = { ask: "how-many-cubes" };
 const ground: CubesGivens = { on: "row" };
 export const built: Proof = prove("cubes", tower, cubes, ground);
 const sticks: MatchsticksQuestion = { ask: "move-one" };
-const offered: MatchsticksGivens = { options: [{ number: 9 }, { number: 8 }] };
+const noLength: MatchsticksGivens = {};
 export const moved: Proof = prove(
   "matchsticks",
   { kind: "matchsticks", text: "6" },
   sticks,
-  offered,
+  noLength,
+  {
+    options: [{ number: 9 }, { number: 8 }],
+  },
 );
 export const pile: LayersGivens = { place: "first" };
 export const mirrors: FigureQuestion["ask"][] = ["mirror-image", "turned"];

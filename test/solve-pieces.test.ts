@@ -6,20 +6,21 @@ import type { TilesScene } from "../src/kinds/tiles.ts";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { piecesSolver } from "../src/solve/pieces.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const pieces = examples("pieces") as PiecesScene[];
 const tangrams = examples("tangram") as TangramScene[];
 const tiles = examples("tiles") as TilesScene[];
-const ask = (scene: unknown, question: unknown, givens?: unknown) =>
-  prove("pieces", scene, question, givens);
-const answer = (scene: unknown, question: unknown, givens?: unknown) => {
-  const proof = ask(scene, question, givens);
+/** choices, when given, are the task's picture options, A first. */
+const ask = (scene: unknown, question: unknown, choices?: unknown[]) =>
+  prove("pieces", scene, question, undefined, choices && pictures(choices));
+const answer = (scene: unknown, question: unknown, choices?: unknown[]) => {
+  const proof = ask(scene, question, choices);
   return proof.proved ? proof.answer : proof.why;
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, choices?: unknown[], givens?: unknown) => {
   try {
-    prove("pieces", scene, question, givens);
+    prove("pieces", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -27,7 +28,6 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   assert.fail("the question was not refused");
 };
 const texts = (...ts: string[]) => ts.map((text) => ({ text }));
-const letters = (...ls: string[]) => ls.map((letter) => ({ letter }));
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 type Cells = ([number, number] | [number, number, string])[];
 const piece = (cells: Cells, label?: string, color = "red") => ({
@@ -74,36 +74,34 @@ const domino = {
   board: { rows: 2, cols: 4 },
 };
 const hole = floor(4, [5, 9, 10], 12);
-const holeOptions = {
-  options: [
-    option([
-      [0, 0],
-      [0, 1],
-      [0, 2],
-    ]),
-    option([
-      [0, 0],
-      [0, 1],
-      [1, 1],
-    ]),
-    option([
-      [0, 0],
-      [0, 1],
-      [1, 0],
-      [1, 1],
-    ]),
-    option([
-      [0, 0],
-      [0, 1],
-    ]),
-    option([
-      [0, 0],
-      [1, 0],
-      [2, 0],
-      [2, 1],
-    ]),
-  ],
-};
+const holeOptions = [
+  option([
+    [0, 0],
+    [0, 1],
+    [0, 2],
+  ]),
+  option([
+    [0, 0],
+    [0, 1],
+    [1, 1],
+  ]),
+  option([
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1],
+  ]),
+  option([
+    [0, 0],
+    [0, 1],
+  ]),
+  option([
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+  ]),
+];
 const ells = {
   kind: "pieces",
   pieces: [
@@ -230,8 +228,7 @@ test("the topic's examples of pieces prove their keys under every order of the o
     {
       scene: hole,
       question: { ask: "fills-gap" },
-      givens: holeOptions,
-      options: letters("A", "B", "C", "D", "E"),
+      ...pictures(holeOptions),
       key: 1,
     },
     {
@@ -296,20 +293,18 @@ test("fills-gap on a floor: the option whose squares, turned, are the empty plac
   assert.deepEqual(answer(chequered, { ask: "fills-gap" }, holeOptions), { letter: "B" });
   // An S of four is its own mirror image turned only once it may be flipped.
   const s = floor(3, [1, 2, 3, 4], 9);
-  const z = {
-    options: [
-      option([
-        [0, 0],
-        [0, 1],
-        [1, 1],
-        [1, 2],
-      ]),
-      option([
-        [0, 0],
-        [0, 1],
-      ]),
-    ],
-  };
+  const z = [
+    option([
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 2],
+    ]),
+    option([
+      [0, 0],
+      [0, 1],
+    ]),
+  ];
   assert.match(String(answer(s, { ask: "fills-gap" }, z)), /no option fills/);
   assert.deepEqual(answer(s, { ask: "fills-gap", flip: true }, z), { letter: "A" });
 });
@@ -481,7 +476,7 @@ test("a question the scene does not fit is refused with its path", () => {
   assert.deepEqual(refused(ells, { ask: "fits" }), [
     "question.ask: must be one of fills-gap, how-many-cover, which-pair, odd-one-out",
   ]);
-  assert.deepEqual(refused(ells, { ask: "how-many-cover", anyColor: true }, {}), [
+  assert.deepEqual(refused(ells, { ask: "how-many-cover", anyColor: true }, undefined, {}), [
     "question.anyColor: not a member of a question how-many-cover",
     "givens: how-many-cover takes none",
     "pieces: how-many-cover counts copies of one piece",
@@ -517,8 +512,8 @@ test("a question the scene does not fit is refused with its path", () => {
 });
 
 test("fills-gap refuses a figure with no one gap, and a floor it cannot read", () => {
-  assert.deepEqual(refused(tangrams[3], { ask: "fills-gap" }, { options: [] }), [
-    "givens: fills-gap on a tangram figure takes none; its options are apart",
+  assert.deepEqual(refused(tangrams[3], { ask: "fills-gap" }, holeOptions.slice(0, 2)), [
+    "choices: fills-gap on a tangram figure reads its pieces apart, labelled",
     "pieces: fills-gap needs exactly one missing piece, not 0",
     "apart: fills-gap needs two pieces apart or more",
   ]);
@@ -532,7 +527,7 @@ test("fills-gap refuses a figure with no one gap, and a floor it cannot read", (
     "tiles[2].parts: fills-gap reads a floor of plain tiles and its gap",
     "tiles[3].ask: fills-gap reads a floor of plain tiles and its gap",
     "tiles: fills-gap needs the gap, empty places of the floor",
-    'givens: must be an object with options, as {"options": [scene, …]}',
+    "choices: fills-gap answers by the letter of a picture option, and the task has none; give two or more",
   ]);
   const row = {
     kind: "tiles",
@@ -541,31 +536,27 @@ test("fills-gap refuses a figure with no one gap, and a floor it cannot read", (
     tiles: [{ fill: "gray" }, { empty: true }],
   };
   assert.deepEqual(
-    refused(row, { ask: "fills-gap" }, { options: [option([[0, 0]]), option([[0, 0]])], also: 1 }),
-    [
-      "scene: fills-gap reads a floor of square tiles in a grid",
-      "givens.also: not a member of the givens of fills-gap",
-    ],
+    refused(row, { ask: "fills-gap" }, [option([[0, 0]]), option([[0, 0]])], { also: 1 }),
+    ["givens: fills-gap takes none", "scene: fills-gap reads a floor of square tiles in a grid"],
   );
   assert.deepEqual(
-    refused(
-      hole,
-      { ask: "fills-gap" },
-      {
-        options: [
-          { kind: "tangram", apart: [{ piece: "square" }] },
-          { kind: "pieces", pieces: [] },
-          { ...domino },
-          { kind: "pieces", pieces: [piece([[0, 0]]), piece([[0, 0]])] },
-        ],
-      },
-    ),
+    refused(hole, { ask: "fills-gap" }, [
+      { kind: "tangram", apart: [{ piece: "square" }] },
+      { ...domino },
+      { kind: "pieces", pieces: [piece([[0, 0]]), piece([[0, 0]])] },
+    ]),
     [
-      "givens.options[0]: must be a pieces scene of one piece",
-      "givens.options[1].pieces: must hold at least 1",
-      "givens.options[2].board: an option is a piece with no board",
-      "givens.options[3].pieces: an option is one piece",
+      "choices[0]: must be a scene of pieces",
+      "choices[1].board: an option is a piece with no board",
+      "choices[2].pieces: an option is one piece",
     ],
+  );
+  assert.deepEqual(refused(undefined, { ask: "fills-gap" }, holeOptions), [
+    "scene: fills-gap reads a scene of pieces, a tangram or a floor of tiles, and the task has none",
+  ]);
+  assert.deepEqual(
+    refused(hole, { ask: "fills-gap" }, [option([[0, 0]]), { kind: "pieces", pieces: [] }]),
+    ["choices[1].pieces: must hold at least 1"],
   );
 });
 

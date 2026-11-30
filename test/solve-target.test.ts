@@ -6,22 +6,22 @@ import { targetSolver } from "../src/solve/target.ts";
 import { examples, turns } from "./uses.ts";
 
 const gallery = examples("target");
-const ask = (scene: unknown, question: unknown, givens?: unknown) =>
-  prove("target", scene, question, givens);
-const answer = (scene: unknown, question: unknown, givens?: unknown) => {
-  const proof = ask(scene, question, givens);
+const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
+const ask = (scene: unknown, question: unknown, givens?: unknown, totals?: number[]) =>
+  prove("target", scene, question, givens, totals && { options: numbers(...totals) });
+const answer = (scene: unknown, question: unknown, givens?: unknown, totals?: number[]) => {
+  const proof = ask(scene, question, givens, totals);
   return proof.proved ? proof.answer : proof.why;
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, options?: unknown[]) => {
   try {
-    prove("target", scene, question, givens);
+    prove("target", scene, question, givens, options && { options });
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
   }
   assert.fail("the question was not refused");
 };
-const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 const board = (b: object) => ({ kind: "target", targets: [b] });
 
 test("score adds the darts of a board, or its hoops, and reads its scores and its darts", () => {
@@ -45,30 +45,24 @@ test("score adds the darts of a board, or its hoops, and reads its scores and it
   ]);
 });
 
-test("impossible-total finds the one total of among that the darts cannot score", () => {
-  assert.deepEqual(
-    ask(gallery[4], { ask: "impossible-total", among: [2, 6, 7, 15, 20] }, { darts: 2 }),
-    {
-      proved: true,
-      answer: { number: 7 },
-      reads: ["targets[0].rings"],
-    },
-  );
-  const bull = ask(gallery[10], { ask: "impossible-total", among: [3, 8, 9, 25] }, { darts: 1 });
+test("impossible-total finds the one total offered that the darts cannot score", () => {
+  assert.deepEqual(ask(gallery[4], { ask: "impossible-total" }, { darts: 2 }, [2, 6, 7, 15, 20]), {
+    proved: true,
+    answer: { number: 7 },
+    reads: ["targets[0].rings"],
+  });
+  const bull = ask(gallery[10], { ask: "impossible-total" }, { darts: 1 }, [3, 8, 9, 25]);
   assert.deepEqual(bull.proved && bull.answer, { number: 9 });
   assert.deepEqual(bull.reads, ["targets[0].zones", "targets[0].bull"]);
   const rings = board({ rings: [5, 3, 1] });
-  assert.deepEqual(
-    answer(rings, { ask: "impossible-total", among: [3, 9, 13, 15, 16] }, { darts: 3 }),
-    {
-      number: 16,
-    },
-  );
-  const none = ask(rings, { ask: "impossible-total", among: [2, 4, 6] }, { darts: 2 });
+  assert.deepEqual(answer(rings, { ask: "impossible-total" }, { darts: 3 }, [3, 9, 13, 15, 16]), {
+    number: 16,
+  });
+  const none = ask(rings, { ask: "impossible-total" }, { darts: 2 }, [2, 4, 6]);
   assert.deepEqual(!none.proved && none.candidates, []);
   assert.match(!none.proved ? none.why : "", /can score every one of 2, 4, 6/);
   assert.match(
-    String(answer(rings, { ask: "impossible-total", among: [3, 5, 7] }, { darts: 2 })),
+    String(answer(rings, { ask: "impossible-total" }, { darts: 2 }, [3, 5, 7])),
     /can score none of 3, 5, 7/,
   );
 });
@@ -110,25 +104,25 @@ test("a question the boards cannot answer is refused with its path", () => {
   assert.deepEqual(refused(gallery[0], { ask: "score" }, { darts: 2 }), [
     "givens.darts: not a member of the givens of score",
   ]);
-  assert.deepEqual(refused(gallery[4], { ask: "impossible-total", among: [1, 1] }), [
+  const total = { ask: "impossible-total" };
+  assert.deepEqual(refused(gallery[4], total, undefined, numbers(1, 1)), [
     "givens.darts: impossible-total needs the number of darts the statement names",
-    "question.among[1]: is named twice",
+    "options: impossible-total asks which of the totals offered; offer two or more",
   ]);
-  assert.deepEqual(refused(gallery[4], { ask: "impossible-total", among: [1, 2] }, { darts: 5 }), [
+  assert.deepEqual(refused(gallery[4], total, { darts: 1 }, [{ text: "two" }, ...numbers(1, 2)]), [
+    "options[0]: impossible-total offers totals, each a whole number",
+  ]);
+  assert.deepEqual(refused(gallery[4], total, { darts: 5 }, numbers(1, 2)), [
     "givens.darts: must be from 1 to 4",
   ]);
-  assert.deepEqual(refused(gallery[1], { ask: "impossible-total", among: [1, 2] }, { darts: 2 }), [
+  assert.deepEqual(refused(gallery[1], total, { darts: 2 }, numbers(1, 2)), [
     "targets[0]: impossible-total counts darts on rings or zones, not hoops",
   ]);
   assert.deepEqual(
-    refused(
-      board({ rings: [{ ask: true }, 2, 1] }),
-      { ask: "impossible-total", among: [1, 2] },
-      { darts: 2 },
-    ),
+    refused(board({ rings: [{ ask: true }, 2, 1] }), total, { darts: 2 }, numbers(1, 2)),
     ["targets[0]: a score is asked, and impossible-total adds every score"],
   );
-  assert.deepEqual(refused(gallery[4], { ask: "impossible-total", among: [1, 2] }, 3), [
+  assert.deepEqual(refused(gallery[4], total, 3, numbers(1, 2)), [
     "givens: must be an object",
     "givens.darts: impossible-total needs the number of darts the statement names",
   ]);
@@ -168,12 +162,15 @@ test("the facts of targets are their scores, their darts and the totals they sho
     "targets[0].hits",
   ]);
   assert.equal(targetSolver.solve(undefined, { ask: "score" }, {}).proved, false);
+  assert.deepEqual(refused(undefined, { ask: "score" }), [
+    "scene: score reads a scene of targets, and the task has none",
+  ]);
   // A board with darts drawn shows what impossible-total does not need.
   assert.deepEqual(
     checkTask({
       solver: "target",
       scene: gallery[0],
-      question: { ask: "impossible-total", among: [1, 2, 3] },
+      question: { ask: "impossible-total" },
       givens: { darts: 1 },
       options: numbers(1, 2, 3),
       key: 0,
@@ -195,7 +192,7 @@ test("the boards of the topic number-puzzles prove their keys under every order 
     },
     {
       scene: board({ rings: [5, 3, 1] }),
-      question: { ask: "impossible-total", among: [2, 4, 6, 7, 10] },
+      question: { ask: "impossible-total" },
       givens: { darts: 2 },
       options: numbers(2, 4, 6, 7, 10),
       key: 3,

@@ -4,13 +4,12 @@ import type { OverlayScene } from "../src/kinds/overlay.ts";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { overlaySolver } from "../src/solve/overlay.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("overlay") as OverlayScene[];
-const letters = (word: string) => [...word].map((letter) => ({ letter }));
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, choices?: unknown[], givens?: unknown) => {
   try {
-    prove("overlay", scene, question, givens);
+    prove("overlay", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -55,6 +54,7 @@ const laid = {
     },
   ],
 };
+const ask = { ask: "seen-together" };
 const laidChoices = [
   view([
     [1, 1, "red"],
@@ -85,14 +85,14 @@ test("the topic's example proves its key under every order of the options", () =
   const task = {
     solver: "overlay",
     scene: laid,
-    question: { ask: "seen-together", choices: laidChoices },
-    options: letters("ABCDE"),
+    question: ask,
+    ...pictures(laidChoices),
     key: 0,
   };
   for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
-  assert.deepEqual(prove("overlay", laid, { ask: "seen-together", option: laidChoices[1] }), {
+  assert.deepEqual(prove("overlay", laid, ask, undefined, pictures(laidChoices)), {
     proved: true,
-    answer: { truth: false },
+    answer: { letter: "A" },
     reads: ["cards[0]", "cards[1]"],
   });
 });
@@ -100,71 +100,70 @@ test("the topic's example proves its key under every order of the options", () =
 test("seen-together lays the gallery's cards in order, each flipped and turned as it says", () => {
   for (const n of [2, 5, 6]) {
     const scene = gallery[n]!;
-    const proof = prove("overlay", scene, {
-      ask: "seen-together",
-      choices: [unmoved(scene), together(scene)],
-    });
+    const proof = prove(
+      "overlay",
+      scene,
+      ask,
+      undefined,
+      pictures([unmoved(scene), together(scene)]),
+    );
     assert.deepEqual(proof.proved && proof.answer, { letter: "B" }, `scene ${n}`);
     assert.deepEqual(proof.reads, overlaySolver.facts(scene));
   }
   // Shapes keep their way when a card is flipped: a triangle turned on a card flipped over.
   const shapes = gallery[9]!;
   const first = together(shapes, { cards: [shapes.cards[0], { marks: [] }] });
-  const turned = prove("overlay", shapes, {
-    ask: "seen-together",
-    choices: [first, together(shapes)],
-  });
+  const turned = prove("overlay", shapes, ask, undefined, pictures([first, together(shapes)]));
   assert.deepEqual(turned.proved && turned.answer, { letter: "B" });
   // The upper card's colour is seen where two marks lie on each other.
   const swapped = together(laid as OverlayScene, { cards: [...laid.cards].reverse() });
-  const proof = prove("overlay", laid, {
-    ask: "seen-together",
-    choices: [swapped, laidChoices[0]],
-  });
+  const proof = prove("overlay", laid, ask, undefined, pictures([swapped, laidChoices[0]]));
   assert.deepEqual(proof.proved && proof.answer, { letter: "B" });
 });
 
 test("no option that is right has no answer, and two options alike are refused", () => {
-  const none = prove("overlay", laid, { ask: "seen-together", choices: laidChoices.slice(1) });
-  assert.deepEqual(!none.proved && none.why, "no option shows the cards seen together");
+  const none = prove("overlay", laid, ask, undefined, pictures(laidChoices.slice(1)));
+  assert.deepEqual(!none.proved && none.why, "no picture option shows the cards seen together");
   // Black marks look the same whichever card lies on top.
   const black = gallery[0]!;
   assert.deepEqual(
-    refused(black, {
-      ask: "seen-together",
-      choices: [together(black), together(black, { cards: [...black.cards].reverse() })],
-    }),
-    ["question.choices[1]: looks the same as question.choices[0]"],
+    refused(black, ask, [together(black), together(black, { cards: [...black.cards].reverse() })]),
+    ["choices[1]: looks the same as choices[0]"],
   );
 });
 
 test("the statement never draws the view, and the options draw nothing else", () => {
-  const ask = { ask: "seen-together", option: laidChoices[0] };
-  assert.deepEqual(refused(gallery[10], ask), [
+  const two = laidChoices.slice(0, 2);
+  assert.deepEqual(refused(gallery[10], ask, two), [
     'show: "together" draws the view, the answer; show "ask" or "cards"',
   ]);
-  assert.deepEqual(refused(gallery[11], ask), [
+  assert.deepEqual(refused(gallery[11], ask, two), [
     'show: "result" draws the view, the answer; show "ask" or "cards"',
   ]);
-  const cards = prove("overlay", gallery[3], {
-    ask: "seen-together",
-    option: together(gallery[3]!),
-  });
-  assert.deepEqual(cards.proved && cards.answer, { truth: true });
-  assert.deepEqual(refused(laid, { ask: "seen-together", option: laid }), [
-    'question.option.show: an option shows "together"',
+  const cards = prove(
+    "overlay",
+    gallery[3],
+    ask,
+    undefined,
+    pictures([together(gallery[3]!), laidChoices[0]]),
+  );
+  assert.deepEqual(cards.proved && cards.answer, { letter: "A" });
+  assert.deepEqual(refused(laid, ask, [laidChoices[0], laid]), [
+    'choices[1].show: a picture option shows "together"',
   ]);
-  assert.deepEqual(prove("overlay", laid, ask, {}).proved, true);
+  assert.deepEqual(prove("overlay", laid, ask, {}, pictures(two)).proved, true);
 });
 
 test("a question of overlay takes no givens and no other member", () => {
-  const ask = { ask: "seen-together", option: laidChoices[0] };
-  assert.deepEqual(refused(laid, ask, { order: 1 }), [
+  const two = laidChoices.slice(0, 2);
+  assert.deepEqual(refused(laid, ask, two, { order: 1 }), [
     "givens.order: not a member of the givens of this solver, which takes none",
   ]);
-  assert.deepEqual(refused(laid, { ...ask, cards: 2 }), [
+  assert.deepEqual(refused(laid, { ...ask, cards: 2 }, two), [
     "question.cards: not a member of a question seen-together",
   ]);
-  assert.deepEqual(overlaySolver.check(ask, undefined, undefined), []);
+  assert.deepEqual(refused(undefined, ask, two), [
+    "scene: seen-together reads a scene of overlay, the cards, and the task has none",
+  ]);
   assert.equal(overlaySolver.solve(undefined, ask as never, {}).proved, false);
 });

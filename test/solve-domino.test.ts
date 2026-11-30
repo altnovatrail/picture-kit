@@ -3,18 +3,19 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { dominoSolver } from "../src/solve/domino.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("domino");
-const ask = (scene: unknown, question: unknown, givens?: unknown) =>
-  prove("domino", scene, question, givens);
-const answer = (scene: unknown, question: unknown, givens?: unknown) => {
-  const proof = ask(scene, question, givens);
+type Offer = { options?: readonly unknown[]; choices?: readonly unknown[] };
+const ask = (scene: unknown, question: unknown, givens?: unknown, offer?: Offer) =>
+  prove("domino", scene, question, givens, offer);
+const answer = (scene: unknown, question: unknown, givens?: unknown, offer?: Offer) => {
+  const proof = ask(scene, question, givens, offer);
   return proof.proved ? proof.answer : proof.why;
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, offer?: Offer) => {
   try {
-    prove("domino", scene, question, givens);
+    prove("domino", scene, question, givens, offer);
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -26,6 +27,8 @@ const choices = (...tiles: [number, number][]) => ({
   kind: "choices",
   options: tiles.map(([a, b]) => tile(a, b)),
 });
+/** offer is a task's picture options, one tile each. */
+const offer = (...tiles: [unknown, unknown][]) => pictures(tiles.map(([a, b]) => tile(a, b)));
 const chain = (...tiles: unknown[]) => ({ kind: "domino", layout: "chain", tiles });
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 const letters = (...ls: string[]) => ls.map((letter) => ({ letter }));
@@ -64,29 +67,21 @@ test("chain-half reads the half that the asked one touches: a ? or a cloud", () 
   });
 });
 
-test("missing-tile names the one tile of among that fills the gap, either way round", () => {
+test("missing-tile names the one tile offered that fills the gap, either way round", () => {
   assert.deepEqual(
-    answer(chain([4, 1], ["?", "?"], [6, 2]), {
-      ask: "missing-tile",
-      among: [
-        [6, 1],
-        [1, 2],
-        [4, 6],
-      ],
-    }),
+    answer(
+      chain([4, 1], ["?", "?"], [6, 2]),
+      { ask: "missing-tile" },
+      undefined,
+      offer([6, 1], [1, 2], [4, 6]),
+    ),
     {
       letter: "A",
     },
   );
   // A gap at the end of a chain matches its one neighbour; in a ring, the gap's two neighbours wrap.
   assert.deepEqual(
-    answer(chain(["?", "?"], [3, 5]), {
-      ask: "missing-tile",
-      among: [
-        [5, 2],
-        [2, 3],
-      ],
-    }),
+    answer(chain(["?", "?"], [3, 5]), { ask: "missing-tile" }, undefined, offer([5, 2], [2, 3])),
     {
       letter: "B",
     },
@@ -102,36 +97,22 @@ test("missing-tile names the one tile of among that fills the gap, either way ro
     ],
   };
   assert.deepEqual(
-    answer(ring, {
-      ask: "missing-tile",
-      among: [
-        [3, 3],
-        [4, 3],
-        [2, 3],
-      ],
-    }),
+    answer(ring, { ask: "missing-tile" }, undefined, offer([3, 3], [4, 3], [2, 3])),
     { letter: "B" },
   );
-  const two = ask(chain(["?", "?"], [3, 5]), {
-    ask: "missing-tile",
-    among: [
-      [1, 3],
-      [2, 3],
-    ],
-  });
+  const two = ask(
+    chain(["?", "?"], [3, 5]),
+    { ask: "missing-tile" },
+    undefined,
+    offer([1, 3], [2, 3]),
+  );
   assert.deepEqual(!two.proved && two.candidates, []);
   assert.match(!two.proved ? two.why : "", /A and B both fill the gap/);
   assert.match(
     String(
-      answer(chain(["?", "?"], [3, 5]), {
-        ask: "missing-tile",
-        among: [
-          [1, 2],
-          [2, 4],
-        ],
-      }),
+      answer(chain(["?", "?"], [3, 5]), { ask: "missing-tile" }, undefined, offer([1, 2], [2, 4])),
     ),
-    /no tile of among fills the gap/,
+    /no tile offered fills the gap/,
   );
 });
 
@@ -162,7 +143,7 @@ test("hidden-half shares the dots out of sight between the clouds", () => {
 
 test("a question the tiles cannot answer is refused with its path", () => {
   assert.deepEqual(refused(gallery[1], { ask: "most-pips" }), [
-    "question.ask: most-pips reads a scene of choices whose options are tiles",
+    "question.ask: most-pips reads tiles offered as options, not a domino scene",
   ]);
   assert.deepEqual(refused(three, { ask: "chain-half" }), [
     "question.ask: chain-half reads a domino scene",
@@ -217,35 +198,38 @@ test("a question the tiles cannot answer is refused with its path", () => {
   assert.deepEqual(refused(chain(["?", 1], [1, 4]), { ask: "chain-half" }), [
     "tiles[0]: the half asked is an end of the chain and touches none",
   ]);
+  const gap = chain([4, 1], ["?", "?"], [6, 2]);
+  const missing = { ask: "missing-tile" };
+  assert.deepEqual(refused(gap, missing, undefined, offer([1, 6], [6, 1], [2, 2])), [
+    "choices[1]: is choices[0] or it turned round, the same tile",
+  ]);
   assert.deepEqual(
-    refused(chain([4, 1], ["?", "?"], [6, 2]), {
-      ask: "missing-tile",
-      among: [[1, 6], [6, 1], [7, 10], [1]],
-    }),
+    refused(
+      gap,
+      missing,
+      undefined,
+      pictures([tile(1, 6), chain([1, 2], [2, 3]), examples("clock")[0]]),
+    ),
     [
-      "question.among[1]: is question.among[0] or it turned round, the same tile",
-      "question.among[2][1]: must be from 0 to 9",
-      "question.among[3]: must be a tile, its two halves' dots, as [1, 6]",
+      "choices[1]: must be a domino scene of one tile, both halves showing their dots",
+      "choices[2]: must be a scene of domino",
     ],
   );
+  assert.deepEqual(refused(gap, missing, undefined, offer([1, 6], [7, 10])).length, 1);
+  assert.deepEqual(refused(gap, missing), [
+    "choices: missing-tile answers by the letter of a picture option, and the task has none; give two or more",
+  ]);
   assert.deepEqual(
-    refused(chain([4, 1], ["?", "cloud"], [6, 2]), {
-      ask: "missing-tile",
-      among: [
-        [1, 6],
-        [2, 2],
-      ],
-    }),
+    refused(
+      chain([4, 1], ["?", "cloud"], [6, 2]),
+      { ask: "missing-tile" },
+      undefined,
+      offer([1, 6], [2, 2]),
+    ),
     ['tiles: missing-tile needs one gap, a tile ["?", "?"], and every other half showing its dots'],
   );
   assert.deepEqual(
-    refused(chain(["?", "?"]), {
-      ask: "missing-tile",
-      among: [
-        [1, 6],
-        [2, 2],
-      ],
-    }),
+    refused(chain(["?", "?"]), { ask: "missing-tile" }, undefined, offer([1, 6], [2, 2])),
     ["tiles: the gap needs a tile beside it"],
   );
   assert.deepEqual(refused(gallery[0], { ask: "hidden-half" }, { total: 20, same: "yes" }), [
@@ -273,6 +257,39 @@ test("the facts of tiles are those that show dots, or every option", () => {
   assert.deepEqual(dominoSolver.facts(gallery[10] as never).length, 7);
   assert.deepEqual(dominoSolver.facts(three as never), ["options[0]", "options[1]", "options[2]"]);
   assert.equal(dominoSolver.solve(undefined, { ask: "chain-half" }, {}).proved, false);
+  assert.equal(dominoSolver.solve(undefined, { ask: "most-pips" }, {}).proved, false);
+});
+
+test("with no scene, most-pips and odd-one-out read the task's picture options, and only they", () => {
+  assert.deepEqual(ask(undefined, { ask: "most-pips" }, undefined, offer([6, 0], [3, 4], [1, 1])), {
+    proved: true,
+    answer: { letter: "B" },
+    reads: [],
+  });
+  assert.deepEqual(
+    answer(undefined, { ask: "odd-one-out" }, { property: "total" }, offer([6, 0], [1, 5], [2, 5])),
+    { letter: "C" },
+  );
+  assert.deepEqual(
+    refused(undefined, { ask: "odd-one-out" }, { property: "total" }, offer([6, 0], [1, 5])),
+    ["choices: odd-one-out needs three tiles or more"],
+  );
+  assert.deepEqual(
+    refused(undefined, { ask: "most-pips" }, undefined, pictures([tile(1, 2), tile("?", 3)])),
+    ["choices[1]: must be a domino scene of one tile, both halves showing their dots"],
+  );
+  assert.deepEqual(refused(undefined, { ask: "most-pips" }), [
+    "scene: most-pips reads tiles offered as options, a scene of choices or the task's picture options, and the task has none",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "chain-half" }), [
+    "scene: chain-half reads a domino scene, a chain or a ring, and the task has none",
+  ]);
+  assert.deepEqual(refused(three, { ask: "most-pips" }, undefined, offer([6, 0], [3, 4])), [
+    "choices: the scene of choices draws the tiles; offer them once",
+  ]);
+  assert.deepEqual(refused(gallery[1], { ask: "most-pips" }, undefined, offer([6, 0], [3, 4])), [
+    "question.ask: most-pips reads tiles offered as options, not a domino scene",
+  ]);
 });
 
 test("the tiles of the topic dominoes prove their keys under every order of the options", () => {
@@ -299,18 +316,14 @@ test("the tiles of the topic dominoes prove their keys under every order of the 
     },
     {
       scene: chain([4, 1], ["?", "?"], [6, 2], [2, 2]),
-      question: {
-        ask: "missing-tile",
-        among: [
-          [1, 6],
-          [1, 2],
-          [4, 6],
-          [5, 6],
-          [1, 4],
-        ],
-      },
-      options: abcde,
+      question: { ask: "missing-tile" },
+      ...offer([1, 6], [1, 2], [4, 6], [5, 6], [1, 4]),
       key: 0,
+    },
+    {
+      question: { ask: "most-pips", fewest: true },
+      ...offer([6, 0], [3, 4], [5, 1], [1, 2], [2, 2]),
+      key: 3,
     },
     {
       scene: {

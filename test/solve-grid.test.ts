@@ -189,13 +189,24 @@ test("fewest-steps counts steps, not squares, round rocks and through gaps", () 
   );
 });
 
-test("a goal no way leads to has no answer: the gallery's winding maze is closed", () => {
+test("the gallery's winding maze leads from the mouse to the cheese, row by row", () => {
   const maze = gallery[3]!;
   const proof = ask(maze, { ask: "fewest-steps" }, { walker: "animal.mouse", goal: "food.cheese" });
+  assert.deepEqual(proof.proved && proof.answer, { number: 24 });
+  assert.deepEqual(proof.reads, ["cells[0][0]", "cells[4][4]", "walls", "doors"]);
+});
+
+test("a goal no way leads to has no answer", () => {
+  const maze = gallery[3]! as { walls: object[] };
+  const closed = { ...maze, walls: [...maze.walls, { cell: [2, 3], side: "right" }] };
+  const proof = ask(
+    closed,
+    { ask: "fewest-steps" },
+    { walker: "animal.mouse", goal: "food.cheese" },
+  );
   assert.equal(proof.proved, false);
   assert.deepEqual(!proof.proved && proof.candidates, []);
   assert.match(!proof.proved ? proof.why : "", /no way leads from mouse to piece of cheese/);
-  assert.deepEqual(proof.reads, ["cells[0][0]", "cells[4][4]", "walls", "doors"]);
 });
 
 test("a question, givens or cells the questions do not read are refused with their paths", () => {
@@ -251,8 +262,12 @@ test("a question, givens or cells the questions do not read are refused with the
     'cells[0][1]: holds the text "A"; reaches reads things, rocks, walls and doors',
     'cells[0][2]: holds a "?", which would show the answer',
   ]);
+  // A broken scene is told first; the question and givens are read once the scene passes.
   assert.deepEqual(refused({ kind: "grid", cells: [] }, { ask: "reaches" }, { walker: 3 }), [
     "cells: must hold at least 1",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "reaches" }, { walker: 3 }), [
+    "scene: reaches reads a scene of grid, the maze, and the task has none",
     "givens.walker: must be an object id or a thing",
   ]);
 });

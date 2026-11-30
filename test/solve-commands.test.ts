@@ -4,18 +4,19 @@ import type { CommandsScene } from "../src/kinds/commands.ts";
 import { SceneError } from "../src/render.ts";
 import { commandsSolver } from "../src/solve/commands.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("commands") as CommandsScene[];
-const ask = (scene: unknown, question: unknown, givens?: unknown) =>
-  prove("commands", scene, question, givens);
-const answer = (scene: unknown, question: unknown, givens?: unknown) => {
-  const proof = ask(scene, question, givens);
+/** choices, when given, are the task's picture options, A first. */
+const ask = (scene: unknown, question: unknown, choices?: unknown[], givens?: unknown) =>
+  prove("commands", scene, question, givens, choices && pictures(choices));
+const answer = (scene: unknown, question: unknown, choices?: unknown[]) => {
+  const proof = ask(scene, question, choices);
   return proof.proved ? proof.answer : proof.why;
 };
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, choices?: unknown[], givens?: unknown) => {
   try {
-    prove("commands", scene, question, givens);
+    prove("commands", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -23,7 +24,6 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   assert.fail("the question was not refused");
 };
 const program = (...commands: unknown[]) => ({ kind: "commands", commands });
-const letters = (...ls: string[]) => ls.map((letter) => ({ letter }));
 const texts = (...ts: string[]) => ts.map((text) => ({ text }));
 
 // The examples of the topic of mazes and paths, built as its words say.
@@ -55,15 +55,13 @@ const robotGift = {
     obstacles: [{ at: [2, 2] }, { at: [3, 3] }],
   },
 };
-const giftPrograms = {
-  options: [
-    program("right", "right", "right", "up", "up"),
-    program("up", "up", "right", "right", "right"),
-    program("right", "up", "right", "right", "up"),
-    program("up", "right", "right", "right", "up"),
-    program("up", "up", "right", "right"),
-  ],
-};
+const giftPrograms = [
+  program("right", "right", "right", "up", "up"),
+  program("up", "up", "right", "right", "right"),
+  program("right", "up", "right", "right", "up"),
+  program("up", "right", "right", "right", "up"),
+  program("up", "up", "right", "right"),
+];
 
 test("the topic's examples of programs prove their keys under every order of the options", () => {
   const tasks = [
@@ -76,8 +74,7 @@ test("the topic's examples of programs prove their keys under every order of the
     {
       scene: robotGift,
       question: { ask: "which-program" },
-      givens: giftPrograms,
-      options: letters("A", "B", "C", "D", "E"),
+      ...pictures(giftPrograms),
       key: 1,
     },
   ];
@@ -148,12 +145,12 @@ test("which-program finds the one program that reaches the target round the obst
     answer: { letter: "B" },
     reads: ["start", "board.target", "board.obstacles[0]", "board.obstacles[1]"],
   });
-  const twice = { options: [...giftPrograms.options.slice(0, 2), giftPrograms.options[1]!] };
+  const twice = [...giftPrograms.slice(0, 2), giftPrograms[1]!];
   assert.match(
     String(answer(robotGift, { ask: "which-program" }, twice)),
     /options B and C all bring/,
   );
-  const none = { options: [giftPrograms.options[0]!, giftPrograms.options[4]!] };
+  const none = [giftPrograms[0]!, giftPrograms[4]!];
   assert.match(
     String(answer(robotGift, { ask: "which-program" }, none)),
     /no option brings the walker to the gift/,
@@ -176,12 +173,10 @@ test("which-program finds the one program that reaches the target round the obst
   assert.deepEqual(fenced.reads.slice(-1), ["board.walls[0]"]);
   // Blocks run from the way the board's walker faces.
   const facing = { ...robotGift, start: { at: [3, 1], facing: "up" } };
-  const blocks = {
-    options: [
-      program("step", "step", "turn-right", "step", "jump"),
-      program("step", "turn-right", "step", "step", "turn-left", "step"),
-    ],
-  };
+  const blocks = [
+    program("step", "step", "turn-right", "step", "jump"),
+    program("step", "turn-right", "step", "step", "turn-left", "step"),
+  ];
   assert.deepEqual(answer(facing, { ask: "which-program" }, blocks), { letter: "A" });
 });
 
@@ -207,9 +202,10 @@ test("a program the rules of moving do not allow, or that the picture hides, is 
   assert.deepEqual(refused(branch, { ask: "ends-at" }), [
     "commands[0]: is an if, which this solver does not run",
   ]);
-  assert.deepEqual(refused({ ...robotGift, commands: ["up"] }, { ask: "ends-at" }, { a: 1 }), [
-    "givens.a: not a member of the givens of this solver, which takes none",
-  ]);
+  assert.deepEqual(
+    refused({ ...robotGift, commands: ["up"] }, { ask: "ends-at" }, undefined, { a: 1 }),
+    ["givens.a: not a member of the givens of this solver, which takes none"],
+  );
   assert.deepEqual(refused(robotGift, { ask: "ends-at" }), [
     "commands: ends-at runs the scene's program, and it has none",
   ]);
@@ -222,51 +218,43 @@ test("a program the rules of moving do not allow, or that the picture hides, is 
 });
 
 test("which-program refuses options that are no programs, or that leave the board", () => {
-  assert.deepEqual(refused(robotGift, { ask: "which-program" }), [
-    'givens: must be an object with options, as {"options": [scene, …]}',
+  const which = { ask: "which-program" };
+  assert.deepEqual(refused(robotGift, which), [
+    "choices: which-program answers by the letter of a picture option, and the task has none; give two or more",
+  ]);
+  assert.deepEqual(refused(robotGift, which, giftPrograms, { more: 1 }), [
+    "givens.more: not a member of the givens of this solver, which takes none",
   ]);
   assert.deepEqual(
-    refused(robotGift, { ask: "which-program" }, { options: [program("up")], more: 1 }),
+    refused(robotGift, which, [
+      examples("grid")[0],
+      { ...robotGift, commands: ["up"] },
+      { kind: "commands", walker: "toy.robot", commands: ["up"] },
+    ]),
     [
-      "givens.more: not a member of the givens of which-program",
-      "givens.options: must hold at least 2",
+      "choices[0]: must be a scene of commands",
+      "choices[1].board: an option is a program with no board",
+      "choices[1].start: the walker starts where the board's scene puts it",
     ],
   );
   assert.deepEqual(
-    refused(
-      robotGift,
-      { ask: "which-program" },
-      {
-        options: [
-          { kind: "grid", cells: [[""]] },
-          { ...robotGift, commands: ["up"] },
-          {
-            kind: "commands",
-            walker: "toy.robot",
-            start: { facing: "up" },
-            commands: ["sideways"],
-          },
-          { kind: "commands", walker: "toy.robot" },
-        ],
-      },
-    ),
+    refused(robotGift, which, [
+      program("up"),
+      { kind: "commands", walker: "toy.robot", start: { facing: "up" }, commands: ["sideways"] },
+      { kind: "commands", walker: "toy.robot" },
+    ]),
     [
-      "givens.options[0]: must be a commands scene, a program with no board",
-      "givens.options[1].board: an option is a program with no board",
-      "givens.options[1].start: the walker starts where the board's scene puts it",
-      'givens.options[2].commands[0]: "sideways" is not a command: up, down, left, right, step, jump, turn-left, turn-right, {"ask": true}, a repeat or an if',
-      "givens.options[2].start: the walker starts where the board's scene puts it",
-      "givens.options[3].scene: needs commands, a board, or both",
-      "givens.options[3]: must hold a program, commands",
+      'choices[1].commands[0]: "sideways" is not a command: up, down, left, right, step, jump, turn-left, turn-right, {"ask": true}, a repeat or an if',
+      "choices[2]: needs commands, a board, or both",
     ],
   );
-  assert.deepEqual(
-    refused(robotGift, { ask: "which-program" }, { options: [program("left"), program("step")] }),
-    [
-      "givens.options[0].commands[0]: takes the walker off the board from row 3, column 1",
-      "givens.options[1].commands[0]: is step, and the walker faces no way: give start.facing",
-    ],
-  );
+  assert.deepEqual(refused(robotGift, which, [program("left"), program("step")]), [
+    "choices[0].commands[0]: takes the walker off the board from row 3, column 1",
+    "choices[1].commands[0]: is step, and the walker faces no way: give start.facing",
+  ]);
+  assert.deepEqual(refused(undefined, which, giftPrograms), [
+    "scene: which-program reads a scene of commands, the board, and the task has none",
+  ]);
   const noTarget = { ...robotLetters, commands: undefined };
   assert.deepEqual(refused(noTarget, { ask: "which-program" }, giftPrograms), [
     "board.target: which-program brings the walker to the target, and there is none",
@@ -294,8 +282,7 @@ test("a mark, a thing or a drawn way that which-program does not read refuses th
       solver: "commands",
       scene: marked,
       question: { ask: "which-program" },
-      givens: giftPrograms,
-      options: letters("A", "B", "C", "D", "E"),
+      ...pictures(giftPrograms),
       key: 1,
     }),
     [

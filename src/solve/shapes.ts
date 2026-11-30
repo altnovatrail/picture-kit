@@ -3,7 +3,7 @@ import type { Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
 import { colors } from "../style.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, noGivens } from "./question.ts";
+import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about rows of shapes that stand for numbers, "▲ + ▲ = 8":
@@ -79,7 +79,11 @@ function check(question: unknown, givens: unknown, scene: ShapesScene | undefine
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
-  if (!read || !scene) return problems;
+  if (!read) return problems;
+  if (!scene) {
+    sceneless(read.ask, "a scene of shapes", problems);
+    return problems;
+  }
   const { ask } = read;
   if (!scene.rows) {
     problems.push(`question.ask: ${ask} reads rows of shapes, and the scene is a table`);

@@ -126,9 +126,18 @@ type BeltPath = {
 /** An arrow round a wheel at a bearing: fit 1 a full arc outside, less a shorter one, 0 one on the wheel's face. */
 type Arrow = { index: number; bearing: number; fit: number; d: string; head: P[]; points: P[] };
 type Hub = { r: number; size: number };
+/**
+ * Trains is how the wheels of a scene are joined, by meshes and belts, each by its index in gears:
+ * root, the first wheel of each wheel's train; side, 0 or 1, whether a wheel turns the way the
+ * first of its train does or the other way; and locked, the first wheels of the trains with a ring
+ * that locks, which no way of turning agrees with.
+ */
+export type Trains = { root: number[]; side: number[]; locked: ReadonlySet<number> };
+
 type Plan = {
   spots: Spot[];
   meshes: [number, number][];
+  trains: Trains;
   belts: BeltPath[];
   arrows: Arrow[];
   hubs: Hub[];
@@ -467,6 +476,54 @@ function turnToFit(spots: Spot[], byId: ReadonlyMap<string, number>): void {
   }
 }
 
+/**
+ * trainsOf joins every two gears that mesh, and every two wheels a belt goes round, and gives each
+ * wheel the first of its train and the side it turns on against that first.
+ */
+function trainsOf(s: GearsScene, meshes: readonly [number, number][]): Trains {
+  const byId = new Map(s.gears.map((w, i) => [w.id, i]));
+  const links: { a: number; b: number; flip: boolean }[] = [
+    ...meshes.map(([a, b]) => ({ a, b, flip: true })),
+    ...(s.belts ?? []).map((belt) => ({
+      a: byId.get(belt.from)!,
+      b: byId.get(belt.to)!,
+      flip: belt.crossed === true,
+    })),
+  ];
+  const root = s.gears.map(() => -1);
+  const side = s.gears.map(() => 0);
+  // A train with a ring that locks: no way of turning agrees with every link of it.
+  const locked = new Set<number>();
+  for (let first = 0; first < root.length; first++) {
+    if (root[first] !== -1) continue;
+    root[first] = first;
+    const queue = [first];
+    while (queue.length > 0) {
+      const at = queue.shift()!;
+      for (const link of links) {
+        if (link.a !== at && link.b !== at) continue;
+        const other = link.a === at ? link.b : link.a;
+        const want = side[at]! ^ (link.flip ? 1 : 0);
+        if (root[other] === -1) {
+          root[other] = first;
+          side[other] = want;
+          queue.push(other);
+        } else if (side[other] !== want) locked.add(first);
+      }
+    }
+  }
+  return { root, side, locked };
+}
+
+/**
+ * trains gives how the wheels of a checked scene are joined, by the meshes the kind lays out and
+ * draws: a gear set beside a gear meshes with it, and so does one that meets another on its pitch
+ * circle where the layout puts them.
+ */
+export function trains(scene: GearsScene): Trains {
+  return plan(scene, [])!.trains;
+}
+
 /** plan lays a checked scene out; it records what cannot be drawn well. */
 function plan(s: GearsScene, problems: Problems): Plan | undefined {
   const byId = new Map(s.gears.map((w, i) => [w.id, i]));
@@ -575,49 +632,15 @@ function plan(s: GearsScene, problems: Problems): Plan | undefined {
         `belts: ${nameOf(spots[i]!.wheel)} carries ${k} belts; a wheel carries at most 2`,
       );
   if (problems.length > 0) return undefined;
-  // Which way each wheel turns, against the first of its train.
-  const links: { a: number; b: number; flip: boolean }[] = [
-    ...meshes.map(([a, b]) => ({ a, b, flip: true })),
-    ...(s.belts ?? []).map((belt) => ({
-      a: byId.get(belt.from)!,
-      b: byId.get(belt.to)!,
-      flip: belt.crossed === true,
-    })),
-  ];
-  const side: (number | undefined)[] = spots.map(() => undefined);
-  const parent: number[] = spots.map((_, i) => i);
-  // A train with a ring that locks: no way of turning agrees with every link of it.
-  const locked = new Set<number>();
-  for (let root = 0; root < spots.length; root++) {
-    if (side[root] !== undefined) continue;
-    side[root] = 0;
-    const queue = [root];
-    while (queue.length > 0) {
-      const at = queue.shift()!;
-      for (const link of links) {
-        if (link.a !== at && link.b !== at) continue;
-        const other = link.a === at ? link.b : link.a;
-        const want = side[at]! ^ (link.flip ? 1 : 0);
-        if (side[other] === undefined) {
-          side[other] = want;
-          parent[other] = at;
-          queue.push(other);
-        } else if (side[other] !== want) locked.add(root);
-      }
-    }
-  }
+  const trains = trainsOf(s, meshes);
+  const { side, locked } = trains;
   problems.push(...misfits);
   if (problems.length > 0) return undefined;
-  const train = (i: number) => {
-    let at = i;
-    while (parent[at] !== at) at = parent[at]!;
-    return at;
-  };
   const shown = new Map<number, Spot>();
   for (const spot of spots) {
     const turn = spot.wheel.turn;
     if (!turn) continue;
-    const root = train(spot.index);
+    const root = trains.root[spot.index]!;
     const first = shown.get(root);
     if (!first) {
       shown.set(root, spot);
@@ -710,6 +733,7 @@ function plan(s: GearsScene, problems: Problems): Plan | undefined {
   return {
     spots,
     meshes,
+    trains,
     belts,
     arrows,
     hubs,

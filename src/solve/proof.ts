@@ -3,7 +3,9 @@ import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 
 /**
  * Value is an answer the way a task's option names it: a number; a thing of
- * the scene; a text, such as a holder's label; a letter of a scene of
+ * the scene; a text — a holder's label, two labels in the order of the scene
+ * joined by "and", "A and B", or a word a question's type names, such as
+ * "clockwise" or "never"; a letter, of a picture option or of a scene of
  * choices; or yes and no, as a truth.
  */
 export type Value =
@@ -15,6 +17,26 @@ export type Value =
 
 /** Option is one option of a task: a value, or "it cannot be told", undecided. */
 export type Option = Value | { undecided: true };
+
+/**
+ * Offered is what a task offers beside its scene, as the gate gives it to a
+ * solver: options, the task's options in their order; and choices, the
+ * scenes of its picture options in the order of their letters. A picture
+ * option is an option {letter}, lettered by its place among the task's
+ * letter options — the first is A and shows choices[0], the next B and
+ * shows choices[1] —, as the writer of tasks draws them in one picture of
+ * choices. A question that answers among the options reads them here — the
+ * totals offered, the tiles or the programs drawn —, never a copy of them in
+ * the question or the givens, and answers a picture option by the letter of
+ * its scene. Both lists are empty for a task that offers nothing of the kind.
+ */
+export type Offered = { readonly options: readonly Option[]; readonly choices: readonly unknown[] };
+
+/** The letters of picture options and of the options of a scene of choices, A first. */
+export const letters = "ABCDEF";
+
+/** nothing is what a task offers a solver that was given no Offered. */
+export const nothing: Offered = { options: [], choices: [] };
 
 /**
  * Proof is what a solver gives for a question about a scene. Proved, it
@@ -33,20 +55,23 @@ export type Proof =
  * Solver is a topic's solver. It reads scenes of its kinds — none for a
  * solver of the statement alone — and answers its questions, each a JSON
  * object whose ask names one of questions. check lists what is wrong with a
- * question and the givens, each problem with its path (`question.of: …`,
- * `givens.weights[0]: …`); it gets the scene once the scene has passed its
- * own check, so that it can refuse a question about what the scene does not
- * hold. facts are the paths of the members of a scene that carry what the
- * picture shows, which the reads of a proof must cover. solve runs only on
- * what check passed, and never throws.
+ * question, the givens and what the task offers, each problem with its path
+ * (`question.of: …`, `givens.weights[0]: …`, `choices[1]: …`); it runs
+ * once the scene, the options and the choices have passed their own checks,
+ * so that it can refuse a question about what the scene does not hold. A
+ * task with no scene reaches it too, and it refuses a question that reads a
+ * scene: the scene undefined means the task has none. facts are the paths of
+ * the members of a scene that carry what the picture shows, which the reads
+ * of a proof must cover. solve runs only on what check passed, with the same
+ * offered, and never throws; offered left out is nothing.
  */
 export interface Solver<S = unknown, Q = unknown, G = unknown> {
   readonly name: string;
   readonly kinds: readonly string[];
   readonly questions: readonly string[];
-  check(question: unknown, givens: unknown, scene: S | undefined): string[];
+  check(question: unknown, givens: unknown, scene: S | undefined, offered?: Offered): string[];
   facts(scene: S): string[];
-  solve(scene: S | undefined, question: Q, givens: G): Proof;
+  solve(scene: S | undefined, question: Q, givens: G, offered?: Offered): Proof;
 }
 
 export function solved(answer: Value, reads: string[]): Proof {

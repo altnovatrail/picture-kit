@@ -59,7 +59,8 @@ const digitPlaces = [
   "lower-right",
   "bottom",
 ];
-const shapes: Record<string, string[]> = {
+/** shapes are the places of the matches of each symbol a text may hold, "-" for the minus. */
+export const shapes: Readonly<Record<string, readonly string[]>> = {
   "0": ["top", "upper-left", "upper-right", "lower-left", "lower-right", "bottom"],
   "1": ["upper-right", "lower-right"],
   "2": ["top", "upper-right", "middle", "lower-left", "bottom"],
@@ -76,7 +77,7 @@ const shapes: Record<string, string[]> = {
 };
 
 /** placesOf is every place a symbol may have a mark at: a digit's seven, a sign's own. */
-function placesOf(c: string): string[] {
+export function placesOf(c: string): readonly string[] {
   if (/[0-9]/.test(c)) return digitPlaces;
   return c === "=" ? ["upper", "lower"] : ["middle", "upright"];
 }
