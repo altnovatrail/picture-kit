@@ -112,6 +112,19 @@ test("every glyph, code, value, cell, arrow, letter and gap is drawn once", () =
   ] as const)
     assert.equal(shapes.split(`fill="${colors[color].fill}"`).length - 1, many, color);
 
+  const circles = drawn(
+    scene({
+      glyphs: { o: "small", O: "big" },
+      table: [
+        { value: "A", code: "oO" },
+        { value: "B", code: "Oo" },
+      ],
+    }),
+  ).svg;
+  assert.equal(parts(circles, "glyph"), 4);
+  assert.equal(circles.split("<circle").length - 1, 4);
+  assert.equal(circles.split('r="8.4"').length - 1, 2, "two big circles");
+
   const alone = drawn(scene({ glyphs: dots, strip: [".-", "-"] }));
   assert.equal(parts(alone.svg, "key"), 0);
   assert.equal(parts(alone.svg, "glyph"), 3);
