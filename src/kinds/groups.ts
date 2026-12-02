@@ -14,8 +14,21 @@ import { mix } from "./cubes.ts";
  * holder has places, and the picture puts each thing in a place of its own,
  * so a group shows exactly as many things as the scene says. A group with no
  * holder or in a box may stand in rows: an array of equal rows, as "3 rows of 4".
+ * A fence hides what stands behind it and shows a "?" on it: its items are
+ * none, so that neither the picture nor its words tell what or how many it
+ * hides, and the statement says it.
  */
-export const holders = ["none", "tree", "bush", "plate", "basket", "box", "pond", "jar"] as const;
+export const holders = [
+  "none",
+  "tree",
+  "bush",
+  "plate",
+  "basket",
+  "box",
+  "pond",
+  "jar",
+  "fence",
+] as const;
 export type Holder = (typeof holders)[number];
 export type Group = {
   holder?: Holder;
@@ -153,6 +166,51 @@ function drawTray(pen: Pen, things: readonly Thing[], rows: number, seen: Seen):
   return { width: w + 8, height: h + 8 };
 }
 
+/** The pickets of a fence, their width and height, and the size of the "?" on it. */
+const pickets = 6;
+const picketW = 30;
+const picketH = 112;
+const askSize = 64;
+
+/**
+ * drawFence draws a fence of pickets on two rails with a "?" on it, always the same size: it
+ * hides what stands behind it, so nothing of its size tells how many.
+ */
+function drawFence(pen: Pen): Box {
+  const color = colors.brown;
+  const x0 = 4;
+  const top = 4;
+  const w = pickets * picketW;
+  for (const y of [top + 34, top + picketH - 34])
+    pen.el("rect", {
+      x: x0 - 2,
+      y,
+      width: w + 4,
+      height: 14,
+      fill: color.dark,
+      stroke: ink,
+      "stroke-width": outline,
+    });
+  for (let i = 0; i < pickets; i++) {
+    const x = x0 + i * picketW + 2;
+    pen.el("path", {
+      d: poly([
+        { x, y: top + 14 },
+        { x: x + (picketW - 4) / 2, y: top },
+        { x: x + picketW - 4, y: top + 14 },
+        { x: x + picketW - 4, y: top + picketH },
+        { x, y: top + picketH },
+      ]),
+      fill: color.fill,
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+    });
+  }
+  drawThing(pen, { ask: true }, x0 + w / 2, top + picketH / 2 + 4, askSize);
+  return { width: w + 8, height: picketH + 8 };
+}
+
 /**
  * drawGroup draws one holder with its things, its top left at 0, 0, and records in seen where
  * it put them. Every thing a holder holds is drawn whole inside it — in a box or a basket below
@@ -160,6 +218,7 @@ function drawTray(pen: Pen, things: readonly Thing[], rows: number, seen: Seen):
  * no holder keeps apart, its things off every holder beside it.
  */
 export function drawGroup(pen: Pen, group: Group, fit: number, seen: Seen = blank()): Box {
+  if (group.holder === "fence") return drawFence(pen);
   const things = expand(group);
   const k = things.length;
   const room = Math.max(k, fit);
@@ -422,6 +481,7 @@ const leastScale = 0.8;
 const apart = 20;
 
 const held = (g: Group) => (g.holder ?? "none") !== "none";
+const hides = (g: Group) => g.holder === "fence";
 
 /**
  * fitOf is how many things each holder makes room for: as many as the fullest holder of the
@@ -429,7 +489,7 @@ const held = (g: Group) => (g.holder ?? "none") !== "none";
  * by a fit above 0 that a holder stands beside it.
  */
 function fitOf(list_: readonly Group[], g: Group): number {
-  const holding = list_.filter((o) => held(o) && !o.rows).map((o) => expand(o).length);
+  const holding = list_.filter((o) => held(o) && !hides(o) && !o.rows).map((o) => expand(o).length);
   if (!held(g)) return list_.some((o) => held(o)) ? 1 : 0;
   return Math.max(expand(g).length, ...holding);
 }
@@ -555,18 +615,25 @@ export const groups: Kind = {
       only(g, ["holder", "items", "label", "rows"], path, problems);
       if (g.holder !== undefined) oneOf(g.holder, holders, `${path}.holder`, problems);
       let total = 0;
-      list(g.items, `${path}.items`, problems, 1, 4).forEach((item, j) => {
-        if (!isObj(item)) {
-          problems.push(`${path}.items[${j}]: must be a thing and a count`);
-          return;
-        }
-        only(item, ["thing", "count"], `${path}.items[${j}]`, problems);
-        checkThing(item.thing, `${path}.items[${j}].thing`, problems);
-        total += int(item.count, `${path}.items[${j}].count`, problems, 1, most);
-      });
+      if (g.holder === "fence") {
+        if (!Array.isArray(g.items) || g.items.length > 0)
+          problems.push(
+            `${path}.items: a fence hides what stands behind it and shows none of it; write "items": []`,
+          );
+        if (g.rows !== undefined) problems.push(`${path}.rows: a fence shows no rows`);
+      } else
+        list(g.items, `${path}.items`, problems, 1, 4).forEach((item, j) => {
+          if (!isObj(item)) {
+            problems.push(`${path}.items[${j}]: must be a thing and a count`);
+            return;
+          }
+          only(item, ["thing", "count"], `${path}.items[${j}]`, problems);
+          checkThing(item.thing, `${path}.items[${j}].thing`, problems);
+          total += int(item.count, `${path}.items[${j}].count`, problems, 1, most);
+        });
       if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
       if (g.label !== undefined) text(g.label, `${path}.label`, problems, 10);
-      if (g.rows !== undefined) {
+      if (g.rows !== undefined && g.holder !== "fence") {
         const before = problems.length;
         const rows = int(g.rows, `${path}.rows`, problems, 1, 6);
         const holder = g.holder ?? "none";
@@ -594,6 +661,12 @@ export const groups: Kind = {
   describe(scene: Obj) {
     const list_ = (scene as unknown as GroupsScene).groups;
     const one = (g: Group, alone: boolean) => {
+      if (hides(g)) {
+        const fence = g.label ? `fence ${g.label}` : "a fence";
+        return alone
+          ? `${capital(fence)} with a question mark on it; it hides what stands behind it.`
+          : `${fence} with a question mark on it, which hides what stands behind it`;
+      }
       const things = listOf(g.items.map((item) => count(item.thing, item.count)));
       const k = g.items.reduce((sum, item) => sum + item.count, 0);
       const what = g.rows

@@ -78,5 +78,10 @@
     "grade": 6,
     "why": "fewest labelled arrows from the bus to the aeroplane",
     "skills": ["rules-applied-step-by-step"]
-  }
+  },
+  { "grade": 1, "why": "every blue bead grows; count beads after two steps", "skills": ["rules"] },
+  { "grade": 1, "why": "a ring of four flowers; walk six arrows", "skills": ["rules"] },
+  { "grade": 1, "why": "each apple brings a pear; count the pears", "skills": ["rules"] },
+  { "grade": 1, "why": "a ring of three places; walk four arrows", "skills": ["rules"] },
+  { "grade": 1, "why": "two cards change a row of beads once", "skills": ["rules"] }
 ]

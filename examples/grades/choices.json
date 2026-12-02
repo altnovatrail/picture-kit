@@ -51,5 +51,12 @@
     "grade": 1,
     "why": "pieces at the scale of the wall whose hole they fill",
     "skills": ["pieces"]
-  }
+  },
+  { "grade": 1, "why": "five creatures, one each; which one is a Bip", "skills": ["attributes"] },
+  { "grade": 1, "why": "five views of a row of towers, one each", "skills": ["views"] },
+  { "grade": 1, "why": "five small buildings with the front marked", "skills": ["views"] },
+  { "grade": 1, "why": "four buildings of cubes to choose from", "skills": ["views"] },
+  { "grade": 1, "why": "five strips of shapes; one writes the word", "skills": ["ciphers"] },
+  { "grade": 1, "why": "five rows of beads after one step", "skills": ["rules"] },
+  { "grade": 1, "why": "five cuts of a cake with three cherries", "skills": ["cutting"] }
 ]

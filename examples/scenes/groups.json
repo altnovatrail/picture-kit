@@ -779,5 +779,221 @@
       { "holder": "pond", "label": "4", "items": [{ "thing": "animal.duck", "count": 6 }] },
       { "holder": "pond", "label": "5", "items": [{ "thing": "animal.duck", "count": 7 }] }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "transport.bicycle",
+            "count": 3
+          },
+          {
+            "thing": "transport.car",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.dog",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "fence",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.dog",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "holder": "fence",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.cow",
+            "count": 2
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.hen",
+            "count": 3
+          }
+        ],
+        "label": "B"
+      },
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.cow",
+            "count": 1
+          },
+          {
+            "thing": "animal.duck",
+            "count": 1
+          }
+        ],
+        "label": "C"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "none",
+        "items": [
+          {
+            "thing": "animal.duck",
+            "count": 4
+          },
+          {
+            "thing": "animal.rabbit",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 3
+          },
+          {
+            "thing": "fruit.pear",
+            "count": 1
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 2
+          },
+          {
+            "thing": "fruit.lemon",
+            "count": 2
+          }
+        ],
+        "label": "B"
+      },
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 3
+          },
+          {
+            "thing": "fruit.lemon",
+            "count": 2
+          }
+        ],
+        "label": "C"
+      },
+      {
+        "holder": "basket",
+        "items": [
+          {
+            "thing": "fruit.apple",
+            "count": 4
+          }
+        ],
+        "label": "D"
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "fruit.banana",
+            "count": 2
+          },
+          {
+            "thing": "fruit.kiwi",
+            "count": 1
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "fruit.banana",
+            "count": 2
+          }
+        ],
+        "label": "B"
+      },
+      {
+        "holder": "plate",
+        "items": [
+          {
+            "thing": "fruit.banana",
+            "count": 1
+          },
+          {
+            "thing": "fruit.kiwi",
+            "count": 2
+          }
+        ],
+        "label": "C"
+      }
+    ]
   }
 ]

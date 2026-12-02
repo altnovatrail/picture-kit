@@ -69,7 +69,9 @@ test("every example passes, keeps its width, draws the same bytes twice and has 
     assert.equal(a.svg, paint(structuredClone(scene)).svg, `example ${i}`);
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i}: text of ${m[1]} px`);
-    assert.ok(grades[i]!.grade >= 4, `example ${i}`);
+    // Grade 1 cuts whole squares into parts by sight; the searches of cuts start in grade 4.
+    const g = grades[i]!;
+    assert.ok(g.grade >= 4 || (g.grade === 1 && g.skills?.includes("cutting")), `example ${i}`);
   }
 });
 

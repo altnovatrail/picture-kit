@@ -94,7 +94,7 @@ test("every place, cage, sign, thing and number outside is drawn once", () => {
 
 test("each limit is refused with its path", () => {
   const cases: [Obj, string[]][] = [
-    [{ kind: "puzzlegrid" }, ["rule: must be one of latin, marks, tour"]],
+    [{ kind: "puzzlegrid" }, ["rule: must be one of latin, marks, tour, match"]],
     [
       { kind: "puzzlegrid", rule: "latin", cells: [["1"]], size: 3 },
       [
@@ -802,4 +802,92 @@ test("every example passes its check and draws the same bytes twice", () => {
     assert.equal(a.svg, render(scene, noto).svg);
     assert.ok(a.width <= 640, String(a.width));
   }
+});
+
+const table = (more: object = {}): Obj => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: [
+    ["", "", ""],
+    ["", "", ""],
+    ["", "", ""],
+  ],
+  names: ["Ana", "Ben", "Kim"],
+  items: ["animal.cat", "animal.dog", "animal.fish"],
+  ...more,
+});
+
+test("a table of who has what draws its names and items once, and every place empty", () => {
+  const { svg, width, height } = drawn(table());
+  for (const name of ["Ana", "Ben", "Kim"]) assert.equal(texts(svg, name), 1, name);
+  for (const code of ["1f408", "1f415", "1f41f"]) assert.equal(uses(svg, code), 1, code);
+  assert.equal(parts(svg, "place"), 9);
+  assert.ok(width <= 640 && height > 3 * 68);
+  const words = drawn(table({ names: ["Zoe", "Max", "Ivy"], items: ["red", "blue", "green"] }));
+  for (const word of ["Zoe", "red", "blue", "green"]) assert.equal(texts(words.svg, word), 1);
+  assert.equal(
+    puzzlegrid.describe(table()),
+    "A table of 3 rows and 3 columns, every place empty. The rows are named on the left, from the top: Ana, Ben, Kim. Above the columns, from the left: a cat, a dog, a fish.",
+  );
+  assert.match(render(table(), noto).alt, /Above the columns, from the left: a cat/);
+});
+
+test("a table of who has what is refused where it does not fit its rule", () => {
+  const cases: [object, string][] = [
+    [
+      {
+        cells: [
+          ["", "x"],
+          ["", ""],
+        ],
+        names: ["Ana", "Ben"],
+        items: ["red", "blue"],
+      },
+      'cells[0][1]: every place of a table of rule match is empty, ""',
+    ],
+    [
+      {
+        cells: [
+          ["", "", ""],
+          ["", "", ""],
+        ],
+      },
+      "cells: a table of rule match is square, 2 to 4 a side, one row for each child and one column for each item",
+    ],
+    [{ names: ["Ana", "Ben"] }, "names: must hold at least 3"],
+    [
+      { names: ["Ana", "ben", "Ana"] },
+      'names[1]: a name is one word that starts with a capital, as "Ana"',
+    ],
+    [{ names: ["Ana", "Ben", "Ana"] }, "names[2]: is names[0] again"],
+    [{ names: ["Ana", "Ben", "Abcdefghi"] }, "names[2]: at most 8 characters"],
+    [
+      { items: ["animal.cat", "fruit.plum", "animal.fish"] },
+      'items[1]: "fruit.plum" is no object of the list, nor a word of small letters, at most 7',
+    ],
+    [{ items: ["animal.cat", "animal.cat", "animal.fish"] }, "items[1]: is items[0] again"],
+    [
+      { items: ["animal.cat", { ask: true }, "animal.fish"] },
+      "items[1]: an item is a thing that can be seen, not ask or empty",
+    ],
+    [{ items: ["animal.cat", { shape: "blob" }, "animal.fish"] }, "items[1].shape: must be one of"],
+    [{ symbols: ["A", "B", "C"] }, "symbols: only a grid of rule latin has symbols"],
+  ];
+  for (const [more, problem] of cases)
+    assert.ok(
+      checked(table(more)).some((p) => p.startsWith(problem)),
+      `${problem}: ${checked(table(more)).join("; ")}`,
+    );
+  const latin = {
+    kind: "puzzlegrid",
+    rule: "latin",
+    cells: [
+      ["", "", ""],
+      ["", "", ""],
+      ["", "", ""],
+    ],
+  };
+  assert.deepEqual(checked({ ...latin, names: ["Ana", "Ben", "Kim"] }), [
+    "names: only a grid of rule match has names",
+  ]);
 });

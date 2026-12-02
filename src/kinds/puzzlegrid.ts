@@ -10,7 +10,7 @@ import { article, listOf } from "../words.ts";
 import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegrid-parts.ts";
 
 /**
- * Puzzlegrid: a logic puzzle on a grid of square places, of one of three
+ * Puzzlegrid: a logic puzzle on a grid of square places, of one of four
  * rules, which the scene names and the statement says in words.
  *
  * - `latin`: a square of 3 to 8 places a side, each row and column holding
@@ -31,6 +31,11 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
  *   place beside — `moves` `side`, the default — or touching at a corner too,
  *   `king`; numbers given stand in their places, and a place left out of the
  *   board, null, is no place.
+ * - `match`: the table of who has what, every place empty: `names`, the
+ *   children, label its rows on the left, and `items`, things or short
+ *   words, its columns at the top, as many as the names; each child has
+ *   exactly one item and each item one child, which clues of the statement
+ *   tell, never a tick or a cross in the picture.
  *
  * A place is [row, column], counted from 1 at the top left. The cells are
  * given row by row from the top: "" for an open place, a text, an object
@@ -40,7 +45,7 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
  * of a tour near enough each other —; whether a filling exists, and how many,
  * is the solver's.
  */
-export const rules = ["latin", "marks", "tour"] as const;
+export const rules = ["latin", "marks", "tour", "match"] as const;
 export type Rule = (typeof rules)[number];
 export type At = [number, number];
 export type PuzzleCell = string | null | { text?: string; thing?: Thing; ask?: true; mark?: true };
@@ -68,6 +73,8 @@ export type PuzzlegridScene = {
   window?: Window;
   noTouch?: boolean;
   moves?: "side" | "king";
+  names?: string[];
+  items?: (string | Thing)[];
 };
 
 /** What stands in a place: nothing yet, no place at all, a "?", a mark, a text or a thing. */
@@ -97,16 +104,38 @@ const members = [
   "window",
   "noTouch",
   "moves",
+  "names",
+  "items",
 ] as const;
 const own: Record<Rule, readonly string[]> = {
   latin: ["symbols", "regions", "cages", "signs", "seen"],
   marks: ["mark", "rowCounts", "colCounts", "window", "noTouch"],
   tour: ["moves"],
+  match: ["names", "items"],
 };
 export const sideNames = ["top", "bottom", "left", "right"] as const;
 const most = 8;
 const mostCage = 6;
 const defaultMark: Thing = { ball: "black" };
+/** The most children of a table of rule match, and the longest name or word of an item. */
+const mostMatch = 4;
+const longestName = 8;
+const longestWord = 7;
+
+/** An item of a table of rule match: a short word, or a thing. */
+export type Item = { text: string } | { thing: Thing };
+
+/** itemsOf gives the items of a table of rule match, each a word or a thing. */
+export function itemsOf(s: PuzzlegridScene): Item[] {
+  return (s.items ?? []).map((v) =>
+    typeof v === "string" && !isObject(v) ? { text: v } : { thing: v as Thing },
+  );
+}
+
+/** itemWords names an item as the words of a picture do: a word as it is, a thing with "a". */
+export function itemWords(item: Item): string {
+  return "text" in item ? item.text : article(wordOf(item.thing));
+}
 
 export function contentOf(cell: PuzzleCell): Content {
   if (cell === null) return { is: "none" };
@@ -634,6 +663,51 @@ function checkMarks(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
   }
 }
 
+/** checkMatch holds a table of who has what to its rule: names and items, one each a row and a column. */
+function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
+  const rows = cells.length;
+  const cols = cells[0]!.length;
+  if (rows !== cols || rows > mostMatch)
+    problems.push(
+      `cells: a table of rule match is square, 2 to ${mostMatch} a side, one row for each child and one column for each item`,
+    );
+  cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      if (contentOf(cell).is !== "open")
+        problems.push(`cells[${r}][${c}]: every place of a table of rule match is empty, ""`);
+    });
+  });
+  const names = list(s.names, "names", problems, rows, rows);
+  names.forEach((v, i) => {
+    const path = `names[${i}]`;
+    const name = text(v, path, problems, longestName);
+    if (name !== "" && !/^[A-Z][a-z]*$/.test(name))
+      problems.push(`${path}: a name is one word that starts with a capital, as "Ana"`);
+    const twice = names.indexOf(v);
+    if (twice < i) problems.push(`${path}: is names[${twice}] again`);
+  });
+  const seen: string[] = [];
+  list(s.items, "items", problems, cols, cols).forEach((v, i) => {
+    const path = `items[${i}]`;
+    if (typeof v === "string" && !isObject(v)) {
+      if (!/^[a-z][a-z -]*$/.test(v) || [...v].length > longestWord)
+        problems.push(
+          `${path}: "${v}" is no object of the list, nor a word of small letters, at most ${longestWord}`,
+        );
+    } else {
+      const before = problems.length;
+      checkThing(v, path, problems);
+      if (problems.length > before) return;
+      if (isObj(v) && ("ask" in v || "empty" in v))
+        problems.push(`${path}: an item is a thing that can be seen, not ask or empty`);
+    }
+    const k = JSON.stringify(v);
+    const twice = seen.indexOf(k);
+    if (twice >= 0) problems.push(`${path}: is items[${twice}] again`);
+    seen.push(k);
+  });
+}
+
 /** checkTour holds a tour's numbers to its rule, and its members to their limits. */
 function checkTour(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
   const cols = cells[0]!.length;
@@ -767,6 +841,25 @@ function blockWords(places: readonly At[]): string {
   return listOf([...places].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((v) => placeWords(v)));
 }
 
+/** The size of a name or a word of a table of rule match, and the room left beside it. */
+const labelSize = 20;
+const wordSize = 16;
+const labelGap = 12;
+
+/** drawLabels writes a table's names left of its rows and its items above its columns, and grows box. */
+function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, box: Box): void {
+  (g.names ?? []).forEach((name, r) => {
+    pen.text(-labelGap, (r + 0.5) * s, name, { size: labelSize, anchor: "end" });
+    box.x0 = Math.min(box.x0, -labelGap - [...name].length * labelSize * 0.62);
+  });
+  itemsOf(g).forEach((item, k) => {
+    const cx = (k + 0.5) * s;
+    if ("thing" in item) drawThing(pen, item.thing, cx, -s / 2, s * 0.66);
+    else pen.text(cx, -s / 2, item.text, { size: wordSize });
+  });
+  box.y0 = Math.min(box.y0, -s);
+}
+
 export const puzzlegrid: Kind = {
   kind: "puzzlegrid",
   members,
@@ -795,6 +888,7 @@ export const puzzlegrid: Kind = {
     const cells = scene.cells as PuzzleCell[][];
     if (rule === "latin") checkLatin(scene, cells, problems);
     else if (rule === "marks") checkMarks(scene, cells, problems);
+    else if (rule === "match") checkMatch(scene, cells, problems);
     else checkTour(scene, cells, problems);
   },
   draw(scene: Obj, pen: Pen) {
@@ -927,6 +1021,7 @@ export const puzzlegrid: Kind = {
     along(g.seen?.right, (k) => ({ x: cols * s + 22, y: (k + 0.5) * s }));
     along(g.rowCounts, (k) => ({ x: cols * s + 22, y: (k + 0.5) * s }));
     along(g.colCounts, (k) => ({ x: (k + 0.5) * s, y: rows * s + 22 }));
+    if (g.rule === "match") drawLabels(sub, g, s, box);
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
@@ -943,6 +1038,14 @@ export const puzzlegrid: Kind = {
       if (content.is === "thing") return article(wordOf(content.thing));
       return content.text;
     };
+    if (g.rule === "match")
+      return [
+        `A table of ${rows} rows and ${cols} columns, every place empty.`,
+        `The rows are named on the left, from the top: ${(g.names ?? []).join(", ")}.`,
+        `Above the columns, from the left: ${itemsOf(g)
+          .map((v) => itemWords(v))
+          .join(", ")}.`,
+      ].join(" ");
     const out = [
       `A puzzle grid of ${rows} rows and ${cols} columns. Places are (row, column), counted from 1 at the top left.`,
     ];

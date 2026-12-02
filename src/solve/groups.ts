@@ -2,7 +2,7 @@ import type { GroupsScene } from "../kinds/groups.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, namedGroups, refOf, sceneless } from "./question.ts";
 
 /** A holder of a scene of groups, by its index in groups or by its label. */
@@ -59,6 +59,25 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   difference has no answer.
  * - `to-reach`: how many more things the selection needs to hold target, a
  *   number; a selection past target has no answer.
+ * - `which-holder-fits`: the one holder that holds exactly count of each
+ *   thing of fits — 0 for none of it —, whatever else it holds, by its
+ *   label; none, or more than one, has no answer.
+ * - `parts-to-reach`: how many more of the thing of bring the parts of all
+ *   the things in sight to target, a number; a target passed already, or
+ *   one the parts of of do not reach exactly, has no answer.
+ * - `which-holder-most-parts`: the holder whose things have the most parts,
+ *   by its label; a tie has no answer.
+ * - `things-from-parts`: how many of the thing of stand behind the scene's
+ *   one fence, when they and the things in sight have parts-in-all parts, a
+ *   number; none, or parts that no whole number of them makes, has no answer.
+ * - `heads-and-legs`: of the two things whose parts the givens name, all
+ *   behind the scene's one fence and some of each, how many are of, when
+ *   they have heads heads and parts-in-all parts in all, a number.
+ *
+ * The questions of parts read the parts of each thing from the givens, one
+ * entry for each thing they count. A fence hides what stands behind it, so
+ * only things-from-parts and heads-and-legs take a scene with one; every
+ * question of parts but how-many-parts takes no moves.
  */
 export type GroupsQuestion =
   | ({ ask: "how-many" | "how-many-kinds" | "how-many-parts" } & Selection)
@@ -67,7 +86,12 @@ export type GroupsQuestion =
   | { ask: "which-holder-holds"; count: number; of?: Things; not?: Things }
   | { ask: "which-thing-most" | "which-thing-fewest"; in?: HolderRef }
   | { ask: "to-equal"; a: HolderRef; b: HolderRef; of?: Things; not?: Things }
-  | ({ ask: "to-reach"; target: number } & Selection);
+  | ({ ask: "to-reach"; target: number } & Selection)
+  | { ask: "which-holder-fits"; fits: { of: Thing; count: number }[] }
+  | { ask: "parts-to-reach"; of: Thing; target: number }
+  | { ask: "which-holder-most-parts" }
+  | { ask: "things-from-parts"; of: Thing; "parts-in-all": number }
+  | { ask: "heads-and-legs"; of: Thing; heads: number; "parts-in-all": number };
 
 const members = {
   "how-many": ["of", "not", "in"],
@@ -81,9 +105,26 @@ const members = {
   "how-many-kinds": ["of", "not", "in"],
   "how-many-parts": ["of", "not", "in"],
   "which-holder-holds": ["count", "of", "not"],
+  "which-holder-fits": ["fits"],
+  "parts-to-reach": ["of", "target"],
+  "which-holder-most-parts": [],
+  "things-from-parts": ["of", "parts-in-all"],
+  "heads-and-legs": ["of", "heads", "parts-in-all"],
 } as const;
 
 type Ask = keyof typeof members;
+
+/** The asks that read how many parts each thing has, and those of them that read a fence. */
+const partAsks: readonly Ask[] = [
+  "how-many-parts",
+  "parts-to-reach",
+  "which-holder-most-parts",
+  "things-from-parts",
+  "heads-and-legs",
+];
+const fenceAsks: readonly Ask[] = ["things-from-parts", "heads-and-legs"];
+/** The most things of fits. */
+const mostFits = 4;
 
 /** The most things a group holds, as the kind allows; the most moves; the most parts of a thing. */
 const most = 24;
@@ -244,9 +285,10 @@ function checkSelection(
 
 /** checkGivens records what is wrong with the givens, and gives the moves they tell. */
 function checkGivens(givens: unknown, ask: Ask | undefined, problems: Problems): unknown[] {
-  const needs = "givens.parts: how-many-parts needs how many parts each thing has";
+  const parted = ask !== undefined && partAsks.includes(ask);
+  const needs = `givens.parts: ${ask} needs how many parts each thing has`;
   if (givens === undefined) {
-    if (ask === "how-many-parts") problems.push(needs);
+    if (parted) problems.push(needs);
     return [];
   }
   if (!isObj(givens)) {
@@ -261,9 +303,11 @@ function checkGivens(givens: unknown, ask: Ask | undefined, problems: Problems):
     if (isObj(m)) only(m, ["from", "to", "count", "thing"], path, problems, "a move");
     else problems.push(`${path}: must be a move, as {"from": "A", "to": "B", "count": 2}`);
   });
+  if (moves.length > 0 && parted && ask !== "how-many-parts")
+    problems.push(`givens.moves: ${ask} takes no moves`);
   if (givens.parts === undefined) {
-    if (ask === "how-many-parts") problems.push(needs);
-  } else if (ask !== undefined && ask !== "how-many-parts")
+    if (parted) problems.push(needs);
+  } else if (ask !== undefined && !parted)
     problems.push(`givens.parts: ${ask} counts things, not their parts`);
   else
     list(givens.parts, "givens.parts", problems, 1, 8).forEach((p, k) => {
@@ -299,6 +343,110 @@ function checkParts(things: readonly Holding[], parts: Parts, problems: Problems
   }
 }
 
+function checkFits(value: unknown, problems: Problems): void {
+  list(value, "question.fits", problems, 1, mostFits).forEach((f, k) => {
+    const path = `question.fits[${k}]`;
+    if (!isObj(f)) {
+      problems.push(`${path}: must be a thing and a count, as {"of": "fruit.apple", "count": 3}`);
+      return;
+    }
+    only(f, ["of", "count"], path, problems, "a thing of fits");
+    const before = problems.length;
+    checkThing(f.of, `${path}.of`, problems);
+    int(f.count, `${path}.count`, problems, 0, most);
+    if (problems.length > before) return;
+    const earlier = (value as unknown[]).slice(0, k);
+    if (earlier.some((o) => isObj(o) && sameThing(o.of as Thing, f.of as Thing)))
+      problems.push(`${path}.of: is named twice`);
+  });
+}
+
+/** fencesOf lists the indices of a scene's fences. */
+const fencesOf = (scene: GroupsScene) =>
+  scene.groups.flatMap((g, i) => (g.holder === "fence" ? [i] : []));
+
+/** checkFences refuses a fence to a question that counts what the picture shows, and asks one of those that read it. */
+function checkFences(scene: GroupsScene, ask: Ask, problems: Problems): void {
+  const fences = fencesOf(scene);
+  if (!fenceAsks.includes(ask)) {
+    for (const i of fences)
+      problems.push(
+        `groups[${i}].holder: a fence hides what stands behind it, and ${ask} counts what the picture shows`,
+      );
+  } else if (fences.length !== 1)
+    problems.push(
+      `question.ask: ${ask} counts the things behind one fence, and the scene has ${fences.length === 0 ? "none" : fences.length}`,
+    );
+}
+
+/** inSight totals each different thing the holders show, in order of first place. */
+function inSight(state: State): Holding[] {
+  const out: Holding[] = [];
+  for (const h of state.held.flat()) {
+    if (h.count === 0) continue;
+    const one = out.find((o) => sameThing(o.thing, h.thing));
+    if (one) one.count += h.count;
+    else out.push({ ...h });
+  }
+  return out;
+}
+
+/**
+ * checkPartsAsk checks the question of parts that takes no selection: the things the givens
+ * must give the parts of are those in sight and the thing the question names, every one of them
+ * and no other.
+ */
+function checkPartsAsk(
+  scene: GroupsScene,
+  state: State,
+  q: Obj,
+  ask: Ask,
+  parts: Parts,
+  problems: Problems,
+): void {
+  const seen = inSight(state).map((h) => h.thing);
+  const of = q.of as Thing | undefined;
+  if (ask === "things-from-parts" && seen.some((t) => sameThing(t, of!)))
+    problems.push(
+      `question.of: ${wordOf(of!, 2)} stand in sight, and things-from-parts counts those behind the fence`,
+    );
+  if (ask === "heads-and-legs") {
+    const shown = scene.groups.findIndex((g) => g.items.length > 0);
+    if (shown >= 0)
+      problems.push(
+        `groups[${shown}].items: heads-and-legs counts only the things behind the fence, and none stand in sight`,
+      );
+    if (parts.length !== 2)
+      problems.push(
+        "givens.parts: heads-and-legs needs the parts of two things, those behind the fence",
+      );
+    else if (parts[0]!.count === parts[1]!.count)
+      problems.push(
+        "givens.parts: the two things have as many parts each, so their parts cannot tell them apart",
+      );
+    if (!parts.some((p) => sameThing(p.thing, of!)))
+      problems.push(`question.of: givens.parts names no ${wordOf(of!, 2)}`);
+    if (problems.length > 0) return;
+  }
+  const needed = ask === "heads-and-legs" || of === undefined ? [...seen] : [...seen, of];
+  const named = ask === "heads-and-legs" ? parts.map((p) => p.thing) : needed;
+  parts.forEach((p, k) => {
+    const path = `givens.parts[${k}].thing`;
+    if (parts.findIndex((o) => sameThing(o.thing, p.thing)) < k)
+      problems.push(`${path}: the parts of ${wordOf(p.thing, 2)} are given already`);
+    else if (!named.some((t) => sameThing(t, p.thing)))
+      problems.push(`${path}: neither the scene nor the question has ${wordOf(p.thing, 2)}`);
+  });
+  for (const t of needed.filter((t, i) => needed.findIndex((o) => sameThing(o, t)) === i))
+    if (!parts.some((p) => sameThing(p.thing, t)))
+      problems.push(`givens.parts: does not say how many parts ${wordOf(t, 2)} have`);
+}
+
+/** partsOf is how many parts the holdings have in all, by the parts the givens name. */
+const partsOf = (holdings: readonly Holding[], parts: Parts) =>
+  holdings.reduce((sum, h) => sum + h.count * partOf(parts, h.thing), 0);
+const partOf = (parts: Parts, thing: Thing) => parts.find((p) => sameThing(p.thing, thing))!.count;
+
 function check(question: unknown, givens: unknown, scene: GroupsScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -330,22 +478,45 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
       if (a !== undefined && a === b) problems.push("question.b: is the same group as question.a");
       break;
     }
+    case "which-holder-fits":
+      checkFits(q.fits, problems);
+      break;
+    case "parts-to-reach":
+    case "things-from-parts":
+    case "heads-and-legs":
+      checkThing(q.of, "question.of", problems);
+      break;
+    case "which-holder-most-parts":
+      break;
     default:
       checkSelection(q, "question", scene, problems);
   }
+  if (ask === "parts-to-reach") int(q.target, "question.target", problems, 1, mostParts);
+  if (ask === "things-from-parts" || ask === "heads-and-legs")
+    int(q["parts-in-all"], "question.parts-in-all", problems, 1, mostParts);
+  if (ask === "heads-and-legs") int(q.heads, "question.heads", problems, 2, most);
   if (ask === "to-reach") int(q.target, "question.target", problems, 1, 100);
   if (ask === "which-holder-holds") int(q.count, "question.count", problems, 0, most);
   if (
     scene &&
-    (ask === "which-holder-most" || ask === "which-holder-fewest" || ask === "which-holder-holds")
+    (ask === "which-holder-most" ||
+      ask === "which-holder-fewest" ||
+      ask === "which-holder-holds" ||
+      ask === "which-holder-fits" ||
+      ask === "which-holder-most-parts")
   )
     namedGroups(labels, ask, problems);
   if (!scene) {
     sceneless(ask, "a scene of groups", problems);
     return problems;
   }
+  checkFences(scene, ask, problems);
   const state = stateOf(scene, moves, problems);
   if (problems.length > 0) return problems;
+  if (partAsks.includes(ask) && ask !== "how-many-parts") {
+    checkPartsAsk(scene, state, q, ask, (givens as GroupsGivens).parts!, problems);
+    return problems;
+  }
   if (ask === "which-thing-most" || ask === "which-thing-fewest")
     if (thingsIn(scene, state, q as Selection).length < 2)
       problems.push(`question.ask: ${ask} needs two different things or more in the selection`);
@@ -431,6 +602,82 @@ function solve(
           reads,
         );
       return solved({ number: d / 2 }, reads);
+    }
+    case "which-holder-fits":
+    case "which-holder-most-parts": {
+      const all = scene.groups.map((_, i) => select(scene, state, { in: i }));
+      const reads = both(...all.map((c, i) => [...c.reads, `groups[${i}].label`]));
+      const labels = labelsOf(scene) as string[];
+      if (question.ask === "which-holder-fits") {
+        const fits = question.fits;
+        const at = labels.filter((_, i) =>
+          fits.every(
+            (f) =>
+              all[i]!.things.filter((h) => sameThing(h.thing, f.of)).reduce(
+                (sum, h) => sum + h.count,
+                0,
+              ) === f.count,
+          ),
+        );
+        if (at.length === 1) return solved({ text: at[0]! }, reads);
+        if (at.length === 0) return unsolved("no group holds exactly what fits says", reads);
+        return unsolved(`${listOf(at)} each hold what fits says`, reads);
+      }
+      const values = all.map((c) => partsOf(c.things, givens!.parts!));
+      const best = Math.max(...values);
+      const at = labels.filter((_, i) => values[i] === best);
+      if (at.length === 1) return solved({ text: at[0]! }, reads);
+      return unsolved(`${listOf(at)} have ${best} parts each, a tie`, reads);
+    }
+    case "parts-to-reach": {
+      const { things, reads } = select(scene, state, {});
+      const parts = givens!.parts!;
+      const have = partsOf(things, parts);
+      const each = partOf(parts, question.of);
+      if (have > question.target)
+        return unsolved(
+          `the things in sight have ${have} parts, more than ${question.target} already`,
+          reads,
+        );
+      if ((question.target - have) % each !== 0)
+        return unsolved(
+          `${question.target - have} more parts are no whole number of ${wordOf(question.of, 2)}, ${each} parts each`,
+          reads,
+        );
+      return solved({ number: (question.target - have) / each }, reads);
+    }
+    case "things-from-parts": {
+      const { things, reads } = select(scene, state, {});
+      const parts = givens!.parts!;
+      const left = question["parts-in-all"] - partsOf(things, parts);
+      const each = partOf(parts, question.of);
+      const fence = [...reads, `groups[${fencesOf(scene)[0]!}].holder`];
+      if (left <= 0)
+        return unsolved(
+          `the things in sight have ${question["parts-in-all"] - left} parts, leaving none behind the fence`,
+          fence,
+        );
+      if (left % each !== 0)
+        return unsolved(
+          `${left} parts are no whole number of ${wordOf(question.of, 2)}, ${each} parts each`,
+          fence,
+        );
+      return solved({ number: left / each }, fence);
+    }
+    case "heads-and-legs": {
+      const parts = givens!.parts!;
+      const mine = partOf(parts, question.of);
+      const other = parts.find((p) => !sameThing(p.thing, question.of))!.count;
+      const reads = [`groups[${fencesOf(scene)[0]!}].holder`];
+      const ways: Value[] = [];
+      for (let n = 1; n < question.heads; n++)
+        if (n * mine + (question.heads - n) * other === question["parts-in-all"])
+          ways.push({ number: n });
+      if (ways.length === 1) return solved(ways[0]!, reads);
+      return unsolved(
+        `no ${question.heads} things, some of each, have ${question["parts-in-all"]} parts`,
+        reads,
+      );
     }
     case "to-reach": {
       const { count, reads } = select(scene, state, question);

@@ -159,5 +159,28 @@
     "grade": 6,
     "why": "each gap twice the one before, 63 centimetres: how many holes",
     "skills": ["growing-rows-and-figures"]
-  }
+  },
+  {
+    "grade": 1,
+    "why": "five animals in a row; who stands just right of the cat",
+    "skills": ["positions"]
+  },
+  { "grade": 1, "why": "six toys in a row; second from the right", "skills": ["positions"] },
+  {
+    "grade": 1,
+    "why": "seven toys; how many between the ball and the doll",
+    "skills": ["positions"]
+  },
+  { "grade": 1, "why": "five children face us; who is on Ana's left", "skills": ["positions"] },
+  {
+    "grade": 1,
+    "why": "six fruits in a row; how many lie right of the lemon",
+    "skills": ["positions"]
+  },
+  {
+    "grade": 1,
+    "why": "three houses with question marks; clues place three children",
+    "skills": ["who-has-what"]
+  },
+  { "grade": 1, "why": "four houses in a row; who lives next to whom", "skills": ["who-has-what"] }
 ]

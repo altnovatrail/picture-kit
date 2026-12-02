@@ -1,9 +1,9 @@
 import { type At, type Cell, edgeKey, type GridScene, sides } from "../kinds/grid.ts";
-import { isObj, only, type Problems } from "../read.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about a maze or a board of squares, a grid with things in
@@ -24,13 +24,78 @@ import { askOf, sceneless } from "./question.ts";
  * walls and the doors: the way is found by trying every cell. A cell that
  * holds a text or a "?" is refused, as is a drawn path, which would show the
  * way.
+ *
+ * The questions of places read a board of things, every cell of it, and take
+ * no givens. A thing they name stands in exactly one cell; "left", "right",
+ * "up" and "down" are as we look at the picture, one cell a step. A cell that
+ * holds a text or a "?", or is left out of the board, is refused.
+ *
+ * - `next-to`: the thing in the cell beside `of` on `side`.
+ * - `two-steps`: the thing at the end of `steps`, two or three, from `of`;
+ *   a step off the board is refused.
+ * - `between`: the one thing between the two things `of`, which stand in one
+ *   row or one column; with `count` true, how many things stand between them.
+ * - `how-many-beside`: how many things stand on `side` of `of`, in its row
+ *   for left and right, in its column for up and down.
+ * - `at-cell`: the thing at row `row` and column `col`, both from 1 at the
+ *   top left.
+ * - `at-crossing`: the thing where the row of the thing `row` meets the
+ *   column of the thing `column`.
+ *
+ * Each answers a thing or a number; an empty cell where a thing is asked has
+ * no answer, nor has between with two things or none between.
+ *
+ * The questions of cuts read a sheet, its cells empty, cut along its walls,
+ * every cell and wall, and take no givens: `pieces-after-cuts`, how many
+ * pieces the sheet falls into, and `largest-piece`, how many cells the
+ * biggest piece holds. A wall on the sheet's edge, or one the sheet holds
+ * together across, as a cut that stops halfway, is refused, as are doors.
  */
-export type GridQuestion = { ask: "reaches" } | { ask: "fewest-steps" };
+export type GridQuestion =
+  | { ask: "reaches" }
+  | { ask: "fewest-steps" }
+  | { ask: "next-to"; of: Thing; side: Way }
+  | { ask: "two-steps"; of: Thing; steps: Way[] }
+  | { ask: "between"; of: [Thing, Thing]; count?: boolean }
+  | { ask: "how-many-beside"; of: Thing; side: Way }
+  | { ask: "at-cell"; row: number; col: number }
+  | { ask: "at-crossing"; row: Thing; column: Thing }
+  | { ask: "pieces-after-cuts" }
+  | { ask: "largest-piece" };
 
-/** The givens of a grid: the thing that walks, and for fewest-steps the thing it walks to. */
+/** The givens of a maze: the thing that walks, and for fewest-steps the thing it walks to. */
 export type GridGivens = { walker: Thing; goal?: Thing };
 
-const members = { reaches: [], "fewest-steps": [] } as const;
+const members = {
+  reaches: [],
+  "fewest-steps": [],
+  "next-to": ["of", "side"],
+  "two-steps": ["of", "steps"],
+  between: ["of", "count"],
+  "how-many-beside": ["of", "side"],
+  "at-cell": ["row", "col"],
+  "at-crossing": ["row", "column"],
+  "pieces-after-cuts": [],
+  "largest-piece": [],
+} as const;
+
+type Ask = keyof typeof members;
+
+/** A way a step goes, as we look at the picture. */
+const ways = ["left", "right", "up", "down"] as const;
+type Way = (typeof ways)[number];
+const wayStep: Record<Way, At> = { left: [0, -1], right: [0, 1], up: [-1, 0], down: [1, 0] };
+const wayWords: Record<Way, string> = {
+  left: "left of",
+  right: "right of",
+  up: "above",
+  down: "below",
+};
+
+const walks = (ask: Ask): ask is "reaches" | "fewest-steps" =>
+  ask === "reaches" || ask === "fewest-steps";
+const cuts = (ask: Ask): ask is "pieces-after-cuts" | "largest-piece" =>
+  ask === "pieces-after-cuts" || ask === "largest-piece";
 
 const rock = "nature.rock";
 
@@ -73,7 +138,27 @@ function check(question: unknown, givens: unknown, scene: GridScene | undefined)
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
-  const { ask } = read;
+  const { q, ask } = read;
+  if (walks(ask)) return checkWalk(ask, givens, scene, problems);
+  if (!scene)
+    sceneless(
+      ask,
+      cuts(ask) ? "a scene of grid, the sheet and its cuts" : "a scene of grid, the board",
+      problems,
+    );
+  noGivens(givens, problems);
+  if (cuts(ask)) {
+    if (scene) checkSheet(ask, scene, problems);
+  } else checkPlaces(ask, q, scene, problems);
+  return problems;
+}
+
+function checkWalk(
+  ask: "reaches" | "fewest-steps",
+  givens: unknown,
+  scene: GridScene | undefined,
+  problems: Problems,
+): string[] {
   const wanted = ask === "reaches" ? ["walker"] : ["walker", "goal"];
   if (!scene) sceneless(ask, "a scene of grid, the maze", problems);
   if (!isObj(givens)) {
@@ -160,6 +245,235 @@ function distances(scene: GridScene, from: At): Map<string, number> {
   return out;
 }
 
+/** named reads a thing a question names, which stands in exactly one cell, and gives its place. */
+function named(
+  value: unknown,
+  path: string,
+  scene: GridScene | undefined,
+  problems: Problems,
+): At | undefined {
+  const before = problems.length;
+  checkThing(value, path, problems);
+  if (problems.length > before || !scene) return undefined;
+  const thing = value as Thing;
+  const at = placesOf(scene, thing);
+  if (at.length === 0) problems.push(`${path}: no cell holds ${wordOf(thing)}`);
+  if (at.length > 1)
+    problems.push(`${path}: ${at.length} cells hold ${wordOf(thing, 2)}; it stands in one`);
+  return at.length === 1 ? at[0] : undefined;
+}
+
+const inside = (scene: GridScene, at: At): boolean =>
+  at[0] >= 1 && at[0] <= scene.cells.length && at[1] >= 1 && at[1] <= scene.cells[0]!.length;
+const go = (at: At, way: Way): At => [at[0] + wayStep[way][0], at[1] + wayStep[way][1]];
+
+/** checkPlaces reads a question of places and the board it asks about. */
+function checkPlaces(ask: Ask, q: Obj, scene: GridScene | undefined, problems: Problems): void {
+  if (scene)
+    scene.cells.forEach((row, r) => {
+      row.forEach((cell, c) => {
+        const at = `cells[${r}][${c}]`;
+        if (cell === null) {
+          problems.push(`${at}: is left out of the board; ${ask} reads whole rows and columns`);
+          return;
+        }
+        const o = typeof cell === "string" ? (cell === "" ? {} : { text: cell }) : cell;
+        if (o.text !== undefined)
+          problems.push(`${at}: holds the text "${o.text}"; ${ask} reads things`);
+        if (o.ask === true || (isObj(o.thing) && "ask" in o.thing))
+          problems.push(`${at}: holds a "?", which would show the answer`);
+      });
+    });
+  if (ask === "at-cell") {
+    int(q.row, "question.row", problems, 1, scene?.cells.length ?? 10);
+    int(q.col, "question.col", problems, 1, scene?.cells[0]?.length ?? 10);
+    return;
+  }
+  if (ask === "at-crossing") {
+    const row = named(q.row, "question.row", scene, problems);
+    const column = named(q.column, "question.column", scene, problems);
+    if (row && column && row[0] === column[0] && row[1] === column[1])
+      problems.push("question.column: is the thing of question.row; name another");
+    return;
+  }
+  if (ask === "between") {
+    const of = list(q.of, "question.of", problems, 2, 2);
+    const ends = of.map((t, i) => named(t, `question.of[${i}]`, scene, problems));
+    flagOf(q.count, "question.count", problems);
+    const [a, b] = ends;
+    if (!a || !b) return;
+    if (a[0] === b[0] && a[1] === b[1])
+      problems.push("question.of[1]: is the thing of question.of[0]; name another");
+    else if (a[0] !== b[0] && a[1] !== b[1])
+      problems.push(
+        `question.of: ${wordOf(of[0] as Thing)} and ${wordOf(of[1] as Thing)} stand in no one row or column`,
+      );
+    return;
+  }
+  const from = named(q.of, "question.of", scene, problems);
+  if (ask === "two-steps") {
+    const path = list(q.steps, "question.steps", problems, 2, 3);
+    let at = from;
+    path.forEach((way, i) => {
+      const before = problems.length;
+      const w = oneOf(way, ways, `question.steps[${i}]`, problems);
+      if (problems.length > before || !at || !scene) {
+        at = undefined;
+        return;
+      }
+      at = go(at, w);
+      if (!inside(scene, at)) {
+        problems.push(`question.steps[${i}]: goes off the board`);
+        at = undefined;
+      }
+    });
+    if (at && from && at[0] === from[0] && at[1] === from[1])
+      problems.push("question.steps: come back to where they start, which names the answer");
+    return;
+  }
+  const before = problems.length;
+  const side = oneOf(q.side, ways, "question.side", problems);
+  if (ask !== "next-to" || problems.length > before || !from || !scene) return;
+  if (!inside(scene, go(from, side)))
+    problems.push(
+      `question.side: no cell stands ${wayWords[side]} ${article(wordOf(q.of as Thing))}, which is at the edge of the board`,
+    );
+}
+
+/** piecesOf labels each cell of the board with the piece it falls into when cut along the walls. */
+function piecesOf(scene: GridScene): Map<string, number> {
+  const walls = scene.walls;
+  const listed = new Set(
+    walls === "all" || !walls ? [] : walls.map((w) => edgeKey(w.cell, w.side)),
+  );
+  const cut = (key: string) => walls === "all" || listed.has(key);
+  const key = (at: At) => `${at[0]},${at[1]}`;
+  const out = new Map<string, number>();
+  let piece = 0;
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const start: At = [r + 1, c + 1];
+      if (cell === null || out.has(key(start))) return;
+      out.set(key(start), piece);
+      const todo = [start];
+      for (let i = 0; i < todo.length; i++) {
+        const here = todo[i]!;
+        for (const side of sides) {
+          const next: At = [here[0] + steps[side][0], here[1] + steps[side][1]];
+          if (!inside(scene, next) || cellAt(scene, next) === null) continue;
+          if (cut(edgeKey(here, side)) || out.has(key(next))) continue;
+          out.set(key(next), piece);
+          todo.push(next);
+        }
+      }
+      piece++;
+    });
+  });
+  return out;
+}
+
+/** checkSheet refuses a sheet that holds something, a gap in a cut, or a cut that parts nothing. */
+function checkSheet(ask: Ask, scene: GridScene, problems: Problems): void {
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      if (cell === null || cell === "") return;
+      const o = typeof cell === "string" ? { text: cell } : cell;
+      const what =
+        o.text !== undefined
+          ? `the text "${o.text}"`
+          : o.ask === true || (isObj(o.thing) && "ask" in o.thing)
+            ? 'a "?"'
+            : o.thing !== undefined
+              ? article(wordOf(o.thing))
+              : undefined;
+      if (what)
+        problems.push(`cells[${r}][${c}]: holds ${what}; ${ask} reads an empty sheet and its cuts`);
+    });
+  });
+  if (scene.doors !== undefined)
+    problems.push(`doors: ${ask} reads cuts from edge to edge, and a door is a gap in one`);
+  if (scene.walls === undefined || scene.walls === "all") return;
+  const pieces = piecesOf(scene);
+  const key = (at: At) => `${at[0]},${at[1]}`;
+  scene.walls.forEach((w, i) => {
+    const next: At = [w.cell[0] + steps[w.side][0], w.cell[1] + steps[w.side][1]];
+    if (!inside(scene, next) || cellAt(scene, next) === null)
+      problems.push(`walls[${i}]: lies on the edge of the sheet, and cuts nothing`);
+    else if (pieces.get(key(w.cell)) === pieces.get(key(next)))
+      problems.push(
+        `walls[${i}]: the sheet holds together across it; a cut runs on until it parts the sheet`,
+      );
+  });
+}
+
+function solvePlaces(scene: GridScene, question: GridQuestion): Proof {
+  const reads = ["cells"];
+  const where = (t: Thing) => placesOf(scene, t)[0]!;
+  const thingAt = (at: At, what: string): Proof => {
+    const t = thingOf(cellAt(scene, at));
+    return t === undefined ? unsolved(`${what} is empty`, reads) : solved({ thing: t }, reads);
+  };
+  switch (question.ask) {
+    case "next-to":
+      return thingAt(
+        go(where(question.of), question.side),
+        `the cell ${wayWords[question.side]} ${article(wordOf(question.of))}`,
+      );
+    case "two-steps":
+      return thingAt(
+        question.steps.reduce(go, where(question.of)),
+        "the cell at the end of the steps",
+      );
+    case "at-cell":
+      return thingAt(
+        [question.row, question.col],
+        `the cell at row ${question.row}, column ${question.col}`,
+      );
+    case "at-crossing":
+      return thingAt(
+        [where(question.row)[0], where(question.column)[1]],
+        "the cell where the row and the column meet",
+      );
+    case "how-many-beside": {
+      let at = go(where(question.of), question.side);
+      let count = 0;
+      for (; inside(scene, at); at = go(at, question.side))
+        if (thingOf(cellAt(scene, at)) !== undefined) count++;
+      return solved({ number: count }, reads);
+    }
+    default: {
+      const q = question as Extract<GridQuestion, { ask: "between" }>;
+      const [a, b] = [where(q.of[0]), where(q.of[1])];
+      const way: Way =
+        a[0] === b[0] ? (b[1] > a[1] ? "right" : "left") : b[0] > a[0] ? "down" : "up";
+      const found: Thing[] = [];
+      for (let at = go(a, way); at[0] !== b[0] || at[1] !== b[1]; at = go(at, way)) {
+        const t = thingOf(cellAt(scene, at));
+        if (t !== undefined) found.push(t);
+      }
+      if (q.count === true) return solved({ number: found.length }, reads);
+      if (found.length === 1) return solved({ thing: found[0]! }, reads);
+      if (found.length === 0)
+        return unsolved(
+          `nothing stands between ${article(wordOf(q.of[0]))} and ${article(wordOf(q.of[1]))}`,
+          reads,
+        );
+      return unsolved(
+        `${found.length} things stand between them`,
+        reads,
+        found.map((thing) => ({ thing })),
+      );
+    }
+  }
+}
+
+function solveCuts(scene: GridScene, ask: "pieces-after-cuts" | "largest-piece"): Proof {
+  const reads = ["cells", ...(scene.walls === undefined ? [] : ["walls"])];
+  const sizes: number[] = [];
+  for (const piece of piecesOf(scene).values()) sizes[piece] = (sizes[piece] ?? 0) + 1;
+  return solved({ number: ask === "pieces-after-cuts" ? sizes.length : Math.max(...sizes) }, reads);
+}
+
 /** readsOf names every cell that holds a thing or is left out, and the walls and the doors. */
 function readsOf(scene: GridScene): string[] {
   const cells = scene.cells.flatMap((row, r) =>
@@ -174,8 +488,18 @@ function readsOf(scene: GridScene): string[] {
   ];
 }
 
-function solve(scene: GridScene | undefined, question: GridQuestion, givens: GridGivens): Proof {
+function solve(
+  scene: GridScene | undefined,
+  question: GridQuestion,
+  givens: GridGivens | undefined,
+): Proof {
   if (!scene) return noScene;
+  if (cuts(question.ask)) return solveCuts(scene, question.ask);
+  if (!walks(question.ask)) return solvePlaces(scene, question);
+  return solveWalk(scene, question, givens!);
+}
+
+function solveWalk(scene: GridScene, question: GridQuestion, givens: GridGivens): Proof {
   const reads = readsOf(scene);
   const start = placesOf(scene, givens.walker)[0]!;
   const dist = distances(scene, start);
@@ -233,8 +557,11 @@ function facts(scene: GridScene): string[] {
   ];
 }
 
-/** gridSolver walks a maze or a board of squares: the questions of GridQuestion. */
-export const gridSolver: Solver<GridScene, GridQuestion, GridGivens> = {
+/**
+ * gridSolver walks a maze or a board of squares, finds places on a board of
+ * things and counts the pieces of a cut sheet: the questions of GridQuestion.
+ */
+export const gridSolver: Solver<GridScene, GridQuestion, GridGivens | undefined> = {
   name: "grid",
   kinds: ["grid"],
   questions: Object.keys(members),

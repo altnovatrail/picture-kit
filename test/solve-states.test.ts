@@ -43,6 +43,13 @@ const offered: Record<number, unknown[]> = {
   12: letters("A", "B", "BB", "AAAA", "BAA"),
   13: letters("ADEFGH", "FBCGH", "ABCDGH", "CGH", "EFBCDEFGH"),
   14: letters("ABBABAAB", "ABABABAB", "ABBAABBA", "AABBABBA", "ABBABABA"),
+  20: [
+    strip(bead("red"), bead("green"), bead("blue")),
+    strip(bead("red"), bead("green"), bead("green")),
+    strip(bead("red"), bead("blue")),
+    strip(bead("green"), bead("red"), bead("blue")),
+    strip(bead("red"), bead("green"), bead("blue"), bead("blue")),
+  ],
 };
 
 /** The question each scene of the gallery is drawn for, and its answer. */
@@ -63,6 +70,11 @@ const asked: [number, StatesQuestion, Value][] = [
   [13, { ask: "cannot-make" }, { letter: "C" }],
   [14, { ask: "after", steps: 3 }, { letter: "A" }],
   [15, { ask: "fewest" }, { number: 3 }],
+  [16, { ask: "length-after", steps: 2 }, { number: 6 }],
+  [17, { ask: "after", steps: 6 }, { thing: "nature.rose" }],
+  [18, { ask: "count-after", steps: 2, of: "fruit.pear" as never }, { number: 4 }],
+  [19, { ask: "after", steps: 4 }, { thing: "place.tent" }],
+  [20, { ask: "after", steps: 1 }, { letter: "A" }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -82,13 +94,15 @@ test("full tasks of five options prove their keys under every order of the optio
     [10, numbers(21, 34, 55, 89, 144), 2],
     [11, numbers(29, 41, 70, 99, 169), 2],
     [15, numbers(2, 3, 4, 5, 6), 1],
+    [16, numbers(2, 4, 5, 6, 8), 3],
+    [18, numbers(2, 3, 4, 6, 8), 2],
   ] as const;
   for (const [i, options, key] of tasks) {
     const task = { solver: "states", scene: gallery[i], question: asked[i]![1], options, key };
     for (const turned of turns(task))
       assert.deepEqual(checkTask(turned), [], `scene ${i}: ${JSON.stringify(turned.options)}`);
   }
-  for (const i of [0, 4, 12, 13, 14]) {
+  for (const i of [0, 4, 12, 13, 14, 20]) {
     const want = (asked[i]![2] as { letter: string }).letter;
     const task = {
       solver: "states",

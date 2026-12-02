@@ -118,5 +118,45 @@
     "grade": 6,
     "why": "four rules over twelve cards; count those that keep them all",
     "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 1,
+    "why": "a tick and a cross over five cards; one fits both",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "six cards; count those with spots and two eyes",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "five cards share two legs but one; find it",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "three Bips and two Not Bips; two signs tell them apart",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "one tick over four cards; one creature has a tail",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "a tree of two questions sorts four cards into boxes",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "three children drew three cards; clues say whose is whose",
+    "skills": ["who-has-what", "attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "three cards of spots and stripes; who drew which",
+    "skills": ["who-has-what"]
   }
 ]

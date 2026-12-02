@@ -146,5 +146,18 @@
     "kind": "cut",
     "cells": ["./#.\\#", "##", "##"],
     "parts": ["AB", "AB", "AB"]
-  }
+  },
+  { "kind": "cut", "cells": ["##..", "###.", ".###", "..##"] },
+  {
+    "kind": "cut",
+    "cells": ["###", "###", "###"],
+    "marks": [
+      { "at": [0, 0], "thing": "fruit.cherries" },
+      { "at": [0, 2], "thing": "fruit.cherries" },
+      { "at": [2, 1], "thing": "fruit.cherries" }
+    ]
+  },
+  { "kind": "cut", "cells": ["###", "###"], "parts": ["AAB", "CCB"], "labels": true },
+  { "kind": "cut", "cells": ["###", "###"] },
+  { "kind": "cut", "cells": ["###.", "####", ".#.."] }
 ]

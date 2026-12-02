@@ -1,5 +1,7 @@
 import {
   contentOf,
+  type Item,
+  itemsOf,
   latinOf,
   marksOf,
   type PuzzlegridScene,
@@ -9,7 +11,9 @@ import {
   valuesOf,
 } from "../kinds/puzzlegrid.ts";
 import { budget, searchLatin, searchMarks, searchTour } from "../kinds/puzzlegrid-parts.ts";
-import { int, isObj, only, type Problems } from "../read.ts";
+import { int, isObj, list, only, type Problems } from "../read.ts";
+import { checkThing, sameThing, type Thing } from "../things.ts";
+import { permutations } from "./order.ts";
 import {
   noScene,
   type Proof,
@@ -40,11 +44,20 @@ import { askOf, sceneless } from "./question.ts";
  *   a number.
  * - `most-marks`, `fewest-marks`: the most, or the fewest, marks a filling
  *   of a grid of marks can hold, a number; for a grid of at most 36 places.
+ * - `whose`, `what-of`: on a table of rule match, which child has the item
+ *   `of`, a text of the name, or which item the child `of` has, its thing
+ *   or its word as a text. Every way of giving each child exactly one item,
+ *   and each item to one child, that keeps the clues is tried: where they
+ *   answer differently those are the candidates, so "it cannot be told"
+ *   matches; where none keeps the clues, there is no answer.
  *
  * Givens: for a grid of marks, `marks`, how many the whole grid holds, as a
- * statement may say; no other. Every answer reads every given of the grid —
- * each place that holds something, the regions, cages, signs and numbers
- * outside —, for a filling keeps them all.
+ * statement may say; for a table of rule match, `clues`, one to four, each
+ * `{"who": <name>, "has": <item>}` or `{"who": <name>, "not": <item>}`, an
+ * item a thing of the table or its word; no other. Every answer reads every
+ * given of the grid — each place that holds something, the regions, cages,
+ * signs and numbers outside, a table's names and items —, for a filling
+ * keeps them all.
  */
 export type PuzzlegridQuestion = {
   ask:
@@ -53,11 +66,17 @@ export type PuzzlegridQuestion = {
     | "solvable"
     | "how-many-marks"
     | "most-marks"
-    | "fewest-marks";
+    | "fewest-marks"
+    | "whose"
+    | "what-of";
+  of?: string | Thing;
 };
 
-/** The givens of a grid of marks: how many marks it holds in all. */
-export type PuzzlegridGivens = { marks?: number };
+/** A clue of a table of rule match: a child has an item, or has not. */
+export type MatchClue = { who: string; has?: string | Thing; not?: string | Thing };
+
+/** The givens of a grid of marks, how many marks it holds in all; of a table, its clues. */
+export type PuzzlegridGivens = { marks?: number; clues?: MatchClue[] };
 
 const members = {
   "in-cell": [],
@@ -66,6 +85,8 @@ const members = {
   "how-many-marks": [],
   "most-marks": [],
   "fewest-marks": [],
+  whose: ["of"],
+  "what-of": ["of"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -74,6 +95,50 @@ const mostFound = 1000;
 /** The most places a search for the most or fewest marks fills. */
 const mostPlaces = 36;
 const markAsks: readonly Ask[] = ["how-many-marks", "most-marks", "fewest-marks"];
+const matchAsks: readonly Ask[] = ["whose", "what-of"];
+const mostClues = 4;
+
+/** itemAt finds the item a clue or a question names, by its word or its thing; -1 when none. */
+function itemAt(items: readonly Item[], value: unknown): number {
+  return items.findIndex((item) => {
+    if ("text" in item) return value === item.text;
+    const problems: Problems = [];
+    checkThing(value, "", problems);
+    return problems.length === 0 && sameThing(value as Thing, item.thing);
+  });
+}
+
+/** checkMatch reads a question of a table of rule match and its clues against the table. */
+function checkMatch(
+  ask: Ask,
+  of: unknown,
+  givens: unknown,
+  scene: PuzzlegridScene,
+  problems: Problems,
+): void {
+  const names = scene.names ?? [];
+  const items = itemsOf(scene);
+  if (ask === "whose" && itemAt(items, of) < 0)
+    problems.push("question.of: must be an item above a column of the table");
+  if (ask === "what-of" && !names.includes(of as string))
+    problems.push(`question.of: must be a name of the table, one of ${names.join(", ")}`);
+  if (!isObj(givens)) return;
+  list(givens.clues, "givens.clues", problems, 1, mostClues).forEach((clue, i) => {
+    const path = `givens.clues[${i}]`;
+    if (!isObj(clue)) {
+      problems.push(`${path}: must be {"who", "has"} or {"who", "not"}`);
+      return;
+    }
+    only(clue, ["who", "has", "not"], path, problems, "a clue");
+    if (!names.includes(clue.who as string))
+      problems.push(`${path}.who: must be a name of the table, one of ${names.join(", ")}`);
+    const said = (["has", "not"] as const).filter((m) => clue[m] !== undefined);
+    if (said.length !== 1) problems.push(`${path}: says one of has and not`);
+    for (const m of said)
+      if (itemAt(items, clue[m]) < 0)
+        problems.push(`${path}.${m}: must be an item above a column of the table`);
+  });
+}
 
 /** askedOf gives the index, row by row, of the places that hold a "?". */
 function askedOf(scene: PuzzlegridScene): number[] {
@@ -85,15 +150,39 @@ function check(question: unknown, givens: unknown, scene: PuzzlegridScene | unde
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { ask } = read;
+  const matching = matchAsks.includes(ask);
+  if (matching && !isObj(givens))
+    problems.push(
+      `givens: must be an object with clues, as {"clues": [{"who": "Ana", "has": "animal.cat"}]}`,
+    );
   if (givens !== undefined) {
-    if (!isObj(givens)) problems.push("givens: must be an object");
-    else {
-      only(givens, ["marks"], "givens", problems, "the givens of a puzzle grid");
+    if (!isObj(givens)) {
+      if (!matching) problems.push("givens: must be an object");
+    } else {
+      only(
+        givens,
+        matching ? ["clues"] : ["marks"],
+        "givens",
+        problems,
+        matching ? `the givens of ${ask}` : "the givens of a puzzle grid",
+      );
       if (givens.marks !== undefined) int(givens.marks, "givens.marks", problems, 0, 64);
     }
   }
   if (!scene) {
     sceneless(ask, "a scene of puzzlegrid", problems);
+    return problems;
+  }
+  if (matching !== (scene.rule === "match")) {
+    problems.push(
+      matching
+        ? `question.ask: ${ask} reads a table of rule match, and the grid is of rule ${scene.rule}`
+        : `question.ask: ${ask} fills a grid of rule latin, marks or tour; a table of rule match answers whose and what-of`,
+    );
+    return problems;
+  }
+  if (matching) {
+    checkMatch(ask, read.q.of, givens, scene, problems);
     return problems;
   }
   const g = isObj(givens) ? givens : {};
@@ -185,10 +274,46 @@ function facts(scene: PuzzlegridScene): string[] {
     }),
   );
   const many = (m: "cages" | "signs") => (scene[m] ?? []).map((_, i) => `${m}[${i}]`);
-  const whole = (["regions", "seen", "rowCounts", "colCounts"] as const).filter(
+  const whole = (["regions", "seen", "rowCounts", "colCounts", "names", "items"] as const).filter(
     (m) => scene[m] !== undefined,
   );
   return [...cells, ...whole, ...many("cages"), ...many("signs")];
+}
+
+/**
+ * match tries every way of giving each child of a table one item, each item to one child, keeps
+ * those its clues allow, and answers whose or what-of in each of them.
+ */
+function match(
+  scene: PuzzlegridScene,
+  question: PuzzlegridQuestion,
+  clues: readonly MatchClue[],
+  reads: string[],
+): Proof {
+  const names = scene.names ?? [];
+  const items = itemsOf(scene);
+  const answers: Value[] = [];
+  let ways = 0;
+  for (const way of permutations(items.map((_, i) => i))) {
+    const keeps = clues.every((clue) => {
+      const child = names.indexOf(clue.who);
+      return clue.has !== undefined
+        ? way[child] === itemAt(items, clue.has)
+        : way[child] !== itemAt(items, clue.not);
+    });
+    if (!keeps) continue;
+    ways++;
+    let value: Value;
+    if (question.ask === "whose") value = { text: names[way.indexOf(itemAt(items, question.of))]! };
+    else {
+      const item = items[way[names.indexOf(question.of as string)]!]!;
+      value = "text" in item ? { text: item.text } : { thing: item.thing };
+    }
+    if (!answers.some((v) => sameValue(v, value))) answers.push(value);
+  }
+  if (ways === 0) return unsolved("no way of giving each child one item keeps every clue", reads);
+  if (answers.length === 1) return solved(answers[0]!, reads);
+  return unsolved(`${ways} ways keep the clues, and they answer differently`, reads, answers);
 }
 
 const stopped = `the search stopped after ${budget} steps or ${mostFound} fillings`;
@@ -202,6 +327,8 @@ function solve(
   if (!scene) return noScene;
   const reads = facts(scene);
   const ask = question.ask;
+  if (ask === "whose" || ask === "what-of")
+    return match(scene, question, givens.clues ?? [], reads);
   if (ask === "most-marks" || ask === "fewest-marks") {
     const { ran, found } = best(scene, ask);
     if (!ran) return unsolved(stopped, reads);

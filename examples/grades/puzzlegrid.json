@@ -94,5 +94,37 @@
     "grade": 6,
     "why": "towers seen from the sides fix a five by five square",
     "skills": ["grid-puzzles-and-placements"]
+  },
+  { "grade": 1, "why": "each fruit once in every row and column", "skills": ["rows-and-columns"] },
+  {
+    "grade": 1,
+    "why": "three shapes; the row and the column tell the gap",
+    "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 1,
+    "why": "four animals; fill a column first to find the gap",
+    "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 1,
+    "why": "digits 1 to 3; two squares in a frame make 4",
+    "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 1,
+    "why": "digits 1 to 3 with two frames, one digit given",
+    "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 1,
+    "why": "three children and three pets; clues tell who has which",
+    "skills": ["who-has-what"]
+  },
+  { "grade": 1, "why": "three children and three toys, clues with no", "skills": ["who-has-what"] },
+  {
+    "grade": 1,
+    "why": "three children and three colours to match by clues",
+    "skills": ["who-has-what"]
   }
 ]

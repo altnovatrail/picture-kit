@@ -8,7 +8,7 @@ import { examples, uses } from "./uses.ts";
 const emoji = noto;
 
 test("every holder shows exactly the things the scene counts", () => {
-  for (const holder of holders) {
+  for (const holder of holders.filter((h) => h !== "fence")) {
     for (const k of [1, 2, 5, 9, 12, 17, 24]) {
       const scene = {
         kind: "groups",
@@ -56,7 +56,7 @@ test("a group holds at most 24 things, and a count is a whole number from 1", ()
       kind: "groups",
       groups: [{ holder: "cup", items: [{ thing: "fruit.pear", count: 1 }] }],
     }),
-    ["groups[0].holder: must be one of none, tree, bush, plate, basket, box, pond, jar"],
+    ["groups[0].holder: must be one of none, tree, bush, plate, basket, box, pond, jar, fence"],
   );
 });
 
@@ -151,7 +151,7 @@ test("rows must be equal, at most 8 long, and only with no holder or in a box", 
     "groups[0].rows: things stand in rows with no holder or in a box, not in a jar",
   ]);
   assert.deepEqual(check(one({ holder: "cup", rows: 2, items: apples(4) })), [
-    "groups[0].holder: must be one of none, tree, bush, plate, basket, box, pond, jar",
+    "groups[0].holder: must be one of none, tree, bush, plate, basket, box, pond, jar, fence",
   ]);
   assert.deepEqual(check(one({ rows: 2, items: [{ thing: "fruit.apple", count: 0 }] })), [
     "groups[0].items[0].count: must be from 1 to 24",
@@ -277,7 +277,7 @@ function inside(box: Rect, holds: readonly Shape[]): boolean {
 const gapOf = (a: Rect, b: Rect) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1);
 
 test("every thing a holder holds is drawn whole inside it, at every count and next to any fuller holder", () => {
-  for (const holder of holders.filter((h) => h !== "none"))
+  for (const holder of holders.filter((h) => h !== "none" && h !== "fence"))
     for (let k = 1; k <= 24; k++)
       for (const fuller of [k, 24]) {
         const scene = {
@@ -319,4 +319,49 @@ test("all holders of a scene are drawn for the fullest, and loose things keep cl
   for (const t of loose!.things)
     for (const g of [a!, b!, c!])
       for (const h of g.holds) assert.ok(gapOf(t, h as Rect) >= 30, "loose things stand apart");
+});
+
+test("a fence hides what stands behind it: one size, a question mark, no things and no count", () => {
+  const fence = { holder: "fence", items: [] };
+  const alone = render({ kind: "groups", groups: [fence] }, emoji);
+  assert.equal(alone.alt, "A fence with a question mark on it; it hides what stands behind it.");
+  assert.match(alone.svg, />\?<\/text>/);
+  assert.equal(uses(alone.svg, "1f415"), 0);
+  const withDog = render(
+    {
+      kind: "groups",
+      groups: [{ items: [{ thing: "animal.dog", count: 1 }] }, { ...fence, label: "A" }],
+    },
+    emoji,
+  );
+  assert.equal(uses(withDog.svg, "1f415"), 1);
+  assert.equal(
+    withDog.alt,
+    "2 groups, from left to right: a group with 1 dog; fence A with a question mark on it, which hides what stands behind it.",
+  );
+  const beside = groupsLayout({
+    kind: "groups",
+    groups: [
+      { holder: "fence", items: [] },
+      { holder: "basket", items: [{ thing: "fruit.pear", count: 9 }] },
+      { holder: "fence", items: [] },
+    ],
+  } as unknown as GroupsScene);
+  const size = (r: Rect) => [Math.round(r.x1 - r.x0), Math.round(r.y1 - r.y0)];
+  assert.deepEqual(size(beside[0]!.box), size(beside[2]!.box));
+  assert.deepEqual(beside[0]!.things, []);
+  assert.deepEqual(
+    check({
+      kind: "groups",
+      groups: [
+        { holder: "fence", items: [{ thing: "animal.hen", count: 3 }], rows: 1 },
+        { holder: "fence" },
+      ],
+    }),
+    [
+      'groups[0].items: a fence hides what stands behind it and shows none of it; write "items": []',
+      "groups[0].rows: a fence shows no rows",
+      'groups[1].items: a fence hides what stands behind it and shows none of it; write "items": []',
+    ],
+  );
 });

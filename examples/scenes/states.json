@@ -748,5 +748,43 @@
     ],
     "start": 0,
     "ends": [4]
+  },
+  {
+    "kind": "states",
+    "rules": [{ "from": [{ "ball": "blue" }], "to": [{ "ball": "red" }, { "ball": "blue" }] }],
+    "mode": "all",
+    "word": [{ "ball": "blue" }, { "ball": "blue" }]
+  },
+  {
+    "kind": "states",
+    "states": ["nature.daisy", "nature.tulip", "nature.rose", "nature.sunflower"],
+    "arrows": [
+      { "from": 0, "to": 1 },
+      { "from": 1, "to": 2 },
+      { "from": 2, "to": 3 },
+      { "from": 3, "to": 0 }
+    ],
+    "start": 0
+  },
+  {
+    "kind": "states",
+    "rules": [{ "from": ["fruit.apple"], "to": ["fruit.apple", "fruit.pear"] }],
+    "mode": "all",
+    "word": ["fruit.apple", "fruit.apple"]
+  },
+  {
+    "kind": "states",
+    "states": ["place.house", "place.tent", "place.castle"],
+    "arrows": [{ "from": 0, "to": 1 }, { "from": 1, "to": 2 }, { "from": 2, "to": 0 }],
+    "start": 0
+  },
+  {
+    "kind": "states",
+    "rules": [
+      { "from": [{ "ball": "red" }], "to": [{ "ball": "red" }, { "ball": "green" }] },
+      { "from": [{ "ball": "green" }], "to": [{ "ball": "blue" }] }
+    ],
+    "mode": "all",
+    "word": [{ "ball": "red" }, { "ball": "green" }]
   }
 ]

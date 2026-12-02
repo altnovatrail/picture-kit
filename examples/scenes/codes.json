@@ -269,5 +269,86 @@
       { "value": "9", "code": "1001" }
     ],
     "strip": ["0010", "0000", "0001", "1111"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "c": { "shape": "circle", "color": "red" },
+      "t": { "shape": "triangle", "color": "green" },
+      "s": { "shape": "square", "color": "blue" },
+      "p": { "shape": "star", "color": "yellow" }
+    },
+    "table": [
+      { "value": "C", "code": "c" },
+      { "value": "A", "code": "t" },
+      { "value": "T", "code": "s" },
+      { "value": "P", "code": "p" }
+    ],
+    "strip": ["c", "t", "s"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "s": { "shape": "star", "color": "orange" },
+      "c": { "shape": "circle", "color": "blue" },
+      "t": { "shape": "triangle", "color": "green" }
+    },
+    "table": [
+      { "value": "S", "code": "s" },
+      { "value": "U", "code": "cc" },
+      { "value": "N", "code": "ttt" },
+      { "value": "O", "code": "ss" }
+    ]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "c": { "shape": "circle", "color": "red" },
+      "t": { "shape": "triangle", "color": "blue" },
+      "q": { "shape": "square", "color": "green" },
+      "s": { "shape": "star", "color": "purple" }
+    },
+    "table": [
+      { "value": "D", "code": "c" },
+      { "value": "O", "code": "t" },
+      { "value": "G", "code": "q" },
+      { "value": "S", "code": "s" }
+    ]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "c": { "shape": "circle", "color": "red" },
+      "t": { "shape": "triangle", "color": "green" },
+      "q": { "shape": "square", "color": "blue" },
+      "o": { "shape": "star", "color": "yellow" },
+      "d": { "shape": "heart", "color": "pink" }
+    },
+    "table": [
+      { "value": "C", "code": "c" },
+      { "value": "A", "code": "t" },
+      { "value": "T", "code": "q" },
+      { "value": "O", "code": "o" },
+      { "value": "D", "code": "d" }
+    ],
+    "strip": ["c", "?", "q"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "r": { "shape": "circle", "color": "red" },
+      "b": { "shape": "square", "color": "blue" },
+      "g": { "shape": "triangle", "color": "green" },
+      "y": { "shape": "star", "color": "yellow" }
+    },
+    "table": [
+      { "value": "D", "code": "ry" },
+      { "value": "O", "code": "gg" },
+      { "value": "G", "code": "br" },
+      { "value": "I", "code": "yr" },
+      { "value": "F", "code": "yy" },
+      { "value": "T", "code": "by" }
+    ],
+    "strip": ["ry", "gb", "br"]
   }
 ]

@@ -291,5 +291,81 @@
       "left": [4, null, null, null, null],
       "right": [null, 3, null, 3, null]
     }
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "symbols": ["fruit.apple", "fruit.pear", "fruit.banana"],
+    "cells": [
+      [{ "thing": "fruit.apple" }, { "thing": "fruit.pear" }, { "thing": "fruit.banana" }],
+      [{ "thing": "fruit.pear" }, { "thing": "fruit.banana" }, { "thing": "fruit.apple" }],
+      [{ "thing": "fruit.banana" }, { "thing": "fruit.apple" }, { "ask": true }]
+    ]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "symbols": [
+      { "shape": "circle", "color": "red" },
+      { "shape": "square", "color": "blue" },
+      { "shape": "triangle", "color": "green" }
+    ],
+    "cells": [
+      [
+        { "thing": { "shape": "circle", "color": "red" } },
+        "",
+        { "thing": { "shape": "triangle", "color": "green" } }
+      ],
+      [{ "thing": { "shape": "square", "color": "blue" } }, { "ask": true }, ""],
+      [
+        { "thing": { "shape": "triangle", "color": "green" } },
+        { "thing": { "shape": "circle", "color": "red" } },
+        { "thing": { "shape": "square", "color": "blue" } }
+      ]
+    ]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "symbols": ["animal.cat", "animal.dog", "animal.rabbit", "animal.mouse"],
+    "cells": [
+      [{ "thing": "animal.cat" }, "", { "thing": "animal.rabbit" }, ""],
+      [{ "thing": "animal.dog" }, { "thing": "animal.rabbit" }, "", { "thing": "animal.cat" }],
+      ["", { "thing": "animal.mouse" }, { "thing": "animal.cat" }, { "thing": "animal.dog" }],
+      [{ "thing": "animal.mouse" }, "", "", { "ask": true }]
+    ]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "cells": [["1", "", ""], ["", "", { "ask": true }], ["", "", "2"]],
+    "cages": [{ "cells": [[1, 3], [2, 3]], "sum": 4 }]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "cells": [["", "", ""], ["", "", ""], [{ "ask": true }, "", "3"]],
+    "cages": [{ "cells": [[1, 1], [1, 2]], "sum": 5 }, { "cells": [[2, 2], [3, 2]], "sum": 3 }]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
+    "names": ["Ana", "Ben", "Kim"],
+    "items": ["animal.cat", "animal.dog", "animal.fish"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
+    "names": ["Ola", "Raj", "Eva"],
+    "items": ["toy.kite", "toy.soccer-ball", "toy.doll"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
+    "names": ["Zoe", "Max", "Ivy"],
+    "items": ["red", "blue", "green"]
   }
 ]

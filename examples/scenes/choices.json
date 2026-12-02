@@ -628,5 +628,170 @@
         "pieces": [{ "cells": [[0, 0], [1, 0], [1, 1], [2, 1]], "color": "green" }]
       }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "features", "cards": [{ "color": "pink", "pattern": "stripes", "eyes": 3 }] },
+      { "kind": "features", "cards": [{ "color": "yellow", "pattern": "spots" }] },
+      { "kind": "features", "cards": [{ "color": "green", "pattern": "stripes" }] },
+      { "kind": "features", "cards": [{ "color": "blue" }] },
+      {
+        "kind": "features",
+        "cards": [{ "color": "orange", "pattern": "stripes", "hat": true, "eyes": 3 }]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "views", "views": [{ "shows": [2, 3, 1] }] },
+      { "kind": "views", "views": [{ "shows": [1, 3, 2] }] },
+      { "kind": "views", "views": [{ "shows": [[1, 1, 1]] }] },
+      { "kind": "views", "views": [{ "shows": [1, 3] }] },
+      { "kind": "views", "views": [{ "shows": [1, 3, 3] }] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "views", "heights": [[2, 1]] },
+      { "kind": "views", "heights": [[1, 1], [1, 0]] },
+      { "kind": "views", "heights": [[0, 2], [1, 1]] },
+      { "kind": "views", "heights": [[1, 1], [3, 0]] },
+      { "kind": "views", "heights": [[1, 1], [2, 0]] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "cubes", "structures": [{ "heights": [[2, 1]], "color": "blue" }] },
+      { "kind": "cubes", "structures": [{ "heights": [[1, 1], [1, 0]], "color": "blue" }] },
+      { "kind": "cubes", "structures": [{ "heights": [[1, 2]], "color": "blue" }] },
+      { "kind": "cubes", "structures": [{ "heights": [[1, 1], [2, 0]], "color": "blue" }] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "codes",
+        "glyphs": {
+          "c": { "shape": "circle", "color": "red" },
+          "t": { "shape": "triangle", "color": "blue" },
+          "q": { "shape": "square", "color": "green" },
+          "s": { "shape": "star", "color": "purple" }
+        },
+        "strip": ["q", "t", "c"]
+      },
+      {
+        "kind": "codes",
+        "glyphs": {
+          "c": { "shape": "circle", "color": "red" },
+          "t": { "shape": "triangle", "color": "blue" },
+          "q": { "shape": "square", "color": "green" },
+          "s": { "shape": "star", "color": "purple" }
+        },
+        "strip": ["c", "q", "t"]
+      },
+      {
+        "kind": "codes",
+        "glyphs": {
+          "c": { "shape": "circle", "color": "red" },
+          "t": { "shape": "triangle", "color": "blue" },
+          "q": { "shape": "square", "color": "green" },
+          "s": { "shape": "star", "color": "purple" }
+        },
+        "strip": ["c", "t", "q"]
+      },
+      {
+        "kind": "codes",
+        "glyphs": {
+          "c": { "shape": "circle", "color": "red" },
+          "t": { "shape": "triangle", "color": "blue" },
+          "q": { "shape": "square", "color": "green" },
+          "s": { "shape": "star", "color": "purple" }
+        },
+        "strip": ["c", "t", "s"]
+      },
+      {
+        "kind": "codes",
+        "glyphs": {
+          "c": { "shape": "circle", "color": "red" },
+          "t": { "shape": "triangle", "color": "blue" },
+          "q": { "shape": "square", "color": "green" },
+          "s": { "shape": "star", "color": "purple" }
+        },
+        "strip": ["c", "q"]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "states", "strip": [{ "ball": "red" }, { "ball": "green" }, { "ball": "blue" }] },
+      { "kind": "states", "strip": [{ "ball": "red" }, { "ball": "green" }, { "ball": "green" }] },
+      { "kind": "states", "strip": [{ "ball": "red" }, { "ball": "blue" }] },
+      { "kind": "states", "strip": [{ "ball": "green" }, { "ball": "red" }, { "ball": "blue" }] },
+      {
+        "kind": "states",
+        "strip": [{ "ball": "red" }, { "ball": "green" }, { "ball": "blue" }, { "ball": "blue" }]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "cut",
+        "cells": ["###", "###", "###"],
+        "parts": ["AAA", "BBB", "CCC"],
+        "marks": [
+          { "at": [0, 0], "thing": "fruit.cherries" },
+          { "at": [0, 2], "thing": "fruit.cherries" },
+          { "at": [2, 1], "thing": "fruit.cherries" }
+        ]
+      },
+      {
+        "kind": "cut",
+        "cells": ["###", "###", "###"],
+        "parts": ["ABC", "ABC", "ABC"],
+        "marks": [
+          { "at": [0, 0], "thing": "fruit.cherries" },
+          { "at": [0, 2], "thing": "fruit.cherries" },
+          { "at": [2, 1], "thing": "fruit.cherries" }
+        ]
+      },
+      {
+        "kind": "cut",
+        "cells": ["###", "###", "###"],
+        "parts": ["AAB", "AAB", "CCB"],
+        "marks": [
+          { "at": [0, 0], "thing": "fruit.cherries" },
+          { "at": [0, 2], "thing": "fruit.cherries" },
+          { "at": [2, 1], "thing": "fruit.cherries" }
+        ]
+      },
+      {
+        "kind": "cut",
+        "cells": ["###", "###", "###"],
+        "parts": ["ABB", "ACB", "ACC"],
+        "marks": [
+          { "at": [0, 0], "thing": "fruit.cherries" },
+          { "at": [0, 2], "thing": "fruit.cherries" },
+          { "at": [2, 1], "thing": "fruit.cherries" }
+        ]
+      },
+      {
+        "kind": "cut",
+        "cells": ["###", "###", "###"],
+        "parts": ["AAB", "CAB", "CCB"],
+        "marks": [
+          { "at": [0, 0], "thing": "fruit.cherries" },
+          { "at": [0, 2], "thing": "fruit.cherries" },
+          { "at": [2, 1], "thing": "fruit.cherries" }
+        ]
+      }
+    ]
   }
 ]

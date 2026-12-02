@@ -58,5 +58,11 @@
     "grade": 6,
     "why": "a blue building seen from the back; pick the left view",
     "skills": ["buildings-and-surfaces"]
-  }
+  },
+  { "grade": 1, "why": "one row of towers; pick the view from the front", "skills": ["views"] },
+  { "grade": 1, "why": "seen from behind, left and right swap", "skills": ["views"] },
+  { "grade": 1, "why": "find the side a view of three towers is from", "skills": ["views"] },
+  { "grade": 1, "why": "two rows of towers; the squares seen from above", "skills": ["views"] },
+  { "grade": 1, "why": "two views; find the building that gives both", "skills": ["views"] },
+  { "grade": 1, "why": "two places, three rows; the view from the left", "skills": ["views"] }
 ]

@@ -256,7 +256,7 @@ test("a question of puzzle grids is refused where its grid or its givens do not 
       { ask: "fill" },
       undefined,
       [
-        "question.ask: must be one of in-cell, how-many-solutions, solvable, how-many-marks, most-marks, fewest-marks",
+        "question.ask: must be one of in-cell, how-many-solutions, solvable, how-many-marks, most-marks, fewest-marks, whose, what-of",
       ],
     ],
     [gallery[0], { ask: "in-cell" }, 3, ["givens: must be an object"]],
@@ -322,4 +322,214 @@ test("a question of puzzle grids is refused where its grid or its givens do not 
   for (const [scene, question, givens, problems] of cases)
     assert.deepEqual(refused(scene, question, givens), problems, JSON.stringify(question));
   assert.equal(puzzlegridSolver.solve(undefined, { ask: "in-cell" }, {}).proved, false);
+});
+
+const children = (...names: string[]) => names.map((text) => ({ text }));
+const told = [...children("Ana", "Ben", "Kim"), { undecided: true as const }, { text: "Nobody" }];
+
+test("grade 1 tasks of Latin squares and of who has what prove their keys", () => {
+  const thing = (...list: unknown[]) => list.map((t) => ({ thing: t }));
+  const undecided = { undecided: true as const };
+  const shapes = [
+    { shape: "circle", color: "red" },
+    { shape: "square", color: "blue" },
+    { shape: "triangle", color: "green" },
+    { shape: "star", color: "yellow" },
+  ];
+  const pets = (...clues: object[]) => ({ clues });
+  const tasks = [
+    {
+      scene: gallery[20],
+      question: { ask: "in-cell" },
+      options: [
+        ...thing("fruit.apple", "fruit.pear", "fruit.banana", "fruit.strawberry"),
+        undecided,
+      ],
+      key: 1,
+    },
+    {
+      scene: gallery[21],
+      question: { ask: "in-cell" },
+      options: [...thing(...shapes), undecided],
+      key: 2,
+    },
+    {
+      scene: gallery[22],
+      question: { ask: "in-cell" },
+      options: [...thing("animal.cat", "animal.dog", "animal.rabbit", "animal.mouse"), undecided],
+      key: 2,
+    },
+    { scene: gallery[23], question: { ask: "in-cell" }, options: numbers(1, 2, 3, 4, 5), key: 0 },
+    {
+      scene: gallery[25],
+      question: { ask: "whose", of: "animal.dog" },
+      givens: pets({ who: "Ben", has: "animal.fish" }, { who: "Kim", has: "animal.cat" }),
+      options: told,
+      key: 0,
+    },
+    {
+      scene: gallery[25],
+      question: { ask: "whose", of: "animal.dog" },
+      givens: pets({ who: "Ben", has: "animal.fish" }, { who: "Ana", not: "animal.cat" }),
+      options: told,
+      key: 0,
+    },
+    {
+      scene: gallery[25],
+      question: { ask: "whose", of: "animal.dog" },
+      givens: pets({ who: "Ben", has: "animal.fish" }),
+      options: told,
+      key: 3,
+    },
+    {
+      scene: gallery[26],
+      question: { ask: "whose", of: "toy.doll" },
+      givens: pets(
+        { who: "Ola", not: "toy.soccer-ball" },
+        { who: "Ola", not: "toy.doll" },
+        { who: "Raj", not: "toy.soccer-ball" },
+      ),
+      options: [...children("Ola", "Raj", "Eva"), undecided, { text: "Nobody" }],
+      key: 1,
+    },
+    {
+      scene: gallery[27],
+      question: { ask: "what-of", of: "Ivy" },
+      givens: pets({ who: "Zoe", has: "red" }, { who: "Max", not: "blue" }),
+      options: [...children("red", "blue", "green"), undecided],
+      key: 1,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "puzzlegrid", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify([task.question, task.givens]));
+});
+
+test("whose and what-of try every way of giving each child one item", () => {
+  const clues = (...list: object[]) => ({ clues: list });
+  assert.deepEqual(
+    answer(
+      gallery[25],
+      { ask: "what-of", of: "Kim" },
+      clues({ who: "Kim", not: "animal.cat" }, { who: "Kim", not: "animal.fish" }),
+    ),
+    { thing: "animal.dog" },
+  );
+  assert.deepEqual(
+    answer(gallery[26], { ask: "what-of", of: "Eva" }, clues({ who: "Ola", has: "toy.kite" })),
+    {
+      why: "2 ways keep the clues, and they answer differently",
+      candidates: [{ thing: "toy.doll" }, { thing: "toy.soccer-ball" }],
+    },
+  );
+  // Two children cannot both have the cat: no way keeps the clues, so nothing is proved.
+  assert.deepEqual(
+    answer(
+      gallery[25],
+      { ask: "whose", of: "animal.dog" },
+      clues({ who: "Ana", has: "animal.cat" }, { who: "Ben", has: "animal.cat" }),
+    ),
+    { why: "no way of giving each child one item keeps every clue", candidates: [] },
+  );
+  const proof = prove(
+    "puzzlegrid",
+    gallery[27],
+    { ask: "whose", of: "red" },
+    clues({ who: "Zoe", has: "red" }),
+  );
+  assert.deepEqual(proof.reads, ["names", "items"]);
+  assert.deepEqual(puzzlegridSolver.facts(gallery[27]!), ["names", "items"]);
+});
+
+test("whose and what-of are refused where the table, the question or the clues do not fit", () => {
+  const ok = { clues: [{ who: "Ana", has: "animal.cat" }] };
+  const cases: [unknown, unknown, unknown, string[]][] = [
+    [
+      gallery[25],
+      { ask: "whose", of: "animal.dog" },
+      undefined,
+      ['givens: must be an object with clues, as {"clues": [{"who": "Ana", "has": "animal.cat"}]}'],
+    ],
+    [
+      gallery[25],
+      { ask: "whose", of: "animal.dog" },
+      3,
+      ['givens: must be an object with clues, as {"clues": [{"who": "Ana", "has": "animal.cat"}]}'],
+    ],
+    [
+      gallery[25],
+      { ask: "whose", of: "animal.cow" },
+      { ...ok, marks: 2 },
+      [
+        "givens.marks: not a member of the givens of whose",
+        "question.of: must be an item above a column of the table",
+      ],
+    ],
+    [
+      gallery[25],
+      { ask: "what-of", of: "Eva" },
+      { clues: [] },
+      [
+        "question.of: must be a name of the table, one of Ana, Ben, Kim",
+        "givens.clues: must hold at least 1",
+      ],
+    ],
+    [
+      gallery[25],
+      { ask: "whose", of: "animal.dog" },
+      {
+        clues: [
+          { who: "Eva", has: "animal.cat" },
+          { who: "Ana", has: "animal.cat", not: "animal.dog" },
+          { who: "Ben", not: "animal.cow" },
+          "Kim has the fish",
+          { who: "Kim", has: "animal.fish", why: "told" },
+        ],
+      },
+      [
+        "givens.clues: must hold at most 4",
+        "givens.clues[0].who: must be a name of the table, one of Ana, Ben, Kim",
+        "givens.clues[1]: says one of has and not",
+        "givens.clues[2].not: must be an item above a column of the table",
+        'givens.clues[3]: must be {"who", "has"} or {"who", "not"}',
+      ],
+    ],
+    [
+      gallery[20],
+      { ask: "whose", of: "fruit.pear" },
+      ok,
+      ["question.ask: whose reads a table of rule match, and the grid is of rule latin"],
+    ],
+    [
+      gallery[25],
+      { ask: "how-many-solutions" },
+      undefined,
+      [
+        "question.ask: how-many-solutions fills a grid of rule latin, marks or tour; a table of rule match answers whose and what-of",
+      ],
+    ],
+    [
+      gallery[25],
+      { ask: "in-cell" },
+      { clues: [] },
+      [
+        "givens.clues: not a member of the givens of a puzzle grid",
+        "question.ask: in-cell fills a grid of rule latin, marks or tour; a table of rule match answers whose and what-of",
+      ],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of cases) {
+    const got = refused(scene, question, givens);
+    for (const p of problems) assert.ok(got.includes(p), `${p}\n  in: ${got.join("\n  ")}`);
+  }
+  assert.ok(
+    refused(
+      gallery[25],
+      { ask: "whose", of: "animal.dog" },
+      { clues: [{ who: "Kim", has: "animal.fish", why: 1 }] },
+    ).some((p) => p.startsWith("givens.clues[0].why")),
+  );
+  assert.deepEqual(puzzlegridSolver.check({ ask: "whose", of: "animal.dog" }, ok, undefined), [
+    "scene: whose reads a scene of puzzlegrid, and the task has none",
+  ]);
 });

@@ -58,6 +58,11 @@ const asked: [number, CutQuestion, number | boolean][] = [
   [16, { ask: "count-ways", k: 4, flip: true }, 29],
   [17, { ask: "can-cut", flip: true }, false],
   [18, { ask: "equal-parts" }, false],
+  [19, { ask: "part-size", k: 2 }, 5],
+  [20, { ask: "part-size", k: 3 }, 3],
+  [21, { ask: "neighbours", of: "A" }, 2],
+  [22, { ask: "count-ways", k: 2 }, 3],
+  [23, { ask: "part-size", k: 2 }, 4],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -597,4 +602,55 @@ test("a task with no scene is refused, and the facts are the figure and what it 
   assert.deepEqual(cutSolver.facts(gallery[11]!), ["cells", "lines", "parts"]);
   assert.deepEqual(cutSolver.facts(gallery[12]!), ["cells", "parts", "target", "apart"]);
   assert.deepEqual(cutSolver.facts({ ...gallery[3]!, labels: false }), ["cells", "piece"]);
+});
+
+test("grade 1: the one right cut among five, of whole squares, the cherries one to a part", () => {
+  const cherries = gallery[20]!.marks;
+  const cake = (...parts: string[]) => figure(["###", "###", "###"], { parts, marks: cherries });
+  const sheet = (...parts: string[]) => figure(["###.", "####", ".#.."], { parts });
+  const tasks: [number, number, CutScene[], number][] = [
+    [
+      20,
+      3,
+      [
+        cake("AAA", "BBB", "CCC"),
+        cake("ABC", "ABC", "ABC"),
+        cake("AAB", "AAB", "CCB"),
+        cake("ABB", "ACB", "ACC"),
+        cake("AAB", "CAB", "CCB"),
+      ],
+      1,
+    ],
+    [
+      23,
+      2,
+      [
+        sheet("AAA.", "BBBB", ".B.."),
+        sheet("AAB.", "AABB", ".A.."),
+        sheet("AAA.", "AABB", ".A.."),
+        sheet("AAA.", "ABBB", ".B.."),
+        sheet("ABB.", "AABB", ".A.."),
+      ],
+      3,
+    ],
+  ];
+  for (const [i, k, choices, key] of tasks) {
+    const task = {
+      solver: "cut",
+      scene: gallery[i],
+      question: { ask: "right-cut", k },
+      ...pictures(choices),
+      key,
+    };
+    for (const turned of turns(task)) assert.deepEqual(checkTask(turned), [], `scene ${i}`);
+  }
+  // Turned over, the mirror cut lays its parts on each other too, and two options are right.
+  const flipped = prove(
+    "cut",
+    gallery[23],
+    { ask: "right-cut", k: 2, flip: true },
+    undefined,
+    pictures(tasks[1]![2]),
+  );
+  assert.deepEqual(flipped.proved ? [] : flipped.candidates, [{ letter: "D" }, { letter: "E" }]);
 });

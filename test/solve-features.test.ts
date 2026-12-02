@@ -44,8 +44,36 @@ const gap = [
   one({ color: "yellow", eyes: 3, body: "triangle" }),
 ];
 
-/** The question each scene of the gallery is drawn for, its answer, and its picture options. */
-const asked: [number, unknown, unknown, unknown[]?][] = [
+/** The picture options of the Bips of grade 1, A first: C alone is striped with two eyes. */
+const bips = [
+  one({ color: "pink", pattern: "stripes", eyes: 3 }),
+  one({ color: "yellow", pattern: "spots" }),
+  one({ color: "green", pattern: "stripes" }),
+  one({ color: "blue" }),
+  one({ color: "orange", pattern: "stripes", hat: true, eyes: 3 }),
+];
+/** Who drew the cards of the gallery's scene 30: Zoe has horns, Max no hat, so Ivy drew B. */
+const drew = {
+  children: ["Zoe", "Max", "Ivy"],
+  clues: [
+    { who: "Zoe", has: has("horns", 0, true) },
+    { who: "Max", has: has("hat", false) },
+  ],
+};
+/** Who drew the cards of scene 31: Ana's has a tail, Ben's no spots, so Kim drew A. */
+const spotted = {
+  children: ["Ana", "Ben", "Kim"],
+  clues: [
+    { who: "Ben", not: has("pattern", "spots") },
+    { who: "Ana", has: has("tail", true) },
+  ],
+};
+
+/**
+ * The question each scene of the gallery is drawn for, its answer, its picture options, and the
+ * givens of the children who drew the cards.
+ */
+const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = [
   [0, { ask: "fits-rules" }, { text: "C" }],
   [1, { ask: "how-many", with: [has("pattern", "spots"), has("legs", 4)] }, { number: 3 }],
   [2, { ask: "odd-one-out" }, { text: "C" }],
@@ -80,12 +108,20 @@ const asked: [number, unknown, unknown, unknown[]?][] = [
   [21, { ask: "box-of", card: "D" }, { text: "Z" }],
   [22, { ask: "feature-of-ask", feature: "horns" }, { number: 3 }],
   [23, { ask: "count-fit" }, { number: 4 }],
+  [24, { ask: "fits-rules" }, { text: "B" }],
+  [25, { ask: "how-many", with: [has("pattern", "spots"), has("eyes", 2)] }, { number: 2 }],
+  [26, { ask: "odd-one-out" }, { text: "D" }],
+  [27, { ask: "belongs", yes: "Bips", no: "Not Bips" }, { letter: "C" }, bips],
+  [28, { ask: "fits-rules" }, { text: "B" }],
+  [29, { ask: "box-of", card: "C" }, { text: "1" }],
+  [30, { ask: "whose", of: "C" }, { text: "Max" }, undefined, drew],
+  [31, { ask: "what-of", of: "Kim" }, { text: "A" }, undefined, spotted],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
   assert.equal(asked.length, gallery.length);
-  for (const [i, question, value, choices] of asked) {
-    const proof = prove("features", gallery[i], question, undefined, choices && pictures(choices));
+  for (const [i, question, value, choices, givens] of asked) {
+    const proof = prove("features", gallery[i], question, givens, choices && pictures(choices));
     assert.deepEqual(proof.proved && proof.answer, value, `scene ${i}`);
     assert.deepEqual(unread(featuresSolver.facts(gallery[i]!), proof.reads), [], `scene ${i}`);
   }
@@ -133,7 +169,56 @@ test("full tasks of five options prove their keys under every order of the optio
       key: 0,
     },
   ];
-  for (const task of tasks)
+  const nobody = [{ undecided: true }, { text: "Nobody" }];
+  const grade1 = [
+    {
+      scene: gallery[24],
+      question: { ask: "fits-rules" },
+      options: texts("A", "B", "C", "D", "E"),
+      key: 1,
+    },
+    {
+      scene: gallery[25],
+      question: { ask: "how-many", with: [has("pattern", "spots"), has("eyes", 2)] },
+      options: numbers(1, 2, 3, 4, 6),
+      key: 1,
+    },
+    {
+      scene: gallery[26],
+      question: { ask: "odd-one-out" },
+      options: texts("A", "B", "C", "D", "E"),
+      key: 3,
+    },
+    {
+      scene: gallery[27],
+      question: { ask: "belongs", yes: "Bips", no: "Not Bips" },
+      ...pictures(bips),
+      key: 2,
+    },
+    {
+      scene: gallery[30],
+      question: { ask: "whose", of: "C" },
+      givens: drew,
+      options: [...texts("Zoe", "Max", "Ivy"), ...nobody],
+      key: 1,
+    },
+    {
+      // One clue leaves Max and Ivy for C: it cannot be told.
+      scene: gallery[30],
+      question: { ask: "whose", of: "C" },
+      givens: { ...drew, clues: drew.clues.slice(0, 1) },
+      options: [...texts("Zoe", "Max", "Ivy"), ...nobody],
+      key: 3,
+    },
+    {
+      scene: gallery[31],
+      question: { ask: "what-of", of: "Kim" },
+      givens: spotted,
+      options: texts("A", "B", "C", "It cannot be told", "None"),
+      key: 0,
+    },
+  ];
+  for (const task of [...tasks, ...grade1])
     for (const turned of turns({ solver: "features", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
 });
@@ -304,6 +389,104 @@ test("the card with a question mark: a part that repeats, rows and columns", () 
   assert.ok("why" in two && two.why === "options A and B all have what the rules tell");
 });
 
+test("who drew which card: every way to give the cards that keeps the clues", () => {
+  const three = gallery[30]!;
+  const ask = (question: unknown, givens: unknown) => {
+    const proof = prove("features", three, question, givens);
+    return proof.proved ? proof.answer : proof;
+  };
+  assert.deepEqual(ask({ ask: "what-of", of: "Ivy" }, drew), { text: "B" });
+  assert.deepEqual(ask({ ask: "whose", of: 0 }, drew), { text: "Zoe" });
+  assert.deepEqual(ask({ ask: "whose", of: "A" }, { ...drew, clues: drew.clues.slice(1) }), {
+    proved: false,
+    candidates: texts("Zoe", "Ivy"),
+    why: "the clues allow Zoe or Ivy",
+    reads: ["cards"],
+  });
+  // Two children cannot both have the one card with horns.
+  assert.deepEqual(
+    ask(
+      { ask: "whose", of: "A" },
+      {
+        ...drew,
+        clues: [drew.clues[0], { who: "Ivy", has: has("horns", 2) }],
+      },
+    ),
+    {
+      proved: false,
+      candidates: [],
+      why: "no way to give each child one card keeps every clue",
+      reads: ["cards"],
+    },
+  );
+  assert.deepEqual(unread(featuresSolver.facts(three), ["cards"]), []);
+  const cases: [unknown, unknown, string][] = [
+    [{ ask: "whose", of: "C" }, undefined, "givens: must be an object with children and clues"],
+    [{ ask: "whose", of: "C" }, { ...drew, n: 1 }, "givens.n: not a member"],
+    [{ ask: "whose", of: "C" }, { ...drew, children: ["Zoe"] }, "givens.children: "],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, children: ["Zoe", "Zoe", "Ivy"] },
+      "givens.children: two children share a name",
+    ],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, children: ["Zoe", "Max"] },
+      "givens.children: 2 children drew 3 cards; each drew one card",
+    ],
+    [{ ask: "whose", of: "C" }, { ...drew, clues: [] }, "givens.clues: "],
+    [{ ask: "whose", of: "C" }, { ...drew, clues: ["Zoe"] }, "givens.clues[0]: must be a clue"],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, clues: [{ who: "Tom", has: has("hat", true) }] },
+      "givens.clues[0].who: must be the name of one of givens.children",
+    ],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, clues: [{ who: "Zoe" }] },
+      "givens.clues[0]: a clue has one of has and not",
+    ],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, clues: [{ who: "Zoe", has: has("hat", true), not: has("hat", true) }] },
+      "givens.clues[0]: a clue has one of has and not",
+    ],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, clues: [{ who: "Zoe", has: { feature: "wings", is: 2 } }] },
+      "givens.clues[0].has.feature: ",
+    ],
+    [
+      { ask: "whose", of: "C" },
+      { ...drew, clues: [{ who: "Zoe", not: { feature: "eyes", is: 9 } }] },
+      "givens.clues[0].not.is: ",
+    ],
+    [{ ask: "whose", of: "Q" }, drew, "question.of: none of cards is labelled Q"],
+    [
+      { ask: "what-of", of: "Tom" },
+      drew,
+      "question.of: must be the name of one of the children, Zoe, Max, Ivy",
+    ],
+  ];
+  for (const [question, givens, problem] of cases) {
+    const got = refused(three, question, givens);
+    assert.ok(
+      got.some((p) => p.startsWith(problem)),
+      `${problem}\n${got.join("\n")}`,
+    );
+  }
+  assert.ok(
+    refused(
+      { kind: "features", cards: [{ color: "red" }, { color: "blue" }] },
+      { ask: "whose", of: 0 },
+      {
+        children: ["Zoe", "Max"],
+        clues: [{ who: "Zoe", has: has("hat", true) }],
+      },
+    ).includes("cards[0]: whose answers by a card's label, and this card has none"),
+  );
+});
+
 test("the answer of a feature's value", () => {
   assert.deepEqual(
     [
@@ -337,7 +520,7 @@ test("a question is refused when the scene cannot answer it", () => {
     [
       ruled,
       { ask: "which" },
-      "question.ask: must be one of fits-rules, count-fit, how-many, every, odd-one-out, rule-of, belongs, feature-of-ask, which-ask, box-of, count-in-box",
+      "question.ask: must be one of fits-rules, count-fit, how-many, every, odd-one-out, rule-of, belongs, feature-of-ask, which-ask, box-of, count-in-box, whose, what-of",
     ],
     [
       ruled,
@@ -508,7 +691,7 @@ test("a task with no scene is refused, and the facts are every card, title, rule
     "scene: odd-one-out reads a scene of features, the cards, and the task has none",
   ]);
   assert.equal(featuresSolver.check("odd", undefined, undefined).length, 1);
-  assert.deepEqual(featuresSolver.solve(undefined, { ask: "odd-one-out" }, {}), {
+  assert.deepEqual(featuresSolver.solve(undefined, { ask: "odd-one-out" }, undefined), {
     proved: false,
     candidates: [],
     why: "the solver reads a scene, and there is none",

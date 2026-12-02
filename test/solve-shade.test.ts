@@ -82,10 +82,38 @@ const tasks: [number, object, object | undefined, Option, Option[]][] = [
     texts("π/4", "1/4", "1 - π/8", "1 - π/2"),
   ],
   [20, { ask: "length" }, undefined, { number: 5 }, numbers(4, 3, 7, 6)],
+  [
+    21,
+    { ask: "compare", of: ["red", "blue"] },
+    undefined,
+    { text: "red" },
+    texts("blue", "the same"),
+  ],
+  [
+    22,
+    { ask: "compare", of: ["yellow", "green"] },
+    undefined,
+    { text: "green" },
+    texts("yellow", "the same"),
+  ],
+  [
+    23,
+    { ask: "compare", of: ["orange", "purple"] },
+    undefined,
+    { text: "orange" },
+    texts("purple", "the same"),
+  ],
 ];
 
-const said = (key: Option) =>
-  "number" in key ? String(key.number) : "text" in key ? key.text : "";
+/** said is how the words would give the key away: a colour compared is named in them anyway. */
+const said = (key: Option, question: object) =>
+  "ask" in question && question.ask === "compare"
+    ? "covers more"
+    : "number" in key
+      ? String(key.number)
+      : "text" in key
+        ? key.text
+        : "";
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 test("the task of every gallery scene is proved, reading every fact, its words never give the key, and its key holds among the options in every order", () => {
@@ -98,7 +126,7 @@ test("the task of every gallery scene is proved, reading every fact, its words n
     const words = shade.describe(gallery[n]!);
     assert.doesNotMatch(
       words,
-      new RegExp(`(^|[^\\d/.])${escaped(said(key))}($|[^\\d/.])`),
+      new RegExp(`(^|[^\\d/.])${escaped(said(key, question))}($|[^\\d/.])`),
       `scene ${n}`,
     );
     const task = { solver: "shade", scene: gallery[n], question, givens, options, key: 0 };

@@ -122,9 +122,16 @@ function waysOf(kinds: readonly Thing[][]): Thing[][] {
   );
 }
 
-/** groupThings lists the things of a group, refusing a thing that stands in it twice. */
+/**
+ * groupThings lists the things of a group, refusing a thing that stands in it twice, and a fence,
+ * which hides its things.
+ */
 function groupThings(scene: GroupsScene, i: number, problems: Problems, at = ""): Thing[] {
   const out: Thing[] = [];
+  if (scene.groups[i]!.holder === "fence")
+    problems.push(
+      `${at}${at ? "." : ""}groups[${i}].holder: a fence hides what stands behind it; a choice is a thing in sight`,
+    );
   scene.groups[i]!.items.forEach((item, j) => {
     const path = `${at}${at ? "." : ""}groups[${i}].items[${j}]`;
     if (item.count !== 1)
