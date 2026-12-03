@@ -93,5 +93,14 @@
     "grade": 6,
     "why": "four-bit binary digits with one bit wrong",
     "skills": ["codes-pixels-and-displays"]
-  }
+  },
+  { "grade": 1, "why": "four shapes stand for letters; read the note", "skills": ["ciphers"] },
+  {
+    "grade": 1,
+    "why": "codes of one to three shapes; count a word's shapes",
+    "skills": ["ciphers"]
+  },
+  { "grade": 1, "why": "a key of four shapes; which strip writes a word", "skills": ["ciphers"] },
+  { "grade": 1, "why": "one shape of the note is smudged", "skills": ["ciphers"] },
+  { "grade": 1, "why": "codes of two shapes; mend the one that is wrong", "skills": ["ciphers"] }
 ]

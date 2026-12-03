@@ -338,7 +338,7 @@ test("clues, events and the asked one must name who is in the line", () => {
       },
     ),
     [
-      "givens.clues[0].is: must be one of ahead, behind, right-ahead, right-behind, at, not-at",
+      "givens.clues[0].is: must be one of ahead, behind, right-ahead, right-behind, at, not-at, next-to, not-next-to",
       "givens.clues[1].of: is the same as who",
       "givens.clues[2].of: not a member of a clue at",
       "givens.clues[2].place: must be from 1 to 4",
@@ -422,12 +422,284 @@ test("an order told with no scene names everyone, and line-length reads no scene
     "scene: line-length reads no scene; the statement tells the places",
   ]);
   assert.deepEqual(refused(race, { ask: "who" }), [
-    "question.ask: must be one of first, last, at-place, place-of, line-length",
+    "question.ask: must be one of first, last, at-place, place-of, line-length, next-to, two-steps, between, how-many-beside, their-side",
   ]);
   assert.deepEqual(refused(race, { ask: "first", of: "Ana" }), [
     "question.of: not a member of a question first",
   ]);
   const length = told({ ask: "line-length" }, { fromFront: 3, fromBack: 3 });
   assert.deepEqual(length, { proved: true, answer: { number: 5 }, reads: [] });
-  assert.equal(orderSolver.questions.length, 5);
+  assert.equal(orderSolver.questions.length, 10);
+});
+
+const animals = {
+  kind: "line",
+  style: "row",
+  things: ["animal.dog", "animal.cat", "animal.rabbit", "animal.hen", "animal.duck"],
+};
+const toys = {
+  kind: "line",
+  style: "row",
+  things: ["toy.teddy", "toy.soccer-ball", "transport.car", "toy.doll", "toy.kite", "toy.drum"],
+};
+const seven = {
+  kind: "line",
+  style: "row",
+  things: [
+    "toy.drum",
+    "toy.soccer-ball",
+    "toy.kite",
+    "transport.car",
+    "toy.teddy",
+    "toy.doll",
+    "toy.yo-yo",
+  ],
+};
+const facing = {
+  kind: "line",
+  style: "row",
+  things: ["person.boy", "person.boy", "person.girl", "person.girl", "person.boy"],
+  labels: ["Leo", "Raj", "Ana", "Mei", "Tom"],
+};
+const houses = {
+  kind: "line",
+  style: "row",
+  things: ["place.house", "place.house", "place.house"],
+  labels: ["?", "?", "?"],
+};
+const things = (...ts: string[]) => ts.map((thing) => ({ thing }));
+
+test("the topics' examples of places in a row pass the gate under every turn", () => {
+  const tasks = [
+    {
+      scene: animals,
+      question: { ask: "next-to", of: "animal.cat", side: "right" },
+      options: things("animal.dog", "animal.rabbit", "animal.hen", "animal.duck", "animal.cat"),
+      key: 1,
+    },
+    {
+      scene: toys,
+      question: { ask: "at-place", from: "right" },
+      givens: { place: 2 },
+      options: things("toy.soccer-ball", "toy.doll", "toy.kite", "toy.drum", "transport.car"),
+      key: 2,
+    },
+    {
+      scene: seven,
+      question: { ask: "between", of: ["toy.soccer-ball", "toy.doll"], count: true },
+      options: [2, 3, 4, 5, 7].map((number) => ({ number })),
+      key: 1,
+    },
+    {
+      scene: facing,
+      question: { ask: "their-side", of: "Ana", side: "left" },
+      options: names("Leo", "Raj", "Ana", "Mei", "Tom"),
+      key: 3,
+    },
+    {
+      scene: houses,
+      question: { ask: "at-place" },
+      givens: {
+        fill: ["Mia", "Leo", "Sam"],
+        place: 2,
+        clues: [
+          { who: "Sam", is: "at", place: 1 },
+          { who: "Mia", is: "not-next-to", of: "Sam" },
+        ],
+      },
+      options: [...names("Leo", "Mia", "Sam"), undecided, { text: "Nobody" }],
+      key: 0,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "order", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});
+
+test("places in a row: beside, two steps, between, how many, from the right, their side", () => {
+  const answer = (scene: unknown, question: unknown, givens?: unknown) => {
+    const proof = prove("order", scene, question, givens);
+    assert.ok(proof.proved, JSON.stringify(proof));
+    return proof.answer;
+  };
+  assert.deepEqual(answer(animals, { ask: "next-to", of: "animal.hen", side: "left" }), {
+    thing: "animal.rabbit",
+  });
+  assert.deepEqual(
+    answer(animals, { ask: "two-steps", of: "animal.dog", steps: ["right", "right", "left"] }),
+    { thing: "animal.cat" },
+  );
+  assert.deepEqual(answer(animals, { ask: "between", of: ["animal.duck", "animal.rabbit"] }), {
+    thing: "animal.hen",
+  });
+  assert.deepEqual(
+    answer(animals, { ask: "between", of: ["animal.dog", "animal.cat"], count: true }),
+    { number: 0 },
+  );
+  assert.deepEqual(answer(animals, { ask: "how-many-beside", of: "animal.cat", side: "right" }), {
+    number: 3,
+  });
+  assert.deepEqual(answer(animals, { ask: "how-many-beside", of: "animal.cat", side: "left" }), {
+    number: 1,
+  });
+  assert.deepEqual(answer(toys, { ask: "place-of", from: "right" }, { child: "toy.doll" }), {
+    number: 3,
+  });
+  assert.deepEqual(answer(toys, { ask: "place-of", from: "left" }, { child: "toy.doll" }), {
+    number: 4,
+  });
+  assert.deepEqual(answer(toys, { ask: "at-place" }, { place: 2 }), { thing: "toy.soccer-ball" });
+  assert.deepEqual(answer(facing, { ask: "their-side", of: "Ana", side: "right" }), {
+    text: "Raj",
+  });
+  assert.deepEqual(answer(facing, { ask: "next-to", of: "Ana", side: "left" }), { text: "Raj" });
+  const proof = prove("order", facing, { ask: "next-to", of: "Mei", side: "right" });
+  assert.deepEqual(proof.reads, [
+    "things[0]",
+    "things[1]",
+    "things[2]",
+    "things[3]",
+    "things[4]",
+    "labels[0]",
+    "labels[1]",
+    "labels[2]",
+    "labels[3]",
+    "labels[4]",
+  ]);
+});
+
+test("houses with a question mark are filled by clues of next to and not next to", () => {
+  const four = {
+    ...houses,
+    things: [...houses.things, "place.house"],
+    labels: ["?", "?", "?", "?"],
+  };
+  const fill = ["Ana", "Ben", "Kim", "Leo"];
+  const proof = prove(
+    "order",
+    four,
+    { ask: "place-of" },
+    {
+      fill,
+      child: "Kim",
+      clues: [
+        { who: "Ana", is: "at", place: 1 },
+        { who: "Ben", is: "next-to", of: "Ana" },
+        { who: "Leo", is: "not-next-to", of: "Ben" },
+      ],
+    },
+  );
+  assert.deepEqual(proof, {
+    proved: true,
+    answer: { number: 3 },
+    reads: [
+      ...four.things.map((_, i) => `things[${i}]`),
+      ...four.labels.map((_, i) => `labels[${i}]`),
+    ],
+  });
+  const open = prove(
+    "order",
+    houses,
+    { ask: "at-place" },
+    { fill: ["Mia", "Leo", "Sam"], place: 2, clues: [{ who: "Sam", is: "at", place: 1 }] },
+  );
+  assert.equal(open.proved, false);
+  assert.ok(!open.proved && open.candidates.length === 2);
+  // A clue the houses cannot keep leaves no order at all.
+  const none = prove(
+    "order",
+    houses,
+    { ask: "at-place" },
+    {
+      fill: ["Mia", "Leo", "Sam"],
+      place: 2,
+      clues: [
+        { who: "Sam", is: "at", place: 2 },
+        { who: "Mia", is: "not-next-to", of: "Sam" },
+      ],
+    },
+  );
+  assert.deepEqual(none.proved ? [] : none.candidates, []);
+});
+
+test("a place off the row, or one between where there are more, has no answer", () => {
+  assert.deepEqual(refused(animals, { ask: "next-to", of: "animal.dog", side: "left" }), [
+    "question.ask: the dog stands at the left end; no one stands on its left",
+  ]);
+  assert.deepEqual(
+    refused(animals, { ask: "two-steps", of: "animal.hen", steps: ["right", "right"] }),
+    ["question.ask: the steps from the hen leave the row"],
+  );
+  assert.deepEqual(refused(animals, { ask: "between", of: ["animal.dog", "animal.duck"] }), [
+    "question.ask: 3 stand between them; ask how many, with count",
+  ]);
+  assert.deepEqual(refused(animals, { ask: "between", of: ["animal.dog", "animal.cat"] }), [
+    "question.ask: no one stands between them",
+  ]);
+  assert.deepEqual(
+    refused(animals, { ask: "two-steps", of: "animal.cat", steps: ["left", "right"] }),
+    ["question.steps: come back to where they start, which names the answer"],
+  );
+  assert.deepEqual(refused(facing, { ask: "their-side", of: "Tom", side: "left" }), [
+    'question.ask: "Tom" has no one on their left',
+  ]);
+  // With places to fill, an order that leaves the row answers nothing.
+  const open = prove(
+    "order",
+    houses,
+    { ask: "next-to", of: "Sam", side: "left" },
+    { fill: ["Mia", "Leo", "Sam"], clues: [{ who: "Sam", is: "at", place: 1 }] },
+  );
+  assert.deepEqual(open, {
+    proved: false,
+    candidates: [],
+    why: '"Sam" stands at the left end; no one stands on its left',
+    reads: orderSolver.facts(houses as never),
+  });
+});
+
+test("the questions of places refuse what they cannot read", () => {
+  assert.deepEqual(refused(animals, { ask: "next-to", of: "animal.cat", side: "up" }), [
+    "question.side: must be one of left, right",
+  ]);
+  assert.deepEqual(refused(animals, { ask: "next-to", side: "left" }), [
+    "question.of: name the one next-to starts from",
+  ]);
+  assert.deepEqual(
+    refused(animals, { ask: "two-steps", of: "animal.cat", steps: ["up", "left"] }),
+    ["question.steps[0]: a row has no up; a step goes left or right"],
+  );
+  assert.deepEqual(
+    refused(animals, { ask: "two-steps", of: "animal.cat", steps: ["left", "sideways"] }),
+    ["question.steps[1]: must be one of left, right"],
+  );
+  assert.equal(refused(animals, { ask: "two-steps", of: "animal.cat", steps: ["left"] }).length, 1);
+  assert.deepEqual(refused(animals, { ask: "between", of: ["animal.cat", "animal.cat"] }), [
+    "question.of[1]: is the same as question.of[0]",
+  ]);
+  assert.equal(refused(animals, { ask: "between", of: "animal.cat" }).length, 1);
+  assert.deepEqual(
+    refused(animals, { ask: "between", of: ["animal.cat", "animal.dog"], count: "yes" }),
+    ["question.count: must be true or false"],
+  );
+  assert.deepEqual(refused(animals, { ask: "how-many-beside", of: "animal.fox", side: "left" }), [
+    "question.of: fox is not in the line",
+  ]);
+  assert.deepEqual(refused(animals, { ask: "their-side", of: "animal.cat", side: "left" }), [
+    "question.of: their-side asks of a child who faces us, not a cat",
+  ]);
+  assert.deepEqual(refused(toys, { ask: "at-place", from: "top" }, { place: 1 }), [
+    "question.from: must be one of left, right",
+  ]);
+  assert.deepEqual(
+    toldRefused({ ask: "at-place", from: "right" }, { children: ["Ana", "Ben"], place: 1 }),
+    ["question.from: counts along a row the scene draws"],
+  );
+  assert.deepEqual(
+    toldRefused({ ask: "next-to", of: "Ana", side: "left" }, { children: ["Ana", "Ben"] }),
+    ["scene: next-to reads a row of a line, and the task has none"],
+  );
+  assert.deepEqual(refused(animals, { ask: "first", side: "left" }), [
+    "question.side: not a member of a question first",
+  ]);
 });

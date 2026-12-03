@@ -26,7 +26,16 @@
         { "id": "cubes-and-dice", "title": "Cubes and dice" },
         { "id": "mirror-and-turn", "title": "Mirrors, folds and turns" },
         { "id": "matchsticks", "title": "Matchstick shapes" },
-        { "id": "dominoes", "title": "Dominoes and dots" }
+        { "id": "dominoes", "title": "Dominoes and dots" },
+        { "id": "attributes", "title": "Find it by its signs" },
+        { "id": "positions", "title": "Left, right, above, below" },
+        { "id": "views", "title": "Seen from above, from behind" },
+        { "id": "rules", "title": "Follow the rule" },
+        { "id": "cutting", "title": "Cut into parts" },
+        { "id": "who-has-what", "title": "Who has what" },
+        { "id": "legs-and-ears", "title": "Legs, ears and wheels" },
+        { "id": "ciphers", "title": "Secret codes" },
+        { "id": "rows-and-columns", "title": "Rows and columns" }
       ]
     },
     {

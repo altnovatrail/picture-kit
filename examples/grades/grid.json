@@ -203,5 +203,21 @@
     "grade": 6,
     "why": "termites ate four cells, can dominoes still cover the board",
     "skills": ["chessboards-and-colourings"]
-  }
+  },
+  { "grade": 1, "why": "a fruit two steps away: left, then down", "skills": ["positions"] },
+  {
+    "grade": 1,
+    "why": "what is just above or below, and how many beside",
+    "skills": ["positions"]
+  },
+  { "grade": 1, "why": "two rows of toys; what stands between two toys", "skills": ["positions"] },
+  {
+    "grade": 1,
+    "why": "where the cat's row meets the ball's column",
+    "skills": ["rows-and-columns", "positions"]
+  },
+  { "grade": 1, "why": "a full board: where a row meets a column", "skills": ["rows-and-columns"] },
+  { "grade": 1, "why": "a sheet cut along thick lines; count the pieces", "skills": ["cutting"] },
+  { "grade": 1, "why": "the biggest piece is not the longest one", "skills": ["cutting"] },
+  { "grade": 1, "why": "three pieces of one size cut from a square sheet", "skills": ["cutting"] }
 ]

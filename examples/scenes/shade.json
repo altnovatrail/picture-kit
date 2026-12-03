@@ -784,5 +784,45 @@
     ],
     "letters": true,
     "unit": "cm"
+  },
+  {
+    "kind": "shade",
+    "frame": { "square": 4 },
+    "points": [
+      { "name": "M", "xy": [2, 0] },
+      { "name": "N", "xy": [2, 4] },
+      { "name": "E", "xy": [4, 2] },
+      { "name": "F", "xy": [2, 2] }
+    ],
+    "regions": [
+      { "path": ["A", "M", "N", "D"], "color": "red" },
+      { "path": ["M", "B", "E", "F"], "color": "blue" },
+      { "path": ["F", "E", "C", "N"], "color": "red" }
+    ]
+  },
+  {
+    "kind": "shade",
+    "frame": { "square": 4 },
+    "regions": [
+      { "path": ["A", "B", "O"], "color": "yellow" },
+      { "path": ["B", "C", "O"], "color": "green" },
+      { "path": ["C", "D", "A"], "color": "green" }
+    ]
+  },
+  {
+    "kind": "shade",
+    "frame": { "square": 4 },
+    "points": [
+      { "name": "M", "xy": [2, 0] },
+      { "name": "N", "xy": [2, 4] },
+      { "name": "E", "xy": [4, 2] },
+      { "name": "F", "xy": [2, 2] },
+      { "name": "G", "xy": [0, 2] }
+    ],
+    "regions": [
+      { "path": ["A", "M", "F", "G"], "color": "orange" },
+      { "path": ["G", "F", "N", "D"], "color": "purple" },
+      { "path": ["M", "B", "C", "N"], "color": "orange" }
+    ]
   }
 ]

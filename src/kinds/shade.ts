@@ -73,13 +73,17 @@ function words(label: number | string, unit: string | undefined): string {
   return unit === undefined || pointName.test(shown) ? shown : `${shown} ${unit}`;
 }
 
+/** usesCentre is whether the scene names the figure's centre O anywhere but in its letters. */
+function usesCentre(s: ShadeScene, fig: Figure): boolean {
+  return fig.points.has("O") && JSON.stringify({ ...s, letters: undefined }).includes('"O"');
+}
+
 /** shownLetters lists the names the picture writes beside their points. */
 export function shownLetters(s: ShadeScene, fig: Figure): string[] {
   if (Array.isArray(s.letters)) return s.letters;
   if (s.letters !== true) return [];
   const named = [...fig.corners, ...(s.points ?? []).map((p) => p.name)];
-  if (fig.points.has("O") && JSON.stringify({ ...s, letters: undefined }).includes('"O"'))
-    named.push("O");
+  if (usesCentre(s, fig)) named.push("O");
   return named;
 }
 
@@ -459,7 +463,8 @@ function describe(scene: Obj): string {
   const fig = figureOf(s, [])!;
   const out = [`${sayFrame(s, fig)} The figure is drawn to scale.`];
   const letters = shownLetters(s, fig);
-  if (fig.points.has("O") && fig.shape !== "circle" && letters.includes("O"))
+  // The words name O even where the picture writes no letters, so they say where O is.
+  if (fig.shape !== "circle" && (letters.includes("O") || usesCentre(s, fig)))
     out.push("O is its centre.");
   (s.points ?? []).forEach((_, k) => {
     out.push(sayPoint(s, k));

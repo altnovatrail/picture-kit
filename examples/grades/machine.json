@@ -108,5 +108,10 @@
     "grade": 6,
     "why": "runs repeat: 13, 40, 13, 40, find the seventh",
     "skills": ["machines-and-flowcharts"]
-  }
+  },
+  { "grade": 1, "why": "one box adds four; what comes out", "skills": ["rules"] },
+  { "grade": 1, "why": "add, then take away; what comes out", "skills": ["rules"] },
+  { "grade": 1, "why": "twelve came out; what went in", "skills": ["rules"] },
+  { "grade": 1, "why": "the number between two boxes", "skills": ["rules"] },
+  { "grade": 1, "why": "what the second box does", "skills": ["rules"] }
 ]

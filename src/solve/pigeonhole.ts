@@ -58,6 +58,10 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   else {
     if (scene.groups.length !== 1)
       problems.push("groups: the things are taken from one container, one group");
+    else if (scene.groups[0]!.holder === "fence")
+      problems.push(
+        "groups[0].holder: a fence hides what stands behind it; the things are taken from a container",
+      );
     else
       scene.groups[0]!.items.forEach((item, j) => {
         const first = scene.groups[0]!.items.findIndex((o) => sameThing(o.thing, item.thing));

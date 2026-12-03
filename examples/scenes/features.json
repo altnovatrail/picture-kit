@@ -1527,5 +1527,263 @@
         "eyes": 1
       }
     ]
+  },
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "horns",
+        "is": 2
+      },
+      {
+        "feature": "hat",
+        "is": true,
+        "not": true
+      }
+    ],
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "horns": 2,
+        "hat": true
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "horns": 2
+      },
+      {
+        "label": "C",
+        "color": "green",
+        "hat": true
+      },
+      {
+        "label": "D",
+        "color": "yellow"
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "horns": 2,
+        "hat": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "orange",
+        "pattern": "spots"
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "pattern": "stripes",
+        "eyes": 3
+      },
+      {
+        "label": "C",
+        "color": "pink",
+        "pattern": "spots",
+        "eyes": 1
+      },
+      {
+        "label": "D",
+        "color": "green",
+        "pattern": "stripes"
+      },
+      {
+        "label": "E",
+        "color": "yellow",
+        "pattern": "spots"
+      },
+      {
+        "label": "F",
+        "color": "purple",
+        "pattern": "stripes"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "hat": true
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "pattern": "spots"
+      },
+      {
+        "label": "C",
+        "color": "green",
+        "pattern": "spots"
+      },
+      {
+        "label": "D",
+        "color": "yellow",
+        "legs": 3
+      },
+      {
+        "label": "E",
+        "color": "purple",
+        "hat": true
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "groups": [
+      {
+        "title": "Bips",
+        "cards": [
+          {
+            "color": "red",
+            "pattern": "stripes"
+          },
+          {
+            "color": "blue",
+            "pattern": "stripes"
+          },
+          {
+            "color": "green",
+            "pattern": "stripes"
+          }
+        ]
+      },
+      {
+        "title": "Not Bips",
+        "cards": [
+          {
+            "color": "orange",
+            "pattern": "stripes",
+            "eyes": 3
+          },
+          {
+            "color": "red",
+            "pattern": "spots"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "rules": [
+      {
+        "feature": "tail",
+        "is": true
+      }
+    ],
+    "cards": [
+      {
+        "label": "A",
+        "color": "blue",
+        "horns": 1
+      },
+      {
+        "label": "B",
+        "color": "green",
+        "tail": true
+      },
+      {
+        "label": "C",
+        "color": "orange",
+        "horns": 1
+      },
+      {
+        "label": "D",
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "yellow",
+        "horns": 2
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "hat": true
+      },
+      {
+        "label": "C",
+        "color": "red",
+        "horns": 2,
+        "hat": true
+      },
+      {
+        "label": "D",
+        "color": "green"
+      }
+    ],
+    "tree": {
+      "feature": "horns",
+      "is": 2,
+      "yes": {
+        "feature": "hat",
+        "is": true,
+        "yes": {
+          "box": "1"
+        },
+        "no": {
+          "box": "2"
+        }
+      },
+      "no": {
+        "box": "3"
+      }
+    }
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "green",
+        "horns": 2,
+        "hat": true
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "hat": true
+      },
+      {
+        "label": "C",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      {
+        "label": "A",
+        "color": "red",
+        "pattern": "spots"
+      },
+      {
+        "label": "B",
+        "color": "blue",
+        "pattern": "stripes"
+      },
+      {
+        "label": "C",
+        "color": "yellow",
+        "pattern": "spots",
+        "tail": true
+      }
+    ]
   }
 ]

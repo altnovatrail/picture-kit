@@ -410,3 +410,13 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   assert.ok(facts.every((f) => !f.endsWith(".at")));
   assert.equal(enumerateSolver.questions.length, 5);
 });
+
+test("a fence hides its things, so it is no group of choices", () => {
+  const fenced = {
+    kind: "groups",
+    groups: [once("none", ["fruit.apple", "fruit.pear"]), { holder: "fence", items: [] }],
+  };
+  assert.deepEqual(refused(fenced, { ask: "how-many-pairs" }), [
+    "groups[1].holder: a fence hides what stands behind it; a choice is a thing in sight",
+  ]);
+});

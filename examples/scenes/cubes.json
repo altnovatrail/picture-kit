@@ -409,5 +409,7 @@
         ]
       }
     ]
-  }
+  },
+  { "kind": "cubes", "structures": [{ "heights": [[1, 1], [2, 0]], "color": "yellow" }] },
+  { "kind": "cubes", "structures": [{ "heights": [[2, 1, 3]], "color": "green" }] }
 ]

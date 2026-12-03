@@ -17,7 +17,7 @@ import {
   type TreeNode,
 } from "../kinds/features.ts";
 import type { Look } from "../kinds/features-parts.ts";
-import { list, oneOf, type Problems, text } from "../read.ts";
+import { isObj, list, oneOf, only, type Problems, text } from "../read.ts";
 import { colors } from "../style.ts";
 import { alike, choicesOf } from "./choice-scenes.ts";
 import {
@@ -97,6 +97,18 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `count-in-box`: how many creatures go down the tree to a box labelled
  *   `box`, a number.
  *
+ * Of loose cards that children drew, one card each, and each card by one
+ * child: the givens name the `children`, as many as the cards, and give
+ * `clues`, one to four, each `{"who", "has"}` — the child's card keeps the
+ * condition — or `{"who", "not"}` — it does not. Every way to give the
+ * cards to the children that keeps every clue is tried, at most 720:
+ *
+ * - `whose`: which child drew the card `of`, by its label or place, a
+ *   text, the child's name.
+ * - `what-of`: which card the child `of` drew, a text, its label.
+ *
+ * When the ways that keep the clues answer differently, it cannot be told.
+ *
  * The rules of groups are sought among every condition on one feature, 74 of
  * them, and then every two conditions on two features, 2 276: 2 350 rules at
  * most; a rule of three conditions is not sought.
@@ -112,7 +124,15 @@ export type FeaturesQuestion =
   | { ask: "belongs"; yes: number | string; no: number | string; among?: number | string }
   | { ask: "feature-of-ask"; feature: Feature }
   | { ask: "box-of"; card: number | string }
-  | { ask: "count-in-box"; box: string };
+  | { ask: "count-in-box"; box: string }
+  | { ask: "whose"; of: number | string }
+  | { ask: "what-of"; of: string };
+
+/** A clue of who drew what: the child's card keeps the condition of has, or not that of not. */
+export type Clue = { who: string; has?: Condition; not?: Condition };
+
+/** The givens of whose and what-of: the children who drew the cards, and the clues. */
+export type FeaturesGivens = { children: string[]; clues: Clue[] };
 
 const members = {
   "fits-rules": [],
@@ -126,6 +146,8 @@ const members = {
   "which-ask": [],
   "box-of": ["card"],
   "count-in-box": ["box"],
+  whose: ["of"],
+  "what-of": ["of"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -142,7 +164,14 @@ const needs: Record<Ask, { groups?: true; rules?: true; tree?: true; askCard?: t
   "which-ask": { askCard: true },
   "box-of": { tree: true },
   "count-in-box": { tree: true },
+  whose: {},
+  "what-of": {},
 };
+
+/** The asks of the children who drew the cards, which alone take givens. */
+const drawn = (ask: Ask) => ask === "whose" || ask === "what-of";
+const mostChildren = 6;
+const mostClues = 4;
 
 /** answerOf is the answer a feature's value gives, as the questions above name it. */
 export function answerOf(feature: Feature, value: FeatureValue): Value {
@@ -245,6 +274,7 @@ function checkCards(
   scene: FeaturesScene,
   offered: Offered | undefined,
   problems: Problems,
+  children: string[] | undefined,
 ): void {
   const cards = scene.cards!;
   if (ask === "fits-rules" || ask === "odd-one-out") labelled(cards, "cards", ask, problems);
@@ -270,6 +300,17 @@ function checkCards(
     pictured(offered, ask, problems);
   }
   if (ask === "box-of") refOf(q.card, labelsOf(cards), "cards", "question.card", problems);
+  if (ask === "whose" || ask === "what-of") {
+    labelled(cards, "cards", ask, problems);
+    if (ask === "whose") refOf(q.of, labelsOf(cards), "cards", "question.of", problems);
+    if (!children) return;
+    if (children.length !== cards.length)
+      problems.push(
+        `givens.children: ${children.length} children drew ${cards.length} cards; each drew one card`,
+      );
+    if (ask === "what-of" && !(typeof q.of === "string" && children.includes(q.of)))
+      problems.push(`question.of: must be the name of one of the children, ${children.join(", ")}`);
+  }
   if (ask === "count-in-box") {
     const box = text(q.box, "question.box", problems, 6);
     if (box && !boxesOf(scene.tree!).includes(box))
@@ -288,10 +329,11 @@ function check(
   offered?: Offered,
 ): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
   const read = askOf(question, members, problems);
+  if (!read || !drawn(read.ask)) noGivens(givens, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  const children = drawn(ask) ? checkDrawn(givens, problems) : undefined;
   if (!scene) {
     sceneless(ask, "a scene of features, the cards", problems);
     return problems;
@@ -317,8 +359,42 @@ function check(
     problems.push(`cards: ${ask} reads creatures, and a card shows a question mark`);
   if (problems.length > 0) return problems;
   if (need.groups) checkGroups(ask, q, scene, offered, problems);
-  else checkCards(ask, q, scene, offered, problems);
+  else checkCards(ask, q, scene, offered, problems, children);
   return problems;
+}
+
+/** checkDrawn reads the givens of whose and what-of, and gives the children's names if they are good. */
+function checkDrawn(givens: unknown, problems: Problems): string[] | undefined {
+  if (!isObj(givens)) {
+    problems.push(
+      'givens: must be an object with children and clues, as {"children": ["Zoe", "Max"], "clues": [{"who": "Zoe", "has": {"feature": "hat", "is": true}}]}',
+    );
+    return undefined;
+  }
+  const before = problems.length;
+  only(givens, ["children", "clues"], "givens", problems, "the givens of whose and what-of");
+  const children = list(givens.children, "givens.children", problems, 2, mostChildren).map(
+    (c, i) => text(c, `givens.children[${i}]`, problems, 12) ?? "",
+  );
+  if (new Set(children).size < children.length)
+    problems.push("givens.children: two children share a name");
+  list(givens.clues, "givens.clues", problems, 1, mostClues).forEach((clue, i) => {
+    const path = `givens.clues[${i}]`;
+    if (!isObj(clue)) {
+      problems.push(
+        `${path}: must be a clue, as {"who": "Zoe", "has": {"feature": "horns", "is": 2}}`,
+      );
+      return;
+    }
+    only(clue, ["who", "has", "not"], path, problems, "a clue");
+    if (!(typeof clue.who === "string" && children.includes(clue.who)))
+      problems.push(`${path}.who: must be the name of one of givens.children`);
+    if ((clue.has === undefined) === (clue.not === undefined))
+      problems.push(`${path}: a clue has one of has and not`);
+    else if (clue.has !== undefined) checkCondition(clue.has, `${path}.has`, problems);
+    else checkCondition(clue.not, `${path}.not`, problems);
+  });
+  return problems.length === before ? children : undefined;
 }
 
 // --- the rules of groups ----------------------------------------------------------------------
@@ -496,13 +572,58 @@ function oddOnes(looks: readonly Look[]): number[] {
   return odd.sort((a, b) => a - b);
 }
 
+/** ways lists every way to give each child one card, the card's index for each child. */
+function ways(n: number): number[][] {
+  if (n === 0) return [[]];
+  return ways(n - 1).flatMap((w) =>
+    Array.from({ length: n }, (_, at) => [...w.slice(0, at), n - 1, ...w.slice(at)]),
+  );
+}
+
+function solveDrawn(
+  cards: readonly Creature[],
+  question: Extract<FeaturesQuestion, { ask: "whose" | "what-of" }>,
+  givens: FeaturesGivens,
+): Proof {
+  const reads = ["cards"];
+  const { children, clues } = givens;
+  const looks = cards.map((c) => lookOf(c));
+  const keepsClue = (way: number[], clue: Clue) => {
+    const look = looks[way[children.indexOf(clue.who)]!]!;
+    return clue.has ? keeps(look, clue.has) : !keeps(look, clue.not!);
+  };
+  const card =
+    typeof question.of === "number" ? question.of : cards.findIndex((c) => c.label === question.of);
+  const answers: string[] = [];
+  for (const way of ways(children.length)) {
+    if (!clues.every((clue) => keepsClue(way, clue))) continue;
+    const answer =
+      question.ask === "whose"
+        ? children[way.indexOf(card)]!
+        : cards[way[children.indexOf(question.of)]!]!.label!;
+    if (!answers.includes(answer)) answers.push(answer);
+  }
+  const order = question.ask === "whose" ? children : cards.map((c) => c.label);
+  answers.sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  if (answers.length === 1) return solved({ text: answers[0]! }, reads);
+  if (answers.length === 0)
+    return unsolved("no way to give each child one card keeps every clue", reads);
+  return unsolved(
+    `the clues allow ${answers.join(" or ")}`,
+    reads,
+    answers.map((text) => ({ text })),
+  );
+}
+
 function solve(
   scene: FeaturesScene | undefined,
   question: FeaturesQuestion,
-  _givens?: unknown,
+  givens?: FeaturesGivens,
   offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
+  if (question.ask === "whose" || question.ask === "what-of")
+    return solveDrawn(scene.cards! as Creature[], question, givens!);
   if (question.ask === "rule-of" || question.ask === "belongs")
     return solveGroups(scene, question, offered);
   if (question.ask === "feature-of-ask" || question.ask === "which-ask")
@@ -573,7 +694,7 @@ function facts(scene: FeaturesScene): string[] {
 }
 
 /** featuresSolver answers the questions of FeaturesQuestion about feature cards. */
-export const featuresSolver: Solver<FeaturesScene, FeaturesQuestion, Record<string, never>> = {
+export const featuresSolver: Solver<FeaturesScene, FeaturesQuestion, FeaturesGivens | undefined> = {
   name: "features",
   kinds: ["features"],
   questions: Object.keys(members),

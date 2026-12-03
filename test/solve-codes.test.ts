@@ -48,6 +48,20 @@ const decode = { ask: "decode" } as const;
 const dots = { ".": "dot", "-": "dash" } as const;
 /** message is a picture option of encode: a scene of codes with a strip alone. */
 const message = (strip: string | string[]) => ({ kind: "codes", glyphs: dots, strip });
+/** The strips of a word in a key of four shapes, the right one first. */
+const shapes = {
+  c: { shape: "circle", color: "red" },
+  t: { shape: "triangle", color: "blue" },
+  q: { shape: "square", color: "green" },
+  s: { shape: "star", color: "purple" },
+};
+const dog = ["ctq", "qtc", "cqt", "cts", "cq"].map((row) => ({
+  kind: "codes",
+  glyphs: shapes,
+  strip: row.split(""),
+}));
+/** chosen is the picture options of a gallery scene that answers among them. */
+const chosen = (n: number) => (n === 16 ? team : n === 25 ? dog : undefined);
 const team = [
   message(["-", ".", ".-", "--"]),
   message(["-", ".", "-.", "--"]),
@@ -101,20 +115,26 @@ const tasks: [number, object, Value, Option[]][] = [
     [...texts("MOON SUN SKY STAR", "STAR SKY SUN MOON", "SKY MOON SUN STAR"), undecided],
   ],
   [22, { ask: "mend" }, text("2017"), [...texts("2015", "2011", "2019"), undecided]],
+  [23, decode, text("CAT"), texts("TAC", "ACT", "CAP", "PAT")],
+  [24, { ask: "length", text: "SUN" }, number(6), [3, 4, 5, 7].map(number)],
+  [25, { ask: "encode", text: "DOG" }, { letter: "A" }, [...pictures(dog).options.slice(1)]],
+  [26, { ask: "could-be" }, text("COT"), texts("TOC", "DOT", "COD", "ACT")],
+  [27, { ask: "mend" }, text("DOG"), texts("DIG", "GOD", "FOG", "DOT")],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
   assert.equal(tasks.length, gallery.length);
   for (const [n, question, key, others] of tasks) {
     const options = [key, ...others];
-    const offered = n === 16 ? pictures(team) : { options };
+    const choices = chosen(n);
+    const offered = choices ? pictures(choices) : { options };
     assert.deepEqual(answer(gallery[n], question, offered), key, `scene ${n}`);
     const task = {
       solver: "codes",
       scene: gallery[n],
       question,
       options,
-      ...(n === 16 ? { choices: team } : {}),
+      ...(choices ? { choices } : {}),
       key: 0,
     };
     for (const t of turns(task)) assert.deepEqual(checkTask(t), [], `scene ${n}`);
@@ -304,7 +324,8 @@ test("a task with no scene is refused, for every question reads the code", () =>
 
 test("the reads cover every fact of the code: its key's entries and its message", () => {
   for (const [n, question] of tasks) {
-    const offered = n === 16 ? pictures(team) : undefined;
+    const choices = chosen(n);
+    const offered = choices ? pictures(choices) : undefined;
     const proof = ask(gallery[n], question, offered ?? { options: texts("528", "TEEN") });
     assert.deepEqual(unread(codesSolver.facts(gallery[n]!), proof.reads), [], `scene ${n}`);
   }

@@ -147,3 +147,10 @@ test("the facts are the container's items, and no scene proves nothing", () => {
   assert.equal(pigeonholeSolver.solve(undefined, { ask: "sure-k-of" }, { k: 2 }).proved, false);
   assert.equal(pigeonholeSolver.questions.length, 2);
 });
+
+test("a fence hides its things, so nothing is taken from it", () => {
+  const fenced = { kind: "groups", groups: [{ holder: "fence", items: [] }] };
+  assert.deepEqual(refused(fenced, { ask: "sure-one-of-each" }), [
+    "groups[0].holder: a fence hides what stands behind it; the things are taken from a container",
+  ]);
+});

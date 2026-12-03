@@ -102,5 +102,45 @@
     "grade": 1,
     "why": "five ponds, one more duck in each",
     "skills": ["patterns", "count-objects"]
+  },
+  {
+    "grade": 1,
+    "why": "bikes and a car; count the wheels in twos and fours",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "two dogs; how many more dogs make the legs",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "a fence hides hens or rabbits; count them from legs",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "one dog in sight, hens behind a fence",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "three pens of cows, hens and ducks; which has most legs",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "ducks and rabbits; count the legs or the long ears",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 1,
+    "why": "find the basket with three apples and no pears",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 1,
+    "why": "find the plate by two signs: bananas, no kiwi",
+    "skills": ["attributes"]
   }
 ]

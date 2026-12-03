@@ -103,5 +103,8 @@
     "grade": 6,
     "why": "a tilted square: its side from a 3, 4, 5 triangle",
     "skills": ["lattice-areas"]
-  }
+  },
+  { "grade": 1, "why": "a half and quarters; which colour covers more", "skills": ["cutting"] },
+  { "grade": 1, "why": "a half and two quarters cut on the diagonals", "skills": ["cutting"] },
+  { "grade": 1, "why": "three quarters against one quarter of a square", "skills": ["cutting"] }
 ]

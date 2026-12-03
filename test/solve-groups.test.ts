@@ -236,7 +236,7 @@ test("a question that is wrong, or names what the scene does not hold, is refuse
     'question: must be an object with ask, as {"ask": "how-many"}',
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-much" }), [
-    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds",
+    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds, which-holder-fits, parts-to-reach, which-holder-most-parts, things-from-parts, heads-and-legs",
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-many", of: "fruit.kiwi", in: "C", by: 2 }), [
     "question.by: not a member of a question how-many",
@@ -649,10 +649,334 @@ test("the examples of the topics count-objects and compare-groups prove their ke
 });
 
 test("the solver lists its questions and reads no missing scene", () => {
-  assert.equal(groupsSolver.questions.length, 11);
+  assert.equal(groupsSolver.questions.length, 16);
   assert.deepEqual(groupsSolver.solve(undefined, { ask: "how-many" }, {}).proved, false);
   assert.deepEqual(groupsSolver.facts(gallery[1] as never), [
     "groups[0].items[0]",
     "groups[0].items[1]",
   ]);
+});
+
+const wheels = gallery[40]; // 3 bicycles, 1 car
+const dogs = gallery[41]; // 2 dogs
+const fence = gallery[42]; // a fence alone
+const dogAndFence = gallery[43]; // 1 dog, a fence
+const pens = gallery[44]; // A: 2 cows; B: 3 hens; C: 1 cow, 1 duck
+const fruitBaskets = gallery[46]; // A: 3 apples 1 pear; B: 2 apples 2 lemons; C: 3 apples 2 lemons; D: 4 apples
+const plates = gallery[47]; // A: 2 bananas 1 kiwi; B: 2 bananas; C: 1 banana 2 kiwis
+const parts = (...ps: [string, number][]) => ({
+  parts: ps.map(([thing, count]) => ({ thing, count })),
+});
+const hen = (count = 2) => ["animal.hen", count] as [string, number];
+const dog = (count = 4) => ["animal.dog", count] as [string, number];
+
+test("which-holder-fits names the one holder that holds each thing as fits counts it", () => {
+  const fits = (...fs: [string, number][]) => ({
+    ask: "which-holder-fits",
+    fits: fs.map(([of, count]) => ({ of, count })),
+  });
+  const c = ask(fruitBaskets, fits(["fruit.apple", 3], ["fruit.pear", 0]));
+  assert.deepEqual(c.proved && c.answer, { text: "C" });
+  assert.ok(c.reads.includes("groups[3].items[0]") && c.reads.includes("groups[0].label"));
+  assert.deepEqual(answer(plates, fits(["fruit.banana", 2], ["fruit.kiwi", 0])), { text: "B" });
+  assert.match(answer(fruitBaskets, fits(["fruit.apple", 5])) as string, /no group/);
+  const two = ask(fruitBaskets, fits(["fruit.apple", 3]));
+  assert.ok(!two.proved && /A and C/.test(two.why));
+  assert.deepEqual(refused(fruitBaskets, { ask: "which-holder-fits" }), [
+    "question.fits: must be a list",
+  ]);
+  assert.deepEqual(
+    refused(fruitBaskets, {
+      ask: "which-holder-fits",
+      fits: [
+        { of: "fruit.apple", count: 3 },
+        { of: "fruit.apple", count: 1 },
+        7,
+        { of: "x", n: 1 },
+      ],
+    }),
+    [
+      "question.fits[1].of: is named twice",
+      'question.fits[2]: must be a thing and a count, as {"of": "fruit.apple", "count": 3}',
+      "question.fits[3].n: not a member of a thing of fits",
+      'question.fits[3].of: "x" is not an object of the list',
+      "question.fits[3].count: must be a whole number",
+    ],
+  );
+  assert.deepEqual(refused(fruitBaskets, { ask: "which-holder-fits", fits: [] }), [
+    "question.fits: must hold at least 1",
+  ]);
+  assert.deepEqual(
+    refused(scene(group("basket", [["fruit.apple", 3]])), fits(["fruit.apple", 3])),
+    [
+      "question.ask: which-holder-fits needs two groups or more",
+      "question.ask: which-holder-fits names a group by its label, and groups[0] has none",
+    ],
+  );
+  assert.deepEqual(
+    refused(
+      scene(group("basket", [["fruit.apple", 3]], "A"), { holder: "fence", items: [] }),
+      fits(["fruit.apple", 3]),
+    ),
+    [
+      "question.ask: which-holder-fits names a group by its label, and groups[1] has none",
+      "groups[1].holder: a fence hides what stands behind it, and which-holder-fits counts what the picture shows",
+    ],
+  );
+  assert.deepEqual(refused(fruitBaskets, fits(["fruit.apple", 3]), parts(["fruit.apple", 0])), [
+    "givens.parts: which-holder-fits counts things, not their parts",
+  ]);
+});
+
+test("parts-to-reach counts the things of one kind that bring the parts to a target", () => {
+  const twoDogs = ask(dogs, { ask: "parts-to-reach", of: "animal.dog", target: 16 }, parts(dog()));
+  assert.deepEqual(twoDogs, { proved: true, answer: { number: 2 }, reads: ["groups[0].items[0]"] });
+  const q = (target: number, of = "transport.car") => ({ ask: "parts-to-reach", of, target });
+  const wheeled = parts(["transport.bicycle", 2], ["transport.car", 4]);
+  assert.deepEqual(answer(wheels, q(18), wheeled), { number: 2 });
+  assert.deepEqual(answer(wheels, q(10), wheeled), { number: 0 });
+  assert.match(answer(wheels, q(8), wheeled) as string, /more than 8 already/);
+  assert.match(
+    answer(wheels, q(12), wheeled) as string,
+    /2 more parts are no whole number of cars/,
+  );
+  assert.deepEqual(
+    answer(
+      wheels,
+      q(14, "animal.hen"),
+      parts(["transport.bicycle", 2], ["transport.car", 4], hen()),
+    ),
+    {
+      number: 2,
+    },
+  );
+  assert.deepEqual(refused(wheels, q(18), parts(["transport.bicycle", 2])), [
+    "givens.parts: does not say how many parts cars have",
+  ]);
+  assert.deepEqual(
+    refused(wheels, q(18), parts(["transport.bicycle", 2], ["transport.car", 4], dog(), dog())),
+    [
+      "givens.parts[2].thing: neither the scene nor the question has dogs",
+      "givens.parts[3].thing: the parts of dogs are given already",
+    ],
+  );
+  assert.deepEqual(refused(wheels, { ask: "parts-to-reach", of: "x", target: 0 }, wheeled), [
+    'question.of: "x" is not an object of the list',
+    "question.target: must be from 1 to 100",
+  ]);
+  assert.deepEqual(refused(wheels, q(18)), [
+    "givens.parts: parts-to-reach needs how many parts each thing has",
+  ]);
+  assert.deepEqual(refused(wheels, q(18), {}), [
+    "givens.parts: parts-to-reach needs how many parts each thing has",
+  ]);
+  assert.deepEqual(
+    refused(
+      scene(group("box", [["animal.dog", 2]], "A"), group("box", [], "B")),
+      q(18, "animal.dog"),
+      {
+        ...parts(dog()),
+        moves: [{ from: "A", to: "B", count: 1 }],
+      },
+    ),
+    ["groups[1].items: must hold at least 1", "givens.moves: parts-to-reach takes no moves"].slice(
+      0,
+      1,
+    ),
+  );
+  assert.deepEqual(refused(dogAndFence, q(16, "animal.dog"), parts(dog())), [
+    "groups[1].holder: a fence hides what stands behind it, and parts-to-reach counts what the picture shows",
+  ]);
+});
+
+test("which-holder-most-parts names the holder whose things have the most parts", () => {
+  const most = { ask: "which-holder-most-parts" };
+  const legs = parts(["animal.cow", 4], hen(), ["animal.duck", 2]);
+  const a = ask(pens, most, legs);
+  assert.deepEqual(a.proved && a.answer, { text: "A" });
+  assert.deepEqual(a.reads, [
+    "groups[0].items[0]",
+    "groups[0].label",
+    "groups[1].items[0]",
+    "groups[1].label",
+    "groups[2].items[0]",
+    "groups[2].items[1]",
+    "groups[2].label",
+  ]);
+  assert.match(
+    answer(pens, most, parts(["animal.cow", 3], ["animal.hen", 2], ["animal.duck", 3])) as string,
+    /A, B and C have 6 parts each, a tie/,
+  );
+  assert.deepEqual(refused(pens, most, parts(["animal.cow", 4], hen())), [
+    "givens.parts: does not say how many parts ducks have",
+  ]);
+  assert.deepEqual(refused(dogs, most, parts(dog())), [
+    "question.ask: which-holder-most-parts needs two groups or more",
+    "question.ask: which-holder-most-parts names a group by its label, and groups[0] has none",
+  ]);
+});
+
+test("things-from-parts counts the things behind the fence from the parts in all", () => {
+  const hens = (all: number) => ({
+    ask: "things-from-parts",
+    of: "animal.hen",
+    "parts-in-all": all,
+  });
+  assert.deepEqual(ask(fence, hens(10), parts(hen())), {
+    proved: true,
+    answer: { number: 5 },
+    reads: ["groups[0].holder"],
+  });
+  assert.deepEqual(ask(dogAndFence, hens(10), parts(dog(), hen())), {
+    proved: true,
+    answer: { number: 3 },
+    reads: ["groups[0].items[0]", "groups[1].holder"],
+  });
+  assert.match(
+    answer(dogAndFence, hens(4), parts(dog(), hen())) as string,
+    /leaving none behind the fence/,
+  );
+  assert.match(
+    answer(dogAndFence, hens(9), parts(dog(), hen())) as string,
+    /5 parts are no whole number of hens, 2 parts each/,
+  );
+  assert.deepEqual(refused(dogAndFence, hens(10), parts(hen())), [
+    "givens.parts: does not say how many parts dogs have",
+  ]);
+  assert.deepEqual(
+    refused(
+      dogAndFence,
+      { ask: "things-from-parts", of: "animal.dog", "parts-in-all": 8 },
+      parts(dog()),
+    ),
+    ["question.of: dogs stand in sight, and things-from-parts counts those behind the fence"],
+  );
+  assert.deepEqual(refused(dogs, hens(10), parts(dog(), hen())), [
+    "question.ask: things-from-parts counts the things behind one fence, and the scene has none",
+  ]);
+  assert.deepEqual(
+    refused(
+      scene({ holder: "fence", items: [] }, { holder: "fence", items: [] }),
+      hens(10),
+      parts(hen()),
+    ),
+    ["question.ask: things-from-parts counts the things behind one fence, and the scene has 2"],
+  );
+  assert.deepEqual(
+    refused(fence, { ask: "things-from-parts", of: "animal.hen", "parts-in-all": 0 }, parts(hen())),
+    ["question.parts-in-all: must be from 1 to 100"],
+  );
+  assert.deepEqual(
+    refused(fence, hens(10), { ...parts(hen()), moves: [{ from: 0, to: 0, count: 1 }] }),
+    [
+      "givens.moves: things-from-parts takes no moves",
+      "givens.moves[0].to: is the same group as givens.moves[0].from",
+    ],
+  );
+});
+
+test("heads-and-legs tells two kinds behind a fence apart by their heads and their legs", () => {
+  const rabbits = (heads: number, all: number) => ({
+    ask: "heads-and-legs",
+    of: "animal.rabbit",
+    heads,
+    "parts-in-all": all,
+  });
+  const legs = parts(hen(), ["animal.rabbit", 4]);
+  assert.deepEqual(ask(fence, rabbits(5, 14), legs), {
+    proved: true,
+    answer: { number: 2 },
+    reads: ["groups[0].holder"],
+  });
+  assert.deepEqual(answer(fence, { ...rabbits(5, 14), of: "animal.hen" }, legs), { number: 3 });
+  assert.match(
+    answer(fence, rabbits(5, 13), legs) as string,
+    /no 5 things, some of each, have 13 parts/,
+  );
+  assert.match(answer(fence, rabbits(5, 20), legs) as string, /no 5 things/);
+  assert.deepEqual(refused(fence, rabbits(5, 14), parts(hen())), [
+    "givens.parts: heads-and-legs needs the parts of two things, those behind the fence",
+    "question.of: givens.parts names no rabbits",
+  ]);
+  assert.deepEqual(refused(fence, rabbits(5, 14), parts(hen(), ["animal.rabbit", 2])), [
+    "givens.parts: the two things have as many parts each, so their parts cannot tell them apart",
+  ]);
+  assert.deepEqual(refused(fence, rabbits(5, 14), parts(hen(), hen(4))), [
+    "question.of: givens.parts names no rabbits",
+  ]);
+  assert.deepEqual(refused(dogAndFence, rabbits(5, 14), legs), [
+    "groups[0].items: heads-and-legs counts only the things behind the fence, and none stand in sight",
+  ]);
+  assert.deepEqual(refused(fence, { ...rabbits(1, 14), heads: 1 }, legs), [
+    "question.heads: must be from 2 to 24",
+  ]);
+});
+
+test("a fence refuses every question that counts what the picture shows", () => {
+  assert.deepEqual(refused(dogAndFence, { ask: "how-many" }), [
+    "groups[1].holder: a fence hides what stands behind it, and how-many counts what the picture shows",
+  ]);
+  assert.deepEqual(groupsSolver.facts(dogAndFence as never), ["groups[0].items[0]"]);
+});
+
+test("the examples of the topics legs-and-ears and attributes prove their keys", () => {
+  const tasks = {
+    "legs-and-ears 1": {
+      scene: wheels,
+      question: { ask: "how-many-parts" },
+      givens: parts(["transport.bicycle", 2], ["transport.car", 4]),
+      options: numbers(4, 8, 10, 11, 16),
+      key: 2,
+    },
+    "legs-and-ears 2": {
+      scene: dogs,
+      question: { ask: "parts-to-reach", of: "animal.dog", target: 16 },
+      givens: parts(dog()),
+      options: numbers(2, 3, 4, 8, 16),
+      key: 0,
+    },
+    "legs-and-ears 3": {
+      scene: fence,
+      question: { ask: "things-from-parts", of: "animal.hen", "parts-in-all": 10 },
+      givens: parts(hen()),
+      options: numbers(4, 5, 6, 10, 20),
+      key: 1,
+    },
+    "legs-and-ears 4": {
+      scene: dogAndFence,
+      question: { ask: "things-from-parts", of: "animal.hen", "parts-in-all": 10 },
+      givens: parts(dog(), hen()),
+      options: numbers(2, 3, 4, 5, 6),
+      key: 1,
+    },
+    "legs-and-ears 5": {
+      scene: fence,
+      question: { ask: "heads-and-legs", of: "animal.rabbit", heads: 5, "parts-in-all": 14 },
+      givens: parts(hen(), ["animal.rabbit", 4]),
+      options: numbers(1, 2, 3, 4, 5),
+      key: 1,
+    },
+    "legs-and-ears pens": {
+      scene: pens,
+      question: { ask: "which-holder-most-parts" },
+      givens: parts(["animal.cow", 4], hen(), ["animal.duck", 2]),
+      options: texts("A", "B", "C", "A and C", "B and C"),
+      key: 0,
+    },
+    "attributes 5": {
+      scene: fruitBaskets,
+      question: {
+        ask: "which-holder-fits",
+        fits: [
+          { of: "fruit.apple", count: 3 },
+          { of: "fruit.pear", count: 0 },
+        ],
+      },
+      options: texts("A", "B", "C", "D", "None of them"),
+      key: 2,
+    },
+  };
+  for (const [name, task] of Object.entries(tasks))
+    for (const turned of turns({ solver: "groups", ...task }))
+      assert.deepEqual(checkTask(turned), [], name);
 });

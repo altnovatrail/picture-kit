@@ -45,7 +45,7 @@ test("the course names each grade once, with a module and skills of distinct ids
   assert.deepEqual(
     course.grades.map((g) => [g.grade, g.skills.length]),
     [
-      [1, 21],
+      [1, 30],
       [2, 23],
       [3, 26],
       [4, 29],

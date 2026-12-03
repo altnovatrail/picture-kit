@@ -139,5 +139,7 @@
     "grade": 6,
     "why": "the fewest and the most glue drops holding eleven cubes together",
     "skills": ["buildings-and-surfaces"]
-  }
+  },
+  { "grade": 1, "why": "a small building of four cubes, an option to choose", "skills": ["views"] },
+  { "grade": 1, "why": "three towers in a row, an option to choose", "skills": ["views"] }
 ]

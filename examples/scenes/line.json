@@ -400,5 +400,58 @@
     "unseen": 4,
     "gaps": ["1 cm", "2 cm", "4 cm", "", "32 cm"],
     "total": "63 cm"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["animal.dog", "animal.cat", "animal.rabbit", "animal.hen", "animal.duck"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["toy.teddy", "toy.soccer-ball", "transport.car", "toy.doll", "toy.kite", "toy.drum"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "toy.drum",
+      "toy.soccer-ball",
+      "toy.kite",
+      "transport.car",
+      "toy.teddy",
+      "toy.doll",
+      "toy.yo-yo"
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.boy", "person.boy", "person.girl", "person.girl", "person.boy"],
+    "labels": ["Leo", "Raj", "Ana", "Mei", "Tom"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "fruit.apple",
+      "fruit.pear",
+      "fruit.lemon",
+      "fruit.banana",
+      "fruit.peach",
+      "fruit.kiwi"
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["place.house", "place.house", "place.house"],
+    "labels": ["?", "?", "?"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["place.house", "place.house", "place.house", "place.house"],
+    "labels": ["?", "?", "?", "?"]
   }
 ]

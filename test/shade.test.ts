@@ -236,6 +236,22 @@ test("the words say the frame, every point, line, arc, region and length, and ne
   assert.equal(arcWords(100), "5/18 of a circle");
 });
 
+test("the words say O is the centre whenever the scene uses O, letters written or not", () => {
+  const centre = "O is its centre.";
+  const count = (said: string) => said.split(centre).length - 1;
+  const through = { regions: [{ path: ["A", "B", "O"] }, { path: ["O", "C", "D"] }] };
+  const unlettered = shade.describe(paint(square(through)).scene);
+  assert.equal(count(unlettered), 1);
+  assert.match(unlettered, /The picture writes no letters; they name the points here\./);
+  assert.match(unlettered, /A grey region with corners A, B and O\./);
+  assert.equal(count(shade.describe(paint(square({ letters: ["A", "B"], ...through })).scene)), 1);
+  assert.equal(count(shade.describe(paint(square({ letters: true, ...through })).scene)), 1);
+  assert.equal(count(shade.describe(paint(square({ letters: ["A", "O"] })).scene)), 1);
+  assert.equal(count(shade.describe(paint(square()).scene)), 0);
+  assert.equal(count(shade.describe(paint(square({ letters: true })).scene)), 0);
+  assert.equal(count(shade.describe(gallery[14]!)), 0, "a circle says its centre O once");
+});
+
 test("numbers a + b√d are exact, turns are proved, and amounts are written one way", () => {
   assert.equal(fSign(3, f(2, -1)), 1, "2 − √3 is above 0");
   assert.equal(fSign(3, f(1, -1)), -1, "1 − √3 is below 0");

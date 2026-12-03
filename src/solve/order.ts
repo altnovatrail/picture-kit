@@ -2,8 +2,9 @@ import type { LineScene } from "../kinds/line.ts";
 import { isObject } from "../objects.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { checkThing, type Thing, wordOf } from "../things.ts";
+import { article } from "../words.ts";
 import { type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, flagOf } from "./question.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /**
  * Who is a child or an animal of an order, as the givens name it: a name,
@@ -16,12 +17,17 @@ export type Who = string | Thing;
 /**
  * A clue about the start order, before any event. ahead and behind compare
  * two anywhere in the order, right-ahead and right-behind put one next to
- * the other; at and not-at put one in a place counted from the front, a
+ * the other; next-to and not-next-to put one beside the other, or not, on
+ * either side; at and not-at put one in a place counted from the front, a
  * number or "last". An order of heights or ages is an order too: its front
  * is the tallest or the oldest, so "Ana is taller than Mei" is Ana ahead of Mei.
  */
 export type OrderClue =
-  | { who: Who; is: "ahead" | "behind" | "right-ahead" | "right-behind"; of: Who }
+  | {
+      who: Who;
+      is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
+      of: Who;
+    }
   | { who: Who; is: "at" | "not-at"; place: number | "last" };
 
 /**
@@ -39,7 +45,8 @@ export type OrderEvent =
  * order; with a scene, the row is the start order — its first thing the
  * front unless marker says that the first thing (an ice cream, a flag) only
  * marks the front and stands in no place —, and fill names who stands in
- * its question marks, in an order the clues decide. A label 1st, 2nd …
+ * its question marks, in an order the clues decide: a place drawn as "?",
+ * or a thing whose label is "?", a house waiting for its child. A label 1st, 2nd …
  * names a place and must be that place; any other label is a name.
  */
 export type OrderGivens = {
@@ -63,11 +70,28 @@ export type OrderGivens = {
  *
  * - `first`, `last`: who is at the front or at the back — by name as a
  *   text, or a thing of the row with no name as a thing.
- * - `at-place`: who is at givens.place, counted from the front.
- * - `place-of`: the place of givens.child counted from the front, a number.
+ * - `at-place`: who is at givens.place, counted from the front, or with
+ *   from "right" from the back, the right end of a row.
+ * - `place-of`: the place of givens.child counted from the front, or with
+ *   from "right" from the back, a number.
  * - `line-length`: how many stand in a line where one child is
  *   givens.fromFront from the front and givens.fromBack from the back, a
  *   number; it reads no scene and takes no other givens.
+ *
+ * The questions of places in a row the scene draws, left and right as we
+ * look at the picture, its front on the left:
+ *
+ * - `next-to`: who stands just beside of on side.
+ * - `two-steps`: who stands at the end of steps, two or three of "left"
+ *   and "right", one place each, from of.
+ * - `between`: who stands between the two of of, the one; with count true,
+ *   how many stand there, a number.
+ * - `how-many-beside`: how many stand on side of of, a number.
+ * - `their-side`: who stands on side of of, a child who faces us, whose
+ *   left is our right.
+ *
+ * A step off the row, or none or several between two where one is asked,
+ * has no answer.
  *
  * The solver tries every order of the children, or every way to fill the
  * row's question marks, that keeps every clue and lets every pass happen,
@@ -77,21 +101,55 @@ export type OrderGivens = {
  * clues and four events.
  */
 export type OrderQuestion = {
-  ask: "first" | "last" | "at-place" | "place-of" | "line-length";
+  ask:
+    | "first"
+    | "last"
+    | "at-place"
+    | "place-of"
+    | "line-length"
+    | "next-to"
+    | "two-steps"
+    | "between"
+    | "how-many-beside"
+    | "their-side";
+  of?: Who | Who[];
+  side?: Side;
+  steps?: Side[];
+  count?: boolean;
+  from?: Side;
 };
 
 const members = {
   first: [],
   last: [],
-  "at-place": [],
-  "place-of": [],
+  "at-place": ["from"],
+  "place-of": ["from"],
   "line-length": [],
+  "next-to": ["of", "side"],
+  "two-steps": ["of", "steps"],
+  between: ["of", "count"],
+  "how-many-beside": ["of", "side"],
+  "their-side": ["of", "side"],
 } as const;
+
+const sides = ["left", "right"] as const;
+type Side = (typeof sides)[number];
+/** The asks of places in a row the scene draws, each about one of it, of. */
+const placeAsks = ["next-to", "two-steps", "between", "how-many-beside", "their-side"];
 
 const most = 6;
 const clueMost = 8;
 const eventMost = 4;
-const relations = ["ahead", "behind", "right-ahead", "right-behind", "at", "not-at"] as const;
+const relations = [
+  "ahead",
+  "behind",
+  "right-ahead",
+  "right-behind",
+  "at",
+  "not-at",
+  "next-to",
+  "not-next-to",
+] as const;
 const doings = ["passes", "leaves", "joins"] as const;
 const placeLabel = /^([1-9][0-9]?)(st|nd|rd|th)$/;
 /** The members of a line the order reads: its things and their labels. */
@@ -233,6 +291,10 @@ function startOf(scene: LineScene | undefined, g: Obj, problems: Problems): Star
       problems.push(`things[${i}]: an empty place is no one in the line`);
       continue;
     }
+    if (label === "?") {
+      slots.push(undefined);
+      continue;
+    }
     if (isAsk(t)) {
       if (label !== "" && !ordinalLabel)
         problems.push(`labels[${i}]: a question mark is a place to fill, and carries no name`);
@@ -268,7 +330,11 @@ function startOf(scene: LineScene | undefined, g: Obj, problems: Problems): Star
 }
 
 type ReadClue =
-  | { who: number; is: "ahead" | "behind" | "right-ahead" | "right-behind"; of: number }
+  | {
+      who: number;
+      is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
+      of: number;
+    }
   | { who: number; is: "at" | "not-at"; place: number | "last" };
 type ReadEvent =
   | { who: number; does: "passes"; whom: number }
@@ -282,6 +348,9 @@ type Read = {
   events: ReadEvent[];
   place?: number;
   child?: number;
+  /** The question's own: the one or two it is about, and the end places are counted from. */
+  of?: number[];
+  fromRight?: boolean;
 };
 
 function readClues(g: Obj, start: Start, problems: Problems): ReadClue[] {
@@ -374,11 +443,71 @@ function readEvents(
   return { events: out, in: inLine };
 }
 
+/**
+ * readQuestion reads the members of a question about places in a row: the one or two it is
+ * about, among those in the line after the events, its side or steps, and the end it counts from.
+ */
+function readQuestion(
+  ask: OrderQuestion["ask"],
+  q: Obj,
+  scene: LineScene | undefined,
+  start: Start,
+  after: readonly number[],
+  read: Read,
+  problems: Problems,
+): void {
+  if (q.from !== undefined) {
+    if (!scene) problems.push("question.from: counts along a row the scene draws");
+    else read.fromRight = oneOf(q.from, sides, "question.from", problems) === "right";
+  }
+  if (!placeAsks.includes(ask)) return;
+  if (!scene) sceneless(ask, "a row of a line", problems);
+  if (ask === "two-steps") {
+    const steps = list(q.steps, "question.steps", problems, 2, 3);
+    steps.forEach((step, i) => {
+      if (step === "up" || step === "down")
+        problems.push(`question.steps[${i}]: a row has no ${step}; a step goes left or right`);
+      else oneOf(step, sides, `question.steps[${i}]`, problems);
+    });
+    if (steps.length > 0 && steps.every((s) => s === "left" || s === "right")) {
+      const net = steps.reduce((sum: number, s) => sum + (s === "right" ? 1 : -1), 0);
+      if (net === 0)
+        problems.push("question.steps: come back to where they start, which names the answer");
+    }
+  } else if (ask === "between") flagOf(q.count, "question.count", problems);
+  else oneOf(q.side, sides, "question.side", problems);
+  const two = ask === "between";
+  const whos: unknown[] = two
+    ? list(q.of, "question.of", problems, 2, 2)
+    : q.of === undefined
+      ? []
+      : [q.of];
+  if (!two && q.of === undefined) problems.push(`question.of: name the one ${ask} starts from`);
+  const of: number[] = [];
+  whos.forEach((who, i) => {
+    const path = two ? `question.of[${i}]` : "question.of";
+    if (!checkWho(who, path, problems)) return;
+    const at = find(who as Who, start.people, after, path, problems);
+    if (at !== undefined) of.push(at);
+  });
+  if (two && of.length === 2 && of[0] === of[1])
+    problems.push("question.of[1]: is the same as question.of[0]");
+  if (ask === "their-side" && of.length === 1) {
+    const thing = start.people[of[0]!]!.thing;
+    if (thing !== undefined && !(typeof thing === "string" && thing.startsWith("person.")))
+      problems.push(
+        `question.of: their-side asks of a child who faces us, not ${article(wordOf(thing))}`,
+      );
+  }
+  if (of.length === whos.length && whos.length > 0) read.of = of;
+}
+
 function readGivens(
   ask: OrderQuestion["ask"],
   givens: unknown,
   scene: LineScene | undefined,
   problems: Problems,
+  q: Obj = {},
 ): Read | undefined {
   const g: Obj = givens === undefined ? {} : isObj(givens) ? givens : {};
   if (givens !== undefined && !isObj(givens)) {
@@ -405,6 +534,7 @@ function readGivens(
   const clues = readClues(g, start, problems);
   const { events, in: after } = readEvents(g, start, problems);
   const read: Read = { start, clues, events };
+  readQuestion(ask, q, scene, start, after, read, problems);
   if (ask === "at-place") {
     const before = problems.length;
     const place = int(g.place, "givens.place", problems, 1, Math.max(1, after.length));
@@ -425,7 +555,12 @@ function check(question: unknown, givens: unknown, scene: LineScene | undefined)
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
-  readGivens(read.ask, givens, scene, problems);
+  const r = readGivens(read.ask, givens, scene, problems, read.q);
+  // A row the clues and events leave as drawn has one answer or none, told here rather than proved.
+  if (r && problems.length === 0 && r.start.fills.length === 0 && r.events.length === 0) {
+    const answer = answerOf(read.q as OrderQuestion, r.start.slots as number[], r);
+    if (typeof answer === "string") problems.push(`question.ask: ${answer}`);
+  }
   return problems;
 }
 
@@ -444,8 +579,12 @@ function keeps(line: readonly number[], clue: ReadClue): boolean {
       return at > of;
     case "right-ahead":
       return at === of - 1;
-    default:
+    case "right-behind":
       return at === of + 1;
+    case "next-to":
+      return Math.abs(at - of) === 1;
+    default:
+      return Math.abs(at - of) !== 1;
   }
 }
 
@@ -466,20 +605,62 @@ function happen(start: readonly number[], events: readonly ReadEvent[]): number[
   return line;
 }
 
-function answerOf(ask: OrderQuestion["ask"], line: readonly number[], r: Read): Value {
+const shift = (side: Side) => (side === "left" ? -1 : 1);
+
+/** answerOf answers a question of one order, or says why that order has no answer. */
+function answerOf(q: OrderQuestion, line: readonly number[], r: Read): Value | string {
   const people = r.start.people;
+  const n = line.length;
+  const at = (p: number, why: string): Value | string =>
+    p >= 0 && p < n ? people[line[p]!]!.value : why;
+  const ask = q.ask;
   if (ask === "first") return people[line[0]!]!.value;
-  if (ask === "last") return people[line[line.length - 1]!]!.value;
-  if (ask === "at-place") return people[line[r.place! - 1]!]!.value;
-  return { number: line.indexOf(r.child!) + 1 };
+  if (ask === "last") return people[line[n - 1]!]!.value;
+  if (ask === "at-place") return people[line[r.fromRight ? n - r.place! : r.place! - 1]!]!.value;
+  if (ask === "place-of") {
+    const p = line.indexOf(r.child!);
+    return { number: r.fromRight ? n - p : p + 1 };
+  }
+  const of = r.of!.map((o) => line.indexOf(o));
+  const from = of[0]!;
+  const first = people[line[from]!]!.value;
+  const name = "thing" in first ? `the ${say(first)}` : say(first);
+  const end = (side: Side) => `${name} stands at the ${side} end; no one stands on its ${side}`;
+  switch (ask) {
+    case "next-to":
+      return at(from + shift(q.side!), end(q.side!));
+    case "their-side": {
+      const ours: Side = q.side === "left" ? "right" : "left";
+      return at(from + shift(ours), `${name} has no one on their ${q.side}`);
+    }
+    case "two-steps": {
+      let p = from;
+      for (const step of q.steps!) {
+        p += shift(step);
+        if (p < 0 || p >= n) return `the steps from ${name} leave the row`;
+      }
+      return at(p, "");
+    }
+    case "how-many-beside":
+      return { number: q.side === "left" ? from : n - 1 - from };
+    default: {
+      const [a, b] = [Math.min(...of), Math.max(...of)];
+      if (q.count === true) return { number: b - a - 1 };
+      if (b - a === 2) return people[line[a + 1]!]!.value;
+      return b - a === 1
+        ? "no one stands between them"
+        : `${b - a - 1} stand between them; ask how many, with count`;
+    }
+  }
 }
 
 function solve(scene: LineScene | undefined, question: OrderQuestion, givens: OrderGivens): Proof {
   const reads = scene ? facts(scene) : [];
   if (question.ask === "line-length")
     return solved({ number: givens.fromFront! + givens.fromBack! - 1 }, reads);
-  const r = readGivens(question.ask, givens, scene, [])!;
+  const r = readGivens(question.ask, givens, scene, [], question as unknown as Obj)!;
   const answers = new Map<string, Value>();
+  const none = new Set<string>();
   let fitting = 0;
   for (const fill of permutations(r.start.fills)) {
     let k = 0;
@@ -488,10 +669,12 @@ function solve(scene: LineScene | undefined, question: OrderQuestion, givens: Or
     const line = happen(start, r.events);
     if (!line) continue;
     fitting++;
-    const value = answerOf(question.ask, line, r);
-    answers.set(keyOf(value), value);
+    const value = answerOf(question, line, r);
+    if (typeof value === "string") none.add(value);
+    else answers.set(keyOf(value), value);
   }
   if (fitting === 0) return unsolved("no order keeps every clue and lets every pass happen", reads);
+  if (none.size > 0) return unsolved([...none].join("; "), reads);
   const found = [...answers.values()];
   if (found.length === 1) return solved(found[0]!, reads);
   return unsolved(

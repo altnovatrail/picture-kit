@@ -61,6 +61,56 @@ const lefts = [
   [3, 2, 2],
   [2, 1, 1],
 ].map((v) => one(v));
+/** building is a picture option of which-building: a building told whole, and no view. */
+const building = (heights: number[][]) => ({ kind: "views", heights });
+/** The options of the grade 1 scenes: the view from the front, from behind, from above and the buildings. */
+const rowFront = [[2, 3, 1], [1, 3, 2], [[1, 1, 1]], [1, 3], [1, 3, 3]].map((v) => one(v));
+const rowBack = [[3, 1, 2], [[1, 1, 1]], [2, 3], [2, 1, 3], [2, 2, 3]].map((v) => one(v));
+const twoRowsTop = [
+  [3, 1, 2],
+  [
+    [0, 0, 1],
+    [1, 1, 0],
+  ],
+  [
+    [1, 0, 1],
+    [1, 1, 0],
+  ],
+  [
+    [1, 0, 1],
+    [1, 1, 1],
+  ],
+  [
+    [0, 0, 0],
+    [1, 1, 0],
+  ],
+].map((v) => one(v));
+const buildings = [
+  [[2, 1]],
+  [
+    [1, 1],
+    [1, 0],
+  ],
+  [
+    [0, 2],
+    [1, 1],
+  ],
+  [
+    [1, 1],
+    [3, 0],
+  ],
+  [
+    [1, 1],
+    [2, 0],
+  ],
+].map((h) => building(h));
+const deepLeft = [
+  [2, 1, 1],
+  [1, 1, 2],
+  [2, 1],
+  [1, 1, 1],
+  [2, 2, 1],
+].map((v) => one(v));
 
 /** The question each scene of the gallery is drawn for, its picture options, and its answer. */
 const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
@@ -76,6 +126,12 @@ const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
   [9, { ask: "lakes" }, undefined, { number: 2 }],
   [10, { ask: "how-many-cubes" }, undefined, { number: 13 }],
   [11, { ask: "which-view" }, lefts, { letter: "A" }],
+  [12, { ask: "which-view" }, rowFront, { letter: "B" }],
+  [13, { ask: "which-view" }, rowBack, { letter: "D" }],
+  [14, { ask: "side", view: 0 }, undefined, { text: "back" }],
+  [15, { ask: "which-view" }, twoRowsTop, { letter: "C" }],
+  [16, { ask: "which-building" }, buildings, { letter: "E" }],
+  [17, { ask: "which-view" }, deepLeft, { letter: "A" }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -197,7 +253,7 @@ test("a question the scene cannot answer is refused with its path", () => {
       undefined,
       undefined,
       [
-        "question.ask: must be one of most-cubes, fewest-cubes, how-many-cubes, stack, which-view, side, spare, water, lakes",
+        "question.ask: must be one of most-cubes, fewest-cubes, how-many-cubes, stack, which-view, side, spare, water, lakes, which-building",
       ],
     ],
     [
@@ -362,4 +418,202 @@ test("a question the scene cannot answer is refused with its path", () => {
   for (const [scene, question, choices, givens, problems] of cases)
     assert.deepEqual(refused(scene, question, choices, givens), problems, JSON.stringify(question));
   assert.deepEqual(viewsSolver.solve(undefined, { ask: "water" }, {}).proved, false);
+});
+
+test("which-building finds the one building of the options that gives every view drawn", () => {
+  for (const [i, question, choices, key] of [
+    [16, { ask: "which-building" }, buildings, 4],
+    [12, { ask: "which-view" }, rowFront, 1],
+    [13, { ask: "which-view" }, rowBack, 3],
+    [15, { ask: "which-view" }, twoRowsTop, 2],
+  ] as const) {
+    const task = { solver: "views", scene: gallery[i], question, ...pictures(choices), key };
+    for (const t of turns(task)) assert.deepEqual(checkTask(t), [], `scene ${i}`);
+  }
+  const stamps = ["front", "back", "left", "right", "top"].map((text) => ({ text }));
+  const side = {
+    solver: "views",
+    scene: gallery[14],
+    question: { ask: "side", view: 0 },
+    options: stamps,
+    key: 1,
+  };
+  for (const t of turns(side)) assert.deepEqual(checkTask(t), []);
+  // A building of cubes is an option too, read without the empty rows and places at its edges.
+  const cubes = (heights: number[][]) => ({ kind: "cubes", structures: [{ heights }] });
+  const stacked = {
+    kind: "cubes",
+    structures: [
+      {
+        cubes: [
+          [3, 5, 0],
+          [3, 6, 0],
+          [4, 5, 0],
+          [3, 6, 1],
+        ],
+      },
+    ],
+  };
+  const mixed = [
+    cubes([
+      [1, 1],
+      [1, 0],
+    ]),
+    {
+      ...building([
+        [0, 0, 0],
+        [0, 1, 1],
+        [0, 2, 0],
+      ]),
+      plan: true,
+    },
+    cubes([[2, 1]]),
+  ];
+  assert.deepEqual(answer(gallery[16], { ask: "which-building" }, mixed), { letter: "B" });
+  assert.deepEqual(answer(gallery[16], { ask: "which-building" }, [mixed[0], stacked]), {
+    letter: "B",
+  });
+  // Two buildings that both give the views prove nothing, and none has no answer.
+  const two = answer(gallery[16], { ask: "which-building" }, [
+    building([
+      [1, 1],
+      [2, 0],
+    ]),
+    {
+      ...building([
+        [2, 1],
+        [1, 0],
+      ]),
+      plan: true,
+    },
+  ]) as { candidates: unknown; why: string };
+  assert.deepEqual(two.candidates, [{ letter: "A" }, { letter: "B" }]);
+  assert.equal(two.why, "more than one picture option shows every view");
+  const none = answer(gallery[16], { ask: "which-building" }, [mixed[0], mixed[2]]) as {
+    candidates: unknown;
+    why: string;
+  };
+  assert.deepEqual(none.candidates, []);
+  assert.equal(none.why, "no picture option is a building that shows every view");
+  const proof = prove(
+    "views",
+    gallery[16],
+    { ask: "which-building" },
+    undefined,
+    pictures(buildings),
+  );
+  assert.deepEqual(unread(viewsSolver.facts(gallery[16]!), proof.reads), []);
+  assert.deepEqual(proof.reads, ["views[0]", "views[1]"]);
+});
+
+test("which-building reads views alone, each from its side, and one building an option", () => {
+  const own = "a picture option of which-building is one building";
+  const cases: [unknown, unknown[] | undefined, string[]][] = [
+    [
+      gallery[16],
+      undefined,
+      [
+        "choices: which-building answers by the letter of a picture option, and the task has none; give two or more",
+      ],
+    ],
+    [
+      gallery[16],
+      [buildings[0], one([2, 1]), { kind: "views", heights: [[1, "?"]], plan: true }],
+      [
+        `choices[1]: ${own}, its every stack a number, and no view`,
+        `choices[2]: ${own}, its every stack a number, and no view`,
+      ],
+    ],
+    [
+      gallery[16],
+      [buildings[0], examples("die")[0], gallery[16]],
+      [
+        "choices[1]: must be a scene of views or of cubes; a picture option of which-building is one building",
+        `choices[2]: ${own}, its every stack a number, and no view`,
+      ],
+    ],
+    [
+      gallery[16],
+      [
+        buildings[0],
+        { kind: "cubes", structures: [{ heights: [[1]] }, { heights: [[2]] }] },
+        {
+          kind: "cubes",
+          structures: [
+            { heights: [[1, 1]], marks: [{ cube: [0, 0, 0], face: "top", thing: "fruit.apple" }] },
+          ],
+        },
+        {
+          kind: "cubes",
+          structures: [
+            {
+              cubes: [
+                [0, 0, 0],
+                [0, 0, 1],
+                [1, 0, 1],
+              ],
+            },
+          ],
+        },
+        {
+          kind: "cubes",
+          structures: [
+            {
+              heights: [
+                [1, 1],
+                [0, 2],
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        `choices[1]: ${own}, and the scene holds 2`,
+        `choices[2]: ${own}, with no marks on its faces`,
+        `choices[3]: ${own}, its cubes in stacks on the floor`,
+        `choices[4]: ${own} that the picture shows whole, with no place a cube could hide`,
+      ],
+    ],
+    [
+      gallery[16],
+      [
+        buildings[0],
+        buildings[1],
+        building([
+          [0, 0],
+          [1, 1],
+          [1, 0],
+        ]),
+      ],
+      ["choices[2]: is the same building as choices[1]"],
+    ],
+    [
+      gallery[12],
+      buildings,
+      [
+        "views[0].ask: only which-view reads a view asked",
+        "heights: which-building finds the building of the views; leave heights out",
+      ],
+    ],
+    [
+      gallery[14],
+      buildings,
+      [
+        "heights: which-building finds the building of the views; leave heights out",
+        "views: which-building reads views, each from a side it names",
+      ],
+    ],
+  ];
+  for (const [scene, choices, problems] of cases)
+    assert.deepEqual(refused(scene, { ask: "which-building" }, choices), problems);
+  // The gate refuses a single picture option first; the solver's own check says it too.
+  assert.deepEqual(
+    viewsSolver.check({ ask: "which-building" }, undefined, gallery[16], pictures([buildings[0]])),
+    [
+      "choices: which-building answers by the letter of a picture option, and the task has one; give two or more",
+    ],
+  );
+  assert.deepEqual(refused(undefined, { ask: "which-building" }, buildings), [
+    "scene: which-building reads a scene of views, and the task has none",
+  ]);
 });

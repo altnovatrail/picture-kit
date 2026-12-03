@@ -1349,5 +1349,112 @@
       ["", "", "", "", "", ""],
       ["", "", "", "", "", null]
     ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "thing": "fruit.apple" }, { "thing": "fruit.pear" }, { "thing": "fruit.lemon" }],
+      [{ "thing": "fruit.strawberry" }, { "thing": "fruit.kiwi" }, { "thing": "fruit.banana" }],
+      [{ "thing": "fruit.melon" }, { "thing": "fruit.peach" }, { "thing": "fruit.mango" }]
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "thing": "animal.cat" }, "", { "thing": "animal.dog" }, ""],
+      ["", { "thing": "animal.rabbit" }, "", { "thing": "animal.hen" }],
+      [{ "thing": "animal.duck" }, "", { "thing": "animal.cow" }, ""],
+      ["", { "thing": "animal.mouse" }, "", { "thing": "animal.horse" }]
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [
+        { "thing": "toy.teddy" },
+        { "thing": "toy.soccer-ball" },
+        { "thing": "toy.kite" },
+        { "thing": "toy.drum" }
+      ],
+      [
+        { "thing": "toy.doll" },
+        { "thing": "toy.robot" },
+        { "thing": "toy.yo-yo" },
+        { "thing": "toy.bell" }
+      ]
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "thing": "toy.kite" }, { "thing": "toy.soccer-ball" }, { "thing": "toy.drum" }],
+      [{ "thing": "animal.cat" }, { "thing": "toy.doll" }, { "thing": "transport.car" }],
+      [{ "thing": "animal.duck" }, { "thing": "toy.teddy" }, { "thing": "toy.bell" }]
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [
+        { "thing": "fruit.apple" },
+        { "thing": "animal.dog" },
+        { "thing": "toy.kite" },
+        { "thing": "toy.bell" }
+      ],
+      [
+        { "thing": "fruit.pear" },
+        { "thing": "animal.cat" },
+        { "thing": "toy.drum" },
+        { "thing": "toy.robot" }
+      ],
+      [
+        { "thing": "fruit.lemon" },
+        { "thing": "animal.duck" },
+        { "thing": "toy.doll" },
+        { "thing": "toy.gift" }
+      ],
+      [
+        { "thing": "fruit.kiwi" },
+        { "thing": "animal.hen" },
+        { "thing": "toy.teddy" },
+        { "thing": "toy.balloon" }
+      ]
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [["", "", "", ""], ["", "", "", ""]],
+    "walls": [
+      { "cell": [1, 1], "side": "right" },
+      { "cell": [2, 1], "side": "right" },
+      { "cell": [1, 2], "side": "right" },
+      { "cell": [2, 2], "side": "right" }
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
+    "walls": [
+      { "cell": [1, 1], "side": "bottom" },
+      { "cell": [1, 2], "side": "bottom" },
+      { "cell": [1, 3], "side": "bottom" },
+      { "cell": [1, 3], "side": "right" },
+      { "cell": [2, 2], "side": "right" },
+      { "cell": [3, 2], "side": "right" },
+      { "cell": [2, 3], "side": "bottom" },
+      { "cell": [2, 4], "side": "bottom" }
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
+    "walls": [
+      { "cell": [1, 1], "side": "bottom" },
+      { "cell": [1, 2], "side": "bottom" },
+      { "cell": [1, 3], "side": "bottom" },
+      { "cell": [2, 1], "side": "right" },
+      { "cell": [2, 2], "side": "bottom" },
+      { "cell": [3, 2], "side": "right" }
+    ]
   }
 ]

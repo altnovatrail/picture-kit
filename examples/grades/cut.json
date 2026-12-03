@@ -93,5 +93,14 @@
     "grade": 6,
     "why": "two halves of a house are equal only turned over",
     "skills": ["cutting-ways"]
+  },
+  { "grade": 1, "why": "ten squares in steps; two equal parts", "skills": ["cutting"] },
+  { "grade": 1, "why": "a cake of nine squares, a cherry in three", "skills": ["cutting"] },
+  { "grade": 1, "why": "three parts; count the parts that touch A", "skills": ["cutting"] },
+  { "grade": 1, "why": "a small sheet; ways to cut two equal parts", "skills": ["cutting"] },
+  {
+    "grade": 1,
+    "why": "eight squares; which cut gives two parts of one shape",
+    "skills": ["cutting"]
   }
 ]

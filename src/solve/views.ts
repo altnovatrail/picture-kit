@@ -1,3 +1,4 @@
+import { type CubesScene, cubesOf } from "../kinds/cubes.ts";
 import { asksOf, known, type ViewsScene } from "../kinds/views.ts";
 import {
   type Bounds,
@@ -5,6 +6,7 @@ import {
   completions,
   fewest,
   fits,
+  hidden,
   highest,
   lakesOf,
   readViews,
@@ -16,9 +18,17 @@ import {
   viewOf,
   waterOf,
 } from "../kinds/views-parts.ts";
-import type { Problems } from "../read.ts";
+import { isObj, type Problems } from "../read.ts";
 import { alike, choicesOf, pick } from "./choice-scenes.ts";
-import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import {
+  letters,
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+} from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
@@ -42,6 +52,11 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `water`: how many cubes of water stand on the building when rain fills it to the brim, the
  *   water running off the edge of the floor.
  * - `lakes`: how many pools of water it holds, apart from one another.
+ * - `which-building`: which picture option is the building that shows every view the scene
+ *   draws, the scene its views alone, each from a side it names; each option one building, a
+ *   scene of views of a building told whole and no view, or a scene of cubes of one structure
+ *   whose cubes stand in stacks on the floor. A building and its views are read without the
+ *   rows and places that hold no cube at the edges.
  *
  * The most cubes stand where each place is as high as its column and its row let it; the fewest
  * pair the columns and the rows of the same height on one stack, a search of at most 5 columns
@@ -58,7 +73,8 @@ export type ViewsQuestion =
         | "which-view"
         | "spare"
         | "water"
-        | "lakes";
+        | "lakes"
+        | "which-building";
     }
   | { ask: "stack"; at?: [number, number] }
   | { ask: "side"; view: number | string };
@@ -73,6 +89,7 @@ const members = {
   spare: [],
   water: [],
   lakes: [],
+  "which-building": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -153,6 +170,82 @@ function checkChoice(choice: ViewsScene, path: string, problems: Problems): void
     problems.push(`${path}: a picture option of views is one view of no side, and no building`);
 }
 
+/** trim leaves out the rows and places of a building that hold no cube at its edges. */
+function trim(map: readonly (readonly number[])[]): number[][] {
+  const rows = map.flatMap((row, y) => (row.some((h) => h > 0) ? [y] : []));
+  const places = map[0]!.flatMap((_, x) => (map.some((row) => row[x]! > 0) ? [x] : []));
+  const [y0, y1, x0, x1] = [rows[0]!, rows.at(-1)!, places[0]!, places.at(-1)!];
+  return map.slice(y0, y1 + 1).map((row) => row.slice(x0, x1 + 1));
+}
+
+/** trimView leaves out the edges of a view that show no square. */
+function trimView(view: View): View {
+  if (Array.isArray(view[0])) return trim(view as number[][]);
+  const v = view as number[];
+  const at = v.flatMap((h, x) => (h > 0 ? [x] : []));
+  return v.slice(at[0]!, at.at(-1)! + 1);
+}
+
+/**
+ * buildingOf is the height map of a picture option of which-building, or the problem with it: a
+ * scene of views of a building told whole and no view, or a scene of cubes of one structure, its
+ * cubes in stacks on the floor, none hidden.
+ */
+function buildingOf(choice: unknown): number[][] | string {
+  const own = "a picture option of which-building is one building";
+  if (!isObj(choice)) return `must be a scene of views or of cubes; ${own}`;
+  if (choice.kind === "views") {
+    const scene = choice as ViewsScene;
+    const map = known(scene);
+    if (!map || (scene.views ?? []).length > 0)
+      return `${own}, its every stack a number, and no view`;
+    return trim(map);
+  }
+  if (choice.kind !== "cubes") return `must be a scene of views or of cubes; ${own}`;
+  const structures = (choice as CubesScene).structures;
+  if (structures.length !== 1) return `${own}, and the scene holds ${structures.length}`;
+  const st = structures[0]!;
+  if (st.marks !== undefined) return `${own}, with no marks on its faces`;
+  const cubes = cubesOf(st);
+  const xs = cubes.map((c) => c.x);
+  const ys = cubes.map((c) => c.y);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  const map = Array.from({ length: Math.max(...ys) - y0 + 1 }, () =>
+    Array.from({ length: Math.max(...xs) - x0 + 1 }, () => 0),
+  );
+  for (const c of cubes) map[c.y - y0]![c.x - x0]! += 1;
+  const at = new Set(cubes.map((c) => `${c.x} ${c.y} ${c.z}`));
+  if (cubes.some((c) => c.z > 0 && !at.has(`${c.x} ${c.y} ${c.z - 1}`)))
+    return `${own}, its cubes in stacks on the floor`;
+  if (hidden(map)) return `${own} that the picture shows whole, with no place a cube could hide`;
+  return trim(map);
+}
+
+/** checkBuilding holds a question of which-building to views alone and to buildings as options. */
+function checkBuilding(scene: ViewsScene, offered: Offered | undefined, problems: Problems): void {
+  const choices = offered?.choices ?? [];
+  if (choices.length < 2)
+    problems.push(
+      `choices: which-building answers by the letter of a picture option, and the task has ${choices.length === 0 ? "none" : "one"}; give two or more`,
+    );
+  const maps = choices.map((c, i) => {
+    const map = buildingOf(c);
+    if (typeof map === "string") problems.push(`choices[${i}]: ${map}`);
+    return map;
+  });
+  const keys = maps.map((m) => JSON.stringify(m));
+  keys.forEach((k, i) => {
+    const first = keys.indexOf(k);
+    if (typeof maps[i] !== "string" && first < i)
+      problems.push(`choices[${i}]: is the same building as choices[${first}]`);
+  });
+  if (scene.heights !== undefined)
+    problems.push("heights: which-building finds the building of the views; leave heights out");
+  const panels = scene.views ?? [];
+  if (panels.length === 0 || panels.some((p) => p.from === undefined))
+    problems.push("views: which-building reads views, each from a side it names");
+}
+
 function check(
   question: unknown,
   givens: unknown,
@@ -177,6 +270,10 @@ function check(
   const asked = panels.findIndex((p) => p.ask);
   if (asked >= 0 && ask !== "which-view")
     problems.push(`views[${asked}].ask: only which-view reads a view asked`);
+  if (ask === "which-building") {
+    checkBuilding(scene, offered, problems);
+    return problems;
+  }
   if (byViews.includes(ask)) {
     checkViews(ask, scene, problems);
     if (ask === "stack" && problems.length === 0) stackAt(scene, q.at, problems);
@@ -232,6 +329,23 @@ function solve(
   const reads = facts(scene);
   const map = known(scene);
   const panels = scene.views ?? [];
+  if (question.ask === "which-building") {
+    const right = (offered?.choices ?? []).flatMap((c, i) => {
+      const building = buildingOf(c) as number[][];
+      const all = panels.every((p) =>
+        sameView(trimView(viewOf(building, p.from!)), trimView(p.shows!)),
+      );
+      return all ? [{ letter: letters[i]! }] : [];
+    });
+    if (right.length === 1) return solved(right[0]!, reads);
+    return unsolved(
+      right.length === 0
+        ? "no picture option is a building that shows every view"
+        : "more than one picture option shows every view",
+      reads,
+      right,
+    );
+  }
   if (map === undefined) {
     const b = boundsOf(scene);
     const kept = scene.heights ? completions(scene.heights, (h) => fits(h, b)) : undefined;

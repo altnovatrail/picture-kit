@@ -211,7 +211,7 @@ test("a goal no way leads to has no answer", () => {
 
 test("a question, givens or cells the questions do not read are refused with their paths", () => {
   assert.deepEqual(refused(snail, { ask: "where" }, {}), [
-    "question.ask: must be one of reaches, fewest-steps",
+    "question.ask: must be one of reaches, fewest-steps, next-to, two-steps, between, how-many-beside, at-cell, at-crossing, pieces-after-cuts, largest-piece",
   ]);
   assert.deepEqual(refused(snail, { ask: "reaches", of: 1 }, { walker: "animal.snail" }), [
     "question.of: not a member of a question reaches",
@@ -304,7 +304,18 @@ test("a drawn way, or a sum beside the rows, is a fact the questions do not read
 });
 
 test("the solver lists its questions and facts, and reads no missing scene", () => {
-  assert.deepEqual(gridSolver.questions, ["reaches", "fewest-steps"]);
+  assert.deepEqual(gridSolver.questions, [
+    "reaches",
+    "fewest-steps",
+    "next-to",
+    "two-steps",
+    "between",
+    "how-many-beside",
+    "at-cell",
+    "at-crossing",
+    "pieces-after-cuts",
+    "largest-piece",
+  ]);
   assert.equal(
     gridSolver.solve(undefined, { ask: "reaches" }, { walker: "animal.cat" }).proved,
     false,
@@ -326,4 +337,301 @@ test("the solver lists its questions and facts, and reads no missing scene", () 
   ]);
   const left = { kind: "grid", cells: [[null, "", { fill: "red" }, "7"]] } as GridScene;
   assert.deepEqual(gridSolver.facts(left), ["cells[0][0]", "cells[0][3]"]);
+});
+
+// The boards of things and the cut sheets of grade 1, as the gallery draws them.
+const fruit = gallery[53]!; // apple, pear, lemon; strawberry, kiwi, banana; melon, peach, mango
+const animals = gallery[54]!; // four rows of animals with empty cells between
+const toys = gallery[55]!; // teddy, ball, kite, drum; doll, robot, yo-yo, bell
+const crossing = gallery[56]!; // kite, ball, drum; cat, doll, car; duck, teddy, bell
+const twoByFour = gallery[58]!; // pieces of 2, 2 and 4
+const threeByFour = gallery[59]!; // pieces of 3, 4, 3 and 2
+const things = (...ts: string[]) => ts.map((thing) => ({ thing }));
+
+test("the topics' examples of boards and sheets prove their keys under every order of the options", () => {
+  const tasks = [
+    {
+      scene: fruit,
+      question: { ask: "two-steps", of: "fruit.lemon", steps: ["left", "down"] },
+      options: things(
+        "fruit.kiwi",
+        "fruit.pear",
+        "fruit.banana",
+        "fruit.peach",
+        "fruit.strawberry",
+      ),
+      key: 0,
+    },
+    {
+      scene: twoByFour,
+      question: { ask: "pieces-after-cuts" },
+      options: numbers(1, 2, 3, 4, 8),
+      key: 2,
+    },
+    {
+      scene: threeByFour,
+      question: { ask: "largest-piece" },
+      options: numbers(2, 3, 4, 5, 12),
+      key: 2,
+    },
+    {
+      scene: crossing,
+      question: { ask: "at-crossing", row: "animal.cat", column: "toy.soccer-ball" },
+      options: things("toy.doll", "transport.car", "toy.teddy", "toy.kite", "animal.cat"),
+      key: 0,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "grid", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});
+
+test("the questions of places find a thing by its neighbours, steps, row and column", () => {
+  assert.deepEqual(ask(fruit, { ask: "next-to", of: "fruit.kiwi", side: "up" }, undefined), {
+    proved: true,
+    answer: { thing: "fruit.pear" },
+    reads: ["cells"],
+  });
+  assert.deepEqual(answer(fruit, { ask: "next-to", of: "fruit.kiwi", side: "left" }, undefined), {
+    thing: "fruit.strawberry",
+  });
+  assert.deepEqual(
+    answer(animals, { ask: "next-to", of: "animal.rabbit", side: "down" }, undefined),
+    "the cell below a rabbit is empty",
+  );
+  assert.deepEqual(
+    answer(
+      fruit,
+      { ask: "two-steps", of: "fruit.apple", steps: ["down", "right", "right"] },
+      undefined,
+    ),
+    { thing: "fruit.banana" },
+  );
+  assert.deepEqual(answer(fruit, { ask: "at-cell", row: 3, col: 2 }, undefined), {
+    thing: "fruit.peach",
+  });
+  assert.deepEqual(
+    answer(animals, { ask: "at-cell", row: 1, col: 2 }, undefined),
+    "the cell at row 1, column 2 is empty",
+  );
+  assert.deepEqual(
+    answer(
+      crossing,
+      { ask: "at-crossing", row: "toy.soccer-ball", column: "animal.cat" },
+      undefined,
+    ),
+    { thing: "toy.kite" },
+  );
+  assert.deepEqual(
+    answer(animals, { ask: "at-crossing", row: "animal.cat", column: "animal.rabbit" }, undefined),
+    "the cell where the row and the column meet is empty",
+  );
+  // How many beside counts things, not cells, up to the edge.
+  assert.deepEqual(
+    answer(animals, { ask: "how-many-beside", of: "animal.dog", side: "left" }, undefined),
+    { number: 1 },
+  );
+  assert.deepEqual(
+    answer(animals, { ask: "how-many-beside", of: "animal.dog", side: "down" }, undefined),
+    { number: 1 },
+  );
+  assert.deepEqual(
+    answer(animals, { ask: "how-many-beside", of: "animal.mouse", side: "up" }, undefined),
+    { number: 1 },
+  );
+  assert.deepEqual(
+    answer(toys, { ask: "how-many-beside", of: "toy.robot", side: "right" }, undefined),
+    { number: 2 },
+  );
+  assert.deepEqual(
+    answer(toys, { ask: "how-many-beside", of: "toy.teddy", side: "left" }, undefined),
+    { number: 0 },
+  );
+});
+
+test("between names the one thing between two, or counts them", () => {
+  const between = (scene: unknown, of: string[], count?: boolean) =>
+    ask(scene, { ask: "between", of, ...(count === undefined ? {} : { count }) }, undefined);
+  assert.deepEqual(between(toys, ["toy.teddy", "toy.kite"]), {
+    proved: true,
+    answer: { thing: "toy.soccer-ball" },
+    reads: ["cells"],
+  });
+  assert.deepEqual(
+    between(toys, ["toy.drum", "toy.teddy"], true).proved &&
+      between(toys, ["toy.drum", "toy.teddy"], true),
+    {
+      proved: true,
+      answer: { number: 2 },
+      reads: ["cells"],
+    },
+  );
+  assert.deepEqual(
+    answer(fruit, { ask: "between", of: ["fruit.mango", "fruit.lemon"] }, undefined),
+    { thing: "fruit.banana" },
+  );
+  assert.deepEqual(
+    answer(animals, { ask: "between", of: ["animal.cat", "animal.duck"], count: true }, undefined),
+    { number: 0 },
+  );
+  const none = between(animals, ["animal.cat", "animal.duck"]);
+  assert.equal(none.proved, false);
+  assert.deepEqual(!none.proved && none.candidates, []);
+  assert.match(!none.proved ? none.why : "", /nothing stands between a cat and a duck/);
+  const two = between(toys, ["toy.teddy", "toy.drum"]);
+  assert.equal(two.proved, false);
+  assert.deepEqual(!two.proved && two.candidates, things("toy.soccer-ball", "toy.kite"));
+  assert.deepEqual(
+    checkTask({
+      solver: "grid",
+      scene: toys,
+      question: { ask: "between", of: ["toy.teddy", "toy.drum"] },
+      options: [
+        ...things("toy.soccer-ball", "toy.kite", "toy.doll", "toy.bell"),
+        { undecided: true },
+      ],
+      key: 4,
+    }),
+    [],
+  );
+});
+
+test("the questions of places refuse a thing not on the board, a step off it, and givens", () => {
+  assert.deepEqual(refused(fruit, { ask: "next-to", of: "fruit.lemon", side: "right" }), [
+    "question.side: no cell stands right of a lemon, which is at the edge of the board",
+  ]);
+  assert.deepEqual(refused(fruit, { ask: "next-to", of: "animal.cat", side: "north" }), [
+    "question.of: no cell holds cat",
+    "question.side: must be one of left, right, up, down",
+  ]);
+  assert.deepEqual(refused(fruit, { ask: "two-steps", of: "fruit.lemon", steps: ["up", "left"] }), [
+    "question.steps[0]: goes off the board",
+  ]);
+  assert.deepEqual(refused(fruit, { ask: "two-steps", of: "fruit.lemon", steps: ["left"] }), [
+    "question.steps: must hold at least 2",
+  ]);
+  assert.deepEqual(
+    refused(fruit, { ask: "two-steps", of: "fruit.lemon", steps: ["left", "right"] }),
+    ["question.steps: come back to where they start, which names the answer"],
+  );
+  assert.deepEqual(
+    refused(fruit, { ask: "two-steps", of: "fruit.lemon", steps: ["left", "back"] }),
+    ["question.steps[1]: must be one of left, right, up, down"],
+  );
+  assert.deepEqual(
+    refused(fruit, { ask: "between", of: ["fruit.apple", "fruit.kiwi"], count: 1 }),
+    [
+      "question.count: must be true or false",
+      "question.of: apple and kiwi stand in no one row or column",
+    ],
+  );
+  assert.deepEqual(refused(fruit, { ask: "between", of: ["fruit.apple", "fruit.apple"] }), [
+    "question.of[1]: is the thing of question.of[0]; name another",
+  ]);
+  assert.deepEqual(refused(fruit, { ask: "at-cell", row: 4, col: 0 }), [
+    "question.row: must be from 1 to 3",
+    "question.col: must be from 1 to 3",
+  ]);
+  assert.deepEqual(
+    refused(fruit, { ask: "at-crossing", row: "fruit.kiwi", column: "fruit.kiwi" }),
+    ["question.column: is the thing of question.row; name another"],
+  );
+  assert.deepEqual(refused(fruit, { ask: "at-cell", row: 1, col: 1 }, { walker: "fruit.apple" }), [
+    "givens.walker: not a member of the givens of this solver, which takes none",
+  ]);
+  const twice = { kind: "grid", cells: [[at("fruit.apple"), at("fruit.apple"), at("fruit.pear")]] };
+  assert.deepEqual(refused(twice, { ask: "how-many-beside", of: "fruit.apple", side: "right" }), [
+    "question.of: 2 cells hold apples; it stands in one",
+  ]);
+  const odd = { kind: "grid", cells: [[at("fruit.apple"), "7", { ask: true }, null]] };
+  assert.deepEqual(refused(odd, { ask: "at-cell", row: 1, col: 1 }), [
+    'cells[0][1]: holds the text "7"; at-cell reads things',
+    'cells[0][2]: holds a "?", which would show the answer',
+    "cells[0][3]: is left out of the board; at-cell reads whole rows and columns",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "at-crossing", row: "fruit.kiwi", column: 3 }), [
+    "scene: at-crossing reads a scene of grid, the board, and the task has none",
+    "question.column: must be an object id or a thing",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "at-cell", row: 11, col: 1 }), [
+    "scene: at-cell reads a scene of grid, the board, and the task has none",
+    "question.row: must be from 1 to 10",
+  ]);
+  // Walls are no fact of a question of places: the gate refuses them unread.
+  assert.deepEqual(
+    checkTask({
+      solver: "grid",
+      scene: { ...fruit, walls: [{ cell: [1, 1], side: "right" }] },
+      question: { ask: "at-cell", row: 1, col: 1 },
+      options: things("fruit.apple", "fruit.pear", "fruit.lemon", "fruit.kiwi", "fruit.mango"),
+      key: 0,
+    }),
+    ["scene: walls[0] is a fact the solver did not read; the task does not need it"],
+  );
+});
+
+test("the cut questions count the pieces of a sheet and the cells of the biggest", () => {
+  assert.deepEqual(ask(twoByFour, { ask: "pieces-after-cuts" }, undefined), {
+    proved: true,
+    answer: { number: 3 },
+    reads: ["cells", "walls"],
+  });
+  assert.deepEqual(answer(twoByFour, { ask: "largest-piece" }, undefined), { number: 4 });
+  assert.deepEqual(answer(threeByFour, { ask: "pieces-after-cuts" }, undefined), { number: 4 });
+  assert.deepEqual(answer(gallery[60], { ask: "largest-piece" }, undefined), { number: 3 });
+  assert.deepEqual(answer(gallery[60], { ask: "pieces-after-cuts" }, undefined), { number: 3 });
+  // A sheet with no cuts is one piece; with walls everywhere, a piece a cell; a hole in it counts.
+  const plain = {
+    kind: "grid",
+    cells: [
+      ["", ""],
+      ["", ""],
+    ],
+  };
+  assert.deepEqual(ask(plain, { ask: "pieces-after-cuts" }, undefined), {
+    proved: true,
+    answer: { number: 1 },
+    reads: ["cells"],
+  });
+  assert.deepEqual(answer({ ...plain, walls: "all" }, { ask: "largest-piece" }, undefined), {
+    number: 1,
+  });
+  const holed = { kind: "grid", cells: [["", null, ""]] };
+  assert.deepEqual(answer(holed, { ask: "pieces-after-cuts" }, undefined), { number: 2 });
+});
+
+test("the cut questions refuse a sheet with things, gaps in cuts, and cuts that part nothing", () => {
+  const sheet = {
+    kind: "grid",
+    cells: [
+      [at("fruit.apple"), "3", { ask: true }],
+      [{ fill: "red" }, "", ""],
+    ],
+    doors: [{ cell: [2, 2], side: "right" }],
+    walls: [
+      { cell: [1, 1], side: "top" },
+      { cell: [2, 2], side: "right" },
+    ],
+  };
+  assert.deepEqual(refused(sheet, { ask: "pieces-after-cuts" }, {}), [
+    "cells[0][0]: holds an apple; pieces-after-cuts reads an empty sheet and its cuts",
+    'cells[0][1]: holds the text "3"; pieces-after-cuts reads an empty sheet and its cuts',
+    'cells[0][2]: holds a "?"; pieces-after-cuts reads an empty sheet and its cuts',
+    "doors: pieces-after-cuts reads cuts from edge to edge, and a door is a gap in one",
+    "walls[0]: lies on the edge of the sheet, and cuts nothing",
+    "walls[1]: the sheet holds together across it; a cut runs on until it parts the sheet",
+  ]);
+  const thingAsk = {
+    kind: "grid",
+    cells: [[{ thing: { ask: true } }, null]],
+    walls: [{ cell: [1, 1], side: "right" }],
+  };
+  assert.deepEqual(refused(thingAsk, { ask: "largest-piece" }), [
+    'cells[0][0]: holds a "?"; largest-piece reads an empty sheet and its cuts',
+    "walls[0]: lies on the edge of the sheet, and cuts nothing",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "largest-piece" }), [
+    "scene: largest-piece reads a scene of grid, the sheet and its cuts, and the task has none",
+  ]);
+  assert.equal(gridSolver.solve(undefined, { ask: "largest-piece" }, undefined).proved, false);
 });
