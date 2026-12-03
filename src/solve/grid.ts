@@ -421,7 +421,7 @@ function solvePlaces(scene: GridScene, question: GridQuestion): Proof {
       );
     case "two-steps":
       return thingAt(
-        question.steps.reduce(go, where(question.of)),
+        question.steps.reduce((at, way) => go(at, way), where(question.of)),
         "the cell at the end of the steps",
       );
     case "at-cell":
