@@ -38,7 +38,7 @@ jobs:
       contents: write
       id-token: write
       actions: read
-    uses: altnovatrail/.github/.github/workflows/release.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    uses: altnovatrail/.github/.github/workflows/release.yml@af2e166dac9b32c0b7bbe0050a19a2840ef07e2f # v0.1.37
     with:
       # The package's code — a pathspec's * takes any depth —, the emoji written into it among it,
       # what builds it, what npm pack takes besides it, the Dockerfile, whose stage toolchain-core
