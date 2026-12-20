@@ -55,8 +55,11 @@ import {
   gearsSolver,
   gridSolver,
   groupsSolver,
+  isLang,
   kinds,
+  type Lang,
   type LayersGivens,
+  languages,
   layersSolver,
   type MagicGivens,
   type MagicQuestion,
@@ -66,6 +69,8 @@ import {
   magicSolver,
   matches,
   matchsticksSolver,
+  type Name,
+  names,
   noto,
   type Offered,
   type Option,
@@ -94,6 +99,7 @@ import {
   pyramidSolver,
   type Rendered,
   render,
+  type Say,
   SceneError,
   type ShapeName,
   type ShapesQuestion,
@@ -128,6 +134,16 @@ export const words: string = problems.length === 0 ? describe(written) : problem
 
 // A drawn scene gives its document, its size and its words, with the package's emoji or another's.
 const own: EmojiSource = (code) => noto(code);
+// The same scene drawn and worded in Russian, a scene's own words given by the caller.
+const russian: Say = { lang: "ru", texts: { Garden: "Сад" } };
+export const russianWords: string = problems.length === 0 ? describe(written, russian) : "";
+export const spoken: readonly Lang[] = languages.filter(isLang);
+export const tom: Name | undefined = names.Tom;
+export const grushi: string = wordOf("fruit.pear", 2, "ru");
+export function drawnIn(lang: Lang): Rendered {
+  return render(written, own, { lang });
+}
+
 export function drawn(): Rendered | string[] {
   try {
     return render(written, own);

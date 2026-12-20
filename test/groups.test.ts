@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
 import { type GroupsScene, groupsLayout, holders } from "../src/kinds/groups.ts";
-import { check, render } from "../src/render.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 const emoji = noto;
 
@@ -364,4 +364,98 @@ test("a fence hides what stands behind it: one size, a question mark, no things 
       'groups[1].items: a fence hides what stands behind it and shows none of it; write "items": []',
     ],
   );
+});
+
+test("the words of groups in Russian keep a name or a word in the nominative, a letter after its holder", () => {
+  const ru = (scene: unknown, texts: Record<string, string> = {}) =>
+    describe(scene, { lang: "ru", texts });
+  assert.equal(
+    ru({
+      kind: "groups",
+      groups: [{ holder: "pond", items: [{ thing: "animal.duck", count: 6 }] }],
+    }),
+    "Пруд: 6 уток.",
+  );
+  assert.equal(
+    ru({ kind: "groups", groups: [{ items: [{ thing: "fruit.apple", count: 5 }], rows: 1 }] }),
+    "Группа: 5 яблок в ряд.",
+  );
+  assert.equal(
+    ru(
+      { kind: "groups", groups: [{ holder: "fence", items: [], label: "Farm" }] },
+      { Farm: "Ферма" },
+    ),
+    "Ферма: забор со знаком вопроса, он прячет то, что стоит за ним.",
+  );
+  assert.equal(
+    ru({ kind: "groups", groups: [{ holder: "fence", items: [] }] }),
+    "Забор со знаком вопроса, он прячет то, что стоит за ним.",
+  );
+  assert.equal(
+    ru(
+      {
+        kind: "groups",
+        groups: [
+          { items: [{ thing: "fruit.apple", count: 10 }], rows: 5 },
+          { holder: "tree", items: [{ thing: "fruit.apple", count: 3 }], label: "Garden" },
+          { holder: "fence", items: [], label: "Tom" },
+        ],
+      },
+      { Garden: "Сад" },
+    ),
+    "3 группы слева направо: группа — 10 яблок в 5 рядов по 2; Сад — 3 яблока на дереве; Том — забор со знаком вопроса, который прячет то, что стоит за ним.",
+  );
+  assert.equal(
+    ru({
+      kind: "groups",
+      groups: [
+        { holder: "fence", items: [], label: "A" },
+        { items: [{ thing: "fruit.apple", count: 2 }], label: "Tom" },
+        {
+          holder: "box",
+          items: [
+            { thing: "fruit.apple", count: 4 },
+            { thing: "fruit.pear", count: 4 },
+          ],
+          rows: 2,
+          label: "B",
+        },
+        { holder: "basket", items: [{ thing: "fruit.pear", count: 9 }] },
+      ],
+    }),
+    "4 группы в 2 строки, одна под другой. Первая строка сверху, слева направо: забор A со знаком вопроса, который прячет то, что стоит за ним; Том — 2 яблока. Вторая строка сверху, слева направо: коробка B — 4 яблока и 4 груши в 2 ряда по 4, в таком порядке по рядам сверху вниз, каждый ряд слева направо; корзинка — 9 груш.",
+  );
+});
+
+test("every example of groups has its words in Russian, in the picture and in its text", () => {
+  const texts = {
+    Mon: "Пн",
+    Tue: "Вт",
+    Wed: "Ср",
+    Thu: "Чт",
+    Fri: "Пт",
+    red: "красные",
+    blue: "синие",
+  };
+  for (const [i, scene] of examples("groups").entries()) {
+    const ru = render(scene, emoji, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const named = render(
+    {
+      kind: "groups",
+      groups: [
+        { holder: "basket", items: [{ thing: "fruit.pear", count: 2 }], label: "Ben" },
+        { holder: "basket", items: [{ thing: "fruit.pear", count: 3 }], label: "Ann" },
+      ],
+    },
+    emoji,
+    { lang: "ru" },
+  );
+  assert.equal(
+    named.alt,
+    "2 группы слева направо: Бен — 2 груши в корзинке; Энн — 3 груши в корзинке.",
+  );
+  assert.deepEqual(drawnWords(named.svg), ["Бен", "Энн"]);
 });

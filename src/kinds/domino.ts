@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { colorsRu, counted, noun } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -343,9 +345,133 @@ function noteOf(tiles: Tile[]): string {
 
 const sayValue = (v: Half): string => (v === "?" ? "?" : v === "cloud" ? "cloud" : String(v));
 
+// --- words in Russian ---------------------------------------------------------------
+
+const tileRu = noun(
+  "f",
+  "костяшка домино",
+  "костяшки домино",
+  "костяшек домино",
+  "костяшки домино",
+);
+const dotRu = noun("f", "точка", "точки", "точек", "точки");
+const halfRu = noun("f", "половина", "половины", "половин", "половины");
+
+/** The halves of a tile in Russian: each side's word in the nominative and the prepositional. */
+const sidesRu = {
+  upright: [
+    ["верхняя", "верхней"],
+    ["нижняя", "нижней"],
+  ],
+  flat: [
+    ["левая", "левой"],
+    ["правая", "правой"],
+  ],
+} as const;
+
+/** sayTileRu says a tile's halves: "на верхней половине 3 точки и нижняя половина под облаком". */
+function sayTileRu(halves: Tile, upright: boolean): string {
+  const sides = upright ? sidesRu.upright : sidesRu.flat;
+  return halves
+    .map((v, i) => {
+      const [nom, prep] = sides[i]!;
+      if (v === "cloud") return `${nom} половина под облаком`;
+      if (v === 0) return `${nom} половина пустая`;
+      return `на ${prep} половине ${v === "?" ? "знак вопроса" : counted(v, dotRu)}`;
+    })
+    .join(" и ");
+}
+
+/** noteOfRu says how to read the values of a ring or a grid that holds a cloud or a 0, if it does. */
+function noteOfRu(tiles: Tile[]): string {
+  const halves = tiles.flat();
+  const notes = [
+    ...(halves.includes("cloud") ? ["половина «облако» спрятана под облаком"] : []),
+    ...(halves.includes(0) ? ["половина 0 пустая"] : []),
+  ];
+  if (notes.length === 0) return "";
+  const text = notes.join("; ");
+  return ` ${text[0]!.toUpperCase()}${text.slice(1)}.`;
+}
+
+const sayValueRu = (v: Half): string => (v === "?" ? "?" : v === "cloud" ? "облако" : String(v));
+
+function describeRu(s: DominoScene): string {
+  const k = s.tiles.length;
+  const tiles = counted(k, tileRu);
+  const color =
+    s.color && s.color !== "white"
+      ? ` ${k === 1 ? `Костяшка ${colorsRu[s.color].f}` : `Костяшки ${colorsRu[s.color].pl}`}.`
+      : "";
+  const laid = layOut(s);
+  const each = (upright: (i: number) => boolean) =>
+    laid.map((t, i) => `Костяшка ${i + 1}: ${sayTileRu(t.halves, upright(i))}.`).join(" ");
+  if (s.layout === "row")
+    return `${tiles} в ряд, порознь, ${s.upright ? "вертикально" : "горизонтально"}, слева направо.${color} ${each(() => s.upright === true)}`;
+  if (s.layout === "chain")
+    return `${tiles} цепочкой, конец к концу, горизонтально, слева направо.${color} ${each(() => false)}`;
+  if (s.layout === "ring") {
+    const { columns, rows } = ringSize(k, s.columns);
+    const edge = perimeter(columns, rows);
+    const value = new Map<string, Half>();
+    (s.tiles as Tile[]).forEach((t, i) => {
+      value.set(`${edge[2 * i]![0]},${edge[2 * i]![1]}`, t[0]);
+      value.set(`${edge[2 * i + 1]![0]},${edge[2 * i + 1]![1]}`, t[1]);
+    });
+    const at = (r: number, c: number) => sayValueRu(value.get(`${r},${c}`)!);
+    const range = (a: number, b: number) =>
+      Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => (a <= b ? a + i : a - i));
+    const sides = [
+      `верхняя сторона, слева направо: ${range(0, columns - 1)
+        .map((c) => at(0, c))
+        .join(", ")}`,
+      `правая сторона, сверху вниз: ${range(0, rows - 1)
+        .map((r) => at(r, columns - 1))
+        .join(", ")}`,
+      `нижняя сторона, справа налево: ${range(columns - 1, 0)
+        .map((c) => at(rows - 1, c))
+        .join(", ")}`,
+      `левая сторона, снизу вверх: ${range(rows - 1, 0)
+        .map((r) => at(r, 0))
+        .join(", ")}`,
+    ];
+    return `${tiles} кольцом, конец к концу, по краю прямоугольника: ${counted(columns, halfRu)} в ширину и ${rows} в высоту, середина пустая; вторая половина каждой костяшки касается первой половины следующей.${color} По часовой стрелке от левого верхнего угла костяшки такие: ${(
+      s.tiles as Tile[]
+    )
+      .map((t) => `${sayValueRu(t[0])} и ${sayValueRu(t[1])}`)
+      .join(
+        "; ",
+      )}. Половины вдоль каждой стороны, углы общие: ${sides.join("; ")}.${noteOfRu(s.tiles as Tile[])}`;
+  }
+  const { columns, rows } = extent(laid);
+  const value = new Map<string, Half>();
+  for (const t of laid)
+    t.places.forEach(([r, c], i) => {
+      value.set(`${r},${c}`, t.halves[i]!);
+    });
+  const rowWords = Array.from(
+    { length: rows },
+    (_, r) =>
+      `ряд ${r + 1}: ${Array.from({ length: columns }, (_, c) => {
+        const v = value.get(`${r},${c}`);
+        return v === undefined ? "пусто" : sayValueRu(v);
+      }).join(", ")}`,
+  );
+  const where = ({ places: [[r, c]], upright }: Laid) =>
+    upright
+      ? `вертикально в столбце ${c + 1}, ряды ${r + 1} и ${r + 2}`
+      : `горизонтально в ряду ${r + 1}, столбцы ${c + 1} и ${c + 2}`;
+  return `${tiles} на поле: ${counted(columns, halfRu)} в ширину и ${rows} в высоту.${color} ${laid
+    .map((t, i) => `Костяшка ${i + 1}, ${where(t)}: ${sayTileRu(t.halves, t.upright)}.`)
+    .join(
+      " ",
+    )} По рядам сверху вниз половины такие: ${rowWords.join("; ")}.${noteOfRu(laid.map((t) => t.halves))}`;
+}
+
 export const domino: Kind = {
   kind: "domino",
   members: ["kind", "layout", "tiles", "upright", "columns", "color"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -460,7 +586,8 @@ export const domino: Kind = {
     drawClouds(pen, clouds, h, s.layout === "row" ? 0 : 2);
     return { width, height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
+    if (tongue.lang === "ru") return describeRu(scene as unknown as DominoScene);
     const s = scene as unknown as DominoScene;
     const k = s.tiles.length;
     const tiles = plural(k, "domino tile");

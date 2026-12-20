@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { matchsticks } from "../src/kinds/matchsticks.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors, outline } from "../src/style.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -394,5 +398,71 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     const g = grades[i]!;
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
+  }
+});
+
+const ru = new Tongue("ru");
+
+test("the words of matches laid as a text in Russian name every match and every mark", () => {
+  assert.equal(
+    matchsticks.describe(
+      {
+        kind: "matchsticks",
+        text: "6−1=5",
+        marks: [
+          { char: 0, place: "middle", mark: "red" },
+          { char: 0, place: "upper-right", mark: "ghost" },
+          { char: 2, place: "lower-left", mark: "ghost" },
+        ],
+      },
+      ru,
+    ),
+    "Спички выложены в виде 6 − 1 = 5, каждая цифра из спичек, как на электронных часах. Спички каждого знака слева направо — 6: верхняя, левая верхняя, средняя, левая нижняя, правая нижняя, нижняя; −: одна спичка горизонтально; 1: правая верхняя, правая нижняя; =: две спички горизонтально, одна над другой; 5: верхняя, левая верхняя, средняя, правая нижняя, нижняя. Цветные спички: красная — средняя спичка первого знака (6). Пустые места, нарисованные пунктиром, без спичек: место правой верхней спички первого знака (6); место левой нижней спички третьего знака (1).",
+  );
+  assert.match(
+    matchsticks.describe({ kind: "matchsticks", text: "1+1" }, ru),
+    /\+: одна спичка горизонтально и одна вертикально через неё/,
+  );
+});
+
+test("the words of matches on a grid in Russian say their runs, colours and empty places", () => {
+  assert.equal(
+    matchsticks.describe(
+      {
+        kind: "matchsticks",
+        grid: "triangle",
+        sticks: [
+          [0, 1, 1, 1],
+          [0.5, 0, 0, 1],
+          [0.5, 0, 1, 1],
+          { at: [1, 1, 1.5, 0], mark: "blue" },
+          { at: [1, 1, 2, 1], mark: "ghost" },
+        ],
+      },
+      ru,
+    ),
+    "Спички на треугольной сетке точек: точки стоят рядами, каждый ряд сдвинут на полшага от следующего, и каждая спичка соединяет две соседние точки — в ряду или наискосок к следующему ряду. Места — (вправо, ряд): вправо в шагах слева, ряды сверху. Лежат горизонтально: одна спичка от (0, 1) до (1, 1). Наискосок вниз вправо: одна спичка от (0.5, 0) до (1, 1). Наискосок вниз влево: одна спичка от (0.5, 0) до (0, 1). Цветные спички: синяя — от (1.5, 0) до (1, 1). Пустые места, нарисованные пунктиром, без спичек: от (1, 1) до (2, 1).",
+  );
+  assert.equal(
+    matchsticks.describe(
+      {
+        kind: "matchsticks",
+        sticks: [
+          [0, 0, 1, 0],
+          [1, 0, 2, 0],
+          [0, 0, 0, 1],
+        ],
+      },
+      ru,
+    ),
+    "Спички на квадратной сетке точек, каждая спичка длиной в один шаг между двумя соседними точками. Места — (вправо, вниз), в шагах от верхней левой точки. Лежат горизонтально: 2 спички подряд от (0, 0) до (2, 0). Стоят вертикально: одна спичка от (0, 0) до (0, 1).",
+  );
+});
+
+test("every example of matchsticks has its words in Russian, and draws no words", () => {
+  for (const [i, scene] of examples("matchsticks").entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(drawnWords(said.svg), [], `example ${i + 1}`);
   }
 });

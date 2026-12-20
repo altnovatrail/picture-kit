@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { cubes, cubesOf, faces, sight, tones } from "../src/kinds/cubes.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function check(scene: Obj): string[] {
   const problems: string[] = [];
@@ -321,4 +325,104 @@ test("a painted face is a colour on a face in sight", () => {
   ];
   for (const [scene, problem] of cases)
     assert.ok(check(scene).includes(problem), `${problem}\n got ${check(scene).join("\n")}`);
+});
+
+test("the words of cubes in Russian give the stacks, the levels, the colours, the faces and the marks", () => {
+  const ru = new Tongue("ru", { Tower: "Башня" });
+  assert.equal(
+    cubes.describe(
+      one({
+        cubes: [0, 1, 2].map((z) => ({ at: [0, 0, z], color: z ? "red" : "blue" })),
+      }),
+      ru,
+    ),
+    "Постройка из кубиков: одна стопка из 3 кубиков; снизу вверх: синий, красный, красный. Видно: 2 красных кубика и 1 синий кубик.",
+  );
+  assert.equal(
+    cubes.describe(
+      {
+        kind: "cubes",
+        structures: [
+          {
+            heights: [
+              [2, 1],
+              [1, 0],
+            ],
+            color: "green",
+            label: "Zara",
+          },
+          { heights: [[1, 2]], label: "A" },
+          {
+            cubes: [
+              { at: [0, 0, 0], color: "red" },
+              { at: [1, 0, 0], color: "blue", faces: { top: "yellow", front: "pink" } },
+              { at: [1, 0, 1], color: "red" },
+            ],
+            marks: [
+              { cube: [0, 0, 0], face: "top", thing: "fruit.apple" },
+              { cube: [1, 0, 1], face: "right", thing: { ask: true } },
+            ],
+          },
+          { heights: [[1]], label: "Tower" },
+        ],
+      },
+      ru,
+    ),
+    "4 постройки из кубиков, стоят рядом. Зара: стопки из зелёных кубиков, 2 ряда по 2 места; вид сверху — сколько кубиков стоит на каждом месте, от заднего ряда к переднему, слева направо: 2, 1; 1, 0. Постройка A: стопки из белых кубиков, 1 ряд по 2 места; вид сверху — сколько кубиков стоит на каждом месте, от заднего ряда к переднему, слева направо: 1, 2. Постройка 3: стопки из кубиков, 1 ряд по 2 места; вид сверху — сколько кубиков стоит на каждом месте, от заднего ряда к переднему, слева направо (в скобках их цвета снизу вверх): 1 (красный), 2 (синий, красный). Видно: 2 красных кубика и 1 синий кубик. Покрашенные грани: у кубика в ряду 1, на месте 2, на уровне 1 верхняя грань жёлтая и передняя грань розовая. На верхней грани кубика в ряду 1, на месте 1, на уровне 1: яблоко. На правой грани кубика в ряду 1, на месте 2, на уровне 2: знак вопроса. Башня: одна стопка из 1 кубика; снизу вверх: белый.",
+  );
+  assert.equal(
+    cubes.describe(
+      one({
+        cubes: [
+          [0, 0, 0],
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 1, 1],
+          [1, 0, 1],
+          [2, 0, 1],
+        ],
+      }),
+      ru,
+    ),
+    "Постройка из кубиков: видны белые кубики на 2 уровнях от стола вверх; ряды от заднего к переднему, места слева направо: уровень 1 — ряд 1: 1 кубик на месте 2; ряд 2: 1 кубик на месте 1. Уровень 2 — ряд 1: 2 кубика на местах 2 и 3; ряд 2: 1 кубик на месте 1.",
+  );
+  assert.match(
+    cubes.describe(
+      one({
+        cubes: [
+          { at: [0, 0, 0], color: "red" },
+          { at: [1, 0, 1], color: "blue" },
+          { at: [1, 0, 0], color: "red" },
+          { at: [2, 0, 1], color: "red" },
+        ],
+      }),
+      ru,
+    ),
+    /^Постройка из кубиков: видны кубики на 2 уровнях от стола вверх; .*уровень 1 — ряд 1: 2 кубика на местах 1 \(красный\) и 2 \(красный\)\. Уровень 2 — ряд 1: 2 кубика на местах 2 \(синий\) и 3 \(красный\)\. Видно: 3 красных кубика и 1 синий кубик\.$/,
+  );
+});
+
+test("every example of cubes has its words in Russian, its labels drawn in Russian", () => {
+  const texts = { Anna: "Анна", piece: "деталь" };
+  for (const [i, scene] of examples("cubes").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const named = render(
+    {
+      kind: "cubes",
+      structures: [
+        { heights: [[1]], label: "Ben" },
+        { heights: [[2]], label: "Anna" },
+      ],
+    },
+    noto,
+    { lang: "ru", texts },
+  );
+  assert.deepEqual(drawnWords(named.svg), ["Бен", "Анна"]);
+  assert.match(
+    named.alt,
+    /^2 постройки из кубиков, стоят рядом\. Бен: одна стопка из 1 кубика; .* Анна: одна стопка из 2 кубиков;/,
+  );
 });

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { rat, zero } from "../src/kinds/exact.ts";
-import { arcWords, sayFraction, shade } from "../src/kinds/shade.ts";
+import {
+  arcWords,
+  arcWordsRu,
+  sayFraction,
+  sayFractionRu,
+  shade,
+  unitIn,
+} from "../src/kinds/shade.ts";
 import {
   amountOf,
   cosSin,
@@ -26,9 +34,11 @@ import {
   sqrtF,
   turnOf,
 } from "../src/kinds/shade-parts.ts";
+import { english, Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -617,4 +627,134 @@ test("a label the picture finds no room for is refused", () => {
     }),
     "lengths[",
   );
+});
+
+const ru = new Tongue("ru");
+
+test("the words of a shaded figure in Russian say the frame, every point, line, arc, region and length", () => {
+  assert.equal(
+    shade.describe(gallery[0]!, ru),
+    "Квадрат: A вверху слева, B вверху справа, C внизу справа и D внизу слева. Фигура нарисована в масштабе. Линия соединяет A и C. Серая область с вершинами A, B и C, на ней знак вопроса. Отрезок от A до B подписан «8 см».",
+  );
+  const more = paint({
+    kind: "shade",
+    frame: { triangle: [6, 4], apex: "1/3" },
+    points: [
+      { name: "M", on: ["C", "B"] },
+      { name: "N", on: ["A", "B"], at: "2/5" },
+      {
+        name: "X",
+        meet: [
+          ["A", "M"],
+          ["C", "N"],
+        ],
+      },
+      { name: "P", around: "C", radius: 2, angle: 45 },
+    ],
+    curves: [
+      { polygon: ["A", "M", "C"], dashed: true },
+      { circle: "X", radius: "1/2" },
+      { arc: "M", from: "C", to: "B", way: "clockwise", dashed: true },
+    ],
+    regions: [{ path: ["A", "N", "X"], label: "Q" }],
+    lengths: [{ from: "C", to: "M", ticks: 1, label: 3 }],
+  });
+  assert.equal(
+    shade.describe(more.scene, ru),
+    "Треугольник, вершина A над точкой отрезка от C до B, и от C до этой точки — треть отрезка: A вверху, B внизу справа и C внизу слева. Фигура нарисована в масштабе. M — середина отрезка от C до B. N лежит на отрезке от A до B, и от A до N — две пятых отрезка. X — точка, где пересекаются прямая через A и M и прямая через C и N. P лежит на окружности с центром C радиусом 2, на 45° против часовой стрелки от луча, идущего из C вправо. Буквы на картинке не написаны, здесь ими названы точки. Пунктирные линии соединяют A, M и C и возвращаются к A. Окружность с центром X имеет радиус 1/2. Полуокружность с центром M идёт пунктиром по часовой стрелке от C к B. Серая область с вершинами A, N и X, она обозначена буквой Q. Отрезок от C до M подписан «3», на нём 1 чёрточка. Отрезки с одинаковым числом чёрточек равны.",
+  );
+  const arcs = paint(
+    square({
+      unit: "cm",
+      points: [{ name: "M", on: ["A", "B"] }],
+      curves: [
+        { line: ["A", "C"], dashed: true },
+        { circle: "O", through: "M", dashed: true },
+      ],
+      regions: [{ path: ["B", "C", "D", { arc: "A", to: "B" }], label: "64 - 16π" }],
+      lengths: [{ from: "A", to: "B", label: "?" }],
+    }),
+  );
+  assert.equal(
+    shade.describe(arcs.scene, ru),
+    "Квадрат: A вверху слева, B вверху справа, C внизу справа и D внизу слева. Фигура нарисована в масштабе. O — её центр. M — середина отрезка от A до B. Буквы на картинке не написаны, здесь ими названы точки. Пунктирная линия соединяет A и C. Пунктирная окружность с центром O проходит через M. Серая область с границей, которая идёт от B прямо к C, прямо к D и по дуге с центром A (четверть окружности) против часовой стрелки обратно к B, на ней написано «64 − 16π». Отрезок от A до B подписан знаком вопроса.",
+  );
+  assert.match(
+    shade.describe(gallery[9]!, ru),
+    /Серая область с границей, которая идёт от A прямо к B, по дуге с центром A \(четверть окружности\) по часовой стрелке к D и прямо обратно к A, на ней знак вопроса\./,
+  );
+  assert.match(
+    shade.describe(gallery[3]!, ru),
+    /Точка E отстоит от верхнего левого угла рамки на 7 вправо и на 0 вниз\./,
+  );
+  assert.match(
+    shade.describe(gallery[10]!, ru),
+    /^Правильный шестиугольник с вершинами A, B, C, D, E и F, названными по часовой стрелке/,
+  );
+  assert.match(shade.describe(gallery[14]!, ru), /^Круг с центром O\./);
+  assert.match(
+    shade.describe(gallery[14]!, ru),
+    /Серая область в виде круга с центром O, окружность которого проходит через P, с отверстием с вершинами P, Q, R и S, на ней знак вопроса\./,
+  );
+  assert.match(shade.describe(gallery[18]!, ru), /вершина A точно над серединой отрезка от C до B/);
+  assert.match(shade.describe(gallery[18]!, ru), /На отрезке от C до Q 2 чёрточки\./);
+  assert.match(shade.describe(gallery[19]!, ru), /Окружность с центром O имеет радиус 4\./);
+  assert.match(shade.describe(gallery[17]!, ru), /^Равносторонний треугольник: A вверху/);
+  const through = paint({
+    kind: "shade",
+    frame: { circle: 6 },
+    points: [
+      { name: "Q", around: "O", radius: 6, angle: 0 },
+      { name: "P", around: "O", through: "Q", angle: 90 },
+    ],
+    regions: [{ path: ["Q", { arc: "O", to: "Q", way: "clockwise" }] }],
+  });
+  assert.match(
+    shade.describe(through.scene, ru),
+    /P лежит на окружности с центром O, проходящей через Q, на 90° против часовой стрелки/,
+  );
+  const frameWords = (frame: Obj) =>
+    shade.describe(paint({ kind: "shade", frame, regions: [{ path: ["A", "B", "C"] }] }).scene, ru);
+  assert.match(
+    frameWords({ triangle: [6, 4], apex: 0 }),
+    /^Треугольник с прямым углом при вершине C:/,
+  );
+  assert.match(
+    frameWords({ triangle: [6, 4], apex: "1/1" }),
+    /^Треугольник с прямым углом при вершине B:/,
+  );
+  assert.match(frameWords({ rectangle: [4, 6] }), /^Прямоугольник, высота больше ширины:/);
+  assert.match(frameWords({ rectangle: [4, 4] }), /^Прямоугольник, ширина равна высоте:/);
+  assert.match(frameWords({ rectangle: [6, 4] }), /^Прямоугольник, ширина больше высоты:/);
+  assert.equal(sayFractionRu(r(1, 3)), "треть");
+  assert.equal(sayFractionRu(r(2, 7)), "2/7");
+  assert.equal(arcWordsRu(90), "четверть окружности");
+  assert.equal(arcWordsRu(180), "полуокружность");
+  assert.equal(arcWordsRu(-360), "целая окружность");
+  assert.equal(arcWordsRu(60), "одна шестая окружности");
+  assert.equal(arcWordsRu(100), "5/18 окружности");
+});
+
+test("a shaded figure writes its unit in Russian, and refuses a unit with no Russian words", () => {
+  const svg = render(gallery[0]!, noto, { lang: "ru" }).svg;
+  assert.match(svg, />8 см<\/text>/);
+  assert.equal(unitIn("cm", ru), "см");
+  assert.equal(unitIn("cm", english), "cm");
+  assert.equal(unitIn(undefined, ru), undefined);
+  assert.equal(unitIn("mm", ru), "мм");
+  assert.equal(unitIn("in", new Tongue("ru", { in: "дюйм" })), "дюйм");
+  assert.throws(() => unitIn("in", ru), /"in": no words in ru/);
+  const inch = { ...(gallery[0] as Obj), unit: "in" };
+  assert.match(
+    render(inch, noto, { lang: "ru", texts: { in: "дюйм" } }).alt,
+    /Отрезок от A до B подписан «8 дюйм»\.$/,
+  );
+});
+
+test("every example of shaded figures has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of gallery.entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

@@ -1,5 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, font, ink, isColor, outline } from "../style.ts";
@@ -203,9 +204,77 @@ const mirrorFace: Record<Face, string> = {
   ticks: ";",
 };
 
+/** handsRu says where the hands of a time point, in Russian. */
+export function handsRu(time: string): string {
+  const { h, m } = parse(time)!;
+  const at = hourWord(h);
+  const next = hourWord(h + 1);
+  const hour =
+    m === 0
+      ? `часовая стрелка указывает на ${at}`
+      : `часовая стрелка — ${m === 30 ? "посередине " : ""}между ${at} и ${next}`;
+  const mark = m / 5;
+  const minute =
+    m % 5 === 0
+      ? `минутная стрелка указывает на ${mark === 0 ? 12 : mark}`
+      : `минутная стрелка — между ${Math.floor(mark) === 0 ? 12 : Math.floor(mark)} и ${Math.ceil(mark) === 12 ? 12 : Math.ceil(mark)}, на ${m}-й минуте`;
+  return `${minute}, ${hour}`;
+}
+
+const mirrorFaceRu: Record<Face, string> = {
+  numbers:
+    ": цифры нарисованы зеркально и идут против часовой стрелки, 12 сверху, 3 слева, 6 снизу и 9 справа;",
+  quarters: ": цифры нарисованы зеркально, 12 сверху, 3 слева, 6 снизу и 9 справа;",
+  ticks: ";",
+};
+
+/** Clocks are counted in Russian by the collective numeral: «двое часов». */
+const howManyRu = ["", "", "Двое", "Трое", "Четверо", "Пятеро", "Шестеро"];
+
+/**
+ * clocksOf names the clocks of a label: a name in the genitive, «Часы Тома»; a word in quotes,
+ * «Часы «начало»»; a letter or a number as it stands, «Часы A».
+ */
+function clocksOf(label: string, tongue: Tongue): string {
+  const name = nameOf(label);
+  if (name) return `Часы ${name.ru.gen}`;
+  const own = tongue.own(label);
+  return `Часы ${/\p{L}{2}/u.test(own) ? `«${own}»` : own}`;
+}
+
+function describeRu(s: ClockScene, tongue: Tongue): string {
+  const face =
+    (s.face ?? "numbers") === "numbers"
+      ? "с цифрами от 1 до 12"
+      : s.face === "quarters"
+        ? "только с цифрами 12, 3, 6 и 9"
+        : "с делениями без цифр";
+  const one = (c: Clock, head: string) => {
+    if (c.mirror) {
+      const seen = c.ask
+        ? "стрелок нет, в середине знак вопроса"
+        : `стрелки стоят так, как у обычных часов в ${mirrored(c.time!)}: ${handsRu(mirrored(c.time!))}, места названы как на обычных часах`;
+      return `${head} в зеркале${mirrorFaceRu[s.face ?? "numbers"]} ${seen}`;
+    }
+    if (c.ask)
+      return `${head}: стрелок нет, в середине знак вопроса${c.digital ? ", а под часами вместо цифр знак ?" : ""}`;
+    return `${head} показывают ${c.time}: ${handsRu(c.time!)}${c.digital ? `; под часами время цифрами, ${c.time}` : ""}`;
+  };
+  if (s.clocks.length === 1) {
+    const c = s.clocks[0]!;
+    return `${one(c, `${c.label ? clocksOf(c.label, tongue) : "Часы"} ${face}${c.mirror ? "," : ""}`)}.`;
+  }
+  const rows = Math.ceil(s.clocks.length / across(s.clocks.length));
+  const where = rows > 1 ? `в ${rows} ряда, по рядам, слева направо` : "в ряд";
+  return `${howManyRu[s.clocks.length]} часов ${where}, все ${face}. ${s.clocks
+    .map((c, i) => `${one(c, c.label ? clocksOf(c.label, tongue) : `Часы ${i + 1}`)}.`)
+    .join(" ")}`;
+}
+
 export const clock: Kind = {
   kind: "clock",
   members: ["kind", "clocks", "face"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.face !== undefined) oneOf(scene.face, faces, "face", problems);
@@ -271,15 +340,16 @@ export const clock: Kind = {
         });
         pen.text(cx, top + digitsAt, words, { size: 22, fill: colors.yellow.fill });
       }
-      if (c.label) pen.text(cx, top + labelAt, c.label, { size: 18 });
+      if (c.label) pen.text(cx, top + labelAt, pen.tongue.own(c.label), { size: 18 });
     });
     return {
       width: margin * 2 + 4 + a * 2 * r + (a - 1) * gap,
       height: margin * 2 + rowsOf * rowH - 6,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as ClockScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const face =
       (s.face ?? "numbers") === "numbers"
         ? "with the numbers 1 to 12"

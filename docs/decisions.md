@@ -4,7 +4,7 @@
 >
 > **Rule:** do not propose again what was rejected without new facts. If a decision has to change, ask the author and rewrite its entry in its place, and every entry the change touches: an entry is its text in force — what was decided, why, what was rejected and what a change of it edits —, git keeps the old text, and the commit says why. An entry's number stands in its heading alone: an entry cites no other entry and no section, says in words what it rests on, and carries no date of who decided it and no amendment; a fact that no run of ours checks cites its one record of [sources.md](sources.md).
 >
-> The repository was set up 2026-11-29 from the template of `spec` v0.23.2. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R04.
+> The repository was set up 2026-11-29 from the template of `spec` v0.23.2. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R05.
 >
 > Open questions that concern several repositories — О-, П-, Т- — are in the registers of `spec`, in `spec/docs/product.md`, `spec/docs/privacy.md` and `spec/docs/repositories.md`. What is still to decide in the component itself is in [architecture.md](architecture.md).
 
@@ -55,3 +55,20 @@
 — *Rejected:* solvers in the module — a module is data, not code; solvers in the writer of tasks in `modules` — two homes for proofs, and the writer would need tests of its own of how a scene is read; skills in the package's programming interface — it ties the library to one course, and each change of the skills is a version of the package.
 
 — *Consequence:* `src/solve/` and `src/index.ts` with their tests; `examples/`; `docs/architecture.md`; README.md.
+
+**R04. picture-kit draws and words a picture in English or in Russian: `render(scene, emoji, { lang, texts })` and `describe(scene, { lang, texts })` take the language, English when none is given, and the scene is the same in every language. Each kind says in which languages it speaks; a picture in a language its kind lacks is refused. The words of the kinds, the objects, the colours and the shapes are the package's own in each language, the first names of people and creatures are its table of names, and any other text a scene writes of its own comes from the caller's texts, or is refused.**
+- **The words.** Each kind's `describe` takes a tongue, and its `draw` the pen's: the words drawn inside the picture — a caption, a weekday, a rule — are in the same language as its text alternative. English stays what it was, byte for byte. Russian counts by the three forms a number takes, its adjectives agree with their nouns, and every object has its Russian noun in `src/ru-objects.ts`, held by a test to the same list as `src/objects.ts`.
+- **A scene's own texts.** A label, a title or a caption that holds a word is translated by the table of names, `src/names.ts`, or by the caller's `texts`, which win over the table: one dictionary may serve every scene of a module. A number, a letter or a sign stands as it is, and a unit after a number takes its Russian abbreviation. A text with a word and no translation is refused, so that a picture never mixes two languages.
+- **The table of names** is exported, `names` and `creatures`, each English name with its Russian nominative, genitive and gender, so that a module's translation of its statements calls a child by the same name as its picture does. The names keep their sound in Russian, since they are made-up first names of many origins, and no two share their Russian words.
+- **Which kinds.** The kinds the official modules draw speak English and Russian; every other kind speaks English alone until a task needs it in Russian.
+- **A picture with words.** The caller tells a picture whose drawing changes with the language by comparing the two documents without their titles: such a picture needs a file of its own in each language, and any other one its words alone.
+
+— *Why:*
+- the solver reads the scene, so a key proved once holds in every language when the scene never changes;
+- the package already knows every word a picture holds: its kinds, objects, colours and shapes, so a translation of them belongs beside the English;
+- a scene's free text is the module's, and the module's translation knows it, so the caller gives it, once for the module;
+- a refusal finds a missing word at the module's build, where a silent English word would reach a learner.
+
+— *Rejected:* a scene translated by the caller, its labels and enumerations in Russian — two scenes for one key, and a solver that would have to read Russian; English words in a Russian picture where a word is missing — a silent gap a learner would see; Russian names that are Russian first names — the module's names are of many origins on purpose; every kind in Russian at once — the official modules need fewer than half of the kinds, and each kind's words are a task of their own.
+
+— *Consequence:* `src/lang.ts`, `src/ru.ts`, `src/ru-objects.ts`, `src/names.ts`, `src/error.ts`, `src/kind.ts`, `src/pen.ts`, `src/render.ts`, `src/things.ts`, `src/index.ts`, the kinds under `src/kinds/` with their tests, `test/lang.test.ts`; `scripts/consumer/main.ts`; `docs/architecture.md`; `docs/kinds.md`.

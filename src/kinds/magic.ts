@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { adjective, counted, described, listRu, type Noun, noun } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import {
@@ -17,8 +19,10 @@ import {
   ordinal,
   plural,
   sayEntry,
+  sayEntryRu,
   sayList,
   sayText,
+  sayTextRu,
   tagHeight,
   tagWidth,
 } from "./magic-parts.ts";
@@ -121,6 +125,8 @@ type Line = {
   at: number[];
   name: string;
   from: string;
+  /** The line's name and the way it is read, in Russian. */
+  ru: { name: string; from: string };
   anchor: P;
   out: P;
   clear: number;
@@ -166,8 +172,37 @@ function direction(degrees: number): string {
   return words[Math.round((((degrees % 360) + 360) % 360) / 45) % 8]!;
 }
 
+/**
+ * Case is the case a word of a direction takes in Russian: masculine genitive ("верхнего") or
+ * dative ("верхнему"), or feminine genitive, which is also its dative ("верхней").
+ */
+type Case = "mg" | "md" | "fg";
+
+/** directionRu names the way an angle on the screen points, one of eight, in Russian, in a case. */
+function directionRu(degrees: number, c: Case): string {
+  const words = [
+    ["правый"],
+    ["правый", "нижний"],
+    ["нижний"],
+    ["левый", "нижний"],
+    ["левый"],
+    ["левый", "верхний"],
+    ["верхний"],
+    ["правый", "верхний"],
+  ];
+  const ends = { mg: ["его", "ого"], md: ["ему", "ому"], fg: ["ей", "ой"] }[c];
+  return words[Math.round((((degrees % 360) + 360) % 360) / 45) % 8]!.map(
+    (w) => `${w.slice(0, -2)}${w.endsWith("ий") ? ends[0] : ends[1]}`,
+  ).join(" ");
+}
+
 /** frame lays slots along the sides of a polygon centred at 0, 0, corners clockwise. */
-function frame(corners: P[], perSide: number, sides: [string, string][]): Figure {
+function frame(
+  corners: P[],
+  perSide: number,
+  sides: [string, string][],
+  sidesRu: [string, string][],
+): Figure {
   const k = corners.length;
   const slots: P[] = [];
   corners.forEach((c, s) => {
@@ -181,6 +216,7 @@ function frame(corners: P[], perSide: number, sides: [string, string][]): Figure
       at: Array.from({ length: perSide }, (_, j) => (s * (perSide - 1) + j) % ring),
       name: sides[s]![0],
       from: sides[s]![1],
+      ru: { name: sidesRu[s]![0], from: sidesRu[s]![1] },
       anchor: mid,
       out: unit(mid),
       clear: radius + 10,
@@ -201,22 +237,34 @@ function triangle(perSide: number, centre: boolean): Figure {
     { x: side / 2, y: h / 3 },
     { x: -side / 2, y: h / 3 },
   ];
-  const f = frame(corners, perSide, [
-    ["the right side", "from the top corner"],
-    ["the bottom side", "from the bottom-right corner"],
-    ["the left side", "from the bottom-left corner"],
-  ]);
+  const f = frame(
+    corners,
+    perSide,
+    [
+      ["the right side", "from the top corner"],
+      ["the bottom side", "from the bottom-right corner"],
+      ["the left side", "from the bottom-left corner"],
+    ],
+    [
+      ["правая сторона", "от верхнего угла"],
+      ["нижняя сторона", "от правого нижнего угла"],
+      ["левая сторона", "от левого нижнего угла"],
+    ],
+  );
   if (!centre) return f;
   const middle = f.slots.length;
   f.slots.push({ x: 0, y: 0 });
   const names = ["the top corner", "the bottom-right corner", "the bottom-left corner"];
   const across = ["the bottom side", "the left side", "the right side"];
+  const namesRu = ["верхнего угла", "правого нижнего угла", "левого нижнего угла"];
+  const acrossRu = ["нижней стороны", "левой стороны", "правой стороны"];
   corners.forEach((c, s) => {
     const mid = ((s + 1) % 3) * (perSide - 1) + (perSide - 1) / 2;
     f.lines.push({
       at: [s * (perSide - 1), middle, mid],
       name: `the line from ${names[s]}`,
       from: `through the middle to the middle of ${across[s]}`,
+      ru: { name: `линия от ${namesRu[s]}`, from: `через середину к середине ${acrossRu[s]}` },
       anchor: c,
       out: unit(c),
       clear: radius + 10,
@@ -242,6 +290,12 @@ function square(perSide: number): Figure {
       ["the bottom side", "from the bottom-right corner"],
       ["the left side", "from the bottom-left corner"],
     ],
+    [
+      ["верхняя сторона", "от левого верхнего угла"],
+      ["правая сторона", "от правого верхнего угла"],
+      ["нижняя сторона", "от правого нижнего угла"],
+      ["левая сторона", "от левого нижнего угла"],
+    ],
   );
 }
 
@@ -260,6 +314,10 @@ function star(points: number): Figure {
       at: [2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 4].map((j) => j % (2 * points)),
       name: `the line from the ${direction(turn(i))} point`,
       from: `to the ${direction(turn(i + 2))} point`,
+      ru: {
+        name: `линия от ${directionRu(turn(i), "fg")} вершины`,
+        from: `к ${directionRu(turn(i + 2), "fg")} вершине`,
+      },
       anchor: slots[2 * i]!,
       out: unit(slots[2 * i]!),
       clear: radius + 10,
@@ -283,6 +341,10 @@ function wheel(count: number, perArm: number): Figure {
       at: [...arm(i).reverse(), 0, ...arm(i + count)],
       name: `the line from the ${direction(turn(i))} end`,
       from: `through the middle to the ${direction(turn(i + count))} end`,
+      ru: {
+        name: `линия от ${directionRu(turn(i), "mg")} конца`,
+        from: `через середину к ${directionRu(turn(i + count), "md")} концу`,
+      },
       anchor: end,
       out: unit(end),
       clear: radius + 10,
@@ -305,6 +367,7 @@ function cross(arm: number): Figure {
         at: Array.from({ length: 2 * arm + 1 }, (_, i) => arm + i),
         name: "the row",
         from: "from left to right",
+        ru: { name: "ряд", from: "слева направо" },
         anchor: { x: arm * cell, y: 0 },
         out: { x: 1, y: 0 },
         ...side,
@@ -317,6 +380,7 @@ function cross(arm: number): Figure {
         ],
         name: "the column",
         from: "from top to bottom",
+        ru: { name: "столбец", from: "сверху вниз" },
         anchor: { x: 0, y: arm * cell },
         out: { x: 0, y: 1 },
         ...side,
@@ -340,6 +404,7 @@ function grid(rows: number, columns: number, diagonals: boolean): Figure {
       at: Array.from({ length: columns }, (_, j) => at(i, j)),
       name: `row ${i + 1}`,
       from: "from left to right",
+      ru: { name: `ряд ${i + 1}`, from: "слева направо" },
       anchor: slots[at(i, columns - 1)]!,
       out: { x: 1, y: 0 },
       ...side,
@@ -349,6 +414,7 @@ function grid(rows: number, columns: number, diagonals: boolean): Figure {
       at: Array.from({ length: rows }, (_, i) => at(i, j)),
       name: `column ${j + 1}`,
       from: "from top to bottom",
+      ru: { name: `столбец ${j + 1}`, from: "сверху вниз" },
       anchor: slots[at(rows - 1, j)]!,
       out: { x: 0, y: 1 },
       ...side,
@@ -358,6 +424,7 @@ function grid(rows: number, columns: number, diagonals: boolean): Figure {
       at: Array.from({ length: rows }, (_, i) => at(i, i)),
       name: "the diagonal from the top-left corner",
       from: "down to the bottom-right corner",
+      ru: { name: "диагональ от левого верхнего угла", from: "вниз к правому нижнему углу" },
       anchor: slots[at(rows - 1, columns - 1)]!,
       out: { x: 1, y: 1 },
       ...side,
@@ -367,6 +434,7 @@ function grid(rows: number, columns: number, diagonals: boolean): Figure {
       at: Array.from({ length: rows }, (_, i) => at(i, columns - 1 - i)),
       name: "the diagonal from the top-right corner",
       from: "down to the bottom-left corner",
+      ru: { name: "диагональ от правого верхнего угла", from: "вниз к левому нижнему углу" },
       anchor: slots[at(rows - 1, 0)]!,
       out: { x: -1, y: 1 },
       ...side,
@@ -473,6 +541,90 @@ function drawSlot(pen: Pen, entry: Entry, p: P, look: "circle" | "box"): void {
   drawContent(pen, entry, p.x, p.y, 2 * radius, { dashed });
 }
 
+/** The Russian words of the places of a figure: each a noun, with its dative after "по 1". */
+const slotsRu: Record<"circle" | "box" | "cell", { word: Noun; dat: string }> = {
+  circle: { word: noun("m", "кружок", "кружка", "кружков", "кружки"), dat: "кружку" },
+  box: { word: noun("n", "окошко", "окошка", "окошек", "окошки"), dat: "окошку" },
+  cell: { word: noun("f", "клетка", "клетки", "клеток", "клетки"), dat: "клетке" },
+};
+const lineRu = noun("f", "линия", "линии", "линий", "линии");
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+
+const capitalRu = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+
+function describeRu(s: MagicScene, f: Figure): string {
+  const { word, dat } = slotsRu[lookOf(s)];
+  const g = word.g;
+  const count = f.slots.length;
+  const say = (i: number) => sayEntryRu(s.slots[i]!);
+  const read = (l: Line) => `${capitalRu(l.ru.name)}, ${l.ru.from}: ${l.at.map(say).join(", ")}.`;
+  const out: string[] = [];
+  switch (s.shape) {
+    case "triangle":
+    case "square": {
+      const p = s.perSide ?? 3;
+      const what = s.shape === "triangle" ? "Треугольник" : "Квадрат";
+      const corner = `${adjective("каждый")[g]} ${adjective("угловой")[g]} ${word.one}`;
+      out.push(
+        s.centre
+          ? `${what}: ${counted(count, word)}, по ${p} на каждой стороне, ${corner} стоит на двух сторонах, и ещё 1 в середине, на трёх линиях, которые соединяют каждый угол с серединой противоположной стороны.`
+          : `${what}: ${counted(count, word)}, по ${p} на каждой стороне; ${corner} стоит на двух сторонах.`,
+      );
+      out.push(...f.lines.map(read));
+      break;
+    }
+    case "star": {
+      const k = s.points ?? 5;
+      // A star's places are circles or boxes: "1-й" кружок, "1-е" окошко.
+      const end = g === "n" ? "е" : "й";
+      out.push(
+        `${k === 5 ? "Пятиконечная" : "Шестиконечная"} звезда: ${counted(count, word)}, ${k} на её вершинах и ${k} там, где пересекаются её линии. По часовой стрелке от верхней вершины, вершина и пересечение по очереди, в них: ${s.slots.map((_, i) => say(i)).join(", ")}.`,
+      );
+      out.push(
+        `Каждая из её ${k} прямых линий проходит через 4 из них: ${f.lines
+          .map((l) => listRu(l.at.map((j) => `${j + 1}-${end}`)))
+          .join("; ")}.`,
+      );
+      break;
+    }
+    case "wheel": {
+      const k = s.lines ?? 3;
+      const per = s.perArm ?? 1;
+      out.push(
+        `Колесо: ${counted(count, word)}, 1 в середине и ${described(adjective("прямой"), lineRu, k)} через него, на каждой линии по ${per === 1 ? `1 ${dat}` : counted(per, word)} с каждой стороны от середины. ${capitalRu(adjective("средний")[g])} ${word.one} стоит на всех линиях, в нём: ${say(0)}.`,
+      );
+      out.push(...f.lines.map(read));
+      break;
+    }
+    case "cross": {
+      const a = 2 * (s.arm ?? 1) + 1;
+      out.push(
+        `Крест: ${counted(count, word)}, ряд из ${a} и столбец из ${a} с общей средней клеткой.`,
+      );
+      out.push(...f.lines.map(read));
+      break;
+    }
+    case "grid": {
+      const rows = s.rows ?? 3;
+      out.push(`Сетка: ${counted(rows, rowRu)} по ${counted(s.columns ?? 3, word)}.`);
+      out.push(...f.lines.slice(0, rows).map(read));
+      break;
+    }
+  }
+  if (s.sums?.some((sum) => sum !== null))
+    out.push(
+      `Числа на ярлычках у концов линий: ${listRu(
+        s.sums.flatMap((sum, i) => {
+          const text = sumText(sum);
+          return text === undefined ? [] : [`${f.lines[i]!.ru.name} — ${text}`];
+        }),
+      )}.`,
+    );
+  if (s.pool)
+    out.push(`Внизу карточки с числами: ${listRu(s.pool.map((c) => sayTextRu(String(c))))}.`);
+  return out.join(" ");
+}
+
 export const magic: Kind = {
   kind: "magic",
   members: [
@@ -493,6 +645,7 @@ export const magic: Kind = {
     "pool",
     "facts",
   ],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     const start = problems.length;
     only(scene, this.members, "scene", problems);
@@ -679,9 +832,10 @@ export const magic: Kind = {
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MagicScene;
     const f = figureOf(s);
+    if (tongue.lang === "ru") return describeRu(s, f);
     const look = lookOf(s);
     const noun = look === "cell" ? "cell" : look === "box" ? "box" : "circle";
     const nouns = noun === "box" ? "boxes" : `${noun}s`;

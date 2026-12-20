@@ -1,7 +1,9 @@
 import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, plural } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -355,6 +357,97 @@ export function sayShape(squares: readonly Sq[]): string {
   } from the top left (${byRow.join("; ")})`;
 }
 
+const halfWordsRu: Record<Half, string> = {
+  nw: "левая верхняя",
+  ne: "правая верхняя",
+  sw: "левая нижняя",
+  se: "правая нижняя",
+};
+
+const squaresRu = (k: number): string => `${k} ${plural(k, "клетка", "клетки", "клеток")}`;
+/** ofRu says how many squares after "из": "из 1 клетки", "из 6 клеток". */
+const ofRu = (k: number): string => `${k} ${plural(k, "клетки", "клеток", "клеток")}`;
+
+/** sayShapeRu says a shape's squares in Russian, row by row, as sayShape does. */
+function sayShapeRu(squares: readonly Sq[]): string {
+  const { rows, cols } = extent(squares);
+  const whole = squares.filter((s) => s.form === "full").length;
+  const cut = squares.length - whole;
+  const amount = [
+    whole > 0 ? squaresRu(whole) : "",
+    cut > 0
+      ? `${cut} ${plural(cut, "половинка", "половинки", "половинок")} ${
+          cut === 1
+            ? "клетки (половина клетки, разрезанной по диагонали)"
+            : "клеток (половинки клеток, разрезанных по диагонали)"
+        }`
+      : "",
+  ]
+    .filter((part) => part !== "")
+    .join(" и ");
+  const lone = squares[0]!;
+  if (squares.length === 1 && lone.form !== "full")
+    return `треугольник — ${halfWordsRu[lone.form]} половина клетки, разрезанной по диагонали`;
+  if (cut === 0 && whole === rows * cols) {
+    if (whole === 1) return "1 клетка";
+    if (rows === 1) return `${squaresRu(whole)} в ряд`;
+    if (cols === 1) return `${squaresRu(whole)} в столбец`;
+    return `прямоугольник ${rows} на ${cols} из ${ofRu(whole)} (${rows} ${plural(rows, "ряд", "ряда", "рядов")} по ${cols})`;
+  }
+  const byRow: string[] = [];
+  for (let r = 0; r < rows; r++) {
+    const parts = squares
+      .filter((s) => s.r === r)
+      .sort((a, b) => a.c - b.c)
+      .map((s) =>
+        s.form === "full"
+          ? `столбец ${s.c + 1}`
+          : `${halfWordsRu[s.form]} половина клетки в столбце ${s.c + 1}`,
+      );
+    byRow.push(`ряд ${r + 1}: ${parts.join(", ")}`);
+  }
+  return `${amount}, ${rows} ${plural(rows, "ряд", "ряда", "рядов")} на ${cols} ${plural(cols, "столбец", "столбца", "столбцов")}, считая от левого верхнего угла (${byRow.join("; ")})`;
+}
+
+/**
+ * describeRu says the pieces in Russian. A piece labelled with a name or a word is named by its
+ * label alone, in the nominative — «Зара: красная, …» —, else by its letter or its place —
+ * «Фигурка A: красная, …»; the board's label stands in quotes.
+ */
+function describeRu(typed: PiecesScene, tongue: Tongue): string {
+  const k = typed.pieces.length;
+  const out = [
+    `${k} ${plural(k, "фигурка", "фигурки", "фигурок")}, ${plural(k, "вырезанная", "вырезанные", "вырезанных")} из бумаги в клетку${k > 1 ? ", лежат отдельно в ряд слева направо" : ""}.`,
+  ];
+  typed.pieces.forEach((p, i) => {
+    const label = p.label === undefined ? undefined : tongue.own(p.label);
+    const head =
+      label === undefined
+        ? `Фигурка ${i + 1}`
+        : nameOf(p.label!) || /\p{L}{2}/u.test(label)
+          ? `${label[0]!.toUpperCase()}${label.slice(1)}`
+          : `Фигурка ${label}`;
+    out.push(`${head}: ${colorsRu[p.color].f}, ${sayShapeRu(squaresOf(p.cells))}.`);
+  });
+  if (typed.board) {
+    const b = typed.board;
+    const squares = boardSquares(b);
+    const { rows, cols } = extent(squares);
+    const shape =
+      !b.cells && rows === 1
+        ? `полоска из ${ofRu(cols)} в ряд`
+        : !b.cells && cols === 1
+          ? `полоска из ${ofRu(rows)} в столбец`
+          : sayShapeRu(squares);
+    out.push(
+      `Под ${k === 1 ? "ней" : "ними"} ${b.color ? `${colorsRu[b.color].n} ` : ""}поле${
+        b.label ? ` с подписью «${tongue.own(b.label)}»` : ""
+      }, которое нужно закрыть: ${shape}.`,
+    );
+  }
+  return out.join(" ");
+}
+
 /**
  * drawPieces draws a scene of pieces with squares size pixels square, the outlines as wide at
  * every size: a picture of choices draws pieces at the scale of the task's own picture so.
@@ -389,7 +482,8 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
     for (const s of row) {
       const c = colors[s.piece.color];
       drawShape(pen, s.squares, x, y + (h - s.h) / 2, size, c.fill, c.dark, "square");
-      if (s.piece.label) pen.text(x + s.w / 2, y + h + 20, s.piece.label, { size: 18 });
+      if (s.piece.label)
+        pen.text(x + s.w / 2, y + h + 20, pen.tongue.own(s.piece.label), { size: 18 });
       x += s.w + gap;
     }
     y += h + (labelled ? 36 : 0) + gap;
@@ -410,7 +504,7 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
     );
     y += boardSize.rows * size;
     if (typed.board.label) {
-      pen.text(margin + width / 2, y + 20, typed.board.label, { size: 18 });
+      pen.text(margin + width / 2, y + 20, pen.tongue.own(typed.board.label), { size: 18 });
       y += 36;
     }
     y += gap;
@@ -421,6 +515,7 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
 export const pieces: Kind = {
   kind: "pieces",
   members: ["kind", "pieces", "board"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     list(scene.pieces, "pieces", problems, 1, most.pieces).forEach((piece, i) => {
@@ -466,8 +561,9 @@ export const pieces: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawPieces(scene, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as PiecesScene;
+    if (tongue.lang === "ru") return describeRu(typed, tongue);
     const k = typed.pieces.length;
     const out = [
       `${k} piece${k === 1 ? "" : "s"} cut from squared paper, drawn apart in a row${k > 1 ? " from the left" : ""}.`,

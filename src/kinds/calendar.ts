@@ -1,7 +1,9 @@
 import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import type { Pen } from "../pen.ts";
+import { english, type Tongue } from "../lang.ts";
+import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { counted, type Gender, noun, ordinalRu } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -13,8 +15,8 @@ import {
   textOn,
 } from "../style.ts";
 import { n, type P } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article } from "../words.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
+import { article, capital } from "../words.ts";
 
 /**
  * A calendar: a month page, its dates in rows of weeks under the names of
@@ -324,7 +326,11 @@ function band(pen: Pen, c: CalendarScene, width: number, height: number): void {
     d: `M0 ${n(height)}V${r}A${r} ${r} 0 0 1 ${r} 0H${n(width - r)}A${r} ${r} 0 0 1 ${n(width)} ${r}V${n(height)}Z`,
     fill: colors[colour].fill,
   });
-  if (c.month) pen.text(width / 2, height / 2, c.month, { size: 22, fill: textOn(colour) });
+  if (c.month)
+    pen.text(width / 2, height / 2, monthOf(c.month, pen.tongue).drawn, {
+      size: 22,
+      fill: textOn(colour),
+    });
 }
 
 function monthPage(pen: Pen, c: CalendarScene): Drawn {
@@ -340,7 +346,11 @@ function monthPage(pen: Pen, c: CalendarScene): Drawn {
   columnsOf(c).forEach((w, i) => {
     if (c.askWeekdays?.includes(w))
       drawThing(pen, { ask: true }, (i + 0.5) * cellW, top + head / 2, 28);
-    else pen.text((i + 0.5) * cellW, top + head / 2, w, { size: 15, weight: 700 });
+    else
+      pen.text((i + 0.5) * cellW, top + head / 2, shortOf(w, pen.tongue), {
+        size: 15,
+        weight: 700,
+      });
   });
   for (let day = 1; day <= c.days!; day++) {
     const { row, col } = cellOf(c, day);
@@ -383,7 +393,9 @@ function stripPage(pen: Pen, c: CalendarScene): Drawn {
       fill: soft,
     });
     for (let i = 0; i < k; i++)
-      pen.text((i + 0.5) * w, top + head / 2, weekdayOf(c.first, i), { size: 15 });
+      pen.text((i + 0.5) * w, top + head / 2, shortOf(weekdayOf(c.first, i), pen.tongue), {
+        size: 15,
+      });
   }
   datesOf(c).forEach((day, i) => {
     date(pen, day, lookOf(c, day), i * w, top + head, w, h);
@@ -450,13 +462,201 @@ function sheetsPage(pen: Pen, c: CalendarScene): Drawn {
     }
     const cx = x + w / 2;
     if (s.ask === "month") drawThing(pen, { ask: true }, cx, y + 23, 30);
-    else if (s.month) pen.text(cx, y + 23, s.month, { size: 18, fill: textOn(colour) });
+    else if (s.month)
+      pen.text(cx, y + 23, monthOf(s.month, pen.tongue).drawn, { size: 18, fill: textOn(colour) });
     if (s.ask === "day") drawThing(pen, { ask: true }, cx, y + 92, 66);
     else if (s.day !== undefined) pen.text(cx, y + 92, String(s.day), { size: 58 });
     if (s.ask === "weekday") drawThing(pen, { ask: true }, cx, y + 148, 34);
-    else if (s.weekday) pen.text(cx, y + 148, dayWords[s.weekday], { size: w < 120 ? 15 : 18 });
+    else if (s.weekday) {
+      const words =
+        pen.tongue.lang === "ru" ? capital(weekdaysRu[s.weekday].nom) : dayWords[s.weekday];
+      // A long name of a day is made smaller to keep within its sheet.
+      const size = Math.min(
+        w < 120 ? 15 : 18,
+        Math.floor(((w - 8) / textWidth(words, 1)) * 10) / 10,
+      );
+      pen.text(cx, y + 148, words, { size });
+    }
   });
   return { width: k * w + (k - 1) * gap, height: h + 10 };
+}
+
+// --- words in Russian -------------------------------------------------------
+
+/** A weekday in Russian: short as a calendar heads its column, and in the cases the words take. */
+type DayRu = { short: string; nom: string; gen: string; ins: string };
+
+function day(short: string, nom: string, gen: string, ins: string): DayRu {
+  return { short, nom, gen, ins };
+}
+
+export const weekdaysRu: Readonly<Record<Weekday, DayRu>> = {
+  Mon: day("Пн", "понедельник", "понедельника", "понедельником"),
+  Tue: day("Вт", "вторник", "вторника", "вторником"),
+  Wed: day("Ср", "среда", "среды", "средой"),
+  Thu: day("Чт", "четверг", "четверга", "четвергом"),
+  Fri: day("Пт", "пятница", "пятницы", "пятницей"),
+  Sat: day("Сб", "суббота", "субботы", "субботой"),
+  Sun: day("Вс", "воскресенье", "воскресенья", "воскресеньем"),
+};
+
+const monthsRu: Readonly<Record<string, string>> = {
+  January: "январь",
+  February: "февраль",
+  March: "март",
+  April: "апрель",
+  May: "май",
+  June: "июнь",
+  July: "июль",
+  August: "август",
+  September: "сентябрь",
+  October: "октябрь",
+  November: "ноябрь",
+  December: "декабрь",
+};
+
+/** shortOf is a weekday as a calendar heads its column: "Mon", "Пн". */
+function shortOf(w: Weekday, tongue: Tongue): string {
+  return tongue.lang === "ru" ? weekdaysRu[w].short : w;
+}
+
+/**
+ * monthOf gives the month a scene writes in the language: as drawn, "Июль", "Июнь – Июль"; as
+ * said, "июль". Each English name of a month is the calendar's own word; a text with other words
+ * is the scene's own, which the tongue gives.
+ */
+export function monthOf(text: string, tongue: Tongue): { drawn: string; said: string } {
+  if (tongue.lang === "en") return { drawn: text, said: text };
+  const said = text.replace(/\p{L}+/gu, (w) => (Object.hasOwn(monthsRu, w) ? monthsRu[w]! : w));
+  if (/\p{Script=Latin}{2}/u.test(said)) {
+    const own = tongue.own(text);
+    return { drawn: own, said: own };
+  }
+  return { drawn: said.replace(/\p{L}+/gu, capital), said };
+}
+
+/** A colour after "закрашено": "жёлтым". */
+const byColorRu: Readonly<Record<ColorName, string>> = {
+  red: "красным",
+  orange: "оранжевым",
+  yellow: "жёлтым",
+  green: "зелёным",
+  blue: "синим",
+  purple: "фиолетовым",
+  pink: "розовым",
+  brown: "коричневым",
+  gray: "серым",
+  white: "белым",
+  black: "чёрным",
+};
+
+const dayNoun = noun("m", "день", "дня", "дней", "дни");
+const row = noun("m", "ряд", "ряда", "рядов", "ряды");
+const sheet = noun("m", "листок", "листка", "листков", "листки");
+
+/** past is a short past participle in a gender: "закрашен", "закрашена", "закрашено". */
+function past(stem: string, g: Gender): string {
+  return `${stem}${g === "m" ? "" : g === "f" ? "а" : "о"}`;
+}
+
+/**
+ * The place a mark stands at, said as the subject of its sentence, with its gender; aside when its
+ * words end in a phrase set off by commas, which a verb after them closes with one.
+ */
+type Place = { words: string; g: Gender; aside?: boolean };
+
+function sayMarksRu(c: CalendarScene, place: (day: number) => Place): string[] {
+  return (c.marks ?? []).map((m) => {
+    const at = place(m.day);
+    const coloured = m.color ? `${past("закрашен", at.g)} ${byColorRu[m.color]}` : "";
+    const thing =
+      m.thing === undefined
+        ? ""
+        : `на ${at.g === "f" ? "ней" : "нём"} ${past("нарисован", nounOf(m.thing).g)} ${wordOf(m.thing, 1, "ru")}`;
+    const comma = at.aside ? "," : "";
+    if (coloured && thing) return `${at.words}${comma} ${coloured}, и ${thing}.`;
+    return `${at.words}${coloured ? `${comma} ${coloured}` : `: ${thing}`}.`;
+  });
+}
+
+function sayCellRu(c: CalendarScene, day: number): string {
+  if (c.ask?.includes(day)) return "?";
+  if (c.blots?.includes(day)) return "клякса";
+  return String(day);
+}
+
+/** dateRu names a date as the words read it: "14-е число". */
+const dateRu = (d: number): Place => ({ words: `${d}-е число`, g: "n" });
+
+function describeRu(c: CalendarScene, tongue: Tongue): string {
+  const style = styleOf(c);
+  if (style === "sheets") {
+    const sheets = c.sheets!;
+    const one = (s: Sheet) =>
+      [
+        s.ask === "month" ? "?" : s.month === undefined ? undefined : monthOf(s.month, tongue).said,
+        s.ask === "day" ? "?" : s.day,
+        s.ask === "weekday" ? "?" : s.weekday ? weekdaysRu[s.weekday].nom : undefined,
+      ]
+        .filter((x) => x !== undefined)
+        .join(", ");
+    if (sheets.length === 1) return `Листок отрывного календаря: ${one(sheets[0]!)}.`;
+    return `${capital(counted(sheets.length, sheet))} отрывного календаря в ряд. ${sheets
+      .map((s, i) => `Листок ${i + 1}: ${one(s)}.`)
+      .join(" ")}`;
+  }
+  if (style === "strip") {
+    const dates = datesOf(c);
+    const cells = dates.map(
+      (d, i) => `${c.first ? `${weekdaysRu[weekdayOf(c.first, i)].nom} ` : ""}${sayCellRu(c, d)}`,
+    );
+    const where = (day: number): Place => {
+      const i = dates.indexOf(day);
+      return c.ask?.includes(day)
+        ? {
+            words: `${capital(ordinalRu(i + 1, "f"))} клетка, со знаком вопроса`,
+            g: "f",
+            aside: true,
+          }
+        : dateRu(day);
+    };
+    return [
+      `Полоска календаря${c.month ? ` с подписью «${monthOf(c.month, tongue).drawn}»` : ""}: ${counted(dates.length, dayNoun)} подряд, слева направо: ${cells.join(", ")}.`,
+      ...sayMarksRu(c, where),
+    ].join(" ");
+  }
+  const cols = columnsOf(c);
+  const rows = rowsOf(c);
+  const asked = c.askWeekdays ?? [];
+  const columns =
+    asked.length === 0
+      ? `столбцы от ${weekdaysRu[cols[0]!].gen} до ${weekdaysRu[cols[6]!].gen}`
+      : `7 столбцов, слева направо подписаны: ${cols.map((w) => (asked.includes(w) ? "?" : weekdaysRu[w].nom)).join(", ")}`;
+  const under = (col: number) =>
+    asked.length === 0 ? `под ${weekdaysRu[cols[col]!].ins}` : `в столбце ${col + 1}`;
+  const head = `Страница календаря${c.month ? ` за ${monthOf(c.month, tongue).said}` : ""}: ${counted(c.days!, dayNoun)}, ${counted(rows, row)}, по ряду на неделю, ${columns}.`;
+  const hidden = (c.ask?.length ?? 0) + (c.blots?.length ?? 0) > 0;
+  const out = [head];
+  if (!hidden)
+    out.push(
+      `1-е число стоит в первом ряду ${under(cellOf(c, 1).col)}, дальше числа идут по порядку, по ряду на неделю, до ${c.days}-го.`,
+    );
+  else
+    for (let r = 0; r < rows; r++) {
+      const cells: string[] = [];
+      for (let col = 0; col < 7; col++) {
+        const day = r * 7 + col - cols.indexOf(c.first!) + 1;
+        cells.push(day >= 1 && day <= c.days! ? sayCellRu(c, day) : "пусто");
+      }
+      out.push(`Ряд ${r + 1}: ${cells.join(", ")}.`);
+    }
+  const where = (day: number): Place => {
+    if (!c.ask?.includes(day)) return dateRu(day);
+    const { row, col } = cellOf(c, day);
+    return { words: `Знак вопроса в ряду ${row + 1} ${under(col)}`, g: "m" };
+  };
+  out.push(...sayMarksRu(c, where));
+  return out.join(" ");
 }
 
 // --- words ------------------------------------------------------------------
@@ -478,6 +678,7 @@ function sayCell(c: CalendarScene, day: number): string {
 
 export const calendar: Kind = {
   kind: "calendar",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "style",
@@ -526,8 +727,9 @@ export const calendar: Kind = {
     pen.place(sub, margin, margin);
     return { width: drawn.width + 2 * margin, height: drawn.height + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const c = scene as unknown as CalendarScene;
+    if (tongue.lang === "ru") return describeRu(c, tongue);
     const style = styleOf(c);
     if (style === "sheets") {
       const sheets = c.sheets!;

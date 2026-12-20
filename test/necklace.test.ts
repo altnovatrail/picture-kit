@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { metal, necklace } from "../src/kinds/necklace.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -292,4 +296,75 @@ test("a clasp is drawn in lines of metal alone, a colour and a shape no bead has
         assert.match(attrs!, new RegExp(`stroke="${metal}"`), `${color}: metal`);
       }
     }
+});
+
+const texts = { Gold: "Злато" };
+const ru = new Tongue("ru", texts);
+
+test("a necklace in Russian: its beads, its clasp, its cut and its label", () => {
+  const one = {
+    kind: "necklace",
+    necklaces: [
+      {
+        beads: [{ ball: "red" }, "fruit.apple", { card: "7" }, { ask: true }],
+        clasp: true,
+        cut: 2,
+        label: "Tom",
+      },
+    ],
+  };
+  assert.equal(
+    necklace.describe(one, ru),
+    "Замкнутое ожерелье из 4 бусин с застёжкой сверху; по часовой стрелке от застёжки: красная бусина, яблоко, карточка «7», знак вопроса. Ножницы отмечают разрез между 2-й и 3-й бусинами. Подпись: Том.",
+  );
+  // A name is drawn under the necklace in Russian too.
+  assert.match(render(one, noto, { lang: "ru" }).svg, />Том<\/text>/);
+});
+
+test("several necklaces in Russian, named by their labels or their places", () => {
+  assert.equal(
+    necklace.describe(
+      {
+        kind: "necklace",
+        necklaces: [
+          { beads: [{ ball: "red" }, { ball: "blue" }, { empty: true }], cut: 3 },
+          {
+            beads: [{ shape: "star", color: "yellow" }, { ball: "blue" }],
+            open: true,
+            clasp: true,
+            cut: 1,
+            label: "Gold",
+          },
+          {
+            beads: [{ ball: "red" }, { ball: "blue" }, { ball: "green" }],
+            newRow: true,
+            label: "B",
+          },
+        ],
+      },
+      ru,
+    ),
+    "3 ожерелья в 2 рядах, ряд за рядом, слева направо. Ожерелье 1, без подписи: замкнутое ожерелье из 3 бусин; по часовой стрелке, начиная сверху: красная бусина, синяя бусина, пустое место. Ножницы отмечают разрез между 3-й и 1-й бусинами. Ожерелье Злато: незамкнутая нитка из 2 бусин, с двумя половинками застёжки на концах, слева направо: жёлтая звезда, синяя бусина. Ножницы отмечают разрез между 1-й и 2-й бусинами. Ожерелье B: замкнутое ожерелье из 3 бусин; по часовой стрелке, начиная сверху: красная бусина, синяя бусина, зелёная бусина.",
+  );
+  assert.equal(
+    necklace.describe(
+      {
+        kind: "necklace",
+        necklaces: [
+          { beads: [{ ball: "red" }, { ball: "blue" }, { ball: "green" }] },
+          { beads: [{ ball: "red" }, { ball: "blue" }], open: true },
+        ],
+      },
+      ru,
+    ),
+    "2 ожерелья, слева направо. Ожерелье 1: замкнутое ожерелье из 3 бусин; по часовой стрелке, начиная сверху: красная бусина, синяя бусина, зелёная бусина. Ожерелье 2: незамкнутая нитка из 2 бусин, слева направо: красная бусина, синяя бусина.",
+  );
+});
+
+test("every example of necklace has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("necklace").entries()) {
+    const said = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

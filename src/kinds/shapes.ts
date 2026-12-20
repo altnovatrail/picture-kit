@@ -1,8 +1,19 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  type Adjective,
+  adjective,
+  agree,
+  colorsRu,
+  counted,
+  noun,
+  plural,
+  shapesRu,
+} from "../ru.ts";
 import { type ColorName, colors, faint, isColor, soft } from "../style.ts";
 import { drawThing, type ShapeName, shapeNames } from "../things.ts";
 import { article } from "../words.ts";
@@ -220,7 +231,7 @@ function checkFacts(typed: ShapesScene, problems: Problems): void {
 function drawRow(pen: Pen, row: Row, x0: number, mid: number, scale: number): void {
   let x = x0;
   if (row.label) {
-    pen.text(x + 14 * scale, mid, row.label, { size: 22 });
+    pen.text(x + 14 * scale, mid, pen.tongue.own(row.label), { size: 22 });
     x += 40 * scale;
   }
   for (const item of row.items) {
@@ -315,9 +326,84 @@ function drawTable(pen: Pen, table: Table, x0: number, y0: number): void {
   });
 }
 
+// The words in Russian.
+
+const sizeRu: Record<Size, Adjective | undefined> = {
+  small: adjective("маленький"),
+  medium: adjective("средний"),
+  large: undefined,
+};
+const opRu: Record<Op, string> = {
+  "+": "плюс",
+  "-": "минус",
+  "×": "умножить на",
+  "=": "равно",
+  "<": "меньше, чем",
+  ">": "больше, чем",
+};
+const shapeRu = noun("f", "фигура", "фигуры", "фигур", "фигуры");
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+
+function sayPieceRu(p: Piece | PilePiece): string {
+  const of = shapesRu[p.shape];
+  const size = "size" in p && p.size ? sizeRu[p.size] : undefined;
+  const label = "label" in p && p.label ? ` с надписью ${p.label}` : "";
+  return `${size ? `${agree(size, of)} ` : ""}${agree(colorsRu[p.color], of)} ${of.one}${label}`;
+}
+
+function sayItemRu(item: Item): string {
+  if (isPiece(item)) return sayPieceRu(item);
+  if ("op" in item) return opRu[item.op];
+  if ("number" in item) return item.number === "?" ? "знак вопроса" : item.number;
+  if ("ask" in item) return "знак вопроса";
+  if ("tower" in item)
+    return `башня из ${item.tower.length} ${plural(item.tower.length, shapeRu.few, shapeRu.many, shapeRu.many)}, стоящих одна на другой, снизу вверх: ${item.tower.map(sayPieceRu).join(", ")}`;
+  return `стопка из ${item.pile.length} ${plural(item.pile.length, shapeRu.few, shapeRu.many, shapeRu.many)}, лежащих одна на другой, от нижней к верхней: ${item.pile.map(sayPieceRu).join(", ")}`;
+}
+
+function describeRu(typed: ShapesScene, tongue: Tongue): string {
+  if (typed.table) {
+    const t = typed.table;
+    const cols = t.cells[0]!.length;
+    const lines = t.cells.map((row, r) => {
+      const total = t.right ? `; сумма ряда — ${t.right[r]}` : "";
+      return `Ряд ${r + 1}: ${row.map(sayPieceRu).join(", ")}${total}.`;
+    });
+    const below = t.below ? ` Суммы столбцов слева направо: ${t.below.join(", ")}.` : "";
+    return `Таблица фигур: ${counted(t.cells.length, rowRu)} по ${cols}. ${lines.join(" ")}${below}`.replace(
+      /\?/g,
+      "знак вопроса",
+    );
+  }
+  const rows = typed.rows ?? [];
+  const say = (row: Row) =>
+    row.items
+      .map((item, i) => {
+        const prev = row.items[i - 1];
+        const glue =
+          i === 0
+            ? ""
+            : "op" in item || (prev && "op" in prev)
+              ? " "
+              : row.items.some((x) => "tower" in x || "pile" in x)
+                ? "; "
+                : ", ";
+        return glue + sayItemRu(item);
+      })
+      .join("");
+  if (rows.length === 1 && !rows[0]!.label) {
+    const words = say(rows[0]!);
+    return `${words[0]!.toUpperCase()}${words.slice(1)}.`;
+  }
+  return rows
+    .map((row, i) => `Ряд ${row.label ? tongue.own(row.label) : i + 1}: ${say(row)}.`)
+    .join(" ");
+}
+
 export const shapes: Kind = {
   kind: "shapes",
   members: ["kind", "rows", "table", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if ((scene.rows === undefined) === (scene.table === undefined)) {
@@ -461,8 +547,9 @@ export const shapes: Kind = {
     }
     return { width: widest * scale + 2 * margin, height: y - 14 + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as ShapesScene;
+    if (tongue.lang === "ru") return describeRu(typed, tongue);
     if (typed.table) {
       const t = typed.table;
       const rows = t.cells.length;

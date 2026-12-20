@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type Card, change, cuts, drawTurn, figure } from "../src/kinds/figure.ts";
 import { overlay } from "../src/kinds/overlay.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -283,5 +287,95 @@ test("a turn is drawn as a child reads it, a quarter or a half of a circle, neve
     const shade = /<path d="M0 0L0 -15A15 15 0 0 [01] ([\d.-]+) ([\d.-]+)Z"/.exec(pen.markup());
     assert.ok(shade, String(turn));
     assert.ok(Math.abs(Number(shade[1]) - x) < 0.01 && Math.abs(Number(shade[2]) - y) < 0.01);
+  }
+});
+
+const ru = new Tongue("ru");
+
+test("a card in Russian says its parts, its marks and how each mark lies", () => {
+  assert.equal(
+    figure.describe(
+      {
+        kind: "figure",
+        card: {
+          shape: "square",
+          colors: ["white"],
+          marks: [
+            { at: "top-left", letter: "F", color: "blue", turn: 90 },
+            { at: "top", thing: "animal.cat", mirror: true, turn: 270 },
+            { at: "centre", dot: "red" },
+            { at: "right", arrow: "green", turn: 90 },
+            { at: "bottom", letter: "R", mirror: true },
+            { at: "bottom-right", thing: { ball: "red" }, turn: 180 },
+          ],
+        },
+      },
+      ru,
+    ),
+    "Белая квадратная карточка; на ней синяя буква F в левом верхнем углу, повёрнутая на четверть оборота по часовой стрелке, кошка сверху, отражённая зеркально, затем повёрнутая на четверть оборота против часовой стрелки, красная точка в центре, зелёная стрелка справа, направленная вправо, буква R снизу, отражённая зеркально, красный шарик в правом нижнем углу, перевёрнутый вверх ногами.",
+  );
+});
+
+test("a change of a card in Russian names the card once, and its colours as its own after a move", () => {
+  assert.equal(
+    figure.describe(
+      {
+        kind: "figure",
+        card: {
+          shape: "circle",
+          cut: "horizontal",
+          colors: ["green", "white"],
+          marks: [{ at: "top", thing: "fruit.apple" }],
+        },
+        flip: "vertical",
+        turn: 180,
+        swap: [["green", "red"]],
+        show: "both",
+      },
+      ru,
+    ),
+    "Слева круглая карточка, разделённая горизонтальной линией на верхнюю и нижнюю половины: верхняя половина зелёная, нижняя половина белая; на ней яблоко сверху. Стрелка показывает, что карточку переворачивают сверху вниз, как в зеркале, затем поворачивают на пол-оборота, затем меняют местами её зелёный и красный цвета. Справа — что получится: круглая карточка, разделённая горизонтальной линией на верхнюю и нижнюю половины: верхняя половина красная, нижняя половина белая; на ней яблоко сверху, отражённое зеркально.",
+  );
+  assert.equal(
+    figure.describe(
+      {
+        kind: "figure",
+        card: { shape: "circle", cut: "diagonals", colors: ["red", "yellow", "red", "blue"] },
+        swap: [
+          ["red", "yellow"],
+          ["blue", "green"],
+        ],
+        show: "ask",
+      },
+      ru,
+    ),
+    "Слева круглая карточка, разделённая обеими диагоналями на четыре треугольника: верхний треугольник красный, правый треугольник жёлтый, нижний треугольник красный, левый треугольник синий. Стрелка показывает, что у карточки меняют местами красный и жёлтый цвета, затем меняют местами синий и зелёный цвета. Справа знак вопроса: какой станет карточка?",
+  );
+});
+
+test("every cut of a card and every example of figure has its words in Russian", () => {
+  for (const cut of cuts) {
+    const colors = Array.from({ length: parts[cut]! }, (_, i) => palette[i % palette.length]!);
+    const words = figure.describe(
+      {
+        kind: "figure",
+        card: { shape: "square", cut, colors },
+        turn: 270,
+        flip: "horizontal",
+        show: "both",
+      },
+      ru,
+    );
+    assert.deepEqual(latin(words), [], cut);
+  }
+  for (const [i, scene] of examples("figure").entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+    assert.equal(
+      said.svg.replace(/<title>.*?<\/title>/, ""),
+      render(scene, noto).svg.replace(/<title>.*?<\/title>/, ""),
+      `example ${i + 1}: the same picture`,
+    );
   }
 });

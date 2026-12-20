@@ -1,11 +1,13 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { counted, noun, plural } from "../ru.ts";
 import { colors, ground, ink, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 
@@ -830,9 +832,105 @@ function sayGroups(spots: readonly Spot[]): string {
     .join("; ");
 }
 
+// The words in Russian. A cell is named in the prepositional, "в ряду 2, столбце 3", so that a
+// thing, the walker or a mark stands in it as Russian says it.
+
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const colRu = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const facingRu: Record<Facing, string> = {
+  up: "вверх",
+  right: "вправо",
+  down: "вниз",
+  left: "влево",
+};
+
+function inRu(at: At): string {
+  return `в ряду ${at[0]}, столбце ${at[1]}`;
+}
+
+function nameRu(at: At): string {
+  return `ряд ${at[0]}, столбец ${at[1]}`;
+}
+
+function sayOneRu(c: Command): string {
+  if (isAsk(c)) return "знак вопроса";
+  if (typeof c === "string") {
+    if (c === "step") return "шаг вперёд";
+    if (c === "jump") return "прыжок на две клетки вперёд через клетку впереди";
+    if (c === "turn-left") return "поворот налево";
+    if (c === "turn-right") return "поворот направо";
+    return `стрелка ${facingRu[c]}`;
+  }
+  if ("repeat" in c)
+    return isAsk(c.repeat)
+      ? `повтор со знаком вопроса вместо числа раз (${sayAllRu(c.do)})`
+      : `повторить ${c.repeat} ${plural(c.repeat, "раз", "раза", "раз")} (${sayAllRu(c.do)})`;
+  const thing = isAsk(c.if) ? "знак вопроса" : nounOf(c.if).one;
+  return `проверка, есть ли ${thing}: если да (${sayAllRu(c.yes)}), если нет (${c.no ? sayAllRu(c.no) : "ничего"})`;
+}
+
+function sayAllRu(cmds: readonly Command[]): string {
+  return cmds.map(sayOneRu).join(", ");
+}
+
+/** sayGroupsRu says each thing where it stands: "камень в ряду 1, столбце 2; камни в ряду …; в ряду …". */
+function sayGroupsRu(spots: readonly Spot[]): string {
+  return groupsOf(spots)
+    .map((g) =>
+      g.at.length === 1
+        ? `${nounOf(g.thing).one} ${inRu(g.at[0]!)}`
+        : `${nounOf(g.thing).pl} ${g.at.map(inRu).join("; ")}`,
+    )
+    .join("; ");
+}
+
+function describeRu(s: CommandsScene): string {
+  const out: string[] = [];
+  const walker = nounOf(walkerOf(s));
+  const facing = s.start?.facing;
+  const b = s.board;
+  if (b) {
+    out.push(`Клетчатое поле: ${counted(b.rows, rowRu)} и ${counted(b.cols, colRu)}.`);
+    if (s.start?.at)
+      out.push(
+        `${capital(walker.one)} стоит ${inRu(s.start.at)}${facing ? ` и смотрит ${facingRu[facing]}` : ""}.`,
+      );
+    if (b.target) out.push(`Цель — ${nounOf(b.target.thing).one} ${inRu(b.target.at)}.`);
+    if (b.obstacles)
+      out.push(
+        `Препятствия: ${sayGroupsRu(b.obstacles.map((o) => ({ at: o.at, thing: o.thing ?? rock })))}.`,
+      );
+    if (b.things) out.push(`${capital(sayGroupsRu(b.things))}.`);
+    if (b.marks)
+      out.push(`Клетки с буквами: ${b.marks.map((m) => `${m.label} ${inRu(m.at)}`).join("; ")}.`);
+    if (b.walls)
+      out.push(
+        `${b.walls.length === 1 ? "Стена стоит" : "Стены стоят"} между клетками ${b.walls
+          .map(([a, c]) => `${nameRu(a)} и ${nameRu(c)}`)
+          .join("; между клетками ")}.`,
+      );
+    if (b.path && s.start?.at) {
+      const steps = b.path;
+      out.push(
+        `Красная линия со стрелкой идёт из клетки, где стоит ${walker.one},${
+          steps.length > 1
+            ? ` через клетки ${steps.slice(0, -1).map(nameRu).join("; затем ")} —`
+            : ""
+        } и кончается ${inRu(steps[steps.length - 1]!)}.`,
+      );
+    }
+  } else if (leads(s))
+    out.push(
+      `${capital(walker.one)}${facing ? ` смотрит ${facingRu[facing]} и` : ""} выполняет программу.`,
+    );
+  if (s.commands) out.push(`Программа, слева направо: ${sayAllRu(s.commands)}.`);
+  return out.join(" ");
+}
+
 export const commands: Kind = {
   kind: "commands",
   members: ["kind", "walker", "start", "board", "commands"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.walker !== undefined && !isObject(scene.walker))
@@ -918,8 +1016,9 @@ export const commands: Kind = {
     }
     return { width: l.width, height: l.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as CommandsScene;
+    if (tongue.lang === "ru") return describeRu(s);
     const out: string[] = [];
     const walker = wordOf(walkerOf(s));
     const facing = s.start?.facing;

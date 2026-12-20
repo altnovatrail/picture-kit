@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { layers } from "../src/kinds/layers.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -155,6 +159,40 @@ test("every example passes check, draws, never tells the order, and gives the sa
       layers.describe(scene),
       /\b(first|second|third|last)\b/,
       `example ${i + 1}`,
+    );
+  }
+});
+
+test("the words of layers in Russian tell each sheet and what it lies on and under, in their cases", () => {
+  assert.equal(
+    layers.describe(pile, new Tongue("ru")),
+    "На столе лежат 3 листа бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним. Лист A: жёлтый треугольник вершиной вверх, внизу. Лист B: красный прямоугольник, вверху. Лист C: синий круг, внизу справа. Лист A лежит на листе B и листе C. Лист B лежит под листом A и листом C. Лист C лежит на листе B, а под листом A.",
+  );
+  const apart = {
+    kind: "layers",
+    sheets: [
+      { shape: "triangle", turn: 90, color: "blue", at: [0, 0], size: [4, 4] },
+      { shape: "hexagon", color: "orange", at: [6, 0], size: [4, 4] },
+    ],
+  };
+  assert.equal(
+    layers.describe(apart, new Tongue("ru")),
+    "На столе лежат 2 листа бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним. Синий треугольник вершиной вправо — слева. Оранжевый шестиугольник — справа. Синий треугольник не касается других листов. Оранжевый шестиугольник не касается других листов.",
+  );
+  const unlabelled = layers.describe(examples("layers")[0] as Obj, new Tongue("ru"));
+  assert.match(unlabelled, /Синий квадрат — в середине./);
+  assert.match(unlabelled, /Синий квадрат лежит на красном квадрате, а под жёлтым квадратом./);
+});
+
+test("every example of layers has its words in Russian, and never tells the order", () => {
+  for (const [i, scene] of examples("layers").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.doesNotMatch(ru.alt, /перв|втор|трет|последн/, `example ${i + 1}`);
+    assert.equal(
+      ru.svg.replace(/<title>.*<\/title>/, ""),
+      render(scene, noto).svg.replace(/<title>.*<\/title>/, ""),
     );
   }
 });

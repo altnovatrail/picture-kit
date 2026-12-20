@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { pieces } from "../src/kinds/pieces.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -305,4 +309,135 @@ test("every example passes check, draws, and gives the same bytes twice", () => 
     assert.deepEqual(problems(scene), [], `example ${i + 1}`);
     assert.equal(draw(scene), draw(structuredClone(scene)));
   }
+});
+
+test("the words of pieces in Russian give each piece's colour and squares, and the board", () => {
+  const ru = new Tongue("ru", { lid: "крышка", rug: "коврик" });
+  assert.equal(
+    pieces.describe(
+      {
+        kind: "pieces",
+        pieces: [
+          { cells: [[0, 0, "nw"]], color: "red", label: "Ann" },
+          {
+            cells: [
+              [0, 0],
+              [0, 1, "ne"],
+              [1, 0, "sw"],
+            ],
+            color: "blue",
+            label: "lid",
+          },
+          {
+            cells: [
+              [0, 0],
+              [1, 0],
+              [1, 1, "se"],
+            ],
+            color: "green",
+            label: "B",
+          },
+          { cells: [[0, 0]], color: "pink" },
+          {
+            cells: [
+              [0, 0],
+              [0, 1],
+              [1, 0],
+              [1, 1],
+              [2, 0],
+              [2, 1],
+            ],
+            color: "orange",
+          },
+          {
+            cells: [
+              [0, 0],
+              [0, 1],
+              [1, 1],
+            ],
+            color: "purple",
+          },
+        ],
+        board: { rows: 3, cols: 1, color: "yellow" },
+      },
+      ru,
+    ),
+    "6 фигурок, вырезанных из бумаги в клетку, лежат отдельно в ряд слева направо. Энн: красная, треугольник — левая верхняя половина клетки, разрезанной по диагонали. Крышка: синяя, 1 клетка и 2 половинки клеток (половинки клеток, разрезанных по диагонали), 2 ряда на 2 столбца, считая от левого верхнего угла (ряд 1: столбец 1, правая верхняя половина клетки в столбце 2; ряд 2: левая нижняя половина клетки в столбце 1). Фигурка B: зелёная, 2 клетки и 1 половинка клетки (половина клетки, разрезанной по диагонали), 2 ряда на 2 столбца, считая от левого верхнего угла (ряд 1: столбец 1; ряд 2: столбец 1, правая нижняя половина клетки в столбце 2). Фигурка 4: розовая, 1 клетка. Фигурка 5: оранжевая, прямоугольник 3 на 2 из 6 клеток (3 ряда по 2). Фигурка 6: фиолетовая, 3 клетки, 2 ряда на 2 столбца, считая от левого верхнего угла (ряд 1: столбец 1, столбец 2; ряд 2: столбец 2). Под ними жёлтое поле, которое нужно закрыть: полоска из 3 клеток в столбец.",
+  );
+  assert.equal(
+    pieces.describe(
+      {
+        kind: "pieces",
+        pieces: [
+          {
+            cells: [
+              [0, 0],
+              [0, 1],
+            ],
+            color: "red",
+          },
+        ],
+        board: { rows: 1, cols: 5, label: "rug" },
+      },
+      ru,
+    ),
+    "1 фигурка, вырезанная из бумаги в клетку. Фигурка 1: красная, 2 клетки в ряд. Под ней поле с подписью «коврик», которое нужно закрыть: полоска из 5 клеток в ряд.",
+  );
+  assert.match(
+    pieces.describe(
+      {
+        kind: "pieces",
+        pieces: [
+          {
+            cells: [
+              [0, 0],
+              [1, 0],
+            ],
+            color: "red",
+          },
+          {
+            cells: [
+              [0, 0],
+              [1, 0],
+              [2, 0],
+            ],
+            color: "blue",
+          },
+        ],
+        board: {
+          cells: [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+          ],
+        },
+      },
+      ru,
+    ),
+    /^2 фигурки, вырезанные из бумаги в клетку, .* Фигурка 1: красная, 2 клетки в столбец\. .* Под ними поле, которое нужно закрыть: 3 клетки, 2 ряда на 2 столбца,/,
+  );
+});
+
+test("every example of pieces has its words in Russian, its labels drawn in Russian", () => {
+  const texts = {
+    boat: "лодка",
+    house: "домик",
+    stairs: "лесенка",
+    "whole bar": "целая плитка",
+  };
+  for (const [i, scene] of examples("pieces").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const labelled = render(
+    {
+      kind: "pieces",
+      pieces: [{ cells: [[0, 0]], color: "red", label: "Ben" }],
+      board: { rows: 1, cols: 2, label: "boat" },
+    },
+    noto,
+    { lang: "ru", texts },
+  );
+  assert.deepEqual(drawnWords(labelled.svg), ["Бен", "лодка"]);
 });

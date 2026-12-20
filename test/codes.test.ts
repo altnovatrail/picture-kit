@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   type CodesScene,
   cellsOf,
@@ -19,10 +20,12 @@ import {
   transpose,
 } from "../src/kinds/codes.ts";
 import { isLook, lookKey, lookWord } from "../src/kinds/codes-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
-import { examples } from "./uses.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -479,4 +482,101 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(grades[i]!.why.split(" ").length <= 12, `example ${i}`);
     assert.equal(parts(a.svg, "glyph"), glyphCount(s as unknown as CodesScene), `example ${i}`);
   }
+});
+
+const ru = new Tongue("ru");
+
+test("the words of codes in Russian name every glyph and the message, as the English do", () => {
+  assert.equal(
+    codes.describe(
+      scene({
+        glyphs: { ".": "dot", "-": "dash", s: "small", b: "big" },
+        table: [
+          { value: "A", code: ".-" },
+          { value: "E", code: "." },
+          { value: "T", code: "sb" },
+        ],
+        strip: [".-", "?", "sb"],
+      }),
+      ru,
+    ),
+    "Кодовая таблица из 3 строк, в каждой значение и его код: A — точка, тире; E — точка; T — маленький кружок, большой кружок. Сообщение из 3 кодов, с промежутками между ними: точка, тире; клякса; маленький кружок, большой кружок. Клякса — знак, который нельзя прочитать.",
+  );
+  assert.equal(
+    codes.describe(gallery[15] as unknown as Obj, ru),
+    "Кодовая таблица из 4 строк, в каждой значение и его код: A — 0; B — 10; D — 110; E — 111. Сообщение из 9 знаков подряд, без промежутков между кодами: 101110110.",
+  );
+  assert.equal(
+    codes.describe(
+      scene({
+        glyphs: { u: "up", d: "down", "1": "digit" },
+        table: [
+          { value: "A", code: "u1" },
+          { value: "B", code: "d" },
+        ],
+        strip: "u1d?",
+      }),
+      ru,
+    ),
+    "Кодовая таблица из 2 строк, в каждой значение и его код: A — стрелка вверх, 1; B — стрелка вниз. Сообщение из 4 знаков подряд, без промежутков между кодами: стрелка вверх, 1, стрелка вниз, клякса. Клякса — знак, который нельзя прочитать.",
+  );
+  assert.equal(
+    codes.describe(
+      scene({
+        glyphs: { u: "up", d: "down", l: "left", r: "right" },
+        square: { rows: "ud", columns: "lr", letters: ["AB", "C."] },
+        strip: ["ul"],
+      }),
+      ru,
+    ),
+    "Кодовый квадрат из 2 рядов и 2 столбцов. Ряды отмечены сверху вниз: «стрелка вверх» и «стрелка вниз», а столбцы слева направо: «стрелка влево» и «стрелка вправо»; ряд «стрелка вверх»: A и B; ряд «стрелка вниз»: C и пустая клетка. Код буквы — знак её ряда, а за ним знак её столбца. Сообщение из 1 кода: стрелка вверх, стрелка влево.",
+  );
+  assert.match(
+    codes.describe(gallery[2] as unknown as Obj, ru),
+    /^Кодовый квадрат из 3 рядов и 3 столбцов\. Ряды отмечены сверху вниз: 1, 2 и 3, а столбцы слева направо: 1, 2 и 3; ряд 1: A, B и C;/,
+  );
+  assert.equal(
+    codes.describe(gallery[7] as unknown as Obj, ru),
+    "Таблица из 2 слов, записанных кодом, где каждый знак означает одну букву: SEA — красный круг, синий квадрат, зелёный треугольник; TEA — жёлтая звезда, синий квадрат, зелёный треугольник. Сообщение из 1 кода: красный круг, синий квадрат, зелёный треугольник, жёлтая звезда.",
+  );
+  assert.equal(
+    codes.describe(
+      scene({
+        glyphs: { s: "short", t: "tall", x: { shape: "star", color: "red" } },
+        table: [
+          { value: "CAT", code: "stx" },
+          { value: "ACT", code: "tsx" },
+        ],
+        by: "letter",
+        shuffled: true,
+      }),
+      ru,
+    ),
+    "2 слова тайным письмом, с номерами от 1 до 2; каждый знак означает одну букву: слово 1 — низкая палочка, высокая палочка, красная звезда; слово 2 — высокая палочка, низкая палочка, красная звезда. Их значения, по алфавиту, а не в порядке слов: ACT и CAT.",
+  );
+  assert.equal(
+    codes.describe(gallery[9] as unknown as Obj, ru),
+    "Таблица из 2 рядов и 5 столбцов: сообщение записывают в неё по рядам, каждый ряд слева направо, начиная с верхнего, а читают по столбцам, каждый столбец сверху вниз, начиная с левого, как показывают пронумерованные стрелки. Прочитанное сообщение, 10 букв: LAUTNSCIHX.",
+  );
+  assert.equal(
+    codes.describe(scene({ grid: { rows: 3, columns: 2, write: "columns", read: "rows" } }), ru),
+    "Таблица из 3 рядов и 2 столбцов: сообщение записывают в неё по столбцам, каждый столбец сверху вниз, начиная с левого, а читают по рядам, каждый ряд слева направо, начиная с верхнего, как показывают пронумерованные стрелки.",
+  );
+});
+
+test("every example of codes has its words in Russian, but the letters and words of its code", () => {
+  for (const [i, s] of gallery.entries()) {
+    const code = [
+      ...(s.table ?? []).map((e) => e.value),
+      ...(s.square?.letters ?? []),
+      ...(s.grid ? [s.strip as string] : []),
+    ].join(" ");
+    const ru = render(s, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt, latin(code)), [], `example ${i}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" "), latin(code)), [], `example ${i}`);
+  }
+  const grid = render(gallery[9], noto, { lang: "ru" }).svg;
+  assert.match(grid, />пишем<\/text>/);
+  assert.match(grid, />читаем<\/text>/);
+  assert.equal(render(gallery[9], noto).svg.includes(">write in</text>"), true);
 });

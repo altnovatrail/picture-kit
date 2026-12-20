@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type CoinsScene, coins, holderBoxes } from "../src/kinds/coins.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -255,5 +258,76 @@ test("all holders of a kind in one scene are drawn the same size, however much e
       for (const [j, o] of groups.entries())
         if (g.holder && g.holder !== "none" && g.holder === o.holder)
           assert.deepEqual(boxes[i], boxes[j], `scene ${n + 1}`);
+  }
+});
+
+/** The words of the examples' own labels in Russian, as a module gives them; names come from the table. */
+const coinTexts = { Tim: "Тим", Kate: "Кейт", coins: "монеты", before: "до", after: "после" };
+
+test("the words of money and goods in Russian count the coins and the notes and name the holders", () => {
+  const ru = new Tongue("ru", coinTexts);
+  const scenes = examples("coins") as Obj[];
+  assert.equal(
+    coins.describe(scenes[0]!, ru),
+    "В кошельке: 1 жёлтая монета с числом 5, 2 жёлтые монеты с числом 2 и 3 жёлтые монеты с числом 1.",
+  );
+  assert.equal(
+    coins.describe(scenes[5]!, ru),
+    "Товары на полке, у каждого ценник: A, пирог: цена 45; B, кусок торта: цена 28; C, 2 печенья вместе: цена 16. На открытой ладони: 1 синяя купюра с числом 50.",
+  );
+  assert.equal(
+    coins.describe(scenes[4]!, ru),
+    "Товары на полке, у каждого ценник: 3 воздушных шарика вместе: цена 12; 2 воздушных шарика вместе: вместо цены знак вопроса.",
+  );
+  assert.equal(
+    coins.describe(scenes[12]!, ru),
+    "Энн, в копилке: 1 жёлтая монета с числом 5 и 2 жёлтые монеты с числом 1. Бен, в копилке: 4 жёлтые монеты с числом 2.",
+  );
+  assert.equal(
+    coins.describe(scenes[8]!, ru),
+    "До, на открытой ладони: 1 розовая купюра с числом 50. После: 3 серые монеты с числом 10 и 4 оранжевые монеты с числом 5.",
+  );
+  assert.equal(
+    coins.describe(scenes[7]!, ru),
+    "На открытой ладони: 2 жёлтые монеты с числом 10, 1 жёлтая монета с числом 5 и 1 жёлтая монета со знаком вопроса вместо числа.",
+  );
+  assert.equal(
+    coins.describe(
+      {
+        kind: "coins",
+        groups: [{ holder: "purse", items: [{ coin: 1 }] }, { items: [{ coin: 2 }] }],
+      },
+      ru,
+    ),
+    "Кошелёк 1: 1 жёлтая монета с числом 1. Группа 2: 1 жёлтая монета с числом 2.",
+  );
+});
+
+test("money and goods draw their labels and prices in Russian, a long label widening its group", () => {
+  const svg = render(examples("coins")[2], noto, { lang: "ru", texts: coinTexts }).svg;
+  assert.match(svg, />Тим<\/text>/);
+  assert.match(svg, />Кейт<\/text>/);
+  const shelf = render(
+    { kind: "coins", goods: [{ thing: "toy.kite", price: "5p", label: "Sam" }] },
+    noto,
+    { lang: "ru" },
+  ).svg;
+  assert.match(shelf, />5 п<\/text>/);
+  assert.match(shelf, />Сэм<\/text>/);
+  const scene = {
+    kind: "coins",
+    groups: [{ holder: "hand", items: [{ coin: 1 }], label: "Savings" }],
+  };
+  const en = render(scene, noto);
+  const ru = render(scene, noto, { lang: "ru", texts: { Savings: "Сбережения на велосипед" } });
+  assert.ok(ru.width > en.width, `${ru.width} > ${en.width}`);
+  assert.ok(ru.width <= 640);
+});
+
+test("every example of money and goods has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("coins").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts: coinTexts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
   }
 });

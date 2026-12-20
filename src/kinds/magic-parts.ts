@@ -1,6 +1,7 @@
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
+import { colorsRu } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -125,6 +126,34 @@ export function sayEntry(entry: Entry): string {
         : undefined;
   if (c.fill) return what ? `${what} on ${colors[c.fill].word}` : `empty ${colors[c.fill].word}`;
   return what ?? "empty";
+}
+
+/** sayTextRu says a text in Russian: a number as it is, anything else in Russian quotes. */
+export function sayTextRu(text: string): string {
+  return /^\d+$/.test(text) ? text : `«${text}»`;
+}
+
+/**
+ * onColourRu says "on a colour" in Russian, the adjective in the prepositional case: "на жёлтом
+ * фоне", "на синем фоне".
+ */
+export function onColourRu(color: ColorName): string {
+  const m = colorsRu[color].m;
+  return `на ${m.slice(0, -2)}${m.endsWith("ий") ? "ем" : "ом"} фоне`;
+}
+
+/** sayEntryRu says an entry in Russian: "5", "«A»", "?", "пусто", "груша на жёлтом фоне". */
+export function sayEntryRu(entry: Entry): string {
+  const c = contentOf(entry);
+  const what = c.ask
+    ? "?"
+    : c.text !== undefined
+      ? sayTextRu(c.text)
+      : c.thing !== undefined
+        ? wordOf(c.thing, 1, "ru")
+        : undefined;
+  if (c.fill) return `${what ?? "пусто"} ${onColourRu(c.fill)}`;
+  return what ?? "пусто";
 }
 
 /** fillOf is the fill of an entry's place, white unless it names one. */

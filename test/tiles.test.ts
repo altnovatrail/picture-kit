@@ -5,9 +5,11 @@ import { test } from "node:test";
 import { noto, symbolOf } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { tiles } from "../src/kinds/tiles.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 const emoji = noto;
 
@@ -200,4 +202,126 @@ test("every limit refuses with its path", () => {
   assert.deepEqual(refuse({ ...row([{}]), colour: "red" }), [
     "scene.colour: not a member of this kind",
   ]);
+});
+
+const tilesRu: Obj[] = [
+  {
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    apart: true,
+    tiles: [
+      { fill: "yellow", dots: { count: 3, color: "red" }, label: "A" },
+      { thing: "fruit.pear", turn: 1, label: "B" },
+      { thing: "animal.turtle", turn: 2 },
+      { thing: { ball: "blue" }, turn: 3 },
+      {
+        parts: [
+          { part: "half", color: "red" },
+          { part: "diagonal", color: "blue", at: 1 },
+        ],
+      },
+      {
+        parts: [
+          { part: "quarter", color: "green" },
+          { part: "wedge", color: "orange", at: 2 },
+          { part: "corner", color: "pink", at: 3 },
+        ],
+      },
+      {
+        links: [
+          { from: "top", to: "bottom", color: "blue" },
+          { from: "left", to: "right", color: "red", straight: true },
+        ],
+      },
+      { ask: true },
+    ],
+  },
+  {
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    tiles: [{ links: [{ from: "top", to: "right", color: "green" }], turn: 1 }, { empty: true }],
+  },
+  {
+    kind: "tiles",
+    shape: "hexagon",
+    layout: "grid",
+    columns: 2,
+    tiles: [
+      { parts: [{ part: "wedge", color: "red" }] },
+      { parts: [{ part: "third", color: "blue", at: 1 }], turn: 1 },
+      { parts: [{ part: "half", color: "green" }] },
+      {
+        links: [
+          { from: "top-right", to: "bottom-left", color: "red" },
+          { from: "right", to: "left", color: "blue" },
+        ],
+      },
+      { thing: "fruit.apple", turn: 2 },
+    ],
+  },
+  {
+    kind: "tiles",
+    shape: "square",
+    layout: "ring",
+    tiles: [
+      { fill: "red" },
+      { fill: "blue" },
+      { fill: "red" },
+      { fill: "blue" },
+      { fill: "red" },
+      { fill: "blue" },
+      { fill: "red" },
+      { ask: true },
+    ],
+    centre: { fill: "green" },
+  },
+  {
+    kind: "tiles",
+    shape: "hexagon",
+    layout: "ring",
+    apart: true,
+    tiles: [
+      { fill: "red" },
+      { fill: "blue" },
+      { fill: "red" },
+      { fill: "blue" },
+      { fill: "red" },
+      { ask: true },
+    ],
+    centre: { empty: true },
+  },
+];
+
+test("the words of tiles in Russian say every tile, its parts, lines, dots and things, as seen", () => {
+  const said = [
+    "Ряд: 8 квадратных плиток, на расстоянии друг от друга, слева направо. Плитка A: жёлтая, на ней: 3 красные точки. Плитка B: белая, на ней: груша, повёрнутая на четверть оборота по часовой стрелке. Плитка 3: белая, на ней: черепаха, перевёрнутая вверх ногами. Плитка 4: белая, на ней: синий шарик, повёрнутый на четверть оборота против часовой стрелки. Плитка 5: белая, на ней: красная верхняя половина; синяя верхняя правая половина, отрезанная по диагонали. Плитка 6: белая, на ней: зелёная верхняя левая четверть; оранжевый треугольник от центра к нижней стороне; розовая четверть круга в нижнем левом углу. Плитка 7: белая, на ней: синяя линия, соединяющая верхнюю и нижнюю стороны; красная линия, соединяющая левую и правую стороны. Плитка 8: знак вопроса.",
+    "Ряд: 2 квадратные плитки, вплотную, слева направо. Плитка 1: белая, на ней: зелёная дуга, соединяющая правую и нижнюю стороны. Плитка 2: пустое место.",
+    "Сетка: 5 шестиугольных плиток, вплотную, 3 ряда, до 2 плиток в ряду (каждый второй ряд сдвинут на полплитки вправо), по рядам, начиная слева сверху. Ряд 1, плитка 1: белая, на ней: красный клин у верхней правой стороны. Ряд 1, плитка 2: белая, на ней: синяя треть у нижней правой и нижней левой сторон. Ряд 2, плитка 1: белая, на ней: зелёная половина вдоль верхней правой, правой и нижней правой сторон. Ряд 2, плитка 2: белая, на ней: красная линия, соединяющая верхнюю правую и нижнюю левую стороны; синяя линия, соединяющая правую и левую стороны. Ряд 3, плитка 1: белая, на ней: яблоко, повёрнутое на 120 градусов по часовой стрелке.",
+    "Кольцо: 8 квадратных плиток по краю квадрата 3 на 3, вплотную, по часовой стрелке, начиная слева сверху. Плитка 1: красная, без узора. Плитка 2: синяя, без узора. Плитка 3: красная, без узора. Плитка 4: синяя, без узора. Плитка 5: красная, без узора. Плитка 6: синяя, без узора. Плитка 7: красная, без узора. Плитка 8: знак вопроса. В середине: зелёная, без узора.",
+    "Кольцо: 6 шестиугольных плиток вокруг места в середине, на расстоянии друг от друга, по часовой стрелке, начиная слева сверху. Плитка 1: красная, без узора. Плитка 2: синяя, без узора. Плитка 3: красная, без узора. Плитка 4: синяя, без узора. Плитка 5: красная, без узора. Плитка 6: знак вопроса. В середине: пустое место.",
+  ];
+  tilesRu.forEach((scene, i) => {
+    assert.deepEqual(refuse(scene), [], `scene ${i + 1}`);
+    assert.equal(tiles.describe(scene, new Tongue("ru")), said[i], `scene ${i + 1}`);
+  });
+});
+
+test("every example of tiles has its words in Russian, and a label is drawn in the language", () => {
+  for (const [i, scene] of examples("tiles").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const sun = {
+    kind: "tiles",
+    shape: "square",
+    layout: "row",
+    tiles: [{ fill: "yellow", label: "Sun" }, { ask: true }],
+  };
+  const ru = render(sun, noto, { lang: "ru", texts: { Sun: "Солнце" } });
+  assert.deepEqual(drawnWords(ru.svg), ["?", "Солнце"]);
+  assert.match(ru.alt, /Плитка Солнце: жёлтая, без узора\./);
+  assert.deepEqual(drawnWords(render(sun, noto).svg), ["?", "Sun"]);
 });

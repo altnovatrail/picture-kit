@@ -1,6 +1,9 @@
+import { type Lang, Tongue } from "./lang.ts";
 import { isObject, objects } from "./objects.ts";
 import type { Pen } from "./pen.ts";
 import { isObj, type Problems, text } from "./read.ts";
+import { coloured, formOf, type Noun, noun, shapesRu, tail } from "./ru.ts";
+import { objectsRu } from "./ru-objects.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "./style.ts";
 import { n, type P, poly } from "./svg.ts";
 
@@ -71,8 +74,15 @@ export function checkThing(value: unknown, path: string, problems: Problems): vo
   problems.push(`${path}: must be an object id, a ball, a shape, a card, a weight, ask or empty`);
 }
 
-/** wordOf names a thing, one or many, for the text that reads a picture. */
-export function wordOf(thing: Thing, count = 1): string {
+/**
+ * wordOf names a thing, one or many, for the text that reads a picture: in English the singular for
+ * a count of 1 and the plural for any other; in Russian the form the count takes — 1 яблоко, 2
+ * яблока, 5 яблок —, the nominative singular when no count is given. A label or a card that holds
+ * a word takes its words in the language from the tongue, or from the table of names.
+ */
+export function wordOf(thing: Thing, count = 1, lang: Lang | Tongue = "en"): string {
+  const tongue = typeof lang === "string" ? new Tongue(lang) : lang;
+  if (tongue.lang === "ru") return formOf(nounOf(thing, tongue), count);
   const many = count !== 1;
   if (typeof thing === "string") {
     const entry = objects[thing];
@@ -88,9 +98,32 @@ export function wordOf(thing: Thing, count = 1): string {
   return "empty place";
 }
 
-/** count says how many: "3 pears", "1 pear". */
-export function count(thing: Thing, how: number): string {
-  return `${how} ${wordOf(thing, how)}`;
+const ball = noun("m", "шарик", "шарика", "шариков", "шарики");
+const card = noun("f", "карточка", "карточки", "карточек", "карточки");
+const weight = noun("f", "гиря", "гири", "гирь", "гири");
+const ask = noun("m", "знак вопроса", "знака вопроса", "знаков вопроса", "знаки вопроса");
+const empty = noun("n", "пустое место", "пустых места", "пустых мест", "пустые места");
+
+const russian = new Tongue("ru");
+
+/**
+ * nounOf is a thing's Russian noun, with every form that a count or a list takes; its label, card
+ * or weight in Russian by the tongue.
+ */
+export function nounOf(thing: Thing, tongue: Tongue = russian): Noun {
+  if (typeof thing === "string") return objectsRu[thing] ?? noun("m", thing, thing, thing, thing);
+  const labelled = (of: Noun, words?: string) => (words ? tail(of, tongue.own(words)) : of);
+  if ("ball" in thing) return labelled(coloured(thing.ball, ball), thing.label);
+  if ("shape" in thing) return labelled(coloured(thing.color, shapesRu[thing.shape]), thing.label);
+  if ("card" in thing) return tail(card, `«${tongue.own(thing.card)}»`);
+  if ("weight" in thing) return tail(weight, tongue.own(thing.weight));
+  if ("ask" in thing) return ask;
+  return empty;
+}
+
+/** count says how many: "3 pears", "1 pear"; in Russian "3 груши", "1 груша". */
+export function count(thing: Thing, how: number, lang: Lang | Tongue = "en"): string {
+  return `${how} ${wordOf(thing, how, lang)}`;
 }
 
 function star(cx: number, cy: number, r: number, points = 5, inner = 0.45): P[] {
@@ -197,7 +230,10 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       transform: `rotate(-35 ${n(cx - r * 0.38)} ${n(cy - r * 0.42)})`,
     });
     if (thing.label)
-      pen.text(cx, cy + r * 0.06, thing.label, { size: r * 0.95, fill: textOn(thing.ball) });
+      pen.text(cx, cy + r * 0.06, pen.tongue.own(thing.label), {
+        size: r * 0.95,
+        fill: textOn(thing.ball),
+      });
     return;
   }
   if ("shape" in thing) {
@@ -211,7 +247,7 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
     if (thing.label) {
       // A moon is hollow at its centre: its label goes in the thick of the crescent.
       const moon = thing.shape === "moon";
-      pen.text(moon ? cx - size * 0.24 : cx, cy + size * 0.04, thing.label, {
+      pen.text(moon ? cx - size * 0.24 : cx, cy + size * 0.04, pen.tongue.own(thing.label), {
         size: size * (moon ? 0.26 : 0.36),
         fill: textOn(thing.color),
       });
@@ -232,8 +268,9 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       stroke: ink,
       "stroke-width": outline,
     });
-    pen.text(cx, cy, thing.card, {
-      size: size * (thing.card.length > 2 ? 0.32 : 0.46),
+    const words = pen.tongue.own(thing.card);
+    pen.text(cx, cy, words, {
+      size: size * (words.length > 2 ? 0.32 : 0.46),
       fill: textOn(color),
     });
     return;
@@ -262,8 +299,9 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       "stroke-width": outline,
       "stroke-linejoin": "round",
     });
-    pen.text(cx, (top + bottom) / 2 + 1, thing.weight, {
-      size: Math.min(size * 0.38, (w * 1.7) / Math.max(2, thing.weight.length)),
+    const words = pen.tongue.own(thing.weight);
+    pen.text(cx, (top + bottom) / 2 + 1, words, {
+      size: Math.min(size * 0.38, (w * 1.7) / Math.max(2, words.length)),
       fill: "#ffffff",
     });
     return;

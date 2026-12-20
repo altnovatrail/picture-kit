@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
 import { byCodeUnit, n, type P } from "../svg.ts";
 import { article } from "../words.ts";
@@ -454,9 +456,128 @@ function describeText(s: MatchsticksScene): string {
   return out.join(" ");
 }
 
+// --- words in Russian -------------------------------------------------------
+
+const matchRu = noun("f", "спичка", "спички", "спичек", "спички");
+
+/** The places of a symbol in Russian, as a match there is called: «верхняя», «левая нижняя». */
+const placesRu: Readonly<Record<string, string>> = {
+  top: "верхняя",
+  "upper-left": "левая верхняя",
+  "upper-right": "правая верхняя",
+  middle: "средняя",
+  "lower-left": "левая нижняя",
+  "lower-right": "правая нижняя",
+  bottom: "нижняя",
+  upright: "вертикальная",
+  upper: "верхняя",
+  lower: "нижняя",
+};
+
+/** genitive puts the feminine adjectives of a place in the genitive: «левой верхней». */
+const genitive = (words: string) => words.replace(/яя/g, "ей").replace(/ая/g, "ой");
+
+/** ordinalGen is a place in a text of 12 symbols at most in the genitive: «первого», «третьего». */
+function ordinalGen(k: number): string {
+  const word = ordinalRu(k);
+  return word === "третий" ? "третьего" : `${word.slice(0, -2)}ого`;
+}
+
+function describeGridRu(s: MatchsticksScene): string {
+  const grid = s.grid ?? "square";
+  const say = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
+  const ordered = (s.sticks ?? []).map((v) => {
+    const { at, mark } = stickOf(v);
+    const [x1, y1, x2, y2] = at;
+    const forward = y1 < y2 || (y1 === y2 && x1 < x2);
+    return { at: (forward ? [x1, y1, x2, y2] : [x2, y2, x1, y1]) as Stick, mark };
+  });
+  const plain = ordered.filter((t) => t.mark === undefined).map((t) => t.at);
+  const out: string[] = [
+    grid === "square"
+      ? "Спички на квадратной сетке точек, каждая спичка длиной в один шаг между двумя соседними точками. Места — (вправо, вниз), в шагах от верхней левой точки."
+      : "Спички на треугольной сетке точек: точки стоят рядами, каждый ряд сдвинут на полшага от следующего, и каждая спичка соединяет две соседние точки — в ряду или наискосок к следующему ряду. Места — (вправо, ряд): вправо в шагах слева, ряды сверху.",
+  ];
+  const groups: [string, (t: Stick) => boolean, (t: Stick) => number, (t: Stick) => number][] =
+    grid === "square"
+      ? [
+          ["Лежат горизонтально", (t) => t[1] === t[3], (t) => t[1], (t) => t[0]],
+          ["Стоят вертикально", (t) => t[0] === t[2], (t) => t[0], (t) => t[1]],
+        ]
+      : [
+          ["Лежат горизонтально", (t) => t[1] === t[3], (t) => t[1], (t) => t[0]],
+          [
+            "Наискосок вниз вправо",
+            (t) => t[2] > t[0] && t[3] > t[1],
+            (t) => t[0] - t[1] / 2,
+            (t) => t[1],
+          ],
+          [
+            "Наискосок вниз влево",
+            (t) => t[2] < t[0] && t[3] > t[1],
+            (t) => t[0] + t[1] / 2,
+            (t) => t[1],
+          ],
+        ];
+  for (const [name, is, line, along] of groups) {
+    const found = runs(plain.filter(is), line, along);
+    if (found.length > 0)
+      out.push(
+        `${name}: ${found.map((r) => `${r.k === 1 ? "одна спичка" : `${counted(r.k, matchRu)} подряд`} от ${say(r.from)} до ${say(r.to)}`).join("; ")}.`,
+      );
+  }
+  const coloured = ordered.filter((t) => t.mark !== undefined && t.mark !== "ghost");
+  if (coloured.length > 0)
+    out.push(
+      `Цветные спички: ${coloured.map((t) => `${colorsRu[t.mark as ColorName].f} — от ${say([t.at[0], t.at[1]])} до ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
+    );
+  const ghosts = ordered.filter((t) => t.mark === "ghost");
+  if (ghosts.length > 0)
+    out.push(
+      `Пустые места, нарисованные пунктиром, без спичек: ${ghosts.map((t) => `от ${say([t.at[0], t.at[1]])} до ${say([t.at[2], t.at[3]])}`).join("; ")}.`,
+    );
+  return out.join(" ");
+}
+
+function describeTextRu(s: MatchsticksScene): string {
+  const chars = [...(s.text ?? "")].map(symbolOf);
+  const reading = chars
+    .join("")
+    .replace(/([+\-=])/g, " $1 ")
+    .replace(/-/g, "−")
+    .replace(/ +/g, " ")
+    .trim();
+  const name = (c: string) => (c === "-" ? "−" : c);
+  const said = chars
+    .filter((c) => c !== " ")
+    .map((c) => {
+      if (c === "+") return "+: одна спичка горизонтально и одна вертикально через неё";
+      if (c === "-") return "−: одна спичка горизонтально";
+      if (c === "=") return "=: две спички горизонтально, одна над другой";
+      return `${c}: ${shapes[c]!.map((p) => placesRu[p]).join(", ")}`;
+    });
+  const out = [
+    `Спички выложены в виде ${reading}, каждая цифра из спичек, как на электронных часах. Спички каждого знака слева направо — ${said.join("; ")}.`,
+  ];
+  const of = (m: { char: number }) => `${ordinalGen(m.char + 1)} знака (${name(chars[m.char]!)})`;
+  const marks = s.marks ?? [];
+  const coloured = marks.filter((m) => m.mark !== "ghost");
+  if (coloured.length > 0)
+    out.push(
+      `Цветные спички: ${coloured.map((m) => `${colorsRu[m.mark as ColorName].f} — ${placesRu[m.place]} спичка ${of(m)}`).join("; ")}.`,
+    );
+  const ghosts = marks.filter((m) => m.mark === "ghost");
+  if (ghosts.length > 0)
+    out.push(
+      `Пустые места, нарисованные пунктиром, без спичек: ${ghosts.map((m) => `место ${genitive(placesRu[m.place]!)} спички ${of(m)}`).join("; ")}.`,
+    );
+  return out.join(" ");
+}
+
 export const matchsticks: Kind = {
   kind: "matchsticks",
   members,
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, members, "scene", problems);
     const hasText = scene.text !== undefined;
@@ -481,8 +602,9 @@ export const matchsticks: Kind = {
     if (symbol !== undefined) pen.add("</g>");
     return { width: laid.width, height: laid.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MatchsticksScene;
+    if (tongue.lang === "ru") return s.text !== undefined ? describeTextRu(s) : describeGridRu(s);
     return s.text !== undefined ? describeText(s) : describeGrid(s);
   },
 };

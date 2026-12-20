@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type CountfigScene, countfig, countShapes } from "../src/kinds/countfig.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -289,4 +293,61 @@ test("a letter with no room beside its point is refused", () => {
     ),
   );
   assert.deepEqual(refuse({ ...star, letters: false }), []);
+});
+
+test("the words of a figure in Russian give its points, its lines, its lone dots and its shading", () => {
+  const ru = new Tongue("ru");
+  assert.equal(
+    countfig.describe(
+      {
+        kind: "countfig",
+        points: [
+          { name: "A", at: [0, 0] },
+          { name: "B", at: [4, 0] },
+          { name: "C", at: [8, 0] },
+          { name: "D", at: [4, 4] },
+          { name: "E", at: [8, 8] },
+        ],
+        segments: [
+          ["A", "C"],
+          ["A", "D"],
+          ["B", "D"],
+          ["C", "D"],
+        ],
+        letters: true,
+        dots: true,
+        highlight: { corners: ["A", "B", "D"], color: "blue" },
+      },
+      ru,
+    ),
+    "Фигура из 5 точек, соединённых прямыми линиями; каждая точка подписана буквой и отмечена кружком. Точки с координатами (x, y), x вправо, y вниз: A (0, 0), B (4, 0), C (8, 0), D (4, 4), E (8, 8). Прямые линии: от A через B до C; от A до D; от B до D; от D до C. Точка E не лежит ни на одной линии. Фигура с вершинами A, B и D закрашена в синий цвет.",
+  );
+  assert.equal(
+    countfig.describe(
+      {
+        kind: "countfig",
+        points: [
+          { name: "A", at: [0, 0] },
+          { name: "B", at: [4, 0] },
+          { name: "E", at: [8, 8] },
+          { name: "F", at: [0, 8] },
+        ],
+        segments: [["A", "B"]],
+      },
+      ru,
+    ),
+    "Фигура из 4 точек, соединённых прямыми линиями. На картинке букв нет; здесь буквы только помогают различать точки. Точки с координатами (x, y), x вправо, y вниз: A (0, 0), B (4, 0), E (8, 8), F (0, 8). Прямые линии: от A до B. Точки E и F не лежат ни на одной линии.",
+  );
+});
+
+test("every example of a figure has its words in Russian, its letters drawn as they are", () => {
+  for (const [i, scene] of examples("countfig").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(
+      drawnWords(ru.svg),
+      drawnWords(render(scene, noto).svg),
+      `example ${i + 1}: the letters of points are no words`,
+    );
+  }
 });

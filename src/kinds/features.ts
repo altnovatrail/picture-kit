@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, colorsRu, counted, listRu, type Noun, noun } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -194,6 +197,66 @@ export function conditionWords(c: Condition): string {
   return `not ${hasWords(c.feature, c.is)}`;
 }
 
+// The words in Russian. What a creature has is said after "у него" — "у него 2 глаза, улыбка и
+// нет хвоста" —, in the nominative or, for what it lacks, after "нет"; a hat or a tail it has
+// after "есть", so that "нет шляпы и есть хвост" never reads as lacking both. A card, a rule and a
+// question of a tree name a feature in the same words.
+
+const bodyRu: Record<Body, string> = {
+  round: "круглый",
+  oval: "овальный",
+  square: "квадратный",
+  triangle: "треугольный",
+};
+const mouthRu: Record<Mouth, string> = {
+  smile: "улыбка",
+  sad: "грустный рот",
+  open: "открытый рот",
+};
+const patternRu: Record<Pattern, string> = {
+  plain: "нет узора",
+  spots: "пятна",
+  stripes: "полоски",
+};
+const eyeRu = noun("m", "глаз", "глаза", "глаз", "глаза");
+const hornRu = noun("m", "рог", "рога", "рогов", "рога");
+const legRu = noun("f", "нога", "ноги", "ног", "ноги");
+const cardRu = noun("f", "карточка", "карточки", "карточек", "карточки");
+const ruleRu = noun("n", "правило", "правила", "правил", "правила");
+
+function manyRu(k: number, of: Noun): string {
+  return k === 0 ? `нет ${of.many}` : counted(k, of);
+}
+
+/** hasRu says what a creature has of a feature: "3 глаза", "нет ног", "пятна", "есть шляпа", "красный цвет". */
+export function hasRu(feature: Feature, value: FeatureValue): string {
+  switch (feature) {
+    case "body":
+      return `${adjective(bodyRu[value as Body]).n} тело`;
+    case "color":
+      return `${colorsRu[value as ColorName].m} цвет`;
+    case "eyes":
+      return manyRu(value as number, eyeRu);
+    case "mouth":
+      return mouthRu[value as Mouth];
+    case "horns":
+      return manyRu(value as number, hornRu);
+    case "legs":
+      return manyRu(value as number, legRu);
+    case "pattern":
+      return patternRu[value as Pattern];
+    case "hat":
+      return value ? "есть шляпа" : "нет шляпы";
+    case "tail":
+      return value ? "есть хвост" : "нет хвоста";
+  }
+}
+
+/** hasIn says what a creature has of a feature in a language. */
+function hasIn(lang: Lang, feature: Feature, value: FeatureValue): string {
+  return lang === "ru" ? hasRu(feature, value) : hasWords(feature, value);
+}
+
 /** The word of a colour or a body said of a creature: "red", "triangular". */
 function isWord(feature: "color" | "body", value: FeatureValue): string {
   return feature === "color" ? colors[value as ColorName].word : bodyWords[value as Body];
@@ -382,12 +445,20 @@ export function questionWords(b: Branch): string {
   return `${capital(hasWords(b.feature, b.is))}?`;
 }
 
-function chipWidth(b: Branch): number {
-  return textWidth(questionWords(b), 15) + 26;
+/** questionIn is a question of a tree in a language: "3 глаза?", "Шляпа?", "Красный цвет?". */
+function questionIn(lang: Lang, b: Branch): string {
+  return lang === "ru" ? `${capital(hasRu(b.feature, b.is))}?` : questionWords(b);
 }
 
-function boxWidth(b: Box): number {
-  return Math.max(52, textWidth(b.box, 17) + 24);
+/** The words of the ways down a tree, as drawn by them. */
+const waysRu = { yes: "да", no: "нет" } as const;
+
+function chipWidth(b: Branch, tongue: Tongue): number {
+  return textWidth(questionIn(tongue.lang, b), 15) + 26;
+}
+
+function boxWidth(b: Box, tongue: Tongue): number {
+  return Math.max(52, textWidth(tongue.own(b.box), 17) + 24);
 }
 
 /**
@@ -417,12 +488,22 @@ function spotsOf(tree: TreeNode): { spots: Spot[]; width: number; height: number
   return { spots, width: boxes * slot, height: lowest };
 }
 
-function ruleWidth(c: Condition): number {
-  return 38 + textWidth(hasWords(c.feature, c.is), 16) + 12;
+/**
+ * rulesTooWide says that the rules, side by side, are wider than the picture in a language: check
+ * refuses it in English, and a picture drawn in Russian, whose words are longer, is refused then.
+ */
+function rulesTooWide(rules: readonly Condition[], lang: Lang): string | undefined {
+  const across = rules.reduce((w, r) => w + ruleWidth(r, lang) + 10, -10);
+  if (across <= widest) return undefined;
+  return `rules: the rules are ${Math.round(across)} px across${lang === "en" ? "" : " in Russian"}, more than ${widest}; give fewer`;
+}
+
+function ruleWidth(c: Condition, lang: Lang): number {
+  return 38 + textWidth(hasIn(lang, c.feature, c.is), 16) + 12;
 }
 
 /** layoutOf places the rules on top, then the cards in rows, or the groups in lines. */
-function layoutOf(scene: FeaturesScene): Layout {
+function layoutOf(scene: FeaturesScene, tongue: Tongue): Layout {
   const creatures = cardsOf(scene)
     .filter((c): c is Creature => !isAsk(c))
     .map((c) => extent(lookOf(c)));
@@ -433,7 +514,7 @@ function layoutOf(scene: FeaturesScene): Layout {
   const rules: { x: number; w: number }[] = [];
   let x = 0;
   for (const r of scene.rules ?? []) {
-    const w = ruleWidth(r);
+    const w = ruleWidth(r, tongue.lang);
     rules.push({ x, w });
     x += w + 10;
   }
@@ -459,7 +540,7 @@ function layoutOf(scene: FeaturesScene): Layout {
     let lineY = y;
     for (const g of scene.groups!) {
       const inner = g.cards.length * cardW + (g.cards.length - 1) * gap;
-      const titleW = g.title === undefined ? 0 : textWidth(g.title, 16) + 4;
+      const titleW = g.title === undefined ? 0 : textWidth(tongue.own(g.title), 16) + 4;
       const w = Math.max(inner, titleW) + 20;
       if (lineX > 0 && lineX + w > widest) {
         lineX = 0;
@@ -532,7 +613,8 @@ function drawCard(pen: Pen, p: Placed, layout: Layout): void {
     drawCreature(pen, lookOf(card), x + cardW / 2, y + 8 + layout.above);
     pen.add("</g>");
   }
-  if (labelled) pen.text(x + cardW / 2, y + layout.cardH - 15, card.label!, { size: 17 });
+  if (labelled)
+    pen.text(x + cardW / 2, y + layout.cardH - 15, pen.tongue.own(card.label!), { size: 17 });
 }
 
 function drawRule(pen: Pen, c: Condition, x: number, y: number, w: number): void {
@@ -548,7 +630,10 @@ function drawRule(pen: Pen, c: Condition, x: number, y: number, w: number): void
     class: "rule",
   });
   drawMark(pen, !c.not, x + 18, y + ruleH / 2);
-  pen.text(x + 34, y + ruleH / 2, hasWords(c.feature, c.is), { size: 16, anchor: "start" });
+  pen.text(x + 34, y + ruleH / 2, hasIn(pen.tongue.lang, c.feature, c.is), {
+    size: 16,
+    anchor: "start",
+  });
 }
 
 /** drawTree draws the lines of a tree with their yes and no, then its questions and boxes. */
@@ -573,9 +658,10 @@ function drawTree(pen: Pen, spots: readonly Spot[], x0: number, y0: number): voi
         class: "way",
       });
       const my = (bend + y2) / 2;
-      const w = textWidth(way, 14) + 8;
+      const word = pen.tongue.lang === "ru" ? waysRu[way] : way;
+      const w = textWidth(word, 14) + 8;
       pen.el("rect", { x: x2 - w / 2, y: my - 10, width: w, height: 20, rx: 4, fill: "#ffffff" });
-      pen.text(x2, my, way, {
+      pen.text(x2, my, word, {
         size: 14,
         weight: 600,
         fill: way === "yes" ? colors.green.dark : colors.red.dark,
@@ -586,7 +672,7 @@ function drawTree(pen: Pen, spots: readonly Spot[], x0: number, y0: number): voi
     const y = y0 + spot.y;
     const node = spot.node;
     if (isBox(node)) {
-      const w = boxWidth(node);
+      const w = boxWidth(node, pen.tongue);
       pen.el("rect", {
         x: x - w / 2,
         y,
@@ -598,10 +684,10 @@ function drawTree(pen: Pen, spots: readonly Spot[], x0: number, y0: number): voi
         "stroke-width": outline,
         class: "box",
       });
-      pen.text(x, y + boxH / 2, node.box, { size: 17, weight: 600 });
+      pen.text(x, y + boxH / 2, pen.tongue.own(node.box), { size: 17, weight: 600 });
       continue;
     }
-    const w = chipWidth(node);
+    const w = chipWidth(node, pen.tongue);
     pen.el("rect", {
       x: x - w / 2,
       y,
@@ -613,7 +699,7 @@ function drawTree(pen: Pen, spots: readonly Spot[], x0: number, y0: number): voi
       "stroke-width": 2,
       class: "question",
     });
-    pen.text(x, y + chipH / 2, questionWords(node), { size: 15 });
+    pen.text(x, y + chipH / 2, questionIn(pen.tongue.lang, node), { size: 15 });
   }
 }
 
@@ -693,9 +779,110 @@ function sayCards(scene: FeaturesScene): string[] {
   return out;
 }
 
+function sayTreeRu(tree: Branch, tongue: Tongue): string[] {
+  const to = (node: TreeNode) =>
+    isBox(node) ? `к коробке ${tongue.own(node.box)}` : `к «${questionIn("ru", node)}»`;
+  const out: string[] = [];
+  const todo: Branch[] = [tree];
+  for (let i = 0; i < todo.length; i++) {
+    const b = todo[i]!;
+    out.push(`«${questionIn("ru", b)}»: «да» ведёт ${to(b.yes)}, «нет» — ${to(b.no)}.`);
+    for (const next of [b.yes, b.no]) if (!isBox(next)) todo.push(next);
+  }
+  return out;
+}
+
+function sayCardsRu(scene: FeaturesScene, tongue: Tongue): string[] {
+  const all = cardsOf(scene);
+  const looks = all.filter((c): c is Creature => !isAsk(c)).map((c) => lookOf(c));
+  const shared = featureNames.filter(
+    (f) => looks.length > 0 && looks.every((l) => l[f] === looks[0]![f]),
+  );
+  const varying = featureNames.filter((f) => !shared.includes(f));
+  const out: string[] = [];
+  if (shared.length > 0 && looks.length > 1) {
+    const first = looks[0]!;
+    const is = [
+      ...(shared.includes("color") ? [colorsRu[first.color].pl] : []),
+      ...(shared.includes("body") ? [adjective(bodyRu[first.body]).pl] : []),
+    ];
+    const has = shared.flatMap((f) => (f === "color" || f === "body" ? [] : [hasRu(f, first[f])]));
+    if (is.length > 0)
+      out.push(`Все существа ${listRu(is)}${has.length > 0 ? `; у каждого ${listRu(has)}` : ""}.`);
+    else out.push(`У каждого существа ${listRu(has)}.`);
+  }
+  const name = (card: Card, at: number) =>
+    card.label === undefined ? `карточка ${at + 1}` : tongue.own(card.label);
+  const one = (card: Card, at: number) => {
+    if (isAsk(card)) return `${name(card, at)}: карточка со знаком вопроса`;
+    const look = lookOf(card);
+    const adjectives = [
+      ...(varying.includes("color") || looks.length === 1 ? [colorsRu[look.color].n] : []),
+      ...(varying.includes("body") || looks.length === 1 ? [adjective(bodyRu[look.body]).n] : []),
+    ];
+    const has = (looks.length === 1 ? featureNames : varying)
+      .filter((f) => f !== "color" && f !== "body")
+      .map((f) => hasRu(f, look[f]));
+    const what = [...adjectives, "существо"].join(" ");
+    return `${name(card, at)}: ${what}${has.length > 0 ? `, у него ${listRu(has)}` : ""}`;
+  };
+  if (scene.cards) {
+    const per = scene.perRow ?? scene.cards.length;
+    const rows = Math.ceil(scene.cards.length / per);
+    const named = scene.cards.map((c, i) => one(c, i));
+    if (rows === 1) out.push(`Слева направо: ${named.join("; ")}.`);
+    else
+      for (let r = 0; r < rows; r++)
+        out.push(
+          `Ряд ${r + 1} сверху, слева направо: ${named.slice(r * per, (r + 1) * per).join("; ")}.`,
+        );
+    return out;
+  }
+  let at = 0;
+  scene.groups!.forEach((g, k) => {
+    const named = g.cards.map((c) => one(c, at++));
+    const title = g.title === undefined ? `Группа ${k + 1}` : `Группа «${tongue.own(g.title)}»`;
+    out.push(`${title}, слева направо: ${named.join("; ")}.`);
+  });
+  return out;
+}
+
+function describeRu(s: FeaturesScene, tongue: Tongue): string {
+  const k = cardsOf(s).length;
+  const some = k === 1 ? "Карточка с существом" : `${counted(k, cardRu)} с существами`;
+  let head: string;
+  if (s.cards) {
+    const per = s.perRow ?? k;
+    const rows = Math.ceil(k / per);
+    head =
+      rows === 1
+        ? `${some}${k === 1 ? "" : " в ряд"}.`
+        : `${some} в ${rows} рядах по ${per}${k % per === 0 ? "" : ", последний ряд короче"}.`;
+  } else {
+    const g = s.groups!.length;
+    const titled = s.groups!.some((group) => group.title) ? " со своим названием" : "";
+    head = `${some} в ${g === 1 ? "одной группе, в рамке" : `${g} группах, каждая в рамке`}${titled}.`;
+  }
+  const rules = s.rules
+    ? [
+        `Над ${k === 1 ? "карточкой" : "карточками"} ${s.rules.length === 1 ? "правило" : counted(s.rules.length, ruleRu)}: галочка — признак, который должен быть, крестик — признак, которого быть не должно; ${s.rules
+          .map((r) => `${r.not ? "крестик" : "галочка"} у слов «${hasRu(r.feature, r.is)}»`)
+          .join("; ")}.`,
+      ]
+    : [];
+  const tree = s.tree
+    ? [
+        "Под карточками дерево вопросов раскладывает существ по коробкам: существо начинает с верхнего вопроса и по своему ответу на каждый вопрос идёт по «да» или по «нет» вниз, до коробки.",
+        ...sayTreeRu(s.tree as Branch, tongue),
+      ]
+    : [];
+  return [head, ...rules, ...sayCardsRu(s, tongue), ...tree].join(" ");
+}
+
 export const features: Kind = {
   kind: "features",
   members: ["kind", "cards", "perRow", "groups", "rules", "tree"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     checkCards(scene, problems);
@@ -706,16 +893,14 @@ export const features: Kind = {
     if (problems.length > 0) return;
     // Six cards in a row, a group of five with its title and a tree of six boxes all fit; only
     // the rules, side by side, may not.
-    const rules = (scene.rules ?? []) as Condition[];
-    const across = rules.reduce((w, r) => w + ruleWidth(r) + 10, -10);
-    if (across > widest)
-      problems.push(
-        `rules: the rules are ${Math.round(across)} px across, more than ${widest}; give fewer`,
-      );
+    const problem = rulesTooWide((scene.rules ?? []) as Condition[], "en");
+    if (problem) problems.push(problem);
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as FeaturesScene;
-    const layout = layoutOf(s);
+    const tooWide = rulesTooWide(s.rules ?? [], pen.tongue.lang);
+    if (tooWide) throw new SceneError([tooWide]);
+    const layout = layoutOf(s, pen.tongue);
     const x0 = margin + 2;
     const y0 = margin + 2;
     (s.rules ?? []).forEach((r, i) => {
@@ -735,14 +920,18 @@ export const features: Kind = {
         class: "group",
       });
       if (f.title !== undefined)
-        pen.text(x0 + f.x + 12, y0 + f.y + 19, f.title, { size: 16, anchor: "start" });
+        pen.text(x0 + f.x + 12, y0 + f.y + 19, pen.tongue.own(f.title), {
+          size: 16,
+          anchor: "start",
+        });
     }
     for (const p of layout.cards) drawCard(pen, { ...p, x: x0 + p.x, y: y0 + p.y }, layout);
     drawTree(pen, layout.tree, x0, y0);
     return { width: layout.width + 2 * x0, height: layout.height + 2 * y0 };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as FeaturesScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const k = cardsOf(s).length;
     const some = k === 1 ? "A card with a creature" : `${k} cards of creatures`;
     let head: string;

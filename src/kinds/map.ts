@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { counted, noun } from "../ru.ts";
 import { type ColorName, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
@@ -56,6 +58,14 @@ function nameOf(place: Place): string {
   return place.label ?? place.id;
 }
 
+/**
+ * shownOf is a place's name in a tongue: its label, words of the scene's own, in the language; its
+ * id, a mark rather than words, as it stands.
+ */
+function shownOf(place: Place, tongue: Tongue): string {
+  return place.label === undefined ? place.id : tongue.own(place.label);
+}
+
 /** labelOutside tells whether a place's name stands under it, not inside. */
 function labelOutside(place: Place): boolean {
   return (place.look ?? "circle") !== "circle";
@@ -72,9 +82,10 @@ function labelSpot(
   roads: readonly Road[],
   byId: ReadonlyMap<string, Place>,
   grid: (p: Place) => { x: number; y: number },
+  name: string,
 ): Spot | undefined {
   if (!labelOutside(place)) return undefined;
-  const w = textWidth(nameOf(place), 16) + 10;
+  const w = textWidth(name, 16) + 10;
   const r = radius(place);
   const here = grid(place);
   const ways = roads
@@ -146,9 +157,36 @@ function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
   pen.text(x, y, label, { size });
 }
 
+const placeRu = noun("n", "место", "места", "мест", "места");
+const roadRu = noun("f", "дорога", "дороги", "дорог", "дороги");
+const seaRouteRu = noun("m", "морской путь", "морских пути", "морских путей", "морские пути");
+
+function describeRu(s: MapScene, tongue: Tongue): string {
+  const byId = new Map(s.places.map((p) => [p.id, p]));
+  const name = (id: string) => shownOf(byId.get(id)!, tongue);
+  const places = s.places
+    .map((p) => {
+      const look = p.look ?? "circle";
+      if (look === "dot" || look === "circle") return shownOf(p, tongue);
+      return `${shownOf(p, tongue)} (${wordOf(look, 1, "ru")})`;
+    })
+    .join(", ");
+  const roads = s.roads
+    .map((r) => {
+      const what = r.arrow
+        ? `${name(r.from)} → ${name(r.to)}, только в одну сторону`
+        : `${name(r.from)} – ${name(r.to)}`;
+      return `${what}${r.label ? ` (${tongue.own(r.label)})` : ""}`;
+    })
+    .join("; ");
+  const route = s.route ? ` Выделенный путь: ${s.route.map(name).join(" – ")}.` : "";
+  return `${s.sea ? "Морская карта" : "Карта"}: ${counted(s.places.length, placeRu)} — ${places}. ${counted(s.roads.length, s.sea ? seaRouteRu : roadRu)}: ${roads}.${route}`;
+}
+
 export const map: Kind = {
   kind: "map",
   members: ["kind", "places", "roads", "route", "sea", "labels"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.labels !== undefined && typeof scene.labels !== "boolean")
@@ -265,7 +303,7 @@ export const map: Kind = {
     const spots = new Map(
       s.places.map((p) => [
         p.id,
-        s.labels === false ? undefined : labelSpot(p, s.roads, byId, grid),
+        s.labels === false ? undefined : labelSpot(p, s.roads, byId, grid, shownOf(p, pen.tongue)),
       ]),
     );
     // The picture's box holds every place and every label outside one.
@@ -364,7 +402,7 @@ export const map: Kind = {
     for (const r of s.roads) {
       if (!r.label) continue;
       const e = ends(r.from, r.to);
-      tag(pen, (e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, r.label);
+      tag(pen, (e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, pen.tongue.own(r.label));
     }
     for (const p of s.places) {
       const { x, y } = pos(p);
@@ -382,19 +420,20 @@ export const map: Kind = {
           stroke: ink,
           "stroke-width": outline,
         });
-        const name = nameOf(p);
+        const name = shownOf(p, pen.tongue);
         pen.text(x, y, name, { size: name.length > 2 ? 15 : 19, fill: textOn(color) });
       } else {
         drawThing(pen, look, x, y, thingSize);
       }
       const spot = spots.get(p.id);
-      if (spot) tag(pen, x + spot.x, y + spot.y, nameOf(p));
+      if (spot) tag(pen, x + spot.x, y + spot.y, shownOf(p, pen.tongue));
       pen.add("</g>");
     }
     return { width, height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MapScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const byId = new Map(s.places.map((p) => [p.id, p]));
     const name = (id: string) => nameOf(byId.get(id)!);
     const places = s.places

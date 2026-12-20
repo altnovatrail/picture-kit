@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, type Noun, noun, ordinalRu, plural } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -213,9 +215,81 @@ function labelPlaces(d: DotgridScene): (P | undefined)[] {
 
 const sayPoint = ([x, y]: [number, number]) => `(${x}, ${y})`;
 
+// --- words in Russian ---------------------------------------------------------------
+
+/** The points of a lattice in Russian: a noun, with its prepositional singular and plural. */
+const pointsRu: Record<Look, { word: Noun; prep: string; preps: string }> = {
+  dots: { word: noun("f", "точка", "точки", "точек", "точки"), prep: "точке", preps: "точках" },
+  board: {
+    word: noun("m", "колышек", "колышка", "колышков", "колышки"),
+    prep: "колышке",
+    preps: "колышках",
+  },
+  lines: {
+    word: noun("n", "пересечение", "пересечения", "пересечений", "пересечения"),
+    prep: "пересечении",
+    preps: "пересечениях",
+  },
+};
+
+/** inRu says "in so many" in Russian, the noun in the prepositional: "в 1 точке", "в 4 точках". */
+const inRu = (k: number, one: string, many: string) => `в ${k} ${plural(k, one, many, many)}`;
+
+/** byColourRu is a colour in the instrumental, as "закрашена красным". */
+function byColourRu(color: ColorName): string {
+  const m = colorsRu[color].m;
+  return `${m.slice(0, -2)}${m.endsWith("ий") ? "им" : "ым"}`;
+}
+
+function describeRu(d: DotgridScene): string {
+  const look = d.look ?? "dots";
+  const shapes = d.shapes ?? [];
+  const out: string[] = [];
+  const point = pointsRu[look];
+  const where = "x считается от 0 слева, y — от 0 сверху";
+  if (d.lattice === "square") {
+    if (look === "lines")
+      out.push(
+        `Бумага в клетку: ${d.columns - 1} на ${counted(d.rows - 1, noun("f", "клетка", "клетки", "клеток", "клетки"))}, сторона каждой клетки 1; пересечение линий — это (x, y), ${where}.`,
+      );
+    else
+      out.push(
+        `${look === "board" ? "Геоборд: колышки" : "Бумага в точку: точки"} квадратной сеткой, ${d.columns} в ширину и ${d.rows} в высоту, расстояние между соседними — 1; ${point.word.one} — это (x, y), ${where}.`,
+      );
+  } else {
+    const what =
+      look === "lines"
+        ? "Треугольная бумага: линии трёх направлений делят её на маленькие равносторонние треугольники со стороной 1, их вершины —"
+        : look === "board"
+          ? "Геоборд: колышки"
+          : "Треугольная бумага в точку: точки";
+    out.push(
+      `${what} ${inRu(d.rows, "ряду", "рядах")} по ${d.columns}; соседние ${point.word.pl} в одном ряду и в рядах выше и ниже — на расстоянии 1, и каждый нечётный ряд (верхний ряд — ряд 0) сдвинут на пол-единицы вправо. ${capital(point.word.one)} — это (x, y): номер x в ряду y, оба считаются от 0, x слева, y сверху.`,
+    );
+  }
+  if (shapes.length === 0) out.push(`На ${point.preps} ничего не нарисовано.`);
+  shapes.forEach((s, i) => {
+    const name = s.label
+      ? `Фигура ${s.label} (буква стоит внутри неё)`
+      : shapes.length === 1
+        ? "Фигура"
+        : `${capital(ordinalRu(i + 1, "f"))} фигура`;
+    const k = s.corners.length;
+    const band = (s.style ?? "fill") === "band";
+    const how = band
+      ? look === "board"
+        ? `${colorsRu[s.color].f} резинка натянута на ${counted(k, point.word)}`
+        : `${colorsRu[s.color].m} контур без заливки, вершины ${inRu(k, point.prep, point.preps)}`
+      : `закрашена ${byColourRu(s.color)}, вершины ${inRu(k, point.prep, point.preps)}`;
+    out.push(`${name}: ${how}, по порядку обхода: ${listRu(s.corners.map(sayPoint))}.`);
+  });
+  return out.join(" ");
+}
+
 export const dotgrid: Kind = {
   kind: "dotgrid",
   members: ["kind", "lattice", "columns", "rows", "look", "shapes", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -431,8 +505,9 @@ export const dotgrid: Kind = {
       height: bottom * step + 2 * pad + 2 * margin,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const d = scene as unknown as DotgridScene;
+    if (tongue.lang === "ru") return describeRu(d);
     const look = d.look ?? "dots";
     const shapes = d.shapes ?? [];
     const out: string[] = [];

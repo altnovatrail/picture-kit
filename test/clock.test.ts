@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { angles, clock, hourColor, mirrored } from "../src/kinds/clock.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { ink } from "../src/style.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 /** checked lists the problems a kind finds in a scene. */
 function checked(kind: Kind, scene: Obj): string[] {
@@ -301,4 +305,92 @@ test("the hour hand is shorter, wider and of its own colour, and the numbers lie
         at,
       );
     }
+});
+
+const ru = new Tongue("ru");
+
+/** The words of the example clocks' labels in Russian. */
+const texts = {
+  start: "начало",
+  end: "конец",
+  Tea: "чай",
+  Milk: "молоко",
+  leaves: "отходит",
+  arrives: "приходит",
+  mirror: "зеркало",
+  set: "поставили",
+  shows: "показывают",
+  real: "на самом деле",
+  noon: "полдень",
+  now: "сейчас",
+  next: "потом",
+  from: "с",
+  to: "до",
+  later: "позже",
+  Cy: "Сай",
+  Lee: "Ли",
+};
+
+test("the words of a clock in Russian say where each hand points", () => {
+  assert.equal(
+    clock.describe({ kind: "clock", clocks: [{ time: "2:30" }] }, ru),
+    "Часы с цифрами от 1 до 12 показывают 2:30: минутная стрелка указывает на 6, часовая стрелка — посередине между 2 и 3.",
+  );
+  assert.equal(
+    clock.describe(
+      { kind: "clock", face: "ticks", clocks: [{ time: "6:22", label: "A", digital: true }] },
+      ru,
+    ),
+    "Часы A с делениями без цифр показывают 6:22: минутная стрелка — между 4 и 5, на 22-й минуте, часовая стрелка — между 6 и 7; под часами время цифрами, 6:22.",
+  );
+  assert.equal(
+    clock.describe(
+      {
+        kind: "clock",
+        face: "quarters",
+        clocks: [
+          { time: "11:00", label: "Tom" },
+          { time: "9:00", label: "start" },
+          { ask: true, digital: true },
+          { time: "1:00" },
+          { time: "2:00" },
+        ],
+      },
+      new Tongue("ru", texts),
+    ),
+    "Пятеро часов в 2 ряда, по рядам, слева направо, все только с цифрами 12, 3, 6 и 9. Часы Тома показывают 11:00: минутная стрелка указывает на 12, часовая стрелка указывает на 11. Часы «начало» показывают 9:00: минутная стрелка указывает на 12, часовая стрелка указывает на 9. Часы 3: стрелок нет, в середине знак вопроса, а под часами вместо цифр знак ?. Часы 4 показывают 1:00: минутная стрелка указывает на 12, часовая стрелка указывает на 1. Часы 5 показывают 2:00: минутная стрелка указывает на 12, часовая стрелка указывает на 2.",
+  );
+});
+
+test("the words of a mirrored clock in Russian say what the mirror shows", () => {
+  assert.equal(
+    clock.describe({ kind: "clock", clocks: [{ time: "3:00", mirror: true }] }, ru),
+    "Часы с цифрами от 1 до 12, в зеркале: цифры нарисованы зеркально и идут против часовой стрелки, 12 сверху, 3 слева, 6 снизу и 9 справа; стрелки стоят так, как у обычных часов в 9:00: минутная стрелка указывает на 12, часовая стрелка указывает на 9, места названы как на обычных часах.",
+  );
+  assert.equal(
+    clock.describe(
+      {
+        kind: "clock",
+        face: "quarters",
+        clocks: [{ ask: true, mirror: true }, { time: "1:00" }],
+      },
+      ru,
+    ),
+    "Двое часов в ряд, все только с цифрами 12, 3, 6 и 9. Часы 1 в зеркале: цифры нарисованы зеркально, 12 сверху, 3 слева, 6 снизу и 9 справа; стрелок нет, в середине знак вопроса. Часы 2 показывают 1:00: минутная стрелка указывает на 12, часовая стрелка указывает на 1.",
+  );
+  assert.match(
+    clock.describe({ kind: "clock", face: "ticks", clocks: [{ time: "10:30", mirror: true }] }, ru),
+    /^Часы с делениями без цифр, в зеркале; стрелки стоят так, как у обычных часов в 1:30:/,
+  );
+});
+
+test("every example of clocks has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("clock").entries()) {
+    const said = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const drawnRu = render(examples("clock")[7], noto, { lang: "ru", texts }).svg;
+  assert.match(drawnRu, />чай<\/text>/);
+  assert.match(drawnRu, />молоко<\/text>/);
 });

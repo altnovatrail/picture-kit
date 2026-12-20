@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { fold } from "../src/kinds/fold.ts";
+import { partRu } from "../src/kinds/fold-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -290,5 +295,97 @@ test("every example passes check, draws, never tells an answer it hides, and giv
     const show = scene.show ?? "steps";
     if (show === "ask" || show === "steps")
       assert.doesNotMatch(fold.describe(scene), /Unfolded again/, `example ${i + 1}`);
+  }
+});
+
+const ru = new Tongue("ru");
+
+test("a sheet folded three times, punched and opened again, in Russian", () => {
+  assert.equal(
+    fold.describe(
+      {
+        kind: "fold",
+        sheet: { rows: 4, cols: 4, color: "blue", grid: true },
+        folds: ["left onto right", "top onto bottom", "top-left onto bottom-right"],
+        holes: [{ at: [2, 2], shape: "diamond" }],
+        show: "result",
+      },
+      ru,
+    ),
+    "Синий квадратный лист бумаги, 4 клетки в ширину и 4 в высоту, расчерченный на клетки. Его складывают пополам три раза: сначала левую половину на правую, затем верхнюю половину на нижнюю, затем левую верхнюю половину на правую нижнюю, по косой линии из левого нижнего угла в правый верхний. В сложенном виде это треугольник с прямым углом справа снизу, 2 клетки в ширину и 2 в высоту, в 8 слоёв бумаги. Сквозь все слои пробито отверстие, клетки считаются от левого верхнего угла сложенного листа: отверстие в форме ромба в ряду 2, столбце 2. Развёрнутый лист: синий квадратный лист бумаги, 4 клетки в ширину и 4 в высоту, расчерченный на клетки. В нём 8 отверстий: 8 отверстий в форме ромба — в ряду 1, столбце 1; в ряду 1, столбце 4; в ряду 2, столбце 2; в ряду 2, столбце 3; в ряду 3, столбце 2; в ряду 3, столбце 3; в ряду 4, столбце 1; в ряду 4, столбце 4.",
+  );
+});
+
+test("a sheet cut through its layers falls into pieces, in Russian", () => {
+  assert.equal(
+    fold.describe(
+      {
+        kind: "fold",
+        sheet: { rows: 2, cols: 4 },
+        folds: ["right onto left"],
+        cuts: [
+          [1, 2],
+          [2, 2, "nw"],
+        ],
+        show: "result",
+      },
+      ru,
+    ),
+    "Жёлтый лист бумаги, 4 клетки в ширину и 2 в высоту. Его складывают пополам один раз: правую половину на левую. В сложенном виде это квадрат, 2 клетки в ширину и 2 в высоту, в 2 слоя бумаги. Сквозь все слои вырезано, клетки считаются от левого верхнего угла сложенного листа: клетка в ряду 1, столбце 2; левая верхняя половина клетки в ряду 2, столбце 2. Развёрнутый лист: жёлтый лист бумаги, 4 клетки в ширину и 2 в высоту. Вырезано: клетка в ряду 1, столбце 2; клетка в ряду 1, столбце 3; левая верхняя половина клетки в ряду 2, столбце 2; правая верхняя половина клетки в ряду 2, столбце 3. Он разрезан на 3 части.",
+  );
+  assert.equal(
+    fold.describe(
+      {
+        kind: "fold",
+        sheet: { rows: 3, cols: 3 },
+        holes: [
+          { at: [1, 1], shape: "moon", turn: 90 },
+          { at: [2, 2], shape: "star" },
+        ],
+        show: "ask",
+      },
+      ru,
+    ),
+    "Жёлтый квадратный лист бумаги, 3 клетки в ширину и 3 в высоту. В нём 2 отверстия: отверстие в форме полумесяца рожками вниз в ряду 1, столбце 1; и отверстие в форме звезды лучом вверх в ряду 2, столбце 2. После стрелки — знак вопроса.",
+  );
+});
+
+test("the parts of a square in Russian: whole, a half, one quarter or more", () => {
+  assert.equal(partRu([0, 1, 2, 3], 1, 2), "клетка в ряду 1, столбце 2");
+  assert.equal(partRu([2, 1], 1, 2), "правая нижняя половина клетки в ряду 1, столбце 2");
+  assert.equal(partRu([0], 3, 1), "верхняя четверть клетки в ряду 3, столбце 1");
+  assert.equal(partRu([2, 0], 1, 1), "верхняя и нижняя четверти клетки в ряду 1, столбце 1");
+  assert.equal(
+    partRu([3, 0, 1], 1, 1),
+    "верхняя, правая и левая четверти клетки в ряду 1, столбце 1",
+  );
+});
+
+test("every hole, every fold and every example of fold has its words in Russian", () => {
+  const scenes: Obj[] = [
+    {
+      kind: "fold",
+      sheet: { rows: 4, cols: 4 },
+      folds: ["top-right onto bottom-left"],
+      holes: [
+        { at: [4, 1], shape: "cross" },
+        { at: [3, 1], shape: "square" },
+        { at: [4, 2], shape: "heart" },
+        { at: [2, 1], shape: "triangle", turn: 180 },
+        { at: [4, 3], shape: "circle" },
+      ],
+      show: "ask",
+    },
+    {
+      kind: "fold",
+      sheet: { rows: 4, cols: 4 },
+      folds: ["bottom-left onto top-right", "top-left onto bottom-right"],
+    },
+    ...examples("fold"),
+  ] as Obj[];
+  for (const [i, scene] of scenes.entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `scene ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `scene ${i + 1}`);
   }
 });

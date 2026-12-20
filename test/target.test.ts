@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type Board, dartOutline, radiusOf, roundOf, sumOf, target } from "../src/kinds/target.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import "./core.test.ts";
-import { examples } from "./uses.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -426,4 +429,99 @@ test("every dart lies whole inside the ring or part it scores, none past the boa
     }
   }
   assert.ok(darts > 150);
+});
+
+const ru = new Tongue("ru");
+
+test("the words of a round target in Russian say its rings or parts, its darts and its score", () => {
+  assert.equal(
+    target.describe(
+      {
+        kind: "target",
+        targets: [{ rings: [4, { ask: true }, 1], hits: [1, 3, 3], label: "Ann", total: 6 }],
+      },
+      ru,
+    ),
+    "«Энн»: Мишень из 3 колец; от центра наружу: жёлтый центр — 4 очка, красное кольцо — «?» и синее кольцо — 1 очко. В мишень попали 3 зелёных дротика: 1 — в жёлтый центр (4) и 2 — в синее кольцо (1). Внизу счёт: 6.",
+  );
+  assert.equal(
+    target.describe(
+      {
+        kind: "target",
+        targets: [
+          {
+            zones: [2, 4, { score: 6, color: "white" }],
+            bull: 10,
+            hits: ["bull"],
+            color: "blue",
+            total: "ask",
+          },
+        ],
+      },
+      ru,
+    ),
+    "Круглая мишень, разделённая на 3 равные части; по часовой стрелке от верха: красная часть — 2 очка, синяя часть — 4 очка и белая часть — 6 очков. В середине жёлтый круг — 10 очков. В мишень попал 1 синий дротик: 1 — в средний круг (10). Внизу знак вопроса вместо счёта.",
+  );
+});
+
+test("the words of boards in Russian name each board, a ring toss's pegs and hoops", () => {
+  assert.equal(
+    target.describe(
+      {
+        kind: "target",
+        targets: [
+          { rings: [3, 1], hits: [2], label: "Tom" },
+          { zones: [1, 2, 3, 4, 5], hits: [5] },
+          { rings: [3, 1] },
+          { rings: [3, 1] },
+        ],
+      },
+      ru,
+    ),
+    "4 мишени в два ряда по две. Мишень 1, «Том»: 2 кольца; от центра наружу: жёлтый центр — 3 очка и красное кольцо — 1 очко. В мишень попал 1 зелёный дротик: 1 — в красное кольцо (1). Мишень 2: 5 равных частей; по часовой стрелке от верха: красная часть — 1 очко, синяя часть — 2 очка, зелёная часть — 3 очка, оранжевая часть — 4 очка и фиолетовая часть — 5 очков. В мишень попал 1 зелёный дротик: 1 — в фиолетовую часть (5). Мишень 3: 2 кольца; от центра наружу: жёлтый центр — 3 очка и красное кольцо — 1 очко. Мишень 4: 2 кольца; от центра наружу: жёлтый центр — 3 очка и красное кольцо — 1 очко.",
+  );
+  assert.equal(
+    target.describe(
+      {
+        kind: "target",
+        targets: [
+          { pegs: [{ score: 1 }, { score: 2, hoops: 1 }, { ask: true, hoops: 1 }], label: "A" },
+          { pegs: [{ score: 1 }, { score: 2 }] },
+          { rings: [2, 1] },
+          { rings: [2, 1] },
+        ],
+      },
+      ru,
+    ),
+    "4 поля в два ряда по два. Поле 1, «A»: кольцеброс: 3 колышка в ряд, очки слева направо: 1, 2 и ?. На колышках 2 красных кольца: 1 — на втором колышке (2) и 1 — на третьем колышке (?); на остальных колышках колец нет. Поле 2: кольцеброс: 2 колышка в ряд, очки слева направо: 1 и 2. На колышках нет колец. Поле 3: мишень из 2 колец; от центра наружу: жёлтый центр — 2 очка и красное кольцо — 1 очко. Поле 4: мишень из 2 колец; от центра наружу: жёлтый центр — 2 очка и красное кольцо — 1 очко.",
+  );
+  assert.match(
+    target.describe(
+      {
+        kind: "target",
+        targets: [
+          {
+            pegs: [
+              { score: 1, hoops: 1 },
+              { score: 2, hoops: 1 },
+            ],
+          },
+          { rings: [2, 1] },
+        ],
+      },
+      ru,
+    ),
+    /^2 поля рядом\. .*На колышках 2 красных кольца: 1 — на первом колышке \(1\) и 1 — на втором колышке \(2\)\./,
+  );
+});
+
+test("every example of targets has its words in Russian, in the picture and in its text", () => {
+  const texts = { Cora: "Кора", Cat: "Кэт" };
+  for (const [i, scene] of examples("target").entries()) {
+    const said = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const named = render(examples("target")[2], noto, { lang: "ru" }).svg;
+  assert.ok(drawnWords(named).includes("Энн") && drawnWords(named).includes("Бен"));
 });

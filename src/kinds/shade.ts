@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { type Obj, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, measuresRu, noun } from "../ru.ts";
 import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { article, capital, listOf } from "../words.ts";
@@ -73,6 +75,16 @@ function words(label: number | string, unit: string | undefined): string {
   return unit === undefined || pointName.test(shown) ? shown : `${shown} ${unit}`;
 }
 
+/**
+ * unitIn is the scene's unit in the tongue: in Russian the unit of measures that Russian writes —
+ * "cm" is "см" —, else the words the caller gave for it.
+ */
+export function unitIn(unit: string | undefined, tongue: Tongue): string | undefined {
+  if (unit === undefined || tongue.lang === "en") return unit;
+  const measured = measuresRu(`1 ${unit}`).slice(2);
+  return measured !== unit ? measured : tongue.own(unit);
+}
+
 /** usesCentre is whether the scene names the figure's centre O anywhere but in its letters. */
 function usesCentre(s: ShadeScene, fig: Figure): boolean {
   return fig.points.has("O") && JSON.stringify({ ...s, letters: undefined }).includes('"O"');
@@ -128,7 +140,12 @@ const insideRegion = (p: P, outer: P[], holes: P[][]) =>
  * its line, away from the middle of the figure, a letter beside its point.
  * It records the labels it finds no room for.
  */
-export function layout(s: ShadeScene, fig: Figure, problems: Problems): ShadeLayout {
+export function layout(
+  s: ShadeScene,
+  fig: Figure,
+  problems: Problems,
+  tongue: Tongue = english,
+): ShadeLayout {
   const { d } = fig;
   const frame = polyline(d, fig.frame);
   const xs = frame.map((p) => p.x);
@@ -189,7 +206,7 @@ export function layout(s: ShadeScene, fig: Figure, problems: Problems): ShadeLay
   });
   const lengths = (s.lengths ?? []).map((l, k): Placed | undefined => {
     if (l.label === undefined) return undefined;
-    const shown = words(l.label, s.unit);
+    const shown = words(l.label, unitIn(s.unit, tongue));
     const size = labelSize(shown, labelFont);
     const a = px(floatOf(d, fig.lengths[k]!.from));
     const b = px(floatOf(d, fig.lengths[k]!.to));
@@ -269,7 +286,7 @@ const colorOf = (r: RegionDef): ColorName => (r.color as ColorName | undefined) 
 function draw(scene: Obj, pen: Pen) {
   const s = scene as ShadeScene;
   const fig = figureOf(s, [])!;
-  const pl = layout(s, fig, []);
+  const pl = layout(s, fig, [], pen.tongue);
   const line = {
     stroke: ink,
     "stroke-width": 2.5,
@@ -458,9 +475,10 @@ function sayLabel(label: number | string | undefined, unit: string | undefined):
   return `, marked ${words(label, unit)}`;
 }
 
-function describe(scene: Obj): string {
+function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as ShadeScene;
   const fig = figureOf(s, [])!;
+  if (tongue.lang === "ru") return describeRu(s, fig, tongue);
   const out = [`${sayFrame(s, fig)} The figure is drawn to scale.`];
   const letters = shownLetters(s, fig);
   // The words name O even where the picture writes no letters, so they say where O is.
@@ -517,4 +535,195 @@ function describe(scene: Obj): string {
   return out.join(" ");
 }
 
-export const shade: Kind = { kind: "shade", members, check, draw, describe };
+export const shade: Kind = {
+  kind: "shade",
+  members,
+  languages: ["en", "ru"],
+  check,
+  draw,
+  describe,
+};
+
+// --- the words in Russian -----------------------------------------------------------------------
+
+/** A fraction in Russian, in the nominative: "треть", "две пятых". */
+const fractionsRu: Record<string, string> = {
+  "1/2": "половина",
+  "1/3": "треть",
+  "2/3": "две трети",
+  "1/4": "четверть",
+  "3/4": "три четверти",
+  "1/5": "одна пятая",
+  "2/5": "две пятых",
+  "3/5": "три пятых",
+  "4/5": "четыре пятых",
+  "1/6": "одна шестая",
+  "5/6": "пять шестых",
+  "1/8": "одна восьмая",
+  "3/8": "три восьмых",
+  "5/8": "пять восьмых",
+  "7/8": "семь восьмых",
+  "1/12": "одна двенадцатая",
+  "5/12": "пять двенадцатых",
+  "7/12": "семь двенадцатых",
+  "11/12": "одиннадцать двенадцатых",
+};
+
+/** sayFractionRu says a fraction in Russian words: "треть", "две пятых", "3/7". */
+export function sayFractionRu(t: Rat): string {
+  const key = `${t.n}/${t.d}`;
+  return fractionsRu[key] ?? key;
+}
+
+/** arcWordsRu names the part of a circle an arc turns: "четверть окружности", "полуокружность". */
+export function arcWordsRu(degrees: number): string {
+  const turn = rat(Math.abs(degrees), 360);
+  const key = `${turn.n}/${turn.d}`;
+  if (key === "1/2") return "полуокружность";
+  if (key === "1/1") return "целая окружность";
+  return `${fractionsRu[key] ?? key} окружности`;
+}
+
+const wayRu = (degrees: number) => (degrees > 0 ? "по часовой стрелке" : "против часовой стрелки");
+
+const tick = noun("f", "чёрточка", "чёрточки", "чёрточек", "чёрточки");
+
+// The Russian words name a segment by its ends, "от A до B", never "AB": a Russian screen reader
+// reads two Latin capitals in a row as a word.
+
+const segmentRu = (a: string, b: string) => `отрезка от ${a} до ${b}`;
+
+function sayFrameRu(s: ShadeScene, fig: Figure): string {
+  const shape = fig.shape;
+  const where4 = "A вверху слева, B вверху справа, C внизу справа и D внизу слева";
+  const where3 = "A вверху, B внизу справа и C внизу слева";
+  const frame = s.frame as Obj;
+  if (shape === "square") return `Квадрат: ${where4}.`;
+  if (shape === "rectangle") {
+    const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
+      number,
+      number,
+    ];
+    const how =
+      w === h ? "ширина равна высоте" : w > h ? "ширина больше высоты" : "высота больше ширины";
+    return `Прямоугольник, ${how}: ${where4}.`;
+  }
+  if (shape === "triangle") {
+    const apex = frame.apex === undefined ? rat(1, 2) : apexOf(frame.apex, []);
+    const top =
+      apex.n === 0n
+        ? " с прямым углом при вершине C"
+        : apex.n === apex.d
+          ? " с прямым углом при вершине B"
+          : apex.n * 2n === apex.d
+            ? `, вершина A точно над серединой ${segmentRu("C", "B")}`
+            : `, вершина A над точкой ${segmentRu("C", "B")}, и от C до этой точки — ${sayFractionRu(apex)} отрезка`;
+    return `Треугольник${top}: ${where3}.`;
+  }
+  if (shape === "equilateral") return `Равносторонний треугольник: ${where3}.`;
+  if (shape === "hexagon")
+    return `Правильный шестиугольник с вершинами ${listRu(fig.corners)}, названными по часовой стрелке начиная с верхней левой; верхняя и нижняя стороны горизонтальны.`;
+  return "Круг с центром O.";
+}
+
+function sayPointRu(s: ShadeScene, k: number): string {
+  const p = s.points![k]!;
+  if (p.on) {
+    const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
+    const [a, b] = p.on;
+    if (t.n * 2n === t.d) return `${p.name} — середина ${segmentRu(a, b)}.`;
+    return `${p.name} лежит на отрезке от ${a} до ${b}, и от ${a} до ${p.name} — ${sayFractionRu(t)} отрезка.`;
+  }
+  if (p.meet)
+    return `${p.name} — точка, где пересекаются прямая через ${listRu(p.meet[0])} и прямая через ${listRu(p.meet[1])}.`;
+  if (p.xy) {
+    const [x, y] = p.xy.map((v) => String(v));
+    return `Точка ${p.name} отстоит от верхнего левого угла рамки на ${x} вправо и на ${y} вниз.`;
+  }
+  const circle = p.through
+    ? `, проходящей через ${p.through}`
+    : ` радиусом ${words(p.radius!, undefined)}`;
+  return `${p.name} лежит на окружности с центром ${p.around}${circle}, на ${p.angle}° против часовой стрелки от луча, идущего из ${p.around} вправо.`;
+}
+
+/** sayBoundaryRu says a boundary after "область": its corners, a circle, or the way round it. */
+function sayBoundaryRu(steps: readonly Step[], pieces: readonly Piece[]): string {
+  const names = steps.map((st) => (typeof st === "string" ? st : st.to));
+  if (pieces.every((p) => !p.arc)) return `с вершинами ${listRu(names)}`;
+  if (pieces.length === 1) {
+    const step = steps[1] as { arc: string };
+    return `в виде круга с центром ${step.arc}, окружность которого проходит через ${names[0]}`;
+  }
+  const first = names[0]!;
+  const parts = pieces.map((p, i) => {
+    const step = steps[i + 1];
+    const to = i + 1 < names.length ? names[i + 1]! : first;
+    const back = to === first && i === pieces.length - 1 ? "обратно " : "";
+    if (!p.arc || typeof step === "string" || step === undefined) return `прямо ${back}к ${to}`;
+    return `по дуге с центром ${step.arc} (${arcWordsRu(p.arc.degrees)}) ${wayRu(p.arc.degrees)} ${back}к ${to}`;
+  });
+  return `с границей, которая идёт от ${first} ${listRu(parts)}`;
+}
+
+function sayLabelRu(label: number | string | undefined): string {
+  if (label === undefined) return "";
+  if (label === "?") return ", на ней знак вопроса";
+  if (typeof label === "string" && pointName.test(label)) return `, она обозначена буквой ${label}`;
+  return `, на ней написано «${words(label, undefined)}»`;
+}
+
+function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
+  const unit = unitIn(s.unit, tongue);
+  const out = [`${sayFrameRu(s, fig)} Фигура нарисована в масштабе.`];
+  const letters = shownLetters(s, fig);
+  if (fig.shape !== "circle" && (letters.includes("O") || usesCentre(s, fig)))
+    out.push("O — её центр.");
+  (s.points ?? []).forEach((_, k) => {
+    out.push(sayPointRu(s, k));
+  });
+  if (letters.length === 0) out.push("Буквы на картинке не написаны, здесь ими названы точки.");
+  (s.curves ?? []).forEach((c, k) => {
+    if (c.line)
+      out.push(`${c.dashed ? "Пунктирная линия" : "Линия"} соединяет ${c.line[0]} и ${c.line[1]}.`);
+    else if (c.polygon)
+      out.push(
+        `${c.dashed ? "Пунктирные линии" : "Линии"} соединяют ${listRu(c.polygon)} и возвращаются к ${c.polygon[0]}.`,
+      );
+    else if (c.circle)
+      out.push(
+        `${c.dashed ? "Пунктирная окружность" : "Окружность"} с центром ${c.circle} ${c.through ? `проходит через ${c.through}` : `имеет радиус ${words(c.radius!, unit)}`}.`,
+      );
+    else {
+      const degrees = fig.curves[k]!.pieces[0]!.arc!.degrees;
+      const arc = arcWordsRu(degrees);
+      out.push(
+        `${arc[0]!.toUpperCase()}${arc.slice(1)} с центром ${c.arc} идёт ${c.dashed ? "пунктиром " : ""}${wayRu(degrees)} от ${c.from} к ${c.to}.`,
+      );
+    }
+  });
+  s.regions.forEach((r, k) => {
+    const color = colorsRu[colorOf(r)].f;
+    const region = fig.regions[k]!;
+    const holes = (r.holes ?? []).map(
+      (h, j) => `, с отверстием ${sayBoundaryRu(h, region.holes[j]!)}`,
+    );
+    out.push(
+      `${color[0]!.toUpperCase()}${color.slice(1)} область ${sayBoundaryRu(r.path, region.outer)}${holes.join("")}${sayLabelRu(r.label)}.`,
+    );
+  });
+  for (const l of s.lengths ?? []) {
+    // A length has a label, ticks or both.
+    const ticks = l.ticks ? counted(l.ticks, tick) : "";
+    if (l.label === undefined) {
+      out.push(`На отрезке от ${l.from} до ${l.to} ${ticks}.`);
+      continue;
+    }
+    const marked = l.label === "?" ? "знаком вопроса" : `«${words(l.label, unit)}»`;
+    out.push(
+      `Отрезок от ${l.from} до ${l.to} подписан ${marked}${ticks ? `, на нём ${ticks}` : ""}.`,
+    );
+  }
+  if ((s.lengths ?? []).some((l) => l.ticks))
+    out.push("Отрезки с одинаковым числом чёрточек равны.");
+  return out.join(" ");
+}

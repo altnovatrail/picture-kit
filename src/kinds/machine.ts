@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { listRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { capital, listOf } from "../words.ts";
@@ -53,6 +56,8 @@ const turnLen = 34;
 const captionH = 20;
 const valueSize = 20;
 const opSize = 19;
+/** The sizes of the words in a box, smaller and smaller, when a chain in another language is too long at opSize. */
+const smallOps = [15, 13];
 const captionSize = 14;
 const labelSize = 20;
 const defaultColors: ColorName[] = ["blue", "orange"];
@@ -88,8 +93,22 @@ export function written(op: Op): string {
   }
 }
 
-/** shownOp is the text a box draws: a minus sign in place of the hyphen. */
-function shownOp(text: string): string {
+/** The words of the operations a box draws in Russian, and the words of the tiles in and out. */
+const opsRu: Record<(typeof words)[number], string> = {
+  halve: "пополам",
+  double: "вдвое",
+  reverse: "наоборот",
+  "digit sum": "сумма цифр",
+  square: "квадрат",
+};
+const endsOf: Record<Lang, { in: string; out: string }> = {
+  en: { in: "in", out: "out" },
+  ru: { in: "вход", out: "выход" },
+};
+
+/** shownOp is the text a box draws: a minus sign in place of the hyphen, a word in its language. */
+function shownOp(text: string, lang: Lang = "en"): string {
+  if (lang === "ru" && Object.hasOwn(opsRu, text)) return opsRu[text as (typeof words)[number]];
   return text.startsWith("-") ? `−${text.slice(1)}` : text;
 }
 
@@ -296,15 +315,15 @@ function checkRun(chain: MachineChain, path: string, problems: Problems): void {
 
 type Item =
   | { tile: true; value: MachineValue; end: "in" | "out" | ""; w: number; h: number }
-  | { tile: false; op: string; w: number; h: number };
+  | { tile: false; op: string; w: number; h: number; size: number };
 
-function itemsOf(chain: MachineChain): Item[] {
+function itemsOf(chain: MachineChain, lang: Lang, size: number): Item[] {
   const out: Item[] = [];
   const last = chain.values.length - 1;
   chain.values.forEach((v, j) => {
     if (j > 0) {
-      const op = shownOp(chain.ops[j - 1]!);
-      out.push({ tile: false, op, w: Math.max(64, textWidth(op, opSize) + 28), h: boxH });
+      const op = shownOp(chain.ops[j - 1]!, lang);
+      out.push({ tile: false, op, w: Math.max(64, textWidth(op, size) + 28), h: boxH, size });
     }
     if (j === 0 || j === last || v !== null) {
       const words = v === null ? "" : String(v);
@@ -331,8 +350,14 @@ type Placed = { item: Item; c: P; dir: 1 | -1; row: number };
  * to right, and when the next item would pass the right edge, down and on
  * from right to left. undefined when two rows do not hold it.
  */
-function placeChain(chain: MachineChain, x0: number, right: number): Placed[] | undefined {
-  const items = itemsOf(chain);
+function placeChain(
+  chain: MachineChain,
+  x0: number,
+  right: number,
+  lang: Lang = "en",
+  size = opSize,
+): Placed[] | undefined {
+  const items = itemsOf(chain, lang, size);
   const out: Placed[] = [];
   let x = x0;
   let row = 0;
@@ -436,17 +461,29 @@ function drawBox(pen: Pen, c: P, item: Item & { tile: false }, color: ColorName)
     rx: 2.5,
     fill: ask ? "#ffffff" : colors[fill].dark,
   });
-  pen.text(c.x, c.y + 4, item.op, { size: opSize, fill: textOn(fill) });
+  pen.text(c.x, c.y + 4, item.op, { size: item.size, fill: textOn(fill) });
+}
+
+/**
+ * fitChain lays a chain out in a language: in another than English, with the words of its boxes
+ * smaller when they make it too long at their size.
+ */
+function fitChain(chain: MachineChain, x0: number, lang: Lang): Placed[] | undefined {
+  let placed = placeChain(chain, x0, margin + wide, lang);
+  if (lang === "en") return placed;
+  for (const size of smallOps) placed ??= placeChain(chain, x0, margin + wide, lang, size);
+  return placed;
 }
 
 /** layout draws the chains, one under the other, on a pen; it returns the size. */
 function layout(s: MachineScene, pen: Pen): { width: number; height: number } | undefined {
+  const lang = pen.tongue.lang;
   const lw = Math.max(0, ...s.chains.map((c) => labelWidth(c)));
   const x0 = margin + lw;
   let top = margin;
   let right = 0;
   for (const [i, chain] of s.chains.entries()) {
-    const placed = placeChain(chain, x0, margin + wide);
+    const placed = fitChain(chain, x0, lang);
     if (!placed) return undefined;
     const rows = Math.max(...placed.map((p) => p.row)) + 1;
     const y0 = top + captionH + boxH / 2;
@@ -475,14 +512,15 @@ function layout(s: MachineScene, pen: Pen): { width: number; height: number } | 
         // The tile out that the chain turns down to has the arrow above it, and nothing at its
         // left, the last of the chain: its word stands there.
         const turned = k > 0 && placed[k - 1]!.row !== p.row;
-        if (p.item.end && turned)
-          pen.text(c.x - p.item.w / 2 - 6, c.y, p.item.end, {
+        const end = p.item.end ? endsOf[lang][p.item.end] : "";
+        if (end && turned)
+          pen.text(c.x - p.item.w / 2 - 6, c.y, end, {
             size: captionSize,
             weight: 600,
             anchor: "end",
           });
-        else if (p.item.end)
-          pen.text(c.x, c.y - p.item.h / 2 - captionH / 2 - 1, p.item.end, {
+        else if (end)
+          pen.text(c.x, c.y - p.item.h / 2 - captionH / 2 - 1, end, {
             size: captionSize,
             weight: 600,
           });
@@ -546,8 +584,88 @@ function sayChain(chain: MachineChain): string {
 
 // --- the kind -----------------------------------------------------------------------------
 
+// --- words in Russian ---------------------------------------------------------------------
+
+/** ownLabels gives a scene its chains' labels in a tongue, the rest as it stands. */
+function ownLabels(s: MachineScene, tongue: Tongue): MachineScene {
+  if (tongue.lang === "en") return s;
+  return {
+    ...s,
+    chains: s.chains.map((c) => (c.label === undefined ? c : { ...c, label: tongue.own(c.label) })),
+  };
+}
+
+/** sayOpRu says what a box does, in Russian. */
+function sayOpRu(text: string): string {
+  if (text === "?") return "блок со знаком вопроса";
+  const op = opOf(text)!;
+  switch (op.kind) {
+    case "add":
+      return `блок, который прибавляет ${op.by}`;
+    case "subtract":
+      return `блок, который отнимает ${op.by}`;
+    case "multiply":
+      return `блок, который умножает на ${op.by}`;
+    case "divide":
+      return `блок, который делит на ${op.by}`;
+    case "halve":
+      return "блок, который делит пополам";
+    case "double":
+      return "блок, который удваивает";
+    case "reverse":
+      return "блок, который пишет цифры в обратном порядке";
+    case "digit sum":
+      return "блок, который складывает цифры";
+    default:
+      return "блок, который умножает число само на себя";
+  }
+}
+
+const sayValueRu = (v: MachineValue) => (v === "?" ? "знак вопроса" : String(v));
+
+function sayChainRu(chain: MachineChain): string {
+  const last = chain.values.length - 1;
+  const first = chain.values[0]!;
+  const parts: string[] = [
+    first === null ? "окошко, куда входит число, пустое" : `входит ${sayValueRu(first)}`,
+  ];
+  chain.ops.forEach((o, j) => {
+    const v = chain.values[j + 1]!;
+    const box = `${j === 0 ? "сначала" : "потом"} ${sayOpRu(o)}${/^[+\-×÷]/.test(o) ? ` (${shownOp(o)})` : ""}`;
+    if (j + 1 === last || v === null) parts.push(box);
+    else parts.push(`${box}, и в окошке после него ${sayValueRu(v)}`);
+  });
+  const out = chain.values[last]!;
+  parts.push(out === null ? "окошко, откуда выходит число, пустое" : `выходит ${sayValueRu(out)}`);
+  return parts.join("; ");
+}
+
+/** describeRu says the machines of a scene whose labels are in Russian already. */
+function describeRu(s: MachineScene): string {
+  const two = s.chains.length > 1;
+  const how =
+    "число входит, каждый блок по очереди делает с ним своё действие, и последнее число выходит";
+  const out = [
+    two
+      ? `Две числовые машины, ${listRu(s.chains.map((c) => c.label!))}, каждую читают слева направо: ${how}.`
+      : `Числовая машина, её читают слева направо: ${how}.`,
+  ];
+  const lw = Math.max(0, ...s.chains.map((d) => labelWidth(d)));
+  for (const c of s.chains) {
+    const said = sayChainRu(c);
+    out.push(two ? `Машина ${c.label}: ${said}.` : `${said[0]!.toUpperCase()}${said.slice(1)}.`);
+    const placed = fitChain(c, margin + lw, "ru");
+    if (placed?.some((p) => p.row > 0))
+      out.push(
+        `${two ? `Машина ${c.label}` : "Цепочка"} не помещается в один ряд: справа она поворачивает вниз и идёт дальше справа налево.`,
+      );
+  }
+  return out.join(" ");
+}
+
 export const machine: Kind = {
   kind: "machine",
+  languages: ["en", "ru"],
   members: ["kind", "chains"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -577,10 +695,18 @@ export const machine: Kind = {
     });
   },
   draw(scene: Obj, pen: Pen) {
-    return layout(scene as unknown as MachineScene, pen)!;
+    const s = ownLabels(scene as unknown as MachineScene, pen.tongue);
+    const drawn = layout(s, pen);
+    // The words of another language may make a chain too long for the two rows its English fitted.
+    if (!drawn)
+      throw new SceneError([
+        `chains: too long for two rows of the picture in ${pen.tongue.lang}; show fewer numbers between the boxes, or use fewer boxes`,
+      ]);
+    return drawn;
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MachineScene;
+    if (tongue.lang === "ru") return describeRu(ownLabels(s, tongue));
     const two = s.chains.length > 1;
     const head = two
       ? `Two number machines, ${listOf(s.chains.map((c) => c.label!))}, each read from left to right: a number goes in, each box does its operation to the number in turn, and the last number comes out.`

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   family,
   fits,
@@ -13,9 +14,11 @@ import {
   sayOp,
   written,
 } from "../src/kinds/machine.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -216,4 +219,67 @@ test("every limit refuses with its path", () => {
   });
   assert.deepEqual(refuse(both("A")), []);
   refuses(both("Hopper"), "chains[1]: too long for two rows");
+});
+
+test("the words of number machines in Russian, in the picture and in its text", () => {
+  const texts = { Bob: "Боб" };
+  const two: Obj = {
+    kind: "machine",
+    chains: [
+      { label: "Tom", ops: ["+3", "double", "?"], values: [2, 5, 10, 13] },
+      {
+        label: "Bob",
+        ops: ["halve", "reverse", "digit sum", "square", "÷3"],
+        values: [null, null, 21, 3, 9, null],
+      },
+    ],
+  };
+  assert.deepEqual(refuse(two), []);
+  assert.equal(
+    machine.describe(two, new Tongue("ru", texts)),
+    "Две числовые машины, Том и Боб, каждую читают слева направо: число входит, каждый блок по очереди делает с ним своё действие, и последнее число выходит. Машина Том: входит 2; сначала блок, который прибавляет 3 (+3), и в окошке после него 5; потом блок, который удваивает, и в окошке после него 10; потом блок со знаком вопроса; выходит 13. Машина Том не помещается в один ряд: справа она поворачивает вниз и идёт дальше справа налево. Машина Боб: окошко, куда входит число, пустое; сначала блок, который делит пополам; потом блок, который пишет цифры в обратном порядке, и в окошке после него 21; потом блок, который складывает цифры, и в окошке после него 3; потом блок, который умножает число само на себя, и в окошке после него 9; потом блок, который делит на 3 (÷3); окошко, откуда выходит число, пустое. Машина Боб не помещается в один ряд: справа она поворачивает вниз и идёт дальше справа налево.",
+  );
+  assert.deepEqual(drawnWords(render(two, noto, { lang: "ru", texts }).svg), [
+    "Том",
+    "2",
+    "вход",
+    "+3",
+    "5",
+    "вдвое",
+    "10",
+    "?",
+    "13",
+    "выход",
+    "Боб",
+    "вход",
+    "пополам",
+    "наоборот",
+    "21",
+    "сумма цифр",
+    "3",
+    "квадрат",
+    "9",
+    "÷3",
+    "выход",
+  ]);
+  const short = one(["-4"], ["?", 11]);
+  assert.equal(
+    render(short, noto, { lang: "ru" }).alt,
+    "Числовая машина, её читают слева направо: число входит, каждый блок по очереди делает с ним своё действие, и последнее число выходит. Входит знак вопроса; сначала блок, который отнимает 4 (−4); выходит 11.",
+  );
+  assert.deepEqual(drawnWords(render(short, noto).svg), ["?", "in", "−4", "11", "out"]);
+  // A chain that fits two rows in English but not in Russian at the size of its words is drawn
+  // with smaller words in its boxes.
+  const long = one(["reverse", "reverse", "halve", "halve", "-3"], [36, 63, 36, 18, 9, "?"]);
+  assert.deepEqual(refuse(long), []);
+  assert.doesNotMatch(paint(long).svg, /font-size="1[35]"/);
+  assert.match(render(long, noto, { lang: "ru" }).svg, /font-size="1[35]"[^>]*>наоборот</);
+});
+
+test("every example of number machines has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("machine").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

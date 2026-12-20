@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { commands } from "../src/kinds/commands.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -485,4 +489,101 @@ test("a jump's tile shows a hop from a cell over the next, with a bar on it, to 
   assert.match(svg, /<path d="M15 51H53M27.5 47V51M40.5 47V51"/);
   assert.match(svg, /<rect x="30.5" y="39" width="7" height="12"/);
   assert.match(svg, /C21 17 47 17 47 35/);
+});
+
+const boardRu: Obj = {
+  kind: "commands",
+  walker: "animal.rabbit",
+  start: { at: [3, 1], facing: "up" },
+  board: {
+    rows: 3,
+    cols: 4,
+    target: { at: [1, 4], thing: "veg.carrot" },
+    obstacles: [{ at: [2, 2] }, { at: [2, 3] }, { at: [3, 3], thing: "nature.tree" }],
+    things: [{ at: [1, 1], thing: "fruit.apple" }],
+    marks: [{ at: [3, 4], label: "A" }],
+    walls: [
+      [
+        [1, 2],
+        [1, 3],
+      ],
+      [
+        [3, 1],
+        [3, 2],
+      ],
+    ],
+    path: [
+      [2, 1],
+      [1, 1],
+      [1, 2],
+    ],
+  },
+  commands: ["step", "turn-right", { repeat: 3, do: ["step"] }],
+};
+
+test("the words of a program in Russian say the board, the walker, each thing and each command", () => {
+  assert.deepEqual(checked(boardRu), []);
+  assert.equal(
+    commands.describe(boardRu, new Tongue("ru")),
+    "Клетчатое поле: 3 ряда и 4 столбца. Кролик стоит в ряду 3, столбце 1 и смотрит вверх. Цель — морковка в ряду 1, столбце 4. Препятствия: камни в ряду 2, столбце 2; в ряду 2, столбце 3; дерево в ряду 3, столбце 3. Яблоко в ряду 1, столбце 1. Клетки с буквами: A в ряду 3, столбце 4. Стены стоят между клетками ряд 1, столбец 2 и ряд 1, столбец 3; между клетками ряд 3, столбец 1 и ряд 3, столбец 2. Красная линия со стрелкой идёт из клетки, где стоит кролик, через клетки ряд 2, столбец 1; затем ряд 1, столбец 1 — и кончается в ряду 1, столбце 2. Программа, слева направо: шаг вперёд, поворот направо, повторить 3 раза (шаг вперёд).",
+  );
+  const one = {
+    kind: "commands",
+    walker: "animal.ladybug",
+    start: { at: [1, 1] },
+    board: {
+      rows: 2,
+      cols: 2,
+      walls: [
+        [
+          [1, 1],
+          [1, 2],
+        ],
+      ],
+      path: [[2, 1]],
+    },
+  };
+  assert.deepEqual(checked(one), []);
+  assert.equal(
+    commands.describe(one, new Tongue("ru")),
+    "Клетчатое поле: 2 ряда и 2 столбца. Божья коровка стоит в ряду 1, столбце 1. Стена стоит между клетками ряд 1, столбец 1 и ряд 1, столбец 2. Красная линия со стрелкой идёт из клетки, где стоит божья коровка, и кончается в ряду 2, столбце 1.",
+  );
+  const blocks = {
+    kind: "commands",
+    walker: "animal.turtle",
+    start: { facing: "right" },
+    commands: [
+      "jump",
+      "turn-left",
+      { ask: true },
+      { repeat: { ask: true }, do: ["step"] },
+      { repeat: 5, do: ["step", "jump"] },
+      { if: { ball: "red" }, yes: ["step"], no: ["turn-left"] },
+      { if: { ask: true }, yes: ["jump"] },
+    ],
+  };
+  assert.deepEqual(checked(blocks), []);
+  assert.equal(
+    commands.describe(blocks, new Tongue("ru")),
+    "Черепаха смотрит вправо и выполняет программу. Программа, слева направо: прыжок на две клетки вперёд через клетку впереди, поворот налево, знак вопроса, повтор со знаком вопроса вместо числа раз (шаг вперёд), повторить 5 раз (шаг вперёд, прыжок на две клетки вперёд через клетку впереди), проверка, есть ли красный шарик: если да (шаг вперёд), если нет (поворот налево), проверка, есть ли знак вопроса: если да (прыжок на две клетки вперёд через клетку впереди), если нет (ничего).",
+  );
+  assert.equal(
+    commands.describe(
+      { kind: "commands", walker: "toy.robot", commands: ["up", "down", "left", "right"] },
+      new Tongue("ru"),
+    ),
+    "Робот выполняет программу. Программа, слева направо: стрелка вверх, стрелка вниз, стрелка влево, стрелка вправо.",
+  );
+});
+
+test("every example of commands has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("commands").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.equal(
+      ru.svg.replace(/<title>.*?<\/title>/, ""),
+      render(scene, noto).svg.replace(/<title>.*?<\/title>/, ""),
+    );
+  }
 });

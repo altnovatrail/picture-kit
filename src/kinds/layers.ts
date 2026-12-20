@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -348,6 +350,7 @@ function joinNames(names: string[]): string {
 export const layers: Kind = {
   kind: "layers",
   members: ["kind", "sheets"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const sheets = list(scene.sheets, "sheets", problems, 2, most.sheets);
@@ -457,11 +460,12 @@ export const layers: Kind = {
       height: (box.y1 - box.y0) * unit + 2 * oy,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as LayersScene;
     const box = boxOf(typed.sheets);
     const k = typed.sheets.length;
     const seenBy = look(typed.sheets);
+    if (tongue.lang === "ru") return describeRu(typed, box, seenBy);
     const out = [
       `${k} sheets of paper lie on a table, put down one after another; each covers what lies under it.`,
     ];
@@ -491,6 +495,98 @@ export const layers: Kind = {
     return out.join(" ");
   },
 };
+
+// Russian words.
+
+const sheetRu = noun("m", "лист", "листа", "листов", "листы");
+
+/** A sheet's words in the three cases the Russian words take: "красный квадрат", "на красном квадрате", "под красным квадратом". */
+type Cases = { nom: string; prep: string; ins: string };
+
+/**
+ * casesOf puts a colour and a shape of layers into a case. Every shape of the kind is a masculine
+ * noun of a hard stem, "квадрат", "круг", "шестиугольник", and every colour an adjective, so the
+ * endings are the same for all: "-ом" and "-ым", or "-ем" and "-им" after the soft "синий".
+ */
+function casesOf(adjective: string, shape: string): Cases {
+  const stem = adjective.slice(0, -2);
+  const soft = adjective.endsWith("ий") && !/[гкхжшщч]$/.test(stem);
+  return {
+    nom: `${adjective} ${shape}`,
+    prep: `${stem}${soft ? "ем" : "ом"} ${shape}е`,
+    ins: `${stem}${soft || /[гкхжшщч]$/.test(stem) ? "им" : "ым"} ${shape}ом`,
+  };
+}
+
+const shapesRu: Readonly<Record<LayerShape, string>> = {
+  rectangle: "прямоугольник",
+  circle: "круг",
+  triangle: "треугольник",
+  diamond: "ромб",
+  hexagon: "шестиугольник",
+};
+
+function shapeRu(sheet: Layer): string {
+  return sheet.shape === "rectangle" && sheet.size[0] === sheet.size[1]
+    ? "квадрат"
+    : shapesRu[sheet.shape];
+}
+
+/** whatRu says a sheet as its line says it: "жёлтый треугольник вершиной вверх". */
+function whatRu(sheet: Layer): string {
+  const what = casesOf(colorsRu[sheet.color].m, shapeRu(sheet)).nom;
+  if (sheet.shape !== "triangle") return what;
+  return `${what} вершиной ${["вверх", "вправо", "вниз", "влево"][(sheet.turn ?? 0) / 90]}`;
+}
+
+function nameRu(sheet: Layer): Cases {
+  if (sheet.label === undefined) return casesOf(colorsRu[sheet.color].m, shapeRu(sheet));
+  return { nom: `лист ${sheet.label}`, prep: `листе ${sheet.label}`, ins: `листом ${sheet.label}` };
+}
+
+/** placeRu says where a sheet lies on the table: "вверху слева", "в середине"; never "сверху", which a pile reads as "on top". */
+function placeRu(sheet: Layer, box: Box): string {
+  const x = (sheet.at[0] + sheet.size[0] / 2 - box.x0) / (box.x1 - box.x0);
+  const y = (sheet.at[1] + sheet.size[1] / 2 - box.y0) / (box.y1 - box.y0);
+  const across = x < 0.36 ? "слева" : x > 0.64 ? "справа" : "";
+  const down = y < 0.36 ? "вверху" : y > 0.64 ? "внизу" : "";
+  if (!across && !down) return "в середине";
+  return [down, across].filter((w) => w !== "").join(" ");
+}
+
+function describeRu(typed: LayersScene, box: Box, seenBy: Look): string {
+  const out = [
+    `На столе лежат ${counted(typed.sheets.length, sheetRu)} бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним.`,
+  ];
+  const listed = order(typed.sheets);
+  for (const i of listed) {
+    const sheet = typed.sheets[i]!;
+    out.push(
+      sheet.label === undefined
+        ? `${cap(whatRu(sheet))} — ${placeRu(sheet, box)}.`
+        : `Лист ${sheet.label}: ${whatRu(sheet)}, ${placeRu(sheet, box)}.`,
+    );
+  }
+  for (const i of listed) {
+    const touching = (above: boolean) =>
+      listed
+        .filter((j) => (above ? j < i : j > i) && seenBy.thickness[i]![j]! > 0)
+        .map((j) => nameRu(typed.sheets[j]!));
+    const on = touching(true);
+    const under = touching(false);
+    const parts = [
+      on.length > 0 ? `на ${listRu(on.map((c) => c.prep))}` : "",
+      under.length > 0 ? `под ${listRu(under.map((c) => c.ins))}` : "",
+    ].filter((p) => p !== "");
+    const who = cap(nameRu(typed.sheets[i]!).nom);
+    out.push(
+      parts.length === 0
+        ? `${who} не касается других листов.`
+        : `${who} лежит ${parts.join(", а ")}.`,
+    );
+  }
+  return out.join(" ");
+}
 
 function cap(words: string): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)}`;

@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, described, listRu, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, count, drawThing, type Thing, wordOf } from "../things.ts";
 import { article, listOf } from "../words.ts";
 import { mix } from "./cubes.ts";
 
@@ -394,14 +396,15 @@ function tagWidth(price: string): number {
   return Math.max(46, textWidth(price, 20) + 22);
 }
 
-function slotWidth(good: Good): number {
+/** slotWidth is how wide a good's place on the shelf is, its price as the picture writes it. */
+function slotWidth(good: Good, price = good.price): number {
   const k = good.count ?? 1;
   const things = k === 1 ? goodSize + 18 : k * (copySize + 4) + 14;
-  return Math.max(84, things, tagWidth(good.price) + 18);
+  return Math.max(84, things, tagWidth(price) + 18);
 }
 
-function goodsWidth(goods: readonly Good[]): number {
-  return goods.reduce((sum, g) => sum + slotWidth(g), 0) + 16;
+function goodsWidth(goods: readonly Good[], tongue: Tongue = english): number {
+  return goods.reduce((sum, g) => sum + slotWidth(g, tongue.own(g.price)), 0) + 16;
 }
 
 /** drawShelf draws the goods on a shelf, tags on its edge, its top left at 0, 0. */
@@ -409,7 +412,7 @@ function drawShelf(pen: Pen, goods: readonly Good[]): Box {
   const labelled = goods.some((g) => g.label);
   const top = labelled ? 26 : 2;
   const plank = top + goodSize + 4;
-  const width = goodsWidth(goods);
+  const width = goodsWidth(goods, pen.tongue);
   pen.el("rect", {
     x: 0,
     y: plank,
@@ -422,7 +425,8 @@ function drawShelf(pen: Pen, goods: readonly Good[]): Box {
   });
   let x = 8;
   for (const good of goods) {
-    const w = slotWidth(good);
+    const price = pen.tongue.own(good.price);
+    const w = slotWidth(good, price);
     const cx = x + w / 2;
     const k = good.count ?? 1;
     if (k === 1) drawThing(pen, good.thing, cx, top + goodSize / 2, goodSize);
@@ -435,8 +439,8 @@ function drawShelf(pen: Pen, goods: readonly Good[]): Box {
           top + goodSize - copySize / 2,
           copySize,
         );
-    if (good.label) pen.text(cx, 12, good.label, { size: 16 });
-    const tw = tagWidth(good.price);
+    if (good.label) pen.text(cx, 12, pen.tongue.own(good.label), { size: 16 });
+    const tw = tagWidth(price);
     const ask = good.price === "?";
     pen.el("path", {
       d: `M${n(cx)} ${n(plank + 14)}V${n(plank + 20)}`,
@@ -455,7 +459,7 @@ function drawShelf(pen: Pen, goods: readonly Good[]): Box {
       "stroke-dasharray": ask ? "5 4" : undefined,
       class: "tag",
     });
-    pen.text(cx, plank + 36, good.price, { size: 20 });
+    pen.text(cx, plank + 36, price, { size: 20 });
     x += w;
   }
   return { width, height: plank + 56 };
@@ -559,9 +563,72 @@ function sayGood(good: Good): string {
   return `${good.label ? `${good.label}, ` : ""}${what}: price ${price}`;
 }
 
+// --- words in Russian ---------------------------------------------------------------
+
+const pieceRu = {
+  coin: noun("f", "монета", "монеты", "монет", "монеты"),
+  note: noun("f", "купюра", "купюры", "купюр", "купюры"),
+};
+const holderRu: Record<Holder, string> = {
+  none: "группа",
+  purse: "кошелёк",
+  piggy: "копилка",
+  hand: "ладонь",
+};
+const placeRu: Record<Holder, string> = {
+  none: "деньги",
+  purse: "в кошельке",
+  piggy: "в копилке",
+  hand: "на открытой ладони",
+};
+
+function sayMoneyRu(group: Purse): string {
+  return listRu(
+    group.items.map((item) => {
+      const form = item.note !== undefined ? "note" : "coin";
+      const value = form === "note" ? item.note : item.coin;
+      const color = colorsRu[item.color ?? (form === "note" ? "green" : "yellow")];
+      const what = described(color, pieceRu[form], item.count ?? 1);
+      return value === "?" ? `${what} со знаком вопроса вместо числа` : `${what} с числом ${value}`;
+    }),
+  );
+}
+
+function sayGroupRu(group: Purse, i: number, many: boolean, tongue: Tongue): string {
+  const holder = group.holder ?? "none";
+  let name: string;
+  if (group.label) {
+    const label = cap(tongue.own(group.label));
+    name = holder === "none" ? label : `${label}, ${placeRu[holder]}`;
+  } else if (many) name = `${cap(holderRu[holder])} ${i + 1}`;
+  else name = cap(placeRu[holder]);
+  return `${name}: ${sayMoneyRu(group)}.`;
+}
+
+function sayGoodRu(good: Good, tongue: Tongue): string {
+  const k = good.count ?? 1;
+  const what = k === 1 ? wordOf(good.thing, 1, "ru") : `${count(good.thing, k, "ru")} вместе`;
+  const price = good.price === "?" ? "вместо цены знак вопроса" : `цена ${tongue.own(good.price)}`;
+  return `${good.label ? `${tongue.own(good.label)}, ` : ""}${what}: ${price}`;
+}
+
+function describeRu(s: CoinsScene, tongue: Tongue): string {
+  const out: string[] = [];
+  if (s.goods)
+    out.push(
+      `Товары на полке, у каждого ценник: ${s.goods.map((g) => sayGoodRu(g, tongue)).join("; ")}.`,
+    );
+  const groups = s.groups ?? [];
+  groups.forEach((g, i) => {
+    out.push(sayGroupRu(g, i, groups.length > 1, tongue));
+  });
+  return out.join(" ");
+}
+
 export const coins: Kind = {
   kind: "coins",
   members: ["kind", "goods", "groups"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.goods === undefined && scene.groups === undefined) {
@@ -586,22 +653,30 @@ export const coins: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as CoinsScene;
-    type Part = { sub: Pen; box: Box; label?: string | undefined };
+    // span is the width a group takes in its row: in a language other than English, as wide as its
+    // label too, the label's words being longer than the English ones the holders were made for.
+    type Part = { sub: Pen; box: Box; span: number; label?: string | undefined };
     const fits = fitsOf(s.groups ?? []);
     const parts: Part[] = (s.groups ?? []).map((g, i) => {
       const sub = pen.sub();
-      return { sub, box: drawGroup(sub, g, fits[i]!), label: g.label };
+      const box = drawGroup(sub, g, fits[i]!);
+      const label = g.label === undefined ? undefined : pen.tongue.own(g.label);
+      const span =
+        label === undefined || pen.tongue.lang === "en"
+          ? box.width
+          : Math.max(box.width, textWidth(label, 18) + 8);
+      return { sub, box, span, label };
     });
     // The groups flow in rows as wide as the picture, their bottoms on one line.
     const lines: Part[][] = [];
     for (const p of parts) {
       const last = lines.at(-1);
-      const used = last ? last.reduce((sum, q) => sum + q.box.width + groupGap, 0) : 0;
-      if (last && used + p.box.width <= room) last.push(p);
+      const used = last ? last.reduce((sum, q) => sum + q.span + groupGap, 0) : 0;
+      if (last && used + p.span <= room) last.push(p);
       else lines.push([p]);
     }
     const widthOf = (row: Part[]) =>
-      row.reduce((sum, q) => sum + q.box.width, 0) + groupGap * (row.length - 1);
+      row.reduce((sum, q) => sum + q.span, 0) + groupGap * (row.length - 1);
     let shelf: { sub: Pen; box: Box } | undefined;
     if (s.goods) {
       const sub = pen.sub();
@@ -618,16 +693,17 @@ export const coins: Kind = {
       const labelled = row.some((q) => q.label);
       let x = (width - widthOf(row)) / 2;
       for (const q of row) {
-        pen.place(q.sub, x, y + high - q.box.height);
-        if (q.label) pen.text(x + q.box.width / 2, y + high + 18, q.label, { size: 18 });
-        x += q.box.width + groupGap;
+        pen.place(q.sub, x + (q.span - q.box.width) / 2, y + high - q.box.height);
+        if (q.label) pen.text(x + q.span / 2, y + high + 18, q.label, { size: 18 });
+        x += q.span + groupGap;
       }
       y += high + (labelled ? 34 : 0) + (r < lines.length - 1 ? 18 : 0);
     });
     return { width, height: y + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as CoinsScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const out: string[] = [];
     if (s.goods)
       out.push(`Goods on a shelf, each with a price tag: ${s.goods.map(sayGood).join("; ")}.`);

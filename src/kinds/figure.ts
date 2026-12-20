@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, colorsRu, type Gender, type Noun, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 
 /**
@@ -539,6 +541,161 @@ function changeWords(how: Change): string {
   return steps.join(", then ");
 }
 
+// Words in Russian.
+
+/** The parts of each cut in Russian, in the order of pieces, with the gender a colour takes beside them. */
+const piecesRu: Record<Cut, { name: string; g: Gender }[]> = {
+  none: [{ name: "карточка", g: "f" }],
+  cross: ["левая верхняя", "правая верхняя", "правая нижняя", "левая нижняя"].map((x) => ({
+    name: `${x} четверть`,
+    g: "f",
+  })),
+  horizontal: [
+    { name: "верхняя половина", g: "f" },
+    { name: "нижняя половина", g: "f" },
+  ],
+  vertical: [
+    { name: "левая половина", g: "f" },
+    { name: "правая половина", g: "f" },
+  ],
+  diagonals: ["верхний", "правый", "нижний", "левый"].map((x) => ({
+    name: `${x} треугольник`,
+    g: "m",
+  })),
+  diagonal: [
+    { name: "правая верхняя половина", g: "f" },
+    { name: "левая нижняя половина", g: "f" },
+  ],
+  "anti-diagonal": [
+    { name: "левая верхняя половина", g: "f" },
+    { name: "правая нижняя половина", g: "f" },
+  ],
+  stripes: ["левая", "средняя", "правая"].map((x) => ({ name: `${x} полоса`, g: "f" })),
+  bands: ["верхняя", "средняя", "нижняя"].map((x) => ({ name: `${x} полоса`, g: "f" })),
+  grid: [
+    "левая верхняя",
+    "верхняя средняя",
+    "правая верхняя",
+    "левая средняя",
+    "центральная",
+    "правая средняя",
+    "левая нижняя",
+    "нижняя средняя",
+    "правая нижняя",
+  ].map((x) => ({ name: `${x} клетка`, g: "f" })),
+};
+
+const cutRu: Record<Cut, string> = {
+  none: "",
+  cross: "разделённая вертикальной и горизонтальной линиями на четыре четверти",
+  horizontal: "разделённая горизонтальной линией на верхнюю и нижнюю половины",
+  vertical: "разделённая вертикальной линией на левую и правую половины",
+  diagonals: "разделённая обеими диагоналями на четыре треугольника",
+  diagonal: "разделённая диагональю из левого верхнего угла в правый нижний",
+  "anti-diagonal": "разделённая диагональю из правого верхнего угла в левый нижний",
+  stripes: "разделённая на три вертикальные полосы",
+  bands: "разделённая на три горизонтальные полосы",
+  grid: "разделённая на девять клеток, три ряда по три",
+};
+
+const placeRu: Record<Position, string> = {
+  "top-left": "в левом верхнем углу",
+  top: "сверху",
+  "top-right": "в правом верхнем углу",
+  left: "слева",
+  centre: "в центре",
+  right: "справа",
+  "bottom-left": "в левом нижнем углу",
+  bottom: "снизу",
+  "bottom-right": "в правом нижнем углу",
+};
+const directionsRu = ["вверх", "вправо", "вниз", "влево"];
+const dot = noun("f", "точка", "точки", "точек", "точки");
+const arrow = noun("f", "стрелка", "стрелки", "стрелок", "стрелки");
+const letter = noun("f", "буква", "буквы", "букв", "буквы");
+const turned = adjective("повёрнутый");
+const upturned = adjective("перевёрнутый");
+const mirrored = adjective("отражённый");
+
+/** turnRu says a turn of 90, 180 or 270 as a change of the whole: "поворачивают на четверть оборота по часовой стрелке". */
+export function turnRu(turn: number): string {
+  if (turn === 90) return "поворачивают на четверть оборота по часовой стрелке";
+  return turn === 180
+    ? "поворачивают на пол-оборота"
+    : "поворачивают на четверть оборота против часовой стрелки";
+}
+
+/** lookRu says how a mark lies, its words agreeing with the mark's noun. */
+function lookRu(mark: Mark, of: Noun): string {
+  const turn = mark.turn ?? 0;
+  const way =
+    turn === 90
+      ? `${turned[of.g]} на четверть оборота по часовой стрелке`
+      : turn === 180
+        ? `${upturned[of.g]} вверх ногами`
+        : turn === 270
+          ? `${turned[of.g]} на четверть оборота против часовой стрелки`
+          : "";
+  if (mark.mirror)
+    return way ? `, ${mirrored[of.g]} зеркально, затем ${way}` : `, ${mirrored[of.g]} зеркально`;
+  return way ? `, ${way}` : "";
+}
+
+function markRu(mark: Mark): string {
+  const at = placeRu[mark.at];
+  if ("dot" in mark) return `${colorsRu[mark.dot].f} ${dot.one} ${at}`;
+  if ("arrow" in mark)
+    return `${colorsRu[mark.arrow].f} ${arrow.one} ${at}, направленная ${directionsRu[(mark.turn ?? 0) / 90]}`;
+  if ("letter" in mark)
+    return `${mark.color ? `${colorsRu[mark.color].f} ` : ""}${letter.one} ${mark.letter} ${at}${lookRu(mark, letter)}`;
+  const word = nounOf(mark.thing);
+  return `${word.one} ${at}${lookRu(mark, word)}`;
+}
+
+/** sayCardRu says a card in Russian words. */
+export function sayCardRu(card: Card): string {
+  const cut = card.cut ?? "none";
+  const shape = card.shape === "square" ? "квадратная карточка" : "круглая карточка";
+  let words: string;
+  if (cut === "none") words = `${colorsRu[card.colors[0]!].f} ${shape}`;
+  else {
+    const named = piecesRu[cut]
+      .map((piece, i) => `${piece.name} ${colorsRu[card.colors[i]!][piece.g]}`)
+      .join(", ");
+    words = `${shape}, ${cutRu[cut]}: ${named}`;
+  }
+  const marks = card.marks ?? [];
+  if (marks.length > 0) words += `; на ней ${marks.map(markRu).join(", ")}`;
+  return words;
+}
+
+/**
+ * changeRu says what is done to the card, the card named once before it: "карточку поворачивают …,
+ * затем меняют местами её красный и синий цвета", or "у карточки меняют местами …" when only its
+ * colours are switched.
+ */
+function changeRu(how: Change): string {
+  const steps: string[] = [];
+  if (how.flip === "horizontal") steps.push("переворачивают слева направо, как в зеркале");
+  if (how.flip === "vertical") steps.push("переворачивают сверху вниз, как в зеркале");
+  if (how.turn) steps.push(turnRu(how.turn));
+  const moved = steps.length > 0;
+  for (const [a, b] of how.swap ?? [])
+    steps.push(`меняют местами ${moved ? "её " : ""}${colorsRu[a].m} и ${colorsRu[b].m} цвета`);
+  return `${moved ? "карточку" : "у карточки"} ${steps.join(", затем ")}`;
+}
+
+function describeRu(typed: FigureScene): string {
+  const show = typed.show ?? "result";
+  const result = change(typed.card, typed);
+  if (show === "result") return `${cap(sayCardRu(result))}.`;
+  const first = `Слева ${sayCardRu(typed.card)}. Стрелка показывает, что ${changeRu(typed)}.`;
+  if (show === "ask") return `${first} Справа знак вопроса: какой станет карточка?`;
+  return `${first} Справа — что получится: ${sayCardRu(result)}.`;
+}
+
+const cap = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
+
 function checkCard(card: unknown, problems: Problems): void {
   if (!isObj(card)) {
     problems.push("card: must be a card with a shape and colours");
@@ -641,6 +798,7 @@ export function drawTurn(pen: Pen, c: P, r: number, turn: number, className?: st
 export const figure: Kind = {
   kind: "figure",
   members: ["kind", "card", "turn", "flip", "swap", "show"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     checkCard(scene.card, problems);
@@ -700,11 +858,11 @@ export const figure: Kind = {
     }
     return { width: right.x + h + margin, height: mid + h + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as FigureScene;
+    if (tongue.lang === "ru") return describeRu(typed);
     const show = typed.show ?? "result";
     const result = change(typed.card, typed);
-    const cap = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
     if (show === "result") return `${cap(sayCard(result))}.`;
     const first = `On the left, ${sayCard(typed.card)}. An arrow shows that it is ${changeWords(typed)}.`;
     if (show === "ask")

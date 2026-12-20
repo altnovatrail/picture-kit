@@ -1,7 +1,9 @@
 import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { colorsRu, coloured, counted, listRu, noun, ordinalRu, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { el, n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
@@ -576,7 +578,7 @@ function drawToss(pen: Pen, b: Board, toss: Toss): Rect {
 function drawBelow(pen: Pen, b: Board, cx: number, y: number): number {
   let h = 0;
   if (b.label) {
-    pen.text(cx, y + 14, b.label, { size: 18 });
+    pen.text(cx, y + 14, pen.tongue.own(b.label), { size: 18 });
     h += 28;
   }
   if (b.total !== undefined) {
@@ -865,9 +867,139 @@ function sayBoard(b: Board): string {
   return out.join(" ");
 }
 
+// --- words in Russian ---------------------------------------------------------------
+
+const point = noun("n", "очко", "очка", "очков", "очки");
+const dartRu = noun("m", "дротик", "дротика", "дротиков", "дротики");
+const hoopRu = noun("n", "кольцо", "кольца", "колец", "кольца");
+const ring = hoopRu;
+const pegRu = noun("m", "колышек", "колышка", "колышков", "колышки");
+const targetRu = noun("f", "мишень", "мишени", "мишеней", "мишени");
+const boardRu = noun("n", "поле", "поля", "полей", "поля");
+
+function worthRu(s: Score): string {
+  const { score, ask } = scoreOf(s);
+  return ask ? "«?»" : counted(score!, point);
+}
+
+function valueRu(s: Score): string {
+  const { score, ask } = scoreOf(s);
+  return ask ? "?" : String(score);
+}
+
+/** accusative puts a feminine adjective in the accusative: "синяя" → "синюю", "красная" → "красную". */
+const accusative = (word: string) => word.replace(/яя$/, "юю").replace(/ая$/, "ую");
+
+/** ordinalAt is the place of one of six pegs after "на": "на первом", "на третьем". */
+function ordinalAt(i: number): string {
+  const word = ordinalRu(i);
+  return word === "третий" ? "третьем" : `${word.slice(0, -2)}ом`;
+}
+
+function hitsRu(b: Board, places: string[]): string {
+  const k = b.hits!.length;
+  const darts = coloured(b.color ?? "green", dartRu);
+  return `В мишень ${k === 1 ? "попал" : "попали"} ${counted(k, darts)}: ${listRu(places)}.`;
+}
+
+/**
+ * sayBoardRu says a board; a round board of a list, named "Мишень 1" already, starts with its rings
+ * or parts.
+ */
+function sayBoardRu(b: Board, listed = false): string {
+  const out: string[] = [];
+  if (b.rings) {
+    const k = b.rings.length;
+    const parts = b.rings.map((s, j) => {
+      const c = colorsRu[scoreOf(s).color ?? ringColors[j]!];
+      return `${j === 0 ? `${c.m} центр` : `${c.n} кольцо`} — ${worthRu(s)}`;
+    });
+    out.push(
+      `${listed ? counted(k, ring) : `мишень из ${k} ${plural(k, "кольца", "колец", "колец")}`}; от центра наружу: ${listRu(parts)}.`,
+    );
+    const hits = b.hits ?? [];
+    if (hits.length > 0)
+      out.push(
+        hitsRu(
+          b,
+          b.rings
+            .map((s, j) => ({ j, s, k: hits.filter((h) => h === j + 1).length }))
+            .filter((x) => x.k > 0)
+            .map(({ j, s, k: m }) => {
+              const c = colorsRu[scoreOf(s).color ?? ringColors[j]!];
+              return `${m} — в ${j === 0 ? `${c.m} центр` : `${c.n} кольцо`} (${valueRu(s)})`;
+            }),
+        ),
+      );
+  } else if (b.zones) {
+    const k = b.zones.length;
+    const colour = (s: Score, i: number) =>
+      colorsRu[scoreOf(s).color ?? zoneColors[i % zoneColors.length]!];
+    const parts = b.zones.map((s, i) => `${colour(s, i).f} часть — ${worthRu(s)}`);
+    out.push(
+      `${listed ? `${k} ${plural(k, "равная часть", "равные части", "равных частей")}` : `круглая мишень, разделённая на ${k} ${plural(k, "равную часть", "равные части", "равных частей")}`}; по часовой стрелке от верха: ${listRu(parts)}.`,
+    );
+    if (b.bull !== undefined)
+      out.push(
+        `В середине ${colorsRu[scoreOf(b.bull).color ?? "yellow"].m} круг — ${worthRu(b.bull)}.`,
+      );
+    const hits = b.hits ?? [];
+    if (hits.length > 0) {
+      const places: string[] = [];
+      if (hits.includes("bull"))
+        places.push(
+          `${hits.filter((h) => h === "bull").length} — в средний круг (${valueRu(b.bull!)})`,
+        );
+      b.zones.forEach((s, i) => {
+        const m = hits.filter((h) => h === i + 1).length;
+        if (m > 0) places.push(`${m} — в ${accusative(colour(s, i).f)} часть (${valueRu(s)})`);
+      });
+      out.push(hitsRu(b, places));
+    }
+  } else {
+    const pegs = b.pegs!;
+    out.push(
+      `кольцеброс: ${counted(pegs.length, pegRu)} в ряд, очки слева направо: ${listRu(pegs.map((p) => (p.ask ? "?" : String(p.score))))}.`,
+    );
+    const on = pegs
+      .map((p, i) => ({ i, k: p.hoops ?? 0, p }))
+      .filter((x) => x.k > 0)
+      .map(({ i, k, p }) => `${k} — на ${ordinalAt(i + 1)} колышке (${p.ask ? "?" : p.score})`);
+    const total = pegs.reduce((s, p) => s + (p.hoops ?? 0), 0);
+    out.push(
+      total === 0
+        ? "На колышках нет колец."
+        : `На колышках ${counted(total, coloured(b.color ?? "red", hoopRu))}: ${listRu(on)}${on.length < pegs.length ? "; на остальных колышках колец нет" : ""}.`,
+    );
+  }
+  if (b.total !== undefined)
+    out.push(b.total === "ask" ? "Внизу знак вопроса вместо счёта." : `Внизу счёт: ${b.total}.`);
+  return out.join(" ");
+}
+
+function describeRu(boards: readonly Board[], tongue: Tongue): string {
+  const label = (b: Board) => (b.label ? `«${tongue.own(b.label)}»` : "");
+  if (boards.length === 1) {
+    const b = boards[0]!;
+    const s = sayBoardRu(b);
+    return `${b.label ? `${label(b)}: ` : ""}${s[0]!.toUpperCase()}${s.slice(1)}`;
+  }
+  const round = boards.every((b) => !b.pegs);
+  const one = round ? targetRu : boardRu;
+  const rows =
+    boards.length === 4
+      ? `4 ${one.few} в два ряда по ${round ? "две" : "два"}`
+      : `${counted(boards.length, one)} рядом`;
+  const name = round ? "Мишень" : "Поле";
+  return `${rows}. ${boards
+    .map((b, i) => `${name} ${i + 1}${b.label ? `, ${label(b)}` : ""}: ${sayBoardRu(b, round)}`)
+    .join(" ")}`;
+}
+
 export const target: Kind = {
   kind: "target",
   members: ["kind", "targets"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const boards = list(scene.targets, "targets", problems, 1, mostTargets);
@@ -910,8 +1042,9 @@ export const target: Kind = {
     }
     return { width, height: y - 16 + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const boards = (scene as unknown as TargetScene).targets;
+    if (tongue.lang === "ru") return describeRu(boards, tongue);
     if (boards.length === 1) {
       const b = boards[0]!;
       const s = sayBoard(b);

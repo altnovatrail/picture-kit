@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { type Adjective, adjective, agree, colorsRu, counted, formOf, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { shapePath } from "../things.ts";
@@ -21,14 +23,17 @@ import {
   mapAtom,
   type Part,
   partQuarters,
+  partRu,
   parts,
   partWords,
   pieceCount,
+  placeRu,
   sheetAtoms,
   transposed,
   turnMat,
   turnOf,
   ways,
+  waysRu,
 } from "./fold-parts.ts";
 
 /**
@@ -663,9 +668,177 @@ function cap(words: string): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)}`;
 }
 
+// Words in Russian.
+
+const squareRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+const holeRu = noun("n", "отверстие", "отверстия", "отверстий", "отверстия");
+const layerRu = noun("m", "слой", "слоя", "слоёв", "слои");
+const pieceRu = noun("f", "часть", "части", "частей", "части");
+
+/** The halves a fold names, as it moves them and lays them: "левую половину на правую". */
+const halvesRu: Record<string, string> = {
+  left: "левую",
+  right: "правую",
+  top: "верхнюю",
+  bottom: "нижнюю",
+  "top-right": "правую верхнюю",
+  "bottom-left": "левую нижнюю",
+  "top-left": "левую верхнюю",
+  "bottom-right": "правую нижнюю",
+};
+const lineRu: Record<Dir, string> = {
+  vertical: "",
+  horizontal: "",
+  diagonal: ", по косой линии из левого верхнего угла в правый нижний",
+  anti: ", по косой линии из левого нижнего угла в правый верхний",
+};
+const timesRu = ["один раз", "два раза", "три раза"];
+
+/** A hole in Russian: an adjective before "отверстие", or words after it, and how it points. */
+function holeRu_(shape: HoleShape, turn: number): { before?: Adjective; after: string } {
+  const way = holeWay[shape];
+  const pointing = way === undefined ? "" : waysRu[(way + turn / 90) % 4]!;
+  switch (shape) {
+    case "circle":
+      return { before: adjective("круглый"), after: "" };
+    case "square":
+      return { before: adjective("квадратный"), after: "" };
+    case "diamond":
+      return { after: "в форме ромба" };
+    case "cross":
+      return { after: "в форме крестика" };
+    case "triangle":
+      return { before: adjective("треугольный"), after: `вершиной ${pointing}` };
+    case "star":
+      return { after: `в форме звезды лучом ${pointing}` };
+    case "heart":
+      return { after: `в форме сердечка кончиком ${pointing}` };
+    case "moon":
+      return { after: `в форме полумесяца рожками ${pointing}` };
+  }
+}
+
+/** holesRu says some holes of one kind, one with no number, more with theirs: "2 круглых отверстия". */
+function holesRu(shape: HoleShape, turn: number, count?: number): string {
+  const { before, after } = holeRu_(shape, turn);
+  const word = count === undefined ? holeRu.one : formOf(holeRu, count);
+  const words = [before ? agree(before, holeRu, count) : "", word, after].filter(Boolean).join(" ");
+  return count === undefined ? words : `${count} ${words}`;
+}
+
+function sheetRu(sheet: Sheet): string {
+  const color = colorsRu[sheet.color ?? "yellow"].m;
+  const form = sheet.rows === sheet.cols ? "квадратный " : "";
+  return `${color} ${form}лист бумаги, ${counted(sheet.cols, squareRu)} в ширину и ${sheet.rows} в высоту${sheet.grid ? ", расчерченный на клетки" : ""}`;
+}
+
+function shapeRu(atoms: readonly Atom[]): string {
+  const box = boxOf(atoms);
+  const w = box.x1 - box.x0;
+  const h = box.y1 - box.y0;
+  const size = `${counted(w, squareRu)} в ширину и ${h} в высоту`;
+  const loops = loopsOf(atoms);
+  const pts = loops[0]!;
+  if (loops.length === 1 && pts.length === 4)
+    return `${w === h ? "квадрат" : "прямоугольник"}, ${size}`;
+  if (loops.length === 1 && pts.length === 3) {
+    const right = pts.find((p, i) => {
+      const a = pts[(i + 1) % 3]!;
+      const b = pts[(i + 2) % 3]!;
+      return Math.abs((a.x - p.x) * (b.x - p.x) + (a.y - p.y) * (b.y - p.y)) < 1e-9;
+    })!;
+    const across = right.x === box.x0 ? "слева" : right.x === box.x1 ? "справа" : "";
+    const down = right.y === box.y0 ? "сверху" : right.y === box.y1 ? "снизу" : "";
+    if (across && down) return `треугольник с прямым углом ${across} ${down}, ${size}`;
+    const way = across === "слева" ? 3 : across === "справа" ? 1 : down === "сверху" ? 0 : 2;
+    const long = ["снизу", "слева", "сверху", "справа"][way];
+    return `треугольник вершиной ${waysRu[way]}, длинной стороной ${long}, ${size}`;
+  }
+  return `фигура ${size}`;
+}
+
+/** flatRu says the sheet unfolded, in sentences: its holes, the parts cut away, the pieces it falls into. */
+function flatRu(scene: FoldScene, folded: Folded): string {
+  const { atoms, holes } = laidOpen(scene, folded);
+  const out = [sheetRu(scene.sheet)];
+  const groups = new Map<string, { shape: HoleShape; turn: number; places: string[] }>();
+  for (const h of holes) {
+    const name = holeWords(h.shape, h.turn);
+    const g = groups.get(name) ?? { shape: h.shape, turn: h.turn, places: [] };
+    g.places.push(placeRu(h.r + 1, h.c + 1));
+    groups.set(name, g);
+  }
+  if (holes.length > 0)
+    out.push(
+      `В нём ${counted(holes.length, holeRu)}: ${[...groups.values()]
+        .map((g) =>
+          g.places.length === 1
+            ? `${holesRu(g.shape, g.turn)} ${g.places[0]}`
+            : `${holesRu(g.shape, g.turn, g.places.length)} — ${g.places.join("; ")}`,
+        )
+        .join("; и ")}`,
+    );
+  const kept = new Set(atoms.map(key));
+  const gone: string[] = [];
+  for (let r = 0; r < scene.sheet.rows; r++)
+    for (let c = 0; c < scene.sheet.cols; c++) {
+      const qs = [0, 1, 2, 3].filter((q) => !kept.has(key({ r, c, q })));
+      if (qs.length > 0) gone.push(partRu(qs, r + 1, c + 1));
+    }
+  if (gone.length > 0) out.push(`Вырезано: ${gone.join("; ")}`);
+  const pieces = pieceCount(atoms);
+  if (pieces > 1) out.push(`Он разрезан на ${counted(pieces, pieceRu)}`);
+  return out.join(". ");
+}
+
+function describeRu(typed: FoldScene): string {
+  const folded = foldSheet(typed.sheet, typed.folds ?? [])!;
+  const show = typed.show ?? "steps";
+  const folds = typed.folds ?? [];
+  if (show === "unfolded" || folds.length === 0) {
+    const words = `${cap(flatRu(typed, folded))}.`;
+    return show === "ask" ? `${words} После стрелки — знак вопроса.` : words;
+  }
+  const out = [`${cap(sheetRu(typed.sheet))}.`];
+  const each = folded.steps.map((step) => {
+    const [moving, staying] = step.name.split(" onto ") as [string, string];
+    return `${halvesRu[moving]} половину на ${halvesRu[staying]}${lineRu[step.line.dir]}`;
+  });
+  out.push(
+    `Его складывают пополам ${timesRu[folds.length - 1]}: ${
+      each.length === 1
+        ? each[0]
+        : `сначала ${each.slice(0, -1).join(", затем ")}, затем ${each[each.length - 1]}`
+    }.`,
+  );
+  out.push(
+    `В сложенном виде это ${shapeRu(folded.final)}, в ${counted(2 ** folds.length, layerRu)} бумаги.`,
+  );
+  const holes = typed.holes ?? [];
+  const counting = "клетки считаются от левого верхнего угла сложенного листа";
+  if (holes.length > 0)
+    out.push(
+      `Сквозь все слои пробито ${holes.length === 1 ? "отверстие" : counted(holes.length, holeRu)}, ${counting}: ${holes
+        .map((h) => `${holesRu(h.shape, h.turn ?? 0)} ${placeRu(h.at[0], h.at[1])}`)
+        .join("; ")}.`,
+    );
+  const cuts = typed.cuts ?? [];
+  if (cuts.length > 0)
+    out.push(
+      `${holes.length > 0 ? "Затем сквозь все слои вырезано" : `Сквозь все слои вырезано, ${counting}`}: ${cuts
+        .map((c) => partRu(partQuarters[c[2] ?? "whole"], c[0], c[1]))
+        .join("; ")}.`,
+    );
+  if (show === "ask")
+    out.push("Затем лист снова разворачивают: знак вопроса стоит на месте того, каким он станет.");
+  if (show === "result") out.push(`Развёрнутый лист: ${flatRu(typed, folded)}.`);
+  return out.join(" ");
+}
+
 export const fold: Kind = {
   kind: "fold",
   members: ["kind", "sheet", "folds", "holes", "cuts", "show"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     checkSheet(scene.sheet, problems);
@@ -754,8 +927,9 @@ export const fold: Kind = {
     });
     return { width: x + outline + margin, height: mid + high / 2 + outline + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as FoldScene;
+    if (tongue.lang === "ru") return describeRu(typed);
     const folded = foldSheet(typed.sheet, typed.folds ?? [])!;
     const show = typed.show ?? "steps";
     const folds = typed.folds ?? [];

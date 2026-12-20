@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { line } from "../src/kinds/line.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 /** checked lists the problems a kind finds in a scene. */
 function checked(kind: Kind, scene: Obj): string[] {
@@ -344,4 +347,116 @@ test("an unseen middle is refused where it cannot be drawn or would be measured"
   for (const count of [2, 16])
     assert.deepEqual(checked(line, scene("fence", { count, unseen: 1 })), []);
   assert.deepEqual(checked(line, scene("belt", { count: 14, unseen: 7 })), []);
+});
+
+test("the words of lines in Russian, in every style, and the texts drawn on them", () => {
+  const texts = { Bob: "Боб" };
+  const ru = new Tongue("ru", texts);
+  const cases: [Obj, string, string[]][] = [
+    [
+      {
+        kind: "line",
+        style: "fence",
+        count: 4,
+        labels: ["Ann", "", "", "Bob"],
+        gaps: ["2 m", "", ""],
+        total: "6 m",
+        color: "white",
+      },
+      "Белый забор: 4 столбика в ряд, соседние столбики соединены перекладинами. Подписи у столбиков слева направо: Энн, без подписи, без подписи, Боб. Промежутки между соседними столбиками слева направо: 2 м, без подписи, без подписи. Весь промежуток от первого столбика до последнего подписан: 6 м.",
+      ["Энн", "Боб", "2 м", "6 м"],
+    ],
+    [
+      {
+        kind: "line",
+        style: "row",
+        things: ["fruit.apple", "fruit.pear", "fruit.apple"],
+        labels: ["Tom", "", ""],
+        gaps: ["1 m", ""],
+        total: "?",
+        jumps: [
+          { from: 1, to: 3, label: "+2" },
+          { from: 3, to: 2 },
+        ],
+      },
+      "3 картинки в ряд, слева направо: яблоко (Том), груша, яблоко. Промежутки между соседними картинками слева направо: 1 м, без подписи. Весь промежуток от первой картинки до последней подписан знаком вопроса: это и спрашивается. Стрелка идёт от 1-й картинки к 3-й, подпись: +2. Стрелка идёт от 3-й картинки к 2-й.",
+      ["+2", "Том", "1 м", "?"],
+    ],
+    [
+      {
+        kind: "line",
+        style: "belt",
+        count: 8,
+        unseen: 4,
+        labels: ["1", "", "", "", "", "", "", "8"],
+        gaps: ["1 cm", "", "", "", "", "", ""],
+        total: "?",
+      },
+      "Жёлтая полоска: дырки в ряд. Полоска продолжается, её середина не показана: между дырками у левого конца и у правого стоят точки. Подписи у дырок слева направо: 1, без подписи, без подписи, без подписи, …, без подписи, без подписи, без подписи, 8. Промежутки между соседними дырками слева направо: 1 см, без подписи, без подписи, …, без подписи, без подписи, без подписи. Весь промежуток от первой дырки до последней подписан знаком вопроса: это и спрашивается.",
+      ["1", "8", "1 см", "?"],
+    ],
+    [
+      {
+        kind: "line",
+        style: "numbers",
+        count: 5,
+        start: 10,
+        by: 5,
+        labels: ["10", "", "Tom", "25", "30"],
+        jumps: [
+          { from: 10, to: 20, label: "+10" },
+          { from: 30, to: 25 },
+        ],
+        marks: [{ at: 15, thing: "animal.frog" }],
+      },
+      "Числовая прямая: 5 делений, числа от 10 до 30, шаг 5. У 2-го деления число не написано; у 3-го деления вместо числа написано Том. Написано: 10, пусто, Том, 25, 30. Лягушка стоит у числа 15. Стрелка-прыжок от 10 до 20, подпись: +10. Стрелка-прыжок от 30 до 25.",
+      ["10", "Том", "25", "30", "+10"],
+    ],
+    [
+      {
+        kind: "line",
+        style: "stairs",
+        count: 4,
+        labels: ["1", "", "3", "?"],
+        marks: [
+          { at: 0, thing: "animal.cat" },
+          { at: 2, thing: "animal.mouse" },
+        ],
+        color: "green",
+      },
+      "Зелёная лестница: 4 ступеньки, она поднимается слева направо. Подписи у ступенек снизу вверх: 1, без подписи, 3, ?. Кошка стоит на полу перед первой ступенькой. Мышка стоит на 2-й ступеньке снизу.",
+      ["1", "3", "?"],
+    ],
+    [
+      { kind: "line", style: "log", count: 1, gaps: ["Bob", "?"], total: "?" },
+      "Коричневое бревно: поперёк него 1 линия распила, она делит его на 2 куска. Куски слева направо: Боб, ?. Всё бревно подписано знаком вопроса: это и спрашивается.",
+      ["Боб", "?", "?"],
+    ],
+    [
+      { kind: "line", style: "log", count: 3, total: "2 m" },
+      "Коричневое бревно: поперёк него 3 линии распила, они делят его на 4 куска. Всё бревно подписано: 2 м.",
+      ["2 м"],
+    ],
+  ];
+  for (const [scene, words, drawnRu] of cases) {
+    assert.deepEqual(checked(line, scene), []);
+    assert.equal(line.describe(scene, ru), words);
+    const picture = render(scene, noto, { lang: "ru", texts });
+    assert.equal(picture.alt, words);
+    assert.deepEqual(drawnWords(picture.svg), drawnRu);
+  }
+  // A word with no Russian given is refused, so that a picture never mixes two languages.
+  assert.throws(
+    () => render(cases[0]![0], noto, { lang: "ru" }),
+    /"Bob": no words in ru; give them in the texts of the language/,
+  );
+});
+
+test("every example of lines has its words in Russian, in the picture and in its text", () => {
+  const texts = { Bob: "Боб" };
+  for (const [i, scene] of examples("line").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

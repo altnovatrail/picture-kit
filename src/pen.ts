@@ -1,4 +1,5 @@
 import { emojiBox, symbolId } from "./emoji.ts";
+import { english, type Tongue } from "./lang.ts";
 import { font, ink } from "./style.ts";
 import { type Attrs, el, esc, n } from "./svg.ts";
 
@@ -6,19 +7,21 @@ import { type Attrs, el, esc, n } from "./svg.ts";
  * Pen collects the markup of one picture and the emoji it places. A kind draws
  * with it at the picture's own scale, origin at the top left; a nested picture,
  * such as an option of a choice, draws with a pen of its own, which the outer
- * pen then places, scaled.
+ * pen then places, scaled. A pen draws in a tongue: the words a kind draws come in its language.
  */
 export class Pen {
   readonly codes: Set<string>;
+  readonly tongue: Tongue;
   private readonly parts: string[] = [];
 
-  constructor(codes: Set<string> = new Set()) {
+  constructor(codes: Set<string> = new Set(), tongue: Tongue = english) {
     this.codes = codes;
+    this.tongue = tongue;
   }
 
-  /** sub is a pen for a nested picture; its emoji count as this picture's. */
+  /** sub is a pen for a nested picture, in the same tongue; its emoji count as this picture's. */
   sub(): Pen {
-    return new Pen(this.codes);
+    return new Pen(this.codes, this.tongue);
   }
 
   add(markup: string): void {
@@ -79,7 +82,13 @@ export class Pen {
 export function textWidth(words: string, size: number): number {
   let width = 0;
   for (const c of words)
-    width += /[0-9]/.test(c) ? 0.6 : /[A-Z?]/.test(c) ? 0.68 : /[ .,:]/.test(c) ? 0.3 : 0.56;
+    width += /[0-9]/.test(c)
+      ? 0.6
+      : /[A-ZА-ЯЁшщжыюмфд?]/.test(c)
+        ? 0.68
+        : /[ .,:]/.test(c)
+          ? 0.3
+          : 0.56;
   return width * size;
 }
 

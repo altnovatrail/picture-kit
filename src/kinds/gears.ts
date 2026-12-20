@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, colorsRu, counted, described, type Noun, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { byCodeUnit, n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -825,16 +828,138 @@ function drawHub(pen: Pen, s: Spot, hub: Hub): void {
   else pen.el("circle", { cx: c.x, cy: c.y, r: Math.max(2.5, hub.r * 0.3), fill: ink });
 }
 
+/** ownLabels gives a scene its wheels' labels in a tongue, the rest as it stands. */
+function ownLabels(s: GearsScene, tongue: Tongue): GearsScene {
+  if (tongue.lang === "en") return s;
+  return {
+    ...s,
+    gears: s.gears.map((w) => (w.label ? { ...w, label: tongue.own(w.label) } : w)),
+  };
+}
+
+// --- words in Russian --------------------------------------------------------------------------
+
+/** A gear and a smooth wheel in Russian, with the cases a sentence of the picture takes. */
+type WheelRu = {
+  noun: Noun;
+  ins: string;
+  acc: string;
+  /** The pronoun of it as a subject, after "на", and as an object. */
+  it: string;
+  on: string;
+  him: string;
+};
+const gearRu: WheelRu = {
+  noun: noun("f", "шестерёнка", "шестерёнки", "шестерёнок", "шестерёнки"),
+  ins: "шестерёнкой",
+  acc: "шестерёнку",
+  it: "она",
+  on: "ней",
+  him: "её",
+};
+const wheelRu: WheelRu = {
+  noun: noun("n", "колесо", "колеса", "колёс", "колёса"),
+  ins: "колесом",
+  acc: "колесо",
+  it: "оно",
+  on: "нём",
+  him: "его",
+};
+const smooth = adjective("гладкий");
+
+const ruOf = (w: Wheel) => (w.teeth !== undefined ? gearRu : wheelRu);
+const nameRu = (w: Wheel) => `${ruOf(w).noun.one} ${w.id}`;
+
+/** Where a wheel stands beside another, before the other's name: its case follows. */
+const sideRu: Record<Direction, { words: string; form: "gen" | "ins" }> = {
+  up: { words: "над", form: "ins" },
+  "up-right": { words: "справа сверху от", form: "gen" },
+  right: { words: "справа от", form: "gen" },
+  "down-right": { words: "справа снизу от", form: "gen" },
+  down: { words: "под", form: "ins" },
+  "down-left": { words: "слева снизу от", form: "gen" },
+  left: { words: "слева от", form: "gen" },
+  "up-left": { words: "слева сверху от", form: "gen" },
+};
+
+function describeRu(s: GearsScene, p: Plan | undefined, tongue: Tongue): string {
+  const toothed = s.gears.filter((w) => w.teeth !== undefined).length;
+  const flat = s.gears.length - toothed;
+  const parts = [
+    toothed > 0 ? counted(toothed, gearRu.noun) : "",
+    flat > 0 ? `${described(smooth, wheelRu.noun, flat)} без зубцов` : "",
+  ].filter(Boolean);
+  const out = [`${parts.join(" и ")}.`];
+  s.gears.forEach((w, i) => {
+    const ru = ruOf(w);
+    const g = ru.noun.g;
+    const color = colorsRu[w.color ?? defaults[i % defaults.length]!][g];
+    const what = w.teeth !== undefined ? counted(w.teeth, tooth) : `размер ${w.size}`;
+    let where = "";
+    if (i > 0) {
+      const by = s.gears.find((o) => o.id === w.next)!;
+      const at =
+        typeof w.at === "number" ? directions[Math.round(w.at / 45) % 8]! : (w.at as Direction);
+      const side = sideRu[at];
+      const byRu = ruOf(by);
+      const name = `${side.form === "ins" ? byRu.ins : byRu.noun.few} ${by.id}`;
+      const how =
+        (w.gap ?? 0) === 0 ? "сцеплена с ней" : `стоит отдельно и не касается ${byRu.him}`;
+      where = `, ${side.words} ${name}, ${how}`;
+    }
+    const label = w.label && w.label !== w.id ? `, с надписью ${tongue.own(w.label)}` : "";
+    const turn = w.turn
+      ? `; стрелка показывает, что ${ru.it} крутится ${w.turn === "clockwise" ? "по часовой стрелке" : "против часовой стрелки"}`
+      : "";
+    const ask = w.ask ? `; на ${ru.on} знак вопроса` : "";
+    const name = nameRu(w);
+    out.push(
+      `${name[0]!.toUpperCase()}${name.slice(1)}: ${color}, ${what}${label}${where}${turn}${ask}.`,
+    );
+  });
+  if (p) {
+    const extra = p.meshes.filter(([a, b]) => {
+      const later = s.gears[b]!;
+      return !(later.next === s.gears[a]!.id && (later.gap ?? 0) === 0);
+    });
+    for (const [a, b] of extra) {
+      const later = s.gears[b]!;
+      const name = nameRu(later);
+      out.push(
+        `${name[0]!.toUpperCase()}${name.slice(1)} сцеплена ещё и с шестерёнкой ${s.gears[a]!.id}.`,
+      );
+    }
+  }
+  for (const b of s.belts ?? []) {
+    const ends = [b.from, b.to].map((id) => {
+      const w = s.gears.find((o) => o.id === id)!;
+      return `${ruOf(w).acc} ${w.id}`;
+    });
+    const color = colorsRu[b.color ?? "gray"].m;
+    const what = `${color[0]!.toUpperCase()}${color.slice(1)} ремень надет на ${ends[0]} и ${ends[1]}`;
+    out.push(
+      b.crossed ? `${what}, между ними он перекрещён восьмёркой.` : `${what}, не перекрещён.`,
+    );
+  }
+  return out.join(" ");
+}
+
+const tooth = noun("m", "зубец", "зубца", "зубцов", "зубцы");
+
 export const gears: Kind = {
   kind: "gears",
   members,
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     const typed = checkScene(scene, problems);
     if (typed) plan(typed, problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as GearsScene;
-    const p = plan(s, [])!;
+    const s = ownLabels(scene as unknown as GearsScene, pen.tongue);
+    const problems: string[] = [];
+    const p = plan(s, problems);
+    // A label in another language may be too wide for the hub its English fitted.
+    if (!p) throw new SceneError(problems);
     // The plan lays the wheels out round the first; the picture moves them inside its margins.
     const spots = p.spots.map((spot) => ({ ...spot, x: spot.x + p.dx, y: spot.y + p.dy }));
     const onFace = new Set(p.arrows.filter((a) => a.fit === 0).map((a) => a.index));
@@ -893,9 +1018,10 @@ export const gears: Kind = {
     }
     return { width: p.width, height: p.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as GearsScene;
     const p = plan(s, []);
+    if (tongue.lang === "ru") return describeRu(s, p, tongue);
     const toothed = s.gears.filter((w) => w.teeth !== undefined).length;
     const smooth = s.gears.length - toothed;
     const parts = [

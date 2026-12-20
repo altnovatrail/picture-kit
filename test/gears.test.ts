@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { gears } from "../src/kinds/gears.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -365,4 +369,46 @@ test("gears set apart stand plainly apart, at the least gap too, and meshing gea
   );
   // Meshing: the pitch circles meet, so the teeth of each reach into the other.
   assert.ok(Math.abs(Math.hypot(q!.x - p!.x, q!.y - p!.y) - 2 * 12 * 4) < 0.2);
+});
+
+test("the words of gears in Russian: gears and wheels, where each stands, belts and labels", () => {
+  const scene = {
+    kind: "gears",
+    gears: [
+      { id: "A", teeth: 12, label: "Tom", turn: "clockwise" },
+      { id: "B", size: 8, next: "A", at: "up", gap: 2, turn: "anticlockwise" },
+      { id: "C", size: 8, next: "B", at: 90, gap: 5, ask: true },
+      { id: "D", teeth: 10, next: "A", at: "down-left" },
+    ],
+    belts: [{ from: "B", to: "C", color: "blue", crossed: true }],
+  };
+  assert.equal(
+    gears.describe(scene, new Tongue("ru")),
+    "2 шестерёнки и 2 гладких колеса без зубцов. Шестерёнка A: оранжевая, 12 зубцов, с надписью Том; стрелка показывает, что она крутится по часовой стрелке. Колесо B: синее, размер 8, над шестерёнкой A, стоит отдельно и не касается её; стрелка показывает, что оно крутится против часовой стрелки. Колесо C: зелёное, размер 8, справа от колеса B, стоит отдельно и не касается его; на нём знак вопроса. Шестерёнка D: красная, 10 зубцов, слева снизу от шестерёнки A, сцеплена с ней. Синий ремень надет на колесо B и колесо C, между ними он перекрещён восьмёркой.",
+  );
+  // The label on a hub is drawn in Russian too: a name by the table of names.
+  const ru = render(scene, noto, { lang: "ru" });
+  assert.deepEqual(drawnWords(ru.svg), ["Том", "?"]);
+  assert.deepEqual(drawnWords(render(scene, noto).svg), ["Tom", "?"]);
+  // A label whose Russian is too wide for its hub is refused, as an English one would be.
+  const small = { kind: "gears", gears: [{ id: "A", teeth: 10, label: "ab" }] };
+  assert.deepEqual(checked(small), []);
+  assert.throws(
+    () => render(small, noto, { lang: "ru", texts: { ab: "очень длинная надпись" } }),
+    /does not fit on the hub of gear A/,
+  );
+});
+
+test("every example of gears has its words in Russian, in the picture and in its text", () => {
+  const all = examples("gears");
+  for (const [i, scene] of all.entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const ru = (i: number) => render(all[i], noto, { lang: "ru" }).alt;
+  assert.match(ru(9), / Шестерёнка D сцеплена ещё и с шестерёнкой A\.$/);
+  assert.match(ru(3), / Серый ремень надет на колесо A и колесо B, не перекрещён\.$/);
+  assert.match(ru(2), /, справа сверху от шестерёнки B, /);
+  assert.match(ru(9), /, под шестерёнкой B, /);
 });
