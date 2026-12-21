@@ -67,7 +67,7 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `rule-of`: the rule that fits, a text in the words of the rules: "2
  *   horns", "not red", "spots and 3 legs"; when two rules fit, it cannot be
  *   told.
- * - `belongs`: which creature has the name too, among the group `among` —
+ * - `belongs`: which creature has the name too, among the group `from` —
  *   a text, its label — or among the task's picture options, each a scene of
  *   one creature — a letter. The creature is the one that keeps a rule that
  *   fits; a rule that fits none of them, or more than one, is set aside,
@@ -121,7 +121,7 @@ export type FeaturesQuestion =
   | { ask: "how-many"; with: Condition[]; either?: boolean }
   | { ask: "every"; with: Condition[]; has: Condition }
   | { ask: "rule-of"; yes: number | string; no: number | string }
-  | { ask: "belongs"; yes: number | string; no: number | string; among?: number | string }
+  | { ask: "belongs"; yes: number | string; no: number | string; from?: number | string }
   | { ask: "feature-of-ask"; feature: Feature }
   | { ask: "box-of"; card: number | string }
   | { ask: "count-in-box"; box: string }
@@ -141,7 +141,7 @@ const members = {
   every: ["with", "has"],
   "odd-one-out": [],
   "rule-of": ["yes", "no"],
-  belongs: ["yes", "no", "among"],
+  belongs: ["yes", "no", "from"],
   "feature-of-ask": ["feature"],
   "which-ask": [],
   "box-of": ["card"],
@@ -243,17 +243,17 @@ function checkGroups(
   const used = [yes, no];
   if (ask === "belongs") {
     const picks = (offered?.choices ?? []).length > 0;
-    if (picks && q.among !== undefined)
-      problems.push("question.among: the creatures to choose among are the picture options");
+    if (picks && q.from !== undefined)
+      problems.push("question.from: the creatures to choose from are the picture options");
     if (picks) {
       pictured(offered, ask, problems);
-    } else if (q.among === undefined)
-      problems.push("question.among: name the group to choose among, or offer picture options");
+    } else if (q.from === undefined)
+      problems.push("question.from: name the group to choose from, or offer picture options");
     else {
-      const among = groupRef(q.among, scene, "question.among", problems);
+      const among = groupRef(q.from, scene, "question.from", problems);
       used.push(among);
       if (among !== undefined && (among === yes || among === no))
-        problems.push("question.among: the group to choose among is a third group");
+        problems.push("question.from: the group to choose from is a third group");
       if (among !== undefined)
         labelled(scene.groups![among]!.cards, `groups[${among}].cards`, ask, problems);
     }
@@ -462,12 +462,12 @@ function solveGroups(
     );
   }
   const options =
-    question.among === undefined
+    question.from === undefined
       ? ((offered?.choices ?? []) as FeaturesScene[]).map((c, i) => ({
           look: lookOf(c.cards![0] as Creature),
           answer: { letter: letters[i]! } as Value,
         }))
-      : scene.groups![at(question.among)]!.cards.flatMap((c) =>
+      : scene.groups![at(question.from)]!.cards.flatMap((c) =>
           isAsk(c) ? [] : [{ look: lookOf(c), answer: { text: c.label! } as Value }],
         );
   const picked: Value[] = [];

@@ -87,7 +87,7 @@ const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = 
   [1, { ask: "how-many", with: [has("pattern", "spots"), has("legs", 4)] }, { number: 3 }],
   [2, { ask: "odd-one-out" }, { text: "C" }],
   [3, { ask: "feature-of-ask", feature: "legs" }, { number: 4 }],
-  [4, { ask: "belongs", yes: 0, no: 1, among: 2 }, { text: "C" }],
+  [4, { ask: "belongs", yes: 0, no: 1, from: 2 }, { text: "C" }],
   [5, { ask: "count-fit" }, { number: 3 }],
   [6, { ask: "box-of", card: "D" }, { text: "3" }],
   [7, { ask: "feature-of-ask", feature: "legs" }, { number: 6 }],
@@ -113,7 +113,7 @@ const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = 
       text: "2 horns and 3 legs",
     },
   ],
-  [20, { ask: "belongs", yes: 0, no: 1, among: "Which is a Neb?" }, { text: "C" }],
+  [20, { ask: "belongs", yes: 0, no: 1, from: "Which is a Neb?" }, { text: "C" }],
   [21, { ask: "box-of", card: "D" }, { text: "Z" }],
   [22, { ask: "feature-of-ask", feature: "horns" }, { number: 3 }],
   [23, { ask: "count-fit" }, { number: 4 }],
@@ -320,7 +320,7 @@ test("groups: the rule that fits, and the creature that keeps it", () => {
   });
   // No rule of one or two conditions tells two creatures alike apart.
   const alike = groups([{ color: "blue" }], [{ color: "blue" }], [{ label: "A", color: "red" }]);
-  const nothing = answer(alike, { ask: "belongs", yes: 0, no: 1, among: 2 });
+  const nothing = answer(alike, { ask: "belongs", yes: 0, no: 1, from: 2 });
   assert.ok("why" in nothing && nothing.why === "no rule of one or two conditions fits the groups");
   // Two rules fit, and each picks a different creature among the third group.
   const split = groups(
@@ -331,7 +331,7 @@ test("groups: the rule that fits, and the creature that keeps it", () => {
       { label: "B", color: "green", eyes: 3 },
     ],
   );
-  const either = answer(split, { ask: "belongs", yes: 0, no: 1, among: 2 });
+  const either = answer(split, { ask: "belongs", yes: 0, no: 1, from: 2 });
   assert.ok("why" in either);
   assert.match(either.why, /^rules that fit pick A or B$/);
   // A rule that picks none of them is set aside; none left picks one.
@@ -346,7 +346,7 @@ test("groups: the rule that fits, and the creature that keeps it", () => {
       { label: "B", color: "pink" },
     ],
   );
-  const lost = answer(missed, { ask: "belongs", yes: 0, no: 1, among: 2 });
+  const lost = answer(missed, { ask: "belongs", yes: 0, no: 1, from: 2 });
   assert.ok("why" in lost && lost.why === "no rule that fits picks one creature among them");
   // No one condition fits, and four rules of two do: which is meant cannot be told.
   const named = { ...missed, groups: missed.groups.slice(0, 2) };
@@ -658,17 +658,17 @@ test("a question is refused when the scene cannot answer it", () => {
     [
       zogs,
       { ask: "belongs", yes: 0, no: 1 },
-      "question.among: name the group to choose among, or offer picture options",
+      "question.from: name the group to choose from, or offer picture options",
     ],
     [
       zogs,
-      { ask: "belongs", yes: 0, no: 1, among: 1 },
-      "question.among: the group to choose among is a third group",
+      { ask: "belongs", yes: 0, no: 1, from: 1 },
+      "question.from: the group to choose from is a third group",
     ],
     [
       zogs,
-      { ask: "belongs", yes: 0, no: 1, among: 2 },
-      "question.among: the creatures to choose among are the picture options",
+      { ask: "belongs", yes: 0, no: 1, from: 2 },
+      "question.from: the creatures to choose from are the picture options",
       pictures(wugs),
     ],
     [
@@ -680,7 +680,7 @@ test("a question is refused when the scene cannot answer it", () => {
           { cards: [{ color: "red" }, { color: "blue" }] },
         ],
       },
-      { ask: "belongs", yes: 0, no: 1, among: 2 },
+      { ask: "belongs", yes: 0, no: 1, from: 2 },
       "groups[2].cards[0]: belongs answers by a card's label, and this card has none",
     ],
     [
