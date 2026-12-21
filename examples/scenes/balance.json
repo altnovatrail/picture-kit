@@ -1031,5 +1031,51 @@
         { "thing": { "ball": "orange", "label": "E" }, "weight": 3 }
       ]
     }
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": ["fruit.lemon"],
+        "right": ["fruit.strawberry", "fruit.strawberry", "fruit.strawberry"],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": ["fruit.melon"],
+        "right": ["fruit.lemon", "fruit.lemon", "fruit.lemon", "fruit.lemon"],
+        "tilt": "level",
+        "label": "2"
+      }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      { "left": ["toy.robot"], "right": ["toy.teddy"], "tilt": "left", "label": "1" },
+      { "left": ["toy.teddy"], "right": ["toy.kite"], "tilt": "left", "label": "2" },
+      { "left": ["toy.drum"], "right": ["toy.robot"], "tilt": "right", "label": "3" }
+    ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [{ "shape": "square", "color": "green" }],
+        "right": [{ "shape": "triangle", "color": "red" }, { "shape": "triangle", "color": "red" }],
+        "tilt": "level",
+        "label": "1"
+      },
+      {
+        "left": [{ "shape": "triangle", "color": "red" }],
+        "right": [
+          { "shape": "circle", "color": "blue" },
+          { "shape": "circle", "color": "blue" },
+          { "shape": "circle", "color": "blue" }
+        ],
+        "tilt": "level",
+        "label": "2"
+      }
+    ]
   }
 ]

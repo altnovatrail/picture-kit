@@ -126,5 +126,12 @@
     "grade": 1,
     "why": "three children and three colours to match by clues",
     "skills": ["who-has-what"]
-  }
+  },
+  {
+    "grade": 2,
+    "why": "four children, four colours: a tick, a cross, one of two",
+    "skills": ["who-has-what"]
+  },
+  { "grade": 2, "why": "four friends and their pets from three clues", "skills": ["who-has-what"] },
+  { "grade": 2, "why": "three children, three snacks from two clues", "skills": ["who-has-what"] }
 ]

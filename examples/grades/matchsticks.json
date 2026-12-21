@@ -6,14 +6,14 @@
     "skills": ["matchsticks", "figure-counting"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "move one match within a digit to fix a sum",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["matches-and-segments"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "a moved match shown: is the sum now right?",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["matches-and-segments"]
   },
   {
     "grade": 3,

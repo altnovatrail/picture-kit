@@ -4,12 +4,12 @@
   {
     "grade": 2,
     "why": "five labelled gears in a row, alternating turns",
-    "skills": ["gears-and-ladders"]
+    "skills": ["alternation"]
   },
   {
     "grade": 2,
     "why": "an open belt turns both wheels the same way",
-    "skills": ["gears-and-ladders"]
+    "skills": ["alternation"]
   },
   {
     "grade": 3,
@@ -52,5 +52,10 @@
     "why": "three gears in a bend, each turns the other way",
     "skills": ["alternation"]
   },
-  { "grade": 1, "why": "three gears in a ring, can they turn", "skills": ["alternation"] }
+  { "grade": 1, "why": "three gears in a ring, can they turn", "skills": ["alternation"] },
+  {
+    "grade": 2,
+    "why": "seven gears in a chain: which turn like the first",
+    "skills": ["alternation"]
+  }
 ]

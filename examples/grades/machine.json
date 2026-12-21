@@ -113,5 +113,13 @@
   { "grade": 1, "why": "add, then take away; what comes out", "skills": ["rules"] },
   { "grade": 1, "why": "twelve came out; what went in", "skills": ["rules"] },
   { "grade": 1, "why": "the number between two boxes", "skills": ["rules"] },
-  { "grade": 1, "why": "what the second box does", "skills": ["rules"] }
+  { "grade": 1, "why": "what the second box does", "skills": ["rules"] },
+  { "grade": 2, "why": "add twenty, take five, what comes out", "skills": ["rules"] },
+  { "grade": 2, "why": "45 goes in, 72 comes out, what the box does", "skills": ["rules"] },
+  { "grade": 2, "why": "a double after adding six, what went in", "skills": ["rules"] },
+  { "grade": 2, "why": "undo two boxes to find the number thought of", "skills": ["rules"] },
+  { "grade": 2, "why": "Mila is eight, her age in five years", "skills": ["ages"] },
+  { "grade": 2, "why": "Noor is eleven, her age five years ago", "skills": ["ages"] },
+  { "grade": 2, "why": "Kai will be 17 in ten years, his age now", "skills": ["ages"] },
+  { "grade": 2, "why": "a child of nine, Dad 28 older, five years ago", "skills": ["ages"] }
 ]

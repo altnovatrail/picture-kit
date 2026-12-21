@@ -270,5 +270,25 @@
       { "month": "February", "day": 29, "ask": "weekday" }
     ]
   },
-  { "kind": "calendar", "month": "March", "first": "Wed", "days": 31, "color": "blue" }
+  { "kind": "calendar", "month": "March", "first": "Wed", "days": 31, "color": "blue" },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "sheets": [{ "month": "October", "day": 5 }, { "day": 5, "ask": "month" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "sheets",
+    "color": "green",
+    "sheets": [{ "month": "June", "day": 12 }, { "day": 12, "ask": "month" }]
+  },
+  { "kind": "calendar", "month": "July", "first": "Fri", "days": 31 },
+  {
+    "kind": "calendar",
+    "month": "March",
+    "first": "Tue",
+    "days": 31,
+    "color": "blue",
+    "marks": [{ "day": 6, "thing": "toy.balloon" }]
+  }
 ]

@@ -1,8 +1,8 @@
 [
   { "grade": 1, "why": "which piece is the house's missing roof", "skills": ["pieces"] },
   { "grade": 1, "why": "name and compare the seven tangram pieces", "skills": ["pieces"] },
-  { "grade": 2, "why": "which piece fills the boat's gap", "skills": ["fitting-pieces"] },
-  { "grade": 2, "why": "a fish laid from five pieces", "skills": ["fitting-pieces"] },
+  { "grade": 2, "why": "which piece fills the boat's gap", "skills": ["pieces"] },
+  { "grade": 2, "why": "a fish laid from five pieces", "skills": ["pieces"] },
   {
     "grade": 3,
     "why": "a silhouette: which piece is not in it",
@@ -18,7 +18,7 @@
     "why": "free pieces: which turned piece makes the roof",
     "skills": ["tiling-with-pieces"]
   },
-  { "grade": 2, "why": "count the triangles, small and big", "skills": ["shapes-and-squares"] },
+  { "grade": 2, "why": "count the triangles, small and big", "skills": ["figure-counting"] },
   {
     "grade": 4,
     "why": "which parallelogram fits without flipping it over",
@@ -35,5 +35,6 @@
     "skills": ["cutting-ways"]
   },
   { "grade": 1, "why": "four pieces: corners and sides to compare", "skills": ["pieces"] },
-  { "grade": 1, "why": "which big piece the house is missing", "skills": ["pieces"] }
+  { "grade": 1, "why": "which big piece the house is missing", "skills": ["pieces"] },
+  { "grade": 2, "why": "the big sail is missing: which piece apart fills it", "skills": ["pieces"] }
 ]

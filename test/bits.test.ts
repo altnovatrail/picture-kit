@@ -182,7 +182,15 @@ test("each limit refuses with its path", () => {
     ],
     [
       scene({ look: "cards", places: [{ value: 1000 }, { value: 1 }] }),
+      "places[0].value: must be from 0 to 999",
+    ],
+    [
+      scene({ look: "lamps", places: [{ value: 0 }, { value: 1 }] }),
       "places[0].value: must be from 1 to 999",
+    ],
+    [
+      scene({ look: "cards", dots: true, places: [{ value: 0 }, { value: 1 }] }),
+      "dots: a card worth 0 shows no dots; give no dots for a digit card 0",
     ],
     [
       scene({ look: "rods", places: [{ value: 10000 }, { value: 1 }] }),

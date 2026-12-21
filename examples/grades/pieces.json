@@ -1,11 +1,7 @@
 [
-  { "grade": 2, "why": "strips of one to five squares filling ten", "skills": ["fitting-pieces"] },
+  { "grade": 2, "why": "strips of one to five squares filling ten", "skills": ["pieces"] },
   { "grade": 1, "why": "two pieces make a boat", "skills": ["pieces"] },
-  {
-    "grade": 2,
-    "why": "four tetrominoes and a pentomino, compare shapes",
-    "skills": ["fitting-pieces"]
-  },
+  { "grade": 2, "why": "four tetrominoes and a pentomino, compare shapes", "skills": ["pieces"] },
   {
     "grade": 3,
     "why": "three tetrominoes tile a three by four rectangle",
@@ -23,16 +19,8 @@
     "why": "five shapes, which fit an eight-square board",
     "skills": ["pieces-and-tiles-that-fit"]
   },
-  {
-    "grade": 2,
-    "why": "half-square triangles cover a bigger triangle",
-    "skills": ["fitting-pieces"]
-  },
-  {
-    "grade": 2,
-    "why": "four pieces of a broken bar, twelve squares",
-    "skills": ["fitting-pieces"]
-  },
+  { "grade": 2, "why": "half-square triangles cover a bigger triangle", "skills": ["pieces"] },
+  { "grade": 2, "why": "four pieces of a broken bar, twelve squares", "skills": ["pieces"] },
   {
     "grade": 4,
     "why": "ten polyominoes, choose a set that builds a shape",
@@ -129,5 +117,8 @@
     "grade": 6,
     "why": "the most crosses of five squares that fit without overlapping",
     "skills": ["chessboards-and-colourings"]
-  }
+  },
+  { "grade": 2, "why": "copies of a strip of three cover a board", "skills": ["pieces"] },
+  { "grade": 2, "why": "a bench from exactly two of five pieces", "skills": ["pieces"] },
+  { "grade": 2, "why": "five pentominoes, turned and flipped: the odd one", "skills": ["pieces"] }
 ]

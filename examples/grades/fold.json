@@ -2,7 +2,7 @@
   {
     "grade": 2,
     "why": "one fold, one punch: where the two holes lie",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 1, "why": "a strip folded once doubles the heart", "skills": ["mirror-and-turn"] },
   {
@@ -21,11 +21,7 @@
     "skills": ["folds-and-layers"]
   },
   { "grade": 3, "why": "a corner cut of a twice folded square", "skills": ["mirrors-and-folds"] },
-  {
-    "grade": 2,
-    "why": "a strip folded twice: count the holes",
-    "skills": ["flips-turns-and-folds"]
-  },
+  { "grade": 2, "why": "a strip folded twice: count the holes", "skills": ["mirror-and-turn"] },
   {
     "grade": 5,
     "why": "a snowflake cut along both diagonals",
@@ -122,5 +118,10 @@
     "grade": 6,
     "why": "folded twice on the diagonals, two shapes punched: the result",
     "skills": ["folds-strips-and-stacks"]
+  },
+  {
+    "grade": 2,
+    "why": "folded twice, punched once: four holes when opened",
+    "skills": ["mirror-and-turn"]
   }
 ]

@@ -53,8 +53,10 @@ import { askOf, sceneless } from "./question.ts";
  *
  * Givens: for a grid of marks, `marks`, how many the whole grid holds, as a
  * statement may say; for a table of rule match, `clues`, one to four, each
- * `{"who": <name>, "has": <item>}` or `{"who": <name>, "not": <item>}`, an
- * item a thing of the table or its word; no other. Every answer reads every
+ * `{"who": <name>, "has": <item>}`, `{"who": <name>, "not": <item>}` or
+ * `{"who": <name>, "one-of": [<item>, …]}`, the child's item one of two or
+ * more of the table but not every one, an item a thing of the table or its
+ * word; no other. Every answer reads every
  * given of the grid — each place that holds something, the regions, cages,
  * signs and numbers outside, a table's names and items —, for a filling
  * keeps them all.
@@ -72,8 +74,13 @@ export type PuzzlegridQuestion = {
   of?: string | Thing;
 };
 
-/** A clue of a table of rule match: a child has an item, or has not. */
-export type MatchClue = { who: string; has?: string | Thing; not?: string | Thing };
+/** A clue of a table of rule match: a child has an item, has not, or has one of some. */
+export type MatchClue = {
+  who: string;
+  has?: string | Thing;
+  not?: string | Thing;
+  "one-of"?: (string | Thing)[];
+};
 
 /** The givens of a grid of marks, how many marks it holds in all; of a table, its clues. */
 export type PuzzlegridGivens = { marks?: number; clues?: MatchClue[] };
@@ -126,17 +133,30 @@ function checkMatch(
   list(givens.clues, "givens.clues", problems, 1, mostClues).forEach((clue, i) => {
     const path = `givens.clues[${i}]`;
     if (!isObj(clue)) {
-      problems.push(`${path}: must be {"who", "has"} or {"who", "not"}`);
+      problems.push(`${path}: must be {"who", "has"}, {"who", "not"} or {"who", "one-of"}`);
       return;
     }
-    only(clue, ["who", "has", "not"], path, problems, "a clue");
+    only(clue, ["who", "has", "not", "one-of"], path, problems, "a clue");
     if (!names.includes(clue.who as string))
       problems.push(`${path}.who: must be a name of the table, one of ${names.join(", ")}`);
-    const said = (["has", "not"] as const).filter((m) => clue[m] !== undefined);
-    if (said.length !== 1) problems.push(`${path}: says one of has and not`);
-    for (const m of said)
-      if (itemAt(items, clue[m]) < 0)
-        problems.push(`${path}.${m}: must be an item above a column of the table`);
+    const said = (["has", "not", "one-of"] as const).filter((m) => clue[m] !== undefined);
+    if (said.length !== 1) problems.push(`${path}: says one of has, not and one-of`);
+    for (const m of said) {
+      if (m !== "one-of") {
+        if (itemAt(items, clue[m]) < 0)
+          problems.push(`${path}.${m}: must be an item above a column of the table`);
+        continue;
+      }
+      const some = list(clue[m], `${path}.one-of`, problems, 2, items.length - 1);
+      const seen: number[] = [];
+      some.forEach((item, j) => {
+        const at = itemAt(items, item);
+        if (at < 0)
+          problems.push(`${path}.one-of[${j}]: must be an item above a column of the table`);
+        else if (seen.includes(at)) problems.push(`${path}.one-of[${j}]: names an item twice`);
+        seen.push(at);
+      });
+    }
   });
 }
 
@@ -297,6 +317,8 @@ function match(
   for (const way of permutations(items.map((_, i) => i))) {
     const keeps = clues.every((clue) => {
       const child = names.indexOf(clue.who);
+      if (clue["one-of"] !== undefined)
+        return clue["one-of"].some((item) => way[child] === itemAt(items, item));
       return clue.has !== undefined
         ? way[child] === itemAt(items, clue.has)
         : way[child] !== itemAt(items, clue.not);

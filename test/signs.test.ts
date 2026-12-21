@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   fits,
   holds,
@@ -10,12 +11,15 @@ import {
   type SignsScene,
   signs,
   wordsOf,
+  wordsRu,
   worlds,
 } from "../src/kinds/signs.ts";
+import { Tongue } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -443,4 +447,243 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     // A scene with facts has them as the only world its statements allow.
     if (scene.facts !== undefined) assert.equal(worlds(scene as unknown as SignsScene).length, 1);
   }
+});
+
+test("the words of signs in Russian: every statement, said by people, boxes, chests, doors and burrows", () => {
+  const ru = new Tongue("ru", { Zo: "Зоя" });
+  const four = ["A", "B", "C", "D"].map((label) => ({ label }));
+  const at = (more: Obj) => ({ kind: "signs", items: four, ...more }) as unknown as SignsScene;
+  const grid = { layout: "grid", columns: 2 };
+  const people = at({ look: "people", rule: "one-true", prize: "thing.coin" });
+  const peopleGrid = at({ look: "people", ...grid, rule: "one-false" });
+  const knights = at({ look: "people", rule: "knights-liars" });
+  const roundRing = at({ look: "people", layout: "ring", rule: "knights-liars" });
+  const look = (l: string, more: Obj = {}) =>
+    at({ look: l, ...grid, rule: "one-true", prize: "toy.gift", ...more });
+  const gold = (l: string) => at({ look: l, ...grid, rule: "gold" });
+  const said: [SignsScene, unknown, string][] = [
+    [people, { prize: "here" }, "Монета у меня."],
+    [people, { prize: "not-here" }, "Монета не у меня."],
+    [people, { prize: "left" }, "Монета у кого-то слева от меня."],
+    [people, { prize: "right" }, "Монета у кого-то справа от меня."],
+    [people, { prize: "next" }, "Монета у кого-то из моих соседей."],
+    [peopleGrid, { prize: "above" }, "Приз у того, кто надо мной."],
+    [peopleGrid, { prize: "below" }, "Приз у того, кто подо мной."],
+    [people, { prize: "in", at: "Ben" }, "Монета у Бена."],
+    [people, { prize: "not-in", at: "B" }, "Монета не у B."],
+    [people, { prize: "in", at: "Zo" }, "Монета у того, кого зовут Зоя."],
+    [look("boxes"), { prize: "here" }, "Подарок здесь."],
+    [look("boxes"), { prize: "not-here" }, "Подарок не здесь."],
+    [look("boxes"), { prize: "left" }, "Подарок где-то слева."],
+    [look("boxes"), { prize: "right" }, "Подарок где-то справа."],
+    [look("boxes"), { prize: "next" }, "Подарок в соседней коробке."],
+    [look("boxes"), { prize: "above" }, "Подарок в коробке над этой."],
+    [look("chests"), { prize: "below" }, "Подарок в сундуке под этим."],
+    [look("chests"), { prize: "next" }, "Подарок в соседнем сундуке."],
+    [look("doors"), { prize: "in", at: "B" }, "Подарок за дверью B."],
+    [look("doors"), { prize: "not-in", at: "B" }, "Подарок не за дверью B."],
+    [look("burrows", { prize: "animal.mouse" }), { prize: "next" }, "Мышка в соседней норе."],
+    [people, { is: "knight", of: "me" }, "Я говорю правду."],
+    [people, { is: "liar", of: "me" }, "Я лгу."],
+    [people, { is: "liar", of: "left" }, "Мой сосед слева лжёт."],
+    [peopleGrid, { is: "knight", of: "above" }, "Тот, кто надо мной, говорит правду."],
+    [people, { is: "liar", of: "Ben" }, "Бен лжёт."],
+    [knights, { is: "knight", of: "me" }, "Я — рыцарь."],
+    [knights, { is: "liar", of: "right" }, "Мой сосед справа — лжец."],
+    [roundRing, { is: "liar", of: "opposite" }, "Тот, кто напротив меня, — лжец."],
+    [knights, { is: "knight", of: "Zo" }, "Зоя — рыцарь."],
+    [gold("boxes"), { is: "knight", of: "me" }, "В этой коробке золото."],
+    [gold("chests"), { is: "liar", of: "me" }, "Этот сундук пустой."],
+    [gold("boxes"), { is: "knight", of: "left" }, "В коробке слева золото."],
+    [gold("chests"), { is: "liar", of: "above" }, "Сундук над этим пустой."],
+    [gold("boxes"), { is: "liar", of: "below" }, "Коробка под этой пустая."],
+    [gold("boxes"), { is: "knight", of: "C" }, "В коробке C золото."],
+    [look("doors"), { is: "knight", of: "me" }, "Эта надпись верна."],
+    [look("doors"), { is: "liar", of: "right" }, "Надпись справа неверна."],
+    [look("doors"), { is: "knight", of: "above" }, "Надпись над этой верна."],
+    [look("doors"), { is: "liar", of: "below" }, "Надпись под этой неверна."],
+    [look("burrows"), { is: "liar", of: "C" }, "Надпись у норы C неверна."],
+    [roundRing, { neighbours: "liars" }, "Оба моих соседа — лжецы."],
+    [knights, { neighbours: "knights" }, "Все мои соседи — рыцари."],
+    [roundRing, { neighbours: "mixed" }, "Один мой сосед — рыцарь, а другой — лжец."],
+    [roundRing, { neighbours: "a-liar" }, "Хотя бы один из моих соседей — лжец."],
+    [roundRing, { neighbours: "a-knight" }, "Хотя бы один из моих соседей — рыцарь."],
+    [gold("boxes"), { neighbours: "liars" }, "Все соседние коробки пустые."],
+    [gold("chests"), { neighbours: "knights" }, "Во всех соседних сундуках золото."],
+    [gold("chests"), { neighbours: "a-liar" }, "Хотя бы один соседний сундук пустой."],
+    [gold("boxes"), { neighbours: "a-knight" }, "Хотя бы в одной соседней коробке золото."],
+    [look("doors"), { neighbours: "liars" }, "Все соседние надписи неверны."],
+    [look("doors"), { neighbours: "knights" }, "Все соседние надписи верны."],
+    [look("doors"), { neighbours: "a-liar" }, "Хотя бы одна соседняя надпись неверна."],
+    [look("doors"), { neighbours: "a-knight" }, "Хотя бы одна соседняя надпись верна."],
+    [knights, { liars: 0 }, "Среди нас нет лжецов."],
+    [knights, { knights: 0 }, "Среди нас нет рыцарей."],
+    [knights, { liars: 3 }, "Среди нас ровно 3 лжеца."],
+    [knights, { knights: 1 }, "Среди нас ровно 1 рыцарь."],
+    [gold("boxes"), { liars: 0 }, "Пустых коробок нет."],
+    [gold("chests"), { knights: 0 }, "Ни в одном сундуке нет золота."],
+    [gold("boxes"), { liars: 1 }, "Ровно 1 коробка пустая."],
+    [gold("chests"), { liars: 2 }, "Ровно 2 сундука пустые."],
+    [gold("boxes"), { knights: 1 }, "Золото ровно в 1 коробке."],
+    [gold("chests"), { knights: 5 }, "Золото ровно в 5 сундуках."],
+    [look("doors"), { liars: 0 }, "Среди этих надписей нет неверных."],
+    [look("doors"), { knights: 0 }, "Среди этих надписей нет верных."],
+    [look("doors"), { knights: 1 }, "Ровно 1 из этих надписей верна."],
+    [look("doors"), { liars: 2 }, "Ровно 2 из этих надписей неверны."],
+  ];
+  for (const [scene, says, words] of said)
+    assert.equal(wordsRu(scene, says as never, ru), words, JSON.stringify(says));
+});
+
+test("a picture of signs in Russian: its alt, its banner, its signs and its labels", () => {
+  const ru = { lang: "ru" as const };
+  const coins = render(boxes, noto, ru);
+  assert.equal(
+    coins.alt,
+    "2 коробки стоят в ряд, слева направо: коробка A, красная; коробка B. В одной из коробок спрятана монета. Все надписи неверны. На коробке A надпись: «Монета здесь». На коробке B надпись: «Монета в коробке A».",
+  );
+  assert.deepEqual(drawnWords(coins.svg), [
+    "В одной из коробок спрятана",
+    "монета. Все надписи неверны.",
+    "Монета здесь.",
+    "A",
+    "Монета в коробке A.",
+    "B",
+  ]);
+  // People in a grid, a girl on a coloured disc, a name by the table of names and in its genitive.
+  const grid: Obj = {
+    kind: "signs",
+    look: "people",
+    layout: "grid",
+    columns: 2,
+    rule: "one-false",
+    prize: "toy.soccer-ball",
+    items: [
+      item("Ida", { prize: "below" }, { thing: "person.girl", fill: "pink" }),
+      item("Jon", { prize: "not-here" }, { thing: "person.boy" }),
+      item("Kim", { prize: "next" }, { thing: "animal.cat" }),
+      item("Ben", { prize: "not-in", at: "Jon" }, { thing: "person.boy", fill: "blue" }),
+    ],
+  };
+  assert.deepEqual(checked(grid), []);
+  const balls = render(grid, noto, ru);
+  assert.equal(
+    balls.alt,
+    "4 героя стоят в 2 ряда по 2. Верхний ряд, слева направо: Ида — девочка на розовом круге; Джон — мальчик. Нижний ряд, слева направо: Ким — кошка; Бен — мальчик на синем круге. У кого-то из них футбольный мяч. Ровно один из них лжёт. Ида говорит: «Футбольный мяч у того, кто подо мной». Джон говорит: «Футбольный мяч не у меня». Ким говорит: «Футбольный мяч у кого-то из моих соседей». Бен говорит: «Футбольный мяч не у Джона». Соседи — те, у кого общая сторона.",
+  );
+  assert.deepEqual(drawnWords(balls.svg).slice(-3), ["Футбольный мяч", "не у Джона.", "Бен"]);
+  for (const name of ["Ида", "Джон", "Ким"]) assert.ok(drawnWords(balls.svg).includes(name));
+  // A ring says its one statement on a card in the middle.
+  const round = render(ring, noto, ru);
+  assert.equal(
+    round.alt,
+    "4 человека стоят по кругу; по часовой стрелке, начиная сверху: A — ребёнок; B — ребёнок; C — ребёнок; D — ребёнок. Каждый из них — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт. Каждый говорит: «Оба моих соседа — лжецы».",
+  );
+  assert.ok(drawnWords(round.svg).includes("Каждый говорит:"));
+  // Animals in a row, with the words of left and right.
+  const animals = render(
+    {
+      ...pair,
+      rule: "one-true",
+      prize: "food.pie",
+      items: [
+        item("A", { prize: "right" }, { thing: "animal.fox" }),
+        item("B", { is: "liar", of: "left" }, { thing: "animal.cat" }),
+      ],
+    },
+    noto,
+    ru,
+  ).alt;
+  assert.match(animals, /^2 животных стоят в ряд, слева направо: A — лиса; B — кошка. /);
+  assert.match(animals, /B говорит: «Мой сосед слева лжёт». Слева и справа — как на картинке. /);
+  // Gold in chests in a grid, and the words of neighbours that share a side.
+  const chests = render(
+    {
+      kind: "signs",
+      look: "chests",
+      layout: "grid",
+      columns: 2,
+      rule: "gold",
+      items: [
+        item("A", { neighbours: "knights" }),
+        item("B", { is: "knight", of: "me" }),
+        item("C", { liars: 1 }),
+        item("D", { is: "knight", of: "above" }),
+      ],
+    },
+    noto,
+    ru,
+  ).alt;
+  assert.match(
+    chests,
+    /^4 сундука стоят в 2 ряда по 2. .* На сундуке с золотом надпись верна, на пустом — неверна. /,
+  );
+  assert.match(chests, / Соседние сундуки — те, у которых общая сторона.$/);
+  // Doors and burrows hide their prize under each rule of signs.
+  const hidden = (look: string, rule: string, prize: string) =>
+    render(
+      {
+        kind: "signs",
+        look,
+        rule,
+        prize,
+        items: [item("A", { prize: "here" }), item("B", { prize: "here" })],
+      },
+      noto,
+      ru,
+    ).alt.split(". ")[1];
+  assert.equal(hidden("doors", "one-true", "food.cookie"), "За одной из дверей спрятано печенье");
+  assert.equal(hidden("burrows", "one-false", "animal.mouse"), "В одной из нор спрятана мышка");
+  // A label in words that is no name of the table needs its words in the language.
+  const unnamed = {
+    ...grid,
+    items: [...(grid.items as Obj[]).slice(0, 3), item("Zz", { prize: "not-in", at: "Jon" })],
+  };
+  assert.deepEqual(checked(unnamed), []);
+  assert.throws(() => render(unnamed, noto, ru), /"Zz": no words in ru/);
+});
+
+test("a sign whose Russian is too wide for its board is refused, as an English one would be", () => {
+  const scene: Obj = {
+    kind: "signs",
+    look: "people",
+    rule: "knights-liars",
+    items: [item("Mo", { is: "liar", of: "Zo" }), item("Zo", { liars: 1 })],
+  };
+  assert.deepEqual(checked(scene), []);
+  const texts = { Mo: "Мо", Zo: "Длиннющееимечкозаоблака" };
+  assert.deepEqual(check(scene, { lang: "ru", texts }), [
+    "items[0].says: its words do not fit a sign 180 px wide; use fewer in a row or a shorter label",
+  ]);
+  assert.match(
+    render(scene, noto, { lang: "ru", texts: { Mo: "Мо", Zo: "Зоя" } }).alt,
+    /«Зоя — лжец»/,
+  );
+});
+
+test("every example of signs has its words in Russian, in the picture and in its text", () => {
+  const texts = {
+    Cat: "Кэт",
+    Zed: "Зед",
+    Xia: "Ся",
+    Ari: "Ари",
+    Al: "Ал",
+    Dee: "Ди",
+    Kay: "Кей",
+    Bob: "Боб",
+    Cid: "Сид",
+    Dot: "Дот",
+    Eve: "Ева",
+    Lev: "Лев",
+  };
+  for (const [i, scene] of gallery.entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const ru = (i: number) => render(gallery[i], noto, { lang: "ru", texts }).alt;
+  assert.match(ru(7), / Ян говорит: «Леденец у того, кого зовут Ся». /);
+  assert.match(ru(9), / На сундуке A надпись: «Золото ровно в 2 сундуках». /);
+  assert.match(ru(13), /«Драгоценный камень в сундуке под этим»/);
+  assert.match(ru(16), / На коробке B надпись: «Во всех соседних коробках золото». /);
 });

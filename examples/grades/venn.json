@@ -12,12 +12,12 @@
   {
     "grade": 2,
     "why": "two overlapping sets, counting children in each part",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 2,
     "why": "the class total minus the parts gives the overlap",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 3,
@@ -27,7 +27,7 @@
   {
     "grade": 2,
     "why": "a set inside a set: every bird is an animal",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
@@ -134,5 +134,12 @@
     "grade": 6,
     "why": "three totals, some parts known: music alone through two steps",
     "skills": ["liars-and-statements"]
+  },
+  { "grade": 2, "why": "twelve swim, nine run, seventeen in all: both", "skills": ["attributes"] },
+  { "grade": 2, "why": "numbers sorted by more than 50 and ends in 5", "skills": ["attributes"] },
+  {
+    "grade": 2,
+    "why": "shapes sorted by red and circles, one in a wrong part",
+    "skills": ["attributes"]
   }
 ]

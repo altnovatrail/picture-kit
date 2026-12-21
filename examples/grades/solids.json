@@ -1,11 +1,7 @@
 [
   { "grade": 1, "why": "naming solids and which of them can roll", "skills": ["cubes-and-dice"] },
-  {
-    "grade": 2,
-    "why": "shadows of a cylinder from above and the side",
-    "skills": ["cube-buildings"]
-  },
-  { "grade": 2, "why": "which solid casts a rectangular shadow", "skills": ["cube-buildings"] },
+  { "grade": 2, "why": "shadows of a cylinder from above and the side", "skills": ["views"] },
+  { "grade": 2, "why": "which solid casts a rectangular shadow", "skills": ["views"] },
   { "grade": 3, "why": "matching a tower to its view from above", "skills": ["hidden-cubes"] },
   {
     "grade": 4,
@@ -18,7 +14,7 @@
     "skills": ["painted-cubes-and-views"]
   },
   { "grade": 3, "why": "front, top and side views of a cuboid", "skills": ["hidden-cubes"] },
-  { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["cube-buildings"] },
+  { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["views"] },
   {
     "grade": 5,
     "why": "the view from the back of three towers",
@@ -33,5 +29,8 @@
     "grade": 6,
     "why": "top view of stacked cylinders and a lying log",
     "skills": ["buildings-and-surfaces"]
-  }
+  },
+  { "grade": 2, "why": "a pyramid on a square base: its flat faces", "skills": ["views"] },
+  { "grade": 2, "why": "a tower drawn by its front and top views alone", "skills": ["views"] },
+  { "grade": 2, "why": "which solid looks like a triangle from the front", "skills": ["views"] }
 ]

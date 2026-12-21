@@ -108,7 +108,7 @@ test("at-place reads a place past the row: a far tile, a bead after the string, 
   assert.deepEqual(answer(string, { ask: "at-place" }, { place: 12 }), { thing: ball("blue") });
 });
 
-test("number cards grow by a step, and a row past 20, or one no rule tells, has no answer", () => {
+test("number cards grow by a step, and a row past 99, or one no rule tells, has no answer", () => {
   const cards = (...cs: unknown[]) =>
     row(...cs.map((c) => (typeof c === "string" ? { card: c } : c)));
   assert.deepEqual(answer(cards("2", "4", "6", Q), { ask: "next-in-row" }), { number: 8 });
@@ -116,11 +116,12 @@ test("number cards grow by a step, and a row past 20, or one no rule tells, has 
   assert.deepEqual(answer(cards("1", "2", "1", "2", "1"), { ask: "at-place" }, { place: 8 }), {
     number: 2,
   });
-  const past = ask(cards("14", "17", "20", Q), { ask: "next-in-row" });
+  assert.deepEqual(answer(cards("19", "26", "33", Q), { ask: "next-in-row" }), { number: 40 });
+  const past = ask(cards("84", "91", "98", Q), { ask: "next-in-row" });
   assert.deepEqual(past, {
     proved: false,
     candidates: [],
-    why: "the row would run past 20 or below none",
+    why: "the row would run past 99 or below none",
     reads: ["things[0]", "things[1]", "things[2]", "things[3]"],
   });
   const word = ask(necklaces[6], { ask: "missing-in-row" });
@@ -401,14 +402,14 @@ test("a row that is not one, or a question it cannot ask, is refused with its pa
     "choices: next-in-row answers by the letter of a picture option, and the task has none; give two or more",
   ]);
   assert.deepEqual(refused(lines[23], { ask: "skip" }), [
-    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on",
+    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on, place-of",
   ]);
 });
 
 test("at-place and how-many-of refuse a place the picture shows, and a row they cannot run on", () => {
   const cats = row("animal.cat", "animal.dog", "animal.cat", "animal.dog");
-  assert.deepEqual(refused(necklaces[0], { ask: "at-place" }, { place: 21 }), [
-    "givens.place: must be from 1 to 20",
+  assert.deepEqual(refused(necklaces[0], { ask: "at-place" }, { place: 101 }), [
+    "givens.place: must be from 1 to 100",
   ]);
   assert.deepEqual(refused(necklaces[0], { ask: "at-place" }), [
     "question.ask: at-place counts from the start of a row; a ring has none",
@@ -441,8 +442,8 @@ test("at-place and how-many-of refuse a place the picture shows, and a row they 
   assert.deepEqual(refused(shifted, { ask: "at-place" }, { place: 20 }, parts), [
     "tiles[0].label: names place 2, and the tile stands for place 1",
   ]);
-  assert.deepEqual(refused(tiles[3], { ask: "how-many-of", of: "fruit.apple" }, { length: 30 }), [
-    "givens.length: must be from 2 to 20",
+  assert.deepEqual(refused(tiles[3], { ask: "how-many-of", of: "fruit.apple" }, { length: 101 }), [
+    "givens.length: must be from 2 to 100",
   ]);
   assert.deepEqual(refused(tiles[3], { ask: "how-many-of" }), [
     'question.of: must be the thing counted, as {"ball": "blue"}',
@@ -597,10 +598,96 @@ test("the solver reads no missing scene, and lists its questions", () => {
     "how-many-of",
     "part-of-ring",
     "lands-on",
+    "place-of",
   ]);
   assert.deepEqual(patternSolver.facts(tiles[2] as never).at(-1), "centre");
   assert.deepEqual(patternSolver.facts(necklaces[5] as never).slice(6, 8), [
     "necklaces[0].beads[6]",
     "necklaces[0].cut",
+  ]);
+});
+
+test("grade 2 jumps far along a row: a place up to 100, a count to 100, the place of the nth", () => {
+  const cards = (...cs: string[]) => row(...cs.map((card) => ({ card })));
+  assert.deepEqual(
+    answer(cards("4", "9", "6", "4", "9", "6"), { ask: "at-place" }, { place: 25 }),
+    {
+      number: 4,
+    },
+  );
+  assert.deepEqual(
+    answer(cards("4", "9", "6", "4", "9", "6"), { ask: "at-place" }, { place: 100 }),
+    {
+      number: 4,
+    },
+  );
+  const beads = open(...balls("blue", "red", "red", "yellow", "blue", "red", "red", "yellow"));
+  assert.deepEqual(answer(beads, { ask: "how-many-of", of: ball("blue") }, { length: 30 }), {
+    number: 8,
+  });
+  const sky = row(
+    ...Array.from({ length: 9 }, (_, i) => (i % 3 === 0 ? "nature.star" : "nature.moon")),
+  );
+  assert.deepEqual(answer(sky, { ask: "place-of", of: "nature.star", nth: 12 }), { number: 34 });
+  const task = {
+    solver: "pattern",
+    scene: sky,
+    question: { ask: "place-of", of: "nature.star", nth: 12 },
+    options: numbers(12, 24, 33, 34, 36),
+    key: 3,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const clasped = {
+    kind: "necklace",
+    necklaces: [{ clasp: true, beads: balls("red", "red", "blue", "red", "red", "blue") }],
+  };
+  assert.deepEqual(answer(clasped, { ask: "place-of", of: ball("blue"), nth: 5 }), { number: 15 });
+  const far = ask(cards("1", "2", "1", "2"), { ask: "place-of", of: { card: "2" }, nth: 50 });
+  assert.deepEqual(far, { proved: true, answer: { number: 100 }, reads: far.reads });
+  const past = ask(
+    row("animal.cat", "animal.cat", "animal.dog", "animal.cat", "animal.cat", "animal.dog"),
+    {
+      ask: "place-of",
+      of: "animal.dog",
+      nth: 50,
+    },
+  );
+  assert.equal(past.proved, false);
+  assert.match(!past.proved ? past.why : "", /copy 50 of dogs stands past place 100/);
+  const grows = ask(cards("2", "4", "6", "8"), { ask: "place-of", of: { card: "4" }, nth: 2 });
+  assert.equal(grows.proved, false);
+  assert.match(!grows.proved ? grows.why : "", /no part of up to 4 that repeats/);
+});
+
+test("place-of refuses a ring, tiles, a gap in the row and a row that already answers", () => {
+  const cats = row("animal.cat", "animal.dog", "animal.cat", "animal.dog");
+  assert.deepEqual(refused(cats, { ask: "place-of", of: "animal.cat", nth: 2 }), [
+    "question.nth: the row shows 2 of cats, so the picture answers",
+  ]);
+  assert.deepEqual(refused(cats, { ask: "place-of", of: "animal.cow", nth: 3 }), [
+    "question.of: no place of the row holds cows",
+  ]);
+  assert.deepEqual(refused(cats, { ask: "place-of", nth: 1 }), [
+    'question.of: must be the thing sought, as {"ball": "blue"}',
+    "question.nth: must be from 2 to 50",
+  ]);
+  assert.deepEqual(
+    refused(row("animal.cat", "animal.dog", Q), { ask: "place-of", of: "animal.cat", nth: 4 }),
+    ['things[2]: place-of reads a whole row; leave out the "?" and the empty places'],
+  );
+  assert.deepEqual(
+    refused(ring(...balls("red", "blue", "red", "blue")), {
+      ask: "place-of",
+      of: ball("red"),
+      nth: 4,
+    }),
+    ["question.ask: place-of counts from the start of a row; a ring has none"],
+  );
+  assert.deepEqual(
+    refused(tiles[3], { ask: "place-of", of: "fruit.apple", nth: 4 })[0],
+    "question.ask: place-of finds a thing of a row of things or beads",
+  );
+  assert.deepEqual(refused(cats, { ask: "place-of", of: "animal.cat", nth: 3 }, { place: 3 }), [
+    "givens.place: not a member of the givens of place-of",
   ]);
 });

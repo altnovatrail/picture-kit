@@ -2,22 +2,22 @@
   {
     "grade": 2,
     "why": "two rules, a tick and a cross, over six cards",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 2,
     "why": "count the creatures that have two features at once",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 2,
     "why": "one card of five differs in a single feature",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 2,
     "why": "a row repeats two cards; the legs at the question mark",
-    "skills": ["sorting-by-features", "rows-and-rules"]
+    "skills": ["attributes", "patterns"]
   },
   {
     "grade": 3,
@@ -157,6 +157,16 @@
   {
     "grade": 1,
     "why": "three cards of spots and stripes; who drew which",
+    "skills": ["who-has-what"]
+  },
+  {
+    "grade": 2,
+    "why": "ten creatures: count those with spots or two horns",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 2,
+    "why": "four children drew four creature cards: whose is which",
     "skills": ["who-has-what"]
   }
 ]

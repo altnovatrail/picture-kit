@@ -380,5 +380,55 @@
       { "label": "F", "fill": "purple", "says": { "is": "knight", "of": "left" } }
     ],
     "facts": { "prize": "F" }
+  },
+  {
+    "kind": "signs",
+    "look": "boxes",
+    "rule": "one-true",
+    "prize": "thing.key",
+    "items": [
+      { "label": "A", "fill": "red", "says": { "prize": "not-here" } },
+      { "label": "B", "fill": "blue", "says": { "prize": "in", "at": "D" } },
+      { "label": "C", "fill": "green", "says": { "prize": "not-here" } },
+      { "label": "D", "fill": "yellow", "says": { "prize": "in", "at": "A" } }
+    ],
+    "facts": { "prize": "C" }
+  },
+  {
+    "kind": "signs",
+    "look": "doors",
+    "rule": "all-false",
+    "prize": "animal.dog",
+    "items": [
+      { "label": "A", "fill": "red", "says": { "prize": "in", "at": "C" } },
+      { "label": "B", "fill": "green", "says": { "prize": "here" } },
+      { "label": "C", "fill": "blue", "says": { "prize": "not-in", "at": "D" } },
+      { "label": "D", "fill": "purple", "says": { "prize": "in", "at": "B" } }
+    ],
+    "facts": { "prize": "D" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Ann", "thing": "person.girl", "says": { "is": "liar", "of": "Ben" } },
+      { "label": "Ben", "thing": "person.boy", "says": { "is": "knight", "of": "Cat" } },
+      { "label": "Cat", "thing": "person.girl", "says": { "liars": 0 } }
+    ],
+    "facts": { "liars": ["Ben", "Cat"] }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "one-true",
+    "prize": "toy.soccer-ball",
+    "items": [
+      { "label": "Kim", "thing": "person.girl", "says": { "prize": "in", "at": "Lev" } },
+      { "label": "Lev", "thing": "person.boy", "says": { "prize": "not-here" } },
+      { "label": "Mia", "thing": "person.girl", "says": { "prize": "in", "at": "Kim" } },
+      { "label": "Ned", "thing": "person.boy", "says": { "prize": "not-in", "at": "Lev" } }
+    ],
+    "facts": { "prize": "Lev" }
   }
 ]

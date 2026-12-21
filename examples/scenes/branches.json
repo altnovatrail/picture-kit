@@ -263,5 +263,44 @@
         }
       ]
     }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "More than 50?",
+      "children": [
+        {
+          "branch": "yes",
+          "label": "Ends in 5?",
+          "children": [{ "branch": "yes", "label": "A" }, { "branch": "no", "label": "B" }]
+        },
+        { "branch": "no", "label": "C" }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "ask": true,
+      "children": [
+        {
+          "branch": "yes",
+          "label": "A",
+          "children": [{ "thing": { "card": "72" } }, { "thing": { "card": "95" } }]
+        },
+        {
+          "branch": "no",
+          "label": "Ends in 5?",
+          "children": [
+            { "branch": "yes", "label": "B", "children": [{ "thing": { "card": "35" } }] },
+            {
+              "branch": "no",
+              "label": "C",
+              "children": [{ "thing": { "card": "12" } }, { "thing": { "card": "40" } }]
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

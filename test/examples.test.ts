@@ -29,13 +29,13 @@ test("each example scene passes the check and has its grade, in the same order",
   }
 });
 
-test("the course names each grade once, with a module and skills of distinct ids", () => {
+test("the course names each grade once, with a module and skills of distinct ids in each grade", () => {
   assert.equal(course.course, "novatrail/olympiad-tasks");
   const grades = course.grades.map((g) => g.grade);
   assert.deepEqual(grades, [...new Set(grades)]);
-  const ids = course.grades.flatMap((g) => g.skills.map((s) => s.id));
-  assert.deepEqual(ids, [...new Set(ids)]);
   for (const g of course.grades) {
+    const ids = g.skills.map((s) => s.id);
+    assert.deepEqual(ids, [...new Set(ids)], `grade ${g.grade}`);
     assert.equal(g.module, `${course.course}-${g.grade}`);
     for (const s of g.skills) {
       assert.match(s.id, /^[a-z]+(-[a-z]+)*$/);
@@ -46,7 +46,7 @@ test("the course names each grade once, with a module and skills of distinct ids
     course.grades.map((g) => [g.grade, g.skills.length]),
     [
       [1, 30],
-      [2, 23],
+      [2, 30],
       [3, 26],
       [4, 29],
       [5, 33],
@@ -72,10 +72,14 @@ test("a scene of a grade with a module suits its skills, and each skill has four
           own.skills.some((s) => s.id === id),
           `${at}: ${id} is no skill of ${own.module}`,
         );
-        scenes.set(id, (scenes.get(id) ?? 0) + 1);
+        const key = `${g.grade} ${id}`;
+        scenes.set(key, (scenes.get(key) ?? 0) + 1);
       }
     });
   }
-  for (const s of course.grades.flatMap((g) => g.skills))
-    assert.ok((scenes.get(s.id) ?? 0) >= 4, `${s.id}: ${scenes.get(s.id) ?? 0} scenes`);
+  for (const g of course.grades)
+    for (const s of g.skills) {
+      const key = `${g.grade} ${s.id}`;
+      assert.ok((scenes.get(key) ?? 0) >= 4, `${key}: ${scenes.get(key) ?? 0} scenes`);
+    }
 });

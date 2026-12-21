@@ -602,5 +602,34 @@
     "kind": "pieces",
     "pieces": [{ "cells": [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], "color": "purple" }],
     "board": { "rows": 6, "cols": 6 }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [{ "cells": [[0, 0], [0, 1], [0, 2]], "color": "green" }],
+    "board": { "rows": 2, "cols": 6 }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [1, 0], [1, 1], [1, 2]], "color": "red", "label": "A" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1]], "color": "blue", "label": "B" },
+      { "cells": [[0, 0], [0, 1], [1, 1], [1, 2], [1, 3]], "color": "green", "label": "C" },
+      { "cells": [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], "color": "yellow", "label": "D" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [2, 1]], "color": "purple", "label": "E" }
+    ],
+    "board": {
+      "cells": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0]],
+      "label": "bench"
+    }
+  },
+  {
+    "kind": "pieces",
+    "pieces": [
+      { "cells": [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], "color": "orange", "label": "A" },
+      { "cells": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2]], "color": "orange", "label": "B" },
+      { "cells": [[0, 2], [1, 0], [1, 1], [1, 2], [2, 0]], "color": "orange", "label": "C" },
+      { "cells": [[0, 1], [0, 2], [1, 1], [2, 0], [2, 1]], "color": "orange", "label": "D" },
+      { "cells": [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]], "color": "orange", "label": "E" }
+    ]
   }
 ]

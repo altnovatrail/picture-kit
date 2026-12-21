@@ -165,5 +165,42 @@
       { "holder": "piggy", "label": "Ann", "items": [{ "coin": 5 }, { "coin": 1, "count": 2 }] },
       { "holder": "piggy", "label": "Ben", "color": "blue", "items": [{ "coin": 2, "count": 4 }] }
     ]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      {
+        "holder": "purse",
+        "items": [{ "coin": 20, "count": 2 }, { "coin": 5 }, { "coin": 2, "count": 3 }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "groups": [
+      { "holder": "piggy", "label": "A", "items": [{ "coin": 5, "count": 9 }] },
+      { "holder": "piggy", "label": "B", "items": [{ "coin": 20, "count": 3 }, { "coin": 5 }] },
+      { "holder": "piggy", "label": "C", "items": [{ "coin": 50 }, { "coin": 10 }] },
+      {
+        "holder": "piggy",
+        "label": "D",
+        "items": [{ "coin": 10, "count": 4 }, { "coin": 2, "count": 5 }]
+      }
+    ]
+  },
+  {
+    "kind": "coins",
+    "goods": [{ "thing": "toy.drum", "price": "36" }],
+    "groups": [{ "holder": "hand", "items": [{ "coin": 50 }] }]
+  },
+  {
+    "kind": "coins",
+    "goods": [{ "thing": "toy.kite", "price": "47" }],
+    "groups": [
+      {
+        "holder": "hand",
+        "items": [{ "coin": 20 }, { "coin": 20 }, { "coin": 5 }, { "coin": "?" }]
+      }
+    ]
   }
 ]

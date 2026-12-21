@@ -428,5 +428,46 @@
       { "in": [2, 3], "ask": true },
       { "in": [3], "ask": true }
     ]
+  },
+  {
+    "kind": "venn",
+    "sets": [{ "label": "swim", "color": "blue" }, { "label": "run", "color": "yellow" }],
+    "box": true,
+    "regions": [{ "in": [1, 2], "ask": true }, { "in": [], "count": 0 }]
+  },
+  {
+    "kind": "venn",
+    "sets": [{ "label": "more than 50" }, { "label": "ends in 5" }],
+    "box": true,
+    "regions": [
+      { "in": [1], "texts": ["62", "81", "94"] },
+      { "in": [1, 2], "texts": ["75", "55"] },
+      { "in": [2], "texts": ["15", "65", "35"] },
+      { "in": [], "texts": ["30", "48"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "sets": [{ "label": "red", "color": "red" }, { "label": "circles", "color": "blue" }],
+    "box": true,
+    "regions": [
+      {
+        "in": [1],
+        "things": [{ "shape": "square", "color": "red" }, { "shape": "star", "color": "red" }]
+      },
+      { "in": [1, 2], "things": [{ "shape": "circle", "color": "red" }] },
+      {
+        "in": [2],
+        "things": [
+          { "shape": "circle", "color": "green" },
+          { "shape": "circle", "color": "yellow" },
+          { "shape": "triangle", "color": "blue" }
+        ]
+      },
+      {
+        "in": [],
+        "things": [{ "shape": "square", "color": "blue" }, { "shape": "heart", "color": "yellow" }]
+      }
+    ]
   }
 ]

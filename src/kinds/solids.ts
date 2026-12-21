@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, type Gender, noun, plural as pluralRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -16,6 +18,8 @@ import { mix, tones } from "./cubes.ts";
  * Under them, a row of panels may show the solids from the front, back, left,
  * right or top, computed from the solids, or a flat outline given by name;
  * drawn as views, coloured with their edges, or as shadows, flat and gray.
+ * `viewsOnly` draws the panels alone, the solids they are computed from
+ * unseen, and its words name the panels only.
  */
 export const solidShapes = [
   "cube",
@@ -59,6 +63,7 @@ export type SolidsScene = {
   hidden?: boolean;
   views?: Panel[];
   shadows?: boolean;
+  viewsOnly?: boolean;
 };
 
 /** q is how far one unit of depth runs to the right, and up, on the page. */
@@ -85,6 +90,24 @@ const defaults: Record<SolidShape, { size: number | number[]; color: ColorName }
 const carriers: readonly SolidShape[] = ["cube", "cuboid", "cylinder"];
 const polygonNames = ["", "", "", "triangle", "square", "pentagon", "hexagon"];
 const baseNames = ["", "", "", "triangular", "square", "pentagonal", "hexagonal"];
+const polygonsRu = ["", "", "", "треугольник", "квадрат", "пятиугольник", "шестиугольник"];
+/** The stems of the Russian adjectives of a base: "треугольн" + "ая", "ым", "ой". */
+const basesRu = ["", "", "", "треугольн", "квадратн", "пятиугольн", "шестиугольн"];
+/** The Russian names of a panel by its side, and the shorter captions drawn under it. */
+const sidesRu: Record<Direction, string> = {
+  front: "вид спереди",
+  back: "вид сзади",
+  left: "вид слева",
+  right: "вид справа",
+  top: "вид сверху",
+};
+const captionsRu: Record<Direction, string> = {
+  front: "спереди",
+  back: "сзади",
+  left: "слева",
+  right: "справа",
+  top: "сверху",
+};
 
 /** A point of a flat drawing: a to the right, b up. */
 export type Pt = { a: number; b: number };
@@ -267,27 +290,72 @@ type Piece = {
   dot?: Pt;
   order: number;
   /** words name the outline; detail names the edges inside it, which a shadow does not show. */
-  words: string;
-  detail: string;
+  words: Words;
+  detail: Detail;
 };
+
+/** Words name an outline in English and in Russian, with the gender its Russian colour takes. */
+type Words = { en: string; ru: string; g: Gender };
+type Detail = { en: string; ru: string };
+const none: Detail = { en: "", ru: "" };
 
 const num = (v: number): string => {
   const r = Math.round(v * 1e6) / 1e6;
   return Number.isInteger(r) ? String(r) : `about ${Math.round(v * 10) / 10}`;
 };
+const numRu = (v: number): string => {
+  const r = Math.round(v * 1e6) / 1e6;
+  return Number.isInteger(r)
+    ? String(r)
+    : `около ${String(Math.round(v * 10) / 10).replace(".", ",")}`;
+};
 const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? "" : "s"}`;
 
-function rectWords(w: number, h: number): string {
-  return Math.abs(w - h) < 1e-6
-    ? `square of side ${num(w)}`
-    : `rectangle ${num(w)} wide and ${num(h)} high`;
+/** linesRu says lines after "с" or "разделённый", in the instrumental: "2 вертикальными линиями". */
+const linesRu = (k: number, stem: string) =>
+  pluralRu(k, `${k} ${stem}ой линией`, `${k} ${stem}ыми линиями`, `${k} ${stem}ыми линиями`);
+
+/** split names the lines across a rectangle, which is masculine in Russian. */
+function split(k: number, en: string, stem: string): Detail {
+  return k ? { en: `, split by ${plural(k, en)}`, ru: `, разделённый ${linesRu(k, stem)}` } : none;
 }
 
-function ngonWords(sides: number, w: number): string {
-  if (sides === 4) return `square of side ${num(w)}`;
-  if (sides === 3) return `triangle with equal sides, ${num(w)} wide`;
-  return `regular ${polygonNames[sides]} ${num(w)} wide`;
+function rectWords(w: number, h: number): Words {
+  return Math.abs(w - h) < 1e-6
+    ? { en: `square of side ${num(w)}`, ru: `квадрат со стороной ${numRu(w)}`, g: "m" }
+    : {
+        en: `rectangle ${num(w)} wide and ${num(h)} high`,
+        ru: `прямоугольник шириной ${numRu(w)} и высотой ${numRu(h)}`,
+        g: "m",
+      };
 }
+
+function ngonWords(sides: number, w: number): Words {
+  if (sides === 4) return rectWords(w, w);
+  if (sides === 3)
+    return {
+      en: `triangle with equal sides, ${num(w)} wide`,
+      ru: `равносторонний треугольник шириной ${numRu(w)}`,
+      g: "m",
+    };
+  return {
+    en: `regular ${polygonNames[sides]} ${num(w)} wide`,
+    ru: `правильный ${polygonsRu[sides]} шириной ${numRu(w)}`,
+    g: "m",
+  };
+}
+
+const circleWords = (d: number): Words => ({
+  en: `circle ${num(d)} across`,
+  ru: `круг диаметром ${numRu(d)}`,
+  g: "m",
+});
+
+const triangleWords = (w: number, h: number): Words => ({
+  en: `triangle ${num(w)} wide and ${num(h)} high`,
+  ru: `треугольник шириной ${numRu(w)} и высотой ${numRu(h)}`,
+  g: "m",
+});
 
 /** seen gives the corners of a counterclockwise polygon that one looking from toward sees. */
 function seen(pts: readonly Pt[], toward: Pt): number[] {
@@ -317,9 +385,9 @@ function pieceOf(p: Placed, dir: Direction): Piece {
   const cy = p.y0 + p.d / 2;
   const piece = (
     form: Form,
-    words: string,
+    words: Words,
     lines: [Pt, Pt][] = [],
-    detail = "",
+    detail: Detail = none,
     dot?: Pt,
   ): Piece => ({
     i: p.i,
@@ -336,9 +404,10 @@ function pieceOf(p: Placed, dir: Direction): Piece {
   if (dir === "top") {
     if (p.shape === "sphere" || p.shape === "cone" || (p.shape === "cylinder" && !p.lying)) {
       const c = { a: p.cx, b: cy };
-      const words = `circle ${num(2 * p.r)} across`;
+      const words = circleWords(2 * p.r);
+      const dot = { en: ", with a dot in its middle", ru: ", с точкой в центре" };
       return p.shape === "cone"
-        ? piece({ type: "circle", c, r: p.r }, words, [], ", with a dot in its middle", c)
+        ? piece({ type: "circle", c, r: p.r }, words, [], dot, c)
         : piece({ type: "circle", c, r: p.r }, words);
     }
     if (p.lying) {
@@ -349,7 +418,7 @@ function pieceOf(p: Placed, dir: Direction): Piece {
           { a, b: p.y0 },
           { a, b: y1 },
         ]);
-      const detail = lines.length ? `, split by ${plural(lines.length, "upright line")}` : "";
+      const detail = split(lines.length, "upright line", "вертикальн");
       return piece(rect(x0, x1, p.y0, y1), rectWords(p.w, p.d), lines, detail);
     }
     const pts = p.pts.map((v) => ({ a: p.cx + v.a, b: p.y0 + v.b }));
@@ -361,7 +430,7 @@ function pieceOf(p: Placed, dir: Direction): Piece {
         { type: "poly", pts },
         ngonWords(p.sides, p.w),
         pts.map((v): [Pt, Pt] => [v, apex]),
-        ", with lines from its corners to its middle",
+        { en: ", with lines from its corners to its middle", ru: ", с линиями от углов к центру" },
       );
     }
     return piece({ type: "poly", pts }, ngonWords(p.sides, p.w));
@@ -379,10 +448,7 @@ function pieceOf(p: Placed, dir: Direction): Piece {
   const uc = u(p.cx, cy);
   switch (p.shape) {
     case "sphere":
-      return piece(
-        { type: "circle", c: { a: uc, b: p.z0 + p.r }, r: p.r },
-        `circle ${num(2 * p.r)} across`,
-      );
+      return piece({ type: "circle", c: { a: uc, b: p.z0 + p.r }, r: p.r }, circleWords(2 * p.r));
     case "cone":
       return piece(
         {
@@ -393,14 +459,11 @@ function pieceOf(p: Placed, dir: Direction): Piece {
             { a: uc, b: z1 },
           ],
         },
-        `triangle ${num(2 * p.r)} wide and ${num(p.h)} high`,
+        triangleWords(2 * p.r, p.h),
       );
     case "cylinder":
       if (p.lying && across)
-        return piece(
-          { type: "circle", c: { a: uc, b: p.z0 + p.r }, r: p.r },
-          `circle ${num(2 * p.r)} across`,
-        );
+        return piece({ type: "circle", c: { a: uc, b: p.z0 + p.r }, r: p.r }, circleWords(2 * p.r));
       return piece(rect(lo, hi, p.z0, z1), rectWords(hi - lo, p.h));
     case "pyramid": {
       const apex = { a: u(p.cx, p.y0 + p.middle), b: z1 };
@@ -408,10 +471,14 @@ function pieceOf(p: Placed, dir: Direction): Piece {
         .map((k) => u(p.cx + p.pts[k]!.a, p.y0 + p.pts[k]!.b))
         .filter((a) => inside(a, lo, hi))
         .map((a): [Pt, Pt] => [{ a, b: p.z0 }, apex]);
-      const words = `triangle ${num(hi - lo)} wide and ${num(p.h)} high`;
-      const detail = lines.length
-        ? `, with ${plural(lines.length, "line")} from its top corner down to its base`
-        : "";
+      const words = triangleWords(hi - lo, p.h);
+      const k = lines.length;
+      const detail = k
+        ? {
+            en: `, with ${plural(k, "line")} from its top corner down to its base`,
+            ru: `, с ${k} ${pluralRu(k, "линией", "линиями", "линиями")} от верхней вершины вниз к основанию`,
+          }
+        : none;
       return piece(
         {
           type: "poly",
@@ -436,7 +503,7 @@ function pieceOf(p: Placed, dir: Direction): Piece {
             { a: lo, b },
             { a: hi, b },
           ]);
-        const detail = lines.length ? `, split by ${plural(lines.length, "level line")}` : "";
+        const detail = split(lines.length, "level line", "горизонтальн");
         return piece(rect(lo, hi, p.z0, z1), rectWords(hi - lo, p.h), lines, detail);
       }
       const lines = seen(p.pts, toward)
@@ -446,7 +513,7 @@ function pieceOf(p: Placed, dir: Direction): Piece {
           { a, b: p.z0 },
           { a, b: z1 },
         ]);
-      const detail = lines.length ? `, split by ${plural(lines.length, "upright line")}` : "";
+      const detail = split(lines.length, "upright line", "вертикальн");
       return piece(rect(lo, hi, p.z0, z1), rectWords(hi - lo, p.h), lines, detail);
     }
   }
@@ -454,6 +521,32 @@ function pieceOf(p: Placed, dir: Direction): Piece {
 
 function viewOf(placed: readonly Placed[], dir: Direction): Piece[] {
   return placed.map((p) => pieceOf(p, dir)).sort((m, k) => m.order - k.order);
+}
+
+const round = (v: number) => Math.round(v * 1e6) / 1e6;
+
+/**
+ * viewKey names the view of a scene's solids from a side as the kind draws it: each outline, its
+ * inner lines and its dot, in the order drawn and in place from the view's bottom left, colours
+ * aside; two views of one key look alike.
+ */
+export function viewKey(s: SolidsScene, dir: Direction): string {
+  const pieces = viewOf(place(s), dir);
+  const { lo } = boundsOf(pieces.map((p) => p.form));
+  const pt = (v: Pt) => [round(v.a - lo.a), round(v.b - lo.b)];
+  return JSON.stringify(
+    pieces.map((p) => [
+      p.form.type === "circle" ? [pt(p.form.c), round(p.form.r)] : p.form.pts.map(pt),
+      p.lines.map(([a, b]) => [pt(a), pt(b)]),
+      p.dot ? pt(p.dot) : null,
+    ]),
+  );
+}
+
+/** outlineOf names the outline that solid i of a scene shows from a side: a square, a circle, …. */
+export function outlineOf(s: SolidsScene, i: number, dir: Direction): string {
+  const [first, second] = pieceOf(place(s)[i]!, dir).words.en.split(" ");
+  return first === "regular" ? second! : first!;
 }
 
 function boundsOf(forms: readonly Form[]): { lo: Pt; hi: Pt } {
@@ -496,7 +589,12 @@ function covers(up: Form, low: Form): boolean {
 }
 
 /** sayView puts a view in words, tower by tower from the left of the panel. */
-function sayView(pieces: readonly Piece[], dir: Direction, colour: boolean): string {
+function sayView(
+  pieces: readonly Piece[],
+  dir: Direction,
+  colour: boolean,
+  lang: Lang = "en",
+): string {
   const left = (g: readonly Piece[]) => Math.min(...g.map((p) => boundsOf([p.form]).lo.a));
   const groups = [...new Set(pieces.map((p) => p.tower))]
     .map((t) => pieces.filter((p) => p.tower === t).sort((m, k) => m.i - k.i))
@@ -504,16 +602,30 @@ function sayView(pieces: readonly Piece[], dir: Direction, colour: boolean): str
   const said = groups.map((g) => {
     const shown =
       dir === "top" ? g.filter((p, k) => !g.slice(k + 1).some((up) => covers(up.form, p.form))) : g;
+    // Every outline of a view is masculine in Russian, so "на нём" and "внутри него" fit each.
     const words = shown.map((p) =>
-      colour ? article(`${colors[p.color].word} ${p.words}${p.detail}`) : article(p.words),
+      lang === "ru"
+        ? colour
+          ? `${colorsRu[p.color][p.words.g]} ${p.words.ru}${p.detail.ru}`
+          : p.words.ru
+        : colour
+          ? article(`${colors[p.color].word} ${p.words.en}${p.detail.en}`)
+          : article(p.words.en),
     );
     const [on, more] =
-      dir === "top" ? ["inside it", "inside that"] : ["on top of it", "on top of that"];
-    return words
-      .map((w, k) => (k === 0 ? w : k === 1 ? `, ${on} ${w}` : `, and ${more} ${w}`))
-      .join("");
+      lang === "ru"
+        ? dir === "top"
+          ? ["внутри него", "а внутри него"]
+          : ["на нём", "а на нём"]
+        : dir === "top"
+          ? ["inside it", "and inside that"]
+          : ["on top of it", "and on top of that"];
+    return words.map((w, k) => (k === 0 ? w : `, ${k === 1 ? on : more} ${w}`)).join("");
   });
-  return said.length === 1 ? said[0]! : `from left to right, ${said.join("; ")}`;
+  if (said.length === 1) return said[0]!;
+  return lang === "ru"
+    ? `слева направо ${said.join("; ")}`
+    : `from left to right, ${said.join("; ")}`;
 }
 
 // --- outlines given by name ---------------------------------------------------------------
@@ -522,17 +634,17 @@ function sayView(pieces: readonly Piece[], dir: Direction, colour: boolean): str
 function shapeOf(o: Outline): {
   w: number;
   h: number;
-  words: string;
+  words: Words;
   path: (x: number, y: number, s: number) => string;
 } {
-  const polygon = (w: number, h: number, pts: Pt[], words: string) => ({
+  const polygon = (w: number, h: number, pts: Pt[], words: Words) => ({
     w,
     h,
     words,
     path: (x: number, y: number, s: number) =>
       poly(pts.map((v) => ({ x: x + v.a * s, y: y - v.b * s }))),
   });
-  const round = (rx: number, ry: number, half: boolean, hole: number, words: string) => ({
+  const round = (rx: number, ry: number, half: boolean, hole: number, words: Words) => ({
     w: 2 * rx,
     h: half ? ry : 2 * ry,
     words,
@@ -547,17 +659,29 @@ function shapeOf(o: Outline): {
   });
   switch (o) {
     case "circle":
-      return round(1, 1, false, 0, "circle 2 across");
+      return round(1, 1, false, 0, circleWords(2));
     case "oval":
-      return round(1.5, 1, false, 0, "oval 3 wide and 2 high");
+      return round(1.5, 1, false, 0, {
+        en: "oval 3 wide and 2 high",
+        ru: "овал шириной 3 и высотой 2",
+        g: "m",
+      });
     case "semicircle":
-      return round(1, 1, true, 0, "half circle 2 wide and 1 high");
+      return round(1, 1, true, 0, {
+        en: "half circle 2 wide and 1 high",
+        ru: "полукруг шириной 2 и высотой 1",
+        g: "m",
+      });
     case "ring":
-      return round(1, 1, false, 0.5, "ring 2 across with a hole 1 across");
+      return round(1, 1, false, 0.5, {
+        en: "ring 2 across with a hole 1 across",
+        ru: "кольцо диаметром 2 с отверстием диаметром 1",
+        g: "n",
+      });
     case "square":
-      return polygon(2, 2, square(2, 2), "square of side 2");
+      return polygon(2, 2, square(2, 2), rectWords(2, 2));
     case "rectangle":
-      return polygon(3, 2, square(3, 2), "rectangle 3 wide and 2 high");
+      return polygon(3, 2, square(3, 2), rectWords(3, 2));
     case "triangle":
       return polygon(
         2,
@@ -567,7 +691,7 @@ function shapeOf(o: Outline): {
           { a: 2, b: 0 },
           { a: 1, b: 2 },
         ],
-        "triangle 2 wide and 2 high",
+        triangleWords(2, 2),
       );
     case "rhombus":
       return polygon(
@@ -579,7 +703,7 @@ function shapeOf(o: Outline): {
           { a: 1, b: 3 },
           { a: 0, b: 1.5 },
         ],
-        "rhombus 2 wide and 3 high",
+        { en: "rhombus 2 wide and 3 high", ru: "ромб шириной 2 и высотой 3", g: "m" },
       );
     case "trapezoid":
       return polygon(
@@ -591,7 +715,11 @@ function shapeOf(o: Outline): {
           { a: 2, b: 2 },
           { a: 1, b: 2 },
         ],
-        "trapezoid 3 wide at the bottom, 1 wide at the top and 2 high",
+        {
+          en: "trapezoid 3 wide at the bottom, 1 wide at the top and 2 high",
+          ru: "трапеция шириной 3 внизу и 1 вверху, высотой 2",
+          g: "f",
+        },
       );
     default: {
       const g = ngon(o === "pentagon" ? 5 : 6, 2);
@@ -642,12 +770,15 @@ type Layout = {
   tight?: "solids" | "views";
 };
 
-function captionOf(v: Panel): string {
-  return v.label ?? v.from ?? "";
+function captionOf(v: Panel, tongue: Tongue): string {
+  if (v.label !== undefined) return tongue.own(v.label);
+  if (v.from === undefined) return "";
+  return tongue.lang === "ru" ? captionsRu[v.from] : v.from;
 }
 
-function layout(sc: SolidsScene): Layout {
+function layout(sc: SolidsScene, tongue: Tongue = english): Layout {
   const placed = place(sc);
+  const only = sc.viewsOnly === true;
   const reach = placed.flatMap(reachOf);
   const left = Math.min(...reach.map((c) => c.x - c.r));
   const right = Math.max(...reach.map((c) => c.x + c.r));
@@ -660,7 +791,7 @@ function layout(sc: SolidsScene): Layout {
         panel: v,
         pieces,
         bounds: boundsOf(pieces.map((p) => p.form)),
-        caption: captionOf(v),
+        caption: captionOf(v, tongue),
       };
     }
     const o = v.shape ? shapeOf(v.shape) : { w: 2, h: 2 };
@@ -668,13 +799,13 @@ function layout(sc: SolidsScene): Layout {
       panel: v,
       pieces: [],
       bounds: { lo: { a: 0, b: 0 }, hi: { a: o.w, b: o.h } },
-      caption: captionOf(v),
+      caption: captionOf(v, tongue),
     };
   });
   const k = panels.length;
   const across = panels.reduce((m, p) => m + p.bounds.hi.a - p.bounds.lo.a, 0);
   const up = Math.max(0, ...panels.map((p) => p.bounds.hi.b - p.bounds.lo.b));
-  const forSolids = Math.min(room / (right - left), tallest / (high - low));
+  const forSolids = only ? Infinity : Math.min(room / (right - left), tallest / (high - low));
   const forViews =
     k === 0 ? biggest : Math.min((room - 2 * pad * k - panelGap * (k - 1)) / across, 200 / up);
   const s = Math.min(biggest, forSolids, forViews);
@@ -686,10 +817,10 @@ function layout(sc: SolidsScene): Layout {
     ),
   );
   const row = widths.reduce((m, w) => m + w, 0) + panelGap * Math.max(0, k - 1);
-  const inner = Math.max((right - left) * s, row);
+  const inner = only ? row : Math.max((right - left) * s, row);
   const ox = margin + (inner - (right - left) * s) / 2 - left * s;
   const oy = margin + high * s;
-  const py = oy - low * s + gapBelow;
+  const py = only ? margin : oy - low * s + gapBelow;
   const ph = up * s + 2 * pad;
   let x = margin + (inner - row) / 2;
   const laid = panels.map((p, j) => {
@@ -1068,12 +1199,93 @@ function sayPanel(pl: PanelLay, shadows: boolean): string {
   if (v.ask) return `${name}a box with a question mark`;
   const content = v.shape
     ? shadows
-      ? `a shadow shaped like ${article(shapeOf(v.shape).words)}`
-      : article(`${colors.gray.word} ${shapeOf(v.shape).words}`)
+      ? `a shadow shaped like ${article(shapeOf(v.shape).words.en)}`
+      : article(`${colors.gray.word} ${shapeOf(v.shape).words.en}`)
     : shadows
       ? `a shadow shaped like ${sayView(pl.pieces, v.from!, false)}`
       : sayView(pl.pieces, v.from!, true);
   return `${name}${content}`;
+}
+
+function saySolidRu(sol: Solid, p: Placed, tongue: Tongue): string {
+  const [a = 1, b = 1, c = 1] = sizeOf(sol);
+  const base = basesRu[p.sides];
+  const [g, what]: [Gender, string] = (() => {
+    switch (sol.shape) {
+      case "cube":
+        return ["m", `куб с ребром ${a}`];
+      case "cuboid":
+        return ["m", `прямоугольный параллелепипед шириной ${a}, глубиной ${b} и высотой ${c}`];
+      case "sphere":
+        return ["m", `шар диаметром ${a}`];
+      case "cylinder":
+        return [
+          "m",
+          p.lying
+            ? `цилиндр диаметром ${a} и длиной ${b}, лежащий на боку, круглым основанием вперёд`
+            : `вертикальный цилиндр диаметром ${a} и высотой ${b}`,
+        ];
+      case "cone":
+        return ["m", `конус диаметром ${a} и высотой ${b}`];
+      case "pyramid":
+        return ["f", `пирамида высотой ${b} с ${base}ым основанием шириной ${a}`];
+      default:
+        return [
+          "f",
+          p.lying
+            ? `${base}ая призма длиной ${b}, лежащая на боку, ${base}ой гранью шириной ${a} вперёд`
+            : `${base}ая призма высотой ${b}, стоящая на ${base}ой грани шириной ${a}`,
+        ];
+    }
+  })();
+  const words = `${colorsRu[p.color][g]} ${what}`;
+  return sol.label ? `тело ${tongue.own(sol.label)} (${words})` : words;
+}
+
+function sayPanelRu(pl: PanelLay, shadows: boolean, tongue: Tongue): string {
+  const v = pl.panel;
+  const name = v.label ? `${tongue.own(v.label)}: ` : v.from ? `${sidesRu[v.from]}: ` : "";
+  if (v.ask) return `${name}рамка со знаком вопроса`;
+  const o = v.shape ? shapeOf(v.shape).words : undefined;
+  const content = o
+    ? shadows
+      ? `тень — ${o.ru}`
+      : `${colorsRu.gray[o.g]} ${o.ru}`
+    : shadows
+      ? `тень — ${sayView(pl.pieces, v.from!, false, "ru")}`
+      : sayView(pl.pieces, v.from!, true, "ru");
+  return `${name}${content}`;
+}
+
+const pictureRu = noun("f", "картинка", "картинки", "картинок", "картинки");
+const shadowRu = noun("f", "тень", "тени", "теней", "тени");
+
+function describeRu(s: SolidsScene, tongue: Tongue): string {
+  const lay = layout(s);
+  const k = lay.panels.length;
+  const word = s.shadows ? shadowRu : pictureRu;
+  const panels = lay.panels.map((pl) => sayPanelRu(pl, s.shadows === true, tongue)).join("; ");
+  if (s.viewsOnly === true) {
+    const of = s.shadows ? "от тел" : k === 1 ? "с видом тел" : "с видами тел";
+    return `${k === 1 ? `Одна ${word.one}` : `${counted(k, word)} в ряд`} ${of}, которые сами не нарисованы: ${panels}.`;
+  }
+  // Only a cube, a cuboid or a cylinder carries a solid, each masculine: "на нём" fits them all.
+  const said = [...new Set(lay.placed.map((p) => p.tower))].map((t) =>
+    lay.placed
+      .filter((p) => p.tower === t)
+      .sort((m, k) => m.z0 - k.z0)
+      .map((p, k) => {
+        const w = saySolidRu(s.solids[p.i]!, p, tongue);
+        return k === 0 ? w : k === 1 ? `, на нём ${w}` : `, а на нём ${w}`;
+      })
+      .join(""),
+  );
+  const head = `На столе${said.length > 1 ? " слева направо" : ""}: ${said.join("; ")}.`;
+  const hidden = s.hidden ? " Невидимые рёбра показаны пунктиром." : "";
+  const below = k
+    ? ` Ниже ${k === 1 ? `одна ${word.one}` : `в ряд ${counted(k, word)}`}: ${panels}.`
+    : "";
+  return `${head}${hidden}${below}`;
 }
 
 // --- the check -----------------------------------------------------------------------------
@@ -1111,7 +1323,8 @@ function checkSize(
 
 export const solids: Kind = {
   kind: "solids",
-  members: ["kind", "solids", "hidden", "views", "shadows"],
+  members: ["kind", "solids", "hidden", "views", "shadows", "viewsOnly"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const items = list(scene.solids, "solids", problems, 1, 5);
@@ -1151,6 +1364,20 @@ export const solids: Kind = {
       problems.push("shadows: must be true or false");
     if (scene.shadows === true && scene.views === undefined)
       problems.push("shadows: there are no views to draw as shadows; give views");
+    if (scene.viewsOnly !== undefined && scene.viewsOnly !== true)
+      problems.push("viewsOnly: must be true, or left out");
+    if (scene.viewsOnly === true) {
+      if (scene.views === undefined)
+        problems.push("viewsOnly: there are no views to draw alone; give views");
+      if (scene.hidden !== undefined)
+        problems.push("hidden: the solids are not drawn, so neither are their hidden edges");
+      items.forEach((sol, i) => {
+        if (isObj(sol) && sol.label !== undefined)
+          problems.push(
+            `solids[${i}].label: the solids are not drawn, so neither are their labels`,
+          );
+      });
+    }
     if (scene.views !== undefined)
       list(scene.views, "views", problems, 1, 5).forEach((v, k) => {
         const path = `views[${k}]`;
@@ -1227,7 +1454,11 @@ export const solids: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as SolidsScene;
-    const lay = layout(s);
+    const lay = layout(s, pen.tongue);
+    if (s.viewsOnly === true) {
+      for (const pl of lay.panels) drawPanel(pen, lay, pl, s.shadows === true);
+      return { width: lay.width, height: lay.height };
+    }
     const at = (x: number, y: number, z: number): P => ({
       x: lay.ox + lay.s * (x + q * y),
       y: lay.oy - lay.s * (z + q * y),
@@ -1245,13 +1476,14 @@ export const solids: Kind = {
       const label = s.solids[p.i]!.label;
       if (label === undefined) continue;
       const c = spots.get(p.i) ?? labelAt(p, at, lay.s);
-      tag(pen, c.x, c.y, label);
+      tag(pen, c.x, c.y, pen.tongue.own(label));
     }
     for (const pl of lay.panels) drawPanel(pen, lay, pl, s.shadows === true);
     return { width: lay.width, height: lay.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as SolidsScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const lay = layout(s);
     const towers = [...new Set(lay.placed.map((p) => p.tower))].map((t) =>
       lay.placed.filter((p) => p.tower === t).sort((m, k) => m.z0 - k.z0),
@@ -1264,9 +1496,14 @@ export const solids: Kind = {
         })
         .join(""),
     );
+    const k = lay.panels.length;
+    const noun = s.shadows ? "shadow" : "picture";
+    if (s.viewsOnly === true)
+      return `${k === 1 ? `One ${noun}` : `${k} ${noun}s in a row`} of solids that are not drawn: ${lay.panels
+        .map((pl) => sayPanel(pl, s.shadows === true))
+        .join("; ")}.`;
     const head = `On a table${said.length > 1 ? ", from left to right" : ""}: ${said.join("; ")}.`;
     const hidden = s.hidden ? " Hidden edges are drawn dashed." : "";
-    const k = lay.panels.length;
     const panels = k
       ? ` Below, ${k === 1 ? `one ${s.shadows ? "shadow" : "picture"}` : `${k} ${s.shadows ? "shadows" : "pictures"} in a row`}: ${lay.panels
           .map((pl) => sayPanel(pl, s.shadows === true))

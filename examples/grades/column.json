@@ -1,9 +1,9 @@
 [
   { "grade": 1, "why": "two-digit addition without carrying", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "the same fruit twice, addition within 100", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "three equal numbers make 21", "skills": ["mend-and-fill-sums"] },
-  { "grade": 2, "why": "three-digit subtraction with borrowing", "skills": ["mend-and-fill-sums"] },
-  { "grade": 2, "why": "three-digit addition, carries shown", "skills": ["mend-and-fill-sums"] },
+  { "grade": 2, "why": "three equal numbers make 21", "skills": ["missing-digits"] },
+  { "grade": 2, "why": "three-digit subtraction with borrowing", "skills": ["missing-digits"] },
+  { "grade": 2, "why": "three-digit addition, carries shown", "skills": ["missing-digits"] },
   {
     "grade": 3,
     "why": "shapes for digits, a sum over 100",
@@ -114,5 +114,18 @@
     "grade": 6,
     "why": "a number plus its reverse: the largest four-digit sum",
     "skills": ["letter-sums-and-shapes"]
-  }
+  },
+  { "grade": 2, "why": "a carry into the tens, the tens digit asked", "skills": ["digits"] },
+  { "grade": 2, "why": "add two numbers in columns, the sum in boxes", "skills": ["digits"] },
+  { "grade": 2, "why": "a difference that takes a ten from the tens", "skills": ["digits"] },
+  { "grade": 2, "why": "three numbers added in columns, a carry", "skills": ["digits"] },
+  { "grade": 2, "why": "a hidden digit of the number taken from", "skills": ["missing-digits"] },
+  { "grade": 2, "why": "three apples make cherries and an apple", "skills": ["missing-digits"] },
+  { "grade": 2, "why": "a letter sum, AB and B make 2A", "skills": ["missing-digits"] },
+  {
+    "grade": 2,
+    "why": "two empty boxes, what their digits add up to",
+    "skills": ["missing-digits"]
+  },
+  { "grade": 2, "why": "the number added to 27 to make 63", "skills": ["missing-digits"] }
 ]

@@ -1,5 +1,6 @@
 import { int, isObj, list, type Problems } from "../read.ts";
 import { check as checkScene, SceneError } from "../render.ts";
+import { agesSolver } from "./ages.ts";
 import { anglesSolver } from "./angles.ts";
 import { automatonSolver } from "./automaton.ts";
 import { balanceSolver } from "./balance.ts";
@@ -7,6 +8,7 @@ import { barsSolver } from "./bars.ts";
 import { binsSolver } from "./bins.ts";
 import { bitsSolver } from "./bits.ts";
 import { blocksSolver } from "./blocks.ts";
+import { branchesSolver } from "./branches.ts";
 import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
 import { chordsSolver } from "./chords.ts";
@@ -14,7 +16,9 @@ import { circuitSolver } from "./circuit.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
+import { columnSolver } from "./column.ts";
 import { commandsSolver } from "./commands.ts";
+import { containersSolver } from "./containers.ts";
 import { countersSolver } from "./counters.ts";
 import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
@@ -24,13 +28,16 @@ import { dieSolver } from "./die.ts";
 import { discsSolver } from "./discs.ts";
 import { displaySolver } from "./display.ts";
 import { dominoSolver } from "./domino.ts";
+import { dotgridSolver } from "./dotgrid.ts";
 import { enumerateSolver } from "./enumerate.ts";
 import { featuresSolver } from "./features.ts";
 import { figureSolver } from "./figure.ts";
 import { flowchartSolver } from "./flowchart.ts";
 import { foldSolver } from "./fold.ts";
+import { fractionSolver } from "./fraction.ts";
 import { frameSolver } from "./frame.ts";
 import { gapsSolver } from "./gaps.ts";
+import { gaugesSolver } from "./gauges.ts";
 import { gearsSolver } from "./gears.ts";
 import { graphSolver } from "./graph.ts";
 import { gridSolver } from "./grid.ts";
@@ -41,6 +48,7 @@ import { leverSolver } from "./lever.ts";
 import { linesSolver } from "./lines.ts";
 import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
+import { mapSolver } from "./map.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { motionSolver } from "./motion.ts";
 import { numberlineSolver } from "./numberline.ts";
@@ -54,6 +62,7 @@ import { piecesSolver } from "./pieces.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import { pilesSolver } from "./piles.ts";
 import { pixelsSolver } from "./pixels.ts";
+import { planeSolver } from "./plane.ts";
 import {
   checkOption,
   letters,
@@ -75,17 +84,20 @@ import { sectionsSolver } from "./sections.ts";
 import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
 import { signsSolver } from "./signs.ts";
+import { solidsSolver } from "./solids.ts";
 import { spinnerSolver } from "./spinner.ts";
 import { statesSolver } from "./states.ts";
 import { streetsSolver } from "./streets.ts";
 import { stripsSolver } from "./strips.ts";
 import { tanksSolver } from "./tanks.ts";
 import { targetSolver } from "./target.ts";
+import { tilesSolver } from "./tiles.ts";
 import { timelineSolver } from "./timeline.ts";
 import { tournamentSolver } from "./tournament.ts";
 import { tracksSolver } from "./tracks.ts";
 import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
+import { vennSolver } from "./venn.ts";
 import { viewsSolver } from "./views.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
@@ -166,6 +178,18 @@ export const solvers: readonly Solver[] = [
   rectsSolver,
   linesSolver,
   statesSolver,
+  vennSolver,
+  branchesSolver,
+  gaugesSolver,
+  planeSolver,
+  mapSolver,
+  dotgridSolver,
+  tilesSolver,
+  solidsSolver,
+  columnSolver,
+  containersSolver,
+  fractionSolver,
+  agesSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

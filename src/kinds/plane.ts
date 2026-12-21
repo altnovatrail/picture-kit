@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, noun, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article, listOf } from "../words.ts";
@@ -63,7 +65,7 @@ const names = /^[A-Z][0-9]?$/;
 const lengthUnits: Record<string, number> = { mm: 1, cm: 10, dm: 100, m: 1000, km: 1000000 };
 
 /** A length a label says: a number and a unit, or a bare number. */
-function lengthOf(label: string): { value: number; unit: string } | undefined {
+export function lengthOf(label: string): { value: number; unit: string } | undefined {
   const m = /^(\d+(?:[.,]\d+)?)\s*(mm|cm|dm|m|km)?$/.exec(label);
   return m ? { value: Number(m[1]!.replace(",", ".")), unit: m[2] ?? "" } : undefined;
 }
@@ -131,9 +133,10 @@ function unitOf(s: PlaneScene): { unit: number; x0: number; y0: number } {
  * layout places every mark and label of a checked scene, each where it
  * covers nothing drawn before it: the angle marks, the ticks, the sides'
  * labels, the angles' labels, the letters and the texts inside. What finds
- * no place is a problem, with its path.
+ * no place is a problem, with its path. own gives the scene's texts in the
+ * language they are drawn in, so that each is measured as it is written.
  */
-function layout(s: PlaneScene): Layout {
+function layout(s: PlaneScene, own: (text: string) => string = (t) => t): Layout {
   const { unit, x0, y0 } = unitOf(s);
   const polys = s.shapes.map((sh) =>
     sh.corners.map(([x, y]) => ({ x: (x - x0) * unit, y: (y - y0) * unit })),
@@ -235,7 +238,8 @@ function layout(s: PlaneScene): Layout {
       let normal = { x: d.y, y: -d.x };
       if (inside({ x: mid.x + normal.x, y: mid.y + normal.y }, p))
         normal = { x: -normal.x, y: -normal.y };
-      const { w, h } = labelSize(m.label, sideSize);
+      const words = own(m.label);
+      const { w, h } = labelSize(words, sideSize);
       const reach =
         (m.ticks ? 10 : 6) + Math.abs(normal.x) * (w / 2) + Math.abs(normal.y) * (h / 2);
       let at: P | undefined;
@@ -248,7 +252,7 @@ function layout(s: PlaneScene): Layout {
       }
       put(
         `shapes[${i}].sides[${k}].label: no room for "${m.label}" beside its side; make the side longer or move what crowds it`,
-        m.label,
+        words,
         at,
         sideSize,
       );
@@ -259,7 +263,8 @@ function layout(s: PlaneScene): Layout {
     sh.angles?.forEach((m, k) => {
       if (!m?.label) return;
       const { c, bisector } = cornerOf(p, k);
-      const { w, h } = labelSize(m.label, angleSize);
+      const words = own(m.label);
+      const { w, h } = labelSize(words, angleSize);
       const reach = Math.min(
         Math.abs(bisector.x) > 1e-9 ? w / 2 / Math.abs(bisector.x) : 1e9,
         Math.abs(bisector.y) > 1e-9 ? h / 2 / Math.abs(bisector.y) : 1e9,
@@ -271,7 +276,7 @@ function layout(s: PlaneScene): Layout {
       }
       put(
         `shapes[${i}].angles[${k}].label: no room for "${m.label}" inside its angle; make the sides near it longer`,
-        m.label,
+        words,
         at,
         angleSize,
       );
@@ -308,7 +313,8 @@ function layout(s: PlaneScene): Layout {
   s.shapes.forEach((sh, i) => {
     if (!sh.label) return;
     const p = polys[i]!;
-    const { w, h } = labelSize(sh.label, insideSize);
+    const words = own(sh.label);
+    const { w, h } = labelSize(words, insideSize);
     const bw = w + 8;
     const bh = h + 6;
     const middle = centroid(p);
@@ -334,7 +340,7 @@ function layout(s: PlaneScene): Layout {
       }
     put(
       `shapes[${i}].label: no room for "${sh.label}" inside the shape; make it shorter or the shape larger`,
-      sh.label,
+      words,
       best?.at,
       insideSize,
       textOn(sh.color ?? "white"),
@@ -412,6 +418,60 @@ function kindOf(sh: PlaneShape, p: readonly P[]): string {
   return Math.abs(w - h) < 1e-9 && !differ ? "square" : "rectangle";
 }
 
+/** turnsOf counts the right angles of a shape whose sides run across and up and down. */
+function turnsOf(p: readonly P[]): { outward: number; inward: number } {
+  const turns = p.map((_, k) => cornerOf(p, k).theta);
+  return {
+    outward: turns.filter((t) => Math.abs(t - 90) < 1).length,
+    inward: turns.filter((t) => Math.abs(t - 270) < 1).length,
+  };
+}
+
+/**
+ * A shape lying against a side of an earlier one: the earlier shape's side by where it is on the
+ * shape, or by its first corner when it is no top, bottom, left or right one.
+ */
+type Touch = {
+  i: number;
+  j: number;
+  part: boolean;
+  side: "top" | "bottom" | "left" | "right" | number;
+};
+
+function touching(shapes: readonly P[][]): Touch[] {
+  const out: Touch[] = [];
+  shapes.forEach((p, i) => {
+    for (let j = 0; j < i; j++) {
+      const q = shapes[j]!;
+      const box = boxOf(q);
+      edgesOf(q).forEach(([c, d], l) => {
+        const along = edgesOf(p)
+          .map(([a, b]) => meet(c, d, a, b, 1e-6))
+          .filter((m) => m.how === "along");
+        if (along.length === 0) return;
+        const part =
+          along.reduce((sum, m) => sum + (m.how === "along" ? m.to - m.from : 0), 0) < 1 - 1e-6;
+        const side =
+          c.y === d.y
+            ? c.y === box.y0
+              ? "top"
+              : c.y === box.y1
+                ? "bottom"
+                : l
+            : c.x === d.x
+              ? c.x === box.x0
+                ? "left"
+                : c.x === box.x1
+                  ? "right"
+                  : l
+              : l;
+        out.push({ i, j, part, side });
+      });
+    }
+  });
+  return out;
+}
+
 const counts = ["no", "one", "two", "three"];
 const countWord = (k: number) => counts[k] ?? String(k);
 const placeWords = (at: string) => (at === "middle" ? "in the middle" : `at the ${at}`);
@@ -419,6 +479,7 @@ const placeWords = (at: string) => (at === "middle" ? "in the middle" : `at the 
 export const plane: Kind = {
   kind: "plane",
   members: ["kind", "shapes"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -681,7 +742,14 @@ export const plane: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as PlaneScene;
-    const l = layout(s);
+    const own = (t: string) => pen.tongue.own(t);
+    let l = layout(s, own);
+    // A text in another language may be wider than the English one the check found room for, and
+    // find none: it then stands where the English one does, rather than be left out.
+    if (l.problems.length > 0) {
+      const placed = layout(s);
+      l = { ...placed, labels: placed.labels.map((t) => ({ ...t, text: own(t.text) })) };
+    }
     const dx = margin - l.box.x0;
     const dy = margin - l.box.y0;
     const at = (q: P): P => ({ x: q.x + dx, y: q.y + dy });
@@ -729,8 +797,9 @@ export const plane: Kind = {
     }
     return { width: l.box.x1 - l.box.x0 + 2 * margin, height: l.box.y1 - l.box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as PlaneScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const shapes = s.shapes.map(corners);
     const all = shapes.flat();
     const whole = boxOf(all);
@@ -751,9 +820,7 @@ export const plane: Kind = {
       const square = p.every((a, k) => a.x === p[(k + 1) % K]!.x || a.y === p[(k + 1) % K]!.y);
       let shape = head;
       if (square && K > 4) {
-        const turns = p.map((_, k) => cornerOf(p, k).theta);
-        const outward = turns.filter((t) => Math.abs(t - 90) < 1).length;
-        const inward = turns.filter((t) => Math.abs(t - 270) < 1).length;
+        const { outward, inward } = turnsOf(p);
         shape += `; all its sides run straight across or straight up and down, so its corners are right angles: ${outward} pointing outwards and ${inward} pointing inwards`;
       }
       out.push(`${shape}.`);
@@ -818,40 +885,18 @@ export const plane: Kind = {
       out.push("Sides with the same number of ticks are equal.");
     if (s.shapes.some((sh) => sh.angles?.some((m) => (m?.arcs ?? 1) > 1)))
       out.push("Angles with the same number of arcs, two or more, are equal.");
-    shapes.forEach((p, i) => {
-      for (let j = 0; j < i; j++) {
-        const q = shapes[j]!;
-        const box = boxOf(q);
-        edgesOf(q).forEach(([c, d], l) => {
-          const along = edgesOf(p)
-            .map(([a, b]) => meet(c, d, a, b, 1e-6))
-            .filter((m) => m.how === "along");
-          if (along.length === 0) return;
-          const part =
-            along.reduce((sum, m) => sum + (m.how === "along" ? m.to - m.from : 0), 0) < 1 - 1e-6;
-          const sh = s.shapes[j]!;
-          const K = q.length;
-          const named = (k: number) => sh.letters?.[k % K] ?? `corner ${(k % K) + 1}`;
-          const side =
-            c.y === d.y
-              ? c.y === box.y0
-                ? "top side"
-                : c.y === box.y1
-                  ? "bottom side"
-                  : `side from ${named(l)} to ${named(l + 1)}`
-              : c.x === d.x
-                ? c.x === box.x0
-                  ? "left side"
-                  : c.x === box.x1
-                    ? "right side"
-                    : `side from ${named(l)} to ${named(l + 1)}`
-                : `side from ${named(l)} to ${named(l + 1)}`;
-          out.push(
-            `Shape ${i + 1} lies against ${part ? "part of " : ""}shape ${j + 1}'s ${side}.`,
-          );
-        });
-      }
-    });
+    for (const t of touching(shapes)) {
+      const sh = s.shapes[t.j]!;
+      const K = shapes[t.j]!.length;
+      const named = (k: number) => sh.letters?.[k % K] ?? `corner ${(k % K) + 1}`;
+      const side =
+        typeof t.side === "number"
+          ? `side from ${named(t.side)} to ${named(t.side + 1)}`
+          : `${t.side} side`;
+      out.push(
+        `Shape ${t.i + 1} lies against ${t.part ? "part of " : ""}shape ${t.j + 1}'s ${side}.`,
+      );
+    }
     // Corners are named "corner 1", "corner 2" only where the picture gives no letter.
     if (/\bcorner \d/.test(out.join(" ")))
       out.splice(
@@ -864,3 +909,178 @@ export const plane: Kind = {
     return out.join(" ");
   },
 };
+
+// --- words in Russian ------------------------------------------------------------------------
+
+const angleRu = noun("m", "угол", "угла", "углов", "углы");
+
+/** The shapes by their corners in Russian, past the triangle and the rectangle; all masculine. */
+const polygonsRu: Readonly<Record<number, string>> = {
+  3: "треугольник",
+  4: "четырёхугольник",
+  5: "пятиугольник",
+  6: "шестиугольник",
+  7: "семиугольник",
+  8: "восьмиугольник",
+  9: "девятиугольник",
+  10: "десятиугольник",
+  11: "одиннадцатиугольник",
+  12: "двенадцатиугольник",
+};
+
+const kindsRu: Readonly<Record<string, string>> = { square: "квадрат", rectangle: "прямоугольник" };
+
+const placesRu: Readonly<Record<string, string>> = {
+  top: "вверху",
+  bottom: "внизу",
+  left: "слева",
+  right: "справа",
+  middle: "в середине",
+};
+
+/** whereRu says where a point lies in a box: "вверху слева", "внизу", "в середине". */
+const whereRu = (p: P, box: Box) =>
+  where(p, box)
+    .split(" ")
+    .map((w) => placesRu[w])
+    .join(" ");
+
+const headingsRu: Readonly<Record<string, string>> = {
+  right: "вправо",
+  left: "влево",
+  up: "вверх",
+  down: "вниз",
+  "up and to the right": "вверх и вправо",
+  "up and to the left": "вверх и влево",
+  "down and to the right": "вниз и вправо",
+  "down and to the left": "вниз и влево",
+};
+
+const sidesRu: Readonly<Record<string, { nom: string; dat: string }>> = {
+  top: { nom: "верхняя", dat: "верхней" },
+  bottom: { nom: "нижняя", dat: "нижней" },
+  left: { nom: "левая", dat: "левой" },
+  right: { nom: "правая", dat: "правой" },
+};
+
+// Ticks and arcs number one to three, as the check allows.
+const ticksRu = ["", "одним штрихом", "двумя штрихами", "тремя штрихами"];
+const arcsRu = ["", "одна дуга", "две дуги", "три дуги"];
+
+type Case = "nom" | "gen" | "dat";
+const cornerRu: Readonly<Record<Case, string>> = { nom: "вершина", gen: "вершины", dat: "вершине" };
+
+/** describeRu says a plane scene in Russian, as describe does in English. */
+function describeRu(s: PlaneScene, tongue: Tongue): string {
+  const shapes = s.shapes.map(corners);
+  const whole = boxOf(shapes.flat());
+  const several = s.shapes.length > 1;
+  const out: string[] = [];
+  let numbered = false;
+  const namer = (sh: PlaneShape, K: number) => (k: number, form: Case) => {
+    const letter = sh.letters?.[k % K];
+    if (letter !== undefined) return letter;
+    numbered = true;
+    return `${cornerRu[form]} ${(k % K) + 1}`;
+  };
+  if (several)
+    out.push(
+      `Фигура из ${s.shapes.length} ${plural(s.shapes.length, "части", "частей", "частей")}, которые прилегают друг к другу сторонами.`,
+    );
+  s.shapes.forEach((sh, i) => {
+    const p = shapes[i]!;
+    const K = p.length;
+    const name = namer(sh, K);
+    const box = boxOf(p);
+    const kind = kindOf(sh, p);
+    const what = `${colorsRu[sh.color ?? "white"].m} ${kindsRu[kind] ?? polygonsRu[K]}`;
+    let shape = several
+      ? `Часть ${i + 1}, ${whereRu(centroid(p), whole)}, — ${what}`
+      : capital(what);
+    if (K > 4 && p.every((a, k) => a.x === p[(k + 1) % K]!.x || a.y === p[(k + 1) % K]!.y)) {
+      const { outward, inward } = turnsOf(p);
+      shape += `; все его стороны идут строго по горизонтали или по вертикали, поэтому все его углы прямые: ${counted(outward, angleRu)} ${plural(outward, "смотрит", "смотрят", "смотрят")} наружу, ${counted(inward, angleRu)} — внутрь`;
+    }
+    out.push(`${shape}.`);
+    const sideWords = (k: number) => {
+      const m = sh.sides?.[k] ?? undefined;
+      return [
+        m?.label === undefined
+          ? ""
+          : m.label === "?"
+            ? "подписана знаком вопроса"
+            : `подписана ${tongue.own(m.label)}`,
+        m?.ticks ? `отмечена ${ticksRu[m.ticks]}` : "",
+      ].filter(Boolean);
+    };
+    if (isRectangle(p)) {
+      const at = (k: number) => {
+        const a = p[k]!;
+        const b = p[(k + 1) % K]!;
+        if (a.y === b.y) return a.y === box.y0 ? "top" : "bottom";
+        return a.x === box.x0 ? "left" : "right";
+      };
+      if (sh.letters)
+        out.push(`Вершины: ${listRu(p.map((q, k) => `${name(k, "nom")} ${whereRu(q, box)}`))}.`);
+      const marked = p.map((_, k) => ({ k, words: sideWords(k) })).filter((x) => x.words.length);
+      if (marked.length === 0) out.push("На его сторонах пометок нет.");
+      else
+        out.push(
+          `${capital(marked.map((x) => `${sidesRu[at(x.k)]!.nom} сторона ${x.words.join(" и ")}`).join("; "))}${marked.length < 4 ? "; на остальных сторонах пометок нет" : ""}.`,
+        );
+    } else {
+      const marked = p.some((_, k) => sideWords(k).length > 0);
+      const steps = p.map((a, k) => {
+        const words = sideWords(k);
+        const to = k + 1 === K ? `обратно к ${name(0, "dat")}` : `к ${name(k + 1, "dat")}`;
+        const way = `${to} — ${headingsRu[heading(a, p[(k + 1) % K]!)]}`;
+        if (!marked) return way;
+        return `${way}, ${words.length ? `сторона ${words.join(" и ")}` : "сторона без пометок"}`;
+      });
+      out.push(
+        `Обход от ${name(0, "gen")} ${whereRu(p[0]!, box)}: ${steps.join("; ")}.${marked ? "" : " На его сторонах пометок нет."}`,
+      );
+    }
+    const angles = (sh.angles ?? []).flatMap((m, k) => {
+      if (!m) return [];
+      const letter = sh.letters?.[k];
+      const angle = letter === undefined ? `угол при ${name(k, "dat")}` : `угол ${letter}`;
+      const label =
+        m.label === undefined
+          ? ""
+          : m.label === "?"
+            ? " и знак вопроса"
+            : ` и подпись ${tongue.own(m.label)}`;
+      return [`${angle} — ${m.right ? "знак прямого угла" : arcsRu[m.arcs ?? 1]}${label}`];
+    });
+    if (angles.length > 0) out.push(`Отмечены углы: ${angles.join("; ")}.`);
+    if (sh.label)
+      out.push(
+        sh.label === "?" ? "Внутри — знак вопроса." : `Внутри написано: «${tongue.own(sh.label)}».`,
+      );
+  });
+  if (s.shapes.some((sh) => sh.sides?.some((m) => m?.ticks)))
+    out.push("Стороны с одинаковым числом штрихов равны.");
+  if (s.shapes.some((sh) => sh.angles?.some((m) => (m?.arcs ?? 1) > 1)))
+    out.push("Углы с одинаковым числом дуг, если их две или больше, равны.");
+  for (const t of touching(shapes)) {
+    const sh = s.shapes[t.j]!;
+    const named = namer(sh, shapes[t.j]!.length);
+    const side =
+      typeof t.side === "number"
+        ? `стороне от ${named(t.side, "gen")} до ${named(t.side + 1, "gen")}`
+        : `${sidesRu[t.side]!.dat} стороне`;
+    out.push(
+      `Часть ${t.i + 1} прилегает к ${side} части ${t.j + 1}${t.part ? ", но не по всей её длине" : ""}.`,
+    );
+  }
+  if (numbered)
+    out.splice(
+      several ? 1 : 0,
+      0,
+      several
+        ? "Вершины, у которых на рисунке нет буквы, здесь пронумерованы с 1 по порядку обхода каждой части."
+        : "Вершины на рисунке не подписаны буквами; здесь они пронумерованы с 1 по порядку обхода.",
+    );
+  return out.join(" ");
+}

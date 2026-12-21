@@ -2,22 +2,22 @@
   {
     "grade": 2,
     "why": "two boxes, every sign false: where the coin is",
-    "skills": ["signs-and-clues"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 2,
     "why": "three doors, one true sign: where the gift is",
-    "skills": ["signs-and-clues"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 2,
     "why": "three burrows, one true sign: where the mouse is",
-    "skills": ["signs-and-clues"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 2,
     "why": "four boxes, every sign false: where the biscuit is",
-    "skills": ["signs-and-clues"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 3,
@@ -124,5 +124,25 @@
     "grade": 6,
     "why": "six doors, one sign about the sign beside it",
     "skills": ["liars-and-statements"]
+  },
+  {
+    "grade": 2,
+    "why": "four boxes, one true sign: where the key is",
+    "skills": ["true-and-false"]
+  },
+  {
+    "grade": 2,
+    "why": "four doors, every sign false: where the puppy is",
+    "skills": ["true-and-false"]
+  },
+  {
+    "grade": 2,
+    "why": "three children, knights and liars: who lies",
+    "skills": ["true-and-false"]
+  },
+  {
+    "grade": 2,
+    "why": "four friends, one tells the truth: who has the ball",
+    "skills": ["true-and-false"]
   }
 ]

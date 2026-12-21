@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
+import { render } from "../src/index.ts";
 import { plane } from "../src/kinds/plane.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 
@@ -50,7 +53,7 @@ function hexagon(angles?: Obj): Obj {
 }
 
 test("every example scene passes the check and draws the same bytes twice", () => {
-  assert.equal(examples.length, 11);
+  assert.equal(examples.length, 14);
   for (const scene of examples) assert.equal(paint(scene), paint(structuredClone(scene)));
 });
 
@@ -634,4 +637,161 @@ test("every limit refuses with its path", () => {
     ],
   ];
   for (const [scene, problems] of cases) assert.deepEqual(refuse(scene), problems);
+});
+
+const ru = new Tongue("ru");
+
+test("the words in Russian say what the English ones do", () => {
+  const words = (k: number) => plane.describe(example(k), ru);
+  assert.equal(
+    words(1),
+    "Жёлтый прямоугольник. Верхняя сторона подписана 8 см; правая сторона подписана 3 см; на остальных сторонах пометок нет.",
+  );
+  assert.equal(
+    words(2),
+    "Вершины на рисунке не подписаны буквами; здесь они пронумерованы с 1 по порядку обхода. Зелёный треугольник. Обход от вершины 1 внизу слева: к вершине 2 — вправо, сторона подписана 6 см; к вершине 3 — вверх и влево, сторона подписана 5 см; обратно к вершине 1 — вниз и влево, сторона подписана 4 см.",
+  );
+  assert.equal(
+    words(4),
+    "Фигура из 2 частей, которые прилегают друг к другу сторонами. Часть 1, слева, — синий квадрат. Верхняя сторона подписана 4 см; на остальных сторонах пометок нет. Часть 2, внизу справа, — розовый квадрат. Верхняя сторона подписана 2 см; на остальных сторонах пометок нет. Часть 2 прилегает к правой стороне части 1, но не по всей её длине.",
+  );
+  assert.equal(
+    words(5),
+    "Вершины на рисунке не подписаны буквами; здесь они пронумерованы с 1 по порядку обхода. Белый треугольник. Обход от вершины 1 внизу слева: к вершине 2 — вправо, сторона подписана 6 см; к вершине 3 — вверх и влево, сторона отмечена одним штрихом; обратно к вершине 1 — вниз и влево, сторона подписана знаком вопроса и отмечена одним штрихом. Внутри написано: «P = 20 см». Стороны с одинаковым числом штрихов равны.",
+  );
+  assert.equal(
+    words(6),
+    "Жёлтый треугольник. Обход от A внизу слева: к B — вправо; к C — вверх и влево; обратно к A — вниз и влево. На его сторонах пометок нет. Отмечены углы: угол A — одна дуга и подпись 50°; угол B — одна дуга и подпись 70°; угол C — одна дуга и знак вопроса.",
+  );
+  const stairs = words(3);
+  assert.match(
+    stairs,
+    /^Вершины на рисунке не подписаны буквами; [^.]+. Оранжевый восьмиугольник; все его стороны идут строго по горизонтали или по вертикали, поэтому все его углы прямые: 6 углов смотрят наружу, 2 угла — внутрь. /,
+  );
+  assert.equal(stairs.split("сторона без пометок").length - 1, 6);
+  assert.match(
+    words(8),
+    /угол при вершине 1 — знак прямого угла; угол при вершине 5 — знак прямого угла./,
+  );
+  assert.match(
+    words(9),
+    /угол B — две дуги и знак вопроса; угол C — две дуги. Стороны с одинаковым числом штрихов равны. Углы с одинаковым числом дуг, если их две или больше, равны.$/,
+  );
+  assert.match(words(10), /^[^.]+. Жёлтый пятиугольник. /);
+  assert.match(words(7), /Часть 3, внизу, — белый прямоугольник. Правая сторона подписана 2 см;/);
+  assert.match(
+    words(11),
+    /Часть 3, в середине, — жёлтый квадрат. На его сторонах пометок нет. Внутри написано: «P = 8 см»./,
+  );
+
+  const lettered: Obj = one({
+    corners: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+    letters: ["A", "B", "C", "D"],
+    color: "purple",
+    sides: [{ ticks: 2 }, { label: "4 dm" }, { ticks: 2 }, { label: "?" }],
+    angles: [{ right: true }, null, { right: true, label: "90°" }, null],
+  });
+  assert.deepEqual(refuse(lettered), []);
+  assert.match(plane.describe(lettered), /^A purple rectangle\. Its corners: A at the top left, /);
+  assert.equal(
+    plane.describe(lettered, ru),
+    "Фиолетовый прямоугольник. Вершины: A вверху слева, B вверху справа, C внизу справа и D внизу слева. Верхняя сторона отмечена двумя штрихами; правая сторона подписана 4 дм; нижняя сторона отмечена двумя штрихами; левая сторона подписана знаком вопроса. Отмечены углы: угол A — знак прямого угла; угол C — знак прямого угла и подпись 90°. Стороны с одинаковым числом штрихов равны.",
+  );
+
+  const arcs = one({
+    corners: [
+      [0, 0],
+      [4, 0],
+      [5, 3],
+      [1, 3],
+    ],
+    angles: [{ arcs: 3 }, null, { arcs: 3, label: "?" }, null],
+  });
+  assert.deepEqual(refuse(arcs), []);
+  assert.match(
+    plane.describe(arcs, ru),
+    /Белый четырёхугольник. .* Отмечены углы: угол при вершине 1 — три дуги; угол при вершине 3 — три дуги и знак вопроса./,
+  );
+
+  // Two triangles that share a slanting side, their corners numbered.
+  const halves: Obj = {
+    kind: "plane",
+    shapes: [
+      {
+        corners: [
+          [0, 0],
+          [4, 0],
+          [0, 4],
+        ],
+        color: "blue",
+      },
+      {
+        corners: [
+          [4, 0],
+          [4, 4],
+          [0, 4],
+        ],
+        label: "?",
+      },
+    ],
+  };
+  assert.deepEqual(refuse(halves), []);
+  assert.match(
+    plane.describe(halves),
+    /Corners that carry no letter .* Written inside it: a question mark. Shape 2 lies against shape 1's side from corner 2 to corner 3.$/,
+  );
+  assert.match(
+    plane.describe(halves, ru),
+    /^Фигура из 2 частей, [^.]+. Вершины, у которых на рисунке нет буквы, здесь пронумерованы с 1 по порядку обхода каждой части. Часть 1, вверху слева, — синий треугольник. .* Внутри — знак вопроса. Часть 2 прилегает к стороне от вершины 2 до вершины 3 части 1.$/,
+  );
+
+  for (const scene of examples) assert.doesNotMatch(plane.describe(scene, ru), /[a-z]{2}/);
+});
+
+test("a picture in Russian writes its units in Russian", () => {
+  const svg = render(example(1), noto, { lang: "ru" }).svg;
+  assert.equal(written(svg, "8 см"), 1);
+  assert.equal(written(svg, "3 см"), 1);
+  assert.doesNotMatch(svg, /cm</);
+  for (const scene of examples)
+    assert.doesNotMatch(render(scene, noto, { lang: "ru" }).svg, /\d cm</);
+
+  // "8 мм" is wider than "8 mm" and finds no room in so narrow a shape: it stands where "8 mm" does.
+  const narrow = one({
+    corners: [
+      [0, 0],
+      [1.1, 0],
+      [1.1, 3],
+      [0, 3],
+    ],
+    label: "8 mm",
+  });
+  assert.deepEqual(refuse(narrow), []);
+  const pen = new Pen(new Set(), ru);
+  plane.draw(narrow, pen);
+  const en = paint(narrow);
+  const ruSvg = pen.markup();
+  assert.equal(written(ruSvg, "8 мм"), 1);
+  assert.equal(ruSvg.replace(">8 мм<", ">8 mm<"), en);
+
+  // A text with words of its own needs them given in Russian.
+  const garden = one({
+    corners: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+    label: "bed",
+  });
+  assert.throws(() => render(garden, noto, { lang: "ru" }), /"bed": no words in ru/);
+  assert.equal(
+    written(render(garden, noto, { lang: "ru", texts: { bed: "грядка" } }).svg, "грядка"),
+    1,
+  );
 });

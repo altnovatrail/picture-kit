@@ -1,8 +1,8 @@
 [
   { "grade": 1, "why": "adding two small scores", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "adding the points of hoops on pegs", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "comparing two sums of three darts", "skills": ["coins-and-darts"] },
-  { "grade": 2, "why": "adding three scores, comparing two totals", "skills": ["coins-and-darts"] },
+  { "grade": 2, "why": "comparing two sums of three darts", "skills": ["coins"] },
+  { "grade": 2, "why": "adding three scores, comparing two totals", "skills": ["coins"] },
   {
     "grade": 3,
     "why": "which totals three darts can and cannot make",
@@ -110,5 +110,8 @@
     "grade": 6,
     "why": "every score a multiple of 3: which totals cannot be",
     "skills": ["totals-weights-and-binary"]
-  }
+  },
+  { "grade": 2, "why": "four boards, which child scores the most", "skills": ["number-puzzles"] },
+  { "grade": 2, "why": "four darts, two in one ring, add the points", "skills": ["coins"] },
+  { "grade": 2, "why": "three darts on a board, which total cannot be scored", "skills": ["coins"] }
 ]

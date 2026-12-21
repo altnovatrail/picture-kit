@@ -1,23 +1,23 @@
 [
   {
-    "grade": 2,
+    "grade": 3,
     "why": "one tube, four cards: take and put in turn",
-    "skills": ["stacks-and-towers"]
+    "skills": ["plan-the-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "sort two colours with a spare tube, fewest moves",
-    "skills": ["stacks-and-towers"]
+    "skills": ["plan-the-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "a pile of books: who took which, from the top",
-    "skills": ["stacks-and-towers"]
+    "skills": ["plan-the-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "move a tower of two discs, never big on small",
-    "skills": ["stacks-and-towers"]
+    "skills": ["plan-the-moves"]
   },
   {
     "grade": 3,

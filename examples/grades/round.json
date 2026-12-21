@@ -2,22 +2,22 @@
   {
     "grade": 2,
     "why": "six friends round a table: who sits opposite or beside",
-    "skills": ["places-round-a-circle"]
+    "skills": ["round"]
   },
   {
     "grade": 2,
     "why": "a frog jumps round lily pads in equal jumps",
-    "skills": ["places-round-a-circle"]
+    "skills": ["round", "alternation"]
   },
   {
     "grade": 2,
     "why": "a plate of sweets turns: what is now in the gap",
-    "skills": ["places-round-a-circle"]
+    "skills": ["round"]
   },
   {
     "grade": 2,
     "why": "animals round a lake count off in twos",
-    "skills": ["places-round-a-circle"]
+    "skills": ["round"]
   },
   {
     "grade": 3,
@@ -128,5 +128,18 @@
     "grade": 6,
     "why": "a hundred places in a ring: the one opposite",
     "skills": ["rings-and-turning-discs"]
-  }
+  },
+  {
+    "grade": 2,
+    "why": "twelve numbered places: jumps of two from the top",
+    "skills": ["alternation", "round"]
+  },
+  { "grade": 2, "why": "sixteen children in a ring: who stands opposite", "skills": ["round"] },
+  { "grade": 2, "why": "a ring not all drawn: five faces thirteen", "skills": ["round"] },
+  {
+    "grade": 2,
+    "why": "eight children count off in threes: who leaves third",
+    "skills": ["round"]
+  },
+  { "grade": 2, "why": "six seats round a table, five friends from clues", "skills": ["round"] }
 ]

@@ -246,5 +246,27 @@
     "partials": ["3**6", "1***"],
     "facts": { "operands": ["467", "38"], "partials": ["3736", "1401"], "result": "17746" }
   },
-  { "kind": "column", "operator": "+", "operands": ["ABC", "CBA"], "result": "****" }
+  { "kind": "column", "operator": "+", "operands": ["ABC", "CBA"], "result": "****" },
+  { "kind": "column", "operator": "+", "operands": [46, 27], "result": "?3" },
+  { "kind": "column", "operator": "+", "operands": [38, 45], "result": "__" },
+  { "kind": "column", "operator": "-", "operands": [72, 35], "result": "3?" },
+  { "kind": "column", "operator": "+", "operands": [24, 31, 18], "result": "?3" },
+  { "kind": "column", "operator": "-", "operands": ["6?", 24], "result": 41 },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["A", "A", "A"],
+    "result": "BA",
+    "masks": { "A": "fruit.apple", "B": "fruit.cherries" },
+    "facts": { "operands": ["5", "5", "5"], "result": "15" }
+  },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["AB", "B"],
+    "result": "2A",
+    "facts": { "operands": ["21", "1"], "result": "22" }
+  },
+  { "kind": "column", "operator": "+", "operands": ["_5", "3_"], "result": 82 },
+  { "kind": "column", "operator": "+", "operands": [27, "__"], "result": 63 }
 ]

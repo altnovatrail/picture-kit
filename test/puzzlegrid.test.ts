@@ -969,7 +969,7 @@ test("a table of who has what in Russian writes its names and words in Russian, 
 });
 
 test("every example of puzzle grids has its words in Russian, in the picture and in its text", () => {
-  const texts = { red: "красный", blue: "синий", green: "зелёный" };
+  const texts = { red: "красный", blue: "синий", green: "зелёный", yellow: "жёлтый" };
   for (const [i, scene] of gallery.entries()) {
     const said = render(scene, noto, { lang: "ru", texts });
     assert.deepEqual(latinWords(said.alt), [], `example ${i + 1}`);

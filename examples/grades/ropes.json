@@ -1,8 +1,8 @@
 [
   { "grade": 1, "why": "trace each leash from a child to a pet", "skills": ["paths"] },
   { "grade": 1, "why": "count the places where the rope crosses itself", "skills": ["paths"] },
-  { "grade": 2, "why": "pegs inside a winding closed loop", "skills": ["routes-and-mazes"] },
-  { "grade": 2, "why": "which rope lies on top of all the others", "skills": ["what-lies-on-top"] },
+  { "grade": 3, "why": "pegs inside a winding closed loop", "skills": ["over-and-under"] },
+  { "grade": 2, "why": "which rope lies on top of all the others", "skills": ["layers"] },
   { "grade": 3, "why": "over and under: does the rope make a knot?", "skills": ["over-and-under"] },
   {
     "grade": 4,

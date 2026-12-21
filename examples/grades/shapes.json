@@ -3,10 +3,10 @@
   {
     "grade": 2,
     "why": "two shape sums, find one value then another",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["shape-sums"]
   },
   { "grade": 1, "why": "four towers of stacked shapes, compare", "skills": ["ordering"] },
-  { "grade": 2, "why": "order of four overlapping shapes", "skills": ["what-lies-on-top"] },
+  { "grade": 2, "why": "order of four overlapping shapes", "skills": ["layers"] },
   { "grade": 1, "why": "three-shape pattern, what comes next", "skills": ["patterns"] },
   {
     "grade": 4,
@@ -24,12 +24,12 @@
   {
     "grade": 2,
     "why": "three diamonds equal one plus six, cancel one",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 2,
     "why": "the same three shapes stacked in another order",
-    "skills": ["what-lies-on-top"]
+    "skills": ["layers"]
   },
   {
     "grade": 4,
@@ -136,5 +136,13 @@
     "grade": 6,
     "why": "a shape squared, then squared again, makes 81",
     "skills": ["letter-sums-and-shapes"]
-  }
+  },
+  { "grade": 2, "why": "three triangles make 30, then a circle", "skills": ["shape-sums"] },
+  {
+    "grade": 2,
+    "why": "two squares make 40, a star from them, a row total",
+    "skills": ["shape-sums"]
+  },
+  { "grade": 2, "why": "four circles make 48, a triangle, then a row", "skills": ["shape-sums"] },
+  { "grade": 2, "why": "two stars equal a square and ten", "skills": ["shape-sums"] }
 ]

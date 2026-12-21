@@ -8,12 +8,12 @@
   {
     "grade": 2,
     "why": "which necklace is the same one turned round",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 2,
     "why": "a pattern of three shapes round a clasp",
-    "skills": ["rows-and-rules", "places-round-a-circle"]
+    "skills": ["patterns"]
   },
   {
     "grade": 3,
@@ -130,5 +130,25 @@
     "grade": 6,
     "why": "swapping neighbours: the fewest swaps until the colours alternate",
     "skills": ["rings-and-turning-discs"]
+  },
+  {
+    "grade": 2,
+    "why": "four beads repeat on a string: the blue ones among thirty",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 2,
+    "why": "which labelled string can be read round the necklace",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 2,
+    "why": "twelve beads round a ring and ten on a string",
+    "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 2,
+    "why": "squares and circles take turns on a string",
+    "skills": ["alternation", "patterns"]
   }
 ]

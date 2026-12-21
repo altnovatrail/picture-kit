@@ -1,11 +1,11 @@
 [
   { "grade": 1, "why": "adds numbers up to 10 row by row", "skills": ["number-puzzles"] },
   { "grade": 1, "why": "a missing brick, sums within 10", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "three rows of additions up to 20", "skills": ["walls-and-magic-sums"] },
+  { "grade": 2, "why": "three rows of additions up to 20", "skills": ["number-puzzles"] },
   {
     "grade": 2,
     "why": "an apple stands for a number, subtraction within 20",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
@@ -47,5 +47,7 @@
     "grade": 1,
     "why": "a missing bottom brick, working back from sums",
     "skills": ["number-puzzles"]
-  }
+  },
+  { "grade": 2, "why": "a wall of four rows, sums up to 100", "skills": ["number-puzzles"] },
+  { "grade": 2, "why": "a missing middle brick under 60", "skills": ["number-puzzles"] }
 ]

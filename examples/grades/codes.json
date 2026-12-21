@@ -102,5 +102,20 @@
   },
   { "grade": 1, "why": "a key of four shapes; which strip writes a word", "skills": ["ciphers"] },
   { "grade": 1, "why": "one shape of the note is smudged", "skills": ["ciphers"] },
-  { "grade": 1, "why": "codes of two shapes; mend the one that is wrong", "skills": ["ciphers"] }
+  { "grade": 1, "why": "codes of two shapes; mend the one that is wrong", "skills": ["ciphers"] },
+  {
+    "grade": 2,
+    "why": "shapes stand for digits, read a two-digit note",
+    "skills": ["missing-digits"]
+  },
+  {
+    "grade": 2,
+    "why": "codes of two shapes spell a five-letter word",
+    "skills": ["missing-digits"]
+  },
+  {
+    "grade": 2,
+    "why": "a smudged shape, the numbers the note can be",
+    "skills": ["missing-digits"]
+  }
 ]

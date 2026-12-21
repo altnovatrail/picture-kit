@@ -824,5 +824,15 @@
       { "path": ["G", "F", "N", "D"], "color": "purple" },
       { "path": ["M", "B", "C", "N"], "color": "orange" }
     ]
+  },
+  {
+    "kind": "shade",
+    "frame": { "square": 4 },
+    "regions": [
+      { "path": ["A", "B", "O"], "color": "yellow" },
+      { "path": ["B", "C", "O"], "color": "green" },
+      { "path": ["C", "D", "O"], "color": "yellow" },
+      { "path": ["D", "A", "O"], "color": "green" }
+    ]
   }
 ]

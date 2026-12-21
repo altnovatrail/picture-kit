@@ -130,5 +130,40 @@
       }
     ],
     "facts": { "shares": [{ "figure": 0, "color": "gray", "share": "9/16" }] }
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "square",
+        "cut": "diagonals",
+        "parts": ["red", "white", "white", "white"],
+        "label": "A"
+      },
+      {
+        "shape": "rectangle",
+        "cut": "columns",
+        "sizes": [2, 2, 2, 1],
+        "parts": ["white", "white", "white", "red"],
+        "label": "B"
+      },
+      { "shape": "circle", "parts": ["red", "white"], "label": "C" },
+      { "shape": "bar", "parts": ["red", "white", "white"], "label": "D" },
+      {
+        "shape": "square",
+        "cut": "columns",
+        "parts": ["red", "red", "white", "white"],
+        "label": "E"
+      }
+    ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [["red", "white", "white", "white"], ["white", "white", "white", "white"]]
+      }
+    ]
   }
 ]

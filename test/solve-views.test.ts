@@ -112,6 +112,14 @@ const deepLeft = [
   [2, 2, 1],
 ].map((v) => one(v));
 
+const backOfTwoRows = [
+  [4, 2, 3],
+  [3, 2, 4],
+  [3, 1, 2],
+  [4, 1, 2],
+  [2, 2, 4],
+].map((v) => one(v));
+
 /** The question each scene of the gallery is drawn for, its picture options, and its answer. */
 const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
   [0, { ask: "which-view" }, tops, { letter: "A" }],
@@ -132,6 +140,8 @@ const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
   [15, { ask: "which-view" }, twoRowsTop, { letter: "C" }],
   [16, { ask: "which-building" }, buildings, { letter: "E" }],
   [17, { ask: "which-view" }, deepLeft, { letter: "A" }],
+  [18, { ask: "which-view" }, backOfTwoRows, { letter: "A" }],
+  [19, { ask: "stack" }, undefined, { number: 4 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

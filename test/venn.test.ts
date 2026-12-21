@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { venn } from "../src/kinds/venn.ts";
+import { Tongue } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { check, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -370,7 +373,7 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     ) as Obj[];
   const scenes = read("scenes");
   const grades = read("grades");
-  assert.equal(scenes.length, 28);
+  assert.equal(scenes.length, 31);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const { svg, width } = draw(scene);
@@ -381,4 +384,211 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     assert.ok(Number.isInteger(g.grade) && (g.grade as number) >= 1 && (g.grade as number) <= 6);
     assert.ok(String(g.why).split(" ").length <= 12, `grade ${i + 1}: why too long`);
   }
+});
+
+test("the words of diagrams in Russian: circles, their layout, each part and what it holds", () => {
+  const texts = { "has a pet": "есть питомец", class: "класс", yes: "да" };
+  const ru = new Tongue("ru", texts);
+  const cases: [Obj, string, string[]][] = [
+    [
+      {
+        kind: "venn",
+        layout: "apart",
+        sets: [{ label: "Tom" }, { label: "Ann" }, { color: "green" }],
+        regions: [
+          { in: [1], count: 3 },
+          { in: [3], texts: ["yes", { ask: true }] },
+        ],
+      },
+      "Диаграмма из трёх кругов: синий круг «Том», жёлтый круг «Энн» и зелёный круг, они стоят отдельно друг от друга. В круге «Том», но вне круга «Энн» и вне зелёного круга: число 3. В зелёном круге, но вне круга «Том» и вне круга «Энн»: да и знак вопроса. Остальные части пустые.",
+      ["3", "да", "?", "Том", "Энн"],
+    ],
+    [
+      {
+        kind: "venn",
+        layout: "inside",
+        box: "class",
+        sets: [
+          { label: "has a pet", color: "green" },
+          { thing: "animal.cat", color: "orange" },
+        ],
+        regions: [
+          { in: [1, 2], count: 4 },
+          { in: [], things: ["animal.dog", "animal.dog", "fruit.pear"] },
+        ],
+      },
+      "Диаграмма из двух кругов в рамке с надписью «класс»: зелёный круг «есть питомец», а внутри него оранжевый круг с картинкой (кошка). И в круге «есть питомец», и в оранжевом круге: число 4. Вне всех кругов, в рамке: 2 собаки и 1 груша. Остальные части пустые.",
+      ["4", "есть питомец", "класс"],
+    ],
+    [
+      {
+        kind: "venn",
+        layout: "nested",
+        sets: [{}, {}, {}],
+        regions: [{ in: [1, 2, 3], ask: true }],
+      },
+      "Диаграмма из трёх кругов: синий круг; внутри него жёлтый круг, а внутри второго красный круг. Во всех трёх кругах: знак вопроса. Остальные части пустые.",
+      ["?"],
+    ],
+    [
+      {
+        kind: "venn",
+        sets: [{ label: "Tom" }],
+        regions: [
+          {
+            in: [1],
+            things: [
+              { shape: "star", color: "red" },
+              { shape: "star", color: "red" },
+            ],
+          },
+        ],
+      },
+      "Диаграмма из одного круга: синий круг «Том». В круге «Том»: 2 красные звезды.",
+      ["Том"],
+    ],
+  ];
+  for (const [scene, words, drawnRu] of cases) {
+    assert.deepEqual(problems(scene), []);
+    assert.equal(venn.describe(scene, ru), words);
+    const picture = render(scene, noto, { lang: "ru", texts });
+    assert.equal(picture.alt, words);
+    assert.deepEqual(drawnWords(picture.svg), drawnRu);
+  }
+  // A text with no Russian given is refused, so that a picture never mixes two languages.
+  assert.throws(
+    () => render(cases[1]![0], noto, { lang: "ru" }),
+    /"has a pet": no words in ru; give them in the texts of the language/,
+  );
+  // Russian words are measured as English ones are: labels that touch, texts that do not fit in
+  // their part and a picture wider than 640 are refused in Russian alone.
+  const long = "очень длинная надпись, очень длинная надпись";
+  const refused: [Obj, Record<string, string>, string][] = [
+    [
+      { kind: "venn", sets: [{ label: "ab" }, { label: "cd" }] },
+      { ab: long, cd: long },
+      "sets: the labels of the circles touch one another; shorten them",
+    ],
+    [
+      {
+        kind: "venn",
+        sets: [{ label: "x" }, { label: "y" }],
+        regions: [{ in: [1, 2], texts: ["ab", "ab", "ab", "ab", "ab", "ab"] }],
+      },
+      { ab: "длинное", x: "икс", y: "игрек" },
+      "regions[0].texts: 6 do not fit in that part; it holds at most 1: give fewer, or shorter texts",
+    ],
+    [
+      { kind: "venn", box: "ab", sets: [{}] },
+      { ab: long + long },
+      "sets: the picture is 814 wide in ru, wider than 640; shorten the labels",
+    ],
+  ];
+  for (const [scene, given, problem] of refused) {
+    assert.deepEqual(problems(scene), []);
+    assert.deepEqual(check(scene, { lang: "ru", texts: given }), [problem]);
+  }
+});
+
+test("every example of venn has its words in Russian, in the picture and in its text", () => {
+  const texts: Record<string, string> = {
+    animals: "животные",
+    flies: "летает",
+    swims: "плавает",
+    cat: "кошка",
+    dog: "собака",
+    "a sister": "есть сестра",
+    "a brother": "есть брат",
+    "Class 2B": "Класс 2Б",
+    even: "чётные",
+    "more than 10": "больше 10",
+    "numbers 1 to 20": "числа от 1 до 20",
+    birds: "птицы",
+    red: "красные",
+    round: "круглые",
+    blue: "синие",
+    football: "футбол",
+    chess: "шахматы",
+    swimming: "плавание",
+    "Class 4A": "Класс 4А",
+    "has corners": "есть углы",
+    "3 corners": "3 угла",
+    "4 corners": "4 угла",
+    "×3 table": "делятся на 3",
+    "×5 table": "делятся на 5",
+    "1 to 30": "от 1 до 30",
+    "can swim": "умеет плавать",
+    "can dive": "умеет нырять",
+    "won a medal": "есть медаль",
+    "30 pupils": "30 учеников",
+    "has letter a": "есть буква а",
+    "has letter e": "есть буква е",
+    words: "слова",
+    map: "мак",
+    hand: "рука",
+    cake: "река",
+    sea: "мера",
+    late: "тема",
+    bee: "лес",
+    tree: "мел",
+    lamb: "пень",
+    pen: "сеть",
+    sun: "сок",
+    milk: "кот",
+    "chess: 14": "шахматы: 14",
+    "art: 10": "рисование: 10",
+    "Class 3B": "Класс 3Б",
+    "apples: 16": "яблоки: 16",
+    "pears: 14": "груши: 14",
+    "25 pupils": "25 учеников",
+    "has a pet": "есть питомец",
+    "a cat": "кошка",
+    "a dog": "собака",
+    "32 pupils": "32 ученика",
+    odd: "нечётные",
+    "1 to 15": "от 1 до 15",
+    "cinema: 17": "кино: 17",
+    "theatre: 12": "театр: 12",
+    "English: 14": "английский: 14",
+    "French: 11": "французский: 11",
+    "German: 8": "немецкий: 8",
+    "numbers 1 to 7": "числа от 1 до 7",
+    prime: "простые",
+    numbers: "числа",
+    "chess: 1/2": "шахматы: 1/2",
+    "cards: 1/3": "карты: 1/3",
+    "the class": "класс",
+    squares: "квадраты",
+    cubes: "кубы",
+    "1 to 100": "от 1 до 100",
+    "chess: 10": "шахматы: 10",
+    "art: 12": "рисование: 12",
+    "drama: 11": "театр: 11",
+    "26 pupils": "26 учеников",
+    "English: 70%": "английский: 70%",
+    "German: 50%": "немецкий: 50%",
+    "divides 24": "делители 24",
+    "divides 36": "делители 36",
+    "football: 12": "футбол: 12",
+    "running: 11": "бег: 11",
+    "28 pupils": "28 учеников",
+    "dance: 19": "танцы: 19",
+    "art: 17": "рисование: 17",
+    "music: 16": "музыка: 16",
+    swim: "плавает",
+    run: "бегает",
+    "more than 50": "больше 50",
+    "ends in 5": "кончается на 5",
+    circles: "круги",
+  };
+  for (const [i, scene] of examples("venn").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.ok(ru.width <= 640, `example ${i + 1}: ${ru.width} wide`);
+  }
+  const ru = (i: number) => render(examples("venn")[i], noto, { lang: "ru", texts }).alt;
+  assert.match(ru(6), / в ряд; средний круг пересекается с каждым из двух других, /);
+  assert.match(ru(18), /: синий круг, жёлтый круг и красный круг; /);
+  assert.match(ru(18), / В жёлтом круге и в красном круге, но вне синего круга: знак вопроса\./);
 });

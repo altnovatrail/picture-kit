@@ -59,6 +59,8 @@ const asked: [number, StreetsQuestion, number][] = [
   [21, { ask: "count-visit-all", from: "A", to: "B" }, 0],
   [22, { ask: "count-shortest", from: "A", to: "B" }, 34],
   [23, { ask: "count-readings", word: "ROTATOR" }, 20],
+  [24, { ask: "route-length" }, 7],
+  [25, { ask: "count-toward", from: "A", to: "B" }, 4],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

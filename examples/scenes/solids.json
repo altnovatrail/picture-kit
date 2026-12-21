@@ -320,5 +320,25 @@
         "ask": true
       }
     ]
+  },
+  { "kind": "solids", "solids": [{ "shape": "pyramid", "size": [4, 3], "color": "green" }] },
+  {
+    "kind": "solids",
+    "solids": [
+      { "shape": "cube", "size": 3, "color": "red" },
+      { "shape": "cylinder", "size": [2, 3], "color": "blue", "on": 1 }
+    ],
+    "viewsOnly": true,
+    "views": [{ "from": "front" }, { "from": "top" }]
+  },
+  {
+    "kind": "solids",
+    "solids": [
+      { "shape": "cone", "label": "A" },
+      { "shape": "cube", "label": "B" },
+      { "shape": "cylinder", "size": [2, 3], "label": "C" },
+      { "shape": "sphere", "label": "D" }
+    ],
+    "views": [{ "shape": "triangle" }]
   }
 ]

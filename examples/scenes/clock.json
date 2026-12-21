@@ -200,5 +200,25 @@
       { "time": "12:05", "label": "Kim", "color": "pink" },
       { "time": "11:50", "label": "Lee", "color": "purple" }
     ]
+  },
+  { "kind": "clock", "clocks": [{ "time": "9:45" }] },
+  {
+    "kind": "clock",
+    "clocks": [{ "time": "8:40", "label": "Start" }, { "time": "9:25", "label": "End" }]
+  },
+  {
+    "kind": "clock",
+    "face": "quarters",
+    "clocks": [{ "time": "3:20", "label": "A" }, { "ask": true, "label": "B" }]
+  },
+  { "kind": "clock", "clocks": [{ "time": "8:05", "color": "orange" }] },
+  {
+    "kind": "clock",
+    "clocks": [
+      { "time": "9:10", "label": "A" },
+      { "time": "9:35", "label": "B" },
+      { "time": "10:00", "label": "C" },
+      { "ask": true, "label": "D" }
+    ]
   }
 ]

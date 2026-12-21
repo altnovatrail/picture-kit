@@ -399,7 +399,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
     "scene.kind: how-many-pairs reads a scene of groups",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many" }), [
-    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, which-is-missing, how-many-orders",
+    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, which-is-missing, how-many-orders, how-many-picks, how-many-numbers",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs" }, 3), ["givens: must be an object"]);
   assert.deepEqual(enumerateSolver.facts(snacks as never).length, 6);
@@ -408,7 +408,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   assert.deepEqual(facts.slice(0, 3), ["places[0].id", "places[0].look", "places[0].label"]);
   assert.equal(facts.length, 4 * 3 + 5);
   assert.ok(facts.every((f) => !f.endsWith(".at")));
-  assert.equal(enumerateSolver.questions.length, 5);
+  assert.equal(enumerateSolver.questions.length, 7);
 });
 
 test("a fence hides its things, so it is no group of choices", () => {
@@ -419,4 +419,136 @@ test("a fence hides its things, so it is no group of choices", () => {
   assert.deepEqual(refused(fenced, { ask: "how-many-pairs" }), [
     "groups[1].holder: a fence hides what stands behind it; a choice is a thing in sight",
   ]);
+});
+
+const wardrobe = {
+  kind: "groups",
+  groups: [
+    once("none", ["thing.hat", "thing.cap", "thing.crown"]),
+    once("none", ["thing.scarf", "thing.gloves"]),
+    once("none", ["thing.backpack", "thing.umbrella"]),
+  ],
+};
+const cards = (...ds: string[]) => ({
+  kind: "groups",
+  groups: [{ holder: "none", items: ds.map((card) => ({ thing: { card }, count: 1 })) }],
+});
+
+test("grade 2 counts the picks of one thing from each group, and the numbers of digit cards", () => {
+  assert.deepEqual(prove("enumerate", wardrobe, { ask: "how-many-picks" }), {
+    proved: true,
+    answer: { number: 12 },
+    reads: wardrobe.groups.flatMap((g, i) => g.items.map((_, j) => `groups[${i}].items[${j}]`)),
+  });
+  assert.deepEqual(told("how-many-picks", { counts: [2, 3, 2] }), { number: 12 });
+  assert.deepEqual(told("how-many-picks", { counts: [6, 6] }), { number: 36 });
+  assert.deepEqual(answer(cards("1", "4", "7"), { ask: "how-many-numbers" }), { number: 6 });
+  assert.deepEqual(answer(cards("0", "3", "5"), { ask: "how-many-numbers" }), { number: 4 });
+  assert.deepEqual(answer(cards("0", "3", "5"), { ask: "how-many-numbers" }, { repeat: true }), {
+    number: 6,
+  });
+  assert.deepEqual(
+    answer(cards("2", "5", "8"), { ask: "how-many-numbers" }, { keep: [{ "more-than": 50 }] }),
+    { number: 4 },
+  );
+  assert.deepEqual(
+    told("how-many-numbers", {
+      digits: [1, 2, 3, 4],
+      keep: [{ "less-than": 40 }, { "has-digit": 4 }],
+    }),
+    { number: 3 },
+  );
+  assert.deepEqual(told("how-many-numbers", { digits: [3, 6], keep: [{ "ends-in": 6 }] }), {
+    number: 1,
+  });
+  const tasks = [
+    {
+      scene: wardrobe,
+      question: { ask: "how-many-picks" },
+      options: numbers(7, 9, 12, 6, 14),
+      key: 2,
+    },
+    {
+      scene: cards("1", "4", "7"),
+      question: { ask: "how-many-numbers" },
+      options: numbers(3, 6, 9, 5, 4),
+      key: 1,
+    },
+  ];
+  for (const task of tasks)
+    for (const t of turns({ solver: "enumerate", ...task })) assert.deepEqual(checkTask(t), []);
+});
+
+test("how-many-picks and how-many-numbers refuse what they cannot count", () => {
+  assert.deepEqual(refused(wardrobe, { ask: "how-many-picks" }, { counts: [2, 2] }), [
+    "givens.counts: the scene draws the groups",
+  ]);
+  const shared = {
+    kind: "groups",
+    groups: [once("none", ["thing.scarf"]), once("none", ["thing.scarf", "thing.gloves"])],
+  };
+  assert.deepEqual(refused(shared, { ask: "how-many-picks" }), [
+    "groups[1].items[0]: scarf stands in two groups",
+  ]);
+  assert.deepEqual(
+    refused({ kind: "groups", groups: [once("none", ["thing.scarf"])] }, { ask: "how-many-picks" }),
+    ["groups: how-many-picks reads two or three groups"],
+  );
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [6, 6, 2] }), [
+    "question.ask: 72 ways; how-many-picks counts at most 36",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [7] }), [
+    "givens.counts: must hold at least 2",
+    "givens.counts[0]: must be from 1 to 6",
+  ]);
+  assert.deepEqual(
+    refused(cards("1", "1", "12"), { ask: "how-many-numbers" }, { digits: [1, 2], repeat: 1 }),
+    [
+      "givens.repeat: must be true or false",
+      "givens.digits: the scene draws the cards",
+      "groups[0].items[1]: the digit 1 stands twice",
+      'groups[0].items[2]: must be a card of one digit, as {"card": "4"}',
+    ],
+  );
+  assert.deepEqual(refused(wardrobe, { ask: "how-many-numbers" }), [
+    "groups: how-many-numbers reads one group of digit cards",
+  ]);
+  assert.deepEqual(
+    refused(
+      {
+        kind: "groups",
+        groups: [
+          {
+            holder: "none",
+            items: [
+              { thing: { card: "3" }, count: 2 },
+              { thing: "fruit.apple", count: 1 },
+            ],
+          },
+        ],
+      },
+      { ask: "how-many-numbers" },
+    ),
+    [
+      "groups[0].items[0].count: each card stands once",
+      'groups[0].items[1]: must be a card of one digit, as {"card": "4"}',
+    ],
+  );
+  assert.deepEqual(refused(cards("5"), { ask: "how-many-numbers" }), [
+    "groups[0].items: how-many-numbers reads two to four cards",
+  ]);
+  assert.deepEqual(
+    refused(
+      undefined,
+      { ask: "how-many-numbers" },
+      { digits: [4, 4], keep: [{ color: "red" }, { odd: 1 }, {}] },
+    ),
+    [
+      "givens.keep: must hold at most 2",
+      "givens.keep[0]: a number is kept by a test of a number",
+      'givens.keep[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}',
+      'givens.keep[2]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}',
+      "givens.digits[1]: the digit 4 stands twice",
+    ],
+  );
 });

@@ -918,5 +918,71 @@
       { "parts": [{ "part": "quarter", "color": "blue", "at": 1 }] },
       { "ask": true }
     ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "grid",
+    "columns": 5,
+    "tiles": [
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "empty": true },
+      { "empty": true },
+      { "empty": true },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "empty": true },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" },
+      { "fill": "gray" }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "tiles": [
+      {
+        "fill": "white",
+        "parts": [
+          { "part": "corner", "at": 2, "color": "blue" },
+          { "part": "wedge", "at": 3, "color": "red" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "tiles": [
+      {
+        "fill": "white",
+        "parts": [
+          { "part": "corner", "at": 2, "color": "blue" },
+          { "part": "wedge", "at": 3, "color": "red" }
+        ],
+        "label": "A"
+      },
+      {
+        "fill": "white",
+        "parts": [
+          { "part": "corner", "at": 2, "color": "blue" },
+          { "part": "wedge", "at": 3, "color": "red" }
+        ],
+        "turn": 2,
+        "label": "B"
+      }
+    ]
   }
 ]

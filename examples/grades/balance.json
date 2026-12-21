@@ -3,7 +3,7 @@
   {
     "grade": 2,
     "why": "chain of two tipped balances, three animals",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   {
     "grade": 3,
@@ -21,7 +21,7 @@
     "skills": ["balance-chains"]
   },
   { "grade": 3, "why": "three tipped balances, one of them extra", "skills": ["balance-chains"] },
-  { "grade": 2, "why": "take the same carrot off both pans", "skills": ["balances-and-swaps"] },
+  { "grade": 2, "why": "take the same carrot off both pans", "skills": ["balance"] },
   { "grade": 1, "why": "one level balance, count three chicks", "skills": ["balance"] },
   {
     "grade": 4,
@@ -31,10 +31,10 @@
   {
     "grade": 2,
     "why": "chain of two tipped balances, three fruits",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   { "grade": 1, "why": "one level balance, add 5 kg and 2 kg", "skills": ["balance"] },
-  { "grade": 2, "why": "a pineapple between 1 kg and 2 kg", "skills": ["balances-and-swaps"] },
+  { "grade": 2, "why": "a pineapple between 1 kg and 2 kg", "skills": ["balance"] },
   {
     "grade": 3,
     "why": "four biscuits and six sweets balance one cake",
@@ -43,13 +43,13 @@
   {
     "grade": 2,
     "why": "compare two things by the pencils balancing them",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   { "grade": 1, "why": "one tipped balance, an elephant against monkeys", "skills": ["balance"] },
   {
     "grade": 2,
     "why": "a tipped and a level balance, count penguins",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   { "grade": 3, "why": "swap a triangle for two circles", "skills": ["balance-chains"] },
   {
@@ -61,7 +61,7 @@
   {
     "grade": 2,
     "why": "compare two balls by the tennis rackets balancing them",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   {
     "grade": 3,
@@ -71,18 +71,18 @@
   {
     "grade": 2,
     "why": "a level then a tipped balance, pass the order on",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
-  { "grade": 2, "why": "eight coins balance two keys, halve", "skills": ["balances-and-swaps"] },
+  { "grade": 2, "why": "eight coins balance two keys, halve", "skills": ["balance"] },
   {
     "grade": 2,
     "why": "the same things tipped and level, spot the contradiction",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   {
     "grade": 2,
     "why": "weights one, two, three, swap down to ones",
-    "skills": ["balances-and-swaps"]
+    "skills": ["balance"]
   },
   { "grade": 1, "why": "one tipped balance, bananas against a coconut", "skills": ["balance"] },
   {
@@ -175,5 +175,20 @@
     "grade": 6,
     "why": "five weights 1 to 5 g, three balances fix them all",
     "skills": ["balances-and-mobiles"]
+  },
+  {
+    "grade": 2,
+    "why": "a melon is four lemons, a lemon three strawberries",
+    "skills": ["balance"]
+  },
+  {
+    "grade": 2,
+    "why": "three tipped balances, four toys, find the heaviest",
+    "skills": ["balance"]
+  },
+  {
+    "grade": 2,
+    "why": "a square is two triangles, a triangle three circles",
+    "skills": ["shape-sums", "balance"]
   }
 ]

@@ -11,8 +11,8 @@
     "why": "two small structures, count hidden cubes to compare",
     "skills": ["hidden-cubes"]
   },
-  { "grade": 2, "why": "stairs of one to four, ten cubes", "skills": ["cube-buildings"] },
-  { "grade": 2, "why": "a two by two by two block, one hidden", "skills": ["cube-buildings"] },
+  { "grade": 2, "why": "stairs of one to four, ten cubes", "skills": ["views"] },
+  { "grade": 2, "why": "a two by two by two block, one hidden", "skills": ["views"] },
   {
     "grade": 1,
     "why": "a three-step stair of six cubes, all in sight",
@@ -23,7 +23,7 @@
     "why": "numbers on three cubes in a row, a pattern",
     "skills": ["cubes-and-dice", "patterns"]
   },
-  { "grade": 2, "why": "a bridge of five cubes with a gap", "skills": ["cube-buildings"] },
+  { "grade": 2, "why": "a bridge of five cubes with a gap", "skills": ["views"] },
   {
     "grade": 4,
     "why": "four shapes of four cubes, compare in space",
@@ -37,7 +37,7 @@
   {
     "grade": 2,
     "why": "two colours alternating on stacked cubes",
-    "skills": ["cube-buildings", "rows-and-rules"]
+    "skills": ["views", "patterns"]
   },
   {
     "grade": 4,
@@ -141,5 +141,7 @@
     "skills": ["buildings-and-surfaces"]
   },
   { "grade": 1, "why": "a small building of four cubes, an option to choose", "skills": ["views"] },
-  { "grade": 1, "why": "three towers in a row, an option to choose", "skills": ["views"] }
+  { "grade": 1, "why": "three towers in a row, an option to choose", "skills": ["views"] },
+  { "grade": 2, "why": "four towers in one row: fourteen cubes", "skills": ["views"] },
+  { "grade": 2, "why": "towers to fill up to a wall three high", "skills": ["views"] }
 ]

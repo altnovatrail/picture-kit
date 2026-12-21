@@ -1,0 +1,100 @@
+// The tests that sort a shape or a number into a set of a diagram, down a tree, or into the
+// numbers a count keeps: each read the same way, and worded the same way as a set's label and as a
+// question box of a tree say it.
+
+import { int, isObj, oneOf, type Problems } from "../read.ts";
+import { type ColorName, colorNames, colors } from "../style.ts";
+import { type ShapeName, shapeNames, type Thing } from "../things.ts";
+import { article, capital } from "../words.ts";
+
+/**
+ * A test of a shape — its colour, or what shape it is — or of a whole number
+ * up to 100: more than, less than, ends in a digit, has a digit.
+ */
+export type SortTest =
+  | { color: ColorName }
+  | { shape: ShapeName }
+  | { "more-than": number }
+  | { "less-than": number }
+  | { "ends-in": number }
+  | { "has-digit": number };
+
+/** What a test reads: a shape of the list, with its colour, or a whole number. */
+export type Sortable = { shape: ShapeName; color: ColorName } | number;
+
+const numberTests = ["more-than", "less-than", "ends-in", "has-digit"] as const;
+const shapeTests = ["color", "shape"] as const;
+const testKeys = [...shapeTests, ...numberTests] as const;
+
+/** checkTest records what is wrong with a test at a path. */
+export function checkTest(value: unknown, path: string, problems: Problems): boolean {
+  const keys = isObj(value) ? Object.keys(value) : [];
+  if (!isObj(value) || keys.length !== 1 || !testKeys.includes(keys[0] as never)) {
+    problems.push(
+      `${path}: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}`,
+    );
+    return false;
+  }
+  const before = problems.length;
+  const key = keys[0]!;
+  const v = value[key];
+  if (key === "color") oneOf(v, colorNames, `${path}.color`, problems);
+  else if (key === "shape") oneOf(v, shapeNames, `${path}.shape`, problems);
+  else if (key === "more-than" || key === "less-than") int(v, `${path}.${key}`, problems, 0, 100);
+  else int(v, `${path}.${key}`, problems, 0, 9);
+  return problems.length === before;
+}
+
+/** onShapes tells whether a test reads a shape rather than a number. */
+export function onShapes(test: SortTest): boolean {
+  return "color" in test || "shape" in test;
+}
+
+/** plural is a shape's name as a set of them is called: "circles", "crosses". */
+function plural(shape: ShapeName): string {
+  return shape === "cross" ? "crosses" : `${shape}s`;
+}
+
+/** testWords is a test as a set's label says it: "red", "circles", "more than 50", "has a 4". */
+export function testWords(test: SortTest): string {
+  if ("color" in test) return colors[test.color].word;
+  if ("shape" in test) return plural(test.shape);
+  if ("more-than" in test) return `more than ${test["more-than"]}`;
+  if ("less-than" in test) return `less than ${test["less-than"]}`;
+  if ("ends-in" in test) return `ends in ${test["ends-in"]}`;
+  return `has ${article(String(test["has-digit"]))}`;
+}
+
+/** testQuestion is a test as a box of a tree asks it: "Red?", "A circle?", "More than 50?". */
+export function testQuestion(test: SortTest): string {
+  if ("shape" in test) return `${capital(article(test.shape))}?`;
+  return `${capital(testWords(test))}?`;
+}
+
+/**
+ * sortableOf reads what a test can read of a thing or a text — a shape, a number card or a text
+ * of digits —, or undefined: an object of the list has signs no program reads.
+ */
+export function sortableOf(value: Thing | string): Sortable | undefined {
+  if (typeof value === "string") return /^\d{1,3}$/.test(value) ? Number(value) : undefined;
+  if ("shape" in value) return { shape: value.shape, color: value.color };
+  if ("card" in value && /^\d{1,3}$/.test(value.card)) return Number(value.card);
+  return undefined;
+}
+
+/** fits tells whether a test can read a value: a test of a shape a shape, of a number a number. */
+export function fits(test: SortTest, value: Sortable): boolean {
+  return onShapes(test) === (typeof value !== "number");
+}
+
+/** passes tells whether a value passes a test it fits. */
+export function passes(test: SortTest, value: Sortable): boolean {
+  if (typeof value !== "number") {
+    if ("color" in test) return value.color === test.color;
+    return "shape" in test && value.shape === test.shape;
+  }
+  if ("more-than" in test) return value > test["more-than"];
+  if ("less-than" in test) return value < test["less-than"];
+  if ("ends-in" in test) return value % 10 === test["ends-in"];
+  return "has-digit" in test && String(value).includes(String(test["has-digit"]));
+}

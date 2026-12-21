@@ -120,6 +120,9 @@ const tasks: [number, object, Value, Option[]][] = [
   [25, { ask: "encode", text: "DOG" }, { letter: "A" }, [...pictures(dog).options.slice(1)]],
   [26, { ask: "could-be" }, text("COT"), texts("TOC", "DOT", "COD", "ACT")],
   [27, { ask: "mend" }, text("DOG"), texts("DIG", "GOD", "FOG", "DOT")],
+  [28, decode, text("83"), texts("38", "86", "11", "88")],
+  [29, decode, text("HOUSE"), texts("HOSUE", "SHOE", "HOUES", "MOUSE")],
+  [30, { ask: "readings" }, number(4), numbers(1, 2, 3, 5)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

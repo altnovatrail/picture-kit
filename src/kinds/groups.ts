@@ -6,7 +6,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { listRu, ordinalRu, plural } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
-import { checkThing, count, drawThing, type Thing } from "../things.ts";
+import { checkThing, count, drawThing, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { mix } from "./cubes.ts";
 
@@ -19,6 +19,10 @@ import { mix } from "./cubes.ts";
  * A fence hides what stands behind it and shows a "?" on it: its items are
  * none, so that neither the picture nor its words tell what or how many it
  * hides, and the statement says it.
+ *
+ * A group with no holder may hold a thing in packs: a count of 10 to 99 drawn as full packs of ten,
+ * each a box of ten in two rows of five, and the loose ones beside them, so that a group holds up
+ * to 99 things while it draws at most 24 loose.
  */
 export const holders = [
   "none",
@@ -34,13 +38,16 @@ export const holders = [
 export type Holder = (typeof holders)[number];
 export type Group = {
   holder?: Holder;
-  items: { thing: Thing; count: number }[];
+  items: { thing: Thing; count: number; packs?: boolean }[];
   label?: string;
   rows?: number;
 };
 export type GroupsScene = { kind: "groups"; groups: Group[] };
 
 const most = 24;
+/** The most things a group holds when some of them are in packs of ten. */
+const mostPacked = 99;
+const packOf = 10;
 /** The holders whose things may stand in rows, and the most things a row holds. */
 const rowHolders: readonly Holder[] = ["none", "box"];
 const mostInRow = 8;
@@ -89,6 +96,73 @@ function rowsIn(k: number, height: number, widthAt: (y: number) => number, size:
     return out.map((p) => ({ ...p, s }) as P & { s: number });
   }
   throw new Error(`no room for ${k} things`);
+}
+
+/** packed tells whether a group holds a thing in packs of ten. */
+const packed = (g: Group): boolean => g.items.some((item) => item.packs);
+
+/** loose lists the things of a group drawn one by one: all of an item not in packs, and those left over from its packs. */
+function loose(group: Group): Thing[] {
+  return group.items.flatMap((item) =>
+    Array.from({ length: item.packs ? item.count % packOf : item.count }, () => item.thing),
+  );
+}
+
+/** The side of a thing in a pack, the room round the things of a pack, and the room between packs. */
+const packCell = 20;
+const packPad = 5;
+const packGap = 8;
+const packW = 5 * packCell + 2 * packPad;
+const packH = 2 * packCell + 2 * packPad;
+
+/**
+ * drawPacked draws a group with no holder that holds a thing in packs: its packs, three to a line,
+ * each a box of ten things in two rows of five, and its loose things in rows beside them.
+ */
+function drawPacked(pen: Pen, group: Group, seen: Seen): Box {
+  const packs = group.items.flatMap((item) =>
+    item.packs ? Array.from({ length: Math.floor(item.count / packOf) }, () => item.thing) : [],
+  );
+  const across = Math.min(3, packs.length);
+  const packsW = across * (packW + packGap) - packGap;
+  const packsH = Math.ceil(packs.length / across) * (packH + packGap) - packGap;
+  packs.forEach((t, p) => {
+    const x = 4 + (p % across) * (packW + packGap);
+    const y = 4 + Math.floor(p / across) * (packH + packGap);
+    pen.add('<g class="pack">');
+    pen.el("rect", {
+      x,
+      y,
+      width: packW,
+      height: packH,
+      rx: 6,
+      fill: mix(colors.brown.fill, "#ffffff", 0.6),
+      stroke: ink,
+      "stroke-width": outline,
+    });
+    for (let i = 0; i < packOf; i++) {
+      const cx = x + packPad + ((i % 5) + 0.5) * packCell;
+      const cy = y + packPad + (Math.floor(i / 5) + 0.5) * packCell;
+      drawThing(pen, t, cx, cy, packCell - 2);
+      seen.things.push(square(cx, cy, packCell - 2));
+    }
+    pen.add("</g>");
+  });
+  const rest = loose(group);
+  const s = 44;
+  const cols = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(rest.length * 1.6))));
+  const left = 4 + packsW + 24;
+  rest.forEach((t, i) => {
+    const cx = left + ((i % cols) + 0.5) * s;
+    const cy = 4 + (Math.floor(i / cols) + 0.5) * s;
+    drawThing(pen, t, cx, cy, s - 4);
+    seen.things.push(square(cx, cy, s - 4));
+  });
+  const restH = Math.ceil(rest.length / cols) * s;
+  return {
+    width: rest.length > 0 ? left + cols * s + 4 : packsW + 8,
+    height: Math.max(packsH, restH) + 8,
+  };
 }
 
 function expand(group: Group): Thing[] {
@@ -221,6 +295,7 @@ function drawFence(pen: Pen): Box {
  */
 export function drawGroup(pen: Pen, group: Group, fit: number, seen: Seen = blank()): Box {
   if (group.holder === "fence") return drawFence(pen);
+  if (packed(group)) return drawPacked(pen, group, seen);
   const things = expand(group);
   const k = things.length;
   const room = Math.max(k, fit);
@@ -618,6 +693,20 @@ const holdersRu: Record<Holder, { word: string; in: string }> = {
 
 const capitalRu = (words: string): string => `${words[0]!.toUpperCase()}${words.slice(1)}`;
 
+/** packsRu says a thing in packs: «4 упаковки по 10 карандашей и 7 карандашей отдельно». */
+function packsRu(thing: Thing, k: number): string {
+  const p = Math.floor(k / packOf);
+  const packs = `${p} ${plural(p, "упаковка", "упаковки", "упаковок")} по ${count(thing, packOf, "ru")}`;
+  return k % packOf === 0 ? packs : `${packs} и ${count(thing, k % packOf, "ru")} отдельно`;
+}
+
+/** packsEn says a thing in packs: "4 packs of ten crayons and 7 loose crayons". */
+function packsEn(thing: Thing, k: number): string {
+  const p = Math.floor(k / packOf);
+  const packs = `${p} ${p === 1 ? "pack" : "packs"} of ten ${wordOf(thing, packOf)}`;
+  return k % packOf === 0 ? packs : `${packs} and ${k % packOf} loose ${wordOf(thing, k % packOf)}`;
+}
+
 /**
  * describeRu says the groups in Russian. A group labelled with a name or a word keeps the label in
  * the nominative before what it holds — «Том: 3 яблока в корзинке», «Сад: 5 яблок на дереве» —;
@@ -634,7 +723,11 @@ function describeRu(list_: readonly Group[], tongue: Tongue): string {
     const head = named ? label! : label === undefined ? holder.word : `${holder.word} ${label}`;
     if (hides(g))
       return `${head}${named ? `${sep} забор` : ""} со знаком вопроса, ${alone ? "он" : "который"} прячет то, что стоит за ним`;
-    const things = listRu(g.items.map((item) => count(item.thing, item.count, "ru")));
+    const things = listRu(
+      g.items.map((item) =>
+        item.packs ? packsRu(item.thing, item.count) : count(item.thing, item.count, "ru"),
+      ),
+    );
     const k = g.items.reduce((sum, item) => sum + item.count, 0);
     const order = g.items.length > 1;
     const rows = g.rows
@@ -686,11 +779,25 @@ export const groups: Kind = {
             problems.push(`${path}.items[${j}]: must be a thing and a count`);
             return;
           }
-          only(item, ["thing", "count"], `${path}.items[${j}]`, problems);
+          only(item, ["thing", "count", "packs"], `${path}.items[${j}]`, problems);
           checkThing(item.thing, `${path}.items[${j}].thing`, problems);
-          total += int(item.count, `${path}.items[${j}].count`, problems, 1, most);
+          if (item.packs !== undefined && item.packs !== true)
+            problems.push(`${path}.items[${j}].packs: must be true, or left out`);
+          total += item.packs
+            ? int(item.count, `${path}.items[${j}].count`, problems, packOf, mostPacked)
+            : int(item.count, `${path}.items[${j}].count`, problems, 1, most);
         });
-      if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
+      const inPacks =
+        isObj(g) && Array.isArray(g.items) && g.items.some((x) => isObj(x) && x.packs);
+      if (inPacks) {
+        if ((g.holder ?? "none") !== "none")
+          problems.push(`${path}.holder: things in packs stand with no holder`);
+        if (g.rows !== undefined) problems.push(`${path}.rows: things in packs stand in no rows`);
+        if (total > mostPacked)
+          problems.push(`${path}.items: at most ${mostPacked} things in a group with packs`);
+        else if (loose(g as unknown as Group).length > most)
+          problems.push(`${path}.items: at most ${most} loose things in a group`);
+      } else if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
       if (g.label !== undefined) text(g.label, `${path}.label`, problems, 10);
       if (g.rows !== undefined && g.holder !== "fence") {
         const before = problems.length;
@@ -728,7 +835,11 @@ export const groups: Kind = {
           ? `${capital(fence)} with a question mark on it; it hides what stands behind it.`
           : `${fence} with a question mark on it, which hides what stands behind it`;
       }
-      const things = listOf(g.items.map((item) => count(item.thing, item.count)));
+      const things = listOf(
+        g.items.map((item) =>
+          item.packs ? packsEn(item.thing, item.count) : count(item.thing, item.count),
+        ),
+      );
       const k = g.items.reduce((sum, item) => sum + item.count, 0);
       const what = g.rows
         ? `${things}, in ${g.rows === 1 ? "a row" : `${g.rows} rows`} of ${k / g.rows}${g.items.length > 1 ? ", in that order row by row from the top, each row from the left" : ""}`

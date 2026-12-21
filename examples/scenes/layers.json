@@ -665,5 +665,34 @@
       { "shape": "circle", "color": "purple", "at": [12, 5], "size": [8, 8] },
       { "shape": "circle", "color": "orange", "at": [9, 10], "size": [8, 8] }
     ]
+  },
+  {
+    "kind": "layers",
+    "sheets": [
+      { "shape": "rectangle", "color": "yellow", "at": [0, 0], "size": [10, 5] },
+      { "shape": "rectangle", "color": "blue", "at": [7, 2], "size": [5, 9] },
+      { "shape": "rectangle", "color": "red", "at": [2, 3], "size": [8, 6] },
+      { "shape": "rectangle", "color": "green", "at": [0, 7], "size": [9, 5] },
+      { "shape": "rectangle", "color": "purple", "at": [6, 10], "size": [8, 4] }
+    ]
+  },
+  {
+    "kind": "layers",
+    "sheets": [
+      { "shape": "hexagon", "color": "purple", "at": [0, 6], "size": [8, 7] },
+      { "shape": "circle", "color": "orange", "at": [3, 0], "size": [8, 8] },
+      { "shape": "rectangle", "color": "green", "at": [9, 1], "size": [9, 6] },
+      { "shape": "triangle", "color": "blue", "at": [7, 5], "size": [8, 8] },
+      { "shape": "rectangle", "color": "pink", "at": [12, 7], "size": [7, 6] }
+    ]
+  },
+  {
+    "kind": "layers",
+    "sheets": [
+      { "shape": "rectangle", "color": "blue", "at": [0, 0], "size": [7, 7] },
+      { "shape": "rectangle", "color": "yellow", "at": [12, 0], "size": [7, 7] },
+      { "shape": "rectangle", "color": "red", "at": [5, 3], "size": [9, 6] },
+      { "shape": "circle", "color": "green", "at": [6, 7], "size": [7, 7] }
+    ]
   }
 ]

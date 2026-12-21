@@ -474,3 +474,60 @@ test("every example of groups has its words in Russian, in the picture and in it
   );
   assert.deepEqual(drawnWords(named.svg), ["Бен", "Энн"]);
 });
+
+test("a thing in packs is drawn as full packs of ten and the loose ones, and said so", () => {
+  const packed = {
+    kind: "groups",
+    groups: [{ label: "A", items: [{ thing: "thing.crayon", count: 47, packs: true }] }],
+  };
+  assert.deepEqual(check(packed), []);
+  const svg = render(packed, emoji).svg;
+  assert.equal(svg.split('class="pack"').length - 1, 4);
+  assert.equal(uses(svg, "1f58d"), 47);
+  assert.equal(describe(packed), "Group A: 4 packs of ten crayons and 7 loose crayons.");
+  const ru = describe(packed, { lang: "ru" });
+  assert.match(ru, /4 упаковки по 10 /);
+  assert.match(ru, / и 7 .* отдельно/);
+  const tens = {
+    kind: "groups",
+    groups: [
+      {
+        items: [
+          { thing: "thing.crayon", count: 30, packs: true },
+          { thing: "fruit.apple", count: 2 },
+        ],
+      },
+    ],
+  };
+  assert.equal(describe(tens), "A group: 3 packs of ten crayons and 2 apples.");
+  assert.match(describe(tens, { lang: "ru" }), /^Группа: 3 упаковки по 10 \S+ и 2 /);
+  const one = {
+    kind: "groups",
+    groups: [{ items: [{ thing: "thing.crayon", count: 10, packs: true }] }],
+  };
+  assert.equal(describe(one), "A group: 1 pack of ten crayons.");
+  assert.equal(groupsLayout(tens as GroupsScene)[0]!.things.length, 32);
+});
+
+test("packs are refused in a holder, in rows, past 99 or with more than 24 loose", () => {
+  const with_ = (group: object) => check({ kind: "groups", groups: [group] });
+  const item = (count: number, packs: unknown = true) => ({ thing: "thing.crayon", count, packs });
+  assert.deepEqual(with_({ holder: "box", items: [item(20)] }), [
+    "groups[0].holder: things in packs stand with no holder",
+  ]);
+  assert.deepEqual(with_({ rows: 4, items: [item(20)] }), [
+    "groups[0].rows: things in packs stand in no rows",
+  ]);
+  assert.deepEqual(with_({ items: [item(9)] }), [
+    "groups[0].items[0].count: must be from 10 to 99",
+  ]);
+  assert.deepEqual(with_({ items: [item(20, "yes")] }), [
+    "groups[0].items[0].packs: must be true, or left out",
+  ]);
+  assert.deepEqual(with_({ items: [item(60), item(50)] }), [
+    "groups[0].items: at most 99 things in a group with packs",
+  ]);
+  assert.deepEqual(with_({ items: [item(19), { thing: "fruit.apple", count: 20 }] }), [
+    "groups[0].items: at most 24 loose things in a group",
+  ]);
+});

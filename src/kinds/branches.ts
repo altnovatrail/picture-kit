@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, noun, ordinalRu } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -13,7 +16,7 @@ import {
   textOn,
 } from "../style.ts";
 import { n, type P } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { smallText } from "./commands-parts.ts";
 
 /**
@@ -386,9 +389,162 @@ function name(node: TreeNode): string {
 
 const ordinals = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
 
+// --- words in Russian --------------------------------------------------------------------------
+
+/** The words of a decision tree's lines in Russian, so that a tree of "yes" and "no" needs no texts. */
+const branchWordsRu: Readonly<Record<string, string>> = {
+  yes: "да",
+  no: "нет",
+  Yes: "Да",
+  No: "Нет",
+};
+
+/** ownLabels gives a tree its nodes' labels and the labels on its lines in a tongue. */
+function ownLabels(s: BranchesScene, tongue: Tongue): BranchesScene {
+  if (tongue.lang === "en") return s;
+  const own = (node: TreeNode): TreeNode => ({
+    ...node,
+    ...(node.label === undefined ? {} : { label: tongue.own(node.label) }),
+    ...(node.branch === undefined
+      ? {}
+      : { branch: branchWordsRu[node.branch] ?? tongue.own(node.branch) }),
+    ...(node.children ? { children: node.children.map(own) } : {}),
+  });
+  return { ...s, root: own(s.root) };
+}
+
+const player = noun("m", "игрок", "игрока", "игроков", "игроки");
+
+/** Where the tree grows, and the words of each side that a sentence of it takes. */
+const growRu: Record<
+  Grow,
+  { way: string; root: string; side: string; toward: string; by: string; of: "ins" | "gen" }
+> = {
+  down: {
+    way: "сверху вниз",
+    root: "наверху",
+    side: "под ним",
+    toward: "над ними",
+    by: "Под",
+    of: "ins",
+  },
+  up: {
+    way: "снизу вверх",
+    root: "внизу",
+    side: "над ним",
+    toward: "под ними",
+    by: "Над",
+    of: "ins",
+  },
+  right: {
+    way: "слева направо",
+    root: "слева",
+    side: "справа от него",
+    toward: "слева от них",
+    by: "Справа от",
+    of: "gen",
+  },
+  left: {
+    way: "справа налево",
+    root: "справа",
+    side: "слева от него",
+    toward: "справа от них",
+    by: "Слева от",
+    of: "gen",
+  },
+};
+
+/** ordinalOf says a place in a row in the instrumental or the genitive: "первым", "третьего". */
+function ordinalOf(place: number, of: "ins" | "gen"): string {
+  const m = ordinalRu(place);
+  if (m.endsWith("-й")) return `${m.slice(0, -1)}${of === "ins" ? "м" : "го"}`;
+  if (m === "третий") return of === "ins" ? "третьим" : "третьего";
+  return `${m.slice(0, -2)}${of === "ins" ? "ым" : "ого"}`;
+}
+
+/** inLevel says the row or the column of a level: "в первом ряду", "во втором столбце". */
+function inLevel(depth: number, across: boolean): string {
+  const m = ordinalRu(depth + 1);
+  const at = m === "третий" ? "третьем" : `${m.slice(0, -2)}ом`;
+  return `${at.startsWith("вт") ? "во" : "в"} ${at} ${across ? "столбце" : "ряду"}`;
+}
+
+/** nameRu says a node: its label in quotes, with its thing or the colour of its box; its thing; or "?". */
+function nameRu(node: TreeNode, tongue: Tongue): string {
+  if (node.ask) return "?";
+  const thing = node.thing === undefined ? undefined : wordOf(node.thing, 1, tongue);
+  if (node.label === undefined) return thing ?? "";
+  const color = node.color ? ` (${colorsRu[node.color].m} фон)` : "";
+  return `«${node.label}»${thing ? ` (${thing})` : color}`;
+}
+
+function describeRu(scene: BranchesScene, tongue: Tongue): string {
+  const s = ownLabels(scene, tongue);
+  const grow = s.grow ?? "down";
+  const across = grow === "right" || grow === "left";
+  const ru = growRu[grow];
+  const all = nodesOf(s.root);
+  const say = (node: TreeNode) => nameRu(node, tongue);
+  if (s.bracket) {
+    const leaves = leavesOf(s.root);
+    const round = new Map<TreeNode, number>();
+    const roundOf = (node: TreeNode): number => {
+      if (!node.children) return 0;
+      const r = 1 + Math.max(...node.children.map(roundOf));
+      round.set(node, r);
+      return r;
+    };
+    const last = roundOf(s.root);
+    const out = [
+      `Турнирная сетка на выбывание, в ней ${counted(leaves.length, player)}, ${across ? "сверху вниз" : "слева направо"}: ${listRu(leaves.map(say))}. В каждой встрече играют двое, победитель встречи стоит ${ru.toward}, а чемпион — ${ru.root}.`,
+    ];
+    for (let r = 1; r <= last; r++) {
+      const matches = all
+        .filter((o) => round.get(o.node) === r)
+        .map((o) => `${listRu(o.node.children!.map(say))}, победитель: ${say(o.node)}`);
+      const title = r === last ? "Финал" : `${ordinalRu(r)} круг`;
+      out.push(`${title[0]!.toUpperCase()}${title.slice(1)}: ${matches.join("; ")}.`);
+    }
+    return out.join(" ");
+  }
+  /** ref names a node after "под", "над" or "справа от" so that no other node shares the words. */
+  const ref = (node: TreeNode, depth: number): string => {
+    const word = say(node);
+    const own = node.ask ? " со знаком вопроса" : node.label === undefined ? "" : ` ${word}`;
+    const thing =
+      node.label === undefined && node.thing !== undefined ? nounOf(node.thing, tongue) : undefined;
+    const clause = thing ? `, где нарисован${{ m: "", f: "а", n: "о" }[thing.g]} ${thing.one}` : "";
+    let first = "";
+    let where = "";
+    if (all.filter((o) => say(o.node) === word).length > 1) {
+      where = ` ${inLevel(depth, across)}`;
+      const alike = all.filter((o) => o.depth === depth && say(o.node) === word);
+      if (alike.length > 1)
+        first = `${ordinalOf(alike.findIndex((o) => o.node === node) + 1, ru.of)} ${across ? "сверху" : "слева"} `;
+    }
+    return `${ru.by} ${first}${ru.of === "ins" ? "узлом" : "узла"}${own}${where}${clause}`;
+  };
+  const elbow = (s.lines ?? "straight") === "elbow";
+  const out = [
+    `Схема-дерево растёт ${ru.way}, ${ru.root} — ${s.root.ask ? "знак вопроса" : say(s.root)}; ${
+      elbow ? "ломаные линии" : "линии"
+    } соединяют каждый узел с узлами ${ru.side}.`,
+  ];
+  for (const o of all) {
+    const kids = o.node.children;
+    if (!kids) continue;
+    const words = kids.map(
+      (k) => `${say(k)}${k.branch === undefined ? "" : ` на ветке «${k.branch}»`}`,
+    );
+    out.push(`${ref(o.node, o.depth)}: ${listRu(words)}.`);
+  }
+  return out.join(" ");
+}
+
 export const branches: Kind = {
   kind: "branches",
   members: ["kind", "root", "grow", "lines", "bracket"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.grow !== undefined) oneOf(scene.grow, grows, "grow", problems);
@@ -425,8 +581,10 @@ export const branches: Kind = {
     problems.push(...pickLook(s).problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as BranchesScene;
-    const { tree, look } = pickLook(s);
+    const s = ownLabels(scene as unknown as BranchesScene, pen.tongue);
+    const { tree, look, problems } = pickLook(s);
+    // A label in another language may be too wide for the room its English fitted.
+    if (pen.tongue.lang !== "en" && problems.length > 0) throw new SceneError(problems);
     for (const p of tree.placed) {
       if (p.line.length === 0) continue;
       pen.el("path", {
@@ -484,7 +642,8 @@ export const branches: Kind = {
     }
     return { width: tree.width, height: tree.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
+    if (tongue.lang === "ru") return describeRu(scene as unknown as BranchesScene, tongue);
     const s = scene as unknown as BranchesScene;
     const grow = s.grow ?? "down";
     const across = grow === "right" || grow === "left";

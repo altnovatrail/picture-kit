@@ -1,11 +1,13 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { counted, listRu, noun, plural as pluralRu } from "../ru.ts";
 import { type ColorName, colors, ink, outline, soft } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 
 /**
@@ -13,7 +15,7 @@ import { article, capital, listOf } from "../words.ts";
  *
  * - `cards`: a row of cards, each worth its value, face up or face down;
  *   the face-up ones count. A face-up card shows its value, or, with
- *   `dots`, as many dots.
+ *   `dots`, as many dots. A card without dots may be worth 0, a digit card.
  * - `lamps`: a row of lamps, each worth its value, lit or unlit; the lit
  *   ones count.
  * - `rods`: an abacus, rods each worth its value — 100, 10, 1 —, so many
@@ -216,6 +218,101 @@ function totalWords(s: BitsScene): string {
   return s.total === "?"
     ? ` A sign after them reads "= ?", the number ${what} show.`
     : ` A sign after them reads "= ${s.total}", the number ${what} are to make.`;
+}
+
+const cardRu = noun("f", "карточка", "карточки", "карточек", "карточки");
+const lampRu = noun("f", "лампочка", "лампочки", "лампочек", "лампочки");
+const rodRu = noun("f", "спица", "спицы", "спиц", "спицы");
+const beadRu = noun("f", "бусина", "бусины", "бусин", "бусины");
+const weightRu = noun("f", "гиря", "гири", "гирь", "гири");
+const unitRu: Readonly<Record<string, string>> = { g: "г", kg: "кг" };
+const capitalRu = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+
+function valuesRu(s: BitsScene, tongue: Tongue): string {
+  return s.places.every((p) => p.label !== undefined)
+    ? `: ${s.places.map((p) => `${tongue.own(p.label!)} — значение ${p.value}`).join("; ")}`
+    : ` со значениями ${listRu(s.places.map((p) => String(p.value)))}`;
+}
+
+function rowRu(s: BitsScene, tongue: Tongue): string {
+  const cards = s.look === "cards";
+  const word = cards ? cardRu : lampRu;
+  const head = `${capitalRu(counted(s.places.length, word))} в ряд, слева направо${valuesRu(s, tongue)}${cards ? "" : ", под каждой лампочкой написано её значение"}.`;
+  const dots = cards && s.dots ? " На открытой карточке столько точек, каково её значение." : "";
+  if (s.places[0]!.on === undefined)
+    return `${head}${cards ? " Все карточки лежат лицом вверх." : " Ни одна лампочка не горит."}${dots}`;
+  if (s.places.every((p) => p.on === "?"))
+    return `${head}${dots} На каждой ${cards ? "карточке" : "лампочке"} знак вопроса.`;
+  const each = s.places.map((p) => {
+    const which =
+      p.label === undefined
+        ? `${word.one} со значением ${p.value}`
+        : `${word.one} ${tongue.own(p.label)}`;
+    if (p.on === "?") return `${which} показывает знак вопроса`;
+    const state = cards
+      ? p.on
+        ? "лежит лицом вверх"
+        : "лежит лицом вниз"
+      : p.on
+        ? "горит"
+        : "не горит";
+    return `${which} ${state}`;
+  });
+  return `${head}${dots} ${capitalRu(listRu(each))}.`;
+}
+
+function rodsRu(s: BitsScene, tongue: Tongue): string {
+  const head = `Счёты: ${counted(s.places.length, rodRu)} слева направо${valuesRu(s, tongue)}, под каждой спицей написано её значение; на спице помещается до ${mostOf(s)} ${pluralRu(mostOf(s), "бусины", "бусин", "бусин")}.`;
+  if (s.places[0]!.beads === undefined) return `${head} Ни на одной спице ещё нет бусин.`;
+  if (s.places.every((p) => p.beads === "?")) return `${head} На каждой спице знак вопроса.`;
+  const each = s.places.map((p) => {
+    const rod = p.label ? `спица ${tongue.own(p.label)}` : `спица со значением ${p.value}`;
+    return p.beads === "?"
+      ? `${rod} показывает знак вопроса`
+      : `${rod}: ${counted(p.beads!, beadRu)}`;
+  });
+  return `${head} ${capitalRu(listRu(each))}.`;
+}
+
+function weightsRuOf(s: BitsScene, places: readonly BitsPlace[], tongue: Tongue): string {
+  const u = unitRu[unitOf(s)];
+  if (places[0]!.label !== undefined)
+    return listRu(places.map((p) => `гиря ${tongue.own(p.label!)} весом ${p.value} ${u}`));
+  return `${places.length === 1 ? "гиря" : "гири"} весом ${listRu(places.map((p) => `${p.value} ${u}`))}`;
+}
+
+function weightsRu(s: BitsScene, tongue: Tongue): string {
+  const u = unitRu[unitOf(s)];
+  const on = (pan: Pan) => s.places.filter((p) => (p.pan ?? "off") === pan);
+  const pan = (side: "left" | "right") => {
+    const things = [
+      ...(side === "left" && s.thing !== undefined
+        ? [`${nounOf(s.thing, tongue).one} с ярлычком «${s.mass} ${u}»`]
+        : []),
+      ...(on(side).length > 0 ? [weightsRuOf(s, on(side), tongue)] : []),
+    ];
+    return `на ${side === "left" ? "левой" : "правой"} чаше ${things.length === 0 ? "пусто" : listRu(things)}`;
+  };
+  const beside = on("off");
+  const tilt = tiltOf(s);
+  const how =
+    tilt === "level" ? "чаши в равновесии" : `${tilt === "left" ? "левая" : "правая"} чаша ниже`;
+  return `Весы и ${counted(s.places.length, weightRu)}, масса каждой в ${u === "г" ? "граммах" : "килограммах"}: ${pan("left")}; ${pan("right")}; ${beside.length > 0 ? `рядом с весами ${weightsRuOf(s, beside, tongue)}` : "рядом с весами ничего нет"}. ${capitalRu(how)}.`;
+}
+
+function totalRu(s: BitsScene): string {
+  if (s.total === undefined) return "";
+  const what = { cards: "открытые карточки", lamps: "горящие лампочки", rods: "бусины" }[
+    s.look as Exclude<BitsLook, "weights">
+  ];
+  return s.total === "?"
+    ? ` После них знак «= ?»: число, которое показывают ${what}.`
+    : ` После них знак «= ${s.total}»: число, которое должны составить ${what}.`;
+}
+
+function describeRu(s: BitsScene, tongue: Tongue): string {
+  if (s.look === "weights") return weightsRu(s, tongue);
+  return `${s.look === "rods" ? rodsRu(s, tongue) : rowRu(s, tongue)}${totalRu(s)}`;
 }
 
 // --- drawing -------------------------------------------------------------------------------
@@ -425,7 +522,7 @@ function drawRow(pen: Pen, s: BitsScene, x: number, y: number): void {
   }
   s.places.forEach((p, i) => {
     const cx = x + (i + 0.5) * w;
-    if (p.label !== undefined) pen.text(cx, y + 9, p.label, { size: 17 });
+    if (p.label !== undefined) pen.text(cx, y + 9, pen.tongue.own(p.label), { size: 17 });
     if (s.look === "cards") drawCard(pen, s, p, cx, top);
     if (s.look === "lamps") drawLamp(pen, p, cx, top);
     if (!showsValue(s, p)) drawTag(pen, p.value, cx, top + body + tagGap);
@@ -574,14 +671,17 @@ function drawWeight(pen: Pen, p: BitsPlace, cx: number, cy: number): void {
   drawThing(pen, { weight: String(p.value) }, cx, cy, weightSize - 2);
   pen.add("</g>");
   if (p.label !== undefined)
-    pen.text(cx, cy - weightSize / 2 - 2, p.label, { size: 14, fill: colors.blue.dark });
+    pen.text(cx, cy - weightSize / 2 - 2, pen.tongue.own(p.label), {
+      size: 14,
+      fill: colors.blue.dark,
+    });
 }
 
 function drawLoad(pen: Pen, s: BitsScene, cx: number, cy: number): void {
   pen.add('<g class="load">');
   drawThing(pen, s.thing!, cx, cy + 2, weightSize - 6);
   pen.add("</g>");
-  const words = `${s.mass} ${unitOf(s)}`;
+  const words = `${s.mass} ${pen.tongue.lang === "ru" ? unitRu[unitOf(s)] : unitOf(s)}`;
   const w = textWidth(words, 15) + 12;
   pen.el("rect", {
     x: cx - w / 2,
@@ -660,7 +760,7 @@ function checkPlaces(scene: Obj, look: BitsLook, problems: Problems): void {
       return;
     }
     only(p, ["value", "label", member], path, problems, `a place of ${look}`);
-    int(p.value, `${path}.value`, problems, 1, mostValue[look]);
+    int(p.value, `${path}.value`, problems, look === "cards" ? 0 : 1, mostValue[look]);
     if (p.label !== undefined) {
       text(p.label, `${path}.label`, problems, 3);
       if (places.findIndex((q) => isObj(q) && q.label === p.label) < i)
@@ -737,6 +837,7 @@ function checkWeights(scene: Obj, problems: Problems): void {
 export const bits: Kind = {
   kind: "bits",
   members: ["kind", "look", "places", "total", "dots", "most", "thing", "mass", "unit"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -760,12 +861,15 @@ export const bits: Kind = {
     const s = scene as unknown as BitsScene;
     if (s.dots && s.places.some((p) => p.value > mostDots))
       problems.push(`dots: a card shows at most ${mostDots} dots; give no dots for larger values`);
+    if (s.dots && s.places.some((p) => p.value === 0))
+      problems.push("dots: a card worth 0 shows no dots; give no dots for a digit card 0");
   },
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as BitsScene, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as BitsScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     if (s.look === "weights") return weightsWords(s);
     const words = s.look === "rods" ? rodsWords(s) : rowWords(s);
     return `${words}${totalWords(s)}`;

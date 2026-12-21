@@ -502,5 +502,35 @@
       { "from": "S", "to": "f", "arrow": true },
       { "from": "g", "to": "F", "arrow": true }
     ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "H", "at": [0, 1], "look": "place.house" },
+      { "id": "A", "at": [2, 0] },
+      { "id": "B", "at": [2, 2] },
+      { "id": "T", "at": [4, 1], "look": "place.tent" }
+    ],
+    "roads": [
+      { "from": "H", "to": "A", "label": "25 m" },
+      { "from": "A", "to": "T", "label": "38 m" },
+      { "from": "H", "to": "B", "label": "40 m" },
+      { "from": "B", "to": "T", "label": "16 m" }
+    ]
+  },
+  {
+    "kind": "map",
+    "places": [
+      { "id": "A", "at": [0, 0] },
+      { "id": "B", "at": [2, 0] },
+      { "id": "C", "at": [4, 0] },
+      { "id": "D", "at": [4, 2] }
+    ],
+    "roads": [
+      { "from": "A", "to": "B", "label": "18 m" },
+      { "from": "B", "to": "C", "label": "?" },
+      { "from": "C", "to": "D", "label": "27 m" }
+    ],
+    "route": ["A", "B", "C", "D"]
   }
 ]

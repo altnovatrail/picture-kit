@@ -73,6 +73,15 @@ const spotted = {
  * The question each scene of the gallery is drawn for, its answer, its picture options, and the
  * givens of the children who drew the cards.
  */
+const cards = {
+  children: ["Lia", "Max", "Noa", "Oli"],
+  clues: [
+    { who: "Lia", has: has("legs", 4) },
+    { who: "Max", not: has("horns", 0) },
+    { who: "Max", not: has("hat", true) },
+    { who: "Noa", has: has("pattern", "spots") },
+  ],
+};
 const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = [
   [0, { ask: "fits-rules" }, { text: "C" }],
   [1, { ask: "how-many", with: [has("pattern", "spots"), has("legs", 4)] }, { number: 3 }],
@@ -116,6 +125,12 @@ const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = 
   [29, { ask: "box-of", card: "C" }, { text: "1" }],
   [30, { ask: "whose", of: "C" }, { text: "Max" }, undefined, drew],
   [31, { ask: "what-of", of: "Kim" }, { text: "A" }, undefined, spotted],
+  [
+    32,
+    { ask: "how-many", either: true, with: [has("pattern", "spots"), has("horns", 2)] },
+    { number: 5 },
+  ],
+  [33, { ask: "whose", of: "C" }, { text: "Lia" }, undefined, cards],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

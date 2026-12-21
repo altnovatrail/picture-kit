@@ -78,6 +78,13 @@ const tasks: [number, object, Value, Option[]][] = [
   ],
   [21, { ask: "totals" }, number(15), numbers(16, 11, 14, 27)],
   [22, shown, number(23), numbers(31, 27, 40, 13)],
+  [23, shown, number(53), numbers(8, 35, 50, 58)],
+  [24, shown, number(52), numbers(16, 42, 53, 62)],
+  [25, { ask: "totals", beads: 6 }, number(7), numbers(5, 6, 8, 12)],
+  [26, { ask: "move", to: "largest" }, number(45), numbers(36, 27, 46, 44)],
+  [27, { ask: "form", to: "difference", digits: 2 }, number(61), numbers(54, 64, 70, 81)],
+  [28, { ask: "forms", digits: 2 }, number(9), numbers(12, 6, 8, 16)],
+  [29, make, number(4), numbers(7, 3, 5, 40)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
@@ -280,4 +287,63 @@ test("the reads cover every fact of the places: each place, and the total or the
     "places[3]",
   ]);
   assert.deepEqual(bitsSolver.facts(gallery[8]!), ["places[0]", "places[1]", "places[2]", "mass"]);
+});
+
+test("form and forms lay digit cards into numbers, none of two digits starting with 0", () => {
+  const cards = gallery[27]; // 1, 0, 7
+  assert.deepEqual(answer(cards, { ask: "form", to: "largest", digits: 2 }), number(71));
+  assert.deepEqual(answer(cards, { ask: "form", to: "smallest", digits: 2 }), number(10));
+  assert.deepEqual(
+    answer(cards, { ask: "form", to: "largest", digits: 2, parity: "even" }),
+    number(70),
+  );
+  assert.deepEqual(
+    answer(cards, { ask: "form", to: "smallest", digits: 3, parity: "odd" }),
+    number(107),
+  );
+  assert.deepEqual(answer(cards, { ask: "forms", digits: 2, parity: "odd" }), number(2));
+  const alike = { kind: "bits", look: "cards", places: [{ value: 5 }, { value: 5 }, { value: 2 }] };
+  assert.deepEqual(answer(alike, { ask: "forms", digits: 2 }), number(3));
+  // A 0 card alone is the number 0.
+  assert.deepEqual(answer(cards, { ask: "form", to: "smallest", digits: 1 }), number(0));
+  assert.deepEqual(answer(cards, { ask: "forms", digits: 1, parity: "even" }), number(1));
+  assert.deepEqual(ask(cards, { ask: "forms", digits: 1 }).reads, [
+    "places[0]",
+    "places[1]",
+    "places[2]",
+  ]);
+});
+
+test("form and forms are refused cards that are no digits, or that make no such number", () => {
+  const cards = gallery[27];
+  refuses(
+    cards,
+    { ask: "form", to: "middle", digits: 2 },
+    "question.to: must be one of largest, smallest, difference",
+  );
+  refuses(
+    cards,
+    { ask: "forms", digits: 2, parity: "both" },
+    "question.parity: must be one of even, odd",
+  );
+  refuses(cards, { ask: "forms", digits: 5 }, "question.digits: must be from 1 to 4");
+  refuses(cards, { ask: "forms", digits: 4 }, "question.digits: there are only 3 cards");
+  refuses(
+    gallery[23],
+    { ask: "forms", digits: 2 },
+    "question.ask: forms lays digit cards, and the scene shows rods",
+  );
+  refuses(
+    gallery[0],
+    { ask: "forms", digits: 2 },
+    "question.ask: forms lays digit cards, every one face up with no total and no dots",
+  );
+  const big = { kind: "bits", look: "cards", places: [{ value: 12 }, { value: 3 }] };
+  refuses(
+    big,
+    { ask: "form", to: "largest", digits: 2 },
+    "places[0].value: form lays digit cards, 0 to 9",
+  );
+  const zeros = { kind: "bits", look: "cards", places: [{ value: 0 }, { value: 0 }] };
+  refuses(zeros, { ask: "forms", digits: 2 }, "question.digits: the cards make no such number");
 });

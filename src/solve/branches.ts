@@ -1,0 +1,280 @@
+import type { BranchesScene, TreeNode } from "../kinds/branches.ts";
+import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { checkThing, type Thing } from "../things.ts";
+import { type Offered, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
+import { askOf, sceneless } from "./question.ts";
+import { checkTest, fits, passes, type Sortable, type SortTest, sortableOf } from "./sorting.ts";
+
+/** What a tree sorts: a shape, a number card, or a whole number the statement names. */
+export type Sorted = Thing | number;
+
+/**
+ * The givens of a tree of questions: tests, the test of each question box by
+ * its label, and for which-question of each option too; for count-at, sort,
+ * the things the statement sends down the tree.
+ */
+export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[] };
+
+/**
+ * The questions of a tree of questions that grows from its root: each
+ * question box, its words the label of a test of givens.tests, has a line
+ * "yes" and a line "no" below it; an end box has a label, and for
+ * which-question the things that went there stand under it. A thing goes
+ * down the line its box's test answers.
+ *
+ * - `goes-to`: the label of the end box the thing reaches, a text.
+ * - `count-at`: how many things of givens.sort reach the end box box, a
+ *   number.
+ * - `which-question`: which test, put in the one "?" box, sends every thing
+ *   under an end box to that box: the text of the one option that does, each
+ *   option a label of givens.tests.
+ */
+export type BranchesQuestion =
+  | { ask: "goes-to"; thing: Sorted }
+  | { ask: "count-at"; box: string }
+  | { ask: "which-question" };
+
+const members = {
+  "goes-to": ["thing"],
+  "count-at": ["box"],
+  "which-question": [],
+} as const;
+type Ask = keyof typeof members;
+
+const takes: Record<Ask, readonly string[]> = {
+  "goes-to": ["tests"],
+  "count-at": ["tests", "sort"],
+  "which-question": ["tests"],
+};
+
+/** A box of the tree, read: a question box with its two lines, or an end box. */
+type Box = {
+  node: TreeNode;
+  path: string;
+  yes?: Box;
+  no?: Box;
+  /** Of an end box: what stands under it, each with its path. */
+  under: { value: Sortable; path: string }[];
+};
+
+/** sortOf reads a thing or a number a tree sorts, or records why it cannot. */
+function sortOf(value: unknown, path: string, problems: Problems): Sortable | undefined {
+  const before = problems.length;
+  if (typeof value === "number") {
+    int(value, path, problems, 0, 100);
+    return problems.length > before ? undefined : value;
+  }
+  checkThing(value, path, problems);
+  if (problems.length > before) return undefined;
+  const v = sortableOf(value as Thing);
+  if (v === undefined) problems.push(`${path}: a test reads a shape or a number`);
+  return v;
+}
+
+/** treeOf reads the boxes of a tree, or records why a box is neither kind. */
+function treeOf(node: TreeNode, path: string, problems: Problems): Box | undefined {
+  const kids = node.children ?? [];
+  const lines = kids.map((k) => k.branch);
+  if (kids.length === 2 && lines.includes("yes") && lines.includes("no")) {
+    if (node.thing !== undefined)
+      problems.push(`${path}.thing: a question box asks in words, its label`);
+    const yes = treeOf(
+      kids[lines.indexOf("yes")]!,
+      `${path}.children[${lines.indexOf("yes")}]`,
+      problems,
+    );
+    const no = treeOf(
+      kids[lines.indexOf("no")]!,
+      `${path}.children[${lines.indexOf("no")}]`,
+      problems,
+    );
+    return yes && no ? { node, path, yes, no, under: [] } : undefined;
+  }
+  const before = problems.length;
+  if (node.label === undefined || node.thing !== undefined || node.ask)
+    problems.push(
+      `${path}: a box is a question with a "yes" and a "no" line below it, or an end box with a label`,
+    );
+  const under: Box["under"] = [];
+  kids.forEach((k, i) => {
+    const at = `${path}.children[${i}]`;
+    if (k.branch !== undefined || k.children !== undefined || k.thing === undefined)
+      problems.push(`${at}: under an end box stand only the things that went there`);
+    else {
+      const v = sortOf(k.thing, `${at}.thing`, problems);
+      if (v !== undefined) under.push({ value: v, path: at });
+    }
+  });
+  return problems.length > before ? undefined : { node, path, under };
+}
+
+const boxesOf = (b: Box): Box[] => [b, ...(b.yes ? [...boxesOf(b.yes), ...boxesOf(b.no!)] : [])];
+const isEnd = (b: Box) => b.yes === undefined;
+
+type Read = { root: Box; tests: Record<string, SortTest>; ask?: Box };
+
+function readTree(
+  ask: Ask,
+  q: Obj,
+  g: Obj,
+  scene: BranchesScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): Read | undefined {
+  const before = problems.length;
+  if (scene.bracket) problems.push("bracket: a tree of questions is no bracket");
+  const root = treeOf(scene.root, "root", problems);
+  if (root && isEnd(root)) problems.push("root: a tree of questions starts with a question box");
+  const tests: Record<string, SortTest> = {};
+  if (!isObj(g.tests))
+    problems.push(
+      'givens.tests: must give the test of each question box, as {"Red?": {"color": "red"}}',
+    );
+  else
+    for (const [label, t] of Object.entries(g.tests))
+      if (checkTest(t, `givens.tests.${label}`, problems)) tests[label] = t as SortTest;
+  if (problems.length > before || !root) return undefined;
+  const boxes = boxesOf(root);
+  const asking = boxes.filter((b) => b.node.ask);
+  for (const b of boxes)
+    if (!isEnd(b) && !b.node.ask && tests[b.node.label!] === undefined)
+      problems.push(`${b.path}.label: givens.tests has no test of "${b.node.label}"`);
+  const values: { value: Sortable; path: string }[] = boxes.flatMap((b) => b.under);
+  if (ask === "which-question") {
+    if (asking.length !== 1)
+      problems.push(`root: which-question asks of one "?" box, and the tree has ${asking.length}`);
+    else if (isEnd(asking[0]!))
+      problems.push(`${asking[0]!.path}: the "?" box is a question with two lines below it`);
+    else
+      for (const end of boxesOf(asking[0]!).filter(isEnd))
+        if (end.under.length === 0)
+          problems.push(
+            `${end.path}: which-question reads the things under each end box below the "?"`,
+          );
+    (offered?.options ?? []).forEach((o, i) => {
+      if (!("text" in o) || tests[o.text] === undefined)
+        problems.push(`options[${i}]: an option is a question of givens.tests`);
+    });
+  } else {
+    if (asking.length > 0) problems.push(`${asking[0]!.path}: ${ask} reads a tree with no "?" box`);
+    const end = boxes.find((b) => isEnd(b) && b.under.length > 0);
+    if (end)
+      problems.push(`${end.path}.children: ${ask} reads a tree with nothing under its end boxes`);
+  }
+  if (ask === "goes-to") {
+    const v = sortOf(q.thing, "question.thing", problems);
+    if (v !== undefined) values.push({ value: v, path: "question.thing" });
+  }
+  if (ask === "count-at") {
+    if (typeof q.box !== "string" || !boxes.some((b) => isEnd(b) && b.node.label === q.box))
+      problems.push("question.box: must be the label of an end box");
+    list(g.sort, "givens.sort", problems, 2, 8).forEach((t, i) => {
+      const v = sortOf(t, `givens.sort[${i}]`, problems);
+      if (v !== undefined) values.push({ value: v, path: `givens.sort[${i}]` });
+    });
+  }
+  const used = Object.values(tests);
+  for (const { value, path } of values)
+    if (!used.every((t) => fits(t, value))) {
+      problems.push(`${path}: a test of the tree cannot read it`);
+      break;
+    }
+  return problems.length > before
+    ? undefined
+    : { root, tests, ...(asking[0] ? { ask: asking[0] } : {}) };
+}
+
+/** down follows a thing from the root to the end box it reaches, the "?" box asking test. */
+function down(root: Box, value: Sortable, tests: Record<string, SortTest>, test?: SortTest): Box {
+  let at = root;
+  while (!isEnd(at)) {
+    const t = at.node.ask ? test! : tests[at.node.label!]!;
+    at = passes(t, value) ? at.yes! : at.no!;
+  }
+  return at;
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: BranchesScene | undefined,
+  offered?: Offered,
+): string[] {
+  const problems: Problems = [];
+  const read = askOf(question, members, problems);
+  if (!read) return problems;
+  const { q, ask } = read;
+  if (!scene) {
+    sceneless(ask, "a tree of questions, a scene of branches", problems);
+    return problems;
+  }
+  if (!isObj(givens)) {
+    problems.push('givens: must be an object with tests, as {"tests": {"Red?": {"color": "red"}}}');
+    return problems;
+  }
+  only(givens, takes[ask], "givens", problems, `the givens of ${ask}`);
+  if (ask === "count-at" && q.box !== undefined) text(q.box, "question.box", problems, 16);
+  if (problems.length === 0) readTree(ask, q, givens, scene, offered, problems);
+  return problems;
+}
+
+function solve(
+  scene: BranchesScene | undefined,
+  question: BranchesQuestion,
+  givens: BranchesGivens,
+  offered?: Offered,
+): Proof {
+  if (!scene) return unsolved("the solver reads a scene, and there is none", []);
+  const reads = facts(scene);
+  const r = readTree(question.ask, question as unknown as Obj, givens as Obj, scene, offered, [])!;
+  if (question.ask === "goes-to") {
+    const v = sortOf(question.thing, "", []) as Sortable;
+    return solved({ text: down(r.root, v, r.tests).node.label! }, reads);
+  }
+  if (question.ask === "count-at") {
+    const sorted = givens.sort!.map((t) => sortOf(t, "", []) as Sortable);
+    const n = sorted.filter((v) => down(r.root, v, r.tests).node.label === question.box).length;
+    return solved({ number: n }, reads);
+  }
+  const ends = boxesOf(r.root).filter(isEnd);
+  const fit: Value[] = [];
+  for (const o of offered?.options ?? []) {
+    if (!("text" in o)) continue;
+    const test = r.tests[o.text]!;
+    const sends = ends.every((end) =>
+      end.under.every((u) => down(r.root, u.value, r.tests, test) === end),
+    );
+    if (sends && !fit.some((f) => "text" in f && f.text === o.text)) fit.push({ text: o.text });
+  }
+  if (fit.length === 1) return solved(fit[0]!, reads);
+  return unsolved(
+    fit.length === 0
+      ? "no option sends every thing to its box"
+      : `${fit.length} options send every thing to its box`,
+    reads,
+    fit,
+  );
+}
+
+/** The facts of a tree are its boxes, each with its words, its line and what stands under it. */
+function facts(scene: BranchesScene): string[] {
+  const out: string[] = [];
+  const walk = (node: TreeNode, path: string) => {
+    out.push(path);
+    (node.children ?? []).forEach((k, i) => {
+      walk(k, `${path}.children[${i}]`);
+    });
+  };
+  walk(scene.root, "root");
+  return out;
+}
+
+/** branchesSolver sorts shapes and numbers down a tree of questions: the questions of BranchesQuestion. */
+export const branchesSolver: Solver<BranchesScene, BranchesQuestion, BranchesGivens> = {
+  name: "branches",
+  kinds: ["branches"],
+  questions: Object.keys(members),
+  check,
+  facts,
+  solve,
+};

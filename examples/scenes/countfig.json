@@ -653,5 +653,44 @@
       ["E", "F"]
     ],
     "facts": { "triangles": 22 }
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [5, 0] },
+      { "name": "B", "at": [0, 8] },
+      { "name": "C", "at": [3, 8] },
+      { "name": "D", "at": [7, 8] },
+      { "name": "E", "at": [10, 8] }
+    ],
+    "segments": [["A", "B"], ["A", "E"], ["B", "E"], ["A", "C"], ["A", "D"]]
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "B", "at": [3, 0] },
+      { "name": "C", "at": [6, 0] },
+      { "name": "D", "at": [0, 3] },
+      { "name": "E", "at": [3, 3] },
+      { "name": "F", "at": [6, 3] },
+      { "name": "G", "at": [0, 6] },
+      { "name": "H", "at": [3, 6] },
+      { "name": "I", "at": [6, 6] }
+    ],
+    "segments": [["A", "C"], ["D", "F"], ["G", "I"], ["A", "G"], ["B", "H"], ["C", "I"]]
+  },
+  {
+    "kind": "countfig",
+    "points": [
+      { "name": "A", "at": [0, 0] },
+      { "name": "M", "at": [4, 0] },
+      { "name": "B", "at": [8, 0] },
+      { "name": "C", "at": [8, 8] },
+      { "name": "N", "at": [4, 8] },
+      { "name": "D", "at": [0, 8] },
+      { "name": "O", "at": [4, 4] }
+    ],
+    "segments": [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"], ["B", "D"], ["M", "N"]]
   }
 ]

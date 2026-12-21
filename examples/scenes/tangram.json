@@ -508,5 +508,23 @@
       { "piece": "large triangle", "turn": 180, "label": "B" },
       { "piece": "parallelogram", "label": "C" }
     ]
+  },
+  {
+    "kind": "tangram",
+    "name": "boat",
+    "pieces": [
+      { "piece": "small triangle", "at": [0, 3], "turn": 180 },
+      { "piece": "square", "at": [1, 3] },
+      { "piece": "small triangle", "at": [2, 3], "turn": 90 },
+      { "piece": "large triangle", "at": [1, 1], "missing": true },
+      { "piece": "medium triangle", "at": [0, 1], "turn": 45 },
+      { "piece": "parallelogram", "at": [1, 0] }
+    ],
+    "apart": [
+      { "piece": "small triangle", "label": "A" },
+      { "piece": "medium triangle", "turn": 90, "label": "B" },
+      { "piece": "large triangle", "turn": 180, "label": "C" },
+      { "piece": "square", "label": "D" }
+    ]
   }
 ]

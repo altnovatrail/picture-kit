@@ -1,6 +1,6 @@
 [
   { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
-  { "grade": 2, "why": "five balls take turns at a switch", "skills": ["gears-and-ladders"] },
+  { "grade": 2, "why": "five balls take turns at a switch", "skills": ["alternation"] },
   { "grade": 2, "why": "halving 8 litres twice", "skills": ["equal-groups"] },
   { "grade": 3, "why": "halving 16 litres three times", "skills": ["pouring-and-sharing"] },
   {

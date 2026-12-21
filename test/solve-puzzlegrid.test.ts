@@ -489,9 +489,9 @@ test("whose and what-of are refused where the table, the question or the clues d
       [
         "givens.clues: must hold at most 4",
         "givens.clues[0].who: must be a name of the table, one of Ana, Ben, Kim",
-        "givens.clues[1]: says one of has and not",
+        "givens.clues[1]: says one of has, not and one-of",
         "givens.clues[2].not: must be an item above a column of the table",
-        'givens.clues[3]: must be {"who", "has"} or {"who", "not"}',
+        'givens.clues[3]: must be {"who", "has"}, {"who", "not"} or {"who", "one-of"}',
       ],
     ],
     [
@@ -531,5 +531,58 @@ test("whose and what-of are refused where the table, the question or the clues d
   );
   assert.deepEqual(puzzlegridSolver.check({ ask: "whose", of: "animal.dog" }, ok, undefined), [
     "scene: whose reads a scene of puzzlegrid, and the task has none",
+  ]);
+});
+
+test("a clue one-of keeps a child's item among two or more of the table", () => {
+  const table = {
+    kind: "puzzlegrid",
+    rule: "match",
+    cells: [
+      ["", "", "", ""],
+      ["", "", "", ""],
+      ["", "", "", ""],
+      ["", "", "", ""],
+    ],
+    names: ["Lou", "Raj", "Ola", "Kai"],
+    items: ["red", "blue", "green", "yellow"],
+  };
+  const clues = [
+    { who: "Lou", "one-of": ["red", "blue"] },
+    { who: "Raj", has: "blue" },
+    { who: "Ola", not: "yellow" },
+  ];
+  const whose = prove("puzzlegrid", table, { ask: "whose", of: "green" }, { clues });
+  assert.deepEqual(whose.proved && whose.answer, { text: "Ola" });
+  const lou = prove("puzzlegrid", table, { ask: "what-of", of: "Lou" }, { clues });
+  assert.deepEqual(lou.proved && lou.answer, { text: "red" });
+  const open = prove(
+    "puzzlegrid",
+    table,
+    { ask: "what-of", of: "Lou" },
+    { clues: clues.slice(0, 1) },
+  );
+  assert.equal(open.proved, false);
+  assert.deepEqual(!open.proved && open.candidates, [{ text: "red" }, { text: "blue" }]);
+  const task = {
+    solver: "puzzlegrid",
+    scene: table,
+    question: { ask: "whose", of: "green" },
+    givens: { clues },
+    options: ["Lou", "Raj", "Ola", "Kai"]
+      .map((text) => ({ text }))
+      .concat([{ undecided: true } as never]),
+    key: 2,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const bad = (oneOf: unknown) =>
+    refused(table, { ask: "whose", of: "green" }, { clues: [{ who: "Lou", "one-of": oneOf }] });
+  assert.deepEqual(bad(["red"]), ["givens.clues[0].one-of: must hold at least 2"]);
+  assert.deepEqual(bad(["red", "blue", "green", "yellow"]), [
+    "givens.clues[0].one-of: must hold at most 3",
+  ]);
+  assert.deepEqual(bad(["red", "pink", "red"]), [
+    "givens.clues[0].one-of[1]: must be an item above a column of the table",
+    "givens.clues[0].one-of[2]: names an item twice",
   ]);
 });

@@ -43,10 +43,10 @@ test("a scene, a wrong question and wrong givens are refused with their paths", 
   assert.deepEqual(refused(undefined, { ask: "ring-size" }), [
     'givens: must be an object with count, as {"count": 7}',
   ]);
-  assert.deepEqual(refused(undefined, { ask: "ring-size", of: 2 }, { count: 11, kinds: 2 }), [
+  assert.deepEqual(refused(undefined, { ask: "ring-size", of: 2 }, { count: 13, kinds: 2 }), [
     "question.of: not a member of a question ring-size",
     "givens.kinds: not a member of the givens of ring-size",
-    "givens.count: must be from 1 to 10",
+    "givens.count: must be from 1 to 12",
   ]);
   assert.deepEqual(refused(undefined, { ask: "row-size" }, { count: 2 }), [
     "question.ask: must be one of ring-size",

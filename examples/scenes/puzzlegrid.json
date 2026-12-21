@@ -367,5 +367,26 @@
     "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
     "names": ["Zoe", "Max", "Ivy"],
     "items": ["red", "blue", "green"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", "", ""], ["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
+    "names": ["Lou", "Raj", "Ola", "Kai"],
+    "items": ["red", "blue", "green", "yellow"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", "", ""], ["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
+    "names": ["Ada", "Eli", "Gus", "Ivy"],
+    "items": ["animal.cat", "animal.dog", "animal.parrot", "animal.fish"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
+    "names": ["Mo", "Pia", "Sol"],
+    "items": ["fruit.apple", "food.cookie", "fruit.banana"]
   }
 ]

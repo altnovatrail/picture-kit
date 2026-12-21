@@ -786,5 +786,37 @@
     ],
     "mode": "all",
     "word": [{ "ball": "red" }, { "ball": "green" }]
+  },
+  {
+    "kind": "states",
+    "states": [
+      "place.house",
+      "place.tent",
+      "place.castle",
+      "place.mountain",
+      "place.island",
+      "nature.tree"
+    ],
+    "arrows": [
+      { "from": 0, "to": 1 },
+      { "from": 1, "to": 2 },
+      { "from": 2, "to": 3 },
+      { "from": 3, "to": 4 },
+      { "from": 4, "to": 5 },
+      { "from": 5, "to": 0 }
+    ],
+    "ends": [2]
+  },
+  {
+    "kind": "states",
+    "states": ["nature.daisy", "nature.tulip", "nature.rose", "nature.sunflower", "nature.cactus"],
+    "arrows": [
+      { "from": 0, "to": 1 },
+      { "from": 1, "to": 2 },
+      { "from": 2, "to": 3 },
+      { "from": 3, "to": 4 },
+      { "from": 4, "to": 0 }
+    ],
+    "start": 0
   }
 ]

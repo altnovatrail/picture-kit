@@ -196,5 +196,36 @@
       { "value": 9 },
       { "value": 27, "pan": "right" }
     ]
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [{ "value": 10, "beads": 5 }, { "value": 1, "beads": 3 }],
+    "total": "?"
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "most": 12,
+    "places": [{ "value": 10, "beads": 4 }, { "value": 1, "beads": 12 }],
+    "total": "?"
+  },
+  { "kind": "bits", "look": "rods", "places": [{ "value": 10 }, { "value": 1 }] },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [{ "value": 10, "beads": 3 }, { "value": 1, "beads": 6 }]
+  },
+  { "kind": "bits", "look": "cards", "places": [{ "value": 1 }, { "value": 0 }, { "value": 7 }] },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 3 }, { "value": 5 }, { "value": 0 }, { "value": 8 }]
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [{ "value": 10, "beads": "?" }, { "value": 1, "beads": 7 }],
+    "total": 47
   }
 ]
