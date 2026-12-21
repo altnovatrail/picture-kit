@@ -378,7 +378,22 @@ test("the words of groups in Russian keep a name or a word in the nominative, a 
   );
   assert.equal(
     ru({ kind: "groups", groups: [{ items: [{ thing: "fruit.apple", count: 5 }], rows: 1 }] }),
-    "Группа: 5 яблок в ряд.",
+    "Группа: 5 яблок в один ряд по 5.",
+  );
+  assert.equal(
+    ru({
+      kind: "groups",
+      groups: [
+        {
+          items: [
+            { thing: "fruit.apple", count: 3 },
+            { thing: "fruit.pear", count: 5 },
+          ],
+          rows: 1,
+        },
+      ],
+    }),
+    "Группа: 3 яблока и 5 груш в один ряд по 8, в таком порядке слева направо.",
   );
   assert.equal(
     ru(

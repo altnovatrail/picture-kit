@@ -636,10 +636,11 @@ function describeRu(list_: readonly Group[], tongue: Tongue): string {
       return `${head}${named ? `${sep} забор` : ""} со знаком вопроса, ${alone ? "он" : "который"} прячет то, что стоит за ним`;
     const things = listRu(g.items.map((item) => count(item.thing, item.count, "ru")));
     const k = g.items.reduce((sum, item) => sum + item.count, 0);
+    const order = g.items.length > 1;
     const rows = g.rows
       ? g.rows === 1
-        ? " в ряд"
-        : ` в ${g.rows} ${plural(g.rows, "ряд", "ряда", "рядов")} по ${k / g.rows}${g.items.length > 1 ? ", в таком порядке по рядам сверху вниз, каждый ряд слева направо" : ""}`
+        ? ` в один ряд по ${k}${order ? ", в таком порядке слева направо" : ""}`
+        : ` в ${g.rows} ${plural(g.rows, "ряд", "ряда", "рядов")} по ${k / g.rows}${order ? ", в таком порядке по рядам сверху вниз, каждый ряд слева направо" : ""}`
       : "";
     return `${head}${sep} ${things}${named && holder.in ? ` ${holder.in}` : ""}${rows}`;
   };
