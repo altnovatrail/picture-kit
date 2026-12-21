@@ -142,6 +142,9 @@ test("a scene's own text is the caller's, a name of the table, or no word at all
   assert.equal(english.own("Field"), "Field");
   assert.equal(nameOf("Zoe")?.ru.gen, "Зои");
   assert.equal(nameOf("Zob")?.ru.nom, "Зоп");
+  assert.equal(nameOf("Zogs")?.ru.gen, "Зогов");
+  assert.notEqual(nameOf("Mae")?.ru.nom, nameOf("Mei")?.ru.nom);
+  assert.notEqual(nameOf("Lucía")?.ru.nom, nameOf("Lucia")?.ru.nom);
   assert.equal(nameOf("constructor"), undefined);
 });
 
