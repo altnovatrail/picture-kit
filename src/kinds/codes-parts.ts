@@ -1,5 +1,6 @@
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
+import { coloured, shapesRu } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, soft } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { type ShapeName, shapeNames, shapePath } from "../things.ts";
@@ -46,6 +47,19 @@ const words: Record<Exclude<NamedLook, "digit">, string> = {
   big: "big circle",
 };
 
+const wordsRu: Record<Exclude<NamedLook, "digit">, string> = {
+  dot: "точка",
+  dash: "тире",
+  up: "стрелка вверх",
+  down: "стрелка вниз",
+  left: "стрелка влево",
+  right: "стрелка вправо",
+  short: "низкая палочка",
+  tall: "высокая палочка",
+  small: "маленький кружок",
+  big: "большой кружок",
+};
+
 export function isLook(value: unknown): value is Look {
   if (typeof value === "string") return (namedLooks as readonly string[]).includes(value);
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -61,6 +75,12 @@ export function isLook(value: unknown): value is Look {
 export function lookWord(look: Look, symbol: string): string {
   if (typeof look !== "string") return `${colors[look.color].word} ${look.shape}`;
   return look === "digit" ? symbol : words[look];
+}
+
+/** lookWordRu names a glyph in Russian: "точка", "стрелка вверх", "красный круг", or a digit as itself. */
+export function lookWordRu(look: Look, symbol: string): string {
+  if (typeof look !== "string") return coloured(look.color, shapesRu[look.shape]).one;
+  return look === "digit" ? symbol : wordsRu[look];
 }
 
 /** lookKey is the same text for the same glyph, whatever symbol a scene writes it with. */

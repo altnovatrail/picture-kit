@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, noun, plural } from "../ru.ts";
 import { colors, ink } from "../style.ts";
 import { n, type P } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { smallText } from "./commands-parts.ts";
 
 /**
@@ -331,9 +333,58 @@ function sayOne(k: Necklace): string {
     : `a closed necklace of ${count} beads; clockwise from the top: ${words}.${cut}`;
 }
 
+// Words in Russian.
+
+const beadRu = noun("f", "бусина", "бусины", "бусин", "бусины");
+const necklaceRu = noun("n", "ожерелье", "ожерелья", "ожерелий", "ожерелья");
+
+function beadWordRu(b: Thing): string {
+  if (typeof b !== "string" && "ball" in b) return `${colorsRu[b.ball].f} ${beadRu.one}`;
+  return nounOf(b).one;
+}
+
+/** ofBeads says how many beads a string is made of: "из 1 бусины", "из 8 бусин". */
+function ofBeads(count: number): string {
+  return `из ${count} ${plural(count, "бусины", "бусин", "бусин")}`;
+}
+
+function sayOneRu(k: Necklace): string {
+  const count = k.beads.length;
+  const words = k.beads.map(beadWordRu).join(", ");
+  const cut = (next: number) =>
+    k.cut !== undefined ? ` Ножницы отмечают разрез между ${k.cut}-й и ${next}-й бусинами.` : "";
+  if (k.open) {
+    const clasp = k.clasp ? ", с двумя половинками застёжки на концах" : "";
+    return `незамкнутая нитка ${ofBeads(count)}${clasp}, слева направо: ${words}.${cut((k.cut ?? 0) + 1)}`;
+  }
+  const next = k.cut === count ? 1 : (k.cut ?? 0) + 1;
+  return k.clasp
+    ? `замкнутое ожерелье ${ofBeads(count)} с застёжкой сверху; по часовой стрелке от застёжки: ${words}.${cut(next)}`
+    : `замкнутое ожерелье ${ofBeads(count)}; по часовой стрелке, начиная сверху: ${words}.${cut(next)}`;
+}
+
+function describeRu(s: NecklaceScene, tongue: Tongue): string {
+  if (s.necklaces.length === 1) {
+    const k = s.necklaces[0]!;
+    const one = sayOneRu(k);
+    return `${one[0]!.toUpperCase()}${one.slice(1)}${k.label ? ` Подпись: ${tongue.own(k.label)}.` : ""}`;
+  }
+  const rows = rowsOf(s);
+  const labelled = s.necklaces.some((k) => k.label);
+  const nameOf = (k: Necklace, i: number) =>
+    k.label
+      ? `Ожерелье ${tongue.own(k.label)}`
+      : `Ожерелье ${i + 1}${labelled ? ", без подписи" : ""}`;
+  return [
+    `${counted(s.necklaces.length, necklaceRu)}${rows.length > 1 ? ` в ${rows.length} рядах, ряд за рядом` : ""}, слева направо.`,
+    ...s.necklaces.map((k, i) => `${nameOf(k, i)}: ${sayOneRu(k)}`),
+  ].join(" ");
+}
+
 export const necklace: Kind = {
   kind: "necklace",
   members: ["kind", "necklaces"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     list(scene.necklaces, "necklaces", problems, 1, 6).forEach((k, i) => {
@@ -366,15 +417,19 @@ export const necklace: Kind = {
         if (k.open) drawOpen(pen, k, x, cy - (k.cut ? 18 : 0));
         else drawClosed(pen, k, { x: x + item.w / 2, y: cy }, r);
         pen.add("</g>");
-        if (k.label) pen.text(x + item.w / 2, y + body + labelH / 2, k.label, { size: 18 });
+        if (k.label)
+          pen.text(x + item.w / 2, y + body + labelH / 2, pen.tongue.own(k.label), {
+            size: 18,
+          });
         x += item.w + colGap;
       }
       y += row.h + rowGap;
     }
     return { width: width + 2 * margin, height: y - rowGap + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as NecklaceScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     if (s.necklaces.length === 1) {
       const one = sayOne(s.necklaces[0]!);
       return `${one[0]!.toUpperCase()}${one.slice(1)}${s.necklaces[0]!.label ? ` It is labelled ${s.necklaces[0]!.label}.` : ""}`;

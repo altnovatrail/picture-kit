@@ -35,3 +35,17 @@ export function pictures(choices: readonly unknown[]): {
 } {
   return { options: choices.map((_, i) => ({ letter: "ABCDEF"[i]! })), choices };
 }
+
+/**
+ * latin finds the words in Latin letters that a Russian text holds, two letters or more in a row:
+ * words of the picture's own that were left in English. A label of letters, as a point AB, counts
+ * too, so a test names those it expects.
+ */
+export function latin(text: string, expected: readonly string[] = []): string[] {
+  return (text.match(/\p{Script=Latin}{2,}/gu) ?? []).filter((word) => !expected.includes(word));
+}
+
+/** drawnWords are the words a picture draws: the content of each of its text elements. */
+export function drawnWords(svg: string): string[] {
+  return [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]!);
+}

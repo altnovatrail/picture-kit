@@ -16,10 +16,11 @@ import {
   searchTour,
   seenOf,
 } from "../src/kinds/puzzlegrid-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { render } from "../src/render.ts";
-import { examples, uses } from "./uses.ts";
+import { drawnWords, examples, latin as latinWords, uses } from "./uses.ts";
 
 const gallery = examples("puzzlegrid") as Obj[];
 
@@ -890,4 +891,89 @@ test("a table of who has what is refused where it does not fit its rule", () => 
   assert.deepEqual(checked({ ...latin, names: ["Ana", "Ben", "Kim"] }), [
     "names: only a grid of rule match has names",
   ]);
+});
+
+const ru = new Tongue("ru");
+
+test("the words of a puzzle grid in Russian name every place, region, cage, sign and number outside", () => {
+  assert.equal(
+    puzzlegrid.describe(gallery[4]!, ru),
+    "Головоломка на сетке: 4 ряда и 4 столбца. Клетки обозначены (ряд, столбец), счёт от 1 с верхнего левого угла. Ряд 1 слева направо: пусто, пусто, пусто, 3. Ряд 2 слева направо: знак вопроса, пусто, пусто, пусто. Ряд 3 слева направо: 4, пусто, пусто, пусто. Ряд 4 слева направо: пусто, пусто, 2, пусто. Знаки между соседними клетками, остриём к меньшему числу: (1, 1) < (1, 2); (2, 3) > (2, 4); (3, 1) > (4, 1); (2, 2) < (3, 2); (3, 3) > (3, 4); (1, 3) < (2, 3).",
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[2]!, ru),
+    /Ряд 4 слева направо: пусто, знак вопроса, синий квадрат, пусто\. Толстые линии делят сетку на 4 области: ряды с 1 по 2 и столбцы с 1 по 2; ряды с 1 по 2 и столбцы с 3 по 4; ряды с 3 по 4 и столбцы с 1 по 2; ряды с 3 по 4 и столбцы с 3 по 4\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[5]!, ru),
+    /4 области: \(1, 1\), \(1, 2\), \(1, 3\) и \(2, 2\); \(1, 4\), \(2, 3\), \(2, 4\) и \(3, 4\);/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[6]!, ru),
+    /Числа вне сетки: над столбцами, слева направо, 2, 3, 1, 2; под столбцами, слева направо, нет, нет, 3, нет; слева от рядов, сверху вниз, 2, 1, 2, 2; справа от рядов, сверху вниз, нет, 4, нет, нет\.$/,
+  );
+  assert.match(puzzlegrid.describe(gallery[7]!, ru), /Клетки с числом закрашены серым\.$/);
+  assert.match(
+    puzzlegrid.describe(gallery[16]!, ru),
+    /Все клетки пустые\. 8 пунктирных рамок, у каждой сумма в верхнем левом углу: сумма 4 — ряд 1 и столбцы с 1 по 2; .*сумма 7 — \(2, 4\), \(2, 5\) и \(3, 5\);/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[17]!, ru),
+    /Справа от рядов, сверху вниз: 2, 0, 2, 1, 1\. Под столбцами, слева направо: 1, 2, 1, 0, 2\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(gallery[18]!, ru),
+    /Ряд 2 слева направо: пусто, нет клетки, 12, пусто, нет клетки, пусто\..* Квадраты «нет клетки» серые: они не входят в сетку\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(latin({ cages: [{ cells: [[2, 2]], sum: 3 }] }), ru),
+    /Пунктирная рамка с суммой в верхнем левом углу: сумма 3 — \(2, 2\)\.$/,
+  );
+  assert.match(
+    puzzlegrid.describe(
+      {
+        kind: "puzzlegrid",
+        rule: "marks",
+        cells: [
+          ["1", { mark: true }, ""],
+          ["", "", { ask: true }],
+        ],
+        noTouch: true,
+      },
+      ru,
+    ),
+    /Ряд 1 слева направо: 1, чёрный шарик, пусто\. Ряд 2 слева направо: пусто, пусто, знак вопроса\./,
+  );
+});
+
+test("a table of who has what in Russian writes its names and words in Russian, small enough to fit", () => {
+  assert.equal(
+    puzzlegrid.describe(table(), ru),
+    "Таблица: 3 ряда и 3 столбца, все клетки пустые. Ряды подписаны слева, сверху вниз: Ана, Бен, Ким. Над столбцами, слева направо: кошка, собака, рыбка.",
+  );
+  const words = table({ names: ["Zoe", "Max", "Ivy"], items: ["bicycle", "sled", "kite"] });
+  const said = render(words, noto, {
+    lang: "ru",
+    texts: { bicycle: "велосипед", sled: "санки", kite: "змей" },
+  });
+  assert.match(
+    said.alt,
+    /Ряды подписаны слева, сверху вниз: Зоя, Макс, Айви\. Над столбцами, слева направо: велосипед, санки, змей\.$/,
+  );
+  // "велосипед" is wider than its column at the usual size, "санки" is not; English never shrinks.
+  assert.match(said.svg, /font-size="12"[^>]*>велосипед<\/text>/);
+  assert.match(said.svg, /font-size="16"[^>]*>санки<\/text>/);
+  assert.match(said.svg, /text-anchor="end"[^>]*>Айви<\/text>/);
+  assert.match(render(words, noto).svg, /font-size="16"[^>]*>bicycle<\/text>/);
+  assert.throws(() => render(words, noto, { lang: "ru" }), /"bicycle": no words in ru/);
+});
+
+test("every example of puzzle grids has its words in Russian, in the picture and in its text", () => {
+  const texts = { red: "красный", blue: "синий", green: "зелёный" };
+  for (const [i, scene] of gallery.entries()) {
+    const said = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latinWords(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latinWords(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+    assert.ok(said.width <= 640, `example ${i + 1}`);
+  }
 });

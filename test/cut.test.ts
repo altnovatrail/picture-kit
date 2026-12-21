@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   bordering,
   type CutScene,
   cut,
+  figureOf,
   gridOf,
   marksIn,
   partShapes,
   sayArea,
+  sayAreaRu,
   sayRows,
 } from "../src/kinds/cut.ts";
 import {
@@ -25,10 +28,12 @@ import {
   tokensOf,
   turned,
 } from "../src/kinds/cut-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
-import { examples } from "./uses.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -429,4 +434,93 @@ test("the parts, their things and their neighbours are read off the cut", () => 
       ["grey", 1],
     ],
   );
+});
+
+test("the words of a cut in Russian say the figure, its things, its parts and the piece", () => {
+  const ru = new Tongue("ru");
+  const said = (scene: Obj) => {
+    const problems: string[] = [];
+    cut.check(scene, problems);
+    assert.deepEqual(problems, []);
+    return cut.describe(scene, ru);
+  };
+  assert.equal(
+    said({
+      kind: "cut",
+      cells: ["###", "###"],
+      marks: [
+        { at: [0, 0], thing: "nature.star" },
+        { at: [1, 2], thing: "nature.star" },
+        { at: [0, 2], thing: { ball: "red" } },
+      ],
+      shaded: [[1, 1]],
+      parts: ["AAB", "CCB"],
+      piece: ["##"],
+    }),
+    "Прямоугольник на клетчатой бумаге площадью 6 клеток, 2 ряда по 3 клетки, ряды и столбцы считаются от левого верхнего угла. Резать можно по линиям сетки. Звёздочки — в ряду 1, столбце 1 и в ряду 2, столбце 3. Красный шарик — в ряду 1, столбце 3. Клетка в ряду 2, столбце 2 серая. Толстая линия разрезает фигуру на 3 части, от A до C. Часть A: ряд 1: столбцы 1 и 2. Часть B: ряд 1: столбец 3; ряд 2: столбец 3. Часть C: ряд 2: столбцы 1 и 2. Рядом — часть: прямоугольник площадью 2 клетки, 1 ряд по 2 клетки.",
+  );
+  assert.equal(
+    said({
+      kind: "cut",
+      cells: ["./###.\\#", "####", "#\\.###/."],
+      lines: "diagonals",
+      shaded: [
+        [1, 0],
+        [1, 3],
+      ],
+      target: ["####", "###.", "###."],
+    }),
+    "Фигура на клетчатой бумаге площадью 8 целых клеток и 4 половинки клеток, в сетке из 3 рядов и 4 столбцов, считая от левого верхнего угла: ряд 1: нижняя правая половинка клетки в столбце 1, столбцы 2 и 3 и нижняя левая половинка клетки в столбце 4; ряд 2: столбцы с 1 по 4; ряд 3: верхняя правая половинка клетки в столбце 1, столбцы 2 и 3 и верхняя левая половинка клетки в столбце 4. Резать можно по линиям сетки и по диагоналям клеток, они нарисованы пунктиром. Серые клетки — в ряду 2, столбце 1 и в ряду 2, столбце 4. Рядом — фигура-цель площадью 10 клеток: ряд 1: столбцы с 1 по 4; ряд 2: столбцы с 1 по 3; ряд 3: столбцы с 1 по 3.",
+  );
+  assert.equal(
+    said({
+      kind: "cut",
+      cells: ["####", "####"],
+      parts: ["AABB", "AABB"],
+      equal: "turns",
+      labels: true,
+      apart: true,
+    }),
+    "Прямоугольник на клетчатой бумаге площадью 8 клеток, 2 ряда по 4 клетки, ряды и столбцы считаются от левого верхнего угла. Резать можно по линиям сетки. Толстая линия разрезает фигуру на 2 части, A и B. Часть A: ряд 1: столбцы 1 и 2; ряд 2: столбцы 1 и 2. Часть B: ряд 1: столбцы 3 и 4; ряд 2: столбцы 3 и 4. На каждой части — её буква. Все части одной формы и размера: каждая — это часть A, повёрнутая. Ниже части нарисованы по отдельности, A и B слева направо, каждая так, как лежит в фигуре.",
+  );
+  assert.ok(
+    said({
+      kind: "cut",
+      cells: ["############"],
+      parts: ["AAAAAABBBBBB"],
+      equal: "flips",
+      target: ["############"],
+    }).endsWith(
+      "каждая — это часть A, повёрнутая или перевёрнутая. Под ним — фигура-цель: прямоугольник площадью 12 клеток, 1 ряд по 12 клеток.",
+    ),
+  );
+  assert.ok(
+    said({
+      kind: "cut",
+      cells: ["############", "#..........."],
+      target: ["###########", "##........."],
+    }).endsWith(
+      "Под ней — фигура-цель площадью 13 клеток: ряд 1: столбцы с 1 по 11; ряд 2: столбцы 1 и 2.",
+    ),
+  );
+});
+
+test("a cut's area in Russian counts its halves of squares", () => {
+  const area = (cells: string[]) => sayAreaRu(figureOf({ kind: "cut", cells }).shape);
+  assert.equal(area(["./#"]), "1 половинка клетки");
+  assert.equal(area(["./#./#"]), "2 половинки клеток");
+  assert.equal(area(["##./#"]), "2 целые клетки и 1 половинка клетки");
+  assert.equal(area(["#"]), "1 клетка");
+});
+
+test("every example of a cut has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("cut").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const titles = (scene: unknown) =>
+    drawnWords(render(scene, noto, { lang: "ru" }).svg).filter((w) => w.length > 1);
+  assert.deepEqual(titles(examples("cut")[3]), ["Фигура", "Часть"]);
+  assert.deepEqual(titles(examples("cut")[5]), ["Фигура", "Цель"]);
 });

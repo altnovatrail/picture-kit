@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { adjective, counted, described, listRu, type Noun, noun, plural } from "../ru.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   areaOf,
@@ -468,15 +470,167 @@ function describe(s: CutScene): string {
   return out.join(" ");
 }
 
+// --- words in Russian ------------------------------------------------------------------------
+
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const columnRu = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const squareRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+const halfRu = noun("f", "половинка", "половинки", "половинок", "половинки");
+const partRu = noun("f", "часть", "части", "частей", "части");
+const wholeRu = adjective("целый");
+
+/** The halves of a square in Russian, by the corner each keeps. */
+const halvesRu: Readonly<Record<string, string>> = {
+  "0,3": "верхняя левая",
+  "0,1": "верхняя правая",
+  "1,2": "нижняя правая",
+  "2,3": "нижняя левая",
+};
+
+/** genitiveRu says a number in the genitive, as after "из": "1 ряда", "3 рядов". */
+const genitiveRu = (k: number, w: Noun) => `${k} ${plural(k, w.few, w.many, w.many)}`;
+
+/** eachRu says a number of squares after "по": "по 1 клетке", "по 3 клетки", "по 5 клеток". */
+const eachRu = (k: number) => `по ${k} ${plural(k, "клетке", "клетки", "клеток")}`;
+
+/** runsRu says numbers in runs: "с 1 по 3, 5 и 7". */
+function runsRu(ns: readonly number[]): string[] {
+  return runs(ns).map((r) => r.replace(/^(\d+) to (\d+)$/, "с $1 по $2"));
+}
+
+const columnsRu = (cols: readonly number[]) =>
+  `${cols.length === 1 ? "столбец" : "столбцы"} ${listRu(runsRu(cols))}`;
+
+/** sayRowsRu says a shape's squares row by row, as sayRows does, in Russian. */
+export function sayRowsRu(shape: Shape): string {
+  const rows = [...new Set(shape.map((q) => q[0]))].sort((a, b) => a - b);
+  return rows
+    .map((r) => {
+      const cells = new Map<number, number[]>();
+      for (const q of shape) if (q[0] === r) cells.set(q[1], [...(cells.get(q[1]) ?? []), q[2]]);
+      const columns = [...cells.keys()].sort((a, b) => a - b);
+      const isWhole = (c: number) => cells.get(c)!.length === 4;
+      const items: string[] = [];
+      let run: number[] = [];
+      const flush = () => {
+        if (run.length > 0) items.push(columnsRu(run));
+        run = [];
+      };
+      for (const c of columns) {
+        if (isWhole(c)) run.push(c + 1);
+        else {
+          flush();
+          const corner = [...cells.get(c)!].sort((a, b) => a - b).join(",");
+          items.push(`${halvesRu[corner]} половинка клетки в столбце ${c + 1}`);
+        }
+      }
+      flush();
+      return `ряд ${r + 1}: ${listRu(items)}`;
+    })
+    .join("; ");
+}
+
+/** sayAreaRu says an area: "12 клеток", "10 целых клеток и 2 половинки клеток". */
+export function sayAreaRu(shape: Shape): string {
+  const counts = new Map<string, number>();
+  for (const q of shape) counts.set(`${q[0]},${q[1]}`, (counts.get(`${q[0]},${q[1]}`) ?? 0) + 1);
+  const whole = [...counts.values()].filter((v) => v === 4).length;
+  const half = counts.size - whole;
+  if (half === 0) return counted(whole, squareRu);
+  const halves = `${counted(half, halfRu)} ${half === 1 ? "клетки" : "клеток"}`;
+  return whole === 0 ? halves : `${described(wholeRu, squareRu, whole)} и ${halves}`;
+}
+
+/** sayBlockRu says a piece or the target, as sayBlock does, in Russian. */
+function sayBlockRu(shape: Shape): string {
+  const box = rectangleOf(shape);
+  return box
+    ? `: прямоугольник площадью ${sayAreaRu(shape)}, ${counted(box[0], rowRu)} ${eachRu(box[1])}`
+    : ` площадью ${sayAreaRu(shape)}: ${sayRowsRu(shape)}`;
+}
+
+/** partsRu names the parts by their letters: "A и B", "от A до C". */
+const partsRu = (k: number) => (k === 2 ? "A и B" : `от A до ${letters[k - 1]}`);
+
+const upper = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+
+function describeRu(s: CutScene): string {
+  const { grid, shape } = figureOf(s);
+  const box = rectangleOf(shape);
+  const out = [
+    box
+      ? `Прямоугольник на клетчатой бумаге площадью ${sayAreaRu(shape)}, ${counted(box[0], rowRu)} ${eachRu(box[1])}, ряды и столбцы считаются от левого верхнего угла.`
+      : `Фигура на клетчатой бумаге площадью ${sayAreaRu(shape)}, в сетке из ${genitiveRu(grid.rows, rowRu)} и ${genitiveRu(grid.cols, columnRu)}, считая от левого верхнего угла: ${sayRowsRu(shape)}.`,
+    s.lines === "diagonals"
+      ? "Резать можно по линиям сетки и по диагоналям клеток, они нарисованы пунктиром."
+      : "Резать можно по линиям сетки.",
+  ];
+  const at = (a: readonly [number, number]) => `в ряду ${a[0] + 1}, столбце ${a[1] + 1}`;
+  const places = (all: readonly (readonly [number, number])[]) =>
+    all.length === 1
+      ? at(all[0]!)
+      : `${all
+          .slice(0, -1)
+          .map((p) => at(p))
+          .join("; ")} и ${at(all[all.length - 1]!)}`;
+  const things = new Map<string, Mark[]>();
+  for (const m of s.marks ?? [])
+    things.set(JSON.stringify(m.thing), [...(things.get(JSON.stringify(m.thing)) ?? []), m]);
+  for (const marks of things.values()) {
+    const word = nounOf(marks[0]!.thing);
+    out.push(
+      `${upper(marks.length === 1 ? word.one : word.pl)} — ${places(marks.map((m) => m.at))}.`,
+    );
+  }
+  if (s.shaded)
+    out.push(
+      s.shaded.length === 1
+        ? `Клетка ${at(s.shaded[0]!)} серая.`
+        : `Серые клетки — ${places(s.shaded)}.`,
+    );
+  if (s.parts) {
+    const shapes = partShapes(s);
+    out.push(
+      `Толстая линия разрезает фигуру на ${counted(shapes.length, partRu)}, ${partsRu(shapes.length)}.`,
+      ...shapes.map((p, k) => `Часть ${letters[k]}: ${sayRowsRu(p)}.`),
+    );
+    if (s.labels) out.push("На каждой части — её буква.");
+    if (s.equal)
+      out.push(
+        `Все части одной формы и размера: каждая — это часть A, ${s.equal === "flips" ? "повёрнутая или перевёрнутая" : "повёрнутая"}.`,
+      );
+  }
+  const side = layoutOf(s).beside ? "Рядом" : box ? "Под ним" : "Под ней";
+  if (s.piece) {
+    const piece = shapeOf(gridOf(s.piece, "#."), (x) => x === "#");
+    out.push(`${side} — часть${sayBlockRu(piece)}.`);
+  }
+  if (s.target) {
+    const target = shapeOf(gridOf(s.target, "#."), (x) => x === "#");
+    out.push(`${side} — фигура-цель${sayBlockRu(target)}.`);
+  }
+  if (s.apart)
+    out.push(
+      `Ниже части нарисованы по отдельности, ${partsRu(partShapes(s).length)} слева направо, каждая так, как лежит в фигуре.`,
+    );
+  return out.join(" ");
+}
+
 // --- the drawing ------------------------------------------------------------------------------
 
 type Block = { title?: string; shape: Shape; rows: number; cols: number };
 
-function blocksOf(s: CutScene): Block[] {
+/** The titles over the figure, the piece and the target, in each language. */
+const titles = {
+  en: { figure: "Figure", piece: "Piece", target: "Target" },
+  ru: { figure: "Фигура", piece: "Часть", target: "Цель" },
+} as const;
+
+function blocksOf(s: CutScene, lang: Lang = "en"): Block[] {
   const out: Block[] = [];
   for (const [title, rows] of [
-    ["Piece", s.piece],
-    ["Target", s.target],
+    [titles[lang].piece, s.piece],
+    [titles[lang].target, s.target],
   ] as const)
     if (rows) {
       const grid = gridOf(rows, "#.");
@@ -700,14 +854,15 @@ function drawApart(
 }
 
 function drawScene(s: CutScene, pen: Pen): { width: number; height: number } {
+  const lang = pen.tongue.lang;
   const l = layoutOf(s);
   const { grid } = figureOf(s);
   const size = l.cell;
-  const others = blocksOf(s);
+  const others = blocksOf(s, lang);
   const titled = others.length > 0;
   const top = margin + (titled && l.beside ? captionHigh : 0);
   if (titled && l.beside)
-    pen.text(margin, margin + 9, "Figure", { size: 15, weight: 600, anchor: "start" });
+    pen.text(margin, margin + 9, titles[lang].figure, { size: 15, weight: 600, anchor: "start" });
   drawFigure(pen, s, margin, top, size);
   let width = grid.cols * size;
   let bottom = top + grid.rows * size;
@@ -749,6 +904,7 @@ function widestApart(s: CutScene, size: number, room: number): number {
 
 export const cut: Kind = {
   kind: "cut",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "cells",
@@ -769,7 +925,8 @@ export const cut: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as CutScene, pen);
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as CutScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as CutScene;
+    return tongue.lang === "ru" ? describeRu(s) : describe(s);
   },
 };

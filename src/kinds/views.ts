@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, type Noun, noun, plural as pluralRu } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -204,9 +206,22 @@ function gridOf(v: View): { across: number; high: number } {
   return { across: v.length, high: Math.max(...(v as number[])) };
 }
 
+/** The words of a view's side in Russian: "вид спереди". */
+const sidesRu: Readonly<Record<Side, string>> = {
+  front: "вид спереди",
+  back: "вид сзади",
+  left: "вид слева",
+  right: "вид справа",
+  top: "вид сверху",
+};
+
+/** The word at the arrow that marks the front of a building. */
+const frontWord = (lang: Lang) => (lang === "ru" ? "спереди" : "front");
+
 /** captionOf is the words under a view. */
-function captionOf(p: ViewsPanel): string {
+function captionOf(p: ViewsPanel, lang: Lang): string {
   if (p.from === undefined) return p.label ?? "";
+  if (lang === "ru") return sidesRu[p.from];
   return p.from === "top" ? "from above" : `from the ${p.from}`;
 }
 
@@ -222,7 +237,11 @@ function floorOf(heights: readonly (readonly number[])[]) {
 const underPlan = 50;
 
 /** buildingBox is the size of the building at an edge of the cubes, or of the plan at a cell. */
-function buildingBox(s: ViewsScene, size: number): { w: number; h: number; body: number } {
+function buildingBox(
+  s: ViewsScene,
+  size: number,
+  lang: Lang,
+): { w: number; h: number; body: number } {
   const heights = s.heights!;
   if (s.plan) {
     const body = heights.length * size;
@@ -230,7 +249,7 @@ function buildingBox(s: ViewsScene, size: number): { w: number; h: number; body:
   }
   const f = floorOf(heights as number[][]);
   const body = ((f.vMax - f.vMin) * size) / 2;
-  const { left, under } = arrowRoom(heights[0]!.length, size);
+  const { left, under } = arrowRoom(heights[0]!.length, size, lang);
   return { w: (f.uMax - f.uMin) * across * size + left, h: body + under, body };
 }
 
@@ -238,18 +257,18 @@ function buildingBox(s: ViewsScene, size: number): { w: number; h: number; body:
  * arrowRoom is how far the arrow at the front of a drawn building and its word reach out to the
  * left of the floor and below it: the arrow stands off the middle of the front edge.
  */
-function arrowRoom(places: number, size: number): { left: number; under: number } {
+function arrowRoom(places: number, size: number, lang: Lang): { left: number; under: number } {
   const out = arrowOff + arrowLength;
-  const word = textWidth("front", captionSize) / 2;
+  const word = textWidth(frontWord(lang), captionSize) / 2;
   return {
     left: Math.max(0, out * across + word - (places / 2) * across * size),
     under: Math.max(0, out / 2 + wordBelow + captionSize / 2 + 2 - (places * size) / 4),
   };
 }
 
-function panelSize(p: ViewsPanel, view: View, cell: number): { w: number; h: number } {
+function panelSize(p: ViewsPanel, view: View, cell: number, lang: Lang): { w: number; h: number } {
   const g = gridOf(view);
-  const caption = captionOf(p);
+  const caption = captionOf(p, lang);
   return {
     w: Math.max(g.across * cell, caption ? textWidth(caption, captionSize) : 0),
     h: g.high * cell + (caption ? captionGap + captionSize / 2 : 0),
@@ -261,11 +280,11 @@ function panelSize(p: ViewsPanel, view: View, cell: number): { w: number; h: num
  * building, or under it. The limits of a building and of its views make them fit at the least
  * sizes, under it.
  */
-function layoutOf(s: ViewsScene): Layout | undefined {
+function layoutOf(s: ViewsScene, lang: Lang): Layout | undefined {
   const panels = s.views ?? [];
   const shown = panels.map((p) => shownOf(s, p));
   for (let cell = biggestCell; cell >= smallestCell; cell -= 2) {
-    const sizes = panels.map((p, i) => panelSize(p, shown[i]!, cell));
+    const sizes = panels.map((p, i) => panelSize(p, shown[i]!, cell, lang));
     const rowW = sizes.reduce((sum, z) => sum + z.w, 0) + gap * Math.max(0, sizes.length - 1);
     const gridH = Math.max(0, ...shown.map((v) => gridOf(v).high * cell));
     const panelsH = Math.max(0, ...sizes.map((z) => z.h));
@@ -288,7 +307,7 @@ function layoutOf(s: ViewsScene): Layout | undefined {
     const big = s.plan ? planCell : biggestEdge;
     const small = s.plan ? smallestPlanCell : smallestEdge;
     for (let size = big; size >= small; size -= 2) {
-      const box = buildingBox(s, size);
+      const box = buildingBox(s, size, lang);
       if (box.body > buildingHigh) continue;
       const beside = box.w + (panels.length > 0 ? gap + rowW : 0);
       if (beside <= room) {
@@ -375,7 +394,7 @@ function drawPanel(
         "stroke-linecap": "round",
       });
   }
-  const caption = captionOf(p);
+  const caption = captionOf(p, pen.tongue.lang);
   if (caption)
     pen.text(at.x + at.w / 2, at.base + captionGap, caption, {
       size: captionSize,
@@ -445,7 +464,7 @@ function drawPlan(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]>): 
   const middle = left + (places * c) / 2;
   const bottom = b.y + rows * c;
   arrow(pen, { x: middle, y: bottom + 30 }, { x: middle, y: bottom + 6 });
-  pen.text(middle, bottom + 42, "front", { size: captionSize, weight: 600 });
+  pen.text(middle, bottom + 42, frontWord(pen.tongue.lang), { size: captionSize, weight: 600 });
 }
 
 function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]>): void {
@@ -459,7 +478,7 @@ function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]
   const places = map[0]!.length;
   const f = floorOf(map);
   const e = b.size;
-  const { left } = arrowRoom(places, e);
+  const { left } = arrowRoom(places, e, pen.tongue.lang);
   const at = projector(e, b.x + left - f.uMin * across * e, b.y - (f.vMin * e) / 2);
   pen.el("path", {
     class: "floor",
@@ -481,7 +500,10 @@ function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]
   const tip = { x: mid.x + way.x * arrowOff, y: mid.y + way.y * arrowOff };
   const tail = { x: tip.x + way.x * arrowLength, y: tip.y + way.y * arrowLength };
   arrow(pen, tail, tip);
-  pen.text(tail.x, tail.y + wordBelow, "front", { size: captionSize, weight: 600 });
+  pen.text(tail.x, tail.y + wordBelow, frontWord(pen.tongue.lang), {
+    size: captionSize,
+    weight: 600,
+  });
 }
 
 const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
@@ -514,6 +536,54 @@ function sayBuilding(s: ViewsScene): string {
   if (s.plan)
     return `The plan of a building of ${color} cubes, the front at the bottom: a grid of ${grid}, each with the number of cubes stacked on it, an empty square for none; from the back row to the front row and from left to right: ${stacks}.`;
   return `A building of ${color} cubes on a floor of ${grid}, seen from the front, the right and above, an arrow marking the front; how many cubes are stacked on each square, from the back row to the front row and from left to right: ${stacks}.`;
+}
+
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const squareRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+
+/** fromRu says a number after "из", in the genitive: "из 1 ряда", "из 3 рядов". */
+const fromRu = (k: number, w: Noun) => `из ${k} ${pluralRu(k, w.few, w.many, w.many)}`;
+
+/** eachRu says a number after "по": "по 1 клетке", "по 3 клетки", "по 5 клеток". */
+const eachRu = (k: number) => `по ${k} ${pluralRu(k, "клетке", "клетки", "клеток")}`;
+
+const sayStackRu = (h: Stack) => (h === "?" ? "знак вопроса" : String(h));
+
+/** sayViewRu words what a view shows, in Russian. */
+function sayViewRu(view: View): string {
+  if (isTop(view))
+    return `${counted(view.length, rowRu)} клеток, от заднего к переднему, слева направо, 1 — закрашенная клетка, 0 — пустая: ${(view as number[][]).map((row) => row.join(", ")).join("; ")}`;
+  const v = view as number[];
+  if (v.length === 1) return `один столбец высотой ${counted(v[0]!, squareRu)}`;
+  return `высота столбцов в клетках слева направо: ${listRu(v.map((v) => String(v)))}`;
+}
+
+function sayPanelRu(s: ViewsScene, p: ViewsPanel): string {
+  if (p.from === undefined) return `${p.label ? `вид ${p.label}` : "вид"}, ${sayViewRu(p.shows!)}`;
+  if (p.ask) return `${sidesRu[p.from]}, рамка со знаком вопроса`;
+  return `${sidesRu[p.from]}, ${sayViewRu(shownOf(s, p))}`;
+}
+
+function sayBuildingRu(s: ViewsScene): string {
+  const heights = s.heights!;
+  const color = colorsRu[s.color ?? "white"].gpl;
+  const grid = `${fromRu(heights.length, rowRu)} ${eachRu(heights[0]!.length)}`;
+  const stacks = heights.map((row) => row.map((h) => sayStackRu(h)).join(", ")).join("; ");
+  if (s.plan)
+    return `План постройки из ${color} кубиков, передняя сторона внизу: сетка ${grid}, в каждой клетке число кубиков на ней, пустая клетка — ни одного; от заднего ряда к переднему и слева направо: ${stacks}.`;
+  return `Постройка из ${color} кубиков на полу ${grid}, видна спереди, справа и сверху, стрелка показывает переднюю сторону; сколько кубиков стоит на каждой клетке, от заднего ряда к переднему и слева направо: ${stacks}.`;
+}
+
+function describeRu(s: ViewsScene): string {
+  const panels = (s.views ?? []).map((p) => sayPanelRu(s, p));
+  if (!s.heights) {
+    if (panels.length === 1 && s.views![0]!.from === undefined)
+      return `Вид постройки из кубиков: ${sayViewRu(s.views![0]!.shows!)}.`;
+    return `Виды постройки из кубиков: ${panels.join("; ")}.`;
+  }
+  const building = sayBuildingRu(s);
+  if (panels.length === 0) return building;
+  return `${building} Рядом ${panels.length === 1 ? "её вид" : "её виды"}: ${panels.join("; ")}.`;
 }
 
 /** checkPanels holds the views to the building: computed, asked, shown or found. */
@@ -579,6 +649,7 @@ function checkAgree(s: ViewsScene, problems: Problems): void {
 
 export const views: Kind = {
   kind: "views",
+  languages: ["en", "ru"],
   members: ["kind", "heights", "plan", "views", "color"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -625,7 +696,7 @@ export const views: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ViewsScene;
-    const layout = layoutOf(s)!;
+    const layout = layoutOf(s, pen.tongue.lang)!;
     if (layout.building) drawBuilding(pen, s, layout.building);
     const fill = viewFill(s.color ?? "white");
     (s.views ?? []).forEach((p, i) => {
@@ -633,8 +704,9 @@ export const views: Kind = {
     });
     return { width: layout.width, height: layout.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as ViewsScene;
+    if (tongue.lang === "ru") return describeRu(s);
     const panels = (s.views ?? []).map((p) => sayPanel(s, p));
     if (!s.heights) {
       if (panels.length === 1 && s.views![0]!.from === undefined)

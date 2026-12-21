@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { grid } from "../src/kinds/grid.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
-import { uses } from "./uses.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -391,4 +394,139 @@ test("the labels on the right and below hold one for each row and column", () =>
   assert.deepEqual(problems({ kind: "grid", cells, sideLabels: ["1"] }), [
     "scene.sideLabels: not a member of this kind",
   ]);
+});
+
+const ru = new Tongue("ru");
+
+test("the words of a grid in Russian say its cells row by row, its colours and its walls", () => {
+  assert.equal(
+    grid.describe(
+      {
+        kind: "grid",
+        cells: [
+          [null, { text: "4", fill: "blue" }, { thing: "fruit.pear", fill: "red" }],
+          [{ fill: "blue" }, { ask: true }, ""],
+        ],
+        walls: [
+          { cell: [1, 2], side: "bottom" },
+          { cell: [2, 1], side: "left" },
+        ],
+        doors: [{ cell: [1, 2], side: "bottom" }],
+        path: {
+          through: [
+            [2, 1],
+            [2, 2],
+            [2, 3],
+          ],
+          color: "green",
+        },
+      },
+      ru,
+    ),
+    "Сетка: 2 ряда, 3 столбца; 1 место вне поля: (ряд 1, столбец 1). Ряд 1 слева направо: нет клетки, «4» на синем, груша на красном. Ряд 2 слева направо: синяя, ?, пустая. Цвета клеток: 2 синие клетки, 1 красная клетка; ещё 2 клетки без цвета. Толстые стены: между клетками (ряд 1, столбец 2) и (ряд 2, столбец 2); по левой стороне клетки (ряд 2, столбец 1). Проходы в стенах: между клетками (ряд 1, столбец 2) и (ряд 2, столбец 2). Зелёная линия со стрелкой идёт от клетки (ряд 2, столбец 1) через клетку (ряд 2, столбец 2) к клетке (ряд 2, столбец 3).",
+  );
+});
+
+test("the words of a grid in Russian say its labels, its rooms and its jumps", () => {
+  assert.equal(
+    grid.describe(
+      {
+        kind: "grid",
+        cells: [
+          ["", ""],
+          ["", ""],
+        ],
+        walls: "all",
+        rowLabels: ["Bo", "B"],
+        colLabels: ["1", "2"],
+        rightLabels: ["5", "6"],
+        bottomLabels: ["7", "8"],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+            [2, 2],
+          ],
+          style: "jumps",
+          labels: ["+1", "+2"],
+        },
+      },
+      ru,
+    ),
+    "Сетка: 2 ряда, 2 столбца. Ряды подписаны сверху вниз: Бо, B. Столбцы подписаны слева направо: 1, 2. Справа от рядов, сверху вниз: 5, 6. Под столбцами, слева направо: 7, 8. Все клетки пустые. Каждая клетка — комната со стенами со всех сторон. 2 красных прыжка: из клетки (ряд Бо, столбец 1) в клетку (ряд Бо, столбец 2), с подписью «+1»; из клетки (ряд Бо, столбец 2) в клетку (ряд B, столбец 2), с подписью «+2».",
+  );
+  assert.match(
+    grid.describe(
+      {
+        kind: "grid",
+        cells: [["", ""]],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+          ],
+        },
+      },
+      ru,
+    ),
+    /Красная линия со стрелкой идёт от клетки \(ряд 1, столбец 1\) к клетке \(ряд 1, столбец 2\)\.$/,
+  );
+  assert.match(
+    grid.describe(
+      {
+        kind: "grid",
+        cells: [["", "Bo"]],
+        path: {
+          through: [
+            [1, 1],
+            [1, 2],
+          ],
+        },
+      },
+      ru,
+    ),
+    /Ряд 1 слева направо: пустая, «Бо»\./,
+  );
+});
+
+test("a grid draws a name of its labels and cells in Russian, and measures it", () => {
+  const scene = {
+    kind: "grid",
+    cells: [[{ text: "Eli" }, ""]],
+    rowLabels: ["Bo"],
+    rightLabels: ["Gus"],
+    path: {
+      through: [
+        [1, 1],
+        [1, 2],
+      ],
+      style: "jumps",
+      labels: ["Ann"],
+    },
+  };
+  const said = render(scene, noto, { lang: "ru" });
+  for (const word of ["Эли", "Бо", "Гас", "Энн"])
+    assert.ok(drawnWords(said.svg).includes(word), word);
+  assert.deepEqual(latin(drawnWords(said.svg).join(" ")), []);
+  const week = render(examples("grid")[16], noto, { lang: "ru" });
+  assert.deepEqual(drawnWords(week.svg).slice(-7), ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]);
+  assert.throws(
+    () => render({ kind: "grid", cells: [["ab"]] }, noto, { lang: "ru" }),
+    /"ab": no words in ru/,
+  );
+  assert.equal(
+    render({ kind: "grid", cells: [["ab"]] }, noto, {
+      lang: "ru",
+      texts: { ab: "аб" },
+    }).alt.includes("«аб»"),
+    true,
+  );
+});
+
+test("every example of grids has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("grid").entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

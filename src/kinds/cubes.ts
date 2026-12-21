@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, described, listRu, type Noun, noun, plural as pluralRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
@@ -432,9 +434,114 @@ function sayStructure(st: Structure): string {
   return `${out}.`;
 }
 
+// --- words in Russian ----------------------------------------------------------------------
+
+const cubeRu: Noun = noun("m", "кубик", "кубика", "кубиков", "кубики");
+/** The faces of a cube in Russian: an adjective of "грань", in the nominative and the prepositional. */
+const faceRu: Record<Face, { nom: string; at: string }> = {
+  top: { nom: "верхняя", at: "верхней" },
+  front: { nom: "передняя", at: "передней" },
+  right: { nom: "правая", at: "правой" },
+};
+
+function whereRu(c: { x: number; y: number; z: number }, o: { x: number; y: number }): string {
+  return `в ряду ${ordinal(c.y - o.y)}, на месте ${ordinal(c.x - o.x)}, на уровне ${ordinal(c.z)}`;
+}
+
+/** sayStructureRu says a structure in Russian, the same facts as sayStructure, in its order. */
+function sayStructureRu(st: Structure): string {
+  const told = said(cubesOf(st));
+  const cubes = told.map((t) => t.cube);
+  const unseen = new Set(told.filter((t) => !t.shows).map((t) => t.cube));
+  const o = { x: Math.min(...cubes.map((c) => c.x)), y: Math.min(...cubes.map((c) => c.y)) };
+  const rows = Math.max(...cubes.map((c) => c.y)) - o.y + 1;
+  const places = Math.max(...cubes.map((c) => c.x)) - o.x + 1;
+  const stack = (x: number, y: number) =>
+    cubes.filter((c) => c.x === x + o.x && c.y === y + o.y).sort((a, b) => a.z - b.z);
+  const upright = cubes.every(
+    (c) => c.z === 0 || stack(c.x - o.x, c.y - o.y)[c.z - 1]?.z === c.z - 1,
+  );
+  const inSight = cubes.filter((c) => !unseen.has(c));
+  const used = colorNames.filter((name) => inSight.some((c) => c.color === name));
+  const one = used.length === 1;
+  const color = (c: Cube) => (unseen.has(c) ? "не виден" : colorsRu[c.color].m);
+  const of = (k: number) => `${k} ${pluralRu(k, "кубика", "кубиков", "кубиков")}`;
+  const allOf = one ? `${colorsRu[used[0]!].gpl} ` : "";
+  let out: string;
+  if (upright && rows === 1 && places === 1) {
+    out = `одна стопка из ${of(cubes.length)}; снизу вверх: ${cubes
+      .sort((a, b) => a.z - b.z)
+      .map(color)
+      .join(", ")}`;
+  } else if (upright) {
+    const lines = Array.from({ length: rows }, (_, y) =>
+      Array.from({ length: places }, (_, x) => {
+        const st_ = stack(x, y);
+        return one || st_.length === 0
+          ? String(st_.length)
+          : `${st_.length} (${st_.map(color).join(", ")})`;
+      }).join(", "),
+    );
+    out = `стопки из ${allOf}кубиков, ${rows} ${pluralRu(rows, "ряд", "ряда", "рядов")} по ${places} ${pluralRu(places, "месту", "места", "мест")}; вид сверху — сколько кубиков стоит на каждом месте, от заднего ряда к переднему, слева направо${one ? "" : " (в скобках их цвета снизу вверх)"}: ${lines.join("; ")}`;
+  } else {
+    const levels = Math.max(...cubes.map((c) => c.z)) + 1;
+    const say = Array.from({ length: levels }, (_, z) => {
+      const rowsAt = Array.from({ length: rows }, (_, y) => {
+        const here = cubes
+          .filter((c) => c.z === z && c.y - o.y === y)
+          .sort((a, b) => a.x - b.x)
+          .map((c) => `${ordinal(c.x - o.x)}${one ? "" : ` (${colorsRu[c.color].m})`}`);
+        return here.length
+          ? `ряд ${ordinal(y)}: ${here.length} ${pluralRu(here.length, "кубик", "кубика", "кубиков")} на ${here.length === 1 ? "месте" : "местах"} ${listRu(here)}`
+          : "";
+      }).filter(Boolean);
+      return `${z === 0 ? "уровень" : "Уровень"} ${ordinal(z)} — ${rowsAt.join("; ")}`;
+    });
+    out = `видны ${one ? `${colorsRu[used[0]!].pl} ` : ""}кубики на ${levels} ${pluralRu(levels, "уровне", "уровнях", "уровнях")} от стола вверх; ряды от заднего к переднему, места слева направо: ${say.join(". ")}`;
+  }
+  if (!one)
+    out += `. Видно: ${listRu(used.map((name) => described(colorsRu[name], cubeRu, inSight.filter((c) => c.color === name).length)))}`;
+  const painted = cubes.filter((c) => c.faces);
+  if (painted.length > 0)
+    out += `. Покрашенные грани: ${painted
+      .map(
+        (c) =>
+          `у кубика ${whereRu(c, o)} ${listRu(
+            faces
+              .filter((f) => c.faces![f])
+              .map((f) => `${faceRu[f].nom} грань ${colorsRu[c.faces![f]!].f}`),
+          )}`,
+      )
+      .join("; ")}`;
+  for (const m of st.marks ?? [])
+    out += `. На ${faceRu[m.face].at} грани кубика ${whereRu({ x: m.cube[0], y: m.cube[1], z: m.cube[2] }, o)}: ${wordOf(m.thing, 1, "ru")}`;
+  return `${out}.`;
+}
+
+/**
+ * headRu names a structure in Russian: by its label when it holds words, a name or a caption, alone
+ * in the nominative — «Зара» —; else by its letter or its place — «Постройка A», «Постройка 2».
+ */
+function headRu(st: Structure, i: number, tongue: Tongue): string {
+  if (st.label === undefined) return `Постройка ${i + 1}`;
+  const label = tongue.own(st.label);
+  if (nameOf(st.label) || /\p{L}{2}/u.test(label))
+    return `${label[0]!.toUpperCase()}${label.slice(1)}`;
+  return `Постройка ${label}`;
+}
+
+function describeRu(sts: readonly Structure[], tongue: Tongue): string {
+  if (sts.length === 1) return `Постройка из кубиков: ${sayStructureRu(sts[0]!)}`;
+  const k = sts.length;
+  return `${k} ${pluralRu(k, "постройка", "постройки", "построек")} из кубиков, стоят рядом. ${sts
+    .map((st, i) => `${headRu(st, i, tongue)}: ${sayStructureRu(st)}`)
+    .join(" ")}`;
+}
+
 export const cubes: Kind = {
   kind: "cubes",
   members: ["kind", "structures"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const structures = list(scene.structures, "structures", problems, 1, 4);
@@ -460,20 +567,22 @@ export const cubes: Kind = {
     sts.forEach((st, i) => {
       const b = bounds[i]!;
       const w = (b.uMax - b.uMin) * across * s;
-      const bw = Math.max(w, st.label ? textWidth(st.label, 18) : 0);
+      const label = st.label === undefined ? undefined : pen.tongue.own(st.label);
+      const bw = Math.max(w, label ? textWidth(label, 18) : 0);
       const at = projector(
         s,
         x + (bw - w) / 2 - b.uMin * across * s,
         margin + high - (b.vMax * s) / 2,
       );
       drawStructure(pen, st, all[i]!, at);
-      if (st.label) pen.text(x + bw / 2, margin + high + 24, st.label, { size: 18 });
+      if (label) pen.text(x + bw / 2, margin + high + 24, label, { size: 18 });
       x += bw + gap;
     });
     return { width: x - gap + margin, height: margin + high + (labelled ? 40 : 0) + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const sts = (scene as unknown as CubesScene).structures;
+    if (tongue.lang === "ru") return describeRu(sts, tongue);
     if (sts.length === 1) {
       const said = sayStructure(sts[0]!);
       return `A structure of cubes: ${said}`;

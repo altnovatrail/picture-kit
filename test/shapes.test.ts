@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { shapes } from "../src/kinds/shapes.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -186,4 +190,110 @@ test("every limit refuses with its path", () => {
     ),
     ["facts.values[1]: the red triangle has a value already"],
   );
+});
+
+const shapesRu: Obj[] = [
+  {
+    kind: "shapes",
+    rows: [
+      {
+        label: "A",
+        items: [
+          { shape: "circle", color: "red", size: "small" },
+          { op: "+" },
+          { shape: "star", color: "blue", size: "medium", label: "1" },
+          { op: "×" },
+          { number: "2" },
+          { op: "=" },
+          { number: "?" },
+        ],
+      },
+      {
+        items: [
+          { shape: "heart", color: "pink" },
+          { op: "-" },
+          { number: "3" },
+          { op: "<" },
+          { ask: true },
+          { op: ">" },
+          { number: "1" },
+        ],
+      },
+      {
+        items: [
+          {
+            tower: [
+              { shape: "square", color: "green" },
+              { shape: "triangle", color: "yellow", size: "small" },
+            ],
+          },
+          {
+            pile: [
+              { shape: "circle", color: "red" },
+              { shape: "moon", color: "yellow" },
+            ],
+          },
+          { shape: "hexagon", color: "purple" },
+        ],
+      },
+    ],
+  },
+  {
+    kind: "shapes",
+    rows: [
+      {
+        items: [
+          { shape: "oval", color: "orange" },
+          { shape: "diamond", color: "blue" },
+        ],
+      },
+    ],
+  },
+  {
+    kind: "shapes",
+    table: {
+      cells: [
+        [
+          { shape: "circle", color: "red" },
+          { shape: "star", color: "blue", size: "small" },
+        ],
+        [
+          { shape: "star", color: "blue" },
+          { shape: "circle", color: "red" },
+        ],
+      ],
+      right: ["7", "?"],
+      below: ["7", "?"],
+    },
+  },
+];
+
+test("the words of shapes in Russian say every shape, operator, tower, pile and total", () => {
+  const said = [
+    "Ряд A: маленький красный круг плюс средняя синяя звезда с надписью 1 умножить на 2 равно знак вопроса. Ряд 2: розовое сердечко минус 3 меньше, чем знак вопроса больше, чем 1. Ряд 3: башня из 2 фигур, стоящих одна на другой, снизу вверх: зелёный квадрат, маленький жёлтый треугольник; стопка из 2 фигур, лежащих одна на другой, от нижней к верхней: красный круг, жёлтая луна; фиолетовый шестиугольник.",
+    "Оранжевый овал, синий ромб.",
+    "Таблица фигур: 2 ряда по 2. Ряд 1: красный круг, маленькая синяя звезда; сумма ряда — 7. Ряд 2: синяя звезда, красный круг; сумма ряда — знак вопроса. Суммы столбцов слева направо: 7, знак вопроса.",
+  ];
+  shapesRu.forEach((scene, i) => {
+    assert.deepEqual(refuse(scene), [], `scene ${i + 1}`);
+    assert.equal(shapes.describe(scene, new Tongue("ru")), said[i], `scene ${i + 1}`);
+  });
+});
+
+test("every example of shapes has its words in Russian, and a row's label is drawn in the language", () => {
+  // The signs < and > stand in the markup as &lt; and &gt;, which are no words.
+  const words = (svg: string) => drawnWords(svg).join(" ").replace(/&\w+;/g, "");
+  for (const [i, scene] of examples("shapes").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(words(ru.svg)), [], `example ${i + 1}`);
+  }
+  const labelled = {
+    kind: "shapes",
+    rows: [{ label: "ab", items: [{ shape: "circle", color: "red" }] }],
+  };
+  assert.throws(() => render(labelled, noto, { lang: "ru" }), /"ab": no words in ru/);
+  const ru = render(labelled, noto, { lang: "ru", texts: { ab: "аб" } });
+  assert.deepEqual(drawnWords(ru.svg), ["аб"]);
+  assert.equal(ru.alt, "Ряд аб: красный круг.");
 });

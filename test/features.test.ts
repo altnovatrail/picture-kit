@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   boxOf,
   conditionWords,
@@ -11,9 +12,11 @@ import {
   questionWords,
   type TreeNode,
 } from "../src/kinds/features.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { check, render, SceneError } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -505,4 +508,126 @@ test("every limit refuses with its path", () => {
 test("a scene's type is what its examples hold", () => {
   const scene: FeaturesScene = { kind: "features", cards: [{ color: "red" }] };
   assert.deepEqual(refuse(scene as unknown as Obj), []);
+});
+
+const featuresRu: Obj[] = [
+  {
+    kind: "features",
+    perRow: 3,
+    rules: [
+      { feature: "eyes", is: 3 },
+      { feature: "hat", is: true, not: true },
+    ],
+    cards: [
+      { color: "red", eyes: 3, label: "Zog" },
+      { color: "blue", body: "oval", hat: true, mouth: "sad", label: "B" },
+      { color: "red", pattern: "spots", legs: 0, label: "C" },
+      { color: "green", body: "triangle", tail: true, horns: 1, label: "D" },
+      { ask: true, label: "E" },
+    ],
+  },
+  {
+    kind: "features",
+    groups: [
+      {
+        title: "Pibs",
+        cards: [
+          { color: "red", pattern: "stripes" },
+          { color: "red", mouth: "open" },
+        ],
+      },
+      { cards: [{ color: "red", body: "square" }] },
+    ],
+  },
+  {
+    kind: "features",
+    cards: [
+      { color: "yellow", horns: 2 },
+      { color: "pink", legs: 4 },
+    ],
+    tree: {
+      feature: "horns",
+      is: 2,
+      yes: { box: "A" },
+      no: { feature: "color", is: "pink", yes: { box: "B" }, no: { box: "C" } },
+    },
+  },
+  { kind: "features", cards: [{ color: "gray" }] },
+];
+
+test("the words of features in Russian say every card, rule, group and question", () => {
+  const said = [
+    "5 карточек с существами в 2 рядах по 3, последний ряд короче. Над карточками 2 правила: галочка — признак, который должен быть, крестик — признак, которого быть не должно; галочка у слов «3 глаза»; крестик у слов «есть шляпа». Ряд 1 сверху, слева направо: Зог: красное круглое существо, у него 3 глаза, улыбка, нет рогов, 2 ноги, нет узора, нет шляпы и нет хвоста; B: синее овальное существо, у него 2 глаза, грустный рот, нет рогов, 2 ноги, нет узора, есть шляпа и нет хвоста; C: красное круглое существо, у него 2 глаза, улыбка, нет рогов, нет ног, пятна, нет шляпы и нет хвоста. Ряд 2 сверху, слева направо: D: зелёное треугольное существо, у него 2 глаза, улыбка, 1 рог, 2 ноги, нет узора, нет шляпы и есть хвост; E: карточка со знаком вопроса.",
+    "3 карточки с существами в 2 группах, каждая в рамке со своим названием. Все существа красные; у каждого 2 глаза, нет рогов, 2 ноги, нет шляпы и нет хвоста. Группа «Пибы», слева направо: карточка 1: круглое существо, у него улыбка и полоски; карточка 2: круглое существо, у него открытый рот и нет узора. Группа 2, слева направо: карточка 3: квадратное существо, у него улыбка и нет узора.",
+    "2 карточки с существами в ряд. Все существа круглые; у каждого 2 глаза, улыбка, нет узора, нет шляпы и нет хвоста. Слева направо: карточка 1: жёлтое существо, у него 2 рога и 2 ноги; карточка 2: розовое существо, у него нет рогов и 4 ноги. Под карточками дерево вопросов раскладывает существ по коробкам: существо начинает с верхнего вопроса и по своему ответу на каждый вопрос идёт по «да» или по «нет» вниз, до коробки. «2 рога?»: «да» ведёт к коробке A, «нет» — к «Розовый цвет?». «Розовый цвет?»: «да» ведёт к коробке B, «нет» — к коробке C.",
+    "Карточка с существом. Слева направо: карточка 1: серое круглое существо, у него 2 глаза, улыбка, нет рогов, 2 ноги, нет узора, нет шляпы и нет хвоста.",
+  ];
+  featuresRu.forEach((scene, i) => {
+    assert.deepEqual(refuse(scene), [], `scene ${i + 1}`);
+    assert.equal(features.describe(scene, new Tongue("ru")), said[i], `scene ${i + 1}`);
+  });
+  assert.equal(
+    features.describe(
+      { kind: "features", groups: [{ title: "Pibs", cards: [{ color: "red" }] }] },
+      new Tongue("ru"),
+    ),
+    "Карточка с существом в одной группе, в рамке со своим названием. Группа «Пибы», слева направо: карточка 1: красное круглое существо, у него 2 глаза, улыбка, нет рогов, 2 ноги, нет узора, нет шляпы и нет хвоста.",
+  );
+});
+
+test("a picture of features draws its rules, questions, ways, titles and labels in Russian", () => {
+  const ru = (scene: Obj) => drawnWords(render(scene, noto, { lang: "ru" }).svg);
+  assert.deepEqual(ru(featuresRu[0]!), ["3 глаза", "есть шляпа", "Зог", "B", "C", "D", "?", "E"]);
+  assert.deepEqual(ru(featuresRu[1]!), ["Пибы"]);
+  assert.deepEqual(ru(featuresRu[2]!), [
+    "да",
+    "нет",
+    "да",
+    "нет",
+    "A",
+    "B",
+    "C",
+    "Розовый цвет?",
+    "2 рога?",
+  ]);
+});
+
+test("rules that fit in English but not in Russian are drawn in English and refused in Russian", () => {
+  const rules = (["purple", "orange", "brown"] as const).map((is) => ({ feature: "color", is }));
+  const scene = {
+    kind: "features",
+    cards: [{ color: "red" }],
+    rules: [...rules, { feature: "body", is: "triangle" }],
+  };
+  assert.deepEqual(refuse(scene), []);
+  assert.match(
+    check(scene, { lang: "ru" })[0] ?? "",
+    /^rules: the rules are \d+ px across in Russian, more than 616; give fewer$/,
+  );
+  assert.throws(() => render(scene, noto, { lang: "ru" }), SceneError);
+  assert.deepEqual(check({ ...scene, rules }, { lang: "ru" }), []);
+});
+
+test("every example of features has its words in Russian, in the picture and in its text", () => {
+  const texts = {
+    "These are Zogs": "Это зоги",
+    "These are not Zogs": "Это не зоги",
+    "Which is a Zog?": "Кто из них зог?",
+    "These are Blibs": "Это блибы",
+    "These are not Blibs": "Это не блибы",
+    "These are Wugs": "Это вуги",
+    "These are not Wugs": "Это не вуги",
+    "These are Quibs": "Это квибы",
+    "These are not Quibs": "Это не квибы",
+    "These are Nebs": "Это небы",
+    "These are not Nebs": "Это не небы",
+    "Which is a Neb?": "Кто из них неб?",
+    "Not Bips": "Не бипы",
+  };
+  for (const [i, scene] of examples("features").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.ok(ru.width <= 640, `example ${i + 1}: ${ru.width} px wide`);
+  }
 });

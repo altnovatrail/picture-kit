@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, colorsRu, counted, described, type Gender, noun } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -15,7 +17,7 @@ import {
 import { n, type P, poly } from "../svg.ts";
 import { drawThing } from "../things.ts";
 import { article } from "../words.ts";
-import { drawTurn } from "./figure.ts";
+import { drawTurn, turnRu } from "./figure.ts";
 import {
   type Atom,
   andThen,
@@ -27,10 +29,13 @@ import {
   type Mat,
   mapAtom,
   type Part,
+  partRu,
   parts,
+  placeRu,
   turnMat,
   turnOf,
   ways,
+  waysRu,
 } from "./fold-parts.ts";
 
 /**
@@ -438,9 +443,125 @@ function cap(words: string): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)}`;
 }
 
+// Words in Russian.
+
+const cardRu = noun("f", "карточка", "карточки", "карточек", "карточки");
+const squareRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+const clear = adjective("прозрачный");
+
+/** gridRu says how big a card is: "3 клетки в ширину и 2 в высоту". */
+function gridRu(scene: OverlayScene): string {
+  return `${counted(scene.cols, squareRu)} в ширину и ${scene.rows} в высоту`;
+}
+
+/** withColor is a colour's instrumental, by which a part is filled: "красным", "синим". */
+function withColor(color: ColorName): string {
+  const m = colorsRu[color].m;
+  return `${m.slice(0, -2)}${m.endsWith("ий") ? "им" : "ым"}`;
+}
+
+function shapeRu(shape: MarkShape, turn: number): { g: Gender; words: string } {
+  const way = shapeWay[shape];
+  const pointing = way === undefined ? "" : waysRu[(way + turn / 90) % 4]!;
+  switch (shape) {
+    case "circle":
+      return { g: "f", words: "точка" };
+    case "diamond":
+      return { g: "m", words: "ромб" };
+    case "cross":
+      return { g: "m", words: "крестик" };
+    case "triangle":
+      return { g: "m", words: `треугольник вершиной ${pointing}` };
+    case "star":
+      return { g: "f", words: `звезда лучом ${pointing}` };
+    case "heart":
+      return { g: "n", words: `сердечко кончиком ${pointing}` };
+    case "moon":
+      return { g: "m", words: `полумесяц рожками ${pointing}` };
+  }
+}
+
+/**
+ * laidRu says what a card shows, as sentences, the first not capitalised: its filled parts colour by
+ * colour, then its shapes; empty when it shows nothing.
+ */
+function laidRu(scene: OverlayScene, laid: Laid): string {
+  const byColor = new Map<ColorName, string[]>();
+  for (let r = 0; r < scene.rows; r++)
+    for (let c = 0; c < scene.cols; c++) {
+      const cell = new Map<ColorName, number[]>();
+      for (let q = 0; q < 4; q++) {
+        const fill = laid.fills.get(key({ r, c, q }));
+        if (fill) cell.set(fill.color, [...(cell.get(fill.color) ?? []), q]);
+      }
+      for (const [color, qs] of cell)
+        byColor.set(color, [...(byColor.get(color) ?? []), partRu(qs, r + 1, c + 1)]);
+    }
+  const out = [...byColor.entries()]
+    .sort((a, b) => colorNames.indexOf(a[0]) - colorNames.indexOf(b[0]))
+    .map(([color, words]) => `закрашено ${withColor(color)} — ${words.join("; ")}`);
+  const shapes = [...laid.shapes.entries()]
+    .map(([cell, s]) => {
+      const [r, c] = cell.split(",").map(Number) as [number, number];
+      const { g, words } = shapeRu(s.shape, s.turn);
+      return { r, c, words: `${colorsRu[s.color][g]} ${words} ${placeRu(r + 1, c + 1)}` };
+    })
+    .sort((a, b) => a.r - b.r || a.c - b.c)
+    .map((s) => s.words);
+  if (shapes.length > 0) out.push(shapes.join("; "));
+  return out.map((w, i) => (i === 0 ? w : cap(w))).join(". ");
+}
+
+function moveRu(card: Card): string {
+  const steps: string[] = [];
+  if (card.flip === "horizontal") steps.push("переворачивают слева направо, как в зеркале");
+  if (card.flip === "vertical") steps.push("переворачивают сверху вниз");
+  if (card.turn) steps.push(turnRu(card.turn));
+  return steps.join(", затем ");
+}
+
+function describeRu(typed: OverlayScene): string {
+  const show = typed.show ?? "ask";
+  const label = (card: Card, i: number) => card.label ?? letters[i]!;
+  if (show === "together") {
+    const seen = laidRu(typed, together(typed));
+    return `Прозрачная карточка, ${gridRu(typed)}; на ней ${seen || "ничего нет"}.`;
+  }
+  const k = typed.cards.length;
+  const out = [`${cap(described(clear, cardRu, k))} рядом, каждая ${gridRu(typed)}.`];
+  typed.cards.forEach((card, i) => {
+    const seen = laidRu(typed, lay(card, identity));
+    out.push(
+      seen ? `На карточке ${label(card, i)} ${seen}.` : `На карточке ${label(card, i)} ничего нет.`,
+    );
+  });
+  for (const [i, card] of typed.cards.entries())
+    if (moveRu(card) !== "") out.push(`Карточку ${label(card, i)} ${moveRu(card)}.`);
+  if (show === "cards") return out.join(" ");
+  out.push(
+    `Затем карточки кладут одну на другую, совмещая края: ${typed.cards
+      .map((card, i) => `карточка ${label(card, i)}`)
+      .join(", затем ")} сверху.`,
+  );
+  const many = new Set(
+    typed.cards.flatMap((card) =>
+      card.marks.filter((m) => !isShape(m)).map((m) => m.color ?? "black"),
+    ),
+  );
+  if (many.size > 1)
+    out.push("Метки непрозрачные: где две метки лежат одна на другой, видна верхняя.");
+  if (show === "ask") out.push("Знак вопроса стоит на месте того, что видно сквозь них.");
+  else {
+    const seen = laidRu(typed, together(typed));
+    out.push(seen ? `Сквозь них видно: ${seen}.` : "Сквозь них ничего не видно.");
+  }
+  return out.join(" ");
+}
+
 export const overlay: Kind = {
   kind: "overlay",
   members: ["kind", "rows", "cols", "cards", "show"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     int(scene.rows, "rows", problems, 1, most.side);
@@ -529,8 +650,9 @@ export const overlay: Kind = {
       height: top + h + (moves ? signRow : 0) + outline + margin,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as OverlayScene;
+    if (tongue.lang === "ru") return describeRu(typed);
     const show = typed.show ?? "ask";
     const grid = `${typed.cols} square${typed.cols === 1 ? "" : "s"} wide and ${typed.rows} high`;
     if (show === "together")

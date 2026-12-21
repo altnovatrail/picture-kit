@@ -10,7 +10,8 @@ A kind is a file `src/kinds/<kind>.ts` that exports one `Kind` (`src/kind.ts`):
 - `members` — every member a scene of the kind may have, `kind` among them. `only(...)` refuses any other.
 - `check(scene, problems)` — pushes one problem per wrong member, each starting with the member's path (`scales[1].tilt: …`). Words a generator can act on: what is wrong and what is allowed. Check every limit that drawing relies on (counts, sizes, lengths of labels), so that `draw` never fails on a checked scene. When a scene carries `facts` (hidden data the picture does not show, such as weights), check that the drawn parts agree with them.
 - `draw(scene, pen)` — draws at the picture's natural size, origin top left, keeping `margin` (12 px) on every side, and returns `{ width, height }`. Widths up to about 640 px; text no smaller than 14 px at that size.
-- `describe(scene)` — the picture in plain English words, complete enough to solve the task without the picture: every count, every colour, every label. This is the `alt` and the text a model solves from with no picture. It says what the picture shows, never what a task asks.
+- `describe(scene, tongue)` — the picture in plain words, complete enough to solve the task without the picture: every count, every colour, every label. This is the `alt` and the text a model solves from with no picture. It says what the picture shows, never what a task asks. The tongue, English when none is given, names the language.
+- `languages` — the languages the kind speaks, English alone when it names none. A kind that speaks Russian says its words in Russian when `tongue.lang` is `ru`, and draws every word of its own — a caption, a weekday, a rule — in the language of `pen.tongue`, measured as drawn, so that nothing overlaps in either language; its English stays as it was, byte for byte. A text the scene writes of its own that a learner reads as words — a label, a title, a name — goes through `tongue.own` when said and `pen.tongue.own` when drawn; a point's name, a code or a value of an enumeration does not. Its tests say a representative scene in Russian word for word, and draw every example scene in Russian with no word left in Latin letters, in its text or in its picture.
 
 A kind enters the list in `src/kinds/index.ts`, the closed list by which `check` refuses any other kind; a kind that is not there draws nothing.
 
@@ -22,13 +23,14 @@ A kind uses them as they are; a change to one changes every kind, and comes with
 - `src/things.ts` — a `Thing`: an object id of `src/objects.ts` (a Noto Emoji), a `ball`, a `shape`, a `card`, a `weight`, `ask` ("?"), `empty`. `checkThing`, `drawThing(pen, thing, cx, cy, size)`, `wordOf`, `count`, `shapePath`.
 - `src/pen.ts` — `pen.el(tag, attrs)`, `pen.text(x, y, words, { size, weight, fill, anchor })`, `pen.emoji(code, cx, cy, size)`, `pen.sub()` and `pen.place(sub, x, y, scale)` for a part drawn apart and then placed.
 - `src/svg.ts` — `n`, `poly`, `el`; `src/read.ts` — `only`, `list`, `int`, `text`, `oneOf`, `isObj`.
+- `src/lang.ts` — the languages and the `Tongue`; `src/ru.ts` — Russian counts (`counted`, `formOf`, `plural`), agreement (`agree`, `coloured`), lists (`listRu`), places (`ordinalRu`), colours and shapes; `src/ru-objects.ts` — the objects' Russian nouns; `src/names.ts` — the table of names. `wordOf(thing, count, lang)` and `count(thing, how, lang)` name a thing in either language, `nounOf` gives its Russian noun.
 - `src/words.ts` — `article` puts "a" or "an" before words by their sound ("an orange ball", "a unicorn", "an 8 by 3 rectangle"), and `capital` starts a sentence. `describe` writes no bare "a" before a word it does not know in advance — a colour, an object, a number, a label —, but `article(...)`.
 
 The library runs wherever JavaScript does: nothing under `src/` imports a module of Node or uses the DOM, which the type check of `tsconfig.build.json` holds, since it sees neither.
 
 ## Objects
 
-An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word, singular and plural. Its emoji's SVG is in `src/noto.ts`, which `just noto` writes from Noto Emoji at the commit `scripts/noto.ts` pins: a new object is added to the list, then `just noto` writes the module and `NOTICE` again. Neither is edited by hand, and `ci-lint` fails unless both are what Noto Emoji gives.
+An object of `src/objects.ts` is an id, the code of its Noto Emoji and its word, singular and plural, and its Russian noun in `src/ru-objects.ts` under the same id. Its emoji's SVG is in `src/noto.ts`, which `just noto` writes from Noto Emoji at the commit `scripts/noto.ts` pins: a new object is added to the list, then `just noto` writes the module and `NOTICE` again. Neither is edited by hand, and `ci-lint` fails unless both are what Noto Emoji gives.
 
 ## Exact by construction
 

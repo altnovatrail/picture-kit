@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { colors, ink, outline, textOn } from "../style.ts";
+import { colorsRu, counted, listRu, noun } from "../ru.ts";
+import { type ColorName, colors, ink, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, type Thing, nounOf as thingNoun, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { type Graph, keyOf, type Rules } from "./states-parts.ts";
 
@@ -426,7 +428,7 @@ function labelAt(
   return undefined;
 }
 
-function diagramAt(s: StatesScene, centres: readonly XY[]): Diagram {
+function diagramAt(s: StatesScene, centres: readonly XY[], w: Words): Diagram {
   const problems: string[] = [];
   const curves = s.arrows!.map((_, k) => curveOf(s, centres, k));
   s.arrows!.forEach((a, k) => {
@@ -452,7 +454,7 @@ function diagramAt(s: StatesScene, centres: readonly XY[]): Diagram {
         `arrows[${k}].label: has no room clear of the other arrows and labels; set the states apart`,
       );
   });
-  const start = s.start === undefined ? undefined : startAt(s, centres, curves, taken);
+  const start = s.start === undefined ? undefined : startAt(s, centres, curves, taken, w);
   if (s.start !== undefined && !start)
     problems.push("start: the start arrow has no room beside its state; set the states apart");
   const points = [
@@ -487,6 +489,7 @@ function startAt(
   centres: readonly XY[],
   curves: readonly Curve[],
   taken: readonly Box[],
+  said: Words,
 ): Diagram["start"] {
   const i = s.start!;
   const out = outward(centres, i);
@@ -494,8 +497,7 @@ function startAt(
   const turns = looped
     ? [70, -70, 110, -110, 150, -150, 180]
     : [0, 45, -45, 90, -90, 135, -135, 180];
-  const words = "start";
-  const w = textWidth(words, captionSize) + 6;
+  const w = textWidth(said.start, captionSize) + 6;
   const h = captionSize + 6;
   for (const t of turns) {
     const d = turn(out, t);
@@ -521,20 +523,22 @@ function startAt(
  * diagramOf lays the diagram out: in a ring, or at the places of the grid, a step drawn smaller
  * when the picture would be too wide.
  */
-function diagramOf(s: StatesScene): Diagram {
-  if (!s.places) return diagramAt(s, ringOf(s.states!.length));
+function diagramOf(s: StatesScene, w: Words): Diagram {
+  if (!s.places) return diagramAt(s, ringOf(s.states!.length), w);
   const xs = s.places.map((p) => p[0]);
   const span = Math.max(1, Math.max(...xs) - Math.min(...xs));
   let u = step;
   let out = diagramAt(
     s,
     s.places.map((p) => ({ x: p[0] * u, y: p[1] * u })),
+    w,
   );
   for (let k = 0; k < 3 && out.box.w > widest; k++) {
     u -= (out.box.w - widest + 2) / span;
     out = diagramAt(
       s,
       s.places.map((p) => ({ x: p[0] * u, y: p[1] * u })),
+      w,
     );
   }
   return out;
@@ -546,26 +550,25 @@ function rowWidth(count: number): number {
   return count * rowPitch - (rowPitch - rowItem);
 }
 
-const nothing = "nothing";
 const nothingSize = 15;
 
 /** sideWidth is how wide a side of a card is: its symbols, or the word for none. */
-function sideWidth(count: number): number {
+function sideWidth(count: number, w: Words): number {
   return count === 0
-    ? textWidth(nothing, nothingSize) + 4
+    ? textWidth(w.nothing, nothingSize) + 4
     : count * cardPitch - (cardPitch - cardItem);
 }
 
-function cardWidth(c: Card): number {
-  return cardPad * 2 + sideWidth(c.from.length) + cardArrow + sideWidth(c.to.length);
+function cardWidth(c: Card, w: Words): number {
+  return cardPad * 2 + sideWidth(c.from.length, w) + cardArrow + sideWidth(c.to.length, w);
 }
 
 /** cardRows puts the cards in rows no wider than the picture, as many to a row as fit. */
-function cardRows(cards: readonly Card[]): number[][] {
+function cardRows(cards: readonly Card[], said: Words): number[][] {
   const rows: number[][] = [];
   let width = 0;
   cards.forEach((c, k) => {
-    const w = cardWidth(c);
+    const w = cardWidth(c, said);
     if (rows.length === 0 || width + gap + w > widest) {
       rows.push([k]);
       width = w;
@@ -577,8 +580,15 @@ function cardRows(cards: readonly Card[]): number[][] {
   return rows;
 }
 
-const startWord = "Start:";
-const goalWord = "Goal:";
+/**
+ * Words are the fixed words a picture of states draws, in a language: the word of the start arrow,
+ * the labels of the first row and of the goal, and the word on a card that turns a run into none.
+ */
+type Words = { start: string; first: string; goal: string; nothing: string };
+const wordsOf: Record<Lang, Words> = {
+  en: { start: "start", first: "Start:", goal: "Goal:", nothing: "nothing" },
+  ru: { start: "старт", first: "Старт:", goal: "Цель:", nothing: "ничего" },
+};
 const rowLabel = (words: string) => textWidth(words, captionSize + 1) + 10;
 
 // --- captions ----------------------------------------------------------------------------------
@@ -590,8 +600,42 @@ function nounOf(syms: readonly Thing[]): string {
   return "picture";
 }
 
+/** The Russian of what a row's symbols are: one of them as a sentence's object, and all of them. */
+const symbolsRu: Record<string, { one: string; all: string }> = {
+  letter: { one: "букву", all: "буквы" },
+  bead: { one: "бусину", all: "бусины" },
+  picture: { one: "картинку", all: "картинки" },
+};
+
+function captionsRu(s: StatesScene): string[] {
+  if (s.states) {
+    const labelled = s.arrows!.some((a) => a.label !== undefined);
+    const what = symbolsRu[nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states)]!.one;
+    const way = [
+      ...(s.start === undefined ? [] : [`начинается у стрелки «${wordsOf.ru.start}»`]),
+      ...(s.ends === undefined ? [] : ["заканчивается в двойном кружке"]),
+    ];
+    return [
+      labelled
+        ? `Путь идёт по стрелкам и записывает ${what} с каждой стрелки на пути.`
+        : `Путь идёт по стрелкам и записывает ${what} каждого кружка на пути.`,
+      ...(way.length > 0 ? [`Путь ${way.join(" и ")}.`] : []),
+    ];
+  }
+  if (s.rules) {
+    const all = [...s.word!, ...s.rules.flatMap((c) => [...c.from, ...c.to])];
+    return [
+      (s.mode ?? "one") === "one"
+        ? "Каждый шаг — одна карточка в одном месте ряда."
+        : `Каждый шаг меняет сразу все ${symbolsRu[nounOf(all)]!.all} ряда, каждую по своей карточке.`,
+    ];
+  }
+  return [];
+}
+
 /** captionsOf is the rule a picture writes beneath it, in a line or two. */
-export function captionsOf(s: StatesScene): string[] {
+export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
+  if (lang === "ru") return captionsRu(s);
   if (s.states) {
     const labelled = s.arrows!.some((a) => a.label !== undefined);
     const noun = nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states);
@@ -630,7 +674,8 @@ type Layout = {
   problems: string[];
 };
 
-function layoutOf(s: StatesScene): Layout {
+function layoutOf(s: StatesScene, lang: Lang = "en"): Layout {
+  const said = wordsOf[lang];
   const problems: string[] = [];
   const parts: {
     w: number;
@@ -640,7 +685,7 @@ function layoutOf(s: StatesScene): Layout {
   }[] = [];
   const out: Layout = { width: 0, height: 0, cards: [], captions: [], problems };
   if (s.states) {
-    const d = diagramOf(s);
+    const d = diagramOf(s, said);
     problems.push(...d.problems);
     parts.push({
       w: d.box.w,
@@ -651,9 +696,9 @@ function layoutOf(s: StatesScene): Layout {
     });
   }
   if (s.rules) {
-    const rows = cardRows(s.rules);
+    const rows = cardRows(s.rules, said);
     rows.forEach((row) => {
-      const w = row.reduce((t, k) => t + cardWidth(s.rules![k]!), 0) + gap * (row.length - 1);
+      const w = row.reduce((t, k) => t + cardWidth(s.rules![k]!, said), 0) + gap * (row.length - 1);
       parts.push({
         w,
         h: cardHeight,
@@ -661,12 +706,12 @@ function layoutOf(s: StatesScene): Layout {
           let at = x;
           for (const k of row) {
             out.cards.push({ x: at, y, k });
-            at += cardWidth(s.rules![k]!) + gap;
+            at += cardWidth(s.rules![k]!, said) + gap;
           }
         },
       });
     });
-    const w = rowLabel(startWord) + rowWidth(s.word!.length);
+    const w = rowLabel(said.first) + rowWidth(s.word!.length);
     parts.push({
       w,
       h: rowItem,
@@ -675,7 +720,7 @@ function layoutOf(s: StatesScene): Layout {
       },
     });
   }
-  for (const [i, words] of captionsOf(s).entries()) {
+  for (const [i, words] of captionsOf(s, lang).entries()) {
     const w = textWidth(words, captionSize);
     parts.push({
       w,
@@ -687,7 +732,7 @@ function layoutOf(s: StatesScene): Layout {
     });
   }
   if (s.strip) {
-    const label = s.rules ? goalWord : undefined;
+    const label = s.rules ? said.goal : undefined;
     const w = (label ? rowLabel(label) : 0) + rowWidth(s.strip.length);
     parts.push({
       w,
@@ -787,7 +832,12 @@ function drawLabel(pen: Pen, t: Sym, box: Box): void {
   drawSym(pen, t, c, typeof t === "string" ? 26 : 24);
 }
 
-function drawDiagram(pen: Pen, s: StatesScene, d: NonNullable<Layout["diagram"]>): void {
+function drawDiagram(
+  pen: Pen,
+  s: StatesScene,
+  d: NonNullable<Layout["diagram"]>,
+  said: Words,
+): void {
   const at = (p: XY): XY => ({ x: p.x + d.dx, y: p.y + d.dy });
   for (const c of d.curves) {
     const sub_ = pen.sub();
@@ -815,7 +865,7 @@ function drawDiagram(pen: Pen, s: StatesScene, d: NonNullable<Layout["diagram"]>
     });
     head(pen, to, dir);
     const w = d.start.word;
-    pen.text(w.x + d.dx + w.w / 2, w.y + d.dy + w.h / 2, "start", {
+    pen.text(w.x + d.dx + w.w / 2, w.y + d.dy + w.h / 2, said.start, {
       size: captionSize,
       weight: 600,
     });
@@ -856,12 +906,12 @@ function drawRow(
   });
 }
 
-function drawCardOf(pen: Pen, c: Card, x: number, y: number): void {
+function drawCardOf(pen: Pen, c: Card, x: number, y: number, said: Words): void {
   pen.el("rect", {
     class: "rule",
     x,
     y,
-    width: cardWidth(c),
+    width: cardWidth(c, said),
     height: cardHeight,
     rx: 10,
     fill: "#ffffff",
@@ -873,7 +923,7 @@ function drawCardOf(pen: Pen, c: Card, x: number, y: number): void {
   c.from.forEach((t, i) => {
     drawSym(pen, t, { x: at + i * cardPitch + cardItem / 2, y: mid }, cardItem);
   });
-  at += sideWidth(c.from.length);
+  at += sideWidth(c.from.length, said);
   pen.el("line", {
     x1: at + 6,
     y1: mid,
@@ -886,22 +936,23 @@ function drawCardOf(pen: Pen, c: Card, x: number, y: number): void {
   head(pen, { x: at + cardArrow - 5, y: mid }, { x: 1, y: 0 }, 10);
   at += cardArrow;
   if (c.to.length === 0)
-    pen.text(at + sideWidth(0) / 2, mid, nothing, { size: nothingSize, weight: 600 });
+    pen.text(at + sideWidth(0, said) / 2, mid, said.nothing, { size: nothingSize, weight: 600 });
   c.to.forEach((t, i) => {
     drawSym(pen, t, { x: at + i * cardPitch + cardItem / 2, y: mid }, cardItem);
   });
 }
 
 function drawScene(pen: Pen, s: StatesScene): { width: number; height: number } {
-  const l = layoutOf(s);
-  if (l.diagram) drawDiagram(pen, s, l.diagram);
-  for (const c of l.cards) drawCardOf(pen, s.rules![c.k]!, c.x, c.y);
+  const said = wordsOf[pen.tongue.lang];
+  const l = layoutOf(s, pen.tongue.lang);
+  if (l.diagram) drawDiagram(pen, s, l.diagram, said);
+  for (const c of l.cards) drawCardOf(pen, s.rules![c.k]!, c.x, c.y, said);
   if (l.word) {
-    pen.text(l.word.x, l.word.y + rowItem / 2, startWord, {
+    pen.text(l.word.x, l.word.y + rowItem / 2, said.first, {
       size: captionSize + 1,
       anchor: "start",
     });
-    drawRow(pen, s.word!, l.word.x + rowLabel(startWord), l.word.y, rowItem, rowPitch);
+    drawRow(pen, s.word!, l.word.x + rowLabel(said.first), l.word.y, rowItem, rowPitch);
   }
   for (const c of l.captions) pen.text(c.x, c.y, c.words, { size: captionSize, weight: 500 });
   if (l.strip) {
@@ -980,7 +1031,78 @@ function describeRules(s: StatesScene): string {
   return out.join(" ");
 }
 
-function describeStates(s: StatesScene): string {
+// --- words in Russian --------------------------------------------------------------------------
+
+const stateRu = noun("m", "кружок", "кружка", "кружков", "кружки");
+const arrowRu = noun("f", "стрелка", "стрелки", "стрелок", "стрелки");
+const cardRu = noun("f", "карточка", "карточки", "карточек", "карточки");
+
+/** onRu is a colour after "на", as a letter's ground: "синем", "красном". */
+function onRu(color: ColorName): string {
+  const m = colorsRu[color].m;
+  return `${m.slice(0, -2)}${m.endsWith("ий") ? "ем" : "ом"}`;
+}
+
+/** symRu names a symbol in Russian: a card by its letters, a bead, an object or a shape by its words. */
+function symRu(t: Mark): string {
+  if (typeof t === "object" && "ask" in t) return "знак вопроса";
+  if (typeof t === "object" && "card" in t)
+    return t.color ? `${t.card} на ${onRu(t.color)} фоне` : t.card;
+  if (typeof t === "object" && "ball" in t) return `${colorsRu[t.ball].f} бусина`;
+  return thingNoun(t).one;
+}
+
+function rowRu(row: readonly Mark[]): string {
+  return row.map((t) => symRu(t)).join(", ");
+}
+
+/**
+ * describeDiagramRu says a diagram in Russian. An arrow is said as the picture draws it, "лист →
+ * гриб", so that every symbol stays in the nominative.
+ */
+function describeDiagramRu(s: StatesScene): string {
+  const states = s.states!;
+  const arrows = s.arrows!;
+  const out = [
+    `Схема: ${counted(states.length, stateRu)} и ${counted(arrows.length, arrowRu)}.`,
+    `Кружки${s.places ? "" : " по кругу по часовой стрелке"}: ${listRu(states.map((t) => symRu(t)))}.`,
+  ];
+  const ways = arrows.map((a) => {
+    const label = a.label === undefined ? "" : ` (на стрелке ${symRu(a.label)})`;
+    return `${symRu(states[a.from]!)} → ${symRu(states[a.to]!)}${label}`;
+  });
+  out.push(`${arrows.length === 1 ? "Стрелка" : "Стрелки"}: ${listRu(ways)}.`);
+  if (s.start !== undefined)
+    out.push(`Стрелка «${wordsOf.ru.start}» указывает на кружок: ${symRu(states[s.start]!)}.`);
+  if (s.ends) {
+    const ends = listRu(s.ends.map((i) => symRu(states[i]!)));
+    out.push(`${s.ends.length === 1 ? "Двойной кружок" : "Двойные кружки"}: ${ends}.`);
+  }
+  const words = captionsOf(s, "ru").join(" ");
+  out.push(`Внизу написано: ${words.slice(0, 1).toLowerCase()}${words.slice(1)}`);
+  if (s.strip) out.push(`Внизу ряд из ${s.strip.length}: ${rowRu(s.strip)}.`);
+  return out.join(" ");
+}
+
+function describeRulesRu(s: StatesScene): string {
+  const cards = s.rules!;
+  const say = (c: Card) =>
+    `${rowRu(c.from)} → ${c.to.length === 0 ? wordsOf.ru.nothing : rowRu(c.to)}`;
+  const out = [
+    `${counted(cards.length, cardRu)} с ${cards.length === 1 ? "правилом" : "правилами"}: ${cards.map((c) => say(c)).join("; ")}.`,
+    `Начальный ряд: ${rowRu(s.word!)}.`,
+    ...captionsOf(s, "ru"),
+  ];
+  if (s.strip) out.push(`Ряд-цель: ${rowRu(s.strip)}.`);
+  return out.join(" ");
+}
+
+function describeStates(s: StatesScene, tongue: Tongue): string {
+  if (tongue.lang === "ru") {
+    if (s.states) return describeDiagramRu(s);
+    if (s.rules) return describeRulesRu(s);
+    return `Ряд из ${s.strip!.length}: ${rowRu(s.strip!)}.`;
+  }
   if (s.states) return describeDiagram(s);
   if (s.rules) return describeRules(s);
   return `A strip of ${s.strip!.length}: ${sayRow(s.strip!)}.`;
@@ -990,6 +1112,7 @@ function describeStates(s: StatesScene): string {
 
 export const states: Kind = {
   kind: "states",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "states",
@@ -1032,7 +1155,7 @@ export const states: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(pen, scene as unknown as StatesScene);
   },
-  describe(scene: Obj) {
-    return describeStates(scene as unknown as StatesScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    return describeStates(scene as unknown as StatesScene, tongue);
   },
 };

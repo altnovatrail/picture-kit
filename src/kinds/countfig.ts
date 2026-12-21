@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
+import { colorsRu, listRu, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { byCodeUnit, type P, poly } from "../svg.ts";
 import { listOf } from "../words.ts";
@@ -230,9 +232,49 @@ function sayLine(names_: string[]): string {
   return `from ${names_[0]} through ${listOf(names_.slice(1, -1))} to ${names_[names_.length - 1]}`;
 }
 
+function sayLineRu(names_: string[]): string {
+  if (names_.length === 2) return `от ${names_[0]} до ${names_[1]}`;
+  return `от ${names_[0]} через ${listRu(names_.slice(1, -1))} до ${names_[names_.length - 1]}`;
+}
+
+function describeRu(f: CountfigScene): string {
+  const fig = figureOf(f);
+  const out: string[] = [];
+  const k = f.points.length;
+  const shown = [f.letters ? "подписана буквой" : "", f.dots ? "отмечена кружком" : ""].filter(
+    Boolean,
+  );
+  out.push(
+    `Фигура из ${k} ${plural(k, "точки", "точек", "точек")}, соединённых прямыми линиями${
+      shown.length > 0 ? `; каждая точка ${listRu(shown)}` : ""
+    }.`,
+  );
+  if (!f.letters) out.push("На картинке букв нет; здесь буквы только помогают различать точки.");
+  out.push(
+    `Точки с координатами (x, y), x вправо, y вниз: ${f.points
+      .map((p) => `${p.name} (${say(p.at[0])}, ${say(p.at[1])})`)
+      .join(", ")}.`,
+  );
+  out.push(`Прямые линии: ${lines(f).map(sayLineRu).join("; ")}.`);
+  const lonely = alone(fig);
+  const loose = f.points.filter((_, i) => lonely[i]).map((p) => p.name);
+  if (loose.length > 0)
+    out.push(
+      `${loose.length === 1 ? "Точка" : "Точки"} ${listRu(loose)} не ${loose.length === 1 ? "лежит" : "лежат"} ни на одной линии.`,
+    );
+  if (f.highlight)
+    out.push(
+      `Фигура с вершинами ${listRu(f.highlight.corners)} закрашена в ${
+        colorsRu[f.highlight.color ?? "yellow"].m
+      } цвет.`,
+    );
+  return out.join(" ");
+}
+
 export const countfig: Kind = {
   kind: "countfig",
   members: ["kind", "points", "segments", "letters", "dots", "highlight", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -436,8 +478,9 @@ export const countfig: Kind = {
     });
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const f = scene as unknown as CountfigScene;
+    if (tongue.lang === "ru") return describeRu(f);
     const fig = figureOf(f);
     const out: string[] = [];
     const shown = [f.letters ? "lettered" : "", f.dots ? "marked with a dot" : ""].filter(Boolean);

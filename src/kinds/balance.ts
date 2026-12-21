@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { listRu } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, count, drawThing, sameThing, type Thing } from "../things.ts";
@@ -70,6 +72,26 @@ export function groupThings(things: readonly Thing[]): { thing: Thing; count: nu
 
 function sayPan(things: readonly Thing[]): string {
   return listOf(groupThings(things).map((g) => count(g.thing, g.count)));
+}
+
+function sayPanRu(things: readonly Thing[], tongue: Tongue): string {
+  return listRu(groupThings(things).map((g) => count(g.thing, g.count, tongue)));
+}
+
+/** Balances are counted in Russian by the collective numeral: «двое весов». */
+const howManyRu = ["", "", "Двое", "Трое", "Четверо"];
+
+function describeRu(typed: BalanceScene, tongue: Tongue): string {
+  const one = (s: Scale) =>
+    `на левой чаше ${sayPanRu(s.left, tongue)}, на правой чаше ${sayPanRu(s.right, tongue)}; ${
+      s.tilt === "level"
+        ? "чаши на одном уровне"
+        : `${s.tilt === "left" ? "левая" : "правая"} чаша ниже`
+    }`;
+  if (typed.scales.length === 1) return `Весы: ${one(typed.scales[0]!)}.`;
+  return `${howManyRu[typed.scales.length]} весов. ${typed.scales
+    .map((s, i) => `Весы ${s.label ? tongue.own(s.label) : i + 1}: ${one(s)}.`)
+    .join(" ")}`;
 }
 
 /** inRows is how many things a pan puts in a row: at most perRow, its rows as even as can be. */
@@ -221,13 +243,14 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
       "stroke-linejoin": "round",
     });
   }
-  if (scale.label) pen.text(cx, baseY + 22, scale.label, { size: 18 });
+  if (scale.label) pen.text(cx, baseY + 22, pen.tongue.own(scale.label), { size: 18 });
   return { width: 2 * cx, height: baseY + 2 + margin + (frame.labelled ? 26 : 0) };
 }
 
 export const balance: Kind = {
   kind: "balance",
   members: ["kind", "scales", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const scales = list(scene.scales, "scales", problems, 1, 4);
@@ -289,8 +312,9 @@ export const balance: Kind = {
     }
     return { width: x - 8, height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as BalanceScene;
+    if (tongue.lang === "ru") return describeRu(typed, tongue);
     const one = (s: Scale) =>
       `on the left pan ${sayPan(s.left)}, on the right pan ${sayPan(s.right)}; ${
         s.tilt === "level" ? "the pans are level" : `the ${s.tilt} pan is lower`

@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { areaOf, type DotgridScene, type DotShape, dotgrid } from "../src/kinds/dotgrid.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -400,4 +404,44 @@ test("every limit refuses with its path", () => {
     "facts.sizes: not a member of this kind",
     "facts.areas: must be a list",
   ]);
+});
+
+test("the words of dot paper in Russian say the lattice, every shape's colour and its corners", () => {
+  const ru = new Tongue("ru");
+  const scenes = examples("dotgrid") as Obj[];
+  assert.equal(
+    dotgrid.describe(scenes[11]!, ru),
+    "Бумага в клетку: 6 на 3 клетки, сторона каждой клетки 1; пересечение линий — это (x, y), x считается от 0 слева, y — от 0 сверху. Фигура A (буква стоит внутри неё): закрашена синим, вершины в 4 пересечениях, по порядку обхода: (1, 1), (3, 1), (3, 2) и (1, 2). Фигура B (буква стоит внутри неё): закрашена оранжевым, вершины в 4 пересечениях, по порядку обхода: (4, 0), (5, 0), (5, 3) и (4, 3).",
+  );
+  assert.equal(
+    dotgrid.describe(scenes[6]!, ru),
+    "Геоборд: колышки квадратной сеткой, 5 в ширину и 5 в высоту, расстояние между соседними — 1; колышек — это (x, y), x считается от 0 слева, y — от 0 сверху. Первая фигура: красная резинка натянута на 4 колышка, по порядку обхода: (0, 0), (3, 0), (3, 3) и (0, 3). Вторая фигура: синяя резинка натянута на 4 колышка, по порядку обхода: (1, 1), (4, 1), (4, 4) и (1, 4).",
+  );
+  assert.equal(
+    dotgrid.describe(scenes[19]!, ru),
+    "Бумага в точку: точки квадратной сеткой, 5 в ширину и 5 в высоту, расстояние между соседними — 1; точка — это (x, y), x считается от 0 слева, y — от 0 сверху. Первая фигура: синий контур без заливки, вершины в 4 точках, по порядку обхода: (0, 0), (4, 0), (4, 4) и (0, 4). Вторая фигура: закрашена жёлтым, вершины в 3 точках, по порядку обхода: (0, 0), (4, 2) и (2, 4).",
+  );
+  assert.equal(
+    dotgrid.describe(scenes[25]!, ru),
+    "Треугольная бумага в точку: точки в 6 рядах по 7; соседние точки в одном ряду и в рядах выше и ниже — на расстоянии 1, и каждый нечётный ряд (верхний ряд — ряд 0) сдвинут на пол-единицы вправо. Точка — это (x, y): номер x в ряду y, оба считаются от 0, x слева, y сверху. Фигура: закрашена фиолетовым, вершины в 3 точках, по порядку обхода: (0, 0), (5, 1) и (2, 5).",
+  );
+  assert.match(
+    dotgrid.describe(scenes[8]!, ru),
+    /^Треугольная бумага: линии трёх направлений делят её на маленькие равносторонние треугольники со стороной 1, их вершины — в 5 рядах по 12; соседние пересечения /,
+  );
+  assert.equal(
+    dotgrid.describe(
+      { kind: "dotgrid", lattice: "triangle", columns: 5, rows: 4, look: "board" },
+      ru,
+    ),
+    "Геоборд: колышки в 4 рядах по 5; соседние колышки в одном ряду и в рядах выше и ниже — на расстоянии 1, и каждый нечётный ряд (верхний ряд — ряд 0) сдвинут на пол-единицы вправо. Колышек — это (x, y): номер x в ряду y, оба считаются от 0, x слева, y сверху. На колышках ничего не нарисовано.",
+  );
+});
+
+test("every example of dot paper has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("dotgrid").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

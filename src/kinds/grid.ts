@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, described, noun } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -306,8 +308,175 @@ function sayLine(g: GridScene, line: Line): string {
   return `along the ${side} of ${name(g, at)}`;
 }
 
+/**
+ * The days of the week as a grid laid out as a month's page names its columns. They come before
+ * the table of names, where "Mo" is a name.
+ */
+const weekdaysRu: Readonly<Record<string, string>> = {
+  Mo: "Пн",
+  Tu: "Вт",
+  We: "Ср",
+  Th: "Чт",
+  Fr: "Пт",
+  Sa: "Сб",
+  Su: "Вс",
+};
+
+/** symbolOf gives a cell's text or a label in the language: a day of the week, or the scene's own. */
+function symbolOf(text: string, tongue: Tongue): string {
+  if (tongue.lang === "en") return text;
+  return Object.hasOwn(weekdaysRu, text) ? weekdaysRu[text]! : tongue.own(text);
+}
+
+const row = noun("m", "ряд", "ряда", "рядов", "ряды");
+const column = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const cellRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+const place = noun("n", "место", "места", "мест", "места");
+const jump = noun("m", "прыжок", "прыжка", "прыжков", "прыжки");
+
+/** A colour after "на": the cell's text or thing stands on it. */
+const onRu: Readonly<Record<ColorName, string>> = {
+  red: "красном",
+  orange: "оранжевом",
+  yellow: "жёлтом",
+  green: "зелёном",
+  blue: "синем",
+  purple: "фиолетовом",
+  pink: "розовом",
+  brown: "коричневом",
+  gray: "сером",
+  white: "белом",
+  black: "чёрном",
+};
+
+const sideRu: Readonly<Record<Side, string>> = {
+  top: "верхней",
+  right: "правой",
+  bottom: "нижней",
+  left: "левой",
+};
+
+function nameRu(g: GridScene, at: At, tongue: Tongue): string {
+  const r = g.rowLabels?.[at[0] - 1];
+  const c = g.colLabels?.[at[1] - 1];
+  return `(ряд ${r === undefined ? at[0] : symbolOf(r, tongue)}, столбец ${c === undefined ? at[1] : symbolOf(c, tongue)})`;
+}
+
+function sayCellRu(cell: Cell, tongue: Tongue): string {
+  if (cell === null) return "нет клетки";
+  const o = cellObj(cell);
+  const what = o.ask
+    ? "?"
+    : o.text !== undefined
+      ? `«${symbolOf(o.text, tongue)}»`
+      : o.thing !== undefined
+        ? wordOf(o.thing, 1, "ru")
+        : undefined;
+  if (what && o.fill) return `${what} на ${onRu[o.fill]}`;
+  return what ?? (o.fill ? colorsRu[o.fill].f : "пустая");
+}
+
+function sayLineRu(g: GridScene, line: Line, tongue: Tongue): string {
+  const [a, b] = line.cells;
+  if (a && b) return `между клетками ${nameRu(g, a, tongue)} и ${nameRu(g, b, tongue)}`;
+  const at = (a ?? b)!;
+  const h = line.key[0] === "h";
+  const side: Side = h ? (a ? "bottom" : "top") : a ? "right" : "left";
+  return `по ${sideRu[side]} стороне клетки ${nameRu(g, at, tongue)}`;
+}
+
+function describeRu(g: GridScene, tongue: Tongue): string {
+  const rows = g.cells.length;
+  const cols = g.cells[0]!.length;
+  const out: string[] = [];
+  const left: string[] = [];
+  const sym = (t: string) => symbolOf(t, tongue);
+  const name = (at: At) => nameRu(g, at, tongue);
+  g.cells.forEach((cells, r) => {
+    cells.forEach((cell, c) => {
+      if (cell === null) left.push(name([r + 1, c + 1]));
+    });
+  });
+  out.push(
+    `Сетка: ${counted(rows, row)}, ${counted(cols, column)}${
+      left.length > 0 ? `; ${counted(left.length, place)} вне поля: ${left.join("; ")}` : ""
+    }.`,
+  );
+  if (g.rowLabels) out.push(`Ряды подписаны сверху вниз: ${g.rowLabels.map(sym).join(", ")}.`);
+  if (g.colLabels) out.push(`Столбцы подписаны слева направо: ${g.colLabels.map(sym).join(", ")}.`);
+  if (g.rightLabels)
+    out.push(`Справа от рядов, сверху вниз: ${g.rightLabels.map(sym).join(", ")}.`);
+  if (g.bottomLabels)
+    out.push(`Под столбцами, слева направо: ${g.bottomLabels.map(sym).join(", ")}.`);
+  const shown = g.cells.some((cells) => cells.some((c) => c !== null && sayCell(c) !== "empty"));
+  if (shown)
+    g.cells.forEach((cells, r) => {
+      const label = g.rowLabels?.[r];
+      out.push(
+        `Ряд ${label === undefined ? r + 1 : sym(label)} слева направо: ${cells.map((c) => sayCellRu(c, tongue)).join(", ")}.`,
+      );
+    });
+  else out.push("Все клетки пустые.");
+  const fills = new Map<ColorName, number>();
+  let plain = 0;
+  for (const cells of g.cells)
+    for (const cell of cells) {
+      if (cell === null) continue;
+      const fill = cellObj(cell).fill;
+      if (fill) fills.set(fill, (fills.get(fill) ?? 0) + 1);
+      else plain++;
+    }
+  if (fills.size > 0)
+    out.push(
+      `Цвета клеток: ${[...fills].map(([c, k]) => described(colorsRu[c], cellRu, k)).join(", ")}${
+        plain > 0 ? `; ещё ${counted(plain, cellRu)} без цвета` : ""
+      }.`,
+    );
+  const lines = linesOf(g.cells, 1);
+  if (g.walls === "all") out.push("Каждая клетка — комната со стенами со всех сторон.");
+  else if (g.walls)
+    out.push(
+      `Толстые стены: ${g.walls.map((w) => sayLineRu(g, lines.get(edgeKey(w.cell, w.side))!, tongue)).join("; ")}.`,
+    );
+  if (g.doors)
+    out.push(
+      `Проходы в стенах: ${g.doors.map((d) => sayLineRu(g, lines.get(edgeKey(d.cell, d.side))!, tongue)).join("; ")}.`,
+    );
+  if (g.path) {
+    const color = colorsRu[g.path.color ?? "red"];
+    const through = g.path.through;
+    if ((g.path.style ?? "line") === "line")
+      out.push(
+        `${capital(color.f)} линия со стрелкой идёт от клетки ${name(through[0]!)}${
+          through.length > 2
+            ? ` через ${through.length > 3 ? "клетки" : "клетку"} ${through
+                .slice(1, -1)
+                .map(name)
+                .join(", затем ")}`
+            : ""
+        } к клетке ${name(through[through.length - 1]!)}.`,
+      );
+    else {
+      const labels = g.path.labels;
+      out.push(
+        `${capital(described(color, jump, through.length - 1))}: ${through
+          .slice(1)
+          .map(
+            (at, i) =>
+              `из клетки ${name(through[i]!)} в клетку ${name(at)}${
+                labels ? `, с подписью «${sym(labels[i]!)}»` : ""
+              }`,
+          )
+          .join("; ")}.`,
+      );
+    }
+  }
+  return out.join(" ");
+}
+
 export const grid: Kind = {
   kind: "grid",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "cells",
@@ -394,6 +563,7 @@ export const grid: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const g = scene as unknown as GridScene;
+    const say = (t: string) => symbolOf(t, pen.tongue);
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;
     const s = cellSize(cols);
@@ -546,11 +716,12 @@ export const grid: Kind = {
         if (o.ask) drawThing(sub, { ask: true }, p.x, p.y, s * 0.74);
         else if (o.thing !== undefined) drawThing(sub, o.thing, p.x, p.y, s * 0.72);
         else if (o.text !== undefined) {
-          const size = [...o.text].length > 2 ? s * 0.34 : big;
+          const words = say(o.text);
+          const size = [...words].length > 2 ? s * 0.34 : big;
           const ink_ = o.fill ? textOn(o.fill) : ink;
           if (halo)
-            haloText(sub, p.x, p.y, o.text, size, ink_, o.fill ? colors[o.fill].fill : ground);
-          else sub.text(p.x, p.y, o.text, { size, fill: ink_ });
+            haloText(sub, p.x, p.y, words, size, ink_, o.fill ? colors[o.fill].fill : ground);
+          else sub.text(p.x, p.y, words, { size, fill: ink_ });
         }
       });
     });
@@ -562,14 +733,16 @@ export const grid: Kind = {
         const p = centre([r + 1, c + 1]);
         if (o.ask || o.thing !== undefined) taken.push(around(p, 0.37 * s, 0.37 * s));
         else if (o.text !== undefined) {
-          const size = [...o.text].length > 2 ? s * 0.34 : big;
-          taken.push(around(p, textWidth(o.text, size) / 2 + 4, size * 0.45));
+          const words = say(o.text);
+          const size = [...words].length > 2 ? s * 0.34 : big;
+          taken.push(around(p, textWidth(words, size) / 2 + 4, size * 0.45));
         }
       });
     });
     jumps.forEach((j, i) => {
-      const label = path?.labels?.[i];
-      if (!label) return;
+      const given = path?.labels?.[i];
+      if (!given) return;
+      const label = say(given);
       const size = 17;
       const w = textWidth(label, size) + 14;
       const h = 25;
@@ -589,18 +762,18 @@ export const grid: Kind = {
       grow(at, w / 2 + 2, h / 2 + 2);
     });
     // labels of rows on the left, of columns above everything else
-    g.rowLabels?.forEach((label, r) => {
+    g.rowLabels?.map(say).forEach((label, r) => {
       sub.text(-20, (r + 0.5) * s, label, { size: 20 });
       grow({ x: -20, y: (r + 0.5) * s }, textWidth(label, 20) / 2 + 10, 12);
     });
     const top = Math.min(box.y0, -wallWidth / 2) - 18;
-    g.colLabels?.forEach((label, c) => {
+    g.colLabels?.map(say).forEach((label, c) => {
       sub.text((c + 0.5) * s, top, label, { size: 20 });
       grow({ x: (c + 0.5) * s, y: top }, 10, 14);
     });
     // labels on the right of the rows and below the columns, outside everything drawn so far
     const right = Math.max(box.x1, cols * s + wallWidth / 2) + 12;
-    g.rightLabels?.forEach((label, r) => {
+    g.rightLabels?.map(say).forEach((label, r) => {
       sub.text(right, (r + 0.5) * s, label, { size: 20, anchor: "start" });
       grow(
         { x: right + textWidth(label, 20) / 2, y: (r + 0.5) * s },
@@ -609,7 +782,7 @@ export const grid: Kind = {
       );
     });
     const bottom = Math.max(box.y1, rows * s + wallWidth / 2) + 20;
-    g.bottomLabels?.forEach((label, c) => {
+    g.bottomLabels?.map(say).forEach((label, c) => {
       sub.text((c + 0.5) * s, bottom, label, { size: 20 });
       grow({ x: (c + 0.5) * s, y: bottom }, textWidth(label, 20) / 2 + 4, 14);
     });
@@ -621,8 +794,9 @@ export const grid: Kind = {
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const g = scene as unknown as GridScene;
+    if (tongue.lang === "ru") return describeRu(g, tongue);
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;
     const out: string[] = [];

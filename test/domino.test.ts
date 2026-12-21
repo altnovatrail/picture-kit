@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { domino } from "../src/kinds/domino.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colorNames } from "../src/style.ts";
+import { drawnWords, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -420,4 +424,42 @@ test("a cloud stays inside its half, clear of the line across the tile and of th
     }
   }
   assert.ok(clouds > 20);
+});
+
+test("the words of dominoes in Russian say every tile's halves, in a row, a chain, a ring and a grid", () => {
+  const ru = new Tongue("ru");
+  const [row, chain, , grid, ring] = examples;
+  assert.equal(
+    domino.describe(row!, ru),
+    "5 костяшек домино в ряд, порознь, вертикально, слева направо. Костяшка 1: на верхней половине 1 точка и на нижней половине 2 точки. Костяшка 2: на верхней половине 2 точки и на нижней половине 3 точки. Костяшка 3: на верхней половине 3 точки и на нижней половине 4 точки. Костяшка 4: на верхней половине 4 точки и на нижней половине 5 точек. Костяшка 5: на верхней половине знак вопроса и на нижней половине знак вопроса.",
+  );
+  assert.equal(
+    domino.describe(chain!, ru),
+    "4 костяшки домино цепочкой, конец к концу, горизонтально, слева направо. Костяшка 1: на левой половине 2 точки и на правой половине 4 точки. Костяшка 2: на левой половине 4 точки и на правой половине 1 точка. Костяшка 3: на левой половине 1 точка и правая половина под облаком. Костяшка 4: на левой половине 3 точки и на правой половине 5 точек.",
+  );
+  assert.equal(
+    domino.describe(grid!, ru),
+    "4 костяшки домино на поле: 4 половины в ширину и 2 в высоту. Костяшка 1, горизонтально в ряду 1, столбцы 1 и 2: на левой половине 3 точки и на правой половине 5 точек. Костяшка 2, горизонтально в ряду 1, столбцы 3 и 4: на левой половине 1 точка и на правой половине 3 точки. Костяшка 3, горизонтально в ряду 2, столбцы 1 и 2: на левой половине 4 точки и правая половина под облаком. Костяшка 4, горизонтально в ряду 2, столбцы 3 и 4: на левой половине 2 точки и на правой половине 2 точки. По рядам сверху вниз половины такие: ряд 1: 3, 5, 1, 3; ряд 2: 4, облако, 2, 2. Половина «облако» спрятана под облаком.",
+  );
+  assert.equal(
+    domino.describe(ring!, ru),
+    "4 костяшки домино кольцом, конец к концу, по краю прямоугольника: 3 половины в ширину и 3 в высоту, середина пустая; вторая половина каждой костяшки касается первой половины следующей. По часовой стрелке от левого верхнего угла костяшки такие: 3 и 4; 2 и 5; 2 и 3; 4 и облако. Половины вдоль каждой стороны, углы общие: верхняя сторона, слева направо: 3, 4, 2; правая сторона, сверху вниз: 2, 5, 2; нижняя сторона, справа налево: 2, 3, 4; левая сторона, снизу вверх: 4, облако, 3. Половина «облако» спрятана под облаком.",
+  );
+  assert.equal(
+    domino.describe({ kind: "domino", layout: "row", tiles: [[1, 2]], color: "red" }, ru),
+    "1 костяшка домино в ряд, порознь, горизонтально, слева направо. Костяшка красная. Костяшка 1: на левой половине 1 точка и на правой половине 2 точки.",
+  );
+  assert.match(
+    domino.describe(examples[7]!, ru),
+    /правая половина пустая\..* Половина «облако» спрятана под облаком; половина 0 пустая\.$/,
+  );
+  assert.match(domino.describe(examples[2]!, ru), / Костяшки жёлтые\. /);
+});
+
+test("every example of dominoes has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples.entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

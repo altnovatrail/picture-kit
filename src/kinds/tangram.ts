@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, type Gender, noun, ordinalRu, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -391,8 +393,19 @@ const cornerWords: Record<string, string> = {
   "up and left": "top left",
 };
 
-/** poseWords says how a piece lies, so that its pose can be drawn again from the words. */
-function poseWords(name: PieceName, pts: readonly P[]): string {
+/**
+ * Pose is how a piece lies, in the words of the English: the way a triangle's right angle points,
+ * whether a square stands on a side, the way the sides of the others run.
+ */
+type Pose =
+  | { right: string }
+  | { square: "side" | "corner" }
+  | { long: string }
+  | { facing: string }
+  | { short: string; long: string };
+
+/** poseOf finds how a piece lies, so that its pose can be drawn again from the words. */
+function poseOf(name: PieceName, pts: readonly P[]): Pose {
   const all = sides(pts);
   const longest = all.reduce((a, b) => (b.len > a.len + near ? b : a), all[0]!);
   const centre = {
@@ -407,26 +420,39 @@ function poseWords(name: PieceName, pts: readonly P[]): string {
       x: right.x - (a.x + longest.v.x / 2),
       y: right.y - (a.y + longest.v.y / 2),
     });
-    return cornerWords[way]
-      ? `its right angle at the ${cornerWords[way]}`
-      : `its right angle pointing ${way}`;
+    return { right: way };
   }
   if (name === "square")
-    return lineWords(all[0]!.v) === "level" || lineWords(all[0]!.v) === "upright"
-      ? "standing on a side"
-      : "standing on a corner";
-  if (name === "rectangle") return `its long sides ${lineWords(longest.v)}`;
+    return {
+      square:
+        lineWords(all[0]!.v) === "level" || lineWords(all[0]!.v) === "upright" ? "side" : "corner",
+    };
+  if (name === "rectangle") return { long: lineWords(longest.v) };
   if (name === "trapezoid") {
     const a = pts[longest.at]!;
     const mid = { x: a.x + longest.v.x / 2, y: a.y + longest.v.y / 2 };
-    return `its long side facing ${directionWords({ x: mid.x - centre.x, y: mid.y - centre.y })}`;
+    return { facing: directionWords({ x: mid.x - centre.x, y: mid.y - centre.y }) };
   }
   // A parallelogram: the ways its sides of 1 and of √2 run tell its pose, and which of its mirror images it is.
   const short = all.find((side) => side.len < longest.len - near)!;
-  return `its short sides ${lineWords(short.v)} and its long sides ${lineWords(longest.v)}`;
+  return { short: lineWords(short.v), long: lineWords(longest.v) };
 }
 
-function placeWords(pts: readonly P[], box: Box): string {
+/** poseWords says how a piece lies. */
+function poseWords(name: PieceName, pts: readonly P[]): string {
+  const pose = poseOf(name, pts);
+  if ("right" in pose)
+    return cornerWords[pose.right]
+      ? `its right angle at the ${cornerWords[pose.right]}`
+      : `its right angle pointing ${pose.right}`;
+  if ("square" in pose) return `standing on a ${pose.square}`;
+  if ("facing" in pose) return `its long side facing ${pose.facing}`;
+  if ("short" in pose) return `its short sides ${pose.short} and its long sides ${pose.long}`;
+  return `its long sides ${pose.long}`;
+}
+
+/** placeOf finds where a piece lies in the figure: across, "left" or "right", and down, "top" or "bottom", or neither. */
+function placeOf(pts: readonly P[], box: Box): { across: string; down: string } {
   const c = {
     x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
     y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
@@ -435,6 +461,11 @@ function placeWords(pts: readonly P[], box: Box): string {
   const y = box.y1 > box.y0 ? (c.y - box.y0) / (box.y1 - box.y0) : 0.5;
   const across = x < 0.36 ? "left" : x > 0.64 ? "right" : "";
   const down = y < 0.36 ? "top" : y > 0.64 ? "bottom" : "";
+  return { across, down };
+}
+
+function placeWords(pts: readonly P[], box: Box): string {
+  const { across, down } = placeOf(pts, box);
   if (!across && !down) return "in the middle";
   if (!across) return `at the ${down}`;
   if (!down) return `on the ${across}`;
@@ -443,6 +474,156 @@ function placeWords(pts: readonly P[], box: Box): string {
 
 function number(v: number): string {
   return String(Math.round(v * 100) / 100);
+}
+
+// Words in Russian.
+
+/** The pieces in Russian. */
+const piecesRu: Readonly<Record<PieceName, { g: Gender; word: string }>> = {
+  "large triangle": { g: "m", word: "большой треугольник" },
+  "medium triangle": { g: "m", word: "средний треугольник" },
+  "small triangle": { g: "m", word: "маленький треугольник" },
+  square: { g: "m", word: "квадрат" },
+  parallelogram: { g: "m", word: "параллелограмм" },
+  rectangle: { g: "m", word: "прямоугольник" },
+  trapezoid: { g: "f", word: "трапеция" },
+};
+
+/** The ways of waysOf in Russian. */
+const waysRu: Readonly<Record<string, string>> = {
+  up: "вверх",
+  "up and right": "вверх и вправо",
+  right: "вправо",
+  "down and right": "вниз и вправо",
+  down: "вниз",
+  "down and left": "вниз и влево",
+  left: "влево",
+  "up and left": "вверх и влево",
+};
+
+/** The ways a side runs, of lineWords, in Russian: the sides are said in the plural. */
+const linesRu: Readonly<Record<string, string>> = {
+  level: "горизонтальные",
+  upright: "вертикальные",
+  "slanting up to the right": "идут наискосок вверх направо",
+  "slanting down to the right": "идут наискосок вниз направо",
+};
+
+const acrossRu: Readonly<Record<string, string>> = { left: "слева", right: "справа" };
+const downRu: Readonly<Record<string, string>> = { top: "вверху", bottom: "внизу" };
+
+const partRu = noun("f", "часть", "части", "частей", "части");
+
+/** numberRu writes a number as Russian does, with a decimal comma: "1,41". */
+const numberRu = (v: number) => number(v).replace(".", ",");
+
+/** pieceRu names a piece with its colour: "красный большой треугольник". */
+function pieceRu(name: PieceName, color: ColorName): string {
+  const p = piecesRu[name];
+  return `${colorsRu[color][p.g]} ${p.word}`;
+}
+
+function poseWordsRu(name: PieceName, pts: readonly P[]): string {
+  const pose = poseOf(name, pts);
+  const its = piecesRu[name].g === "f" ? "её" : "его";
+  if ("right" in pose) {
+    const corner = pose.right.split(" and ");
+    return corner.length === 2
+      ? `${its} прямой угол ${downRu[corner[0] === "up" ? "top" : "bottom"]} ${acrossRu[corner[1]!]}`
+      : `${its} прямой угол смотрит ${waysRu[pose.right]}`;
+  }
+  if ("square" in pose) return pose.square === "side" ? "стоит на стороне" : "стоит на углу";
+  if ("facing" in pose) return `${its} длинная сторона обращена ${waysRu[pose.facing]}`;
+  if ("short" in pose)
+    return `${its} короткие стороны ${linesRu[pose.short]}, а длинные ${linesRu[pose.long]}`;
+  return `${its} длинные стороны ${linesRu[pose.long]}`;
+}
+
+function placeWordsRu(pts: readonly P[], box: Box): string {
+  const { across, down } = placeOf(pts, box);
+  if (!across && !down) return "в середине";
+  return [downRu[down], acrossRu[across]].filter(Boolean).join(" ");
+}
+
+/** cornersRu lists corners as cornersFrom does, each point as Russian writes it: "(1,41; 2)". */
+function cornersRu(pts: readonly P[], box: Box): string {
+  return cornersFrom(pts, box, (x, y) => `(${numberRu(x)}; ${numberRu(y)})`);
+}
+
+/** The words of a figure's coordinates in Russian. */
+const countedFromRu =
+  "координаты углов отсчитываются от левого верхнего края фигуры, x — вправо, y — вниз";
+
+function describeRu(typed: TangramScene, tongue: Tongue): string {
+  const pieces = typed.pieces ?? [];
+  const set = typed.set ?? "tangram";
+  const out: string[] = [];
+  if (pieces.length > 0) {
+    const shapes = pieces.map(placed);
+    const box = boxOf(shapes.flat());
+    const name = typed.name ? `фигура «${tongue.own(typed.name)}»` : "фигура";
+    const of = (k: number) => `${k} ${plural(k, "части", "частей", "частей")}`;
+    const from =
+      set === "tangram"
+        ? pieces.length === 7
+          ? "из всех 7 частей танграма"
+          : `из ${pieces.length} из 7 частей танграма`
+        : `из ${of(pieces.length)}`;
+    const size = `ширина ${numberRu(box.x1 - box.x0)}, высота ${numberRu(box.y1 - box.y0)} (за единицу взята сторона квадрата)`;
+    if ((typed.look ?? "pieces") === "silhouette") {
+      const loops = chain(outlineOf(shapes));
+      const outer = loops.filter((loop) => !loop.hole).map((loop) => cornersRu(loop.corners, box));
+      const holes = loops.filter((loop) => loop.hole).map((loop) => cornersRu(loop.corners, box));
+      const each = (all: string[]) =>
+        all.map((c, i) => `${ordinalRu(i + 1, "f")} с углами ${c}`).join("; ");
+      const parts =
+        outer.length === 1
+          ? `Его контур проходит через углы ${outer[0]}`
+          : `Он состоит из ${outer.length} фигур, которые касаются друг друга только точками: ${each(outer)}`;
+      const gaps =
+        holes.length === 0
+          ? ""
+          : holes.length === 1
+            ? `; внутри остаётся дырка с углами ${holes[0]}`
+            : `; внутри остаются ${counted(holes.length, hole)}: ${each(holes)}`;
+      out.push(
+        `Силуэт ${typed.name ? `фигуры «${tongue.own(typed.name)}»` : "фигуры"}, весь ${colorsRu[typed.color ?? "black"].m}, выложенной ${from}; части не видны; ${size}. ${parts}${gaps}; ${countedFromRu}.`,
+      );
+    } else {
+      const fills = colorsOf(pieces);
+      const shown = pieces
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => !p.missing)
+        .map(
+          ({ p, i }) =>
+            `${pieceRu(p.piece, fills[i]!)} ${placeWordsRu(shapes[i]!, box)}, ${poseWordsRu(p.piece, shapes[i]!)}`,
+        );
+      const gaps = pieces
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => p.missing)
+        .map(({ i }) => `${placeWordsRu(shapes[i]!, box)}, с углами ${cornersRu(shapes[i]!, box)}`);
+      out.push(
+        `${cap(name)}, выложенная ${from}: ${size}; нарисована по частям: ${shown.join("; ")}.${
+          gaps.length > 0
+            ? ` ${gaps.length === 1 ? "Одной части не хватает: её место пустое, в нём знак вопроса," : `Не хватает ${of(gaps.length)}: их места пустые, в каждом знак вопроса,`} ${gaps.join("; ")}; ${countedFromRu}.`
+            : ""
+        }`,
+      );
+    }
+  }
+  const apart = typed.apart ?? [];
+  if (apart.length > 0) {
+    const fills = colorsOf(apart, "gray");
+    const items = apart.map((p, i) => {
+      const pts = posed(p.piece, p.turn, p.flip);
+      const what = `${pieceRu(p.piece, fills[i]!)}, ${poseWordsRu(p.piece, pts)}`;
+      return p.label !== undefined ? `${p.label}: ${what}` : what;
+    });
+    out.push(
+      `${pieces.length > 0 ? "Ниже отдельно" : "Отдельно"} ${counted(apart.length, partRu)}, слева направо: ${items.join("; ")}.`,
+    );
+  }
+  return out.join(" ");
 }
 
 // Checking.
@@ -459,6 +640,7 @@ function checkPose(p: Obj, path: string, problems: Problems): void {
 
 export const tangram: Kind = {
   kind: "tangram",
+  languages: ["en", "ru"],
   members: ["kind", "set", "pieces", "apart", "look", "color", "name"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -644,8 +826,9 @@ export const tangram: Kind = {
     });
     return { width: layout.width, height: layout.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as TangramScene;
+    if (tongue.lang === "ru") return describeRu(typed, tongue);
     const pieces = typed.pieces ?? [];
     const set = typed.set ?? "tangram";
     const out: string[] = [];
@@ -776,16 +959,22 @@ function chain(segments: readonly [P, P][]): { corners: P[]; hole: boolean }[] {
 }
 
 /** cornersFrom lists corners from the top-left one on, counted from the figure's top left. */
-function cornersFrom(pts: readonly P[], box: Box): string {
+function cornersFrom(
+  pts: readonly P[],
+  box: Box,
+  point = (x: number, y: number) => `(${number(x)}, ${number(y)})`,
+): string {
   let first = 0;
   pts.forEach((p, i) => {
     const q = pts[first]!;
     if (p.y < q.y - near || (Math.abs(p.y - q.y) <= near && p.x < q.x)) first = i;
   });
   const ordered = [...pts.slice(first), ...pts.slice(0, first)];
-  return ordered.map((p) => `(${number(p.x - box.x0)}, ${number(p.y - box.y0)})`).join(", ");
+  return ordered.map((p) => point(p.x - box.x0, p.y - box.y0)).join(", ");
 }
 
 function cap(words: string): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)}`;
 }
+
+const hole = noun("f", "дырка", "дырки", "дырок", "дырки");

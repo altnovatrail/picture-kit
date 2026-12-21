@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { plural } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
@@ -301,9 +303,71 @@ function sayView(d: View): string {
   return `${say(d.top)} on top${lies(d.top, t.top, "top")}; ${say(d.front)} on the front${lies(d.front, t.front, "flat")}; and ${say(d.right)} on the right${lies(d.right, t.right, "flat")}`;
 }
 
+const sayRu = (v: Value) =>
+  v === "?" ? "знак вопроса" : `${v} ${plural(v, "точка", "точки", "точек")}`;
+
+const lieRu: Record<"flat" | "top", Record<Turn, { line: string; rows: string }>> = {
+  flat: {
+    0: { line: "из левого верхнего угла в правый нижний", rows: "в 2 столбца по 3" },
+    90: { line: "из правого верхнего угла в левый нижний", rows: "в 2 ряда по 3" },
+  },
+  top: {
+    0: {
+      line: "из левого дальнего угла в правый ближний",
+      rows: "в 2 линии по 3, от дальнего края к ближнему",
+    },
+    90: { line: "из правого дальнего угла в левый ближний", rows: "в 2 линии по 3, слева направо" },
+  },
+};
+
+function liesRu(v: Value, turn: Turn | undefined, on: "flat" | "top"): string {
+  if (turn === undefined) return "";
+  const how = lieRu[on][turn];
+  return `, ${v === 6 ? how.rows : `в линию ${how.line}`}`;
+}
+
+function sayViewRu(d: View): string {
+  if (d.turns === undefined)
+    return `сверху ${sayRu(d.top)}, спереди ${sayRu(d.front)}, справа ${sayRu(d.right)}`;
+  const t = d.turns;
+  return `сверху ${sayRu(d.top)}${liesRu(d.top, t.top, "top")}; спереди ${sayRu(d.front)}${liesRu(d.front, t.front, "flat")}; справа ${sayRu(d.right)}${liesRu(d.right, t.right, "flat")}`;
+}
+
+/**
+ * headRu names a die in Russian: by its label when it holds words, a name or a caption, alone in
+ * the nominative — «Аби», «Сзади» —; else by its letter or its place — «Кубик A», «Кубик 2».
+ */
+function headRu(d: Die, i: number, tongue: Tongue): string {
+  if (d.label === undefined) return `Кубик ${i + 1}`;
+  const label = tongue.own(d.label);
+  if (nameOf(d.label) || /\p{L}{2}/u.test(label))
+    return `${label[0]!.toUpperCase()}${label.slice(1)}`;
+  return `Кубик ${label}`;
+}
+
+function describeRu(typed: DieScene, tongue: Tongue): string {
+  const one = (d: Die) =>
+    isView(d)
+      ? sayViewRu(d)
+      : `одна грань отдельно, на ней ${sayRu(d.face)}${liesRu(d.face, d.turn, "flat")}`;
+  const k = typed.dice.length;
+  const notes = [
+    typed.standard
+      ? `${k === 1 ? "Кубик обычный" : "Все кубики обычные"}: на противоположных гранях вместе 7 точек.`
+      : "",
+    typed.same && k > 1 ? "На всех картинках один и тот же кубик." : "",
+  ].filter(Boolean);
+  const tail = notes.length ? ` ${notes.join(" ")}` : "";
+  if (k === 1) return `Кубик: ${one(typed.dice[0]!)}.${tail}`;
+  return `${k} ${plural(k, "кубик", "кубика", "кубиков")} в ряд${typed.arrows ? ", от каждого стрелка к следующему" : ""}. ${typed.dice
+    .map((d, i) => `${headRu(d, i, tongue)}: ${one(d)}.`)
+    .join(" ")}${tail}`;
+}
+
 export const die: Kind = {
   kind: "die",
   members: ["kind", "dice", "standard", "same", "arrows"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     for (const flag of ["standard", "same", "arrows"])
@@ -378,11 +442,12 @@ export const die: Kind = {
     let x = margin;
     typed.dice.forEach((d, i) => {
       const w = isView(d) ? 2 * across * s : 1.15 * s;
-      const bw = Math.max(w, d.label ? textWidth(d.label, 18) : 0);
+      const label = d.label === undefined ? undefined : pen.tongue.own(d.label);
+      const bw = Math.max(w, label ? textWidth(label, 18) : 0);
       const left = x + (bw - w) / 2;
       if (isView(d)) drawView(pen, d, left, margin, s);
       else drawFlat(pen, d.face, d.turn ?? 0, left, margin + (high - w) / 2, w);
-      if (d.label) pen.text(x + bw / 2, margin + high + 22, d.label, { size: 18 });
+      if (label) pen.text(x + bw / 2, margin + high + 22, label, { size: 18 });
       x += bw;
       if (arrows && i < typed.dice.length - 1) {
         const y = margin + high / 2;
@@ -405,8 +470,9 @@ export const die: Kind = {
     });
     return { width: x - gap + margin, height: margin + high + (labelled ? 38 : 0) + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as DieScene;
+    if (tongue.lang === "ru") return describeRu(typed, tongue);
     const one = (d: Die) =>
       isView(d) ? sayView(d) : `one face, flat, with ${say(d.face)}${lies(d.face, d.turn, "flat")}`;
     const notes = [

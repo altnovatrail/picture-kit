@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { listRu, plural as pluralRu } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { byCodeUnit } from "../svg.ts";
 import { listOf } from "../words.ts";
@@ -19,6 +21,7 @@ import {
   type Look,
   lookKey,
   lookWord,
+  lookWordRu,
   namedLooks,
   pitch,
   smudge,
@@ -347,6 +350,77 @@ function stripWords(s: CodesScene): string {
   return `A message of ${plural(symbolsOf(strip).length, "glyph")} in a row, with no gaps between the codes: ${run}.${smudged}`;
 }
 
+// --- words in Russian ----------------------------------------------------------------------
+
+/** codeWordsRu names a code's glyphs in order in Russian: "точка, тире", "красный круг, клякса", or a run of digits. */
+function codeWordsRu(s: CodesScene, code: string): string {
+  if (allDigits(s) && !code.includes(smudge)) return code;
+  const glyphs = glyphsOf(s);
+  return symbolsOf(code)
+    .map((g) => (g === smudge ? "клякса" : lookWordRu(glyphs[g]!, g)))
+    .join(", ");
+}
+
+/** markRu names a glyph that marks a row or a column, its words in quotes: «точка», or a digit as itself. */
+function markRu(s: CodesScene, glyph: string): string {
+  const words = codeWordsRu(s, glyph);
+  return /\p{L}{2}/u.test(words) ? `«${words}»` : words;
+}
+
+/** ofRu says how many after "из": "из 1 ряда", "из 3 рядов". */
+const ofRu = (k: number, one: string, many: string): string =>
+  `${k} ${pluralRu(k, one, many, many)}`;
+
+function orderWordsRu(by: Order): string {
+  return by === "rows"
+    ? "по рядам, каждый ряд слева направо, начиная с верхнего"
+    : "по столбцам, каждый столбец сверху вниз, начиная с левого";
+}
+
+function keyWordsRu(s: CodesScene): string {
+  if (s.grid) {
+    const g = s.grid;
+    return `Таблица из ${ofRu(g.rows, "ряда", "рядов")} и ${ofRu(g.columns, "столбца", "столбцов")}: сообщение записывают в неё ${orderWordsRu(g.write)}, а читают ${orderWordsRu(g.read)}, как показывают пронумерованные стрелки.`;
+  }
+  if (s.square) {
+    const { rows, columns, letters } = s.square;
+    const each = symbolsOf(rows).map(
+      (r, i) =>
+        `ряд ${markRu(s, r)}: ${listRu([...letters[i]!].map((l) => (l === "." ? "пустая клетка" : l)))}`,
+    );
+    return `Кодовый квадрат из ${ofRu(symbolsOf(rows).length, "ряда", "рядов")} и ${ofRu(symbolsOf(columns).length, "столбца", "столбцов")}. Ряды отмечены сверху вниз: ${listRu(symbolsOf(rows).map((g) => markRu(s, g)))}, а столбцы слева направо: ${listRu(symbolsOf(columns).map((g) => markRu(s, g)))}; ${each.join("; ")}. Код буквы — знак её ряда, а за ним знак её столбца.`;
+  }
+  if (!s.table) return "";
+  const t = s.table;
+  if (s.shuffled) {
+    const words = t.map((e, i) => `слово ${i + 1} — ${codeWordsRu(s, e.code)}`);
+    const meanings = t.map((e) => e.value).sort((a, b) => byCodeUnit(a, b));
+    return `${t.length} ${pluralRu(t.length, "слово", "слова", "слов")} тайным письмом, с номерами от 1 до ${t.length}; каждый знак означает одну букву: ${words.join("; ")}. Их значения, по алфавиту, а не в порядке слов: ${listRu(meanings)}.`;
+  }
+  const entries = t.map((e) => `${e.value} — ${codeWordsRu(s, e.code)}`).join("; ");
+  if (s.by === "letter")
+    return `Таблица из ${ofRu(t.length, "слова", "слов")}, записанных кодом, где каждый знак означает одну букву: ${entries}.`;
+  return `Кодовая таблица из ${ofRu(t.length, "строки", "строк")}, в каждой значение и его код: ${entries}.`;
+}
+
+function stripWordsRu(s: CodesScene): string {
+  const strip = s.strip;
+  if (strip === undefined) return "";
+  const smudged = (Array.isArray(strip) ? strip.join("") : strip).includes(smudge)
+    ? " Клякса — знак, который нельзя прочитать."
+    : "";
+  if (s.grid) {
+    const k = [...(strip as string)].length;
+    return `Прочитанное сообщение, ${k} ${pluralRu(k, "буква", "буквы", "букв")}: ${strip as string}.`;
+  }
+  if (Array.isArray(strip))
+    return strip.length === 1
+      ? `Сообщение из 1 кода: ${codeWordsRu(s, strip[0]!)}.${smudged}`
+      : `Сообщение из ${ofRu(strip.length, "кода", "кодов")}, с промежутками между ними: ${strip.map((c) => codeWordsRu(s, c)).join("; ")}.${smudged}`;
+  const run = allDigits(s) && !strip.includes(smudge) ? strip : codeWordsRu(s, strip);
+  return `Сообщение из ${ofRu(symbolsOf(strip).length, "знака", "знаков")} подряд, без промежутков между кодами: ${run}.${smudged}`;
+}
+
 // --- drawing -------------------------------------------------------------------------------
 
 type Part = { width: number; height: number; draw: (pen: Pen, x: number, y: number) => void };
@@ -466,9 +540,10 @@ function gridPart(s: CodesScene): Part {
     width,
     height,
     draw(pen, x, y) {
+      const ru = pen.tongue.lang === "ru";
       const sides: [string, Order, "blue" | "orange"][] = [
-        ["write in", g.write, "blue"],
-        ["read out", g.read, "orange"],
+        [ru ? "пишем" : "write in", g.write, "blue"],
+        [ru ? "читаем" : "read out", g.read, "orange"],
       ];
       sides.forEach(([title, by, color], k) => {
         const gx = x + k * (one + 36) + 22;
@@ -781,6 +856,7 @@ function checkScene(scene: Obj, problems: Problems): void {
 export const codes: Kind = {
   kind: "codes",
   members: ["kind", "glyphs", "table", "by", "shuffled", "square", "grid", "strip"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -804,8 +880,10 @@ export const codes: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as CodesScene, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as CodesScene;
+    if (tongue.lang === "ru")
+      return [keyWordsRu(s), stripWordsRu(s)].filter((w) => w !== "").join(" ");
     return [keyWords(s), stripWords(s)].filter((w) => w !== "").join(" ");
   },
 };

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { cubesOf, pictureOf } from "../src/kinds/cubes.ts";
 import { views } from "../src/kinds/views.ts";
 import {
@@ -16,9 +17,11 @@ import {
   viewOf,
   waterOf,
 } from "../src/kinds/views-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -540,4 +543,81 @@ test("the words say the building, its plan and each view, and never an asked vie
       .includes("a view, one column 1 square high"),
     true,
   );
+});
+
+test("the words of views in Russian say the building, the plan and each view", () => {
+  const ru = new Tongue("ru");
+  assert.equal(
+    views.describe(
+      { kind: "views", heights: [[1, 2, 1]], color: "red", views: [{ from: "top", ask: true }] },
+      ru,
+    ),
+    "Постройка из красных кубиков на полу из 1 ряда по 3 клетки, видна спереди, справа и сверху, стрелка показывает переднюю сторону; сколько кубиков стоит на каждой клетке, от заднего ряда к переднему и слева направо: 1, 2, 1. Рядом её вид: вид сверху, рамка со знаком вопроса.",
+  );
+  assert.equal(
+    views.describe({ kind: "views", heights: [[1]] }, ru),
+    "Постройка из белых кубиков на полу из 1 ряда по 1 клетке, видна спереди, справа и сверху, стрелка показывает переднюю сторону; сколько кубиков стоит на каждой клетке, от заднего ряда к переднему и слева направо: 1.",
+  );
+  assert.equal(
+    views.describe(
+      {
+        kind: "views",
+        heights: [
+          [1, "?"],
+          [3, 0],
+        ],
+        plan: true,
+        views: [
+          { from: "front", shows: [3, 2] },
+          { from: "left", shows: [2, 3] },
+        ],
+      },
+      ru,
+    ),
+    "План постройки из белых кубиков, передняя сторона внизу: сетка из 2 рядов по 2 клетки, в каждой клетке число кубиков на ней, пустая клетка — ни одного; от заднего ряда к переднему и слева направо: 1, знак вопроса; 3, 0. Рядом её виды: вид спереди, высота столбцов в клетках слева направо: 3 и 2; вид слева, высота столбцов в клетках слева направо: 2 и 3.",
+  );
+  assert.equal(
+    views.describe(
+      { kind: "views", heights: [[1, 2]], views: [{ shows: [2, 1], label: "A" }] },
+      ru,
+    ),
+    "Постройка из белых кубиков на полу из 1 ряда по 2 клетки, видна спереди, справа и сверху, стрелка показывает переднюю сторону; сколько кубиков стоит на каждой клетке, от заднего ряда к переднему и слева направо: 1, 2. Рядом её вид: вид A, высота столбцов в клетках слева направо: 2 и 1.",
+  );
+  assert.equal(
+    views.describe({ kind: "views", views: [{ shows: [[1, 0]] }] }, ru),
+    "Вид постройки из кубиков: 1 ряд клеток, от заднего к переднему, слева направо, 1 — закрашенная клетка, 0 — пустая: 1, 0.",
+  );
+  assert.equal(
+    views.describe(
+      {
+        kind: "views",
+        views: [
+          { from: "back", shows: [1, 2] },
+          { from: "right", shows: [5] },
+        ],
+      },
+      ru,
+    ),
+    "Виды постройки из кубиков: вид сзади, высота столбцов в клетках слева направо: 1 и 2; вид справа, один столбец высотой 5 клеток.",
+  );
+  assert.ok(
+    views
+      .describe({ kind: "views", heights: [[1]], views: [{ shows: [1] }] }, ru)
+      .endsWith("Рядом её вид: вид, один столбец высотой 1 клетка."),
+  );
+});
+
+test("every example of views has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("views").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.ok(Number(/viewBox="0 0 ([\d.]+)/.exec(ru.svg)![1]) <= 640, `example ${i + 1}`);
+  }
+  const drawn = drawnWords(render(examples("views")[0], noto, { lang: "ru" }).svg);
+  assert.deepEqual(
+    drawn.filter((w) => w.length > 1),
+    ["спереди", "вид спереди", "вид справа", "вид сверху"],
+  );
+  assert.ok(drawnWords(render(examples("views")[1], noto, { lang: "ru" }).svg).includes("спереди"));
 });

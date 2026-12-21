@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { overlay } from "../src/kinds/overlay.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -235,5 +239,85 @@ test("every example passes check, draws, hides the answer when it asks, and give
     assert.equal(draw(scene), draw(structuredClone(scene)));
     if ((scene.show ?? "ask") === "ask")
       assert.doesNotMatch(overlay.describe(scene), /Seen through them/, `example ${i + 1}`);
+  }
+});
+
+const ru = new Tongue("ru");
+
+test("transparent cards in Russian: their marks, their moves, and what is seen through them", () => {
+  assert.equal(
+    overlay.describe(
+      {
+        kind: "overlay",
+        rows: 3,
+        cols: 3,
+        cards: [
+          {
+            marks: [
+              { at: [1, 1], shape: "circle", color: "red" },
+              { at: [3, 2], shape: "diamond" },
+              { at: [1, 3], shape: "cross", color: "blue" },
+              { at: [2, 1], shape: "triangle", color: "green", turn: 90 },
+            ],
+          },
+          {
+            marks: [
+              { at: [2, 2], shape: "star", color: "yellow" },
+              { at: [2, 3], shape: "heart", color: "pink" },
+              { at: [3, 1], shape: "moon", color: "purple" },
+            ],
+            turn: 270,
+            label: "Z",
+          },
+          {
+            marks: [
+              { at: [3, 2], part: "top", color: "red" },
+              { at: [1, 3], color: "blue" },
+            ],
+            flip: "vertical",
+            turn: 90,
+          },
+        ],
+        show: "result",
+      },
+      ru,
+    ),
+    "3 прозрачные карточки рядом, каждая 3 клетки в ширину и 3 в высоту. На карточке A красная точка в ряду 1, столбце 1; синий крестик в ряду 1, столбце 3; зелёный треугольник вершиной вправо в ряду 2, столбце 1; чёрный ромб в ряду 3, столбце 2. На карточке Z жёлтая звезда лучом вверх в ряду 2, столбце 2; розовое сердечко кончиком вниз в ряду 2, столбце 3; фиолетовый полумесяц рожками вправо в ряду 3, столбце 1. На карточке C закрашено красным — верхняя четверть клетки в ряду 3, столбце 2. Закрашено синим — клетка в ряду 1, столбце 3. Карточку Z поворачивают на четверть оборота против часовой стрелки. Карточку C переворачивают сверху вниз, затем поворачивают на четверть оборота по часовой стрелке. Затем карточки кладут одну на другую, совмещая края: карточка A, затем карточка Z, затем карточка C сверху. Метки непрозрачные: где две метки лежат одна на другой, видна верхняя. Сквозь них видно: закрашено красным — левая четверть клетки в ряду 2, столбце 3. Закрашено синим — клетка в ряду 3, столбце 1. Красная точка в ряду 1, столбце 1; розовое сердечко кончиком вправо в ряду 1, столбце 2; синий крестик в ряду 1, столбце 3; зелёный треугольник вершиной вправо в ряду 2, столбце 1; жёлтая звезда лучом влево в ряду 2, столбце 2; чёрный ромб в ряду 3, столбце 2; фиолетовый полумесяц рожками вверх в ряду 3, столбце 3.",
+  );
+});
+
+test("empty cards, cards alone and the view alone, in Russian", () => {
+  const empty = [{ marks: [] }, { marks: [] }];
+  assert.equal(
+    overlay.describe({ kind: "overlay", rows: 2, cols: 2, cards: empty, show: "result" }, ru),
+    "2 прозрачные карточки рядом, каждая 2 клетки в ширину и 2 в высоту. На карточке A ничего нет. На карточке B ничего нет. Затем карточки кладут одну на другую, совмещая края: карточка A, затем карточка B сверху. Сквозь них ничего не видно.",
+  );
+  assert.equal(
+    overlay.describe({ kind: "overlay", rows: 2, cols: 2, cards: empty, show: "together" }, ru),
+    "Прозрачная карточка, 2 клетки в ширину и 2 в высоту; на ней ничего нет.",
+  );
+  assert.equal(
+    overlay.describe(
+      {
+        kind: "overlay",
+        rows: 2,
+        cols: 3,
+        cards: [
+          { marks: [{ at: [1, 1], part: "ne", color: "red" }] },
+          { marks: [{ at: [1, 1], part: "sw" }], flip: "horizontal" },
+        ],
+        show: "cards",
+      },
+      ru,
+    ),
+    "2 прозрачные карточки рядом, каждая 3 клетки в ширину и 2 в высоту. На карточке A закрашено красным — правая верхняя половина клетки в ряду 1, столбце 1. На карточке B закрашено чёрным — левая нижняя половина клетки в ряду 1, столбце 1. Карточку B переворачивают слева направо, как в зеркале.",
+  );
+});
+
+test("every example of overlay has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("overlay").entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
   }
 });

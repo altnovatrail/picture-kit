@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, type Noun, noun } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, capital } from "../words.ts";
 
 /**
@@ -682,10 +684,177 @@ function sayTotal(s: LineScene, whole: string): string {
     : ` ${capital(whole)} is marked ${s.total}.`;
 }
 
+// --- words in Russian --------------------------------------------------------
+
+/**
+ * ownTexts gives a scene its texts in a tongue — the labels of its points and gaps, its total and
+ * its jumps' labels —, the rest as it stands, so that the picture measures what it draws.
+ */
+function ownTexts(s: LineScene, tongue: Tongue): LineScene {
+  if (tongue.lang === "en") return s;
+  const own = (t: string) => (t === "" ? t : tongue.own(t));
+  return {
+    ...s,
+    ...(s.labels ? { labels: s.labels.map(own) } : {}),
+    ...(s.gaps ? { gaps: s.gaps.map(own) } : {}),
+    ...(s.total === undefined ? {} : { total: own(s.total) }),
+    ...(s.jumps
+      ? { jumps: s.jumps.map((j) => (j.label === undefined ? j : { ...j, label: own(j.label) })) }
+      : {}),
+  };
+}
+
+/** The Russian of what a line's points are, counted, and as "between them" says them. */
+type PointsRu = { noun: Noun; between: string };
+const pointsRu: Record<"fence" | "row" | "belt", PointsRu> = {
+  fence: {
+    noun: noun("m", "столбик", "столбика", "столбиков", "столбики"),
+    between: "столбиками",
+  },
+  row: {
+    noun: noun("f", "картинка", "картинки", "картинок", "картинки"),
+    between: "картинками",
+  },
+  belt: {
+    noun: noun("f", "дырка", "дырки", "дырок", "дырки"),
+    between: "дырками",
+  },
+};
+const stepRu = noun("f", "ступенька", "ступеньки", "ступенек", "ступеньки");
+const cutRu = noun("f", "линия распила", "линии распила", "линий распила", "линии распила");
+const pieceRu = noun("m", "кусок", "куска", "кусков", "куски");
+const tickRu = noun("n", "деление", "деления", "делений", "деления");
+
+const capitalRu = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+const thingRu = (t: Thing) => nounOf(t).one;
+
+function sayGapsRu(
+  gaps: readonly string[] | undefined,
+  what: string,
+  own: (t: string) => string,
+  unseen?: number,
+): string {
+  if (!gaps?.some((g) => g !== "")) return "";
+  return ` ${what} слева направо: ${dotted(
+    gaps.map((g) => (g === "" ? "без подписи" : own(g))),
+    unseen,
+    true,
+  ).join(", ")}.`;
+}
+
+function sayLabelsRu(
+  labels: readonly string[] | undefined,
+  of: string,
+  way: string,
+  own: (t: string) => string,
+  unseen?: number,
+): string {
+  if (!labels?.some((l) => l !== "")) return "";
+  return ` Подписи у ${of} ${way}: ${dotted(
+    labels.map((l) => (l === "" ? "без подписи" : own(l))),
+    unseen,
+  ).join(", ")}.`;
+}
+
+/** sayUnseenRu says that a line goes on unseen in its middle, and never how many points it holds. */
+function sayUnseenRu(s: LineScene, line: string, its: string, between: string): string {
+  if (!s.unseen) return "";
+  return ` ${line} продолжается, ${its} середина не показана: между ${between} у левого конца и у правого стоят точки.`;
+}
+
+/** sayTotalRu says the label of the whole line: "Весь промежуток от первого столбика до последнего подписан: 6 м." */
+function sayTotalRu(
+  s: LineScene,
+  whole: string,
+  signed: string,
+  own: (t: string) => string,
+): string {
+  if (!s.total) return "";
+  return s.total === "?"
+    ? ` ${whole} ${signed} знаком вопроса: это и спрашивается.`
+    : ` ${whole} ${signed}: ${own(s.total)}.`;
+}
+
+function describeRu(s: LineScene, tongue: Tongue): string {
+  const p = points(s);
+  const own = (t: string) => tongue.own(t);
+  const color = (fallback: ColorName) => colorsRu[s.color ?? fallback];
+  const span = (first: string, last: string) => `Весь промежуток от ${first} до ${last}`;
+  switch (s.style) {
+    case "fence": {
+      const w = pointsRu.fence;
+      return `${capitalRu(color("brown").m)} забор: ${s.unseen ? w.noun.pl : counted(p, w.noun)} в ряд, соседние столбики соединены перекладинами.${sayUnseenRu(s, "Забор", "его", w.between)}${sayLabelsRu(s.labels, w.noun.many, "слева направо", own, s.unseen)}${sayGapsRu(s.gaps, `Промежутки между соседними ${w.between}`, own, s.unseen)}${sayTotalRu(s, span("первого столбика", "последнего"), "подписан", own)}`;
+    }
+    case "row": {
+      const things = s.things!.map(
+        (t, i) => `${thingRu(t)}${s.labels?.[i] ? ` (${own(s.labels[i])})` : ""}`,
+      );
+      const jumps = (s.jumps ?? [])
+        .map(
+          (j) =>
+            ` Стрелка идёт от ${j.from}-й картинки к ${j.to}-й${j.label ? `, подпись: ${own(j.label)}` : ""}.`,
+        )
+        .join("");
+      const w = pointsRu.row;
+      return `${s.unseen ? "Картинки" : counted(p, w.noun)} в ряд, слева направо: ${dotted(things, s.unseen).join(", ")}.${sayUnseenRu(s, "Ряд", "его", w.between)}${sayGapsRu(s.gaps, `Промежутки между соседними ${w.between}`, own, s.unseen)}${sayTotalRu(s, span("первой картинки", "последней"), "подписан", own)}${jumps}`;
+    }
+    case "log":
+      return `${capitalRu(color("brown").n)} бревно: поперёк него ${counted(p, cutRu)}, ${p === 1 ? "она делит" : "они делят"} его на ${counted(p + 1, pieceRu)}.${sayGapsRu(s.gaps, "Куски", own)}${sayTotalRu(s, "Всё бревно", "подписано", own)}`;
+    case "belt": {
+      const w = pointsRu.belt;
+      return `${capitalRu(color("yellow").f)} полоска: ${s.unseen ? w.noun.pl : counted(p, w.noun)} в ряд.${sayUnseenRu(s, "Полоска", "её", w.between)}${sayLabelsRu(s.labels, w.noun.many, "слева направо", own, s.unseen)}${sayGapsRu(s.gaps, `Промежутки между соседними ${w.between}`, own, s.unseen)}${sayTotalRu(s, span("первой дырки", "последней"), "подписан", own)}`;
+    }
+    case "numbers": {
+      const by = s.by ?? 1;
+      const changed = (s.labels ?? [])
+        .map((l, i) => ({ l, i }))
+        .filter(({ l, i }) => l !== String(valueAt(s, i)));
+      const hidden = changed.length
+        ? ` ${capitalRu(
+            changed
+              .map(({ l, i }) =>
+                l === ""
+                  ? `у ${i + 1}-го деления число не написано`
+                  : `у ${i + 1}-го деления вместо числа написано ${own(l)}`,
+              )
+              .join("; "),
+          )}.`
+        : "";
+      const shown = changed.length
+        ? ` Написано: ${Array.from({ length: p }, (_, i) => s.labels?.[i] ?? String(valueAt(s, i)))
+            .map((l) => (l ? own(l) : "пусто"))
+            .join(", ")}.`
+        : "";
+      const jumps = (s.jumps ?? [])
+        .map(
+          (j) =>
+            ` Стрелка-прыжок от ${j.from} до ${j.to}${j.label ? `, подпись: ${own(j.label)}` : ""}.`,
+        )
+        .join("");
+      const marks = (s.marks ?? [])
+        .map((m) => ` ${capitalRu(thingRu(m.thing))} стоит у числа ${m.at}.`)
+        .join("");
+      return `Числовая прямая: ${counted(p, tickRu)}, числа от ${valueAt(s, 0)} до ${valueAt(s, p - 1)}${by === 1 ? "" : `, шаг ${by}`}.${hidden}${shown}${marks}${jumps}`;
+    }
+    case "stairs": {
+      const marks = (s.marks ?? [])
+        .map((m) => {
+          const who = capitalRu(thingRu(m.thing));
+          return m.at === 0
+            ? ` ${who} стоит на полу перед первой ступенькой.`
+            : ` ${who} стоит на ${m.at}-й ступеньке снизу.`;
+        })
+        .join("");
+      return `${capitalRu(color("orange").f)} лестница: ${counted(p, stepRu)}, она поднимается слева направо.${sayLabelsRu(s.labels, stepRu.many, "снизу вверх", own)}${marks}`;
+    }
+  }
+}
+
 // --- the kind ----------------------------------------------------------------
 
 export const line: Kind = {
   kind: "line",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "style",
@@ -853,7 +1022,7 @@ export const line: Kind = {
     }
   },
   draw(scene: Obj, pen: Pen) {
-    const typed = scene as unknown as LineScene;
+    const typed = ownTexts(scene as unknown as LineScene, pen.tongue);
     switch (typed.style) {
       case "fence":
         return drawFence(typed, pen);
@@ -869,8 +1038,9 @@ export const line: Kind = {
         return drawStairs(typed, pen);
     }
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as LineScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const p = points(s);
     const color = (fallback: ColorName) => colors[s.color ?? fallback].word;
     switch (s.style) {

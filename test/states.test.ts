@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   captionsOf,
   graphOf,
@@ -28,9 +29,11 @@ import {
   strips,
   writes,
 } from "../src/kinds/states-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -616,4 +619,115 @@ test("every limit refuses with its path", () => {
       ),
     ),
   );
+});
+
+test("the words of states in Russian: a diagram, cards of rules and a strip", () => {
+  const ru = new Tongue("ru");
+  const diagram = {
+    kind: "states",
+    states: [{ card: "A", color: "blue" }, { card: "B" }, { ball: "red" }],
+    places: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ],
+    arrows: [
+      { from: 0, to: 1, label: { ball: "green" } },
+      { from: 1, to: 2, label: "animal.cat" },
+      { from: 2, to: 2, label: { card: "x" } },
+    ],
+    start: 0,
+    ends: [1, 2],
+    strip: [{ ball: "green" }, { ask: true }],
+  };
+  assert.equal(
+    states.describe(diagram, ru),
+    "Схема: 3 кружка и 3 стрелки. Кружки: A на синем фоне, B и красная бусина. Стрелки: A на синем фоне → B (на стрелке зелёная бусина), B → красная бусина (на стрелке кошка) и красная бусина → красная бусина (на стрелке x). Стрелка «старт» указывает на кружок: A на синем фоне. Двойные кружки: B и красная бусина. Внизу написано: путь идёт по стрелкам и записывает картинку с каждой стрелки на пути. Путь начинается у стрелки «старт» и заканчивается в двойном кружке. Внизу ряд из 2: зелёная бусина, знак вопроса.",
+  );
+  assert.equal(
+    states.describe(
+      { kind: "states", states: ["fruit.apple", "fruit.pear"], arrows: [{ from: 0, to: 1 }] },
+      ru,
+    ),
+    "Схема: 2 кружка и 1 стрелка. Кружки по кругу по часовой стрелке: яблоко и груша. Стрелка: яблоко → груша. Внизу написано: путь идёт по стрелкам и записывает картинку каждого кружка на пути.",
+  );
+  assert.equal(
+    render(
+      {
+        kind: "states",
+        states: [{ card: "A" }, { card: "B" }, { card: "C" }],
+        arrows: [
+          { from: 0, to: 1 },
+          { from: 1, to: 2 },
+        ],
+        ends: [2],
+      },
+      noto,
+      { lang: "ru" },
+    ).alt,
+    "Схема: 3 кружка и 2 стрелки. Кружки по кругу по часовой стрелке: A, B и C. Стрелки: A → B и B → C. Двойной кружок: C. Внизу написано: путь идёт по стрелкам и записывает букву каждого кружка на пути. Путь заканчивается в двойном кружке.",
+  );
+  const rules = {
+    kind: "states",
+    rules: [
+      { from: [{ card: "A" }, { card: "B" }], to: [] },
+      { from: [{ card: "B" }], to: [{ card: "A" }] },
+    ],
+    word: [{ card: "A" }, { card: "B" }, { card: "B" }],
+    strip: [{ card: "A" }],
+  };
+  assert.equal(
+    states.describe(rules, ru),
+    "2 карточки с правилами: A, B → ничего; B → A. Начальный ряд: A, B, B. Каждый шаг — одна карточка в одном месте ряда. Ряд-цель: A.",
+  );
+  assert.equal(
+    states.describe(
+      {
+        kind: "states",
+        rules: [{ from: ["fruit.apple"], to: ["fruit.apple", "fruit.pear"] }],
+        mode: "all",
+        word: ["fruit.apple"],
+      },
+      ru,
+    ),
+    "1 карточка с правилом: яблоко → яблоко, груша. Начальный ряд: яблоко. Каждый шаг меняет сразу все картинки ряда, каждую по своей карточке.",
+  );
+  assert.equal(
+    states.describe(
+      {
+        kind: "states",
+        strip: [{ shape: "square", color: "red" }, "fruit.apple", { ball: "yellow" }],
+      },
+      ru,
+    ),
+    "Ряд из 3: красный квадрат, яблоко, жёлтая бусина.",
+  );
+  // A strip alone draws no words of its own.
+  assert.deepEqual(
+    drawnWords(render({ kind: "states", strip: ["fruit.apple"] }, noto, { lang: "ru" }).svg),
+    [],
+  );
+  // The fixed words a picture draws come in Russian, and the English stays as it was.
+  const words = drawnWords(render(rules, noto, { lang: "ru" }).svg);
+  for (const word of [
+    "ничего",
+    "Старт:",
+    "Цель:",
+    "Каждый шаг — одна карточка в одном месте ряда.",
+  ])
+    assert.ok(words.includes(word), word);
+  assert.ok(drawnWords(render(diagram, noto, { lang: "ru" }).svg).includes("старт"));
+  assert.ok(drawnWords(render(rules, noto).svg).includes("nothing"));
+  assert.deepEqual(captionsOf(rules as unknown as StatesScene), [
+    "Each step uses one card at one place of the row.",
+  ]);
+});
+
+test("every example of states has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("states").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    // Cards of states show letters, which are symbols, not words.
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

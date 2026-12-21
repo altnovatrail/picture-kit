@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { listRu, ordinalRu, plural } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
@@ -601,9 +603,66 @@ export function groupsLayout(scene: GroupsScene): Seen[] {
   return placed.map((d) => at(d));
 }
 
+/** The holders in Russian: the word, and where a thing is in it — "в корзинке", "на тарелке". */
+const holdersRu: Record<Holder, { word: string; in: string }> = {
+  none: { word: "группа", in: "" },
+  tree: { word: "дерево", in: "на дереве" },
+  bush: { word: "куст", in: "на кусте" },
+  plate: { word: "тарелка", in: "на тарелке" },
+  basket: { word: "корзинка", in: "в корзинке" },
+  box: { word: "коробка", in: "в коробке" },
+  pond: { word: "пруд", in: "в пруду" },
+  jar: { word: "банка", in: "в банке" },
+  fence: { word: "забор", in: "" },
+};
+
+const capitalRu = (words: string): string => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+
+/**
+ * describeRu says the groups in Russian. A group labelled with a name or a word keeps the label in
+ * the nominative before what it holds — «Том: 3 яблока в корзинке», «Сад: 5 яблок на дереве» —;
+ * a group labelled with a letter or a number is named by its holder — «Корзинка A: 3 яблока». In a
+ * list of groups a dash takes the colon's place: «корзинка A — 3 яблока; корзинка B — 2 груши».
+ */
+function describeRu(list_: readonly Group[], tongue: Tongue): string {
+  const one = (g: Group, alone: boolean) => {
+    const sep = alone ? ":" : " —";
+    const holder = holdersRu[g.holder ?? "none"];
+    const label = g.label === undefined ? undefined : tongue.own(g.label);
+    const named =
+      g.label !== undefined && (nameOf(g.label) !== undefined || /\p{L}{2}/u.test(label!));
+    const head = named ? label! : label === undefined ? holder.word : `${holder.word} ${label}`;
+    if (hides(g))
+      return `${head}${named ? `${sep} забор` : ""} со знаком вопроса, ${alone ? "он" : "который"} прячет то, что стоит за ним`;
+    const things = listRu(g.items.map((item) => count(item.thing, item.count, "ru")));
+    const k = g.items.reduce((sum, item) => sum + item.count, 0);
+    const order = g.items.length > 1;
+    const rows = g.rows
+      ? g.rows === 1
+        ? ` в один ряд по ${k}${order ? ", в таком порядке слева направо" : ""}`
+        : ` в ${g.rows} ${plural(g.rows, "ряд", "ряда", "рядов")} по ${k / g.rows}${order ? ", в таком порядке по рядам сверху вниз, каждый ряд слева направо" : ""}`
+      : "";
+    return `${head}${sep} ${things}${named && holder.in ? ` ${holder.in}` : ""}${rows}`;
+  };
+  if (list_.length === 1) return `${capitalRu(one(list_[0]!, true))}.`;
+  const { lines } = linesOf(list_.map((g) => drawGroup(new Pen(), g, fitOf(list_, g)).width));
+  const say = (line: number[]) => line.map((i) => one(list_[i]!, false)).join("; ");
+  const k = list_.length;
+  const groupsRu = `${k} ${plural(k, "группа", "группы", "групп")}`;
+  if (lines.length === 1) return `${groupsRu} слева направо: ${say(lines[0]!)}.`;
+  return [
+    `${groupsRu} в ${lines.length} ${plural(lines.length, "строку", "строки", "строк")}, одна под другой.`,
+    ...lines.map(
+      (line, l) =>
+        `${capitalRu(ordinalRu(l + 1, "f"))} строка сверху, слева направо: ${say(line)}.`,
+    ),
+  ].join(" ");
+}
+
 export const groups: Kind = {
   kind: "groups",
   members: ["kind", "groups"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     list(scene.groups, "groups", problems, 1, 6).forEach((g, i) => {
@@ -654,12 +713,14 @@ export const groups: Kind = {
     const laid = layOut((scene as unknown as GroupsScene).groups, pen);
     for (const d of laid.groups) {
       pen.place(d.sub, d.x, d.y, laid.scale);
-      if (d.label) pen.text(d.x + (d.width * laid.scale) / 2, d.labelY, d.label, { size: 18 });
+      if (d.label)
+        pen.text(d.x + (d.width * laid.scale) / 2, d.labelY, pen.tongue.own(d.label), { size: 18 });
     }
     return { width: laid.width, height: laid.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const list_ = (scene as unknown as GroupsScene).groups;
+    if (tongue.lang === "ru") return describeRu(list_, tongue);
     const one = (g: Group, alone: boolean) => {
       if (hides(g)) {
         const fence = g.label ? `fence ${g.label}` : "a fence";

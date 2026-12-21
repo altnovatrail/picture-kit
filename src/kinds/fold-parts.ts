@@ -331,3 +331,39 @@ export function turnMat(turn: number): Mat {
 export function transposed(m: Mat): Mat {
   return [m[0], m[2], m[1], m[3], 0, 0];
 }
+
+const halvesRu: Record<string, string> = {
+  nw: "левая верхняя",
+  ne: "правая верхняя",
+  se: "правая нижняя",
+  sw: "левая нижняя",
+};
+const quartersRu = ["верхняя", "правая", "нижняя", "левая"] as const;
+
+/** placeRu says a square's place in Russian: "в ряду 1, столбце 2". */
+export function placeRu(r: number, c: number): string {
+  return `в ряду ${r}, столбце ${c}`;
+}
+
+/**
+ * partRu says in Russian which part of the square at row r, column c some of its quarters make:
+ * "клетка в ряду 1, столбце 2", "левая верхняя половина клетки в ряду 1, столбце 2", "верхняя и
+ * левая четверти клетки в ряду 1, столбце 2".
+ */
+export function partRu(qs: readonly number[], r: number, c: number): string {
+  const set = [...new Set(qs)].sort((a, b) => a - b);
+  const of = `клетки ${placeRu(r, c)}`;
+  if (set.length === 4) return `клетка ${placeRu(r, c)}`;
+  if (set.length === 2) {
+    const half = (Object.keys(halvesRu) as Part[]).find((p) =>
+      partQuarters[p].every((q) => set.includes(q)),
+    );
+    if (half) return `${halvesRu[half]} половина ${of}`;
+  }
+  const names = set.map((q) => quartersRu[q]!);
+  if (names.length === 1) return `${names[0]} четверть ${of}`;
+  return `${names.slice(0, -1).join(", ")} и ${names[names.length - 1]} четверти ${of}`;
+}
+
+/** The four ways a mark can point, in Russian, as ways lists them. */
+export const waysRu = ["вверх", "вправо", "вниз", "влево"] as const;

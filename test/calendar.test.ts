@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { calendar, cellOf, datesOf, ordinal } from "../src/kinds/calendar.ts";
+import { Tongue } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colors } from "../src/style.ts";
-import { uses } from "./uses.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function problems(scene: Obj): string[] {
   const out: string[] = [];
@@ -351,4 +354,128 @@ test("a month page may ask the names of weekdays: a question mark heads their co
       'askWeekdays: a calendar of style "strip" has no askWeekdays; it has month, first, days, start, count, marks, ask, blots, color',
     ],
   );
+});
+
+const ru = new Tongue("ru");
+
+test("the words of a month page in Russian name its month, its columns and its marks", () => {
+  assert.equal(
+    calendar.describe(
+      {
+        kind: "calendar",
+        month: "July",
+        first: "Tue",
+        days: 31,
+        marks: [
+          { day: 18, color: "red" },
+          { day: 3, thing: "animal.fish" },
+          { day: 5, color: "yellow", thing: "fruit.apple" },
+        ],
+      },
+      ru,
+    ),
+    "Страница календаря за июль: 31 день, 5 рядов, по ряду на неделю, столбцы от понедельника до воскресенья. 1-е число стоит в первом ряду под вторником, дальше числа идут по порядку, по ряду на неделю, до 31-го. 18-е число закрашено красным. 3-е число: на нём нарисована рыбка. 5-е число закрашено жёлтым, и на нём нарисовано яблоко.",
+  );
+  assert.equal(
+    calendar.describe(
+      {
+        kind: "calendar",
+        weekStart: "Sun",
+        first: "Sat",
+        days: 30,
+        askWeekdays: ["Mon"],
+        ask: [20],
+        blots: [1],
+        marks: [{ day: 20, color: "green" }],
+      },
+      ru,
+    ),
+    "Страница календаря: 30 дней, 6 рядов, по ряду на неделю, 7 столбцов, слева направо подписаны: воскресенье, ?, вторник, среда, четверг, пятница, суббота. Ряд 1: пусто, пусто, пусто, пусто, пусто, пусто, клякса. Ряд 2: 2, 3, 4, 5, 6, 7, 8. Ряд 3: 9, 10, 11, 12, 13, 14, 15. Ряд 4: 16, 17, 18, 19, ?, 21, 22. Ряд 5: 23, 24, 25, 26, 27, 28, 29. Ряд 6: 30, пусто, пусто, пусто, пусто, пусто, пусто. Знак вопроса в ряду 4 в столбце 5 закрашен зелёным.",
+  );
+});
+
+test("the words of a strip and of sheets in Russian say every day in order", () => {
+  assert.equal(
+    calendar.describe(
+      {
+        kind: "calendar",
+        style: "strip",
+        month: "June – July",
+        first: "Sat",
+        start: 29,
+        count: 4,
+        days: 30,
+        ask: [1],
+        blots: [30],
+        marks: [{ day: 1, color: "yellow" }],
+      },
+      ru,
+    ),
+    "Полоска календаря с подписью «Июнь – Июль»: 4 дня подряд, слева направо: суббота 29, воскресенье клякса, понедельник ?, вторник 2. Третья клетка, со знаком вопроса, закрашена жёлтым.",
+  );
+  assert.equal(
+    calendar.describe(
+      {
+        kind: "calendar",
+        style: "sheets",
+        sheets: [
+          { month: "March", day: 6, weekday: "Mon" },
+          { month: "March", weekday: "Thu", ask: "day" },
+          { day: 31, ask: "month" },
+          { day: 31, ask: "weekday" },
+        ],
+      },
+      ru,
+    ),
+    "4 листка отрывного календаря в ряд. Листок 1: март, 6, понедельник. Листок 2: март, ?, четверг. Листок 3: ?, 31. Листок 4: 31, ?.",
+  );
+  assert.equal(
+    calendar.describe({ kind: "calendar", style: "sheets", sheets: [{ day: 12 }] }, ru),
+    "Листок отрывного календаря: 12.",
+  );
+});
+
+test("a calendar draws its months and weekdays in Russian, and a month of its own words by the texts", () => {
+  const page = render({ kind: "calendar", month: "May", first: "Wed", days: 31 }, noto, {
+    lang: "ru",
+  }).svg;
+  assert.deepEqual(drawnWords(page).slice(0, 8), ["Май", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]);
+  const strip = render(
+    { kind: "calendar", style: "strip", first: "Fri", start: 1, count: 3 },
+    noto,
+    { lang: "ru" },
+  ).svg;
+  assert.deepEqual(drawnWords(strip).slice(0, 3), ["Пт", "Сб", "Вс"]);
+  const sheets = render(
+    {
+      kind: "calendar",
+      style: "sheets",
+      sheets: [1, 2, 3, 4, 5].map((d) => ({ month: "September", day: d, weekday: "Mon" })),
+    },
+    noto,
+    { lang: "ru" },
+  ).svg;
+  assert.ok(drawnWords(sheets).includes("Сентябрь"));
+  // The longest name of a day keeps within the narrowest sheet.
+  const monday = /font-size="([\d.]+)"[^>]*>Понедельник</.exec(sheets);
+  assert.ok(monday && Number(monday[1]) * 6.28 <= 108 - 8 + 0.5, monday?.[1]);
+  assert.throws(
+    () =>
+      render({ kind: "calendar", month: "Spring", first: "Mon", days: 30 }, noto, { lang: "ru" }),
+    /"Spring": no words in ru/,
+  );
+  const spring = render({ kind: "calendar", month: "Spring", first: "Mon", days: 30 }, noto, {
+    lang: "ru",
+    texts: { Spring: "Весна" },
+  });
+  assert.ok(drawnWords(spring.svg).includes("Весна"));
+  assert.match(spring.alt, /^Страница календаря за Весна:/);
+});
+
+test("every example of calendars has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("calendar").entries()) {
+    const said = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

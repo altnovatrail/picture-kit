@@ -25,28 +25,21 @@ The points of the card's *To decide when detailed* — a subsection for each. Ea
 - **What the code does:** the package holds the contract for now: each kind's members and limits are its `check` in TypeScript, and the closed lists are `src/kinds/index.ts`, `src/objects.ts` and the palette of `src/style.ts`.
 - **Options:** empty for now — the task brings them.
 
-### 2.2. The language of the words
-
-- **Gist:** in which language the text alternative and a picture's own texts are written, and where the words of objects, colours and kinds are translated.
-- **What is known:** a module has an explanation language; the platform's interface is translated by its shared rules of words. A picture's own texts — a label, a day of a calendar — come from the scene.
-- **What the code does:** the words are English: each kind's `describe`, and the words of the objects and the colours.
-- **Options:** empty for now — the task brings them.
-
-### 2.3. Text in a picture
+### 2.2. Text in a picture
 
 - **Gist:** the font that a number or a label of a picture is drawn with, the same on every machine.
 - **What is known:** the PNG a learner sees is drawn by the writer of tasks in `modules` with a font file it pins, so its bytes do not depend on the fonts of the machine that prepares the module. Still open: which font, with its license by a link to its version; how the package's SVG names it, so that the writer's rasteriser takes the pinned file; and what the gallery shows in a browser, where an SVG shown as an image loads no font of the page.
 - **What the code does:** a label is SVG text in a stack of the device's own fonts, `font` of `src/style.ts`; a picture carries no font file.
 - **Options:** empty for now — the task brings them.
 
-### 2.4. The dark theme
+### 2.3. The dark theme
 
 - **Gist:** whether a picture's own white ground is all the dark theme of `app` needs.
 - **What is known:** `app` has a light and a dark theme; the colours of a picture carry words that a task may name, so their names never change. The learner sees a PNG drawn on a white ground, which has one look and takes no colour of a theme.
 - **What the code does:** a picture is drawn on a white ground of its own.
 - **Options:** empty for now — the task brings them.
 
-### 2.5. How a kind or an object comes into the list
+### 2.4. How a kind or an object comes into the list
 
 - **Gist:** what a new kind or object needs to enter the list — its examples, its tests, its words — and which version of the package it is.
 - **What is known:** a scene's kinds, objects and colours are closed lists, so that a model writes only what the program draws; the version of the package follows semantic versioning, and the answer depends on the home of the scene's contract.
@@ -60,7 +53,7 @@ What the code is as built, and what is decided for it where the code is still to
 ### 3.1. The package
 
 - **What it is:** the npm package `@altnovatrail/picture-kit`, ES modules, built by `tsc` from `src/` into `lib/` — JavaScript and its declarations — with one entry point, `lib/index.js`, and no dependency at run time. Nothing under `src/` imports a module of Node or uses the DOM: `tsconfig.build.json` sees neither, and `scripts/package.ts` checks that the build loads its own modules alone, so the package draws in Node at a module's build and in a browser alike. Importing it has no side effect.
-- **What it gives:** `render(scene, emoji)` checks a scene and draws it — `{ svg, width, height, alt }` — or throws `SceneError` with the problems; `check(scene)` lists the problems, each with its path, an empty list when the scene can be drawn; `describe(scene)` words a checked scene; `noto` is the source of the emoji the package holds. With them come the closed lists — `kinds`, `objects`, `colorNames`, `shapeNames` —, `wordOf` and `sameThing` for a thing, `solveBalance`, and the topics' solvers with their API: `solvers`, `prove`, `checkTask`, `matches`, `provesKey`, `unread` and `sameValue`, and the types `Task`, `Offered`, `Value` and `Option`. What `src/index.ts` does not export is the package's own.
+- **What it gives:** `render(scene, emoji, say)` checks a scene and draws it — `{ svg, width, height, alt }` — or throws `SceneError` with the problems; `check(scene)` lists the problems, each with its path, an empty list when the scene can be drawn; `describe(scene, say)` words a checked scene; `say`, `{ lang, texts }`, names the language, English when none is given, and the caller's translations of the scene's own texts; `languages`, `isLang` and the table of names, `names` and `creatures`, come with them; `noto` is the source of the emoji the package holds. With them come the closed lists — `kinds`, `objects`, `colorNames`, `shapeNames` —, `wordOf` and `sameThing` for a thing, `solveBalance`, and the topics' solvers with their API: `solvers`, `prove`, `checkTask`, `matches`, `provesKey`, `unread` and `sameValue`, and the types `Task`, `Offered`, `Value` and `Option`. What `src/index.ts` does not export is the package's own.
 - **Its release:** `.github/workflows/release.yml` calls `.github`'s shared `release.yml`, in the line its `RELEASE_LINE` sets: after CI of a push to `main`, when a path of the release has changed, the next patch of the line goes out, its files signed, and a pull request tries it, publishing nothing. `just release-files <version>` writes the files — the package's archive as `npm pack` makes it, at the release's number with `NOTICE` in it, `LICENSE` and `SHA256SUMS` —, checks the archive by `scripts/release.ts` and lets a trial consumer, `scripts/consumer.ts` with `scripts/consumer/main.ts`, type-check its declarations as NodeNext and as Bundler resolve modules, with the types of neither Node nor the DOM. The same commit gives the same sums. npm gets the release's archive itself, the same bytes, so that a consumer's lock file holds what spec's `release-verify-npm` accepts: the first version by the author's hand, and every later one by the release itself, through trusted publishing.
 - **Install:** `npm install --save-exact @altnovatrail/picture-kit@<version>`, then `just -f spec/justfile release-verify-npm package-lock.json` in the consumer, before the package enters its code.
 
@@ -70,6 +63,7 @@ What the code is as built, and what is decided for it where the code is still to
 - **The check** reads a scene member by member with the helpers of `src/read.ts`, each problem with its path — `scales[1].tilt: must be one of left, right, level` — so that a model that wrote the scene can mend it. Draw runs only on a scene the check passed. A scene that carries `facts`, data the picture does not show, is refused when the picture contradicts them.
 - **The renderer**, `src/render.ts`, draws a checked scene with a `Pen` of `src/pen.ts`, which collects the markup and the codes of the emoji it places. Noto Emoji's files give their gradients and clip paths ids that clash between files, so a picture holds each emoji once, as a `<symbol>` whose ids carry the emoji's code, and places it with `<use>`. The document has a white ground and its words as its `<title>`, and the same scene gives the same bytes: no randomness, no time, no environment.
 - **The words**, `describe`, say what the picture shows — every count, colour and label — and never what a task asks, so that a screen reader reads them and a model solves the task from them with no picture.
+- **The languages**, `src/lang.ts`: English and Russian. A kind names its languages, English alone when it names none, and a picture in a language its kind lacks is refused; the kinds the official modules draw speak both. The scene is the same in every language, so a key proved from it holds in each. The words drawn inside the picture come in the language of its text alternative: the pen carries the tongue, and `describe` gets it. The words of the kinds, objects, colours and shapes are the package's own — the Russian grammar of counts and agreement in `src/ru.ts`, the objects' Russian nouns in `src/ru-objects.ts` —; a scene's own text that holds a word comes from the caller's `texts`, else from the table of names, `src/names.ts`, else is refused, while a number, a letter or a sign stands as it is and a unit after a number takes its Russian abbreviation. A picture whose drawing changes with the language — its two documents differ beyond their titles — needs a file of its own in each language; any other needs only its words.
 - **The style**, `src/style.ts`: flat fills, one outline of `ink`, and a palette whose every colour has a word, so that a statement can name it.
 
 ### 3.3. The objects and their emoji

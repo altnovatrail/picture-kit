@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { balance } from "../src/kinds/balance.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 /** drawn checks a scene of balances, draws it and gives its markup. */
 function drawn(scene: Obj): string {
@@ -169,4 +173,31 @@ test("a tipped beam hangs its lower pan plainly lower, the level one neither", (
   assert.equal(rims("level"), 0);
   assert.ok(rims("right") >= 50, `right lower by ${rims("right")}`);
   assert.ok(rims("left") <= -50, `left lower by ${-rims("left")}`);
+});
+
+test("the words of balances in Russian count each pan's things as Russian counts them", () => {
+  const scene = {
+    kind: "balance",
+    scales: [
+      { left: ["fruit.pear", "fruit.pear", "fruit.apple"], right: ["fruit.apple"], tilt: "left" },
+      { left: [{ ball: "red", label: "A" }], right: ["fruit.pear"], tilt: "level", label: "B" },
+    ],
+  };
+  assert.equal(
+    balance.describe(scene, new Tongue("ru")),
+    "Двое весов. Весы 1: на левой чаше 2 груши и 1 яблоко, на правой чаше 1 яблоко; левая чаша ниже. Весы B: на левой чаше 1 красный шарик A, на правой чаше 1 груша; чаши на одном уровне.",
+  );
+  assert.match(
+    render({ kind: "balance", scales: [scene.scales[0]] }, noto, { lang: "ru" }).alt,
+    /^Весы: на левой чаше 2 груши и 1 яблоко, на правой чаше 1 яблоко; левая чаша ниже\.$/,
+  );
+});
+
+test("every example of balances has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("balance").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  assert.match(render(examples("balance")[10], noto, { lang: "ru" }).svg, />5 кг<\/text>/);
 });

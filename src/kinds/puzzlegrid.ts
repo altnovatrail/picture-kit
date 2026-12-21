@@ -1,11 +1,13 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { isObject } from "../objects.ts";
-import type { Pen } from "../pen.ts";
+import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, counted, described, listRu, noun } from "../ru.ts";
 import { colors, ground, ink, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { article, listOf } from "../words.ts";
 import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegrid-parts.ts";
 
@@ -849,13 +851,21 @@ const labelGap = 12;
 /** drawLabels writes a table's names left of its rows and its items above its columns, and grows box. */
 function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, box: Box): void {
   (g.names ?? []).forEach((name, r) => {
-    pen.text(-labelGap, (r + 0.5) * s, name, { size: labelSize, anchor: "end" });
-    box.x0 = Math.min(box.x0, -labelGap - [...name].length * labelSize * 0.62);
+    const shown = pen.tongue.own(name);
+    pen.text(-labelGap, (r + 0.5) * s, shown, { size: labelSize, anchor: "end" });
+    box.x0 = Math.min(box.x0, -labelGap - [...shown].length * labelSize * 0.62);
   });
   itemsOf(g).forEach((item, k) => {
     const cx = (k + 0.5) * s;
     if ("thing" in item) drawThing(pen, item.thing, cx, -s / 2, s * 0.66);
-    else pen.text(cx, -s / 2, item.text, { size: wordSize });
+    else {
+      // A word of another language may be longer than its column: it is written smaller to fit.
+      const shown = pen.tongue.own(item.text);
+      const wide = textWidth(shown, wordSize);
+      pen.text(cx, -s / 2, shown, {
+        size: wide > s - 4 ? Math.floor((wordSize * (s - 4)) / wide) : wordSize,
+      });
+    }
   });
   box.y0 = Math.min(box.y0, -s);
 }
@@ -863,6 +873,7 @@ function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, box: Box): void {
 export const puzzlegrid: Kind = {
   kind: "puzzlegrid",
   members,
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, members, "scene", problems);
     const before = problems.length;
@@ -1025,8 +1036,9 @@ export const puzzlegrid: Kind = {
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const g = scene as unknown as PuzzlegridScene;
+    if (tongue.lang === "ru") return describeRu(g, tongue);
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;
     const mark = g.mark ?? defaultMark;
@@ -1102,3 +1114,98 @@ export const puzzlegrid: Kind = {
     return out.join(" ");
   },
 };
+
+// --- the words in Russian -------------------------------------------------------------------------
+
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const colRu = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const regionRu = noun("f", "область", "области", "областей", "области");
+const cageRu = noun("f", "рамка", "рамки", "рамок", "рамки");
+const dashed = adjective("пунктирный");
+
+/** blockRu names a set of places: "ряды с 1 по 2 и столбец 3", or the places one by one. */
+function blockRu(places: readonly At[]): string {
+  const rs = places.map((p) => p[0]);
+  const cs = places.map((p) => p[1]);
+  const [r0, r1, c0, c1] = [Math.min(...rs), Math.max(...rs), Math.min(...cs), Math.max(...cs)];
+  const span = (a: number, b: number, of: typeof rowRu) =>
+    a === b ? `${of.one} ${a}` : `${of.pl} с ${a} по ${b}`;
+  if ((r1 - r0 + 1) * (c1 - c0 + 1) === places.length && places.length > 1)
+    return `${span(r0, r1, rowRu)} и ${span(c0, c1, colRu)}`;
+  return listRu([...places].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((v) => placeWords(v)));
+}
+
+function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
+  const rows = g.cells.length;
+  const cols = g.cells[0]!.length;
+  const size = `${counted(rows, rowRu)} и ${counted(cols, colRu)}`;
+  if (g.rule === "match")
+    return [
+      `Таблица: ${size}, все клетки пустые.`,
+      `Ряды подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
+      `Над столбцами, слева направо: ${itemsOf(g)
+        .map((v) => ("text" in v ? tongue.own(v.text) : nounOf(v.thing).one))
+        .join(", ")}.`,
+    ].join(" ");
+  const mark = g.mark ?? defaultMark;
+  const say = (content: Content) => {
+    if (content.is === "open") return "пусто";
+    if (content.is === "none") return "нет клетки";
+    if (content.is === "ask") return "знак вопроса";
+    if (content.is === "mark") return nounOf(mark).one;
+    if (content.is === "thing") return nounOf(content.thing).one;
+    return content.text;
+  };
+  const out = [
+    `Головоломка на сетке: ${size}. Клетки обозначены (ряд, столбец), счёт от 1 с верхнего левого угла.`,
+  ];
+  const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
+  if (contents.flat().every((c) => c.is === "open")) out.push("Все клетки пустые.");
+  else
+    contents.forEach((row, r) => {
+      out.push(`Ряд ${r + 1} слева направо: ${row.map((v) => say(v)).join(", ")}.`);
+    });
+  if (contents.flat().some((c) => c.is === "none"))
+    out.push("Квадраты «нет клетки» серые: они не входят в сетку.");
+  if (g.rule === "marks" && contents.flat().some((c) => c.is === "text"))
+    out.push("Клетки с числом закрашены серым.");
+  if (g.regions) {
+    const ids = regionIds(g.regions);
+    const groups = Array.from({ length: rows }, (_, k) =>
+      ids.flatMap((id, c): At[] => (id === k ? [[Math.floor(c / cols) + 1, (c % cols) + 1]] : [])),
+    );
+    out.push(
+      `Толстые линии делят сетку на ${counted(rows, regionRu)}: ${groups.map((v) => blockRu(v)).join("; ")}.`,
+    );
+  }
+  const cages = g.cages ?? [];
+  if (cages.length > 0)
+    out.push(
+      `${cages.length === 1 ? "Пунктирная рамка с суммой" : `${described(dashed, cageRu, cages.length)}, у каждой сумма`} в верхнем левом углу: ${cages
+        .map((c) => `сумма ${c.sum} — ${blockRu(c.cells)}`)
+        .join("; ")}.`,
+    );
+  const signs = g.signs ?? [];
+  if (signs.length > 0)
+    out.push(
+      `Знаки между соседними клетками, остриём к меньшему числу: ${signs
+        .map((sg) => `${placeWords(sg.cells[0])} ${sg.sign} ${placeWords(sg.cells[1])}`)
+        .join("; ")}.`,
+    );
+  const numbers = (vs: readonly (number | null)[]) =>
+    vs.map((v) => (v === null ? "нет" : String(v))).join(", ");
+  const sides: [keyof Seen, string][] = [
+    ["top", "над столбцами, слева направо"],
+    ["bottom", "под столбцами, слева направо"],
+    ["left", "слева от рядов, сверху вниз"],
+    ["right", "справа от рядов, сверху вниз"],
+  ];
+  const seen = sides.filter(([side]) => g.seen?.[side]);
+  if (seen.length > 0)
+    out.push(
+      `Числа вне сетки: ${seen.map(([side, where]) => `${where}, ${numbers(g.seen![side]!)}`).join("; ")}.`,
+    );
+  if (g.rowCounts) out.push(`Справа от рядов, сверху вниз: ${numbers(g.rowCounts)}.`);
+  if (g.colCounts) out.push(`Под столбцами, слева направо: ${numbers(g.colCounts)}.`);
+  return out.join(" ");
+}

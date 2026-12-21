@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type MagicScene, magic, magicLines } from "../src/kinds/magic.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colorNames } from "../src/style.ts";
+import { drawnWords, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -371,5 +375,63 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     const g = grades[i]!;
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
+  }
+});
+
+test("the words of a magic figure in Russian name its places, its lines, its tags and its cards", () => {
+  const ru = new Tongue("ru");
+  const [first] = examples;
+  assert.equal(
+    magic.describe(first!, ru),
+    "Треугольник: 6 кружков, по 3 на каждой стороне; каждый угловой кружок стоит на двух сторонах. Правая сторона, от верхнего угла: 1, пусто, 2. Нижняя сторона, от правого нижнего угла: 2, пусто, 3. Левая сторона, от левого нижнего угла: 3, пусто, 1. Числа на ярлычках у концов линий: правая сторона — 9, нижняя сторона — 9 и левая сторона — 9. Внизу карточки с числами: 4, 5 и 6.",
+  );
+  assert.equal(
+    magic.describe(examples[5]!, ru),
+    "Колесо: 9 окошек, 1 в середине и 4 прямые линии через него, на каждой линии по 1 окошку с каждой стороны от середины. Среднее окошко стоит на всех линиях, в нём: 5 на оранжевом фоне. Линия от верхнего конца, через середину к нижнему концу: 9, 5 на оранжевом фоне, ?. Линия от правого верхнего конца, через середину к левому нижнему концу: пусто, 5 на оранжевом фоне, пусто. Линия от правого конца, через середину к левому концу: 7, 5 на оранжевом фоне, 3. Линия от правого нижнего конца, через середину к левому верхнему концу: пусто, 5 на оранжевом фоне, пусто.",
+  );
+  assert.equal(
+    magic.describe(examples[27]!, ru),
+    "Треугольник: 7 кружков, по 3 на каждой стороне, каждый угловой кружок стоит на двух сторонах, и ещё 1 в середине, на трёх линиях, которые соединяют каждый угол с серединой противоположной стороны. Правая сторона, от верхнего угла: пусто, пусто, пусто. Нижняя сторона, от правого нижнего угла: пусто, пусто, пусто. Левая сторона, от левого нижнего угла: пусто, пусто, пусто. Линия от верхнего угла, через середину к середине нижней стороны: пусто, ?, пусто. Линия от правого нижнего угла, через середину к середине левой стороны: пусто, ?, пусто. Линия от левого нижнего угла, через середину к середине правой стороны: пусто, ?, пусто. Числа на ярлычках у концов линий: правая сторона — 13, нижняя сторона — 8, левая сторона — 14, линия от верхнего угла — 15, линия от правого нижнего угла — 15 и линия от левого нижнего угла — 8. Внизу карточки с числами: 1, 2, 3, 4, 5, 6 и 7.",
+  );
+  assert.equal(
+    magic.describe(
+      { kind: "magic", shape: "star", slot: "box", slots: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+      ru,
+    ),
+    "Пятиконечная звезда: 10 окошек, 5 на её вершинах и 5 там, где пересекаются её линии. По часовой стрелке от верхней вершины, вершина и пересечение по очереди, в них: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Каждая из её 5 прямых линий проходит через 4 из них: 1-е, 2-е, 4-е и 5-е; 3-е, 4-е, 6-е и 7-е; 5-е, 6-е, 8-е и 9-е; 7-е, 8-е, 10-е и 1-е; 9-е, 10-е, 2-е и 3-е.",
+  );
+  assert.equal(
+    magic.describe(
+      {
+        kind: "magic",
+        shape: "grid",
+        diagonals: true,
+        slots: Array(9).fill(null),
+        sums: [null, null, null, null, null, null, 15, { ask: true }],
+      },
+      ru,
+    ),
+    "Сетка: 3 ряда по 3 клетки. Ряд 1, слева направо: пусто, пусто, пусто. Ряд 2, слева направо: пусто, пусто, пусто. Ряд 3, слева направо: пусто, пусто, пусто. Числа на ярлычках у концов линий: диагональ от левого верхнего угла — 15 и диагональ от правого верхнего угла — ?.",
+  );
+  assert.equal(
+    magic.describe(
+      {
+        kind: "magic",
+        shape: "grid",
+        rows: 2,
+        columns: 2,
+        slots: [{ thing: "fruit.pear", fill: "yellow" }, { fill: "blue" }, "A", { ask: true }],
+      },
+      ru,
+    ),
+    "Сетка: 2 ряда по 2 клетки. Ряд 1, слева направо: груша на жёлтом фоне, пусто на синем фоне. Ряд 2, слева направо: «A», ?.",
+  );
+});
+
+test("every example of magic figures has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples.entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
   }
 });

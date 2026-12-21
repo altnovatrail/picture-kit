@@ -83,13 +83,13 @@ const tasks: [number, object, object | undefined, Value, Option[]][] = [
     6,
     { ask: "who-at" },
     {
-      fill: ["Ben", "Ola", "Pip"],
+      fill: ["Ben", "Ola", "Tom"],
       clues: [
         { who: "Ben", is: "opposite", of: "Nia" },
-        { who: "Pip", is: "not-next-to", of: "Nia" },
+        { who: "Tom", is: "not-next-to", of: "Nia" },
       ],
     },
-    text("Pip"),
+    text("Tom"),
     [text("Ben"), text("Ola"), text("Kim"), undecided],
   ],
   [7, { ask: "arc" }, undefined, number(3), [2, 4, 5, 12].map((n) => number(n))],
@@ -588,13 +588,13 @@ test("each wrong question, givens or scene is refused with its path", () => {
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Kim", "Ola", "Pip"] },
+      { fill: ["Kim", "Ola", "Tom"] },
       "givens.fill[0]: Kim is named twice",
     ],
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ben", "Pip"] },
+      { fill: ["Ben", "Ben", "Tom"] },
       "givens.fill[1]: Ben is named twice",
     ],
     [
@@ -606,31 +606,31 @@ test("each wrong question, givens or scene is refused with its path", () => {
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ola", "Pip"], clues: [3] },
+      { fill: ["Ben", "Ola", "Tom"], clues: [3] },
       "givens.clues[0]: must be a clue",
     ],
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ola", "Pip"], clues: [{ who: "Zed", is: "next-to", of: "Ben", by: 2 }] },
+      { fill: ["Ben", "Ola", "Tom"], clues: [{ who: "Zed", is: "next-to", of: "Ben", by: 2 }] },
       "givens.clues[0].who: Zed is not round the table",
     ],
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ola", "Pip"], clues: [{ who: "Ben", is: "next-to", of: "Ben" }] },
+      { fill: ["Ben", "Ola", "Tom"], clues: [{ who: "Ben", is: "next-to", of: "Ben" }] },
       "givens.clues[0].of: is the same as who",
     ],
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ola", "Pip"], clues: [{ who: "Ben", is: "beside", of: "Ola" }] },
+      { fill: ["Ben", "Ola", "Tom"], clues: [{ who: "Ben", is: "beside", of: "Ola" }] },
       "givens.clues[0].is: must be one of",
     ],
     [
       gallery[6],
       { ask: "who-at" },
-      { fill: ["Ben", "Ola", "Pip"], clues: [{ who: "Ben", is: "next-to", of: "Ola", by: 2 }] },
+      { fill: ["Ben", "Ola", "Tom"], clues: [{ who: "Ben", is: "next-to", of: "Ola", by: 2 }] },
       "givens.clues[0].by: not a member of a clue",
     ],
     [

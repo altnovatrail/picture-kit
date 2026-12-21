@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { pyramid } from "../src/kinds/pyramid.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { colorNames, colors } from "../src/style.ts";
+import { drawnWords, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -229,5 +233,30 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     const g = grades[i]!;
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
+  }
+});
+
+test("the words of a wall in Russian say every brick from the bottom up, the colour and the key", () => {
+  const ru = new Tongue("ru");
+  assert.equal(
+    pyramid.describe(examples[0]!, ru),
+    "Стена: 6 кирпичей в 3 рядах, от 3 внизу до 1 наверху; каждый кирпич лежит на двух кирпичах ряда ниже. Нижний ряд, слева направо: 1, 2, 3. Второй ряд снизу: пусто, пусто. Верхний кирпич: ?. Подсказка слева сверху показывает правило: в кирпиче, который лежит на кирпичах a и b, стоит a + b.",
+  );
+  assert.equal(
+    pyramid.describe(examples[9]!, ru),
+    "Стена: 14 кирпичей в 4 рядах, от 5 внизу до 2 наверху; каждый кирпич лежит на двух кирпичах ряда ниже. Кирпичи зелёные. Нижний ряд, слева направо: 4, 5, ?, пусто, 9. Второй ряд снизу: 9, пусто, пусто, 17. Третий ряд снизу: пусто, 23, пусто. Верхний ряд: пусто, пусто.",
+  );
+  assert.match(pyramid.describe(examples[3]!, ru), /Нижний ряд, слева направо: 3, яблоко, 2\./);
+  assert.match(
+    pyramid.describe(examples[8]!, ru),
+    /Нижний ряд, слева направо: 1, «x», 3, «x», 2\./,
+  );
+});
+
+test("every example of walls has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples.entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
   }
 });

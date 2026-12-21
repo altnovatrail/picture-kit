@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { colorsRu, counted, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
 import {
   checkEntry,
@@ -11,6 +13,7 @@ import {
   numberOf,
   ordinal,
   sayEntry,
+  sayEntryRu,
 } from "./magic-parts.ts";
 
 /**
@@ -102,9 +105,41 @@ function drawKey(pen: Pen, rule: Rule): void {
   }
 }
 
+const brickRu = noun("m", "кирпич", "кирпича", "кирпичей", "кирпичи");
+
+function describeRu(s: PyramidScene): string {
+  const k = s.rows.length;
+  const top = s.rows[0]!.length;
+  const bottom = s.rows[k - 1]!.length;
+  const total = s.rows.reduce((sum, row) => sum + row.length, 0);
+  const out = [
+    `Стена: ${counted(total, brickRu)} в ${k} рядах, от ${bottom} внизу до ${top} наверху; каждый кирпич лежит на двух кирпичах ряда ниже.`,
+  ];
+  if (s.color && s.color !== "white") out.push(`Кирпичи ${colorsRu[s.color].pl}.`);
+  for (let i = k - 1; i >= 0; i--) {
+    const words = s.rows[i]!.map(sayEntryRu).join(", ");
+    const ordinal = ordinalRu(k - i);
+    const name =
+      i === k - 1
+        ? "Нижний ряд, слева направо"
+        : i === 0
+          ? top === 1
+            ? "Верхний кирпич"
+            : "Верхний ряд"
+          : `${ordinal[0]!.toUpperCase()}${ordinal.slice(1)} ряд снизу`;
+    out.push(`${name}: ${words}.`);
+  }
+  if (s.showRule && s.rule)
+    out.push(
+      `Подсказка слева сверху показывает правило: в кирпиче, который лежит на кирпичах a и b, стоит a ${sign[s.rule]} b.`,
+    );
+  return out.join(" ");
+}
+
 export const pyramid: Kind = {
   kind: "pyramid",
   members: ["kind", "rows", "rule", "showRule", "color", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -223,8 +258,9 @@ export const pyramid: Kind = {
     });
     return { width: width + 2 * margin, height: height + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as PyramidScene;
+    if (tongue.lang === "ru") return describeRu(s);
     const k = s.rows.length;
     const top = s.rows[0]!.length;
     const bottom = s.rows[k - 1]!.length;

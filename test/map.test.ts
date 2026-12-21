@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { map } from "../src/kinds/map.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 /** checked lists the problems a kind finds in a scene. */
 function checked(kind: Kind, scene: Obj): string[] {
@@ -259,4 +262,76 @@ test("labels: false leaves out the names beside dots and things, and the words k
   assert.equal(map.describe({ ...square, labels: false }), map.describe(square));
   assert.deepEqual(drawn(map, { ...square, labels: true }).svg, named);
   assert.deepEqual(checked(map, { ...square, labels: "no" }), ["labels: must be true or false"]);
+});
+
+/** The words of the examples' own place names in Russian, as a module gives them. */
+const mapTexts = {
+  Start: "Старт",
+  Palm: "Пальма",
+  Rock: "Скала",
+  Gold: "Клад",
+  Anna: "Анна",
+  School: "Школа",
+  Cora: "Кора",
+  Home: "Дом",
+  Hill: "Холм",
+  Camp: "Лагерь",
+  Castle: "Замок",
+  Rabbit: "Кролик",
+  Carrot: "Морковка",
+  Port: "Порт",
+  Park: "Парк",
+  Library: "Библиотека",
+  Pond: "Пруд",
+  Shop: "Магазин",
+  Well: "Колодец",
+  Depot: "Депо",
+  Post: "Почта",
+  Far: "Даль",
+};
+
+test("the words of a map in Russian name its places, its roads, their labels and the way", () => {
+  const ru = new Tongue("ru", mapTexts);
+  const scenes = examples("map") as Obj[];
+  assert.equal(
+    map.describe(scenes[0]!, ru),
+    "Морская карта: 4 места — Старт (остров), Пальма (остров), Скала (остров), Клад (остров). 5 морских путей: Старт – Пальма (4 км); Старт – Скала (3 км); Пальма – Клад (5 км); Скала – Клад (7 км); Пальма – Скала (2 км).",
+  );
+  assert.equal(
+    map.describe(scenes[3]!, ru),
+    "Карта: 6 мест — 1, 2, 3, 4, 5, 6. 7 дорог: 1 – 2 (3 м); 2 – 3 (3 м); 4 – 5 (3 м); 5 – 6 (3 м); 1 – 4 (2 м); 2 – 5 (2 м); 3 – 6 (2 м). Выделенный путь: 1 – 2 – 5 – 6.",
+  );
+  assert.equal(
+    map.describe(scenes[7]!, ru),
+    "Морская карта: 5 мест — Порт (парусник), A (остров), B (остров), C (остров), D (остров). 6 морских путей: Порт → A, только в одну сторону (2 ч); A → B, только в одну сторону (1 ч); Порт → C, только в одну сторону (1 ч); C → D, только в одну сторону (3 ч); D → B, только в одну сторону (1 ч); A → D, только в одну сторону (1 ч).",
+  );
+  assert.match(map.describe(scenes[1]!, ru), /^Карта: 4 места — Анна \(дом\), Бен \(дом\), /);
+});
+
+test("a map draws its place names and road labels in Russian", () => {
+  const svg = render(examples("map")[0], noto, { lang: "ru", texts: mapTexts }).svg;
+  assert.match(svg, />Старт<\/text>/);
+  assert.match(svg, />4 км<\/text>/);
+  // A circle shows its name inside, in Russian too.
+  const circle = render(
+    {
+      kind: "map",
+      places: [
+        { id: "A", at: [0, 0], label: "Ben" },
+        { id: "B", at: [2, 0] },
+      ],
+      roads: [{ from: "A", to: "B" }],
+    },
+    noto,
+    { lang: "ru" },
+  ).svg;
+  assert.match(circle, />Бен<\/text>/);
+});
+
+test("every example of maps has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("map").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts: mapTexts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

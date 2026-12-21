@@ -1,8 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, only, type Problems } from "../read.ts";
-import { check, describe, drawScene } from "../render.ts";
+import { check, drawScene, sayScene } from "../render.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
 import { type CommandsScene, countSize, repeats } from "./commands.ts";
 import { drawPieces } from "./pieces.ts";
@@ -88,6 +89,7 @@ function layout(options: readonly unknown[], cells: readonly Cell[], unit?: numb
 export const choices: Kind = {
   kind: "choices",
   members: ["kind", "options", "unit"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const options = list(scene.options, "options", problems, 2, 6);
@@ -214,12 +216,12 @@ export const choices: Kind = {
       height: y - gapY + margin,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const options = (scene as unknown as ChoicesScene).options;
     return options
       .map(
         (option, i) =>
-          `(${letters[i]}) ${isScene(option) ? describe(option) : wordOf(option as Thing)}`,
+          `(${letters[i]}) ${isScene(option) ? sayScene(option, tongue) : wordOf(option as Thing, 1, tongue.lang)}`,
       )
       .join(" ");
   },

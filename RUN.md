@@ -1,6 +1,6 @@
 # RUN.md — work plan of picture-kit
 
-What picture-kit does, does not do and has still to decide — [docs/architecture.md](docs/architecture.md); why — [docs/decisions.md](docs/decisions.md). The platform is in `spec/`, a submodule at tag v0.23.2: the component's card — the one in `spec/docs/architecture.md` whose heading names `picture-kit`; the order of repositories — `spec/docs/repositories.md`; learners' data and law — `spec/docs/privacy.md`; the platform's decisions — `spec/docs/decisions.md`. Small tasks, one at a time, each reviewed by the author; only the current epic is in detail. The first epic details the component by its card: no code, it decides what to build. Other tables, each a file opening with its rules: 2, epics for later — [run/EPICS.md](run/EPICS.md); 3, questions to the author — [run/QUESTIONS.md](run/QUESTIONS.md); 4, debt — [run/DEBT.md](run/DEBT.md). Open tasks outside an epic — [run/TASKS.md](run/TASKS.md).
+What picture-kit does, does not do and has still to decide — [docs/architecture.md](docs/architecture.md); why — [docs/decisions.md](docs/decisions.md). The platform is in `spec/`, a submodule at tag v0.36.0: the component's card — the one in `spec/docs/architecture.md` whose heading names `picture-kit`; the order of repositories — `spec/docs/repositories.md`; learners' data and law — `spec/docs/privacy.md`; the platform's decisions — `spec/docs/decisions.md`. Small tasks, one at a time, each reviewed by the author; only the current epic is in detail. The first epic details the component by its card: no code, it decides what to build. Other tables, each a file opening with its rules: 2, epics for later — [run/EPICS.md](run/EPICS.md); 3, questions to the author — [run/QUESTIONS.md](run/QUESTIONS.md); 4, debt — [run/DEBT.md](run/DEBT.md). Open tasks outside an epic — [run/TASKS.md](run/TASKS.md).
 
 Language: rules and tables in English, terse, for the session; the bodies of tasks in table 1 and in `run/TASKS.md` in Russian — the author writes and reviews them.
 
@@ -59,7 +59,7 @@ A task starts with «Выполни задачу T01 из RUN.md» in a new sess
 |---|---|---|---|---|---|
 | [x] | T01 | Как картинка доходит до ученика (Т-43) | Claude, проверяю я | да | — |
 | [ ] | T02 | Где живёт договор сцены | Claude, проверяю я | да | — |
-| [ ] | T03 | Язык слов | Claude, проверяю я | да | T02 |
+| [x] | T03 | Язык слов | Claude, проверяю я | да | T02 |
 | [ ] | T04 | Текст в картинке | Claude, проверяю я | да | T01 |
 | [ ] | T05 | Тёмная тема | Claude, проверяю я | да | T01 |
 | [x] | T06 | Решатели тем | Claude, проверяю я | да | T02 |
@@ -85,27 +85,16 @@ A task starts with «Выполни задачу T01 из RUN.md» in a new sess
 - **Как проверить:** в docs/architecture.md названо место договора и его версия.
 - **Разделы:** карточка picture-kit в spec; 2.1.
 
-#### T03. Язык слов
-
-- **Цель:** решено, на каком языке текстовая альтернатива и надписи картинки и где переводятся слова предметов, цветов и видов.
-- **Сделать:**
-  - варианты: язык объяснений модуля, общие правила слов интерфейса, слова в пакете или в сцене;
-  - рекомендация; решение автора — запись в docs/decisions.md;
-  - пункт 2.2 — решённым в устройство.
-- **Решить при планировании:** какие языки нужны первыми.
-- **Как проверить:** в docs/architecture.md сказано, откуда берутся слова на каждом языке.
-- **Разделы:** карточка picture-kit в spec; 2.2.
-
 #### T04. Текст в картинке
 
 - **Цель:** решено, каким шрифтом рисуются числа и надписи картинки, одинаково на любом устройстве.
 - **Сделать:**
   - по ответу T01 PNG рисует писатель задач `modules` с закреплённым им файлом шрифта; варианты: какой это шрифт; как SVG пакета его называет, чтобы растеризатор писателя взял этот файл, — имя в стеке шрифтов, шрифт внутри SVG или буквы контурами; что показывает галерея в браузере; лицензия шрифта — ссылкой на его версию;
   - рекомендация; решение автора — запись в docs/decisions.md;
-  - пункт 2.3 — решённым в устройство.
+  - пункт 2.2 — решённым в устройство.
 - **Решить при планировании:** какой шрифт.
 - **Как проверить:** в docs/architecture.md назван шрифт и как он попадает в картинку.
-- **Разделы:** 3.6, 2.3.
+- **Разделы:** 3.6, 2.2.
 
 #### T05. Тёмная тема
 
@@ -113,10 +102,10 @@ A task starts with «Выполни задачу T01 из RUN.md» in a new sess
 - **Сделать:**
   - по ответу T01 ученик видит PNG на своей белой подложке, и цветов темы он не берёт: хватает ли подложки в тёмной теме `app`; цвета несут слова, поэтому имя цвета не меняется;
   - рекомендация; решение автора — запись в docs/decisions.md;
-  - пункт 2.4 — решённым в устройство.
+  - пункт 2.3 — решённым в устройство.
 - **Решить при планировании:** хватает ли белой подложки.
 - **Как проверить:** в docs/architecture.md описан вид картинки в обеих темах.
-- **Разделы:** 3.6, 2.4.
+- **Разделы:** 3.6, 2.3.
 
 #### T07. Как вид или предмет входит в список
 
@@ -124,10 +113,10 @@ A task starts with «Выполни задачу T01 из RUN.md» in a new sess
 - **Сделать:**
   - варианты: что входит вместе с видом — примеры, тесты, слова; какой номер версии;
   - рекомендация; решение автора — запись в docs/decisions.md;
-  - пункт 2.5 — решённым в устройство.
+  - пункт 2.4 — решённым в устройство.
 - **Решить при планировании:** правила входа в список.
 - **Как проверить:** в docs/architecture.md описан путь нового вида и предмета.
-- **Разделы:** 2.1, 2.5.
+- **Разделы:** 2.1, 2.4.
 
 #### T08. Итог детализации
 

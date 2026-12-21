@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { die } from "../src/kinds/die.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function check(scene: Obj): string[] {
   const problems: string[] = [];
@@ -232,4 +236,66 @@ test("only 2, 3 and 6 turn, by 0 or 90", () => {
       "dice[0].turns.front: must be 0 or 90, a quarter turn clockwise",
     ],
   );
+});
+
+test("the words of dice in Russian count the dots of each face and say how they lie", () => {
+  const ru = new Tongue("ru", { back: "сзади" });
+  assert.equal(
+    die.describe({ kind: "die", standard: true, dice: [{ top: 4, front: 5, right: 1 }] }, ru),
+    "Кубик: сверху 4 точки, спереди 5 точек, справа 1 точка. Кубик обычный: на противоположных гранях вместе 7 точек.",
+  );
+  assert.equal(
+    die.describe(
+      {
+        kind: "die",
+        dice: [{ top: 2, front: 6, right: 3, turns: { top: 0, front: 90, right: 0 } }],
+      },
+      ru,
+    ),
+    "Кубик: сверху 2 точки, в линию из левого дальнего угла в правый ближний; спереди 6 точек, в 2 ряда по 3; справа 3 точки, в линию из левого верхнего угла в правый нижний.",
+  );
+  assert.equal(
+    die.describe(
+      {
+        kind: "die",
+        dice: [
+          { top: 6, front: 3, right: 2, turns: { top: 90, front: 0, right: 90 } },
+          { face: 6, turn: 0, label: "Ann" },
+          { face: 2, turn: 90, label: "B" },
+          { face: 6, turn: 90 },
+          { face: "?", label: "back" },
+        ],
+        arrows: true,
+        standard: true,
+        same: true,
+      },
+      ru,
+    ),
+    "5 кубиков в ряд, от каждого стрелка к следующему. Кубик 1: сверху 6 точек, в 2 линии по 3, слева направо; спереди 3 точки, в линию из левого верхнего угла в правый нижний; справа 2 точки, в линию из правого верхнего угла в левый нижний. Энн: одна грань отдельно, на ней 6 точек, в 2 столбца по 3. Кубик B: одна грань отдельно, на ней 2 точки, в линию из правого верхнего угла в левый нижний. Кубик 4: одна грань отдельно, на ней 6 точек, в 2 ряда по 3. Сзади: одна грань отдельно, на ней знак вопроса. Все кубики обычные: на противоположных гранях вместе 7 точек. На всех картинках один и тот же кубик.",
+  );
+  assert.match(
+    die.describe({ kind: "die", dice: [{ top: 6, front: 4, right: 5, turns: { top: 0 } }] }, ru),
+    /^Кубик: сверху 6 точек, в 2 линии по 3, от дальнего края к ближнему; спереди 4 точки; справа 5 точек\.$/,
+  );
+});
+
+test("every example of dice has its words in Russian, its labels drawn in Russian", () => {
+  for (const [i, scene] of examples("die").entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts: { bottom: "снизу" } });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const labelled = render(
+    {
+      kind: "die",
+      dice: [
+        { top: 1, front: 2, right: 3 },
+        { face: "?", label: "back" },
+      ],
+    },
+    noto,
+    { lang: "ru", texts: { back: "сзади" } },
+  );
+  assert.deepEqual(drawnWords(labelled.svg), ["?", "сзади"]);
+  assert.match(labelled.alt, / Сзади: одна грань отдельно, на ней знак вопроса\.$/);
 });
