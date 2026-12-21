@@ -443,7 +443,18 @@ test("whose and what-of try every way of giving each child one item", () => {
 
 test("whose and what-of are refused where the table, the question or the clues do not fit", () => {
   const ok = { clues: [{ who: "Ana", has: "animal.cat" }] };
+  const ticked = structuredClone(gallery[25]!);
+  ticked.cells[0]![0] = { tick: true };
+  ticked.cells[1]![0] = { cross: true };
   const cases: [unknown, unknown, unknown, string[]][] = [
+    [
+      ticked,
+      { ask: "whose", of: "animal.dog" },
+      ok,
+      [
+        "cells: the clues tell who has what, so the table is empty; ticks and crosses are a solution's picture",
+      ],
+    ],
     [
       gallery[25],
       { ask: "whose", of: "animal.dog" },

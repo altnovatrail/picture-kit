@@ -268,8 +268,8 @@ test("every limit refuses with its path", () => {
       'gauges[0].things[0]: "fruit.plum" is not an object of the list',
     ],
     [
-      ruler({ objects: Array.from({ length: 4 }, () => ({ object: "nail", from: 0, to: 5 })) }),
-      "gauges[0].objects: must hold at most 3",
+      ruler({ objects: Array.from({ length: 6 }, () => ({ object: "nail", from: 0, to: 5 })) }),
+      "gauges[0].objects: must hold at most 5",
     ],
     [
       ruler({ objects: ["nail"] }),

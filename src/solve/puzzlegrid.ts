@@ -49,7 +49,9 @@ import { askOf, sceneless } from "./question.ts";
  *   or its word as a text. Every way of giving each child exactly one item,
  *   and each item to one child, that keeps the clues is tried: where they
  *   answer differently those are the candidates, so "it cannot be told"
- *   matches; where none keeps the clues, there is no answer.
+ *   matches; where none keeps the clues, there is no answer. The table is
+ *   empty: the kind draws it ticked and crossed for a solution's picture,
+ *   which no question reads.
  *
  * Givens: for a grid of marks, `marks`, how many the whole grid holds, as a
  * statement may say; for a table of rule match, `clues`, one to four, each
@@ -125,6 +127,10 @@ function checkMatch(
 ): void {
   const names = scene.names ?? [];
   const items = itemsOf(scene);
+  if (scene.cells.flat().some((cell) => contentOf(cell).is !== "open"))
+    problems.push(
+      "cells: the clues tell who has what, so the table is empty; ticks and crosses are a solution's picture",
+    );
   if (ask === "whose" && itemAt(items, of) < 0)
     problems.push("question.of: must be an item above a column of the table");
   if (ask === "what-of" && !names.includes(of as string))

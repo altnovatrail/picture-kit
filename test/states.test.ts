@@ -267,6 +267,125 @@ test("the words say every state, arrow, label, start, end, card, row and strip",
   assert.ok(!states.describe(machine).includes("1, 1, 0, 0"));
 });
 
+test("a ring with no start and one double ring says where a walk stopped, not what it writes", () => {
+  const stopped = variant(map, (s) => Object.assign(s, { ends: [2] }));
+  const stoppedWords = "A walk followed the arrows and stopped at the double ring.";
+  assert.deepEqual(captionsOf(stopped as unknown as StatesScene), [stoppedWords]);
+  assert.ok(drawnWords(render(stopped, noto).svg).join(" ").includes("stopped at the double ring"));
+  assert.ok(
+    states
+      .describe(stopped)
+      .endsWith("Written beneath: a walk followed the arrows and stopped at the double ring."),
+  );
+  assert.deepEqual(captionsOf(stopped as unknown as StatesScene, "ru"), [
+    "Путь шёл по стрелкам и остановился в двойном кружке.",
+  ]);
+  // A start, two double rings, a state two arrows leave, labels, a strip or two rings keep the
+  // words of a walk that writes.
+  const label = (s: Obj) =>
+    (s.arrows as unknown as Obj[]).forEach((a, k) => {
+      a.label = card(String(k));
+    });
+  const twoRings = {
+    kind: "states",
+    states: [card("A"), card("B"), card("C"), card("D")],
+    arrows: [
+      { from: 0, to: 1 },
+      { from: 1, to: 0 },
+      { from: 2, to: 3 },
+      { from: 3, to: 2 },
+    ],
+    ends: [0],
+  };
+  for (const other of [
+    variant(stopped, (s) => Object.assign(s, { start: 0 })),
+    variant(stopped, (s) => Object.assign(s, { ends: [1, 2] })),
+    variant(stopped, label),
+    variant(stopped, (s) => Object.assign(s, { strip: ["place.house", { ask: true }] })),
+    twoRings,
+    variant(stopped, (s) => (s.arrows as unknown as unknown[]).push({ from: 0, to: 2 })),
+  ])
+    assert.notDeepEqual(captionsOf(other as unknown as StatesScene), [stoppedWords]);
+});
+
+test("kept words a step of mode all by the symbols its cards change, and refuses where none stays", () => {
+  const reds = {
+    kind: "states",
+    rules: [{ from: [bead("red")], to: [bead("red"), bead("blue")] }],
+    mode: "all",
+    kept: true,
+    word: [bead("red"), bead("green")],
+  };
+  assert.deepEqual(captionsOf(reds as unknown as StatesScene), [
+    "Each step changes every red bead of the row at once, by its card.",
+    "The rest of the row stays as it is.",
+  ]);
+  assert.deepEqual(captionsOf(reds as unknown as StatesScene, "ru"), [
+    "За каждый шаг все красные бусины ряда сразу меняются по своей карточке.",
+    "Остальное в ряду не меняется.",
+  ]);
+  const two = variant(reds, (s) =>
+    (s.rules as unknown as unknown[]).push({ from: [bead("blue")], to: [bead("green")] }),
+  );
+  // Too long for one line, the rule takes two.
+  assert.deepEqual(captionsOf(two as unknown as StatesScene), [
+    "Each step changes at once, by its card,",
+    "every red bead and blue bead of the row.",
+    "The rest of the row stays as it is.",
+  ]);
+  assert.deepEqual(captionsOf(two as unknown as StatesScene, "ru"), [
+    "За каждый шаг сразу меняются по своим карточкам",
+    "все красные бусины и синие бусины ряда.",
+    "Остальное в ряду не меняется.",
+  ]);
+  const apples = {
+    kind: "states",
+    rules: [{ from: ["fruit.apple"], to: ["fruit.pear"] }],
+    mode: "all",
+    kept: true,
+    word: ["fruit.apple", "fruit.lemon"],
+  };
+  assert.equal(
+    captionsOf(apples as unknown as StatesScene, "ru")[0],
+    "За каждый шаг все яблоки ряда сразу меняются по своей карточке.",
+  );
+  // Six cards would name too much for one line: the words say what kind of symbol they start from.
+  const six = {
+    kind: "states",
+    rules: ["red", "blue", "green", "yellow", "orange", "purple"].map((c) => ({
+      from: [bead(c)],
+      to: [bead(c), bead(c)],
+    })),
+    mode: "all",
+    kept: true,
+    word: [bead("red"), bead("pink")],
+  };
+  assert.deepEqual(
+    captionsOf(six as unknown as StatesScene)[0],
+    "Each step changes at once every bead a card starts from, by its card.",
+  );
+  assert.deepEqual(
+    captionsOf(six as unknown as StatesScene, "ru")[0],
+    "За каждый шаг сразу меняются все бусины, с которых начинается карточка.",
+  );
+  assert.ok(render(six, noto).width <= 640);
+  assert.ok(drawnWords(render(reds, noto).svg).join(" ").includes("The rest of the row stays"));
+  assert.ok(states.describe(reds).includes("Each step changes every red bead of the row"));
+  // A word or a card's side that no card starts from is what stays; with none, kept is refused.
+  assert.deepEqual(refuse(variant(beads, (s) => Object.assign(s, { kept: true }))), [
+    "kept: a card starts from every symbol the row can hold, so none stays; leave it out",
+  ]);
+  assert.deepEqual(refuse(variant(reds, (s) => Object.assign(s, { kept: false }))), [
+    "kept: must be true, or left out",
+  ]);
+  assert.deepEqual(refuse(variant(fruit, (s) => Object.assign(s, { kept: true }))), [
+    'kept: says what a step of mode "all" keeps; set mode "all"',
+  ]);
+  assert.deepEqual(refuse(variant(ring, (s) => Object.assign(s, { kept: true }))), [
+    "kept: belongs to cards of rules, and the scene has none",
+  ]);
+});
+
 test("the walks of a diagram: what they write, the fewest, the longest, the count, the place after", () => {
   const g = graphOf(ring as unknown as StatesScene);
   assert.equal(labelled(g), false);

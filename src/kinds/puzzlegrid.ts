@@ -33,11 +33,14 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
  *   place beside — `moves` `side`, the default — or touching at a corner too,
  *   `king`; numbers given stand in their places, and a place left out of the
  *   board, null, is no place.
- * - `match`: the table of who has what, every place empty: `names`, the
- *   children, label its rows on the left, and `items`, things or short
- *   words, its columns at the top, as many as the names; each child has
- *   exactly one item and each item one child, which clues of the statement
- *   tell, never a tick or a cross in the picture.
+ * - `match`: the table of who has what: `names`, the children, label its
+ *   rows on the left, and `items`, things or short words, its columns at
+ *   the top, as many as the names; each child has exactly one item and each
+ *   item one child, which clues of the statement tell. A place is empty, or,
+ *   in the picture of a solution, holds a tick, {"tick": true}, or a cross,
+ *   {"cross": true}: at most one tick in a row or a column, and no row or
+ *   column crossed all through. The solver answers only from a table with
+ *   every place empty.
  *
  * A place is [row, column], counted from 1 at the top left. The cells are
  * given row by row from the top: "" for an open place, a text, an object
@@ -50,7 +53,10 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
 export const rules = ["latin", "marks", "tour", "match"] as const;
 export type Rule = (typeof rules)[number];
 export type At = [number, number];
-export type PuzzleCell = string | null | { text?: string; thing?: Thing; ask?: true; mark?: true };
+export type PuzzleCell =
+  | string
+  | null
+  | { text?: string; thing?: Thing; ask?: true; mark?: true; tick?: true; cross?: true };
 export type Cage = { cells: At[]; sum: number };
 export type Sign = { cells: [At, At]; sign: "<" | ">" };
 export type Seen = {
@@ -85,6 +91,8 @@ export type Content =
   | { is: "none" }
   | { is: "ask" }
   | { is: "mark" }
+  | { is: "tick" }
+  | { is: "cross" }
   | { is: "text"; text: string }
   | { is: "thing"; thing: Thing };
 
@@ -144,6 +152,8 @@ export function contentOf(cell: PuzzleCell): Content {
   if (typeof cell === "string") return cell === "" ? { is: "open" } : { is: "text", text: cell };
   if (cell.ask) return { is: "ask" };
   if (cell.mark) return { is: "mark" };
+  if (cell.tick) return { is: "tick" };
+  if (cell.cross) return { is: "cross" };
   if (cell.thing !== undefined) return { is: "thing", thing: cell.thing };
   return cell.text === undefined || cell.text === ""
     ? { is: "open" }
@@ -367,16 +377,19 @@ function checkCell(cell: unknown, path: string, problems: Problems): void {
   }
   if (!isObj(cell)) {
     problems.push(
-      `${path}: must be a text, null for no place, or an object with text, thing, mark or ask`,
+      `${path}: must be a text, null for no place, or an object with text, thing, mark, ask, tick or cross`,
     );
     return;
   }
-  only(cell, ["text", "thing", "ask", "mark"], path, problems);
-  const has = ["text", "thing", "ask", "mark"].filter((m) => cell[m] !== undefined);
+  const kinds = ["text", "thing", "ask", "mark", "tick", "cross"];
+  only(cell, kinds, path, problems);
+  const has = kinds.filter((m) => cell[m] !== undefined);
   if (has.length !== 1) {
-    problems.push(`${path}: holds one of text, thing, mark and ask`);
+    problems.push(`${path}: holds one of text, thing, mark, ask, tick and cross`);
     return;
   }
+  for (const m of ["tick", "cross"])
+    if (cell[m] !== undefined && cell[m] !== true) problems.push(`${path}.${m}: must be true`);
   if (cell.text !== undefined) text(cell.text, `${path}.text`, problems, 2);
   if (cell.thing !== undefined) checkThing(cell.thing, `${path}.thing`, problems);
   if (cell.ask !== undefined && cell.ask !== true) problems.push(`${path}.ask: must be true`);
@@ -665,6 +678,34 @@ function checkMarks(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
   }
 }
 
+/**
+ * checkTicks holds the ticks and crosses of a table of who has what to one item for each child:
+ * no line ticked twice, and each line with no tick keeps an empty place whose crossing line has
+ * no tick either, where its tick can still go.
+ */
+function checkTicks(contents: readonly (readonly string[])[], problems: Problems): void {
+  const n_ = contents.length;
+  for (const [line, at] of [
+    ["row", (k: number, j: number) => contents[k]![j]!],
+    ["column", (k: number, j: number) => contents[j]![k]!],
+  ] as const) {
+    const ticked = (k: number) => Array.from({ length: n_ }, (_, j) => at(k, j) === "tick");
+    const across = (j: number) => Array.from({ length: n_ }, (_, k) => at(k, j)).includes("tick");
+    for (let k = 0; k < n_; k++) {
+      const ticks = ticked(k).filter(Boolean).length;
+      if (ticks > 1)
+        problems.push(`cells: ${line} ${k + 1} holds two ticks; each child has one item`);
+      const room = Array.from({ length: n_ }, (_, j) => j).some(
+        (j) => at(k, j) === "open" && !across(j),
+      );
+      if (ticks === 0 && !room)
+        problems.push(
+          `cells: ${line} ${k + 1} has no place left for its tick; each child has one item`,
+        );
+    }
+  }
+}
+
 /** checkMatch holds a table of who has what to its rule: names and items, one each a row and a column. */
 function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
   const rows = cells.length;
@@ -673,12 +714,16 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
     problems.push(
       `cells: a table of rule match is square, 2 to ${mostMatch} a side, one row for each child and one column for each item`,
     );
-  cells.forEach((row, r) => {
-    row.forEach((cell, c) => {
-      if (contentOf(cell).is !== "open")
-        problems.push(`cells[${r}][${c}]: every place of a table of rule match is empty, ""`);
+  const contents = cells.map((row) => row.map((cell) => contentOf(cell).is));
+  contents.forEach((row, r) => {
+    row.forEach((is, c) => {
+      if (is !== "open" && is !== "tick" && is !== "cross")
+        problems.push(
+          `cells[${r}][${c}]: a place of a table of rule match is empty, "", or holds a tick or a cross`,
+        );
     });
   });
+  if (rows === cols) checkTicks(contents, problems);
   const names = list(s.names, "names", problems, rows, rows);
   names.forEach((v, i) => {
     const path = `names[${i}]`;
@@ -870,6 +915,24 @@ function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, box: Box): void {
   box.y0 = Math.min(box.y0, -s);
 }
 
+/** drawTick draws a tick or a cross of a table of who has what, centred in its place. */
+function drawTick(pen: Pen, is: "tick" | "cross", cx: number, cy: number, s: number): void {
+  const k = s * 0.2;
+  const d =
+    is === "tick"
+      ? `M${n(cx - k)} ${n(cy)}L${n(cx - k * 0.3)} ${n(cy + k * 0.75)}L${n(cx + k)} ${n(cy - k * 0.8)}`
+      : `M${n(cx - k)} ${n(cy - k)}L${n(cx + k)} ${n(cy + k)}M${n(cx + k)} ${n(cy - k)}L${n(cx - k)} ${n(cy + k)}`;
+  pen.el("path", {
+    class: is,
+    d,
+    fill: "none",
+    stroke: ink,
+    "stroke-width": 4,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  });
+}
+
 export const puzzlegrid: Kind = {
   kind: "puzzlegrid",
   members,
@@ -897,6 +960,15 @@ export const puzzlegrid: Kind = {
     });
     if (problems.length > before) return;
     const cells = scene.cells as PuzzleCell[][];
+    if (rule !== "match")
+      cells.forEach((row, r) => {
+        row.forEach((cell, c) => {
+          const is = contentOf(cell).is;
+          if (is === "tick" || is === "cross")
+            problems.push(`cells[${r}][${c}]: only a table of rule match holds ticks and crosses`);
+        });
+      });
+    if (problems.length > before) return;
     if (rule === "latin") checkLatin(scene, cells, problems);
     else if (rule === "marks") checkMarks(scene, cells, problems);
     else if (rule === "match") checkMatch(scene, cells, problems);
@@ -1006,6 +1078,8 @@ export const puzzlegrid: Kind = {
         if (content.is === "ask") drawThing(sub, { ask: true }, cx, cy, s * 0.62);
         else if (content.is === "mark") drawThing(sub, mark, cx, cy, s * 0.62);
         else if (content.is === "thing") drawThing(sub, content.thing, cx, cy, s * 0.66);
+        else if (content.is === "tick" || content.is === "cross")
+          drawTick(sub, content.is, cx, cy, s);
         else if (content.is === "text")
           sub.text(cx, cy, content.text, { size: content.text.length > 1 ? s * 0.4 : s * 0.46 });
       });
@@ -1048,16 +1122,25 @@ export const puzzlegrid: Kind = {
       if (content.is === "ask") return "?";
       if (content.is === "mark") return article(wordOf(mark));
       if (content.is === "thing") return article(wordOf(content.thing));
-      return content.text;
+      if (content.is === "text") return content.text;
+      return `a ${content.is}`;
     };
-    if (g.rule === "match")
+    if (g.rule === "match") {
+      const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
+      const empty = contents.flat().every((c) => c.is === "open");
       return [
-        `A table of ${rows} rows and ${cols} columns, every place empty.`,
+        `A table of ${rows} rows and ${cols} columns${empty ? ", every place empty" : ""}.`,
         `The rows are named on the left, from the top: ${(g.names ?? []).join(", ")}.`,
         `Above the columns, from the left: ${itemsOf(g)
           .map((v) => itemWords(v))
           .join(", ")}.`,
+        ...(empty
+          ? []
+          : contents.map(
+              (row, r) => `${g.names![r]}'s row, from the left: ${row.map(say).join(", ")}.`,
+            )),
       ].join(" ");
+    }
     const out = [
       `A puzzle grid of ${rows} rows and ${cols} columns. Places are (row, column), counted from 1 at the top left.`,
     ];
@@ -1139,14 +1222,6 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
   const rows = g.cells.length;
   const cols = g.cells[0]!.length;
   const size = `${counted(rows, rowRu)} и ${counted(cols, colRu)}`;
-  if (g.rule === "match")
-    return [
-      `Таблица: ${size}, все клетки пустые.`,
-      `Ряды подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
-      `Над столбцами, слева направо: ${itemsOf(g)
-        .map((v) => ("text" in v ? tongue.own(v.text) : nounOf(v.thing).one))
-        .join(", ")}.`,
-    ].join(" ");
   const mark = g.mark ?? defaultMark;
   const say = (content: Content) => {
     if (content.is === "open") return "пусто";
@@ -1154,8 +1229,26 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
     if (content.is === "ask") return "знак вопроса";
     if (content.is === "mark") return nounOf(mark).one;
     if (content.is === "thing") return nounOf(content.thing).one;
-    return content.text;
+    if (content.is === "text") return content.text;
+    return content.is === "tick" ? "галочка" : "крестик";
   };
+  if (g.rule === "match") {
+    const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
+    const empty = contents.flat().every((c) => c.is === "open");
+    return [
+      `Таблица: ${size}${empty ? ", все клетки пустые" : ""}.`,
+      `Ряды подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
+      `Над столбцами, слева направо: ${itemsOf(g)
+        .map((v) => ("text" in v ? tongue.own(v.text) : nounOf(v.thing).one))
+        .join(", ")}.`,
+      ...(empty
+        ? []
+        : contents.map(
+            (row, r) =>
+              `Ряд «${tongue.own(g.names![r]!)}», слева направо: ${row.map(say).join(", ")}.`,
+          )),
+    ].join(" ");
+  }
   const out = [
     `Головоломка на сетке: ${size}. Клетки обозначены (ряд, столбец), счёт от 1 с верхнего левого угла.`,
   ];

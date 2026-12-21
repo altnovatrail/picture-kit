@@ -53,13 +53,18 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   started at that made `steps` moves and stopped at the one state with a double ring, a thing:
  *   the walk followed back along the arrows. The double ring marks only where the walk stopped, so
  *   more steps than the ring has states go round it, past the double ring, as a task of going
- *   round a ring of places asks.
+ *   round a ring of places asks. Such a ring, with no start, is drawn with the words "A walk
+ *   followed the arrows and stopped at the double ring."
  * - `count-made`: with cards in mode "one", how many different rows exactly `steps` steps make,
  *   a number.
  * - `length-after`: with cards in mode "all", how many symbols the row holds after `steps` steps,
  *   a number.
  * - `count-after`: with cards in mode "all", how many of the symbol `of` the row holds after
  *   `steps` steps, a number.
+ *
+ * Cards in mode "all" are drawn with the words "Each step changes every <symbol> of the row at
+ * once, by its card."; where a symbol no card starts from stays, the scene sets `kept`, true, and
+ * the words name the symbols the cards change and say the rest stays.
  *
  * The walks are tried one by one, and the search stops after 1000000 tries. The rows are made
  * step by step, the fewest steps first, and the search stops once it holds more than 200000

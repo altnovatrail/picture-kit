@@ -50,6 +50,22 @@ test("the topic's ruler tasks prove their keys under every order of the options"
       assert.deepEqual(checkTask(turned), []);
 });
 
+test('five options: four things and "they are all as long", or five things on one ruler', () => {
+  const four = ruler([laid(1, 6, "A"), laid(2, 9, "B"), laid(3, 7, "C"), laid(12, 15, "D")]);
+  const five = ruler([...four.gauges[0]!.objects, laid(10, 20, "E")]);
+  const tasks = [
+    {
+      scene: four,
+      question: { ask: "longest" },
+      options: [...texts("B", "A", "C", "D"), { text: "They are all as long" }],
+    },
+    { scene: five, question: { ask: "shortest" }, options: texts("D", "A", "B", "C", "E") },
+  ];
+  for (const t of tasks)
+    for (const turned of turns({ solver: "gauges", ...t, key: 0 }))
+      assert.deepEqual(checkTask(turned), []);
+});
+
 test("every question reads the things it measures and their rulers' scales", () => {
   const proof = prove("gauges", gallery[12], { ask: "longer-by", a: "A", b: "B" });
   assert.deepEqual(proof.proved && proof.answer, { number: 7 });

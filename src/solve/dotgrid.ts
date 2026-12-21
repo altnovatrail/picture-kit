@@ -14,7 +14,9 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  *   shape `shape`, its index or label, left out when the scene has one; a
  *   number. Every side of the shape runs along a line of the paper.
  * - `longest-perimeter`: the label of the shape with the longest perimeter,
- *   a text; every shape has a label of its own, and a tie is refused.
+ *   a text; every shape has a label of its own, and a tie is refused. The
+ *   paper holds up to eight shapes, so five options are five labels, or four
+ *   and a text no label is, as "They are all as long".
  * - `right-cut`: the letter of the one picture option whose shapes cut the
  *   scene's one shape, the figure, into `k` equal parts, or, with k left out,
  *   into equal parts of any number from 2. Each option is a scene of the same

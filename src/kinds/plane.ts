@@ -240,15 +240,19 @@ function layout(s: PlaneScene, own: (text: string) => string = (t) => t): Layout
         normal = { x: -normal.x, y: -normal.y };
       const words = own(m.label);
       const { w, h } = labelSize(words, sideSize);
-      const reach =
-        (m.ticks ? 10 : 6) + Math.abs(normal.x) * (w / 2) + Math.abs(normal.y) * (h / 2);
+      const half = Math.abs(normal.x) * (w / 2) + Math.abs(normal.y) * (h / 2);
+      // Beside ticks a label keeps the place it fits at on a slant, and stands past them elsewhere.
+      const reaches = m.ticks ? [10, tickHalf + 7] : [6];
       let at: P | undefined;
-      for (const side of [1, -1]) {
-        const spot = { x: mid.x + normal.x * side * reach, y: mid.y + normal.y * side * reach };
-        if (clear(boxAt(spot, w, h)) >= 3) {
-          at = spot;
-          break;
+      for (const reach of reaches.map((r) => r + half)) {
+        for (const side of [1, -1]) {
+          const spot = { x: mid.x + normal.x * side * reach, y: mid.y + normal.y * side * reach };
+          if (clear(boxAt(spot, w, h)) >= 3) {
+            at = spot;
+            break;
+          }
         }
+        if (at) break;
       }
       put(
         `shapes[${i}].sides[${k}].label: no room for "${m.label}" beside its side; make the side longer or move what crowds it`,

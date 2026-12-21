@@ -793,7 +793,7 @@ function checkGauge(
   if (g.broken !== undefined) oneOf(g.broken, breaks, `${path}.broken`, problems);
   if (g.objects !== undefined) {
     const len = rulerLength(s);
-    list(g.objects, `${path}.objects`, problems, 1, 3).forEach((o, i) => {
+    list(g.objects, `${path}.objects`, problems, 1, 5).forEach((o, i) => {
       const p = `${path}.objects[${i}]`;
       if (!isObj(o)) {
         problems.push(`${p}: must be an object laid from a mark to a mark`);

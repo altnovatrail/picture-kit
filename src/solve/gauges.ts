@@ -16,7 +16,8 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   ruler or on two of the same unit, a number; `a` must be the longer.
  * - `longest`, `shortest`: the label of the longest or the shortest thing of
  *   every ruler, a text; every thing has a label of its own, and a tie is
- *   refused.
+ *   refused. A ruler lays up to five things, so five options are five labels,
+ *   or four and a text no label is, as "They are all as long".
  *
  * A question reads the things it measures and the scale of each one's
  * ruler; a thing it does not measure is a fact the task does not need. The

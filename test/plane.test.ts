@@ -98,6 +98,20 @@ test("every shape and mark is drawn, and every label and letter once", () => {
     }),
   );
   assert.equal(drawn(ticks, "tick"), 10);
+  // A side may carry its ticks and its length together, upright or slanting: the label stands
+  // past the ticks.
+  const labelled = paint(
+    one({
+      corners: [
+        [0, 0],
+        [6, 0],
+        [3, 5],
+      ],
+      sides: [{ ticks: 2, label: "6 cm" }, { ticks: 1, label: "6 cm" }, { ticks: 1 }],
+    }),
+  );
+  assert.equal(drawn(labelled, "tick"), 4);
+  assert.equal(written(labelled, "6 cm"), 2);
 
   const cross = paint(example(11));
   assert.equal(drawn(cross, "shape"), 5);

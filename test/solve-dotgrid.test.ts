@@ -129,6 +129,27 @@ test("the topic's squared paper proves its keys under every order of the options
       question: { ask: "longest-perimeter" },
       options: [...texts("C", "A", "B"), { text: "They are all as long" }],
     },
+    {
+      // Four shapes and "they are all as long" make the five options a task needs.
+      scene: {
+        ...gallery[29]!,
+        shapes: [
+          ...gallery[29]!.shapes!,
+          {
+            color: "blue",
+            corners: [
+              [8, 2],
+              [10, 2],
+              [10, 4],
+              [8, 4],
+            ],
+            label: "D",
+          },
+        ],
+      },
+      question: { ask: "longest-perimeter" },
+      options: [...texts("C", "A", "B", "D"), { text: "They are all as long" }],
+    },
   ];
   for (const t of tasks)
     for (const turned of turns({ solver: "dotgrid", ...t, key: 0 }))

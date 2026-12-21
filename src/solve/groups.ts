@@ -76,7 +76,7 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  * - `total-in-groups`: how many things there are in groups groups, each
  *   holding as many of the selection as its one holder shows, a number up to
  *   100; the holder is in, left out when the scene has one group.
- * - `in-each`: how many things of the selection each of among gets when all
+ * - `in-each`: how many things of the selection each of `into` groups gets when all
  *   of them are shared equally, a number; things left over have no answer.
  * - `how-many-groups`: how many groups of size the things of the selection
  *   make, a number: with round "up" a last group not full counts, as the
@@ -110,7 +110,7 @@ export type GroupsQuestion =
   | { ask: "things-from-parts"; of: Thing; "parts-in-all": number }
   | { ask: "heads-and-legs"; of: Thing; heads: number; "parts-in-all": number }
   | ({ ask: "total-in-groups"; groups: number } & Selection)
-  | ({ ask: "in-each"; among: number } & Selection)
+  | ({ ask: "in-each"; into: number } & Selection)
   | ({ ask: "how-many-groups"; size: number; round?: "up" | "down" } & Selection)
   | ({ ask: "double" | "half" | "quarter" } & Selection)
   | { ask: "even-out"; of?: Things; not?: Things };
@@ -133,7 +133,7 @@ const members = {
   "things-from-parts": ["of", "parts-in-all"],
   "heads-and-legs": ["of", "heads", "parts-in-all"],
   "total-in-groups": ["in", "groups", "of", "not"],
-  "in-each": ["among", "of", "not", "in"],
+  "in-each": ["into", "of", "not", "in"],
   "how-many-groups": ["size", "round", "of", "not", "in"],
   double: ["of", "not", "in"],
   half: ["of", "not", "in"],
@@ -495,7 +495,7 @@ function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems
     if (q.in === undefined && scene.groups.length > 1)
       problems.push("question.in: total-in-groups reads one holder; name it");
   }
-  if (ask === "in-each") int(q.among, "question.among", problems, 2, 10);
+  if (ask === "in-each") int(q.into, "question.into", problems, 2, 10);
   if (ask === "how-many-groups") {
     int(q.size, "question.size", problems, 2, 10);
     if (q.round !== undefined) oneOf(q.round, ["up", "down"], "question.round", problems);
@@ -518,7 +518,7 @@ function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems
     return;
   }
   const count = select(scene, state, { ...sel, in: q.in as HolderRef | undefined }).count;
-  const by = { "in-each": q.among, "how-many-groups": q.size, half: 2, quarter: 4 }[
+  const by = { "in-each": q.into, "how-many-groups": q.size, half: 2, quarter: 4 }[
     ask as "in-each" | "how-many-groups" | "half" | "quarter"
   ] as number | undefined;
   if (ask === "total-in-groups" && count * (q.groups as number) > mostShared)
@@ -775,7 +775,7 @@ function solve(
         question.ask === "total-in-groups"
           ? count * question.groups
           : question.ask === "in-each"
-            ? count / question.among
+            ? count / question.into
             : question.ask === "how-many-groups"
               ? (question.round === "down" ? Math.floor : Math.ceil)(count / question.size)
               : { double: 2 * count, half: count / 2, quarter: count / 4 }[question.ask];

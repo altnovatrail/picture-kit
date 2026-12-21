@@ -988,14 +988,14 @@ test("equal groups: in all, in each, how many groups, a double, a half and a qua
   assert.deepEqual(answer(gallery[50], { ask: "total-in-groups", in: 1, groups: 5 }), {
     number: 20,
   });
-  assert.deepEqual(answer(gallery[50], { ask: "in-each", among: 6 }), { number: 2 });
+  assert.deepEqual(answer(gallery[50], { ask: "in-each", into: 6 }), { number: 2 });
   assert.deepEqual(answer(gallery[50], { ask: "quarter" }), { number: 3 });
   assert.deepEqual(answer(gallery[52], { ask: "how-many-groups", size: 6, round: "down" }), {
     number: 3,
   });
   assert.deepEqual(answer(gallery[52], { ask: "how-many-groups", size: 2 }), { number: 11 });
   assert.deepEqual(answer(gallery[51], { ask: "half", in: 0 }), { number: 7 });
-  assert.deepEqual(ask(gallery[50], { ask: "in-each", among: 4 }).reads, [
+  assert.deepEqual(ask(gallery[50], { ask: "in-each", into: 4 }).reads, [
     "groups[0].items[0]",
     "groups[1].items[0]",
     "groups[2].items[0]",
@@ -1040,10 +1040,10 @@ test("a share that leaves some over, or a count past 100, is refused with its pa
   assert.deepEqual(refused(two, { ask: "double", in: 0 }), [
     "question.ask: the double of 60 is more than 100",
   ]);
-  assert.deepEqual(refused(plate, { ask: "in-each", among: 1 }), [
-    "question.among: must be from 2 to 10",
+  assert.deepEqual(refused(plate, { ask: "in-each", into: 1 }), [
+    "question.into: must be from 2 to 10",
   ]);
-  assert.deepEqual(refused(plate, { ask: "in-each", among: 2 }), [
+  assert.deepEqual(refused(plate, { ask: "in-each", into: 2 }), [
     "question.ask: 7 things do not share equally by 2; some are left over",
   ]);
   assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 3, round: "near" }), [
