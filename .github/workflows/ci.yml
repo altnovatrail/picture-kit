@@ -18,17 +18,17 @@ concurrency:
 jobs:
   secrets:
     name: Secrets
-    uses: altnovatrail/.github/.github/workflows/secrets.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    uses: altnovatrail/.github/.github/workflows/secrets.yml@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
 
   # A pull request's commits are what it checks; a push to main has been checked as one.
   dco:
     name: DCO
     if: github.event_name == 'pull_request'
-    uses: altnovatrail/.github/.github/workflows/dco.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    uses: altnovatrail/.github/.github/workflows/dco.yml@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
 
   documents:
     name: Documents
-    uses: altnovatrail/.github/.github/workflows/documents.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    uses: altnovatrail/.github/.github/workflows/documents.yml@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
 
   # The repository's TypeScript code, by its own ci- recipes: the tests in its toolchain stage, and
   # lint, vuln and licenses in toolchain-core. The package has no code for a browser of its own, so
@@ -43,4 +43,4 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: altnovatrail/.github/.github/workflows/typescript.yml@715094abb7c5d6dbcfa37f374ded17621d1288d5 # v0.1.36
+    uses: altnovatrail/.github/.github/workflows/typescript.yml@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38

@@ -24,8 +24,7 @@ import { askOf, refOf, sceneless } from "./question.ts";
  * solver reads none of them, and so are lengths in two units.
  */
 export type PlaneQuestion =
-  | { ask: "perimeter"; shape?: number | string }
-  | { ask: "side-length"; shape?: number | string };
+  { ask: "perimeter"; shape?: number | string } | { ask: "side-length"; shape?: number | string };
 
 /** The givens of side-length: the perimeter the statement tells, if it tells one. */
 export type PlaneGivens = { perimeter?: number };

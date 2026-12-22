@@ -30,9 +30,7 @@ export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[]
  *   option a label of givens.tests.
  */
 export type BranchesQuestion =
-  | { ask: "goes-to"; thing: Sorted }
-  | { ask: "count-at"; box: string }
-  | { ask: "which-question" };
+  { ask: "goes-to"; thing: Sorted } | { ask: "count-at"; box: string } | { ask: "which-question" };
 
 const members = {
   "goes-to": ["thing"],

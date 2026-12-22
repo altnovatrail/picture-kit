@@ -35,9 +35,7 @@ export type Segment = (typeof segments)[number];
 export const styles = ["screen", "card"] as const;
 export type Style = (typeof styles)[number];
 export type DisplayCell =
-  | string
-  | { digit: string; broken?: Segment[] }
-  | { lit: Segment[]; broken?: Segment[] };
+  string | { digit: string; broken?: Segment[] } | { lit: Segment[]; broken?: Segment[] };
 export type Panel = { text?: string; cells?: DisplayCell[]; label?: string; cuts?: number[] };
 export type DisplayScene = {
   kind: "display";
@@ -48,8 +46,7 @@ export type DisplayScene = {
 
 /** A place of a panel: a colon, or a digit place with the segments it lights and those broken. */
 export type Place =
-  | { colon: true }
-  | { colon: false; lit: readonly Segment[]; broken: readonly Segment[] };
+  { colon: true } | { colon: false; lit: readonly Segment[]; broken: readonly Segment[] };
 
 const members = ["kind", "panels", "style", "color"] as const;
 const panelMembers = ["text", "cells", "label", "cuts"];
