@@ -27,11 +27,11 @@ const button = file(
   ),
 );
 
-/** One brick, seen from its front, its top and its right side. */
+/** One brick, seen from its front, its top and its right side: tall enough that rows of bricks lie close. */
 const brick = file(
-  `<path d="M8 56L32 30H120L96 56Z" fill="${colors.orange.fill}" ${edge}/>`,
-  `<path d="M96 56L120 30V76L96 102Z" fill="${colors.red.dark}" ${edge}/>`,
-  `<path d="M8 56H96V102H8Z" fill="${colors.red.fill}" ${edge}/>`,
+  `<path d="M8 46L32 18H120L96 46Z" fill="${colors.orange.fill}" ${edge}/>`,
+  `<path d="M96 46L120 18V84L96 112Z" fill="${colors.red.dark}" ${edge}/>`,
+  `<path d="M8 46H96V112H8Z" fill="${colors.red.fill}" ${edge}/>`,
 );
 
 /** A whole jigsaw puzzle: a square of four pieces, each of a colour, joined by their knobs. */
