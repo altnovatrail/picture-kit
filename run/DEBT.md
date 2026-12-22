@@ -7,7 +7,7 @@ Table 4 of [RUN.md](../RUN.md): what was put off on purpose, its risk, when to r
 
 ## Table 4. Technical debt
 
-Numbers are not reused: next — Д8.
+Numbers are not reused: next — Д9.
 
 | ID | Debt | From | Risk while open | When to return |
 |---|---|---|---|---|
@@ -18,3 +18,4 @@ Numbers are not reused: next — Д8.
 | Д5 | The `features` creatures have six names, «Zog» among them — a well-known picture book —, and grade 1 uses four of them, so grade 2's titles repeat them or the module writes its own | T804 spec (E54) | small: the originality gate flags a title, the writer takes another | the next grade that sorts creatures by name |
 | Д6 | What grade 2's pools found drawn or described amiss, left because the pools avoid it: `cubes` cannot tell a stack from a taller one a square behind it on the drawing's diagonal (grade 1's `cubes-and-dice-hidden-cube`, `cubes-and-dice-tower-behind` and `cubes-and-dice-five-squares-hidden` have such pairs), and its check does not refuse them; `which-view` of solids cannot offer a wrong side as an option; `nature.daisy` is named «Flower» among other flowers; `toy.blocks` reads as a brick wall; `toy.puzzle` is «кусочек пазла» where a whole puzzle is bought; a `round` lake draws its boats as sailboats and its line across under the water; `layers` says «листы бумаги на столе» whatever is piled; the Russian alt of `containers` lacks a comma before «и»; a pen's posts round a ring and a strip of card are drawn as logs; the alt of one tile reads "A row of 1 square tile, touching"; the alt of a clock says the time it shows, which a read-the-clock task asks (grade 1 too) | E54 spec (T804–T812) | small: a writer chooses another thing or look; a learner who listens to the alt hears a clock's answer | the next grade's pools, or a redraw the author takes for grade 1 too |
 | Д7 | Names grade 2 uses that the table lacks — Pip, Rui, Ruby, Ivan, Ari, Sid, Esme —, which the gate of translations cannot check; Kit is male «Кит», also the Russian for a whale, where a text may call Kit «she» | E54 spec (T804–T811) | small: such a name reads unchanged or oddly in Russian | the next change of the table of names |
+| Д8 | The caption of `states` always says a walk follows the arrows and writes the picture of each state it passes («…записывает картинку каждого кружка»), also under a task whose walk is a puppy's round a garden (grade 2's `rules-puppy-round-garden`, `rules-ladybird-six-plants`) | T813 spec (E54) | small: a caption that reads beside the point of the task | the next change of `states`, or a task whose caption misleads |
