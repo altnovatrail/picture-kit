@@ -23,7 +23,7 @@ test("a white ball has a darker lower face, so that it never reads as an empty r
 });
 
 test("a thing the package draws itself stands in a picture as an emoji does, from its own file", () => {
-  const things = ["thing.button", "thing.post", "toy.blocks", "toy.puzzle"];
+  const things = ["thing.button", "thing.post", "toy.blocks", "toy.jigsaw"];
   const scene = { kind: "line", style: "row", things };
   const none = (code: string) => assert.fail(`asked the source of emoji for ${code}`);
   const { svg, alt } = render(scene, none);

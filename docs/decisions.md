@@ -123,7 +123,7 @@
 **R09. A thing is an emoji of Noto Emoji where one reads as the thing, and a drawing of the package's own where none does: `src/own.ts` holds these, each an SVG file in the palette, under a code of its own that `src/objects.ts` names as it names an emoji's.** The button, the brick, the whole jigsaw puzzle and the post are drawn so.
 
 — *Why:*
-- a child and a model that solved tasks from their pictures read the emoji of a round control as a tyre, not a button, a wall as many bricks, not one, and a single piece as no whole puzzle; Noto Emoji has no post at all;
+- a child and a model that solved tasks from their pictures read the emoji of a round control as a tyre, not a button, a wall as many bricks, not one, and a single piece as no whole puzzle, which is a thing beside the piece; Noto Emoji has no post at all;
 - a thing's id, its word and its place in a scene stay as they are, so a scene written before draws the better picture with no change;
 - the script that writes the emoji holds each to Noto Emoji's bytes, so a drawing of our own cannot stand among them unmarked.
 
