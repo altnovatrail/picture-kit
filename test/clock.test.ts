@@ -121,7 +121,7 @@ test("every limit refuses with its path", () => {
 test("the words say where each hand points", () => {
   assert.equal(
     clock.describe({ kind: "clock", clocks: [{ time: "3:30" }] }),
-    "A clock with the numbers 1 to 12, showing 3:30: the minute hand points at 6, the hour hand is halfway between 3 and 4.",
+    "A clock with the numbers 1 to 12, the minute hand points at 6, the hour hand is halfway between 3 and 4.",
   );
   assert.equal(
     clock.describe({
@@ -131,7 +131,7 @@ test("the words say where each hand points", () => {
         { ask: true, label: "B" },
       ],
     }),
-    "2 clocks in a row, each with the numbers 1 to 12. Clock A: 12:07: the minute hand points between 1 and 2, at minute 7, the hour hand is between 12 and 1. Clock B: no hands, a question mark in the middle.",
+    "2 clocks in a row, each with the numbers 1 to 12. Clock A: the minute hand points between 1 and 2, at minute 7, the hour hand is between 12 and 1. Clock B: no hands, a question mark in the middle.",
   );
 });
 
@@ -140,7 +140,7 @@ test("the words say how the clocks stand when they fill two rows", () => {
   const words = clock.describe({ kind: "clock", clocks: times.map((time) => ({ time })) });
   assert.match(
     words,
-    /^6 clocks in 2 rows, read row by row, from the left, each with the numbers 1 to 12\. Clock 1: 1:00/,
+    /^6 clocks in 2 rows, read row by row, from the left, each with the numbers 1 to 12\. Clock 1: the minute hand points at 12, the hour hand points at 1\./,
   );
 });
 
@@ -191,7 +191,7 @@ test("a mirrored clock is refused with digits, and its words say what the mirror
   assert.deepEqual(checked(clock, one({ time: "3:00", mirror: false, digital: true })), []);
   assert.equal(
     clock.describe(one({ time: "3:00", mirror: true })),
-    "A clock with the numbers 1 to 12, seen in a mirror: its numbers are drawn back to front and run anticlockwise, 12 at the top, 3 on the left, 6 at the bottom and 9 on the right; its hands stand as an ordinary clock's do at 9:00: the minute hand points at 12, the hour hand points at 9, the places named as on an ordinary clock.",
+    "A clock with the numbers 1 to 12, seen in a mirror: its numbers are drawn back to front and run anticlockwise, 12 at the top, 3 on the left, 6 at the bottom and 9 on the right; the minute hand points at 12, the hour hand points at 9, the places named as on an ordinary clock.",
   );
   assert.equal(
     clock.describe({
@@ -199,7 +199,7 @@ test("a mirrored clock is refused with digits, and its words say what the mirror
       face: "ticks",
       clocks: [{ time: "2:20" }, { time: "2:20", mirror: true }],
     }),
-    "2 clocks in a row, each with marks but no numbers. Clock 1: 2:20: the minute hand points at 4, the hour hand is between 2 and 3. Clock 2: seen in a mirror; its hands stand as an ordinary clock's do at 9:40: the minute hand points at 8, the hour hand is between 9 and 10, the places named as on an ordinary clock.",
+    "2 clocks in a row, each with marks but no numbers. Clock 1: the minute hand points at 4, the hour hand is between 2 and 3. Clock 2: seen in a mirror; the minute hand points at 8, the hour hand is between 9 and 10, the places named as on an ordinary clock.",
   );
   assert.match(
     clock.describe(one({ ask: true, mirror: true }, { face: "quarters" })),
@@ -336,14 +336,14 @@ const texts = {
 test("the words of a clock in Russian say where each hand points", () => {
   assert.equal(
     clock.describe({ kind: "clock", clocks: [{ time: "2:30" }] }, ru),
-    "Часы с цифрами от 1 до 12 показывают 2:30: минутная стрелка указывает на 6, часовая стрелка — посередине между 2 и 3.",
+    "Часы с цифрами от 1 до 12: минутная стрелка указывает на 6, часовая стрелка — посередине между 2 и 3.",
   );
   assert.equal(
     clock.describe(
       { kind: "clock", face: "ticks", clocks: [{ time: "6:22", label: "A", digital: true }] },
       ru,
     ),
-    "Часы A с делениями без цифр показывают 6:22: минутная стрелка — между 4 и 5, на 22-й минуте, часовая стрелка — между 6 и 7; под часами время цифрами, 6:22.",
+    "Часы A с делениями без цифр: минутная стрелка — между 4 и 5, на 22-й минуте, часовая стрелка — между 6 и 7; под часами время цифрами, 6:22.",
   );
   assert.equal(
     clock.describe(
@@ -360,14 +360,14 @@ test("the words of a clock in Russian say where each hand points", () => {
       },
       new Tongue("ru", texts),
     ),
-    "Пятеро часов в 2 ряда, по рядам, слева направо, все только с цифрами 12, 3, 6 и 9. Часы Тома показывают 11:00: минутная стрелка указывает на 12, часовая стрелка указывает на 11. Часы «начало» показывают 9:00: минутная стрелка указывает на 12, часовая стрелка указывает на 9. Часы 3: стрелок нет, в середине знак вопроса, а под часами вместо цифр знак ?. Часы 4 показывают 1:00: минутная стрелка указывает на 12, часовая стрелка указывает на 1. Часы 5 показывают 2:00: минутная стрелка указывает на 12, часовая стрелка указывает на 2.",
+    "Пятеро часов в 2 ряда, по рядам, слева направо, все только с цифрами 12, 3, 6 и 9. Часы Тома: минутная стрелка указывает на 12, часовая стрелка указывает на 11. Часы «начало»: минутная стрелка указывает на 12, часовая стрелка указывает на 9. Часы 3: стрелок нет, в середине знак вопроса, а под часами вместо цифр знак ?. Часы 4: минутная стрелка указывает на 12, часовая стрелка указывает на 1. Часы 5: минутная стрелка указывает на 12, часовая стрелка указывает на 2.",
   );
 });
 
 test("the words of a mirrored clock in Russian say what the mirror shows", () => {
   assert.equal(
     clock.describe({ kind: "clock", clocks: [{ time: "3:00", mirror: true }] }, ru),
-    "Часы с цифрами от 1 до 12, в зеркале: цифры нарисованы зеркально и идут против часовой стрелки, 12 сверху, 3 слева, 6 снизу и 9 справа; стрелки стоят так, как у обычных часов в 9:00: минутная стрелка указывает на 12, часовая стрелка указывает на 9, места названы как на обычных часах.",
+    "Часы с цифрами от 1 до 12, в зеркале: цифры нарисованы зеркально и идут против часовой стрелки, 12 сверху, 3 слева, 6 снизу и 9 справа; минутная стрелка указывает на 12, часовая стрелка указывает на 9, места названы как на обычных часах.",
   );
   assert.equal(
     clock.describe(
@@ -378,11 +378,11 @@ test("the words of a mirrored clock in Russian say what the mirror shows", () =>
       },
       ru,
     ),
-    "Двое часов в ряд, все только с цифрами 12, 3, 6 и 9. Часы 1 в зеркале: цифры нарисованы зеркально, 12 сверху, 3 слева, 6 снизу и 9 справа; стрелок нет, в середине знак вопроса. Часы 2 показывают 1:00: минутная стрелка указывает на 12, часовая стрелка указывает на 1.",
+    "Двое часов в ряд, все только с цифрами 12, 3, 6 и 9. Часы 1 в зеркале: цифры нарисованы зеркально, 12 сверху, 3 слева, 6 снизу и 9 справа; стрелок нет, в середине знак вопроса. Часы 2: минутная стрелка указывает на 12, часовая стрелка указывает на 1.",
   );
   assert.match(
     clock.describe({ kind: "clock", face: "ticks", clocks: [{ time: "10:30", mirror: true }] }, ru),
-    /^Часы с делениями без цифр, в зеркале; стрелки стоят так, как у обычных часов в 1:30:/,
+    /^Часы с делениями без цифр, в зеркале; минутная стрелка указывает на 6, часовая стрелка — посередине между 1 и 2, места/,
   );
 });
 

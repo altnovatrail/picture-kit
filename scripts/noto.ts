@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { objects } from "../src/objects.ts";
+import { isOwn } from "../src/own.ts";
 import { byCodeUnit } from "../src/svg.ts";
 
 /** Noto Emoji's repository, the tag the files are taken at and the commit the tag names. */
@@ -32,9 +33,10 @@ export const NOTICE = "NOTICE";
 /** The bytes of a file of the repository at the commit, by its path there. */
 export type Get = (path: string) => Promise<Uint8Array>;
 
-/** The codes of the emoji the list of objects names, each once, in order. */
+/** The codes of the emoji the list of objects names, each once, in order; the package's own drawings are none. */
 export function codesOf(list: Readonly<Record<string, { code: string }>>): string[] {
-  return [...new Set(Object.values(list).map((entry) => entry.code))].sort(byCodeUnit);
+  const codes = Object.values(list).map((entry) => entry.code);
+  return [...new Set(codes.filter((code) => !isOwn(code)))].sort(byCodeUnit);
 }
 
 /** The path of an emoji's SVG file in the repository, as Noto Emoji names it. */

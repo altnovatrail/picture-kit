@@ -117,7 +117,13 @@ test("things and small scenes keep one row of small cells", () => {
   );
 });
 
-test("pieces at a unit are drawn with squares of that side, in rows the width holds", () => {
+/** sidesOf gives the side of each square of the pieces a picture draws. */
+const sidesOf = (svg: string) =>
+  [...svg.matchAll(/<path class="square" d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
+    (m) => Number(m[2]) - Number(m[1]),
+  );
+
+test("pieces at a unit stand in one row, at the unit or the largest smaller one that fits", () => {
   const options = [
     piece([
       [0, 0],
@@ -139,19 +145,25 @@ test("pieces at a unit are drawn with squares of that side, in rows the width ho
     ]),
   ];
   const { svg, width } = drawn({ kind: "choices", options, unit: 86 });
-  const at = placed(svg);
   assert.deepEqual(
-    at.map((p) => p.scale),
+    placed(svg).map((p) => p.scale),
     [1, 1, 1],
     "drawn at the unit, not scaled to it",
   );
-  const squares = [...svg.matchAll(/<path class="square" d="M([\d.]+) [\d.]+L([\d.]+) /g)];
-  assert.equal(squares.length, 12);
-  for (const m of squares) assert.equal(Number(m[2]) - Number(m[1]), 86);
-  // Two pieces fit a row; the third starts the next.
-  const [a, b, c] = letters(svg);
-  assert.equal(a!.y, b!.y);
-  assert.ok(c!.y > a!.y);
+  assert.equal(sidesOf(svg).length, 12);
+  // Seven squares and two gaps in 616 px: 65 for a side, where the task's own square is 86.
+  assert.deepEqual(new Set(sidesOf(svg)), new Set([65]));
+  assert.equal(new Set(letters(svg).map((l) => l.y)).size, 1, "one row");
+  assert.ok(width <= 640, `${width} wide`);
+  const low = drawn({ kind: "choices", options, unit: 40 });
+  assert.deepEqual(new Set(sidesOf(low.svg)), new Set([40]), "a row that fits keeps the unit");
+});
+
+test("pieces whose row would have squares too small to count stand in rows, at the unit", () => {
+  const long = piece(Array.from({ length: 6 }, (_, i) => [0, i] as [number, number]));
+  const { svg, width } = drawn({ kind: "choices", options: [long, long, long, long], unit: 40 });
+  assert.deepEqual(new Set(sidesOf(svg)), new Set([40]));
+  assert.ok(new Set(letters(svg).map((l) => l.y)).size > 1, "rows");
   assert.ok(width <= 640, `${width} wide`);
 });
 
@@ -162,13 +174,11 @@ test("pieces too wide at their unit are all drawn at the unit that fits 640 px",
   ]);
   // A board of twelve columns is 1080 px wide at a unit of 90.
   const board = { ...short, board: { rows: 2, cols: 12 } };
-  const { svg, width } = drawn({ kind: "choices", options: [board, short, short], unit: 90 });
+  // With five more pieces a row's squares would be too small to count, so there are rows.
+  const options = [board, ...Array.from({ length: 5 }, () => short)];
+  const { svg, width } = drawn({ kind: "choices", options, unit: 90 });
   assert.ok(width <= 640, `${width} wide`);
-  const sides = new Set(
-    [...svg.matchAll(/<path class="square" d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
-      (m) => Number(m[2]) - Number(m[1]),
-    ),
-  );
+  const sides = new Set(sidesOf(svg));
   assert.equal(sides.size, 1, "one side for every piece");
   const [side] = sides;
   // A pixel more, and the board would not fit the 616 px between the picture's margins.

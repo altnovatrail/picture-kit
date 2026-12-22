@@ -18,7 +18,8 @@ import { article, capital } from "../words.ts";
  * the gaps between them and on the whole length, and "?" marks the asked one.
  * A fence, a row or a strip may go on unseen in its middle: dots stand in one
  * gap, so that a task asks how many posts or gaps there are and the picture
- * does not count them for the learner.
+ * does not count them for the learner. A log is of wood, or `of` card: a flat
+ * strip, cut the same way.
  */
 export const lineStyles = ["fence", "row", "log", "numbers", "stairs", "belt"] as const;
 export type LineStyle = (typeof lineStyles)[number];
@@ -40,13 +41,14 @@ export type LineScene = {
   marks?: Mark[];
   color?: ColorName;
   unseen?: number;
+  of?: "card";
 };
 
 /** The members each style takes besides kind and style. */
 const styleMembers: Record<LineStyle, readonly string[]> = {
   fence: ["count", "labels", "gaps", "lengths", "total", "color", "unseen"],
   row: ["things", "labels", "gaps", "lengths", "total", "jumps", "unseen"],
-  log: ["count", "gaps", "lengths", "total", "color"],
+  log: ["count", "gaps", "lengths", "total", "color", "of"],
   numbers: ["count", "start", "by", "labels", "jumps", "marks"],
   stairs: ["count", "labels", "marks", "color"],
   belt: ["count", "labels", "gaps", "lengths", "total", "color", "unseen"],
@@ -70,6 +72,9 @@ const defaultColor: Record<LineStyle, ColorName> = {
   belt: "yellow",
 };
 
+/** The colour of a strip of card, a log's `of`, when the scene names none. */
+const cardColor: ColorName = "yellow";
+
 /** Room for a gap, in pixels: what it is drawn at, at least, and the longest line. */
 const room: Record<
   "fence" | "row" | "log" | "belt",
@@ -82,6 +87,8 @@ const room: Record<
 };
 
 const thingSize = 46;
+/** How far left of its middle a flag's pole meets the ground, as a share of its size. */
+const flagPole = 0.33;
 const labelMost = 6;
 
 /** points is how many points the line has: posts, things, cuts, ticks, steps or holes. */
@@ -338,6 +345,14 @@ function drawFence(scene: LineScene, pen: Pen): Drawn {
   return { width: xs.at(-1)! + 30 + margin, height: bottom + margin };
 }
 
+/**
+ * offTick is how far to the right a thing stands off its place in a row: none, but for a flag, whose
+ * pole is at the left of its emoji and marks the place, so that a gap is measured from pole to pole.
+ */
+function offTick(t: Thing): number {
+  return t === "thing.flag" ? thingSize * flagPole : 0;
+}
+
 function drawRow(scene: LineScene, pen: Pen): Drawn {
   const xs0 = spread("row", lengthsOf(scene), scene.gaps)!;
   const left = margin + 30;
@@ -354,7 +369,7 @@ function drawRow(scene: LineScene, pen: Pen): Drawn {
     "stroke-linecap": "round",
   });
   scene.things!.forEach((t, i) => {
-    drawThing(pen, t, xs[i]!, cy, thingSize);
+    drawThing(pen, t, xs[i]! + offTick(t), cy, thingSize);
   });
   if (scene.unseen) dots(pen, (xs[scene.unseen - 1]! + xs[scene.unseen]!) / 2, cy);
   for (const j of jumps) {
@@ -381,15 +396,48 @@ function drawRow(scene: LineScene, pen: Pen): Drawn {
   return { width: xs.at(-1)! + 30 + margin, height: bottom + margin };
 }
 
+/** drawCutLines draws the lines cuts go along, across a log or a strip of card h high. */
+function drawCutLines(pen: Pen, xs: readonly number[], top: number, h: number): void {
+  for (let i = 1; i + 1 < xs.length; i++) {
+    pen.el("path", {
+      d: `M${n(xs[i]!)} ${n(top - 12)}V${n(top + h + 12)}`,
+      stroke: colors.red.fill,
+      "stroke-width": 4,
+      "stroke-dasharray": "7 5",
+      "stroke-linecap": "round",
+      class: "cut",
+    });
+  }
+}
+
 function drawLog(scene: LineScene, pen: Pen): Drawn {
   const xs0 = spread("log", lengthsOf(scene), scene.gaps)!;
   const left = margin + 14;
   const xs = xs0.map((x) => left + x);
-  const c = colors[scene.color ?? defaultColor.log];
+  const card = scene.of === "card";
+  const c = colors[scene.color ?? (card ? cardColor : defaultColor.log)];
   const top = margin + 14;
   const h = 56;
   const x0 = xs[0]!;
   const x1 = xs.at(-1)!;
+  if (card) {
+    // Card is flat: a plain rectangle, with no bark and no round end.
+    pen.el("rect", {
+      x: x0,
+      y: top,
+      width: x1 - x0,
+      height: h,
+      fill: c.fill,
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+      class: "card",
+    });
+    drawCutLines(pen, xs, top, h);
+    const whole = scene.total ? { from: x0, to: x1, label: scene.total } : undefined;
+    const foot = dims(pen, xs, scene.gaps, whole, top + h + 14);
+    return { width: x1 + 14 + margin, height: foot + margin };
+  }
   pen.el("path", {
     d: `M${n(x1)} ${n(top)}H${n(x0 + 12)}Q${n(x0)} ${n(top)} ${n(x0)} ${n(top + 12)}V${n(top + h - 12)}Q${n(x0)} ${n(top + h)} ${n(x0 + 12)} ${n(top + h)}H${n(x1)}`,
     fill: c.fill,
@@ -434,16 +482,7 @@ function drawLog(scene: LineScene, pen: Pen): Drawn {
     stroke: c.dark,
     "stroke-width": 2,
   });
-  for (let i = 1; i + 1 < xs.length; i++) {
-    pen.el("path", {
-      d: `M${n(xs[i]!)} ${n(top - 12)}V${n(top + h + 12)}`,
-      stroke: colors.red.fill,
-      "stroke-width": 4,
-      "stroke-dasharray": "7 5",
-      "stroke-linecap": "round",
-      class: "cut",
-    });
-  }
+  drawCutLines(pen, xs, top, h);
   const total = scene.total ? { from: x0, to: x1 + 13, label: scene.total } : undefined;
   const ends = [...xs];
   ends[ends.length - 1] = x1 + 13;
@@ -722,6 +761,8 @@ const pointsRu: Record<"fence" | "row" | "belt", PointsRu> = {
 };
 const stepRu = noun("f", "ступенька", "ступеньки", "ступенек", "ступеньки");
 const cutRu = noun("f", "линия распила", "линии распила", "линий распила", "линии распила");
+const cardCutRu = noun("f", "линия разреза", "линии разреза", "линий разреза", "линии разреза");
+const partRu = noun("f", "часть", "части", "частей", "части");
 const pieceRu = noun("m", "кусок", "куска", "кусков", "куски");
 const tickRu = noun("n", "деление", "деления", "делений", "деления");
 
@@ -799,6 +840,8 @@ function describeRu(s: LineScene, tongue: Tongue): string {
       return `${s.unseen ? "Картинки" : counted(p, w.noun)} в ряд, слева направо: ${dotted(things, s.unseen).join(", ")}.${sayUnseenRu(s, "Ряд", "его", w.between)}${sayGapsRu(s.gaps, `Промежутки между соседними ${w.between}`, own, s.unseen)}${sayTotalRu(s, span("первой картинки", "последней"), "подписан", own)}${jumps}`;
     }
     case "log":
+      if (s.of === "card")
+        return `${capitalRu(color(cardColor).f)} полоска картона: поперёк неё ${counted(p, cardCutRu)}, ${p === 1 ? "она делит" : "они делят"} её на ${counted(p + 1, partRu)}.${sayGapsRu(s.gaps, "Части", own)}${sayTotalRu(s, "Вся полоска", "подписана", own)}`;
       return `${capitalRu(color("brown").n)} бревно: поперёк него ${counted(p, cutRu)}, ${p === 1 ? "она делит" : "они делят"} его на ${counted(p + 1, pieceRu)}.${sayGapsRu(s.gaps, "Куски", own)}${sayTotalRu(s, "Всё бревно", "подписано", own)}`;
     case "belt": {
       const w = pointsRu.belt;
@@ -870,6 +913,7 @@ export const line: Kind = {
     "marks",
     "color",
     "unseen",
+    "of",
   ],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -918,6 +962,8 @@ export const line: Kind = {
       text(scene.total, "total", problems, 8);
     if (scene.color !== undefined && takes.includes("color") && !isColor(scene.color))
       problems.push(`color: must be a colour: ${Object.keys(colors).join(", ")}`);
+    if (scene.of !== undefined && takes.includes("of") && scene.of !== "card")
+      problems.push('of: must be "card", or left out for a log of wood');
     if (scene.lengths !== undefined && takes.includes("lengths")) {
       const before = problems.length;
       const lengths = list(scene.lengths, "lengths", problems, g, g);
@@ -1059,6 +1105,8 @@ export const line: Kind = {
         return `${s.unseen ? "Things" : `${p} things`} in a row, from left to right: ${dotted(things, s.unseen).join(", ")}.${sayUnseen(s, "row", "things")}${sayGaps(s.gaps, "gaps between neighbours", s.unseen)}${sayTotal(s, "the whole, from the first to the last,")}${jumps}`;
       }
       case "log":
+        if (s.of === "card")
+          return `${capital(article(color(cardColor)))} strip of card with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${sayTotal(s, "the whole strip")}`;
         return `${capital(article(color("brown")))} log with ${p} cut line${p === 1 ? "" : "s"} across it, which make ${p + 1} pieces.${sayGaps(s.gaps, "pieces")}${sayTotal(s, "the whole log")}`;
       case "belt":
         return `${capital(article(color("yellow")))} strip with ${s.unseen ? "" : `${p} `}holes in a row.${sayUnseen(s, "strip", "holes")}${sayLabels(s.labels, "holes", s.unseen)}${sayGaps(s.gaps, "gaps between neighbouring holes", s.unseen)}${sayTotal(s, "the whole, from the first hole to the last,")}`;

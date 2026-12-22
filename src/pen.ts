@@ -32,7 +32,7 @@ export class Pen {
     this.parts.push(el(tag, values, children));
   }
 
-  /** emoji places an emoji of Noto Emoji, centred, size pixels square. */
+  /** emoji places an emoji, or a thing the package draws itself, by its code, centred, size pixels square. */
   emoji(code: string, cx: number, cy: number, size: number): void {
     this.codes.add(code);
     this.parts.push(

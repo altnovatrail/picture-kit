@@ -4,7 +4,7 @@
 >
 > **Rule:** do not propose again what was rejected without new facts. If a decision has to change, ask the author and rewrite its entry in its place, and every entry the change touches: an entry is its text in force — what was decided, why, what was rejected and what a change of it edits —, git keeps the old text, and the commit says why. An entry's number stands in its heading alone: an entry cites no other entry and no section, says in words what it rests on, and carries no date of who decided it and no amendment; a fact that no run of ours checks cites its one record of [sources.md](sources.md).
 >
-> The repository was set up 2026-11-29 from the template of `spec` v0.23.2. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R05.
+> The repository was set up 2026-11-29 from the template of `spec` v0.23.2. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R10.
 >
 > Open questions that concern several repositories — О-, П-, Т- — are in the registers of `spec`, in `spec/docs/product.md`, `spec/docs/privacy.md` and `spec/docs/repositories.md`. What is still to decide in the component itself is in [architecture.md](architecture.md).
 
@@ -27,8 +27,8 @@
 
 **R02. A picture reaches the learner as a PNG file in the module's `media/`, which the writer of tasks in `modules` draws from picture-kit's SVG when the module is prepared: at twice the picture's size, on a white ground, with a font file the writer pins. The picture's text alternative is picture-kit's words. picture-kit draws SVG and rasterises nothing.** The platform settled it so for the module of grade 1 of the course "Olympiad tasks", which answers spec's question Т-43.
 - **What the package gives** is what it gives already: `render` checks a scene and draws one SVG document with its emoji inside, its width, its height and its words; the writer turns the document into the PNG and the words into the picture's text alternative.
-- **The font.** A number or a label in the PNG is drawn with the font file the writer pins, never with the fonts of the machine that prepares the module, so the same source gives the same bytes anywhere. Which font it is, how picture-kit's SVG names it so that the writer's rasteriser takes that file, and what the gallery shows in a browser meanwhile are still to decide, under text in a picture.
-- **The theme.** The PNG has one look, its own white ground, in either theme of `app`; a PNG takes no colour of a theme, so whether its white ground is all the dark theme needs is still to decide.
+- **The font.** A number or a label in the PNG is drawn with the font file the writer pins, never with the fonts of the machine that prepares the module, so the same source gives the same bytes anywhere. The font is Golos Text, which picture-kit's SVG names first.
+- **The theme.** The PNG has one look, its own white ground, in either theme of `app`: a PNG takes no colour of a theme.
 - **No drawing on the device.** Neither `app` nor a module draws with the package while a learner works: a module's tasks are written when it is prepared, each key known when the module is checked.
 
 — *Why:*
@@ -72,3 +72,61 @@
 — *Rejected:* a scene translated by the caller, its labels and enumerations in Russian — two scenes for one key, and a solver that would have to read Russian; English words in a Russian picture where a word is missing — a silent gap a learner would see; Russian names that are Russian first names — the module's names are of many origins on purpose; every kind in Russian at once — the official modules need fewer than half of the kinds, and each kind's words are a task of their own.
 
 — *Consequence:* `src/lang.ts`, `src/ru.ts`, `src/ru-objects.ts`, `src/names.ts`, `src/error.ts`, `src/kind.ts`, `src/pen.ts`, `src/render.ts`, `src/things.ts`, `src/index.ts`, the kinds under `src/kinds/` with their tests, `test/lang.test.ts`; `scripts/consumer/main.ts`; `docs/architecture.md`; `docs/kinds.md`.
+
+**R05. The contract of a scene — the kinds, their members and limits, the objects, the colour words — lives in the package: a kind's `check` in TypeScript, and the closed lists `src/kinds/index.ts`, `src/objects.ts` and `src/style.ts`. Its version is the package's.** A consumer reads the lists from the package's exports and holds a scene to them with `check`.
+
+— *Why:*
+- one repository reads a scene, the writer of tasks in `modules`, and it reads it through the package: no second reader needs a contract beside the code;
+- much of a check no schema says — a balance's tilt against its weights, a net that folds into a cube, a number that would not fit its box —, so a schema would be a second and weaker text of the same limits, and the two would part;
+- a kind, its limits, its drawing and its words change together, in one change under one set of tests.
+
+— *Rejected:* a JSON Schema in `spec` beside the module format — spec keeps what more than one repository reads, and each new kind would wait for a release of spec; a schema generated from the types — it would hold the members and not the limits, and nobody would read it.
+
+— *Consequence:* `src/kinds/`, `src/objects.ts`, `src/style.ts`, `src/index.ts`; `docs/architecture.md`; `docs/kinds.md`.
+
+**R06. The numbers and the labels of a picture are drawn in Golos Text. The SVG names it first in its stack of fonts, `font` of `src/style.ts`, and carries no font file; the writer of tasks in `modules` keeps the font's files, pinned by their sums, and its rasteriser takes them. A browser that shows the gallery takes the next font of the stack the device has, where Golos Text is not installed.**
+
+— *Why:*
+- the learner sees the writer's PNG, so the one font that has to be the same everywhere is the one the writer pins;
+- Golos Text has Latin and Cyrillic drawn as one, which a picture in English and in Russian needs, and the SIL Open Font License 1.1 ([OFL.txt](https://github.com/googlefonts/golos-text/blob/58e7cb1b36693c4d017c33c2c52dc60027449053/OFL.txt)), under which its files lie in a repository beside its text;
+- the gallery is for whoever writes scenes: another font there moves a label by a few pixels and changes no picture a learner sees.
+
+— *Rejected:* the font inside each SVG — a font's bytes in every picture, for a document only the writer reads; letters as outlines — the package would hold a font and lay text out itself; the fonts of the machine — the same source would give other bytes on another machine.
+
+— *Consequence:* `src/style.ts`, `textWidth` of `src/pen.ts`; `modules`' `tools/tasks/fonts/` and `tools/tasks/fonts.ts`; `docs/architecture.md`.
+
+**R07. A picture keeps its white ground in the dark theme of `app` too: it has one look, and nothing in it follows a theme.**
+
+— *Why:*
+- a statement names the colours of a picture, and a word belongs to the colour it was given for: a red ball is red in either theme;
+- ink on white is what every picture, its thin lines and its white things among them, is drawn and looked at for, by a program and by a person; a second look would need the same looking again, picture by picture;
+- the learner and the model that reads a learner's work see one file.
+
+— *Rejected:* a second PNG for the dark theme — twice the files of a module and twice the review, for the same picture; a ground with no colour — ink outlines and black numbers would vanish on a dark page.
+
+— *Consequence:* `src/render.ts`; `docs/architecture.md`.
+
+**R08. A new kind or a new thing enters the list with what makes it whole, and gives the next minor version of the package; a redraw of what is there gives a patch.** While the major is 0, a minor version is the next line, `RELEASE_LINE` of `.github/workflows/release.yml`, set in the change that brings the kind or the thing.
+- **A kind** brings its file — members, check, drawing, words —, its tests, its example scenes with their grades, and its words in both languages if an official module draws it.
+- **A thing** brings its id, its word in both languages, and its picture: the emoji of Noto Emoji that reads as the thing, or a drawing of the package's own.
+- **A new member of a kind, a new value of one or a new export** is a new thing for whoever writes a scene, and counts as one.
+- **A redraw** — another picture or other words of a scene that already passed — is a patch, a refusal of a scene whose picture would mislead among them. A module takes it by building its pictures anew: every changed file shows in its pull request, and the author looks at each.
+
+— *Why:*
+- the number tells a consumer what to do: after a minor version there is something new to write scenes with, after a patch the same scenes give other files;
+- a list that grows by whole entries never holds a kind with no example, which nobody has looked at, nor a thing with no word.
+
+— *Rejected:* a redraw as a minor version — every mended line would look like a new kind; a kind without examples or tests, to be finished later — a model would write scenes of it first.
+
+— *Consequence:* `.github/workflows/release.yml`; `docs/kinds.md`; `docs/architecture.md`.
+
+**R09. A thing is an emoji of Noto Emoji where one reads as the thing, and a drawing of the package's own where none does: `src/own.ts` holds these, each an SVG file in the palette, under a code of its own that `src/objects.ts` names as it names an emoji's.** The button, the brick, the whole jigsaw puzzle and the post are drawn so.
+
+— *Why:*
+- a child and a model that solved tasks from their pictures read the emoji of a round control as a tyre, not a button, a wall as many bricks, not one, and a single piece as no whole puzzle; Noto Emoji has no post at all;
+- a thing's id, its word and its place in a scene stay as they are, so a scene written before draws the better picture with no change;
+- the script that writes the emoji holds each to Noto Emoji's bytes, so a drawing of our own cannot stand among them unmarked.
+
+— *Rejected:* emoji changed by hand — they would no longer be the files their license's notice names; another set of icons — a second style and a second license for four things; leaving the things out — tasks of published modules name them.
+
+— *Consequence:* `src/own.ts`, `src/objects.ts`, `src/ru-objects.ts`, `src/render.ts`, `scripts/noto.ts` and their tests; `docs/architecture.md`; `docs/kinds.md`; README.md; CLAUDE.md.

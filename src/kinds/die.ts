@@ -13,9 +13,11 @@ import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
  * right, its three faces showing their pips, or one face of a die laid flat.
  * A "?" stands where the question asks. A die has each of 1 to 6 once, so the
  * three faces of a view show three different values. With standard, every
- * die is a standard one, opposite faces adding up to 7, so no two faces that
- * add up to 7 show together; with same, the views are all of one and the
- * same die, and the check proves that one die can show them all.
+ * die is a standard one, as a die in the hand is: opposite faces add up to 7,
+ * so no two faces that add up to 7 show together, and 1, 2 and 3 run
+ * anticlockwise round the corner they share, seen from outside, so no view is
+ * a die's mirror image. With same, the views are all of one and the same die,
+ * and the check proves that one die can show them all.
  * The pips of 2, 3 and 6 lie one way or the other: a face turned 90 is the
  * same face a quarter turn clockwise, so a die can be drawn as it lies.
  */
@@ -131,12 +133,26 @@ const corners: Side[][] = (["U", "D"] as const).flatMap((a) =>
 
 type Labelling = Record<Side, number>;
 
-function labellings(standard: boolean): Labelling[] {
+/**
+ * real tells whether a view of three faces no two of which are opposite shows a standard die or its
+ * mirror image: with 1, 2 and 3 round one corner the other faces follow, and swapping a face for the
+ * one opposite, or two faces for each other, turns the one into the other.
+ */
+export function real(top: number, front: number, right: number): boolean {
+  const seen = [top, front, right];
+  const low = seen.map((v) => Math.min(v, 7 - v));
+  let odd = seen.filter((v) => v > 3).length;
+  low.forEach((a, i) => {
+    odd += low.slice(i + 1).filter((b) => b < a).length;
+  });
+  return odd % 2 === 0;
+}
+
+function labellings(): Labelling[] {
   const out: Labelling[] = [];
   const walk = (left: number[], got: number[]) => {
     if (left.length === 0) {
-      const l = Object.fromEntries(sides.map((s, i) => [s, got[i]!])) as Labelling;
-      if (!standard || (l.U + l.D === 7 && l.N + l.S === 7 && l.E + l.W === 7)) out.push(l);
+      out.push(Object.fromEntries(sides.map((s, i) => [s, got[i]!])) as Labelling);
       return;
     }
     left.forEach((v, i) => {
@@ -405,6 +421,7 @@ export const die: Kind = {
       i: number;
     }[];
     for (const { d, i } of views) {
+      const before = problems.length;
       shown.forEach((f, k) => {
         for (const g of shown.slice(0, k)) {
           const [a, b] = [d[g], d[f]];
@@ -419,14 +436,23 @@ export const die: Kind = {
             );
         }
       });
+      const faces = [d.top, d.front, d.right].filter((v): v is number => v !== "?");
+      if (typed.standard && faces.length === 3 && problems.length === before) {
+        const [top, front, right] = faces as [number, number, number];
+        if (!real(top, front, right))
+          problems.push(
+            `dice[${i}]: the mirror image of a standard die, whose 1, 2 and 3 run anticlockwise round their corner; swap front and right`,
+          );
+      }
     }
-    if (problems.length > 0 || !typed.same) return;
-    let left = labellings(typed.standard === true);
+    // There is one standard die, up to turning it, and each of its views has passed.
+    if (problems.length > 0 || !typed.same || typed.standard) return;
+    let left = labellings();
     for (const { d, i } of views) {
       left = left.filter((l) => shows(l, d));
       if (left.length === 0) {
         problems.push(
-          `dice[${i}]: no one die${typed.standard ? ", standard," : ""} shows this view and the views before it; with same, every view is of one die`,
+          `dice[${i}]: no one die shows this view and the views before it; with same, every view is of one die`,
         );
         return;
       }

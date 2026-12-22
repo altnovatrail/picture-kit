@@ -28,12 +28,12 @@ test("opposite-face takes the face in sight across from the one asked from 7, an
     answer: { number: 1 },
     reads: ["dice[0]"],
   });
-  assert.deepEqual(answer(gallery[7], { ask: "opposite-face", face: "back" }), { number: 4 });
-  assert.deepEqual(answer(gallery[7], { ask: "opposite-face", face: "left" }), { number: 2 });
+  assert.deepEqual(answer(gallery[7], { ask: "opposite-face", face: "back" }), { number: 2 });
+  assert.deepEqual(answer(gallery[7], { ask: "opposite-face", face: "left" }), { number: 4 });
   assert.deepEqual(answer(gallery[0], { ask: "opposite-face", face: "bottom" }), { number: 6 });
   assert.deepEqual(answer(gallery[16], { ask: "opposite-face", face: "bottom" }), { number: 4 });
   assert.deepEqual(answer(gallery[5], { ask: "opposite-face", face: "left", die: "Ben" }), {
-    number: 3,
+    number: 1,
   });
 });
 

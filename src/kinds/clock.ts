@@ -171,7 +171,10 @@ function hourWord(h: number): number {
   return h % 12 === 0 ? 12 : h % 12;
 }
 
-/** handsOf says where the hands of a time point, as a learner reads them. */
+/**
+ * handsOf says where the hands of a time point, and never the time: reading it off the hands is what
+ * a task asks, of a learner who hears the words as of one who sees the picture.
+ */
 export function handsOf(time: string): string {
   const { h, m } = parse(time)!;
   const at = hourWord(h);
@@ -253,12 +256,12 @@ function describeRu(s: ClockScene, tongue: Tongue): string {
     if (c.mirror) {
       const seen = c.ask
         ? "стрелок нет, в середине знак вопроса"
-        : `стрелки стоят так, как у обычных часов в ${mirrored(c.time!)}: ${handsRu(mirrored(c.time!))}, места названы как на обычных часах`;
+        : `${handsRu(mirrored(c.time!))}, места названы как на обычных часах`;
       return `${head} в зеркале${mirrorFaceRu[s.face ?? "numbers"]} ${seen}`;
     }
     if (c.ask)
       return `${head}: стрелок нет, в середине знак вопроса${c.digital ? ", а под часами вместо цифр знак ?" : ""}`;
-    return `${head} показывают ${c.time}: ${handsRu(c.time!)}${c.digital ? `; под часами время цифрами, ${c.time}` : ""}`;
+    return `${head}: ${handsRu(c.time!)}${c.digital ? `; под часами время цифрами, ${c.time}` : ""}`;
   };
   if (s.clocks.length === 1) {
     const c = s.clocks[0]!;
@@ -361,16 +364,16 @@ export const clock: Kind = {
         // The words say what the mirror shows, so that the real time is worked out, not read.
         const seen = c.ask
           ? "no hands, a question mark in the middle"
-          : `its hands stand as an ordinary clock's do at ${mirrored(c.time!)}: ${handsOf(mirrored(c.time!))}, the places named as on an ordinary clock`;
+          : `${handsOf(mirrored(c.time!))}, the places named as on an ordinary clock`;
         return `seen in a mirror${mirrorFace[s.face ?? "numbers"]} ${seen}`;
       }
       if (c.ask)
         return `no hands, a question mark in the middle${c.digital ? ", and ? in digits below" : ""}`;
-      return `${c.time}: ${handsOf(c.time!)}${c.digital ? `; below it the time in digits, ${c.time}` : ""}`;
+      return `${handsOf(c.time!)}${c.digital ? `; below it the time in digits, ${c.time}` : ""}`;
     };
     if (s.clocks.length === 1) {
       const c = s.clocks[0]!;
-      return `A clock ${face}${c.label ? `, labelled ${c.label}` : ""}, ${c.mirror ? "" : "showing "}${one(c)}.`;
+      return `A clock ${face}${c.label ? `, labelled ${c.label}` : ""}, ${one(c)}.`;
     }
     const rows = Math.ceil(s.clocks.length / across(s.clocks.length));
     const where = rows > 1 ? `in ${rows} rows, read row by row, from the left` : "in a row";

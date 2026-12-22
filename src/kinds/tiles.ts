@@ -638,6 +638,9 @@ function describeRu(typed: TilesScene, tongue: Tongue): string {
   const say = (t: Tile, name: string) => `${name}: ${sayTileRu(shape, t)}.`;
   const touch = typed.apart ? "на расстоянии друг от друга" : "вплотную";
   if (typed.layout === "row") {
+    const [only_] = typed.tiles;
+    if (k === 1 && only_)
+      return `Одна ${kindOf.f} плитка${only_.label ? `, подпись ${tongue.own(only_.label)}` : ""}: ${sayTileRu(shape, only_)}.`;
     const named = (t: Tile, i: number) => say(t, `Плитка ${t.label ? tongue.own(t.label) : i + 1}`);
     return `Ряд: ${some}, ${touch}, слева направо. ${typed.tiles.map((t, i) => named(t, i)).join(" ")}`;
   }
@@ -766,8 +769,11 @@ export const tiles: Kind = {
     const say = (t: Tile, name: string) => `${name}: ${sayTile(shape, t)}.`;
     const touch = typed.apart ? "apart" : "touching";
     if (typed.layout === "row") {
+      const [only_] = typed.tiles;
+      if (k === 1 && only_)
+        return `One ${noun}${only_.label ? `, labelled ${only_.label}` : ""}: ${sayTile(shape, only_)}.`;
       const named = (t: Tile, i: number) => say(t, t.label ? `Tile ${t.label}` : `Tile ${i + 1}`);
-      return `A row of ${k} ${noun}${k === 1 ? "" : "s"}, ${touch}, from left to right. ${typed.tiles.map((t, i) => named(t, i)).join(" ")}`;
+      return `A row of ${k} ${noun}s, ${touch}, from left to right. ${typed.tiles.map((t, i) => named(t, i)).join(" ")}`;
     }
     if (typed.layout === "grid") {
       const cols = typed.columns ?? 3;

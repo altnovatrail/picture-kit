@@ -231,7 +231,7 @@ test("the words say every state, arrow, label, start, end, card, row and strip",
   );
   assert.equal(
     states.describe(map),
-    "A diagram of 3 states and 3 arrows. The states are a house, a tree and a tent. Arrows go from the house to the tree, from the tree to the tent and from the tent to the house. Written beneath: a walk follows the arrows and writes the picture of each state it passes.",
+    "A diagram of 3 states and 3 arrows. The states are a house, a tree and a tent. Arrows go from the house to the tree, from the tree to the tent and from the tent to the house. Written beneath: each step follows one arrow.",
   );
   assert.equal(
     states.describe(fruit),
@@ -265,6 +265,26 @@ test("the words say every state, arrow, label, start, end, card, row and strip",
   assert.equal(symWord({ ball: "green" }), "green bead");
   // The words never fill the strip's "?".
   assert.ok(!states.describe(machine).includes("1, 1, 0, 0"));
+});
+
+test("a walk through pictures with no strip writes nothing: each step follows one arrow", () => {
+  const walk = {
+    kind: "states",
+    states: ["thing.house", "nature.tree", "thing.tent"],
+    arrows: [
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+      { from: 2, to: 0 },
+    ],
+    start: 0,
+  } as unknown as StatesScene;
+  assert.deepEqual(captionsOf(walk), ["Each step follows one arrow.", "Start at the start arrow."]);
+  assert.deepEqual(captionsOf(walk, "ru"), [
+    "Каждый шаг — по одной стрелке.",
+    "Путь начинается у стрелки «старт».",
+  ]);
+  const written = { ...walk, strip: ["thing.house", { ask: true }] } as unknown as StatesScene;
+  assert.match(captionsOf(written)[0]!, /writes the picture of each state/);
 });
 
 test("a ring with no start and one double ring says where a walk stopped, not what it writes", () => {
@@ -768,7 +788,7 @@ test("the words of states in Russian: a diagram, cards of rules and a strip", ()
       { kind: "states", states: ["fruit.apple", "fruit.pear"], arrows: [{ from: 0, to: 1 }] },
       ru,
     ),
-    "Схема: 2 кружка и 1 стрелка. Кружки по кругу по часовой стрелке: яблоко и груша. Стрелка: яблоко → груша. Внизу написано: путь идёт по стрелкам и записывает картинку каждого кружка на пути.",
+    "Схема: 2 кружка и 1 стрелка. Кружки по кругу по часовой стрелке: яблоко и груша. Стрелка: яблоко → груша. Внизу написано: каждый шаг — по одной стрелке.",
   );
   assert.equal(
     render(

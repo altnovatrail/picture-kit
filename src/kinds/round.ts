@@ -744,7 +744,8 @@ function drawChords(pen: Pen, ring: Ring): void {
     const q = at(b);
     pen.el("path", {
       d: `M${n(p.x)} ${n(p.y)}L${n(q.x)} ${n(q.y)}`,
-      stroke: colors.blue.fill,
+      // On water a blue line would be lost: over a lake it is ink.
+      stroke: s.look === "lake" ? ink : colors.blue.fill,
       "stroke-width": 3,
       "stroke-linecap": "round",
       class: "chord",

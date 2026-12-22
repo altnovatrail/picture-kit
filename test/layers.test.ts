@@ -45,14 +45,14 @@ test("the words tell each sheet and what it lies on and under, never the order i
   const words = layers.describe(pile);
   assert.match(
     words,
-    /^3 sheets of paper lie on a table, put down one after another; each covers what lies under it\./,
+    /^3 flat shapes, laid down one after another; each covers what lies under it\./,
   );
-  assert.match(words, /Sheet A: a yellow triangle pointing up at the bottom\./);
-  assert.match(words, /Sheet B: a red rectangle at the top\./);
-  assert.match(words, /Sheet C: a blue circle at the bottom right\./);
-  assert.match(words, /Sheet A lies on sheet B and sheet C\./);
-  assert.match(words, /Sheet B lies under sheet A and sheet C\./);
-  assert.match(words, /Sheet C lies on sheet B and lies under sheet A\./);
+  assert.match(words, /Shape A: a yellow triangle pointing up at the bottom\./);
+  assert.match(words, /Shape B: a red rectangle at the top\./);
+  assert.match(words, /Shape C: a blue circle at the bottom right\./);
+  assert.match(words, /Shape A lies on shape B and shape C\./);
+  assert.match(words, /Shape B lies under shape A and shape C\./);
+  assert.match(words, /Shape C lies on shape B and lies under shape A\./);
   assert.doesNotMatch(words, /\b(first|second|third|last)\b/);
   const apart = {
     kind: "layers",
@@ -63,7 +63,7 @@ test("the words tell each sheet and what it lies on and under, never the order i
   };
   assert.match(
     layers.describe(apart),
-    /The green diamond touches no other sheet\. The orange hexagon touches no other sheet\.$/,
+    /The green diamond touches no other shape\. The orange hexagon touches no other shape\.$/,
   );
 });
 
@@ -166,7 +166,7 @@ test("every example passes check, draws, never tells the order, and gives the sa
 test("the words of layers in Russian tell each sheet and what it lies on and under, in their cases", () => {
   assert.equal(
     layers.describe(pile, new Tongue("ru")),
-    "На столе лежат 3 листа бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним. Лист A: жёлтый треугольник вершиной вверх, внизу. Лист B: красный прямоугольник, вверху. Лист C: синий круг, внизу справа. Лист A лежит на листе B и листе C. Лист B лежит под листом A и листом C. Лист C лежит на листе B, а под листом A.",
+    "3 плоские фигуры: их клали одну за другой, и каждая закрывает то, что лежит под ней. Фигура A: жёлтый треугольник вершиной вверх, внизу. Фигура B: красный прямоугольник, вверху. Фигура C: синий круг, внизу справа. Фигура A лежит на фигуре B и фигуре C. Фигура B лежит под фигурой A и фигурой C. Фигура C лежит на фигуре B, а под фигурой A.",
   );
   const apart = {
     kind: "layers",
@@ -177,7 +177,7 @@ test("the words of layers in Russian tell each sheet and what it lies on and und
   };
   assert.equal(
     layers.describe(apart, new Tongue("ru")),
-    "На столе лежат 2 листа бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним. Синий треугольник вершиной вправо — слева. Оранжевый шестиугольник — справа. Синий треугольник не касается других листов. Оранжевый шестиугольник не касается других листов.",
+    "2 плоские фигуры: их клали одну за другой, и каждая закрывает то, что лежит под ней. Синий треугольник вершиной вправо — слева. Оранжевый шестиугольник — справа. Синий треугольник не касается других фигур. Оранжевый шестиугольник не касается других фигур.",
   );
   const unlabelled = layers.describe(examples("layers")[0] as Obj, new Tongue("ru"));
   assert.match(unlabelled, /Синий квадрат — в середине./);

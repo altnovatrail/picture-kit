@@ -3,6 +3,7 @@ import { SceneError } from "./error.ts";
 import type { Drawn, Kind } from "./kind.ts";
 import { kinds } from "./kinds/index.ts";
 import { type Say, type Tongue, tongueOf } from "./lang.ts";
+import { OWN } from "./own.ts";
 import { Pen } from "./pen.ts";
 import { isObj, type Problems } from "./read.ts";
 import { ground } from "./style.ts";
@@ -86,8 +87,9 @@ export function describe(scene: unknown, say?: Say): string {
 
 /**
  * render checks a scene and draws it: one SVG document, every emoji in it
- * once as a symbol, a white ground, and its words as the title. The words in
- * the picture and its title are in English, or in the language that say
+ * once as a symbol, a white ground, and its words as the title. A thing the
+ * package draws itself comes from the package, every other from the source of
+ * emoji given. The words in the picture and its title are in English, or in the language that say
  * names; the scene is the same in every language.
  */
 export function render(scene: unknown, emoji: EmojiSource, say?: Say): Rendered {
@@ -104,7 +106,7 @@ export function render(scene: unknown, emoji: EmojiSource, say?: Say): Rendered 
   const { width, height } = picture.drawn;
   const defs = [...pen.codes]
     .sort(byCodeUnit)
-    .map((code) => symbolOf(code, emoji(code)))
+    .map((code) => symbolOf(code, OWN[code] ?? emoji(code)))
     .join("");
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img">` +
