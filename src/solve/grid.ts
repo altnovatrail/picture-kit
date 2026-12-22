@@ -3,7 +3,7 @@ import { type At, type Cell, edgeKey, type GridScene, sides } from "../kinds/gri
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
-import { alike, choicesOf, pick } from "./choice-scenes.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
@@ -504,7 +504,7 @@ function reachesEdge(scene: GridScene, start: At): boolean {
 /** wallsKey names a cut by the lines its walls lie on, whatever their order. */
 const wallsKey = (o: GridScene): string =>
   (o.walls === "all" || !o.walls ? [] : o.walls.map((w) => edgeKey(w.cell, w.side)))
-    .sort()
+    .sort(byCodeUnits)
     .join(" ");
 
 /** piecesShapes gives each piece of a cut sheet as its quarters, four to a cell. */

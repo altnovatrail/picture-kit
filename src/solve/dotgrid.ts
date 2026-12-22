@@ -2,7 +2,7 @@ import { type Quarter, type Shape, sameShape } from "../kinds/cut-parts.ts";
 import type { DotgridScene, DotShape } from "../kinds/dotgrid.ts";
 import { inside } from "../kinds/plane-parts.ts";
 import { int, type Problems } from "../read.ts";
-import { alike, choicesOf, pick } from "./choice-scenes.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
 
@@ -126,8 +126,8 @@ function cutOf(figure: Shape, option: DotgridScene): { parts: Shape[] } | { why:
 /** cutKey names a cut by its parts where they lie, whatever their colours and order. */
 const cutKey = (parts: readonly Shape[]) =>
   parts
-    .map((p) => [...p].map(keyOf).sort().join(" "))
-    .sort()
+    .map((p) => [...p].map(keyOf).sort(byCodeUnits).join(" "))
+    .sort(byCodeUnits)
     .join(" | ");
 
 function rightCut(parts: readonly Shape[], k: number | undefined, flip: boolean): boolean {

@@ -170,7 +170,10 @@ function solve(scene: GaugesScene | undefined, question: GaugesQuestion): Proof 
   if (question.ask === "longer-by")
     return solved({ number: lengthOf(things[0]!) - lengthOf(things[1]!) }, reads);
   const sign = question.ask === "longest" ? 1 : -1;
-  const best = things.reduce((m, t) => (sign * lengthOf(t) > sign * lengthOf(m) ? t : m));
+  const best = things.reduce(
+    (m, t) => (sign * lengthOf(t) > sign * lengthOf(m) ? t : m),
+    things[0]!,
+  );
   return solved({ text: best.laid.label! }, reads);
 }
 

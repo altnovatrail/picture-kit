@@ -1,6 +1,6 @@
 import { hexEdges, squareEdges, type Tile, type TilesScene } from "../kinds/tiles.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
-import { alike, choicesOf, pick } from "./choice-scenes.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
 
@@ -110,7 +110,7 @@ function lookOf(t: Tile, shape: TilesScene["shape"], mirror = false): string {
       const straight = l.straight === true || Math.abs(a - b) === sides / 2;
       return `${Math.min(a, b)} ${Math.max(a, b)} ${straight} ${l.color}`;
     })
-    .sort();
+    .sort(byCodeUnits);
   return JSON.stringify([face, lines]);
 }
 
