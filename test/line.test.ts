@@ -85,7 +85,7 @@ test("a log of card is a flat strip, cut into parts as a log is", () => {
   );
   assert.match(
     line.describe(card, new Tongue("ru")),
-    /^Жёлтая полоска картона: поперёк неё 3 линии разреза, они делят её на 4 части\./,
+    /^Жёлтая полоска картона: поперёк неё 3 линии разреза, они делят её на 4 куска\./,
   );
   assert.deepEqual(checked(line, scene("log", { count: 3, of: "wood" })), [
     'of: must be "card", or left out for a log of wood',

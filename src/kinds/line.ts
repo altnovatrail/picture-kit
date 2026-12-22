@@ -762,7 +762,6 @@ const pointsRu: Record<"fence" | "row" | "belt", PointsRu> = {
 const stepRu = noun("f", "ступенька", "ступеньки", "ступенек", "ступеньки");
 const cutRu = noun("f", "линия распила", "линии распила", "линий распила", "линии распила");
 const cardCutRu = noun("f", "линия разреза", "линии разреза", "линий разреза", "линии разреза");
-const partRu = noun("f", "часть", "части", "частей", "части");
 const pieceRu = noun("m", "кусок", "куска", "кусков", "куски");
 const tickRu = noun("n", "деление", "деления", "делений", "деления");
 
@@ -841,7 +840,7 @@ function describeRu(s: LineScene, tongue: Tongue): string {
     }
     case "log":
       if (s.of === "card")
-        return `${capitalRu(color(cardColor).f)} полоска картона: поперёк неё ${counted(p, cardCutRu)}, ${p === 1 ? "она делит" : "они делят"} её на ${counted(p + 1, partRu)}.${sayGapsRu(s.gaps, "Части", own)}${sayTotalRu(s, "Вся полоска", "подписана", own)}`;
+        return `${capitalRu(color(cardColor).f)} полоска картона: поперёк неё ${counted(p, cardCutRu)}, ${p === 1 ? "она делит" : "они делят"} её на ${counted(p + 1, pieceRu)}.${sayGapsRu(s.gaps, "Куски", own)}${sayTotalRu(s, "Вся полоска", "подписана", own)}`;
       return `${capitalRu(color("brown").n)} бревно: поперёк него ${counted(p, cutRu)}, ${p === 1 ? "она делит" : "они делят"} его на ${counted(p + 1, pieceRu)}.${sayGapsRu(s.gaps, "Куски", own)}${sayTotalRu(s, "Всё бревно", "подписано", own)}`;
     case "belt": {
       const w = pointsRu.belt;
