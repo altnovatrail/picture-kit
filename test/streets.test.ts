@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { belowOf, said, streets } from "../src/kinds/streets.ts";
 import {
   type At,
@@ -9,9 +10,11 @@ import {
   pieceOf,
   walksOf,
 } from "../src/kinds/streets-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -503,4 +506,80 @@ test("every limit refuses with its path", () => {
   assert.deepEqual(refuse(variant(town, (s) => ((s.route as unknown[])[3] = [3, 2]))), [
     "route[3]: a walker cannot step from (2, 2) to (4, 3): no open street leads there that way",
   ]);
+});
+
+const grid = "Сетка улиц вокруг квадратных кварталов";
+const written =
+  "Перекрёсток обозначен как (столбец, строка), оба номера считаются от 1 с левого верхнего угла.";
+
+test("the words of streets in Russian say the grid, the places, the streets, the things and the route", () => {
+  const ru = new Tongue("ru");
+  const scenes = examples("streets") as Obj[];
+  // Grade 2: a closed street on the straight way.
+  assert.equal(
+    streets.describe(scenes[3]!, ru),
+    `${grid}, 3 на 2 квартала; 4 перекрёстка по горизонтали и 3 по вертикали. ${written} Названные места: A на перекрёстке (1, 2); B на перекрёстке (4, 2). Улица между (2, 2) и (3, 2) закрыта, на ней заграждение.`,
+  );
+  // Grade 2: the things a drawn route passes.
+  assert.equal(
+    streets.describe(scenes[2]!, ru),
+    `${grid}, 3 на 3 квартала; 4 перекрёстка по горизонтали и 4 по вертикали. ${written} Яблоко на улице между (1, 4) и (2, 4); яблоко на перекрёстке (2, 3); яблоко на улице между (3, 2) и (4, 2); яблоко на улице между (3, 3) и (3, 4); яблоко на перекрёстке (1, 1). По улицам нарисован маршрут через (1, 4), (2, 4), (2, 3), (2, 2), (3, 2), (4, 2), (4, 1).`,
+  );
+  assert.equal(
+    streets.describe(scenes[7]!, ru),
+    `${grid}, 4 на 3 квартала; 5 перекрёстков по горизонтали и 4 по вертикали. ${written} Названные места: дом с меткой H на перекрёстке (1, 4); замок с меткой S на перекрёстке (5, 1); палатка с меткой T на перекрёстке (2, 1). Улицы нет между (3, 2) и (3, 3) — кварталы там сливаются.`,
+  );
+  assert.match(
+    streets.describe(scenes[13]!, ru),
+    / Улицы между \(2, 3\) и \(3, 3\); между \(4, 2\) и \(4, 3\) закрыты, на них заграждения\.$/,
+  );
+  assert.match(
+    streets.describe(scenes[16]!, ru),
+    / Одностороннее движение, по стрелке: от \(3, 3\) к \(2, 3\); от \(3, 2\) к \(3, 3\)\. Гриб на улице /,
+  );
+  assert.equal(
+    streets.describe(scenes[9]!, ru),
+    "Буквы в 5 рядах, ромбом; каждая буква в кружке и соединена с буквами ряда ниже, которых она касается. Ряд 1: S. Ряд 2: U, U. Ряд 3: M, M, M. Ряд 4: U, U. Ряд 5: P.",
+  );
+  assert.match(streets.describe(scenes[6]!, ru), /^Буквы в 4 рядах, треугольником; /);
+  assert.match(
+    streets.describe(
+      { kind: "streets", cols: 2, rows: 2, places: [{ at: [0, 0], label: "A" }] },
+      ru,
+    ),
+    / Названное место: A на перекрёстке \(1, 1\)\.$/,
+  );
+});
+
+test("streets draw a place's name in Russian, and refuse a word with no Russian", () => {
+  const named: Obj = {
+    kind: "streets",
+    cols: 3,
+    rows: 2,
+    places: [{ at: [0, 0], label: "Ben" }],
+  };
+  const circle = render(named, noto, { lang: "ru" });
+  assert.match(circle.svg, />Бен<\/text>/);
+  assert.match(circle.alt, / Названное место: Бен на перекрёстке \(1, 1\)\.$/);
+  const house = render(
+    { ...named, places: [{ at: [2, 1], label: "Ben", thing: "place.house" }] },
+    noto,
+    { lang: "ru" },
+  );
+  assert.match(house.svg, />Бен<\/text>/);
+  assert.match(house.alt, /дом с меткой Бен на перекрёстке \(3, 2\)/);
+  // English keeps the scene's own text.
+  assert.match(render(named, noto).svg, />Ben<\/text>/);
+  assert.throws(
+    () => render({ ...named, places: [{ at: [0, 0], label: "Zoo" }] }, noto, { lang: "ru" }),
+    /"Zoo": no words in ru/,
+  );
+});
+
+test("every example of streets has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of examples("streets").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

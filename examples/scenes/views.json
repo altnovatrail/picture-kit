@@ -113,5 +113,16 @@
     "heights": [[2, 1], [1, 1], [0, 1]],
     "views": [{ "from": "left", "ask": true }],
     "color": "red"
+  },
+  {
+    "kind": "views",
+    "heights": [[3, 2, 4], [1, 1, 2]],
+    "views": [{ "from": "back", "ask": true }]
+  },
+  {
+    "kind": "views",
+    "heights": [[2, "?", 1], [1, 3, 2]],
+    "plan": true,
+    "views": [{ "from": "front", "shows": [2, 4, 2] }]
   }
 ]

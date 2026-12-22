@@ -453,7 +453,16 @@ test("the words of lines in Russian, in every style, and the texts drawn on them
 });
 
 test("every example of lines has its words in Russian, in the picture and in its text", () => {
-  const texts = { Bob: "Боб" };
+  const texts = {
+    Bob: "Боб",
+    Dee: "Ди",
+    "1st": "1-й",
+    "2nd": "2-й",
+    "3rd": "3-й",
+    "4th": "4-й",
+    "5th": "5-й",
+    "6th": "6-й",
+  };
   for (const [i, scene] of examples("line").entries()) {
     const ru = render(scene, noto, { lang: "ru", texts });
     assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);

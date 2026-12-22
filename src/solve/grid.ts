@@ -1,8 +1,10 @@
+import { type Shape, sameShape } from "../kinds/cut-parts.ts";
 import { type At, type Cell, edgeKey, type GridScene, sides } from "../kinds/grid.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
@@ -50,6 +52,12 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  * pieces the sheet falls into, and `largest-piece`, how many cells the
  * biggest piece holds. A wall on the sheet's edge, or one the sheet holds
  * together across, as a cut that stops halfway, is refused, as are doors.
+ *
+ * `right-cut` reads a sheet drawn with no cut and picture options, each a
+ * grid of the same cells whose walls are its cut, every wall parting the
+ * sheet: the letter of the one option whose pieces are all of one shape,
+ * each another turned, or turned over too with `flip`, and `k` of them when
+ * the question names k.
  */
 export type GridQuestion =
   | { ask: "reaches" }
@@ -61,7 +69,8 @@ export type GridQuestion =
   | { ask: "at-cell"; row: number; col: number }
   | { ask: "at-crossing"; row: Thing; column: Thing }
   | { ask: "pieces-after-cuts" }
-  | { ask: "largest-piece" };
+  | { ask: "largest-piece" }
+  | { ask: "right-cut"; k?: number; flip?: boolean };
 
 /** The givens of a maze: the thing that walks, and for fewest-steps the thing it walks to. */
 export type GridGivens = { walker: Thing; goal?: Thing };
@@ -77,6 +86,7 @@ const members = {
   "at-crossing": ["row", "column"],
   "pieces-after-cuts": [],
   "largest-piece": [],
+  "right-cut": ["k", "flip"],
 } as const;
 
 type Ask = keyof typeof members;
@@ -134,12 +144,23 @@ function checkGiven(
   if (at > 1) problems.push(`${path}: ${at} cells hold ${wordOf(thing, 2)}; it stands in one`);
 }
 
-function check(question: unknown, givens: unknown, scene: GridScene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: GridScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
   if (walks(ask)) return checkWalk(ask, givens, scene, problems);
+  if (ask === "right-cut") {
+    noGivens(givens, problems);
+    if (!scene) sceneless(ask, "a scene of grid, the sheet to cut", problems);
+    else checkRightCut(q, scene, offered, problems);
+    return problems;
+  }
   if (!scene)
     sceneless(
       ask,
@@ -406,6 +427,120 @@ function checkSheet(ask: Ask, scene: GridScene, problems: Problems): void {
   });
 }
 
+/** The extras a sheet to cut may not carry, which the cut or its pieces would have to read. */
+const sheetExtras = [
+  "doors",
+  "path",
+  "rowLabels",
+  "colLabels",
+  "rightLabels",
+  "bottomLabels",
+] as const;
+
+/** checkRightCut reads a sheet with no cut and the cuts its picture options draw. */
+function checkRightCut(
+  q: Obj,
+  scene: GridScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  if (q.k !== undefined) int(q.k, "question.k", problems, 2, 9);
+  flagOf(q.flip, "question.flip", problems);
+  if (scene.walls !== undefined)
+    problems.push("walls: the sheet is drawn uncut; each picture option draws its cut");
+  for (const extra of sheetExtras)
+    if (scene[extra] !== undefined) problems.push(`${extra}: right-cut reads an empty sheet`);
+  checkSheet("right-cut", scene, problems);
+  scene.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      if (cell === null && !reachesEdge(scene, [r + 1, c + 1]))
+        problems.push(
+          `cells[${r}][${c}]: a hole inside the sheet; a place left out reaches its edge`,
+        );
+    });
+  });
+  const cells = JSON.stringify(scene.cells);
+  const choices = choicesOf<GridScene>(
+    offered,
+    "right-cut",
+    "grid",
+    (o, path, problems) => {
+      if (JSON.stringify(o.cells) !== cells)
+        problems.push(`${path}.cells: a picture option cuts the cells of the sheet`);
+      else if (o.walls === undefined || o.walls === "all")
+        problems.push(`${path}.walls: a picture option draws its cut as walls`);
+      else {
+        const own: Problems = [];
+        checkSheet("right-cut", o, own);
+        for (const extra of sheetExtras)
+          if (o[extra] !== undefined) own.push(`${extra}: a cut is its walls alone`);
+        for (const p of own) problems.push(`${path}.${p}`);
+      }
+    },
+    problems,
+  );
+  if (problems.length > 0) return;
+  alike(choices, wallsKey, problems);
+}
+
+/** reachesEdge tells whether a place left out joins the edge through places left out. */
+function reachesEdge(scene: GridScene, start: At): boolean {
+  const key = (at: At) => `${at[0]},${at[1]}`;
+  const seen = new Set([key(start)]);
+  const todo = [start];
+  for (let i = 0; i < todo.length; i++) {
+    const here = todo[i]!;
+    for (const side of sides) {
+      const next: At = [here[0] + steps[side][0], here[1] + steps[side][1]];
+      if (!inside(scene, next)) return true;
+      if (cellAt(scene, next) !== null || seen.has(key(next))) continue;
+      seen.add(key(next));
+      todo.push(next);
+    }
+  }
+  return false;
+}
+
+/** wallsKey names a cut by the lines its walls lie on, whatever their order. */
+const wallsKey = (o: GridScene): string =>
+  (o.walls === "all" || !o.walls ? [] : o.walls.map((w) => edgeKey(w.cell, w.side)))
+    .sort(byCodeUnits)
+    .join(" ");
+
+/** piecesShapes gives each piece of a cut sheet as its quarters, four to a cell. */
+function piecesShapes(scene: GridScene): Shape[] {
+  const out: Shape[] = [];
+  for (const [at, piece] of piecesOf(scene)) {
+    const [r, c] = at.split(",").map(Number) as [number, number];
+    out[piece] ??= [];
+    for (let k = 0; k < 4; k++) out[piece]!.push([r, c, k]);
+  }
+  return out;
+}
+
+function solveRightCut(
+  scene: GridScene,
+  question: Extract<GridQuestion, { ask: "right-cut" }>,
+  offered: Offered | undefined,
+): Proof {
+  const choices = (offered?.choices ?? []) as GridScene[];
+  const right = (o: GridScene) => {
+    const pieces = piecesShapes(o);
+    return (
+      pieces.length >= 2 &&
+      (question.k === undefined || pieces.length === question.k) &&
+      pieces.every((p) => sameShape(p, pieces[0]!, question.flip === true))
+    );
+  };
+  return pick(
+    choices,
+    "right",
+    (o) => (right(o) ? "right" : "wrong"),
+    readsOf(scene),
+    "the sheet cut into pieces of one shape",
+  );
+}
+
 function solvePlaces(scene: GridScene, question: GridQuestion): Proof {
   const reads = ["cells"];
   const where = (t: Thing) => placesOf(scene, t)[0]!;
@@ -492,8 +627,10 @@ function solve(
   scene: GridScene | undefined,
   question: GridQuestion,
   givens: GridGivens | undefined,
+  offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
+  if (question.ask === "right-cut") return solveRightCut(scene, question, offered);
   if (cuts(question.ask)) return solveCuts(scene, question.ask);
   if (!walks(question.ask)) return solvePlaces(scene, question);
   return solveWalk(scene, question, givens!);

@@ -342,5 +342,29 @@
       { "type": "bucket", "capacity": 5, "label": "B", "color": "red" }
     ],
     "steps": [{ "levels": [0, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "cups",
+    "marks": 2,
+    "vessels": [{ "type": "jug", "capacity": 12 }, { "type": "glass", "capacity": 2 }],
+    "steps": [{ "levels": [12, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "cups",
+    "marks": true,
+    "vessels": [
+      { "type": "jug", "capacity": 10, "label": "A" },
+      { "type": "jug", "capacity": 10, "label": "B" }
+    ],
+    "steps": [{ "levels": [8, 2] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "cups",
+    "marks": true,
+    "vessels": [{ "type": "glass", "capacity": 3 }, { "type": "bucket", "capacity": 15 }],
+    "steps": [{ "levels": [0, 6] }]
   }
 ]

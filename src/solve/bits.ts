@@ -41,6 +41,12 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   proved when the ways to weigh it differ.
  * - `move`: the `largest` or `smallest` number the rods can show once one
  *   bead moves from one rod to another, a number.
+ * - `form`: of digit cards, every one face up, the `largest` or `smallest`
+ *   number of `digits` digits laid from the cards, each card at most once in
+ *   it, one of two digits or more never starting with 0, or the `difference`
+ *   of the two, each formed on its own; `parity` keeps only the even or the odd numbers; a number.
+ * - `forms`: how many different such numbers the cards make, a number made
+ *   with two alike cards counted once.
  *
  * A total the scene does not show the question gives, as `total`, when the
  * places show no state: "how few cards make 23".
@@ -50,7 +56,14 @@ export type BitsQuestion =
   | { ask: "make" | "fewest" | "can"; total?: number }
   | { ask: "totals"; on?: number; beads?: number; pans?: "one" | "both" }
   | { ask: "pan"; of: string | number }
-  | { ask: "move"; to: "largest" | "smallest" };
+  | { ask: "move"; to: "largest" | "smallest" }
+  | {
+      ask: "form";
+      to: "largest" | "smallest" | "difference";
+      digits: number;
+      parity?: "even" | "odd";
+    }
+  | { ask: "forms"; digits: number; parity?: "even" | "odd" };
 
 const members = {
   shown: [],
@@ -60,6 +73,8 @@ const members = {
   totals: ["on", "beads", "pans"],
   pan: ["of"],
   move: ["to"],
+  form: ["to", "digits", "parity"],
+  forms: ["digits", "parity"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -118,8 +133,56 @@ function checkTotals(q: Record<string, unknown>, s: BitsScene, problems: Problem
   if (q.pans !== undefined && !isWeights(s)) problems.push("question.pans: only weights have pans");
 }
 
+/**
+ * formsOf lists the numbers of so many digits the cards lay, each card once, none of two digits or
+ * more starting with 0.
+ */
+function formsOf(s: BitsScene, digits: number, parity: unknown): number[] {
+  const out = new Set<number>();
+  const lay = (used: readonly number[], text: string) => {
+    if (used.length === digits) {
+      const k = Number(text);
+      if (parity === undefined || (k % 2 === 0) === (parity === "even")) out.add(k);
+      return;
+    }
+    s.places.forEach((p, i) => {
+      if (used.includes(i) || (used.length === 0 && digits > 1 && p.value === 0)) return;
+      lay([...used, i], `${text}${p.value}`);
+    });
+  };
+  lay([], "");
+  return [...out].sort((a, b) => a - b);
+}
+
+function checkForm(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: Problems): void {
+  if (ask === "form") oneOf(q.to, ["largest", "smallest", "difference"], "question.to", problems);
+  if (q.parity !== undefined) oneOf(q.parity, ["even", "odd"], "question.parity", problems);
+  const before = problems.length;
+  int(q.digits, "question.digits", problems, 1, 4);
+  if (s.look !== "cards") {
+    problems.push(`question.ask: ${ask} lays digit cards, and the scene shows ${s.look}`);
+    return;
+  }
+  if (stated(s) || s.total !== undefined || s.dots)
+    problems.push(
+      `question.ask: ${ask} lays digit cards, every one face up with no total and no dots`,
+    );
+  s.places.forEach((p, i) => {
+    if (p.value > 9) problems.push(`places[${i}].value: ${ask} lays digit cards, 0 to 9`);
+  });
+  if (problems.length > before) return;
+  if ((q.digits as number) > s.places.length)
+    problems.push(`question.digits: there are only ${s.places.length} cards`);
+  else if (formsOf(s, q.digits as number, q.parity).length === 0)
+    problems.push("question.digits: the cards make no such number");
+}
+
 function checkAsk(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: Problems): void {
   switch (ask) {
+    case "form":
+    case "forms":
+      checkForm(ask, q, s, problems);
+      return;
     case "shown":
       if (isWeights(s) ? s.mass !== "?" : s.total !== "?")
         problems.push(
@@ -259,6 +322,15 @@ function solve(scene: BitsScene | undefined, question: BitsQuestion, _givens: un
       return solved({ truth: made(s, question).length > 0 }, reads);
     case "totals":
       return solved({ number: totals(s, question) }, reads);
+    case "form": {
+      const all = formsOf(s, question.digits, question.parity);
+      const most = all[all.length - 1]!;
+      const least = all[0]!;
+      const to = { largest: most, smallest: least, difference: most - least }[question.to];
+      return solved({ number: to }, reads);
+    }
+    case "forms":
+      return solved({ number: formsOf(s, question.digits, question.parity).length }, reads);
     case "pan": {
       const at = weightOf(s, question.of);
       const side = (k: number) => (k < 0 ? "left" : k > 0 ? "right" : "neither");

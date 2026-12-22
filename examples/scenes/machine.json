@@ -246,5 +246,25 @@
     "kind": "machine",
     "chains": [{ "color": "purple", "ops": ["+6", "-3"], "values": [4, "?", 7] }]
   },
-  { "kind": "machine", "chains": [{ "color": "red", "ops": ["+2", "?"], "values": [3, 5, 1] }] }
+  { "kind": "machine", "chains": [{ "color": "red", "ops": ["+2", "?"], "values": [3, 5, 1] }] },
+  { "kind": "machine", "chains": [{ "ops": ["+20", "-5"], "values": [36, null, "?"] }] },
+  { "kind": "machine", "chains": [{ "color": "green", "ops": ["?"], "values": [45, 72] }] },
+  {
+    "kind": "machine",
+    "chains": [{ "color": "orange", "ops": ["+6", "double"], "values": ["?", null, 40] }]
+  },
+  {
+    "kind": "machine",
+    "chains": [{ "color": "purple", "ops": ["+15", "-8"], "values": ["?", null, 30] }]
+  },
+  { "kind": "machine", "chains": [{ "label": "Mila", "ops": ["+5"], "values": [8, "?"] }] },
+  {
+    "kind": "machine",
+    "chains": [{ "label": "Noor", "color": "green", "ops": ["-5"], "values": [11, "?"] }]
+  },
+  { "kind": "machine", "chains": [{ "label": "Kai", "ops": ["+10"], "values": ["?", 17] }] },
+  {
+    "kind": "machine",
+    "chains": [{ "color": "purple", "ops": ["+28", "-5"], "values": [9, null, "?"] }]
+  }
 ]

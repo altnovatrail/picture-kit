@@ -223,5 +223,19 @@
     "showRule": true,
     "color": "pink",
     "facts": { "values": [[12], [5, 7], [2, 3, 4]] }
+  },
+  {
+    "kind": "pyramid",
+    "rows": [[{ "ask": true }], [null, null], [null, 26, null], [8, null, 15, 6]],
+    "rule": "sum",
+    "facts": { "values": [[92], [45, 47], [19, 26, 21], [8, 11, 15, 6]] }
+  },
+  {
+    "kind": "pyramid",
+    "rows": [[60], [{ "ask": true }, null], [12, null, 18]],
+    "rule": "sum",
+    "showRule": true,
+    "color": "orange",
+    "facts": { "values": [[60], [27, 33], [12, 15, 18]] }
   }
 ]

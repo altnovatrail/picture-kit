@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { counted, noun } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, soft, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
@@ -392,7 +394,7 @@ function drawPlace(pen: Pen, p: Place): void {
       stroke: ink,
       "stroke-width": 2,
     });
-    pen.text(x + 16, y - 17, p.label, { size: 14, weight: 600 });
+    pen.text(x + 16, y - 17, pen.tongue.own(p.label), { size: 14, weight: 600 });
     pen.add("</g>");
     return;
   }
@@ -406,7 +408,7 @@ function drawPlace(pen: Pen, p: Place): void {
     "stroke-width": outline,
     class: "place",
   });
-  pen.text(x, y, p.label, { size: 17, weight: 600, fill: textOn(color) });
+  pen.text(x, y, pen.tongue.own(p.label), { size: 17, weight: 600, fill: textOn(color) });
 }
 
 function drawStreets(pen: Pen, s: StreetsScene & { cols: number; rows: number }): void {
@@ -581,11 +583,72 @@ function describeLetters(rows: readonly string[]): string {
   ].join(" ");
 }
 
+const blockRu = noun("m", "квартал", "квартала", "кварталов", "кварталы");
+const crossingRu = noun("m", "перекрёсток", "перекрёстка", "перекрёстков", "перекрёстки");
+
+function saidStreetRu(s: Street): string {
+  return `${said(s[0])} и ${said(s[1])}`;
+}
+
+function sayPlaceRu(p: Place, tongue: Tongue): string {
+  const label = tongue.own(p.label);
+  const what = p.thing === undefined ? label : `${wordOf(p.thing, 1, tongue)} с меткой ${label}`;
+  return `${what} на перекрёстке ${said(p.at)}`;
+}
+
+function sayThingRu(t: Lying, tongue: Tongue): string {
+  const what = wordOf(t.thing, 1, tongue);
+  return isStreet(t.at)
+    ? `${what} на улице между ${saidStreetRu(t.at)}`
+    : `${what} на перекрёстке ${said(t.at)}`;
+}
+
+function describeStreetsRu(
+  s: StreetsScene & { cols: number; rows: number },
+  tongue: Tongue,
+): string {
+  const out = [
+    `Сетка улиц вокруг квадратных кварталов, ${s.cols - 1} на ${counted(s.rows - 1, blockRu)}; ${counted(s.cols, crossingRu)} по горизонтали и ${s.rows} по вертикали. Перекрёсток обозначен как (столбец, строка), оба номера считаются от 1 с левого верхнего угла.`,
+  ];
+  if (s.places)
+    out.push(
+      `${s.places.length === 1 ? "Названное место" : "Названные места"}: ${s.places.map((p) => sayPlaceRu(p, tongue)).join("; ")}.`,
+    );
+  if (s.missing)
+    out.push(
+      `Улицы нет между ${s.missing.map((m) => saidStreetRu(m)).join("; между ")} — кварталы там сливаются.`,
+    );
+  if (s.closed)
+    out.push(
+      s.closed.length === 1
+        ? `Улица между ${saidStreetRu(s.closed[0]!)} закрыта, на ней заграждение.`
+        : `Улицы между ${s.closed.map((c) => saidStreetRu(c)).join("; между ")} закрыты, на них заграждения.`,
+    );
+  if (s.oneway)
+    out.push(
+      `Одностороннее движение, по стрелке: ${s.oneway.map((o) => `от ${said(o[0])} к ${said(o[1])}`).join("; ")}.`,
+    );
+  if (s.things) out.push(`${capital(s.things.map((t) => sayThingRu(t, tongue)).join("; "))}.`);
+  if (s.route)
+    out.push(`По улицам нарисован маршрут через ${s.route.map((at) => said(at)).join(", ")}.`);
+  return out.join(" ");
+}
+
+function describeLettersRu(rows: readonly string[]): string {
+  const widest = Math.max(...rows.map((r) => r.length));
+  const shape = rows[rows.length - 1]!.length === widest ? "треугольником" : "ромбом";
+  return [
+    `Буквы в ${rows.length} рядах, ${shape}; каждая буква в кружке и соединена с буквами ряда ниже, которых она касается.`,
+    ...rows.map((row, r) => `Ряд ${r + 1}: ${[...row].join(", ")}.`),
+  ].join(" ");
+}
+
 const streetMembers = ["cols", "rows", "missing", "closed", "oneway", "places", "things", "route"];
 
 export const streets: Kind = {
   kind: "streets",
   members: ["kind", "style", ...streetMembers, "letters"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.style !== undefined) oneOf(scene.style, styles, "style", problems);
@@ -625,9 +688,12 @@ export const streets: Kind = {
       height: 2 * (margin + pad) + (grid.rows - 1) * block,
     };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as StreetsScene;
-    if (styleOf(s) === "letters") return describeLetters(s.letters!);
-    return describeStreets(s as StreetsScene & { cols: number; rows: number });
+    const ru = tongue.lang === "ru";
+    if (styleOf(s) === "letters")
+      return ru ? describeLettersRu(s.letters!) : describeLetters(s.letters!);
+    const grid = s as StreetsScene & { cols: number; rows: number };
+    return ru ? describeStreetsRu(grid, tongue) : describeStreets(grid);
   },
 };

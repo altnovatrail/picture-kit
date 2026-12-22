@@ -33,12 +33,16 @@ export type OrderClue =
 /**
  * An event changes the line after the clues, in the order given: one passes
  * another who is ahead of it and takes that one's place, the others between
- * moving back one; one leaves the line; one new joins its end.
+ * moving back one; two swap places, wherever they stand, and nobody else
+ * moves; one leaves the line; one new joins its end.
  */
 export type OrderEvent =
-  | { who: Who; does: "passes"; whom: Who }
+  | { who: Who; does: "passes" | "swaps"; whom: Who }
   | { who: Who; does: "leaves" }
   | { who: Who; does: "joins" };
+
+/** A place in a line, counted from its front or from its back. */
+export type LinePlace = { fromFront: number } | { fromBack: number };
 
 /**
  * The givens of an order. With no scene, children names everyone in the
@@ -62,6 +66,12 @@ export type OrderGivens = {
   /** line-length: one child's place counted from the front and from the back. */
   fromFront?: number;
   fromBack?: number;
+  /** from-other-end and between-places: how many stand in the line. */
+  length?: number;
+  /** between-places: the two places. */
+  places?: LinePlace[];
+  /** fewest-swaps: the order the row is to be put in, front first. */
+  target?: Who[];
 };
 
 /**
@@ -77,6 +87,18 @@ export type OrderGivens = {
  * - `line-length`: how many stand in a line where one child is
  *   givens.fromFront from the front and givens.fromBack from the back, a
  *   number; it reads no scene and takes no other givens.
+ * - `from-other-end`: the place from the back of a line of givens.length of
+ *   one who is givens.fromFront from the front, or from the front of one
+ *   givens.fromBack from the back, a number; it reads no scene.
+ * - `between-places`: how many stand between the two places of
+ *   givens.places, each counted from the front or from the back of a line of
+ *   givens.length, which a place from the back needs, a number; it reads no
+ *   scene.
+ * - `fewest-swaps`: the fewest swaps that put the row the scene draws in the
+ *   order of givens.target, a number: with swap "neighbours", the default,
+ *   two who stand next to each other swap, and it takes as many swaps as
+ *   pairs stand the wrong way round; with swap "any", any two swap, and it
+ *   takes the row's length less the rings that the moves make.
  *
  * The questions of places in a row the scene draws, left and right as we
  * look at the picture, its front on the left:
@@ -107,6 +129,9 @@ export type OrderQuestion = {
     | "at-place"
     | "place-of"
     | "line-length"
+    | "from-other-end"
+    | "between-places"
+    | "fewest-swaps"
     | "next-to"
     | "two-steps"
     | "between"
@@ -117,6 +142,7 @@ export type OrderQuestion = {
   steps?: Side[];
   count?: boolean;
   from?: Side;
+  swap?: "neighbours" | "any";
 };
 
 const members = {
@@ -125,6 +151,9 @@ const members = {
   "at-place": ["from"],
   "place-of": ["from"],
   "line-length": [],
+  "from-other-end": [],
+  "between-places": [],
+  "fewest-swaps": ["swap"],
   "next-to": ["of", "side"],
   "two-steps": ["of", "steps"],
   between: ["of", "count"],
@@ -150,7 +179,12 @@ const relations = [
   "next-to",
   "not-next-to",
 ] as const;
-const doings = ["passes", "leaves", "joins"] as const;
+const doings = ["passes", "swaps", "leaves", "joins"] as const;
+const swapKinds = ["neighbours", "any"] as const;
+/** The longest line the statement counts along. */
+const lineMost = 100;
+/** The asks the statement answers alone, with no scene and none of the clues of an order. */
+const toldAsks = ["line-length", "from-other-end", "between-places"];
 const placeLabel = /^([1-9][0-9]?)(st|nd|rd|th)$/;
 /** The members of a line the order reads: its things and their labels. */
 const rowMembers = ["kind", "style", "things", "labels"];
@@ -337,7 +371,7 @@ type ReadClue =
     }
   | { who: number; is: "at" | "not-at"; place: number | "last" };
 type ReadEvent =
-  | { who: number; does: "passes"; whom: number }
+  | { who: number; does: "passes" | "swaps"; whom: number }
   | { who: number; does: "leaves" }
   | { who: number; does: "joins" };
 
@@ -405,13 +439,8 @@ function readEvents(
     const before = problems.length;
     const does = oneOf(e.does, doings, `${path}.does`, problems);
     if (problems.length > before) return;
-    only(
-      e,
-      ["who", "does", ...(does === "passes" ? ["whom"] : [])],
-      path,
-      problems,
-      `an event ${does}`,
-    );
+    const two = does === "passes" || does === "swaps";
+    only(e, ["who", "does", ...(two ? ["whom"] : [])], path, problems, `an event ${does}`);
     if (!checkWho(e.who, `${path}.who`, problems)) return;
     if (does === "joins") {
       const value = named(e.who as Who);
@@ -438,7 +467,7 @@ function readEvents(
       : undefined;
     if (who !== undefined && who === whom) problems.push(`${path}.whom: is the same as who`);
     if (who !== undefined && whom !== undefined && problems.length === before)
-      out.push({ who, does, whom });
+      out.push({ who, does: does as "passes" | "swaps", whom });
   });
   return { events: out, in: inLine };
 }
@@ -514,11 +543,13 @@ function readGivens(
     problems.push("givens: must be an object");
     return undefined;
   }
-  if (ask === "line-length") {
-    only(g, ["fromFront", "fromBack"], "givens", problems, "the givens of line-length");
-    if (scene) problems.push("scene: line-length reads no scene; the statement tells the places");
-    int(g.fromFront, "givens.fromFront", problems, 1, 12);
-    int(g.fromBack, "givens.fromBack", problems, 1, 12);
+  if (toldAsks.includes(ask)) {
+    if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells the places`);
+    readTold(ask, g, problems);
+    return undefined;
+  }
+  if (ask === "fewest-swaps") {
+    readSwaps(g, q, scene, problems);
     return undefined;
   }
   const own = ask === "at-place" ? ["place"] : ask === "place-of" ? ["child"] : [];
@@ -549,6 +580,121 @@ function readGivens(
   }
   if (after.length === 0) problems.push("givens.events: no one is left in the line");
   return read;
+}
+
+/** readTold reads the givens of a question the statement answers alone: places along a line. */
+function readTold(ask: OrderQuestion["ask"], g: Obj, problems: Problems): void {
+  if (ask === "line-length") {
+    only(g, ["fromFront", "fromBack"], "givens", problems, "the givens of line-length");
+    int(g.fromFront, "givens.fromFront", problems, 1, lineMost / 2);
+    int(g.fromBack, "givens.fromBack", problems, 1, lineMost / 2);
+    return;
+  }
+  const before = problems.length;
+  if (ask === "from-other-end") {
+    only(g, ["length", "fromFront", "fromBack"], "givens", problems, `the givens of ${ask}`);
+    const length = int(g.length, "givens.length", problems, 2, lineMost);
+    const ends = (["fromFront", "fromBack"] as const).filter((m) => g[m] !== undefined);
+    if (ends.length !== 1) problems.push("givens: give exactly one place, fromFront or fromBack");
+    const upTo = problems.length > before ? lineMost : length;
+    for (const m of ends) int(g[m], `givens.${m}`, problems, 1, upTo);
+    return;
+  }
+  only(g, ["length", "places"], "givens", problems, `the givens of ${ask}`);
+  const length =
+    g.length === undefined ? undefined : int(g.length, "givens.length", problems, 2, lineMost);
+  const places = list(g.places, "givens.places", problems, 2, 2);
+  const fronts: number[] = [];
+  places.forEach((p, i) => {
+    const path = `givens.places[${i}]`;
+    if (!isObj(p) || Object.keys(p).length !== 1 || !("fromFront" in p || "fromBack" in p)) {
+      problems.push(`${path}: must be a place, as {"fromFront": 4} or {"fromBack": 5}`);
+      return;
+    }
+    const back = "fromBack" in p;
+    if (back && g.length === undefined) {
+      problems.push(`${path}.fromBack: a place from the back needs the line's length`);
+      return;
+    }
+    const at = int(
+      back ? p.fromBack : p.fromFront,
+      `${path}.${back ? "fromBack" : "fromFront"}`,
+      problems,
+      1,
+      length ?? lineMost,
+    );
+    fronts.push(back ? (length ?? 0) - at + 1 : at);
+  });
+  if (problems.length === before && fronts[0] === fronts[1])
+    problems.push("givens.places: the two are the same place");
+}
+
+/** placesOf turns the places of between-places into places from the front. */
+function placesOf(g: OrderGivens): number[] {
+  return g.places!.map((p) => ("fromFront" in p ? p.fromFront : g.length! - p.fromBack + 1));
+}
+
+/** readSwaps reads fewest-swaps: a row of up to six with no question mark, and the order wanted. */
+function readSwaps(
+  g: Obj,
+  q: Obj,
+  scene: LineScene | undefined,
+  problems: Problems,
+): { from: number[]; to: number[] } | undefined {
+  only(g, ["target"], "givens", problems, "the givens of fewest-swaps");
+  if (q.swap !== undefined) oneOf(q.swap, swapKinds, "question.swap", problems);
+  if (!scene) {
+    sceneless("fewest-swaps", "a row of a line", problems);
+    return undefined;
+  }
+  const before = problems.length;
+  const labels = scene.labels ?? [];
+  const hole = (scene.things ?? []).findIndex((t, i) => isAsk(t) || labels[i] === "?");
+  if (hole >= 0) {
+    problems.push(`things[${hole}]: fewest-swaps reads a row with no question mark`);
+    return undefined;
+  }
+  const start = startOf(scene, {}, problems);
+  if (!start) return undefined;
+  if (start.slots.length > most)
+    problems.push(`things: fewest-swaps reads a row of at most ${most}`);
+  if (g.target === undefined) {
+    problems.push("givens.target: name the order the row is put in, front first");
+    return undefined;
+  }
+  const all = start.people.map((_, i) => i);
+  const to: number[] = [];
+  list(g.target, "givens.target", problems, start.slots.length, start.slots.length).forEach(
+    (who, i) => {
+      const path = `givens.target[${i}]`;
+      if (!checkWho(who, path, problems)) return;
+      const at = find(who as Who, start.people, all, path, problems);
+      if (at === undefined) return;
+      if (to.includes(at)) problems.push(`${path}: ${say(start.people[at]!.value)} is named twice`);
+      to.push(at);
+    },
+  );
+  if (problems.length > before) return undefined;
+  return { from: start.slots as number[], to };
+}
+
+/** fewestSwaps counts the swaps that turn one order into another. */
+function fewestSwaps(from: readonly number[], to: readonly number[], any: boolean): number {
+  const want = from.map((p) => to.indexOf(p));
+  if (!any) {
+    let wrong = 0;
+    for (let i = 0; i < want.length; i++)
+      for (let j = i + 1; j < want.length; j++) if (want[i]! > want[j]!) wrong++;
+    return wrong;
+  }
+  const seen = new Set<number>();
+  let rings = 0;
+  want.forEach((_, i) => {
+    if (seen.has(i)) return;
+    rings++;
+    for (let k = i; !seen.has(k); k = want[k]!) seen.add(k);
+  });
+  return want.length - rings;
 }
 
 function check(question: unknown, givens: unknown, scene: LineScene | undefined): string[] {
@@ -594,7 +740,11 @@ function happen(start: readonly number[], events: readonly ReadEvent[]): number[
   for (const e of events) {
     if (e.does === "joins") line.push(e.who);
     else if (e.does === "leaves") line.splice(line.indexOf(e.who), 1);
-    else {
+    else if (e.does === "swaps") {
+      const a = line.indexOf(e.who);
+      const b = line.indexOf(e.whom);
+      [line[a], line[b]] = [line[b]!, line[a]!];
+    } else {
       const at = line.indexOf(e.who);
       const ahead = line.indexOf(e.whom);
       if (ahead > at) return undefined;
@@ -658,6 +808,16 @@ function solve(scene: LineScene | undefined, question: OrderQuestion, givens: Or
   const reads = scene ? facts(scene) : [];
   if (question.ask === "line-length")
     return solved({ number: givens.fromFront! + givens.fromBack! - 1 }, reads);
+  if (question.ask === "from-other-end")
+    return solved({ number: givens.length! - (givens.fromFront ?? givens.fromBack!) + 1 }, reads);
+  if (question.ask === "between-places") {
+    const [a, b] = placesOf(givens);
+    return solved({ number: Math.abs(a! - b!) - 1 }, reads);
+  }
+  if (question.ask === "fewest-swaps") {
+    const r = readSwaps(givens as Obj, question as Obj, scene, [])!;
+    return solved({ number: fewestSwaps(r.from, r.to, question.swap === "any") }, reads);
+  }
   const r = readGivens(question.ask, givens, scene, [], question as unknown as Obj)!;
   const answers = new Map<string, Value>();
   const none = new Set<string>();

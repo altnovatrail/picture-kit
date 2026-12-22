@@ -75,6 +75,8 @@ const asked: [number, StatesQuestion, Value][] = [
   [18, { ask: "count-after", steps: 2, of: "fruit.pear" as never }, { number: 4 }],
   [19, { ask: "after", steps: 4 }, { thing: "place.tent" }],
   [20, { ask: "after", steps: 1 }, { letter: "A" }],
+  [21, { ask: "before", steps: 14 }, { thing: "place.house" }],
+  [22, { ask: "after", steps: 23 }, { thing: "nature.sunflower" }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -259,7 +261,7 @@ test("a question the picture cannot answer is refused with its path", () => {
     [
       gallery[6],
       { ask: "widest" },
-      "question.ask: must be one of can-make, cannot-make, missing, longest, fewest, count-walks, after, count-made, length-after, count-after",
+      "question.ask: must be one of can-make, cannot-make, missing, longest, fewest, count-walks, after, before, count-made, length-after, count-after",
     ],
     [
       ring,
@@ -378,4 +380,35 @@ test("the facts of states are each state and arrow, the start, the rings, the ca
   assert.deepEqual(statesSolver.facts(gallery[3]!), ["rules[0]", "rules[1]", "word", "strip"]);
   assert.deepEqual(statesSolver.facts(gallery[10]!), ["rules[0]", "rules[1]", "word", "mode"]);
   assert.deepEqual(statesSolver.facts(strip(card("A")) as StatesScene), ["strip"]);
+});
+
+test("before walks back along the arrows from the one double ring", () => {
+  const ring = gallery[21]!;
+  assert.deepEqual(answer(ring, { ask: "before", steps: 1 }), { thing: "place.tent" });
+  assert.deepEqual(answer(ring, { ask: "before", steps: 6 }), { thing: "place.castle" });
+  const started = { ...ring, start: 0 };
+  assert.ok(
+    refused(started, { ask: "before", steps: 3 }).includes(
+      "start: before asks where the walk started, so the diagram shows no start",
+    ),
+  );
+  assert.ok(
+    refused({ ...ring, ends: [1, 2] }, { ask: "before", steps: 3 }).includes(
+      "ends: before walks back from one double ring, and the diagram needs exactly one",
+    ),
+  );
+  const forked = { ...ring, arrows: [...ring.arrows!.slice(1), { from: 0, to: 2 }] };
+  assert.ok(
+    refused(forked, { ask: "before", steps: 3 }).includes(
+      "arrows: before follows the one arrow into each state back, and states[1] has 1 out and 0 in",
+    ),
+  );
+  assert.ok(
+    refused(ring, { ask: "before", steps: 101 }).includes("question.steps: must be from 1 to 100"),
+  );
+  assert.ok(
+    refused(gallery[16], { ask: "before", steps: 2 }).includes(
+      "question.ask: before reads the walks of a diagram, and the picture shows cards",
+    ),
+  );
 });

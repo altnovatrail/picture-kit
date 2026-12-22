@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { colorsRu, counted, listRu, noun } from "../ru.ts";
+import { colorsRu, coloured, counted, listRu, noun } from "../ru.ts";
 import { type ColorName, colors, ink, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, nounOf as thingNoun, wordOf } from "../things.ts";
@@ -23,7 +23,8 @@ import { type Graph, keyOf, type Rules } from "./states-parts.ts";
  * A card of rules turns a run of one to three symbols into up to four, or into nothing. In mode
  * "one" a step uses one card at one place of the row; in mode "all" a step turns every symbol of
  * the row at once by the card that starts from it, and keeps a symbol no card starts from. word is
- * the row the steps start from.
+ * the row the steps start from. kept, in mode "all", words the rule by the symbols the cards
+ * change and says the rest stay; without it the rule says every symbol of the row changes.
  *
  * strip is a row of symbols drawn beneath: a strip a walk wrote with "?" for one symbol hidden, or,
  * beside cards, the row to make. A scene of a strip alone is a picture option: a strip a task
@@ -43,6 +44,7 @@ export type StatesScene = {
   ends?: number[];
   rules?: Card[];
   mode?: "one" | "all";
+  kept?: true;
   word?: Sym[];
   strip?: Mark[];
 };
@@ -182,6 +184,7 @@ function checkStates(scene: Obj, problems: Problems): void {
 }
 
 function checkRules(scene: Obj, problems: Problems): void {
+  const start = problems.length;
   const cards = list(scene.rules, "rules", problems, 1, mostCards);
   const mode =
     scene.mode === undefined ? "one" : oneOf(scene.mode, ["one", "all"], "mode", problems);
@@ -212,6 +215,27 @@ function checkRules(scene: Obj, problems: Problems): void {
   });
   if (scene.word === undefined) problems.push("word: cards of rules need the row they start from");
   else checkRow(scene.word, "word", problems, 1, mostRow, 0);
+  if (scene.kept !== undefined) checkKept(scene, mode, problems.length === start, problems);
+}
+
+/** checkKept refuses kept where no symbol stays: in mode "one", or with a card for every symbol. */
+function checkKept(scene: Obj, mode: string, sound: boolean, problems: Problems): void {
+  if (scene.kept !== true) problems.push("kept: must be true, or left out");
+  else if (mode !== "all")
+    problems.push('kept: says what a step of mode "all" keeps; set mode "all"');
+  else if (sound && keptOf(scene as unknown as StatesScene).length === 0)
+    problems.push(
+      "kept: a card starts from every symbol the row can hold, so none stays; leave it out",
+    );
+}
+
+/** keptOf is each symbol the row can hold that no card starts from, once. */
+function keptOf(s: StatesScene): Sym[] {
+  const changed = new Set(s.rules!.map((c) => keyOf(c.from[0]!)));
+  const out = new Map<string, Sym>();
+  for (const t of [...s.word!, ...s.rules!.flatMap((c) => c.to)])
+    if (!changed.has(keyOf(t))) out.set(keyOf(t), t);
+  return [...out.values()];
 }
 
 // --- the graph and the rules, as the reckoning reads them ------------------------------------
@@ -607,7 +631,14 @@ const symbolsRu: Record<string, { one: string; all: string }> = {
   picture: { one: "картинку", all: "картинки" },
 };
 
+const beadRu = noun("f", "бусина", "бусины", "бусин", "бусины");
+
+/** symsRu names every symbol like one, in the plural: "красные бусины", "карточки «A»". */
+const symsRu = (t: Sym): string =>
+  typeof t === "object" && "ball" in t ? coloured(t.ball, beadRu).pl : thingNoun(t).pl;
+
 function captionsRu(s: StatesScene): string[] {
+  if (s.states && stoppedIn(s)) return ["Путь шёл по стрелкам и остановился в двойном кружке."];
   if (s.states) {
     const labelled = s.arrows!.some((a) => a.label !== undefined);
     const what = symbolsRu[nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states)]!.one;
@@ -622,6 +653,19 @@ function captionsRu(s: StatesScene): string[] {
       ...(way.length > 0 ? [`Путь ${way.join(" и ")}.`] : []),
     ];
   }
+  if (s.rules && s.kept) {
+    const changed = listRu(s.rules.map((c) => symsRu(c.from[0]!)));
+    const by = s.rules.length === 1 ? "своей карточке" : "своим карточкам";
+    const all = symbolsRu[nounOf(s.rules.map((c) => c.from[0]!))]!.all;
+    return [
+      ...keptLines(
+        [`За каждый шаг все ${changed} ряда сразу меняются по ${by}.`],
+        [`За каждый шаг сразу меняются по ${by}`, `все ${changed} ряда.`],
+        [`За каждый шаг сразу меняются все ${all}, с которых начинается карточка.`],
+      ),
+      "Остальное в ряду не меняется.",
+    ];
+  }
   if (s.rules) {
     const all = [...s.word!, ...s.rules.flatMap((c) => [...c.from, ...c.to])];
     return [
@@ -633,9 +677,41 @@ function captionsRu(s: StatesScene): string[] {
   return [];
 }
 
+/**
+ * stoppedIn tells the picture of a walk that stopped, which a task walks back from: one ring of
+ * arrows through every state, no start, one double ring, no labels and no strip. On such a ring a
+ * walk has one way on from any state, so it writes nothing a task could ask, and the words say
+ * where it stopped instead.
+ */
+function stoppedIn(s: StatesScene): boolean {
+  const arrows = s.arrows!;
+  if (s.start !== undefined || s.ends?.length !== 1 || s.strip !== undefined) return false;
+  if (arrows.length !== s.states!.length || arrows.some((a) => a.label !== undefined)) return false;
+  let at = 0;
+  const seen = new Set<number>();
+  for (let k = 0; k < arrows.length; k++) {
+    const out = arrows.filter((a) => a.from === at);
+    if (out.length !== 1 || seen.has(at)) return false;
+    seen.add(at);
+    at = out[0]!.to;
+  }
+  return at === 0;
+}
+
+/**
+ * keptLines is the rule of cards with kept that fits the picture: the symbols the cards start from
+ * named in one line, or in two, or else the kind of symbol they are.
+ */
+function keptLines(...ways: string[][]): string[] {
+  const fits = (lines: string[]) => lines.every((l) => textWidth(l, captionSize) <= widest);
+  return ways.find(fits) ?? ways[ways.length - 1]!;
+}
+
 /** captionsOf is the rule a picture writes beneath it, in a line or two. */
 export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
   if (lang === "ru") return captionsRu(s);
+  if (s.states && stoppedIn(s))
+    return ["A walk followed the arrows and stopped at the double ring."];
   if (s.states) {
     const labelled = s.arrows!.some((a) => a.label !== undefined);
     const noun = nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states);
@@ -648,6 +724,18 @@ export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
         ? `A walk follows the arrows and writes the ${noun} on each arrow it takes.`
         : `A walk follows the arrows and writes the ${noun} of each state it passes.`,
       ...(way.length > 0 ? [`${capital(way.join(" and "))}.`] : []),
+    ];
+  }
+  if (s.rules && s.kept) {
+    const changed = listOf(s.rules.map((c) => symWord(c.from[0]!)));
+    const noun = nounOf(s.rules.map((c) => c.from[0]!));
+    return [
+      ...keptLines(
+        [`Each step changes every ${changed} of the row at once, by its card.`],
+        ["Each step changes at once, by its card,", `every ${changed} of the row.`],
+        [`Each step changes at once every ${noun} a card starts from, by its card.`],
+      ),
+      "The rest of the row stays as it is.",
     ];
   }
   if (s.rules) {
@@ -1122,6 +1210,7 @@ export const states: Kind = {
     "ends",
     "rules",
     "mode",
+    "kept",
     "word",
     "strip",
   ],
@@ -1139,7 +1228,7 @@ export const states: Kind = {
         if (scene[m] !== undefined)
           problems.push(`${m}: belongs to a diagram, and the scene has no states`);
     if (!rules)
-      for (const m of ["mode", "word"])
+      for (const m of ["mode", "kept", "word"])
         if (scene[m] !== undefined)
           problems.push(`${m}: belongs to cards of rules, and the scene has none`);
     if (!diagram && !rules && scene.strip === undefined)

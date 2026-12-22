@@ -1,29 +1,29 @@
 [
-  { "grade": 2, "why": "six posts, five gaps of one metre", "skills": ["lengths-and-gaps"] },
-  { "grade": 2, "why": "add four gaps between labelled posts", "skills": ["lengths-and-gaps"] },
+  { "grade": 2, "why": "six posts, five gaps of one metre", "skills": ["posts-and-gaps"] },
+  { "grade": 2, "why": "add four gaps between labelled posts", "skills": ["posts-and-gaps"] },
   {
     "grade": 3,
     "why": "seven trees two metres apart, count the gaps",
     "skills": ["lengths-gaps-and-bars"]
   },
   { "grade": 1, "why": "a missing part of six metres", "skills": ["posts-and-gaps"] },
-  { "grade": 2, "why": "three cuts make four pieces", "skills": ["lengths-and-gaps"] },
+  { "grade": 2, "why": "three cuts make four pieces", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "a six-metre log, the last piece missing", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "jumps of three on a line to ten", "skills": ["patterns"] },
   {
     "grade": 2,
     "why": "a number line counting by tens to a hundred",
-    "skills": ["rows-and-rules"]
+    "skills": ["patterns"]
   },
   { "grade": 1, "why": "jumps back on a line to twelve", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "eight steps, count from the kangaroo up", "skills": ["ordering"] },
   { "grade": 1, "why": "six numbered steps, a cat and a mouse", "skills": ["ordering"] },
-  { "grade": 2, "why": "five holes, four gaps of two centimetres", "skills": ["lengths-and-gaps"] },
+  { "grade": 2, "why": "five holes, four gaps of two centimetres", "skills": ["posts-and-gaps"] },
   { "grade": 1, "why": "a missing gap of a five-centimetre strip", "skills": ["posts-and-gaps"] },
   {
     "grade": 2,
     "why": "four children in a row, add the distances",
-    "skills": ["lengths-and-gaps"]
+    "skills": ["lengths"]
   },
   {
     "grade": 1,
@@ -182,5 +182,45 @@
     "why": "three houses with question marks; clues place three children",
     "skills": ["who-has-what"]
   },
-  { "grade": 1, "why": "four houses in a row; who lives next to whom", "skills": ["who-has-what"] }
+  { "grade": 1, "why": "four houses in a row; who lives next to whom", "skills": ["who-has-what"] },
+  { "grade": 2, "why": "number cards grow by five past a ten: the next", "skills": ["patterns"] },
+  {
+    "grade": 2,
+    "why": "a star and two moons repeat: where the twelfth star stands",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 2,
+    "why": "three number cards repeat: the card at place twenty-five",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 2,
+    "why": "five children by height: the fewest swaps of neighbours",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 2,
+    "why": "six runners in places; a pass and a swap change them",
+    "skills": ["ordering"]
+  },
+  { "grade": 2, "why": "a queue of six behind the ice cream van", "skills": ["ordering"] },
+  { "grade": 2, "why": "Ola first, four places to fill from height clues", "skills": ["ordering"] },
+  {
+    "grade": 2,
+    "why": "sixteen posts two metres apart, the middle hidden",
+    "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 2,
+    "why": "seven trees five metres apart: the whole length",
+    "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 2,
+    "why": "a log with five cut lines, each cut takes minutes",
+    "skills": ["posts-and-gaps"]
+  },
+  { "grade": 2, "why": "five houses in a street: who lives where", "skills": ["who-has-what"] },
+  { "grade": 2, "why": "a frog jumps every second stone of twelve", "skills": ["alternation"] }
 ]

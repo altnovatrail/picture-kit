@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   arcValue,
   drawnPlaces,
@@ -13,10 +14,12 @@ import {
   turnsOf,
   wrap,
 } from "../src/kinds/round.ts";
+import { Tongue } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -511,4 +514,193 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     for (const m of a.svg.matchAll(/font-size="([\d.]+)"/g))
       assert.ok(Number(m[1]) >= 14, `example ${i + 1}: text of ${m[1]} px`);
   }
+});
+
+test("the words of round in Russian: places, names, colours, crosses, arcs, jumps and turns", () => {
+  const texts = { Home: "Дом", Gate: "Ворота" };
+  const cases: [Obj, string, string[]][] = [
+    [
+      {
+        kind: "round",
+        count: 5,
+        look: "table",
+        places: [
+          { at: 1, thing: "person.girl", label: "Mia" },
+          { at: 2, label: "Home" },
+          { at: 3, thing: "animal.cat", fill: "blue" },
+          { at: 4, out: true },
+          { at: 5, fill: "red", out: true },
+        ],
+        start: 3,
+        way: "anticlockwise",
+      },
+      "5 мест вокруг круглого стола, первое наверху. По часовой стрелке, начиная сверху: Мия, девочка; Дом; кошка на синем месте; зачёркнутое место; красное место, место зачёркнуто. Старт обведён красным: это кошка. Стрелка в середине показывает, в какую сторону идти: против часовой стрелки.",
+      ["Мия", "Дом", "старт"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 3,
+        numbers: true,
+        places: [
+          { at: 1, thing: "toy.teddy", fill: "green" },
+          { at: 2, out: true },
+        ],
+      },
+      "3 места по кругу, первое наверху; места пронумерованы по часовой стрелке от 1 до 3. Место 1: зелёное, на нём плюшевый мишка; место 2: зачёркнуто; ещё одно место пустое.",
+      ["1", "2", "3"],
+    ],
+    [
+      { kind: "round", count: 4, numbers: true },
+      "4 места по кругу, первое наверху; места пронумерованы по часовой стрелке от 1 до 4. Все места пустые.",
+      ["1", "2", "3", "4"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 6,
+        look: "lake",
+        places: [
+          { at: 1, label: "Mia" },
+          { at: 2, label: "Home" },
+          { at: 3, thing: "toy.teddy" },
+          { at: 5, label: "B" },
+        ],
+        arcs: [
+          { from: 1, to: 2, length: 3 },
+          { from: 2, to: 3, length: 4 },
+          { from: 3, to: 4, ask: true },
+        ],
+        around: 20,
+        unit: "m",
+        chords: [[1, 4]],
+      },
+      "6 мест вокруг озера, первое наверху. По часовой стрелке, начиная сверху: Мия; Дом; плюшевый мишка; пустое место; B; пустое место. Мия и четвёртое место по часовой стрелке от верха соединены прямой линией, она проходит через центр: они стоят друг напротив друга. По кругу по часовой стрелке от Мии до места «Дом»: 3 м. По кругу по часовой стрелке от места «Дом» до плюшевого мишки: 4 м. По кругу по часовой стрелке от плюшевого мишки до четвёртого места по часовой стрелке от верха: ?. Длина всего круга — 20 м.",
+      ["Мия", "Дом", "B", "3 м", "4 м", "?", "весь круг", "20 м"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 20,
+        look: "wheel",
+        unseen: true,
+        numbers: true,
+        places: [
+          { at: 1 },
+          { at: 2, fill: "red", thing: "animal.cat" },
+          { at: 11, thing: { ask: true } },
+        ],
+        chords: [[1, 11]],
+      },
+      "Кабинки на колесе обозрения, пронумерованные по часовой стрелке, начиная сверху; нарисованы только некоторые из них, там, где они стоят, а круг между ними показан точками, поэтому по рисунку не видно, сколько их всего. Нарисованы: кабинка 1; кабинка 2, красная, в ней кошка; кабинка со знаком вопроса. Стоят рядом, и круг между ними сплошной: кабинка 1 и кабинка 2. Кабинка 1 и кабинка со знаком вопроса соединены прямой линией, она проходит через центр: они стоят друг напротив друга.",
+      ["?", "1", "2"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 4,
+        look: "plate",
+        numbers: true,
+        places: [
+          { at: 1, thing: "fruit.apple", fill: "yellow" },
+          { at: 2, thing: "fruit.pear" },
+        ],
+        after: [{ at: 2, thing: "fruit.apple" }],
+      },
+      "Круглая тарелка разрезана на 4 равные части, первая наверху; части пронумерованы по часовой стрелке от 1 до 4. Часть 1: жёлтая, на ней яблоко; часть 2: груша; остальные 2 части пустые. Справа та же тарелка после поворота: на части 2 — яблоко; остальные части нарисованы пустыми.",
+      ["1", "2", "3", "4", "1", "2", "3", "4"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 12,
+        numbers: true,
+        places: [{ at: 1, thing: "animal.frog" }],
+        start: 1,
+        jumps: { step: 2, count: 5 },
+      },
+      "12 мест по кругу, первое наверху; места пронумерованы по часовой стрелке от 1 до 12. Место 1: лягушка; остальные 11 мест пустые. Старт обведён красным: это место 1. От старта по часовой стрелке нарисовано 5 прыжков, каждый на 2 места: до места 3, потом до места 5, потом до места 7, потом до места 9, потом до места 11.",
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "старт"],
+    ],
+    [
+      {
+        kind: "round",
+        count: 8,
+        look: "wheel",
+        places: [
+          { at: 1, thing: "animal.cat" },
+          { at: 3, thing: "animal.cat" },
+        ],
+        after: [{ at: 3, thing: "animal.cat" }],
+      },
+      "Колесо обозрения, на его ободе 8 кабинок, первая наверху. По часовой стрелке, начиная сверху: кошка; пустая кабинка; кошка; пустая кабинка; пустая кабинка; пустая кабинка; пустая кабинка; пустая кабинка. Справа то же колесо обозрения после поворота, по часовой стрелке от верха: в третьей кабинке — кошка; остальные кабинки нарисованы пустыми.",
+      [],
+    ],
+  ];
+  for (const [scene, alt, words] of cases) {
+    assert.equal(round.describe(scene, new Tongue("ru", texts)), alt);
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.equal(ru.alt, alt);
+    assert.deepEqual(drawnWords(ru.svg), words);
+  }
+  const far: Obj = {
+    kind: "round",
+    count: 23,
+    look: "table",
+    places: [
+      { at: 3, thing: "person.boy", label: "Gate" },
+      { at: 22, thing: "toy.teddy", out: true },
+    ],
+    arcs: [
+      { from: 22, to: 3, length: 4 },
+      { from: 3, to: 13, ask: true },
+    ],
+  };
+  assert.match(
+    round.describe(far, new Tongue("ru", texts)),
+    / Ворота, мальчик; .*; плюшевый мишка, место зачёркнуто; пустое место\. По кругу по часовой стрелке от плюшевого мишки до места «Ворота»: 4\. По кругу по часовой стрелке от места «Ворота» до тринадцатого места по часовой стрелке от верха: \?\.$/,
+  );
+});
+
+test("a Russian text too wide for its place is refused, as an English one would be", () => {
+  const table: Obj = {
+    kind: "round",
+    count: 6,
+    look: "table",
+    places: [
+      { at: 2, thing: "person.girl", label: "Home" },
+      { at: 5, label: "Gate" },
+    ],
+  };
+  const long = { Home: "Домик бабушки и дедушки у реки", Gate: "Большие красивые ворота парка" };
+  assert.throws(() => render(table, noto, { lang: "ru", texts: long }), /px wide, more than 616/);
+  const around: Obj = {
+    kind: "round",
+    count: 3,
+    places: [{ at: 1, thing: "animal.cat" }],
+    around: 12,
+    unit: "ft",
+  };
+  assert.throws(
+    () => render(around, noto, { lang: "ru", texts: { "12 ft": "12 футов длиной" } }),
+    /around: its text is too wide for the middle of a ring of 3/,
+  );
+  assert.throws(() => render(around, noto, { lang: "ru" }), /"12 ft": no words in ru/);
+});
+
+test("every example of round has its words in Russian, in the picture and in its text", () => {
+  const texts = { Lev: "Лев", Wes: "Уэс", Dee: "Ди" };
+  const all = examples("round");
+  for (const [i, scene] of all.entries()) {
+    const ru = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const ru = (i: number) => render(all[i], noto, { lang: "ru", texts }).alt;
+  assert.match(ru(1), / От старта по часовой стрелке нарисован прыжок на 2 места: до места 3\.$/);
+  assert.match(ru(9), /нарисованы 2 прыжка, каждый на 5 мест: до места 6, потом до места 11\.$/);
+  assert.match(ru(23), /: на второй части — лимон, на третьей части — яблоко; остальные части/);
+  assert.match(ru(10), / Никакие два нарисованных места не стоят рядом\. /);
+  assert.match(ru(17), /^Колесо обозрения, на его ободе 12 кабинок, первая наверху; /);
+  assert.match(ru(7), / Длина всего круга — 12 км\.$/);
 });

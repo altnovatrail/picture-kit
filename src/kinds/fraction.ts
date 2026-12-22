@@ -1,7 +1,18 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  adjective,
+  agree,
+  colorsRu,
+  counted,
+  described,
+  type Gender,
+  type Noun,
+  noun,
+} from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -99,6 +110,11 @@ export function shareOf(f: Figure, color: ColorName): string {
       .filter((l) => l.color === color)
       .reduce((s, l) => plus(s, l.share), q(0, 1)),
   );
+}
+
+/** partsOf lists the parts of a figure, each its colour and the share n over d of the whole it takes, in lowest terms. */
+export function partsOf(f: Figure): { color: ColorName; n: number; d: number }[] {
+  return leaves(rootOf(f)).map((l) => ({ color: l.color, n: l.share.n, d: l.share.d }));
 }
 
 /** The natural size of a figure, before a row scales it to fit. */
@@ -429,6 +445,107 @@ function sayFigure(f: Figure): string {
   return `${name}, ${sayPart(root, f.shape === "bar" ? "pieces" : "columns")}`;
 }
 
+const partRu = noun("f", "часть", "части", "частей", "части");
+const stripRu = noun("f", "полоса", "полосы", "полос", "полосы");
+const sectorRu = noun("m", "сектор", "сектора", "секторов", "секторы");
+const pictureRu = noun("m", "рисунок", "рисунка", "рисунков", "рисунки");
+const equalRu = adjective("равный");
+const cutRu = adjective("разрезанный");
+const wholeRu: Record<Gender, string> = { m: "весь", f: "вся", n: "всё" };
+const cutWordsRu: Record<
+  "diagonal" | "anti-diagonal" | "diagonals",
+  { how: string; names: string[] }
+> = {
+  diagonal: {
+    how: "по диагонали из левого верхнего угла в правый нижний на 2 треугольника",
+    names: ["правый верхний", "левый нижний"],
+  },
+  "anti-diagonal": {
+    how: "по диагонали из правого верхнего угла в левый нижний на 2 треугольника",
+    names: ["левый верхний", "правый нижний"],
+  },
+  diagonals: {
+    how: "по обеим диагоналям на 4 треугольника",
+    names: ["верхний", "правый", "нижний", "левый"],
+  },
+};
+
+/** runsRu says colours in a row as runs that agree with their noun: "2 красные, затем 1 белая". */
+function runsRu(items: readonly ColorName[], of: Noun): string {
+  const out: { c: ColorName; k: number }[] = [];
+  for (const c of items) {
+    const last = out[out.length - 1];
+    if (last && last.c === c) last.k++;
+    else out.push({ c, k: 1 });
+  }
+  return out.map((r) => `${r.k} ${agree(colorsRu[r.c], of, r.k)}`).join(", затем ");
+}
+
+/** sayPartRu says a part in Russian, agreeing in a gender: its colour, or how it is cut. */
+function sayPartRu(p: Part, g: Gender, pieces: Noun = stripRu): string {
+  if (typeof p === "string") return colorsRu[p][g];
+  const item = (c: Part, of: Noun) =>
+    typeof c === "string" ? colorsRu[c][of.g] : `(часть, ${sayPartRu(c, "f")})`;
+  if (isGrid(p)) {
+    const r = p.grid.length;
+    const c = p.grid[0]!.length;
+    const rows = p.grid.map(
+      (row, i) => `ряд ${i + 1}: ${row.map((x) => item(x, partRu)).join(", ")}`,
+    );
+    return `${cutRu[g]} сеткой на ${r} × ${c} равных частей; ряды сверху вниз, каждый слева направо: ${rows.join("; ")}`;
+  }
+  if (p.cut in triangles) {
+    const words = cutWordsRu[p.cut as keyof typeof cutWordsRu];
+    return `${cutRu[g]} ${words.how}: ${p.parts.map((c, i) => `${words.names[i]} — ${sayPartRu(c, "m")}`).join(", ")}`;
+  }
+  const k = p.parts.length;
+  const flat = p.parts.every((c) => typeof c === "string");
+  const lines = p.cut === "rows" ? "горизонтальными" : "вертикальными";
+  const equal = !p.sizes || p.sizes.every((v) => v === p.sizes![0]);
+  const into = equal
+    ? described(equalRu, pieces, k)
+    : `${counted(k, pieces)}, ${p.cut === "rows" ? "высоты" : "ширины"} которых относятся как ${p.sizes!.join(" : ")}`;
+  const from = p.cut === "rows" ? "сверху вниз" : "слева направо";
+  const items = flat
+    ? runsRu(p.parts as ColorName[], pieces)
+    : p.parts.map((c) => item(c, pieces)).join(", затем ");
+  return `${cutRu[g]} ${lines} линиями на ${into}; ${from}: ${items}`;
+}
+
+function sayFigureRu(f: Figure): string {
+  if (f.shape === "circle") {
+    if (!f.parts) return `круг, весь ${colorsRu[f.color ?? "white"].m}`;
+    const k = f.parts.length;
+    const sizes = f.sizes && !f.sizes.every((v) => v === f.sizes![0]);
+    const into = sizes
+      ? `${counted(k, sectorRu)}, размеры которых относятся как ${f.sizes!.join(" : ")}`
+      : described(equalRu, sectorRu, k);
+    return `круг, разрезанный от центра на ${into}, первый начинается сверху; по часовой стрелке: ${runsRu(f.parts as ColorName[], sectorRu)}`;
+  }
+  const [name, g]: [string, Gender] =
+    f.shape === "bar"
+      ? ["полоска", "f"]
+      : f.shape === "square"
+        ? ["квадрат", "m"]
+        : ["прямоугольник, вытянутый в ширину", "m"];
+  const root = rootOf(f);
+  if (typeof root === "string") return `${name}, ${wholeRu[g]} ${colorsRu[root][g]}`;
+  return `${name}, ${sayPartRu(root, g, f.shape === "bar" ? partRu : stripRu)}`;
+}
+
+function describeRu(s: FractionScene, tongue: Tongue): string {
+  if (s.figures.length === 1) {
+    const f = s.figures[0]!;
+    return `${capital(sayFigureRu(f))}${f.label ? `, подпись ${tongue.own(f.label)}` : ""}.`;
+  }
+  const column = (s.layout ?? "row") === "column";
+  const intro = `${counted(s.figures.length, pictureRu)} ${column ? "один под другим, сверху вниз" : "в ряд, слева направо"}.`;
+  const each = s.figures.map(
+    (f, i) => `Рисунок ${f.label ? tongue.own(f.label) : i + 1}: ${sayFigureRu(f)}.`,
+  );
+  return [intro, ...each].join(" ");
+}
+
 /** The smallest part of a figure at its size: the narrowest side of a piece, or the narrowest sector, in pixels. */
 function smallest(f: Figure, w: number, h: number): number {
   if (f.shape === "circle") {
@@ -450,6 +567,7 @@ function smallest(f: Figure, w: number, h: number): number {
 export const fraction: Kind = {
   kind: "fraction",
   members: ["kind", "figures", "layout", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -625,13 +743,15 @@ export const fraction: Kind = {
         });
       }
       if (!f.label) return;
-      if (column) pen.text(margin + 10, l.y + l.h / 2, f.label, { size: labelSize });
-      else pen.text(l.x + l.w / 2, height - margin - 14, f.label, { size: labelSize });
+      const label = pen.tongue.own(f.label);
+      if (column) pen.text(margin + 10, l.y + l.h / 2, label, { size: labelSize });
+      else pen.text(l.x + l.w / 2, height - margin - 14, label, { size: labelSize });
     });
     return { width, height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as FractionScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     if (s.figures.length === 1) {
       const f = s.figures[0]!;
       return `${capital(sayFigure(f))}${f.label ? `, labelled ${f.label}` : ""}.`;

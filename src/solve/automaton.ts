@@ -40,8 +40,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * the solver tries at most 500 steps, and leaves a question it has not settled by then unproved.
  */
 export type AutomatonQuestion =
-  | { ask: "state" | "filled"; after?: number }
-  | { ask: "stops" | "full" };
+  { ask: "state" | "filled"; after?: number } | { ask: "stops" | "full" };
 
 const members = { state: ["after"], filled: ["after"], stops: [], full: [] } as const;
 const mostSteps = 500;

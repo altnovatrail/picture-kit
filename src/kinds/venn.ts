@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, listRu } from "../ru.ts";
 import {
   type ColorName,
   colorNames,
@@ -13,7 +16,7 @@ import {
   textOn,
 } from "../style.ts";
 import type { P } from "../svg.ts";
-import { checkThing, count, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, count, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 
 /**
@@ -145,6 +148,11 @@ const widest = 640;
 function shapeOf(v: VennScene): Shape {
   const k = v.sets.length;
   return shapes[k === 1 ? "1" : `${k} ${v.layout ?? "overlap"}`]!;
+}
+
+/** partsOf lists the parts the picture of a scene has, each the list of the sets it is inside. */
+export function partsOf(v: VennScene): number[][] {
+  return shapeOf(v).parts;
 }
 
 function maskOf(sets: readonly number[]): number {
@@ -517,6 +525,38 @@ function checkRegion(
     });
 }
 
+/** refusals lists what keeps a plan from showing its scene: a part too small, labels that touch. */
+function refusals(v: VennScene, p: Plan): string[] {
+  const problems: string[] = [];
+  for (const { region, room } of p.short) {
+    const r = v.regions![region]!;
+    const what = r.texts ? "texts" : r.things ? "things" : r.ask ? "ask" : "count";
+    problems.push(
+      `regions[${region}].${what}: ${itemsOf(r)} do not fit in that part; it holds at most ${room}: give fewer, or shorter texts`,
+    );
+  }
+  if (touching(p)) problems.push("sets: the labels of the circles touch one another; shorten them");
+  return problems;
+}
+
+/** ownLabels gives a scene its labels, its box and its texts in a tongue, the rest as it stands. */
+function ownLabels(v: VennScene, tongue: Tongue): VennScene {
+  if (tongue.lang === "en") return v;
+  const own = (t: string) => tongue.own(t);
+  return {
+    ...v,
+    sets: v.sets.map((s) => (s.label ? { ...s, label: own(s.label) } : s)),
+    ...(typeof v.box === "string" ? { box: own(v.box) } : {}),
+    ...(v.regions
+      ? {
+          regions: v.regions.map((r) =>
+            r.texts ? { ...r, texts: r.texts.map((t) => (typeof t === "string" ? own(t) : t)) } : r,
+          ),
+        }
+      : {}),
+  };
+}
+
 // --- words ------------------------------------------------------------------
 
 function nameOf(v: VennScene, i: number): string {
@@ -580,9 +620,109 @@ function sayItems(region: Region): string {
   return joinAnd(groups.map((g) => count(g.thing, g.count)));
 }
 
+// --- words in Russian ----------------------------------------------------------
+
+/** A colour of a circle in the cases a part's sentence takes: "в синем круге", "вне синего круга". */
+function colourCases(v: VennScene, i: number): { nom: string; prep: string; gen: string } {
+  const nom = colorsRu[colorOf(v, i)].m;
+  const stem = nom.slice(0, -2);
+  const soft = nom.endsWith("ий");
+  return { nom, prep: `${stem}${soft ? "ем" : "ом"}`, gen: `${stem}${soft ? "его" : "ого"}` };
+}
+
+/** circleRu names a set's circle in a case: by its label when it has one, else by its colour. */
+function circleRu(v: VennScene, i: number, form: "prep" | "gen"): string {
+  const label = v.sets[i]!.label;
+  const word = form === "prep" ? "круге" : "круга";
+  return label ? `${word} «${label}»` : `${colourCases(v, i)[form]} ${word}`;
+}
+
+function drawnCircleRu(v: VennScene, i: number, tongue: Tongue): string {
+  const s = v.sets[i]!;
+  const thing = s.thing !== undefined ? ` с картинкой (${nounOf(s.thing, tongue).one})` : "";
+  return `${colourCases(v, i).nom} круг${s.label ? ` «${s.label}»` : ""}${thing}`;
+}
+
+function sayCirclesRu(v: VennScene, tongue: Tongue): string {
+  const k = v.sets.length;
+  const c = (i: number) => drawnCircleRu(v, i, tongue);
+  if (k === 1) return c(0);
+  const layout = v.layout ?? "overlap";
+  if (k === 2) {
+    if (layout === "inside") return `${c(0)}, а внутри него ${c(1)}`;
+    if (layout === "apart") return `${c(0)} и ${c(1)}, они стоят отдельно друг от друга`;
+    return `${c(0)} и ${c(1)}, они пересекаются`;
+  }
+  if (layout === "chain")
+    return `${c(0)}, ${c(1)} и ${c(2)} в ряд; средний круг пересекается с каждым из двух других, а первый и последний не касаются друг друга`;
+  if (layout === "nested") return `${c(0)}; внутри него ${c(1)}, а внутри второго ${c(2)}`;
+  if (layout === "apart") return `${c(0)}, ${c(1)} и ${c(2)}, они стоят отдельно друг от друга`;
+  if (layout === "inside")
+    return `${c(0)}, а внутри него ${c(1)} и ${c(2)}, они стоят отдельно друг от друга`;
+  return `${c(0)}, ${c(1)} и ${c(2)}; у каждых двух кругов есть общая часть, а в середине пересекаются все три`;
+}
+
+function sayPartRu(v: VennScene, sets: readonly number[]): string {
+  const k = v.sets.length;
+  const sorted = [...sets].sort((a, b) => a - b);
+  if (sorted.length === 0) return k === 1 ? "Вне круга, в рамке" : "Вне всех кругов, в рамке";
+  const ins = sorted.map((s) => `в ${circleRu(v, s - 1, "prep")}`);
+  const outs = v.sets.map((_, i) => i + 1).filter((s) => !sorted.includes(s));
+  if (outs.length === 0)
+    return k === 1
+      ? `В ${circleRu(v, 0, "prep")}`
+      : k === 2
+        ? `И ${ins.join(", и ")}`
+        : "Во всех трёх кругах";
+  const out = listRu(outs.map((s) => `вне ${circleRu(v, s - 1, "gen")}`));
+  const where = listRu(ins);
+  return `${where[0]!.toUpperCase()}${where.slice(1)}, но ${out}`;
+}
+
+function sayItemsRu(region: Region, tongue: Tongue): string {
+  if (region.ask) return "знак вопроса";
+  if (region.count !== undefined) return `число ${region.count}`;
+  if (region.texts)
+    return listRu(region.texts.map((t) => (typeof t === "string" ? t : "знак вопроса")));
+  const groups: { thing: Thing; count: number }[] = [];
+  for (const thing of region.things ?? []) {
+    const seen = groups.find((g) => sameThing(g.thing, thing));
+    if (seen) seen.count++;
+    else groups.push({ thing, count: 1 });
+  }
+  return listRu(groups.map((g) => count(g.thing, g.count, tongue)));
+}
+
+/** describeRu says a scene whose own texts are already in Russian. */
+function describeRu(v: VennScene, tongue: Tongue): string {
+  const k = v.sets.length;
+  const box =
+    v.box === undefined
+      ? ""
+      : typeof v.box === "string"
+        ? ` в рамке с надписью «${v.box}»`
+        : " в рамке";
+  const of = ["одного круга", "двух кругов", "трёх кругов"][k - 1];
+  const head = `Диаграмма из ${of}${box}: ${sayCirclesRu(v, tongue)}.`;
+  const regions = v.regions ?? [];
+  const said = regions.map((r) => `${sayPartRu(v, r.in)}: ${sayItemsRu(r, tongue)}.`);
+  const tail = emptyTail(v, " Все части пустые.", " Остальные части пустые.");
+  return `${head}${said.length > 0 ? ` ${said.join(" ")}` : ""}${tail}`;
+}
+
+/** emptyTail says that no part holds anything, or that some parts hold nothing. */
+function emptyTail(v: VennScene, none: string, rest: string): string {
+  const regions = v.regions ?? [];
+  const parts = shapeOf(v).parts.filter((part) => part.length > 0 || v.box !== undefined);
+  const filled = regions.filter((r) => itemsOf(r) > 0).map((r) => maskOf(r.in));
+  const empty = parts.some((part) => !filled.includes(maskOf(part)));
+  return regions.length === 0 ? none : empty ? rest : "";
+}
+
 export const venn: Kind = {
   kind: "venn",
   members: ["kind", "sets", "layout", "regions", "box"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -635,20 +775,16 @@ export const venn: Kind = {
         problems.push(`regions[${i}]: what stands outside every circle needs the box: give box`);
     });
     if (problems.length > before) return;
-    const p = plan(v);
-    for (const { region, room } of p.short) {
-      const r = v.regions![region]!;
-      const what = r.texts ? "texts" : r.things ? "things" : r.ask ? "ask" : "count";
-      problems.push(
-        `regions[${region}].${what}: ${itemsOf(r)} do not fit in that part; it holds at most ${room}: give fewer, or shorter texts`,
-      );
-    }
-    if (touching(p))
-      problems.push("sets: the labels of the circles touch one another; shorten them");
+    problems.push(...refusals(v, plan(v)));
   },
   draw(scene: Obj, pen: Pen): Drawn {
-    const v = scene as unknown as VennScene;
+    const v = ownLabels(scene as unknown as VennScene, pen.tongue);
     const p = plan(v);
+    // English is checked before it is drawn; the words of another tongue are measured only here.
+    if (pen.tongue.lang !== "en") {
+      const problems = refusals(v, p);
+      if (problems.length > 0) throw new SceneError(problems);
+    }
     const sub = pen.sub();
     if (p.box)
       sub.el("rect", {
@@ -739,10 +875,17 @@ export const venn: Kind = {
       for (const q of at) all.push(around(q, hw, hh));
     });
     const e = union(all);
+    const width = e.x1 - e.x0 + 2 * margin;
+    if (pen.tongue.lang !== "en" && width > widest)
+      throw new SceneError([
+        `sets: the picture is ${Math.round(width)} wide in ${pen.tongue.lang}, wider than ${widest}; shorten the labels`,
+      ]);
     pen.place(sub, margin - e.x0, margin - e.y0);
-    return { width: e.x1 - e.x0 + 2 * margin, height: e.y1 - e.y0 + 2 * margin };
+    return { width, height: e.y1 - e.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
+    if (tongue.lang === "ru")
+      return describeRu(ownLabels(scene as unknown as VennScene, tongue), tongue);
     const v = scene as unknown as VennScene;
     const k = v.sets.length;
     const box =
@@ -754,11 +897,7 @@ export const venn: Kind = {
     const head = `A diagram of ${k === 1 ? "a circle" : `${k} circles`}${box}: ${sayCircles(v)}.`;
     const regions = v.regions ?? [];
     const said = regions.map((r) => `${sayPart(v, r.in)}: ${sayItems(r)}.`);
-    const parts = shapeOf(v).parts.filter((part) => part.length > 0 || v.box !== undefined);
-    const filled = regions.filter((r) => itemsOf(r) > 0).map((r) => maskOf(r.in));
-    const empty = parts.some((part) => !filled.includes(maskOf(part)));
-    const tail =
-      regions.length === 0 ? " Every part is empty." : empty ? " Every other part is empty." : "";
+    const tail = emptyTail(v, " Every part is empty.", " Every other part is empty.");
     return `${head}${said.length > 0 ? ` ${said.join(" ")}` : ""}${tail}`;
   },
 };

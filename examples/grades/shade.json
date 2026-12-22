@@ -59,21 +59,13 @@
     "why": "squares on midpoints twice: half of a half",
     "skills": ["areas-perimeters-and-angles"]
   },
-  {
-    "grade": 6,
-    "why": "a square less a quarter circle, π kept",
-    "skills": ["lattice-areas"]
-  },
+  { "grade": 6, "why": "a square less a quarter circle, π kept", "skills": ["lattice-areas"] },
   {
     "grade": 6,
     "why": "a leaf of two quarter circles: twice a segment",
     "skills": ["lattice-areas"]
   },
-  {
-    "grade": 6,
-    "why": "a circle less the square inside it",
-    "skills": ["lattice-areas"]
-  },
+  { "grade": 6, "why": "a circle less the square inside it", "skills": ["lattice-areas"] },
   {
     "grade": 6,
     "why": "π as 3.14: the rectangle less the half circle",
@@ -89,11 +81,7 @@
     "why": "an equilateral triangle: a quarter of it, with √3",
     "skills": ["lattice-areas"]
   },
-  {
-    "grade": 6,
-    "why": "two cuts on the sides: a third of a half",
-    "skills": ["lattice-areas"]
-  },
+  { "grade": 6, "why": "two cuts on the sides: a third of a half", "skills": ["lattice-areas"] },
   {
     "grade": 6,
     "why": "a circle in a square: the four corners left over",
@@ -106,5 +94,6 @@
   },
   { "grade": 1, "why": "a half and quarters; which colour covers more", "skills": ["cutting"] },
   { "grade": 1, "why": "a half and two quarters cut on the diagonals", "skills": ["cutting"] },
-  { "grade": 1, "why": "three quarters against one quarter of a square", "skills": ["cutting"] }
+  { "grade": 1, "why": "three quarters against one quarter of a square", "skills": ["cutting"] },
+  { "grade": 2, "why": "a square in four triangles, two colours in turn", "skills": ["cutting"] }
 ]

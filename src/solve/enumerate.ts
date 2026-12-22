@@ -14,6 +14,7 @@ import {
   unsolved,
 } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
+import { checkTest, onShapes, passes, type SortTest } from "./sorting.ts";
 
 /**
  * A rule of an order of things on a shelf: at and not-at put a thing at an
@@ -36,6 +37,11 @@ export type ShelfRule =
  *   one from B to A).
  * - `which-is-missing`: kinds, the things of each kind a way takes one of.
  * - `how-many-orders`: things, the names of the things to order, and rules.
+ * - `how-many-picks`: counts, the number in each of two or three groups,
+ *   when there is no scene.
+ * - `how-many-numbers`: digits, the digits of the cards when there is no
+ *   scene; repeat, true when a digit may stand twice in a number; keep, the
+ *   tests of a number, one or two, that every number counted passes.
  */
 export type EnumerateGivens = {
   counts?: number[];
@@ -47,6 +53,9 @@ export type EnumerateGivens = {
   kinds?: Thing[][];
   things?: string[];
   rules?: ShelfRule[];
+  digits?: number[];
+  repeat?: boolean;
+  keep?: SortTest[];
 };
 
 /**
@@ -69,6 +78,13 @@ export type EnumerateGivens = {
  *   a scene of groups of one group, a way.
  * - `how-many-orders`: the orders of givens.things, at most four, that keep
  *   every rule, a number; it reads no scene.
+ * - `how-many-picks`: the ways to take one thing from each of two or three
+ *   groups, a hat, a scarf and a bag, a number up to 36; it reads every group
+ *   of a scene of groups, each thing once, or givens.counts with no scene.
+ * - `how-many-numbers`: the different two-digit numbers whose tens come from
+ *   one card and ones from another, a 0 never in the tens, that pass every
+ *   test of givens.keep, a number; it reads the one group of a scene of
+ *   groups, each item a card of one digit, or givens.digits with no scene.
  */
 export type EnumerateQuestion = {
   ask:
@@ -76,7 +92,9 @@ export type EnumerateQuestion = {
     | "how-many-routes"
     | "how-many-pairs-within"
     | "which-is-missing"
-    | "how-many-orders";
+    | "how-many-orders"
+    | "how-many-picks"
+    | "how-many-numbers";
 };
 
 const members = {
@@ -85,6 +103,8 @@ const members = {
   "how-many-pairs-within": [],
   "which-is-missing": [],
   "how-many-orders": [],
+  "how-many-picks": [],
+  "how-many-numbers": [],
 } as const;
 
 /** The givens each question takes. */
@@ -94,6 +114,8 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "how-many-pairs-within": ["count", "eachWay"],
   "which-is-missing": ["kinds"],
   "how-many-orders": ["things", "rules"],
+  "how-many-picks": ["counts"],
+  "how-many-numbers": ["digits", "repeat", "keep"],
 };
 
 /** The scene each question reads: groups or a map, or none. */
@@ -103,7 +125,12 @@ const reading: Record<EnumerateQuestion["ask"], string | undefined> = {
   "how-many-pairs-within": undefined,
   "which-is-missing": "groups",
   "how-many-orders": undefined,
+  "how-many-picks": "groups",
+  "how-many-numbers": "groups",
 };
+
+/** The most ways how-many-picks counts. */
+const picksMost = 36;
 
 const orderMost = 4;
 const shelfRules = ["at", "not-at", "next-to", "not-next-to", "left-of", "right-of"] as const;
@@ -237,6 +264,90 @@ function checkRules(g: Obj, problems: Problems): void {
   });
 }
 
+function checkPicks(g: Obj, scene: GroupsScene | undefined, problems: Problems): void {
+  const before = problems.length;
+  let sizes: number[];
+  if (!scene) {
+    sizes = list(g.counts, "givens.counts", problems, 2, 3).map((c, i) =>
+      int(c, `givens.counts[${i}]`, problems, 1, 6),
+    );
+  } else {
+    if (g.counts !== undefined) problems.push("givens.counts: the scene draws the groups");
+    if (scene.groups.length < 2 || scene.groups.length > 3)
+      problems.push("groups: how-many-picks reads two or three groups");
+    const all: Thing[] = [];
+    sizes = scene.groups.map((_, i) => {
+      const things = groupThings(scene, i, problems);
+      things.forEach((t, j) => {
+        if (all.some((o) => sameThing(o, t)))
+          problems.push(`groups[${i}].items[${j}]: ${wordOf(t)} stands in two groups`);
+      });
+      all.push(...things);
+      return things.length;
+    });
+  }
+  const ways = sizes.reduce((a, b) => a * b, 1);
+  if (problems.length === before && ways > picksMost)
+    problems.push(`question.ask: ${ways} ways; how-many-picks counts at most ${picksMost}`);
+}
+
+function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems): void {
+  flagOf(g.repeat, "givens.repeat", problems);
+  if (g.keep !== undefined)
+    list(g.keep, "givens.keep", problems, 1, 2).forEach((t, i) => {
+      if (checkTest(t, `givens.keep[${i}]`, problems) && onShapes(t as SortTest))
+        problems.push(`givens.keep[${i}]: a number is kept by a test of a number`);
+    });
+  const digits: number[] = [];
+  const add = (d: number, path: string) => {
+    if (digits.includes(d)) problems.push(`${path}: the digit ${d} stands twice`);
+    digits.push(d);
+  };
+  if (!scene) {
+    list(g.digits, "givens.digits", problems, 2, 4).forEach((d, i) => {
+      add(int(d, `givens.digits[${i}]`, problems, 0, 9), `givens.digits[${i}]`);
+    });
+    return;
+  }
+  if (g.digits !== undefined) problems.push("givens.digits: the scene draws the cards");
+  if (scene.groups.length !== 1) {
+    problems.push("groups: how-many-numbers reads one group of digit cards");
+    return;
+  }
+  const items = scene.groups[0]!.items;
+  if (items.length < 2 || items.length > 4)
+    problems.push("groups[0].items: how-many-numbers reads two to four cards");
+  items.forEach((item, j) => {
+    const path = `groups[0].items[${j}]`;
+    const t = item.thing;
+    if (typeof t !== "object" || !("card" in t) || !/^\d$/.test(t.card)) {
+      problems.push(`${path}: must be a card of one digit, as {"card": "4"}`);
+      return;
+    }
+    if (item.count !== 1) problems.push(`${path}.count: each card stands once`);
+    add(Number(t.card), path);
+  });
+}
+
+/** digitsOf are the digits of the cards, drawn or told. */
+function digitsOf(scene: GroupsScene | undefined, g: EnumerateGivens): number[] {
+  if (!scene) return g.digits!;
+  return scene.groups[0]!.items.map((item) => Number((item.thing as { card: string }).card));
+}
+
+/** numbersOf counts the two-digit numbers the digits make that pass every test kept. */
+function numbersOf(digits: readonly number[], repeat: boolean, keep: readonly SortTest[]): number {
+  let found = 0;
+  digits.forEach((tens, i) => {
+    if (tens === 0) return;
+    digits.forEach((ones, j) => {
+      if (i === j && !repeat) return;
+      if (keep.every((t) => passes(t, tens * 10 + ones))) found++;
+    });
+  });
+  return found;
+}
+
 function placeOf(scene: MapScene, id: unknown, path: string, problems: Problems): void {
   if (typeof id !== "string" || !scene.places.some((p) => p.id === id))
     problems.push(`${path}: must be the id of a place of the map`);
@@ -303,6 +414,12 @@ function check(
       break;
     case "how-many-orders":
       checkRules(g, problems);
+      break;
+    case "how-many-picks":
+      checkPicks(g, scene as GroupsScene | undefined, problems);
+      break;
+    case "how-many-numbers":
+      checkNumbers(g, scene as GroupsScene | undefined, problems);
       break;
   }
   return problems;
@@ -395,6 +512,19 @@ function solve(
         reads,
         hits,
       );
+    }
+    case "how-many-picks": {
+      if (!scene) return solved({ number: g.counts!.reduce((a, b) => a * b, 1) }, []);
+      const groups = (scene as GroupsScene).groups;
+      return solved(
+        { number: groups.reduce((a, gr) => a * gr.items.length, 1) },
+        itemReads(scene as GroupsScene),
+      );
+    }
+    case "how-many-numbers": {
+      const cards = scene as GroupsScene | undefined;
+      const found = numbersOf(digitsOf(cards, g), g.repeat === true, g.keep ?? []);
+      return solved({ number: found }, cards ? itemReads(cards) : []);
     }
     case "how-many-orders": {
       let ways = 0;

@@ -103,6 +103,13 @@ const tasks: [number, object, object | undefined, Option, Option[]][] = [
     { text: "orange" },
     texts("purple", "the same"),
   ],
+  [
+    24,
+    { ask: "compare", of: ["yellow", "green"] },
+    undefined,
+    { text: "the same" },
+    [...texts("yellow", "green"), undecided],
+  ],
 ];
 
 /** said is how the words would give the key away: a colour compared is named in them anyway. */

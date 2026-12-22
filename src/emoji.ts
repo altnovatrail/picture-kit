@@ -9,13 +9,29 @@ import { NOTO } from "./noto.ts";
 export type EmojiSource = (code: string) => string;
 
 /**
+ * withoutForeign drops Illustrator's private data, in namespaces of its own that only the root of
+ * its file declares: an element or attribute with such a prefix, taken out of that root, breaks
+ * the whole picture as XML, and a browser or a renderer then draws none of it.
+ */
+function withoutForeign(text: string): string {
+  return text
+    .replace(/<([a-zA-Z]+:[a-zA-Z]+)\b[^>]*\/>/g, "")
+    .replace(/<([a-zA-Z]+:[a-zA-Z]+)\b[^>]*>[\s\S]*?<\/\1>/g, "")
+    .replace(/\s(?!xlink:|xml:)[a-zA-Z]+:[a-zA-Z]+="[^"]*"/g, "");
+}
+
+/**
  * noto gives the emoji of the list of objects from the files the package holds, so that it
- * draws with no file system and no network; a code outside the list throws.
+ * draws with no file system and no network; a code outside the list throws. What lies inside a
+ * file's root carries no prefix that only the root declares, so a caller may lift it into an SVG
+ * of its own.
  */
 export const noto: EmojiSource = (code) => {
   const text = NOTO[code];
   if (text === undefined) throw new Error(`emoji ${code}: not an emoji of the list of objects`);
-  return text;
+  const open = text.search(/<svg[\s>]/);
+  const start = text.indexOf(">", open) + 1;
+  return text.slice(0, start) + withoutForeign(text.slice(start));
 };
 
 export const emojiBox = 128;
@@ -58,13 +74,7 @@ export function symbolOf(code: string, file: string): string {
   const start = file.indexOf(">", open) + 1;
   const viewBox = /viewBox="([^"]+)"/.exec(file.slice(open, start))?.[1] ?? "0 0 128 128";
   const prefix = `${symbolId(code)}-`;
-  const inner = withoutComments(file.slice(start, close))
-    // Illustrator's private data, in namespaces of its own that the symbol
-    // does not declare: an element or attribute with such a prefix breaks the
-    // whole picture as XML, and a browser then draws none of it.
-    .replace(/<([a-zA-Z]+:[a-zA-Z]+)\b[^>]*\/>/g, "")
-    .replace(/<([a-zA-Z]+:[a-zA-Z]+)\b[^>]*>[\s\S]*?<\/\1>/g, "")
-    .replace(/\s(?!xlink:|xml:)[a-zA-Z]+:[a-zA-Z]+="[^"]*"/g, "")
+  const inner = withoutForeign(withoutComments(file.slice(start, close)))
     .replace(/\sid="([^"]+)"/g, ` id="${prefix}$1"`)
     .replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`)
     .replace(/(\s(?:xlink:)?href)="#([^"]+)"/g, `$1="#${prefix}$2"`)

@@ -39,8 +39,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * then.
  */
 export type CountersQuestion =
-  | { ask: "fewest-moves" | "can-reach" | "first-move"; to?: Target }
-  | { ask: "fewest-left" };
+  { ask: "fewest-moves" | "can-reach" | "first-move"; to?: Target } | { ask: "fewest-left" };
 
 export const targets = ["goal", "sorted", "piles", "one"] as const;
 type Target = (typeof targets)[number];

@@ -17,12 +17,23 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 /** A clock of a scene, by its index in clocks or by its label. */
 export type ClockRef = number | string;
 
+/** A step of time-after or time-before: hours, minutes, or both. */
+export type ClockStep = { hours?: number; minutes?: number };
+
 /**
  * The givens of clocks: hours, the whole hours of each step of later-by
  * (one step or two, one after the other) or of earlier-by; time, "H:MM",
- * the time which-clock asks for.
+ * the time which-clock asks for; steps, the steps of time-after and
+ * time-before, one to three; fast or slow, the minutes by which the clock of
+ * real-time is fast or slow.
  */
-export type ClockGivens = { hours?: number[]; time?: string };
+export type ClockGivens = {
+  hours?: number[];
+  time?: string;
+  steps?: ClockStep[];
+  fast?: number;
+  slow?: number;
+};
 
 /**
  * The questions of an analog clock, read round its 12 hours: a face shows
@@ -42,6 +53,19 @@ export type ClockGivens = { hours?: number[]; time?: string };
  *   differ have no answer in whole hours.
  * - `next-clock`: the time of the clock after the last of a row that moves
  *   on by one step, every clock read, the last one the asked one if it asks.
+ * - `time-after`, `time-before`: the time givens.steps of hours and minutes
+ *   after or before the time of the clock, each step taken in turn, a time;
+ *   it reads the clock that asks, if one does, as the place of the answer.
+ * - `duration`: how long it is from the time of the clock from to the later
+ *   time of the clock to, the first two when the scene has two, less than 12
+ *   hours: a text as a child says it, "45 minutes", "1 hour", "2 hours 5
+ *   minutes"; or with in "minutes", a number of minutes, up to 100.
+ * - `real-time`: the real time when the clock is givens.fast or givens.slow
+ *   by some minutes, a time.
+ *
+ * The minutes of grade 2 are fives: a clock or a step of time-after,
+ * time-before, duration or real-time whose minutes are no multiple of five
+ * is refused.
  *
  * A question that answers with a time answers instead, when the task's
  * options are pictures, by the letter of the picture option whose clock
@@ -51,8 +75,12 @@ export type ClockGivens = { hours?: number[]; time?: string };
  * read the clock for the learner, and a mirror is a turn of a figure.
  */
 export type ClockQuestion =
-  | { ask: "read-time" | "later-by" | "earlier-by"; clock?: ClockRef }
+  | {
+      ask: "read-time" | "later-by" | "earlier-by" | "time-after" | "time-before" | "real-time";
+      clock?: ClockRef;
+    }
   | { ask: "how-long"; from?: ClockRef; to?: ClockRef }
+  | { ask: "duration"; from?: ClockRef; to?: ClockRef; in?: "minutes" }
   | { ask: "which-clock" | "next-clock" };
 
 const members = {
@@ -62,7 +90,14 @@ const members = {
   "earlier-by": ["clock"],
   "how-long": ["from", "to"],
   "next-clock": [],
+  "time-after": ["clock"],
+  "time-before": ["clock"],
+  duration: ["from", "to", "in"],
+  "real-time": ["clock"],
 } as const;
+const stepAsks: readonly string[] = ["time-after", "time-before"];
+/** The longest duration answered in minutes. */
+const minutesMost = 100;
 
 const round = 12 * 60;
 type Scene = ClockScene | ChoicesScene;
@@ -78,6 +113,61 @@ function timeOf(minutes: number): string {
   const m = ((minutes % round) + round) % round;
   const h = Math.floor(m / 60);
   return `${h === 0 ? 12 : h}:${String(m % 60).padStart(2, "0")}`;
+}
+
+/** between is the minutes from one time round the face to the next time it is the other. */
+function between(from: number, to: number): number {
+  return (((to - from) % round) + round) % round;
+}
+
+/** checkSteps reads the steps of time-after and time-before. */
+function checkSteps(ask: string, givens: unknown, problems: Problems): void {
+  if (!isObj(givens)) {
+    problems.push('givens: must give the steps, as {"steps": [{"hours": 1, "minutes": 15}]}');
+    return;
+  }
+  only(givens, ["steps"], "givens", problems, `the givens of ${ask}`);
+  list(givens.steps, "givens.steps", problems, 1, 3).forEach((step, i) => {
+    const path = `givens.steps[${i}]`;
+    if (!isObj(step)) {
+      problems.push(`${path}: must be a step, as {"hours": 1, "minutes": 15}`);
+      return;
+    }
+    only(step, ["hours", "minutes"], path, problems, "a step");
+    const before = problems.length;
+    const h = step.hours === undefined ? 0 : int(step.hours, `${path}.hours`, problems, 0, 12);
+    const m =
+      step.minutes === undefined ? 0 : int(step.minutes, `${path}.minutes`, problems, 0, 55);
+    if (problems.length > before) return;
+    if (m % 5 !== 0) problems.push(`${path}.minutes: must be a multiple of five`);
+    if (h === 0 && m === 0) problems.push(`${path}: a step moves the time on`);
+  });
+}
+
+/** checkOff reads by how many minutes the clock of real-time is fast or slow. */
+function checkOff(givens: unknown, problems: Problems): void {
+  if (!isObj(givens)) {
+    problems.push('givens: must say whether the clock is fast or slow, as {"fast": 10}');
+    return;
+  }
+  only(givens, ["fast", "slow"], "givens", problems, "the givens of real-time");
+  const said = (["fast", "slow"] as const).filter((m) => givens[m] !== undefined);
+  if (said.length !== 1) problems.push("givens: give exactly one of fast and slow");
+  for (const m of said) {
+    const before = problems.length;
+    const by = int(givens[m], `givens.${m}`, problems, 5, 55);
+    if (problems.length === before && by % 5 !== 0)
+      problems.push(`givens.${m}: must be a multiple of five`);
+  }
+}
+
+/** spoken words minutes as a child says a duration: "45 minutes", "1 hour", "2 hours 5 minutes". */
+function spoken(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = h === 0 ? "" : `${h} hour${h === 1 ? "" : "s"}`;
+  const mins = m === 0 ? "" : `${m} minute${m === 1 ? "" : "s"}`;
+  return [hours, mins].filter((w) => w !== "").join(" ");
 }
 
 /** plain refuses a clock that shows its time in digits or in a mirror. */
@@ -131,7 +221,16 @@ function checkClocks(
         },
       );
     }
-  } else noGivens(givens, problems);
+  } else if (stepAsks.includes(ask)) checkSteps(ask, givens, problems);
+  else if (ask === "real-time") checkOff(givens, problems);
+  else noGivens(givens, problems);
+  if (ask === "time-after" || ask === "time-before" || ask === "duration" || ask === "real-time")
+    scene.clocks.forEach((c, i) => {
+      if (c.time !== undefined && parse(c.time)!.m % 5 !== 0)
+        problems.push(`clocks[${i}].time: ${ask} reads minutes in fives`);
+    });
+  if (ask === "real-time" && asking.length > 0)
+    problems.push(`clocks[${asking[0]}]: real-time reads a clock that shows its time`);
   if (ask === "next-clock") {
     if (asking.some((i) => i !== scene.clocks.length - 1))
       problems.push(`clocks[${asking[0]}]: only the last clock of a row asks its time`);
@@ -140,7 +239,7 @@ function checkClocks(
     return;
   }
   if (asking.length > 1) problems.push("clocks: more than one clock asks its time");
-  if (ask === "how-long") {
+  if (ask === "how-long" || ask === "duration") {
     const two = scene.clocks.length === 2 && asking.length === 0;
     if (!two && (q.from === undefined || q.to === undefined))
       problems.push("question: name the clocks from and to, as the scene has more than two");
@@ -150,6 +249,16 @@ function checkClocks(
     if (from === to) problems.push("question.to: is the same clock as question.from");
     const a = minutesOf(scene.clocks[from]!.time!);
     const b = minutesOf(scene.clocks[to]!.time!);
+    if (ask === "duration") {
+      if (q.in !== undefined && q.in !== "minutes")
+        problems.push('question.in: must be "minutes", or left out for hours and minutes');
+      if (a === b) problems.push("question: the two clocks show the same time");
+      else if (q.in === "minutes" && between(a, b) > minutesMost)
+        problems.push(
+          `question.in: ${between(a, b)} minutes is more than ${minutesMost}; answer in hours and minutes`,
+        );
+      return;
+    }
     if (a % 60 !== b % 60)
       problems.push(
         "question: the minutes of the two clocks differ, so no whole hours lie between",
@@ -232,8 +341,12 @@ function check(
   }
   checkClocks(q, ask, givens, scene, problems);
   if ((offered?.choices ?? []).length > 0) {
-    if (ask === "how-long")
-      problems.push("choices: how-long answers with a number of hours, not a picture option");
+    if (ask === "how-long" || ask === "duration")
+      problems.push(
+        ask === "how-long"
+          ? "choices: how-long answers with a number of hours, not a picture option"
+          : "choices: duration answers how long it is, not by a picture option",
+      );
     else choicesOf(offered, ask, "clock", oneClock, problems);
   }
   return problems;
@@ -274,7 +387,7 @@ function solve(
     return shows(offers, minutesOf(givens.time!), []);
   }
   if (!scene) return noScene;
-  const proof = solveClocks(scene as ClockScene, question, givens);
+  const proof = solveClocks(scene as ClockScene, question, givens ?? {});
   if (offers.length === 0 || !proof.proved || !("text" in proof.answer)) return proof;
   return shows(offers, minutesOf(proof.answer.text), proof.reads);
 }
@@ -296,11 +409,36 @@ function solveClocks(s: ClockScene, question: ClockQuestion, givens: ClockGivens
       const reads = [`clocks[${i}]`, ...(question.ask === "read-time" ? [] : asking)];
       return solved({ text: timeOf(at(i) + by * 60) }, reads);
     }
-    case "how-long": {
+    case "how-long":
+    case "duration": {
       const from = indexOf(question.from, 0);
       const to = indexOf(question.to, 1);
       const reads = [`clocks[${from}]`, `clocks[${to}]`];
-      return solved({ number: ((((at(to) - at(from)) % round) + round) % round) / 60 }, reads);
+      const minutes = between(at(from), at(to));
+      if (question.ask === "how-long") return solved({ number: minutes / 60 }, reads);
+      return solved(
+        question.in === "minutes" ? { number: minutes } : { text: spoken(minutes) },
+        reads,
+      );
+    }
+    case "time-after":
+    case "time-before":
+    case "real-time": {
+      const i = indexOf(question.clock, shown[0]!);
+      const reads = [`clocks[${i}]`, ...(question.ask === "real-time" ? [] : asking)];
+      const steps = (givens.steps ?? []).reduce(
+        (a, st) => a + (st.hours ?? 0) * 60 + (st.minutes ?? 0),
+        0,
+      );
+      const by =
+        question.ask === "time-after"
+          ? steps
+          : question.ask === "time-before"
+            ? -steps
+            : givens.fast !== undefined
+              ? -givens.fast
+              : givens.slow!;
+      return solved({ text: timeOf(at(i) + by) }, reads);
     }
     default: {
       const reads = s.clocks.map((_, i) => `clocks[${i}]`);

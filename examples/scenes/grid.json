@@ -1456,5 +1456,53 @@
       { "cell": [2, 2], "side": "bottom" },
       { "cell": [3, 2], "side": "right" }
     ]
+  },
+  { "kind": "grid", "cells": [["", "", null], ["", "", ""], ["", "", ""]] },
+  {
+    "kind": "grid",
+    "cells": [
+      ["", "", "", "", ""],
+      ["", "", "", "", ""],
+      ["", "", "", "", ""],
+      ["", "", "", "", ""]
+    ],
+    "walls": [
+      { "cell": [1, 2], "side": "right" },
+      { "cell": [2, 2], "side": "right" },
+      { "cell": [2, 1], "side": "bottom" },
+      { "cell": [2, 2], "side": "bottom" },
+      { "cell": [2, 3], "side": "bottom" },
+      { "cell": [2, 4], "side": "bottom" },
+      { "cell": [2, 5], "side": "bottom" },
+      { "cell": [3, 3], "side": "right" },
+      { "cell": [4, 3], "side": "right" }
+    ]
+  },
+  {
+    "kind": "grid",
+    "cells": [["", "", "", ""], ["", "", "", ""]],
+    "walls": [{ "cell": [1, 2], "side": "right" }, { "cell": [2, 2], "side": "right" }]
+  },
+  {
+    "kind": "grid",
+    "cells": [
+      [{ "thing": "animal.goat" }, "", "", "", ""],
+      [
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" },
+        ""
+      ],
+      ["", "", "", "", ""],
+      [
+        "",
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" },
+        { "thing": "nature.rock" }
+      ],
+      ["", "", { "thing": "fruit.apple" }, "", ""]
+    ]
   }
 ]

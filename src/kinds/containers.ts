@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, formOf, listRu, type Noun, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -122,12 +124,35 @@ function columnWidth(v: Vessel, size: Size, label: string): number {
   return Math.max(s.left + size.w + s.right, textWidth(label, 15) + 6);
 }
 
-function capWords(v: Vessel, unit: string | undefined): string {
-  return `${v.ask ? "?" : v.capacity}${unit ? ` ${unit}` : ""}`;
+// A unit in Russian: a noun that takes its number's form, or an abbreviation that takes none.
+const unitsRu: Readonly<Record<string, Noun | string>> = {
+  cups: noun("f", "чашка", "чашки", "чашек", "чашки"),
+  glasses: noun("m", "стакан", "стакана", "стаканов", "стаканы"),
+  l: "л",
+  dl: "дл",
+  ml: "мл",
+};
+
+/**
+ * amountOf writes an amount with the scene's unit in the tongue: "3 l" is "3 л", "2 cups" "2
+ * чашки"; another unit is the scene's own text, translated by the tongue or refused.
+ */
+function amountOf(amount: number | "?", unit: string | undefined, tongue: Tongue): string {
+  if (!unit) return String(amount);
+  if (tongue.lang === "en") return `${amount} ${unit}`;
+  const ru = unitsRu[unit];
+  if (ru === undefined) return tongue.own(`${amount} ${unit}`);
+  return `${amount} ${typeof ru === "string" ? ru : formOf(ru, amount === "?" ? 5 : amount)}`;
 }
 
-function labelOf(v: Vessel, unit: string | undefined): string {
-  return v.label ? `${v.label}: ${capWords(v, unit)}` : capWords(v, unit);
+function capWords(v: Vessel, unit: string | undefined, tongue: Tongue): string {
+  return amountOf(v.ask ? "?" : v.capacity, unit, tongue);
+}
+
+function labelOf(v: Vessel, unit: string | undefined, tongue: Tongue = english): string {
+  return v.label
+    ? `${tongue.own(v.label)}: ${capWords(v, unit, tongue)}`
+    : capWords(v, unit, tongue);
 }
 
 /** rise gives how far above its bottom a vessel's highest point and its mouth stand. */
@@ -310,7 +335,7 @@ function drawVessel(
     pen.text(cx, y - h / 2, "?", { size: Math.max(14, rr * 1.2) });
   } else if (scene.amounts) {
     const up = (h * level) / v.capacity;
-    const words = `${level}${scene.unit ? ` ${scene.unit}` : ""}`;
+    const words = amountOf(level, scene.unit, pen.tongue);
     const yy = up >= 24 ? y - up / 2 : level === 0 ? y - 14 : y - up - 13;
     const ww = textWidth(words, 15) + 8;
     const dx = every > 0 ? 5 : 0;
@@ -454,9 +479,12 @@ function usesSink(s: ContainersScene): boolean {
 }
 
 /** layout places the columns of a row: the tap, each vessel's body, the sink. */
-function layout(s: ContainersScene): Layout {
+function layout(s: ContainersScene, tongue: Tongue = english): Layout {
   const all = sizes(s.vessels, s.steps.length);
-  const pad = Math.max(0, ...s.steps.map((st) => (st.label ? textWidth(st.label, 16) + 14 : 0)));
+  const pad = Math.max(
+    0,
+    ...s.steps.map((st) => (st.label ? textWidth(tongue.own(st.label), 16) + 14 : 0)),
+  );
   let x = pad;
   let tapX: number | undefined;
   if (usesTap(s)) {
@@ -465,7 +493,7 @@ function layout(s: ContainersScene): Layout {
   }
   const columns = s.vessels.map((v, i) => {
     const size = all[i]!;
-    const w = columnWidth(v, size, labelOf(v, s.unit));
+    const w = columnWidth(v, size, labelOf(v, s.unit, tongue));
     const sh = shapes[v.type];
     const at = x + (w - (sh.left + size.w + sh.right)) / 2 + sh.left;
     x += w + columnGap;
@@ -600,9 +628,97 @@ function sayPour(s: ContainersScene, p: Pour): string {
   return `from ${who(p.from)} into ${who(p.to)}${marked}`;
 }
 
+const vesselsRu: Readonly<Record<VesselType, Noun>> = {
+  jug: noun("m", "кувшин", "кувшина", "кувшинов", "кувшины"),
+  glass: noun("m", "стакан", "стакана", "стаканов", "стаканы"),
+  bottle: noun("f", "бутылка", "бутылки", "бутылок", "бутылки"),
+  bucket: noun("n", "ведро", "ведра", "вёдер", "вёдра"),
+  tank: noun("m", "бак", "бака", "баков", "баки"),
+};
+const vesselRu = noun("m", "сосуд", "сосуда", "сосудов", "сосуды");
+const unitRu = noun("f", "единица", "единицы", "единиц", "единицы");
+
+/** callRu names a vessel in Russian, "сосуд A" or "сосуд 2", in the case the words need. */
+function callRu(
+  s: ContainersScene,
+  i: number,
+  tongue: Tongue,
+  form: "nom" | "gen" | "prep",
+): string {
+  const word = { nom: "сосуд", gen: "сосуда", prep: "сосуде" }[form];
+  const label = s.vessels[i]!.label;
+  if (label !== undefined) return `${word} ${tongue.own(label)}`;
+  return s.vessels.length === 1 ? word : `${word} ${i + 1}`;
+}
+
+function sayLevelsRu(s: ContainersScene, levels: readonly Level[], tongue: Tongue): string {
+  const said = levels.map((l, i) => {
+    const v = s.vessels[i]!;
+    if (l === "?") return `у ${callRu(s, i, tongue, "gen")} вместо уровня знак вопроса`;
+    const name = callRu(s, i, tongue, "nom");
+    if (l === 0) return `${name} пуст`;
+    if (l === v.capacity)
+      return v.ask && !s.amounts
+        ? `${name} полон`
+        : `${name} полон: ${amountOf(l, s.unit, tongue)}`;
+    return `в ${callRu(s, i, tongue, "prep")} ${amountOf(l, s.unit, tongue)}`;
+  });
+  return listRu(said);
+}
+
+function sayPourRu(s: ContainersScene, p: Pour, tongue: Tongue): string {
+  const from = p.from === "tap" ? "из крана" : `из ${callRu(s, p.from - 1, tongue, "gen")}`;
+  const to = p.to === "out" ? "в раковину" : `в ${callRu(s, p.to - 1, tongue, "nom")}`;
+  const marked =
+    p.label !== undefined
+      ? p.label === "?"
+        ? " со знаком вопроса"
+        : ` с подписью ${tongue.own(p.label)}`
+      : p.amount !== undefined
+        ? ` с подписью ${amountOf(p.amount, s.unit, tongue)}`
+        : "";
+  return `${from} ${to}${marked}`;
+}
+
+function describeRu(s: ContainersScene, tongue: Tongue): string {
+  const one = s.vessels.length === 1;
+  const vessels = s.vessels.map((v, i) => {
+    const type = vesselsRu[v.type];
+    const what = v.color ? `${colorsRu[v.color][type.g]} ${type.one}` : type.one;
+    const cap = v.ask
+      ? ", вместо вместимости знак вопроса"
+      : ` вместимостью ${amountOf(v.capacity, s.unit, tongue)}`;
+    if (one)
+      return `${what[0]!.toUpperCase()}${what.slice(1)}${cap}${v.label ? `, подпись ${tongue.own(v.label)}` : ""}`;
+    return `${callRu(s, i, tongue, "nom")} — ${what}${cap}`;
+  });
+  const every = markStep(s);
+  const fifth = every > 0 && s.vessels.some((v) => v.capacity >= 5 * every);
+  const how = [
+    every > 0
+      ? `на ${one ? "сосуде" : "каждом сосуде"} деления, шаг делений — ${s.unit ? amountOf(every, s.unit, tongue) : counted(every, unitRu)}${fifth ? ", каждое пятое деление длиннее" : ""}`
+      : "",
+    s.amounts ? `на ${one ? "сосуде" : "каждом сосуде"} написано, сколько в нём` : "",
+  ].filter(Boolean);
+  const liquid = `Жидкость ${colorsRu[s.liquid ?? "blue"].f}.`;
+  const head = `${one ? vessels[0] : `${counted(s.vessels.length, vesselRu)} в ряд: ${vessels.join("; ")}`}${how.length ? `; ${how.join(", и ")}` : ""}. ${liquid}`;
+  const rows = s.steps.map((step, k) => {
+    const levels = sayLevelsRu(s, step.levels, tongue);
+    const label = step.label === undefined ? undefined : tongue.own(step.label);
+    if (label !== undefined && k === 0) return `Ряд ${label}: ${levels}.`;
+    if (k === 0) return s.steps.length > 1 ? `В начале ${levels}.` : `Сейчас ${levels}.`;
+    const when = label !== undefined ? `Ряд ${label}` : `Шаг ${k}`;
+    const pours = (step.pours ?? []).map((p) => sayPourRu(s, p, tongue));
+    if (pours.length === 0) return `${when}: ${levels}.`;
+    return `${when}: стрелка ${pours.join(", затем стрелка ")}; после ${pours.length > 1 ? "них" : "этого"} ${levels}.`;
+  });
+  return `${head} ${rows.join(" ")}`;
+}
+
 export const containers: Kind = {
   kind: "containers",
   members: ["kind", "vessels", "steps", "unit", "liquid", "marks", "amounts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.unit !== undefined) text(scene.unit, "unit", problems, 5);
@@ -701,7 +817,7 @@ export const containers: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ContainersScene;
-    const lay = layout(s);
+    const lay = layout(s, pen.tongue);
     const width = lay.width + 2 * margin;
     const x0 = margin;
     const reach = Math.max(
@@ -736,7 +852,11 @@ export const containers: Kind = {
         const a = { x: start.x + dir * 8, y: start.y - 5 };
         const b = { x: end.x - dir * 8, y: end.y - 5 };
         const words =
-          p.label ?? (p.amount !== undefined ? `${p.amount}${s.unit ? ` ${s.unit}` : ""}` : "");
+          p.label !== undefined
+            ? pen.tongue.own(p.label)
+            : p.amount !== undefined
+              ? amountOf(p.amount, s.unit, pen.tongue)
+              : "";
         const ends = [p.from, p.to].filter((e) => typeof e === "number").map((e) => e - 1);
         return { j, a, b, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x), ends, words };
       });
@@ -787,13 +907,18 @@ export const containers: Kind = {
       });
       if (named(k))
         s.vessels.forEach((v, i) => {
-          pen.text(middle(i), base + low + 20, labelOf(v, s.unit), { size: 15 });
+          pen.text(middle(i), base + low + 20, labelOf(v, s.unit, pen.tongue), { size: 15 });
         });
       if (step.label)
-        pen.text(x0, base - lay.sizes.reduce((m, z) => Math.max(m, z.h), 0) / 2, step.label, {
-          size: 16,
-          anchor: "start",
-        });
+        pen.text(
+          x0,
+          base - lay.sizes.reduce((m, z) => Math.max(m, z.h), 0) / 2,
+          pen.tongue.own(step.label),
+          {
+            size: 16,
+            anchor: "start",
+          },
+        );
       if (pours.some((p) => p.from === "tap")) drawTap(pen, tapAt.x, base + tapAt.y);
       if (pours.some((p) => p.to === "out")) drawSink(pen, sinkAt.x, base + sinkAt.y);
       for (const arc of arcs) {
@@ -816,8 +941,9 @@ export const containers: Kind = {
     });
     return { width, height: y + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as ContainersScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const u = s.unit ? ` ${s.unit}` : "";
     const one = s.vessels.length === 1;
     const liquid = `${colors[s.liquid ?? "blue"].word} liquid`;

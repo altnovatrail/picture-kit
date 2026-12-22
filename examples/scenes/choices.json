@@ -793,5 +793,208 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "clock", "clocks": [{ "time": "7:55" }] },
+      { "kind": "clock", "clocks": [{ "time": "8:15" }] },
+      { "kind": "clock", "clocks": [{ "time": "8:05" }] },
+      { "kind": "clock", "clocks": [{ "time": "7:05" }] },
+      { "kind": "clock", "clocks": [{ "time": "9:05" }] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.cap", "count": 1 },
+              { "thing": "thing.t-shirt", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "thing.hat", "count": 1 }, { "thing": "thing.dress", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.crown", "count": 1 },
+              { "thing": "thing.t-shirt", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "thing.cap", "count": 1 }, { "thing": "thing.dress", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.hat", "count": 1 },
+              { "thing": "thing.t-shirt", "count": 1 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "fruit.apple", "count": 1 }, { "thing": "food.milk", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "fruit.pear", "count": 1 }, { "thing": "food.juice", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "fruit.banana", "count": 1 }, { "thing": "food.milk", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [{ "thing": "fruit.apple", "count": 1 }, { "thing": "food.juice", "count": 1 }]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "fruit.banana", "count": 1 },
+              { "thing": "food.juice", "count": 1 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.hat", "count": 1 },
+              { "thing": "thing.scarf", "count": 1 },
+              { "thing": "thing.backpack", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.cap", "count": 1 },
+              { "thing": "thing.scarf", "count": 1 },
+              { "thing": "thing.basket", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.hat", "count": 1 },
+              { "thing": "thing.gloves", "count": 1 },
+              { "thing": "thing.basket", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.cap", "count": 1 },
+              { "thing": "thing.gloves", "count": 1 },
+              { "thing": "thing.backpack", "count": 1 }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "groups",
+        "groups": [
+          {
+            "holder": "none",
+            "items": [
+              { "thing": "thing.hat", "count": 1 },
+              { "thing": "thing.gloves", "count": 1 },
+              { "thing": "thing.backpack", "count": 1 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "card": "14" },
+      { "card": "17" },
+      { "card": "41" },
+      { "card": "47" },
+      { "card": "71" },
+      { "card": "74" }
+    ]
   }
 ]

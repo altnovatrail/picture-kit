@@ -1,10 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { counted, listRu, noun, ordinalRu } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { ordinal, plural, sayList } from "./magic-parts.ts";
 
@@ -245,6 +247,67 @@ function sayCell(c: string, masks: Record<string, Thing> | undefined): string {
   return thing === undefined ? `the letter ${c}` : article(wordOf(thing));
 }
 
+const namesRu: Record<Operator, { what: string; sign: string; result: string }> = {
+  "+": { what: "Сложение", sign: "знак плюс", result: "сумма" },
+  "-": { what: "Вычитание", sign: "знак минус", result: "разность" },
+  "×": { what: "Умножение", sign: "знак умножения", result: "произведение" },
+};
+// The places in the case "над" takes: "над десятками".
+const placesRu = [
+  "единицами",
+  "десятками",
+  "сотнями",
+  "тысячами",
+  "десятками тысяч",
+  "сотнями тысяч",
+  "миллионами",
+  "десятками миллионов",
+  "сотнями миллионов",
+];
+const numberRu = noun("n", "число", "числа", "чисел", "числа");
+
+function sayCellRu(c: string, masks: Record<string, Thing> | undefined, tongue: Tongue): string {
+  if (/[0-9]/.test(c)) return c;
+  if (c === "_") return "пустое окошко";
+  if (c === "*") return "звёздочка";
+  if (c === "?") return "знак вопроса";
+  const thing = masks?.[c];
+  return thing === undefined ? `буква ${c}` : nounOf(thing, tongue).one;
+}
+
+function describeRu(s: ColumnScene, tongue: Tongue): string {
+  const name = namesRu[s.operator];
+  const say = (r: Row) =>
+    cellsOf(r)
+      .map((c) => sayCellRu(c, s.masks, tongue))
+      .join(", ");
+  const k = s.operands.length;
+  const out = [
+    `${name.what} в столбик, единицы под единицами: ${counted(k, numberRu)} одно под другим, слева ${name.sign}, черта, под ней ${name.result}.`,
+  ];
+  if (s.operator === "-")
+    out.push(`Уменьшаемое: ${say(s.operands[0]!)}.`, `Вычитаемое: ${say(s.operands[1]!)}.`);
+  else
+    s.operands.forEach((r, i) => {
+      const place = ordinalRu(i + 1, "n");
+      out.push(`${place[0]!.toUpperCase()}${place.slice(1)} число: ${say(r)}.`);
+    });
+  if (s.partials)
+    out.push(
+      `Под чертой неполные произведения, каждое на один столбец левее, слева знак плюс: ${s.partials
+        .map((r, i) => `${ordinalRu(i + 1, "n")}: ${say(r)}`)
+        .join("; ")}; под ними ещё одна черта.`,
+    );
+  out.push(`${name.result[0]!.toUpperCase()}${name.result.slice(1)}: ${say(s.result)}.`);
+  if (s.carries) {
+    const marks = [...s.carries]
+      .reverse()
+      .flatMap((c, j) => (c === "." ? [] : [`${c} над ${placesRu[j]}`]));
+    out.push(`Над столбцами маленькие цифры переноса: ${listRu(marks)}.`);
+  }
+  return out.join(" ");
+}
+
 /** drawCell draws one cell of a row, centred at x, y. */
 function drawCell(pen: Pen, c: string, x: number, y: number, masks: ColumnScene["masks"]): void {
   if (c === "_") {
@@ -277,6 +340,7 @@ function drawCell(pen: Pen, c: string, x: number, y: number, masks: ColumnScene[
 export const column: Kind = {
   kind: "column",
   members: ["kind", "operator", "operands", "result", "partials", "masks", "carries", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -423,8 +487,9 @@ export const column: Kind = {
     row(s.result, 0);
     return { width: right + margin, height: y + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as ColumnScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const name = names[s.operator];
     const say = (r: Row) =>
       cellsOf(r)

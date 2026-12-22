@@ -1,16 +1,8 @@
 [
   { "grade": 1, "why": "follow five arrows on a grid, pick the cell", "skills": ["paths"] },
   { "grade": 1, "why": "continue a repeating pattern of arrows", "skills": ["paths", "patterns"] },
-  {
-    "grade": 2,
-    "why": "find the missing arrow that reaches the carrot",
-    "skills": ["routes-and-mazes"]
-  },
-  {
-    "grade": 2,
-    "why": "count how many times a two-arrow loop must run",
-    "skills": ["routes-and-mazes"]
-  },
+  { "grade": 2, "why": "find the missing arrow that reaches the carrot", "skills": ["paths"] },
+  { "grade": 2, "why": "count how many times a two-arrow loop must run", "skills": ["paths"] },
   {
     "grade": 3,
     "why": "turn a drawn path into arrow commands",
@@ -49,5 +41,11 @@
   { "grade": 1, "why": "one missing arrow on a way of five", "skills": ["paths"] },
   { "grade": 1, "why": "four arrows on a small board, where it ends", "skills": ["paths"] },
   { "grade": 1, "why": "arrows round walls to the cheese, one missing", "skills": ["paths"] },
-  { "grade": 2, "why": "a step, a jump over a rock, a step: where", "skills": ["routes-and-mazes"] }
+  { "grade": 2, "why": "a step, a jump over a rock, a step: where", "skills": ["paths"] },
+  {
+    "grade": 2,
+    "why": "seven arrows, one square each: where the hedgehog stops",
+    "skills": ["paths"]
+  },
+  { "grade": 2, "why": "a robot, a gift and three rocks: choose the program", "skills": ["paths"] }
 ]

@@ -995,5 +995,65 @@
         "label": "C"
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "label": "A", "items": [{ "thing": "thing.crayon", "count": 47, "packs": true }] },
+      { "label": "B", "items": [{ "thing": "thing.crayon", "count": 38, "packs": true }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "basket", "label": "A", "items": [{ "thing": "nature.shell", "count": 9 }] },
+      { "holder": "basket", "label": "B", "items": [{ "thing": "nature.shell", "count": 4 }] },
+      { "holder": "basket", "label": "C", "items": [{ "thing": "nature.shell", "count": 8 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "plate", "items": [{ "thing": "fruit.strawberry", "count": 4 }] },
+      { "holder": "plate", "items": [{ "thing": "fruit.strawberry", "count": 4 }] },
+      { "holder": "plate", "items": [{ "thing": "fruit.strawberry", "count": 4 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "holder": "basket", "items": [{ "thing": "fruit.tangerine", "count": 14 }] }]
+  },
+  { "kind": "groups", "groups": [{ "items": [{ "thing": "food.egg", "count": 22 }] }] },
+  {
+    "kind": "groups",
+    "groups": [{ "holder": "plate", "items": [{ "thing": "fruit.apple", "count": 7 }] }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": "animal.cow", "count": 3 }, { "thing": "animal.hen", "count": 5 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "holder": "pond", "items": [{ "thing": "animal.duck", "count": 9 }] }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": "transport.car", "count": 3 }] },
+      { "holder": "fence", "items": [] }
+    ]
+  },
+  { "kind": "groups", "groups": [{ "holder": "fence", "items": [] }] },
+  {
+    "kind": "groups",
+    "groups": [
+      { "label": "A", "items": [{ "thing": "animal.sheep", "count": 4 }] },
+      {
+        "label": "B",
+        "items": [{ "thing": "animal.hen", "count": 3 }, { "thing": "animal.duck", "count": 2 }]
+      }
+    ]
   }
 ]

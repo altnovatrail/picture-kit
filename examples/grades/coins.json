@@ -1,7 +1,7 @@
 [
   { "grade": 1, "why": "adding a few coins up to 12", "skills": ["coins"] },
   { "grade": 1, "why": "comparing a sum of 8 with four prices", "skills": ["coins"] },
-  { "grade": 2, "why": "sums of tens and twos up to 50, comparing", "skills": ["coins-and-darts"] },
+  { "grade": 2, "why": "sums of tens and twos up to 50, comparing", "skills": ["coins"] },
   {
     "grade": 3,
     "why": "fewest coins making exactly 37 from five coins",
@@ -22,8 +22,8 @@
     "why": "three-digit prices against a purse of 230",
     "skills": ["darts-and-prices"]
   },
-  { "grade": 2, "why": "a missing coin from a known total", "skills": ["coins-and-darts"] },
-  { "grade": 2, "why": "changing a note of 50 into coins", "skills": ["coins-and-darts"] },
+  { "grade": 2, "why": "a missing coin from a known total", "skills": ["coins"] },
+  { "grade": 2, "why": "changing a note of 50 into coins", "skills": ["coins"] },
   {
     "grade": 4,
     "why": "comparing three purses of mixed coins up to 100",
@@ -39,5 +39,9 @@
     "grade": 1,
     "why": "who has more money: sums of 7 and 8",
     "skills": ["coins", "compare-groups"]
-  }
+  },
+  { "grade": 2, "why": "a purse of coins up to 51", "skills": ["coins"] },
+  { "grade": 2, "why": "four piggy banks, which holds the most", "skills": ["coins"] },
+  { "grade": 2, "why": "a drum for 36 paid with a coin of 50", "skills": ["coins"] },
+  { "grade": 2, "why": "a kite for 47, which coin is hidden", "skills": ["coins"] }
 ]

@@ -3,12 +3,12 @@
   {
     "grade": 2,
     "why": "how many 2 dl glasses a 6 dl bottle fills",
-    "skills": ["rulers-jugs-and-charts"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 2,
     "why": "how many 2 l jugs fill a 10 l bucket",
-    "skills": ["rulers-jugs-and-charts"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 3,
@@ -39,7 +39,7 @@
   {
     "grade": 2,
     "why": "how much more fills each jug, reading marks",
-    "skills": ["rulers-jugs-and-charts"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 5,
@@ -121,5 +121,16 @@
     "grade": 6,
     "why": "fill a 100-litre tank exactly with 8 and 5 litre buckets",
     "skills": ["jugs-tanks-and-volume"]
+  },
+  { "grade": 2, "why": "a full jug of 12 cups fills glasses of 2", "skills": ["compare-groups"] },
+  {
+    "grade": 2,
+    "why": "two jugs of 8 and 2 cups, pour to make equal",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 2,
+    "why": "glasses of 3 cups to fill a bucket to the top",
+    "skills": ["compare-groups"]
   }
 ]

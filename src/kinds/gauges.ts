@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { agree, colorsRu, counted, listRu, measuresRu, type Noun, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing } from "../things.ts";
@@ -112,12 +114,16 @@ function ordinal(k: number): string {
   return `${k}${k === 1 ? "st" : k === 2 ? "nd" : k === 3 ? "rd" : "th"}`;
 }
 
-/** where says where a reading stands, by the number below it and the small marks after it. */
-function where(g: Gauge, v: number, beyond: string): string {
+/** spot is where a reading stands: the number below it and how many small marks after it. */
+function spot(g: Gauge, v: number): { base: number; rest: number } {
   const k = Math.round((v - g.from) / tickOf(g));
   const per = Math.round(stepOf(g) / tickOf(g));
-  const base = clean(g.from + Math.floor(k / per) * stepOf(g));
-  const rest = k % per;
+  return { base: clean(g.from + Math.floor(k / per) * stepOf(g)), rest: k % per };
+}
+
+/** where says where a reading stands, by the number below it and the small marks after it. */
+function where(g: Gauge, v: number, beyond: string): string {
+  const { base, rest } = spot(g, v);
   return rest === 0
     ? `the mark ${say(base)}`
     : `the ${ordinal(rest)} small mark ${beyond} ${say(base)}`;
@@ -146,6 +152,16 @@ function widest(g: Gauge): number {
 }
 
 type Box = { width: number; height: number };
+
+/**
+ * unitIn gives a scale's unit in the tongue: the units Russian writes after a number, "cm" as
+ * "см", stand alone here, with no number before them, so the tongue alone would refuse them.
+ */
+function unitIn(tongue: Tongue, unit: string): string {
+  if (tongue.lang === "en") return unit;
+  const turned = measuresRu(`1 ${unit}`).slice(2);
+  return turned === unit ? tongue.own(unit) : turned;
+}
 
 // --- ruler ------------------------------------------------------------------------------
 
@@ -411,8 +427,13 @@ function drawRuler(pen: Pen, g: Gauge, width: number): Box {
     if (m.big) pen.text(x, top + 33, fmt(m.v), { size: 16 });
   }
   if (g.unit)
-    pen.text(at(g.from) - 2, top + 52, g.unit, { size: 14, anchor: "start", weight: 600 });
-  if (g.label) pen.text(a - 12, top + rulerH / 2, g.label, { size: 18, anchor: "end" });
+    pen.text(at(g.from) - 2, top + 52, unitIn(pen.tongue, g.unit), {
+      size: 14,
+      anchor: "start",
+      weight: 600,
+    });
+  if (g.label)
+    pen.text(a - 12, top + rulerH / 2, pen.tongue.own(g.label), { size: 18, anchor: "end" });
   objects.forEach((o, i) => {
     const cy = top - 6 - laneH / 2 - i * laneH;
     const x1 = at(o.from);
@@ -425,7 +446,7 @@ function drawRuler(pen: Pen, g: Gauge, width: number): Box {
         "stroke-dasharray": "4 3",
       });
     drawObject(pen, o, x1, x2, cy);
-    if (o.label) pen.text(x1 - 10, cy, o.label, { size: 18, anchor: "end" });
+    if (o.label) pen.text(x1 - 10, cy, pen.tongue.own(o.label), { size: 18, anchor: "end" });
   });
   return { width, height: top + rulerH };
 }
@@ -447,7 +468,7 @@ function drawThermometer(pen: Pen, g: Gauge): Box {
   const c = colors[g.color ?? "red"];
   const bulbY = yB + 32;
   pen.el("rect", { x: 0, y: 0, width: bw, height: bulbY + 30, rx: 16, fill: soft, ...edge });
-  if (g.unit) pen.text(bw / 2, 20, g.unit, { size: 16 });
+  if (g.unit) pen.text(bw / 2, 20, unitIn(pen.tongue, g.unit), { size: 16 });
   pen.el("circle", { cx: tx, cy: bulbY, r: 16, fill: c.fill, ...edge });
   pen.el("rect", { x: tx - 8, y: yT - 16, width: 16, height: bulbY - yT, fill: "#ffffff" });
   pen.el("path", {
@@ -560,7 +581,7 @@ function drawScale(pen: Pen, g: Gauge, R: number): Box {
       pen.text(t.x, t.y, fmt(m.v), { size: labelSize });
     }
   }
-  if (g.unit) pen.text(cx, cy + R * 0.55, g.unit, { size: labelSize });
+  if (g.unit) pen.text(cx, cy + R * 0.55, unitIn(pen.tongue, g.unit), { size: labelSize });
   if (g.value !== undefined) {
     const a = turn(g, g.value);
     const tip = polar(a, R - 9);
@@ -637,7 +658,12 @@ function drawJug(pen: Pen, g: Gauge): Box {
     });
     if (m.big) pen.text(x0 + 25, yy, fmt(m.v), { size: labelSize, anchor: "start" });
   }
-  if (g.unit) pen.text(x0 + 25, y(g.to) - 21, g.unit, { size: 14, anchor: "start", weight: 600 });
+  if (g.unit)
+    pen.text(x0 + 25, y(g.to) - 21, unitIn(pen.tongue, g.unit), {
+      size: 14,
+      anchor: "start",
+      weight: 600,
+    });
   return { width: x1 + 30, height: yb + 4 };
 }
 
@@ -767,7 +793,7 @@ function checkGauge(
   if (g.broken !== undefined) oneOf(g.broken, breaks, `${path}.broken`, problems);
   if (g.objects !== undefined) {
     const len = rulerLength(s);
-    list(g.objects, `${path}.objects`, problems, 1, 3).forEach((o, i) => {
+    list(g.objects, `${path}.objects`, problems, 1, 5).forEach((o, i) => {
       const p = `${path}.objects[${i}]`;
       if (!isObj(o)) {
         problems.push(`${p}: must be an object laid from a mark to a mark`);
@@ -832,14 +858,18 @@ function sayReading(instrument: Instrument, g: Gauge): string {
   return `${on}${g.value === undefined ? "the pointer is not drawn" : `the pointer points at ${where(g, g.value, "after")}`}`;
 }
 
-function groupWords(things: readonly Thing[]): string {
+function grouped(things: readonly Thing[]): { thing: Thing; k: number }[] {
   const out: { thing: Thing; k: number }[] = [];
   for (const t of things) {
     const seen = out.find((o) => JSON.stringify(o.thing) === JSON.stringify(t));
     if (seen) seen.k++;
     else out.push({ thing: t, k: 1 });
   }
-  const parts = out.map((o) => count(o.thing, o.k));
+  return out;
+}
+
+function groupWords(things: readonly Thing[]): string {
+  const parts = grouped(things).map((o) => count(o.thing, o.k));
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
@@ -851,9 +881,142 @@ function alongOf(instrument: Instrument): string {
       : " up its side";
 }
 
+// --- words in Russian ------------------------------------------------------------------------
+
+const objectsRuOf: Record<ObjectName, Noun> = {
+  pencil: noun("m", "карандаш", "карандаша", "карандашей", "карандаши"),
+  crayon: noun("m", "мелок", "мелка", "мелков", "мелки"),
+  ribbon: noun("f", "ленточка", "ленточки", "ленточек", "ленточки"),
+  stick: noun("f", "палочка", "палочки", "палочек", "палочки"),
+  nail: noun("m", "гвоздь", "гвоздя", "гвоздей", "гвозди"),
+  caterpillar: noun("f", "гусеница", "гусеницы", "гусениц", "гусеницы"),
+};
+const smallMarkRu = noun(
+  "n",
+  "мелкое деление",
+  "мелких деления",
+  "мелких делений",
+  "мелкие деления",
+);
+/** Kitchen scales have no singular in Russian: they are counted by the collective numeral. */
+const scalesRu = ["", "", "Двое кухонных весов", "Трое кухонных весов"];
+const manyRu: Record<"ruler" | "thermometer" | "jug", Noun> = {
+  ruler: noun("f", "линейка", "линейки", "линеек", "линейки"),
+  thermometer: noun("m", "термометр", "термометра", "термометров", "термометры"),
+  jug: noun("m", "мерный кувшин", "мерных кувшина", "мерных кувшинов", "мерные кувшины"),
+};
+const nameRu: Record<Instrument, string> = {
+  ruler: "Линейка",
+  thermometer: "Термометр",
+  scale: "Кухонные весы",
+  jug: "Мерный кувшин",
+};
+const titleRu: Record<Instrument, string> = { ...nameRu, scale: "Весы" };
+const eachRu: Record<Instrument, string> = {
+  ruler: "каждой",
+  thermometer: "каждого",
+  scale: "каждых",
+  jug: "каждого",
+};
+const alongRu: Record<Instrument, string> = {
+  ruler: "вдоль края",
+  thermometer: "снизу вверх",
+  scale: "по кругу",
+  jug: "снизу вверх",
+};
+const brokenRu: Record<(typeof breaks)[number], string> = {
+  left: "слева",
+  right: "справа",
+  both: "с обеих сторон",
+};
+
+/** sayRu writes a number for the Russian words, with the decimal comma Russian takes. */
+function sayRu(v: number): string {
+  const s = String(clean(v)).replace(".", ",");
+  return s.startsWith("-") ? `минус ${s.slice(1)}` : s;
+}
+
+/** whereRu is where a reading stands after "до", in the genitive, or after "на", in the accusative. */
+function whereRu(g: Gauge, v: number, beyond: string, accusative: boolean): string {
+  const { base, rest } = spot(g, v);
+  if (rest === 0) return `${accusative ? "отметку" : "отметки"} ${sayRu(base)}`;
+  const nth = ordinalRu(rest, "n");
+  // A neuter ordinal's genitive: "первое" → "первого", "третье" → "третьего".
+  const place = accusative ? nth : `${nth.slice(0, -2)}${nth.endsWith("ье") ? "ьего" : "ого"}`;
+  return `${place} ${accusative ? "мелкое деление" : "мелкого деления"} ${beyond} ${sayRu(base)}`;
+}
+
+function sayScaleRu(g: Gauge, instrument: Instrument, tongue: Tongue): string {
+  const per = Math.round(stepOf(g) / tickOf(g));
+  const small =
+    per === 1
+      ? "мелких делений между ними нет"
+      : `между каждыми двумя числами ${counted(per - 1, smallMarkRu)}`;
+  return `шкала${g.unit ? ` в ${unitIn(tongue, g.unit)}` : ""}: ${alongRu[instrument]} числа от ${sayRu(g.from)} до ${sayRu(g.to)} через ${sayRu(stepOf(g))}, ${small}`;
+}
+
+function sayObjectsRu(g: Gauge, tongue: Tongue): string {
+  const objects = g.objects ?? [];
+  if (objects.length === 0) return "";
+  const one = (o: Laid) => {
+    const word = objectsRuOf[o.object];
+    const color = agree(colorsRu[o.color ?? objectColor[o.object]], word);
+    return `${color} ${word.one}${o.label ? ` ${tongue.own(o.label)}` : ""} от ${whereRu(g, o.from, "после", false)} до ${whereRu(g, o.to, "после", false)}`;
+  };
+  if (objects.length === 1) return ` Вдоль линейки лежит ${one(objects[0]!)}.`;
+  return ` Вдоль линейки лежат друг над другом, снизу вверх: ${objects.map(one).join("; ")}.`;
+}
+
+function sayReadingRu(instrument: Instrument, g: Gauge, tongue: Tongue): string {
+  const color = colorsRu[g.color ?? defaultColor[instrument]];
+  if (instrument === "thermometer")
+    return g.value === undefined
+      ? `${color.m} столбик не нарисован`
+      : `${color.m} столбик доходит до ${whereRu(g, g.value, "выше", false)}`;
+  if (instrument === "jug")
+    return g.value === undefined || g.value === 0
+      ? "он пуст"
+      : `${color.f} жидкость налита до ${whereRu(g, g.value, "выше", false)}`;
+  const things = g.things ?? [];
+  const on = things.length
+    ? `на чаше ${listRu(grouped(things).map((o) => count(o.thing, o.k, tongue)))}; `
+    : "чаша пуста; ";
+  return `${on}${g.value === undefined ? "стрелка не нарисована" : `стрелка указывает на ${whereRu(g, g.value, "после", true)}`}`;
+}
+
+function describeRu(s: GaugesScene, tongue: Tongue): string {
+  const gs = s.gauges;
+  const ruler = (g: Gauge, id: string) =>
+    `${g.broken ? `Обломок линейки${id}, отломанный ${brokenRu[g.broken]}` : `Линейка${id}`}, ${sayScaleRu(g, "ruler", tongue)}.${sayObjectsRu(g, tongue)}`;
+  if (gs.length === 1) {
+    const g = gs[0]!;
+    const label = g.label ? ` с подписью ${tongue.own(g.label)}` : "";
+    if (s.instrument === "ruler") return ruler(g, label);
+    return `${nameRu[s.instrument]}${label}, ${sayScaleRu(g, s.instrument, tongue)}; ${sayReadingRu(s.instrument, g, tongue)}.`;
+  }
+  const idOf = (g: Gauge, i: number) => (g.label ? tongue.own(g.label) : String(i + 1));
+  if (s.instrument === "ruler")
+    return `${counted(gs.length, manyRu.ruler)} одна под другой. ${gs.map((g, i) => ruler(g, ` ${idOf(g, i)}`)).join(" ")}`;
+  const instrument = s.instrument;
+  const many =
+    instrument === "scale" ? scalesRu[gs.length] : counted(gs.length, manyRu[instrument]);
+  const shared = sameScale(gs);
+  const head = shared
+    ? `${many} рядом, у ${eachRu[instrument]} ${sayScaleRu(gs[0]!, instrument, tongue)}.`
+    : `${many} рядом.`;
+  const each = gs.map((g, i) => {
+    const title = `${titleRu[instrument]} ${idOf(g, i)}`;
+    return shared
+      ? `${title}: ${sayReadingRu(instrument, g, tongue)}.`
+      : `${title}, ${sayScaleRu(g, instrument, tongue)}; ${sayReadingRu(instrument, g, tongue)}.`;
+  });
+  return `${head} ${each.join(" ")}`;
+}
+
 export const gauges: Kind = {
   kind: "gauges",
   members: ["kind", "instrument", "gauges"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -907,7 +1070,7 @@ export const gauges: Kind = {
         pen.text(
           x + (s.instrument === "jug" ? 68 : b.box.width / 2),
           margin + high + 20,
-          b.g.label,
+          pen.tongue.own(b.g.label),
           {
             size: 18,
           },
@@ -916,8 +1079,9 @@ export const gauges: Kind = {
     }
     return { width: x - gap + margin, height: margin + high + (labelled ? 36 : 0) + margin };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as GaugesScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const gs = s.gauges;
     const name = (g: Gauge) =>
       s.instrument === "ruler" && g.broken

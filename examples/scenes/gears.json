@@ -432,5 +432,17 @@
       { "id": "B", "teeth": 12, "next": "A", "at": "right" },
       { "id": "C", "teeth": 12, "next": "A", "at": 150 }
     ]
+  },
+  {
+    "kind": "gears",
+    "gears": [
+      { "id": "A", "teeth": 12, "color": "red", "label": "A", "turn": "clockwise" },
+      { "id": "B", "teeth": 9, "color": "blue", "label": "B", "next": "A", "at": "down-right" },
+      { "id": "C", "teeth": 12, "color": "green", "label": "C", "next": "B", "at": "up-right" },
+      { "id": "D", "teeth": 9, "color": "yellow", "label": "D", "next": "C", "at": "down-right" },
+      { "id": "E", "teeth": 12, "color": "purple", "label": "E", "next": "D", "at": "up-right" },
+      { "id": "F", "teeth": 9, "color": "orange", "label": "F", "next": "E", "at": "down-right" },
+      { "id": "G", "teeth": 12, "color": "pink", "label": "G", "next": "F", "at": "up-right" }
+    ]
   }
 ]

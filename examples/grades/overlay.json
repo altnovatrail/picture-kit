@@ -4,21 +4,13 @@
     "why": "two small cards laid together: what is coloured",
     "skills": ["mirror-and-turn"]
   },
-  {
-    "grade": 2,
-    "why": "dots on two cards: what is seen together",
-    "skills": ["flips-turns-and-folds"]
-  },
+  { "grade": 2, "why": "dots on two cards: what is seen together", "skills": ["layers"] },
   {
     "grade": 3,
     "why": "a card flipped like a mirror before laying",
     "skills": ["mirrors-and-folds"]
   },
-  {
-    "grade": 2,
-    "why": "pick two cards that together cover the grid",
-    "skills": ["flips-turns-and-folds"]
-  },
+  { "grade": 2, "why": "pick two cards that together cover the grid", "skills": ["layers"] },
   {
     "grade": 3,
     "why": "half squares on two cards join into whole ones",
@@ -34,11 +26,7 @@
     "why": "three cards, one flipped from top to bottom",
     "skills": ["turns-and-discs"]
   },
-  {
-    "grade": 2,
-    "why": "opaque colours: the upper card's colour is seen",
-    "skills": ["what-lies-on-top"]
-  },
+  { "grade": 2, "why": "opaque colours: the upper card's colour is seen", "skills": ["layers"] },
   {
     "grade": 6,
     "why": "three cards, a half turn and a mirror flip",
@@ -60,5 +48,16 @@
     "skills": ["mirror-and-turn"]
   },
   { "grade": 1, "why": "shapes on two clear cards put together", "skills": ["mirror-and-turn"] },
-  { "grade": 1, "why": "two small cards fill the square together", "skills": ["mirror-and-turn"] }
+  { "grade": 1, "why": "two small cards fill the square together", "skills": ["mirror-and-turn"] },
+  {
+    "grade": 2,
+    "why": "two clear cards: where squares meet, the top colour",
+    "skills": ["layers"]
+  },
+  { "grade": 2, "why": "half a square on top: both colours show in it", "skills": ["layers"] },
+  {
+    "grade": 2,
+    "why": "card 2 turned over like a page, then laid on",
+    "skills": ["mirror-and-turn"]
+  }
 ]

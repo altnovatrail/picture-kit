@@ -1,23 +1,23 @@
 [
   {
-    "grade": 2,
+    "grade": 3,
     "why": "five shells, take one or two: the move that wins",
-    "skills": ["winning-moves"]
+    "skills": ["winning-first-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "a short strip, steps of one or two: who wins",
-    "skills": ["winning-moves"]
+    "skills": ["winning-first-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "two equal piles: the second player copies the first",
-    "skills": ["winning-moves"]
+    "skills": ["winning-first-moves"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "a small bar: count the breaks to see who wins",
-    "skills": ["winning-moves"]
+    "skills": ["winning-first-moves"]
   },
   {
     "grade": 3,

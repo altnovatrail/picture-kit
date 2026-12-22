@@ -24,8 +24,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * It takes no givens.
  */
 export type GearsQuestion =
-  | { ask: "turn-of"; of?: string }
-  | { ask: "same-way-as" | "how-many-same-way"; of?: string };
+  { ask: "turn-of"; of?: string } | { ask: "same-way-as" | "how-many-same-way"; of?: string };
 
 const members = {
   "turn-of": ["of"],

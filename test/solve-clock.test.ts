@@ -312,7 +312,7 @@ test("digits, mirrors and questions the scene does not fit are refused", () => {
     ["clocks: more than one clock asks its time"],
   );
   assert.deepEqual(refused(gallery[0], { ask: "what-time" }), [
-    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock",
+    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time",
   ]);
 });
 
@@ -325,5 +325,132 @@ test("the facts are the clocks, or the options, and no scene proves nothing", ()
   ]);
   assert.equal(clockSolver.facts(choices[15] as never).length, 5);
   assert.equal(clockSolver.solve(undefined, { ask: "read-time" }, {}).proved, false);
-  assert.equal(clockSolver.questions.length, 6);
+  assert.equal(clockSolver.questions.length, 10);
+});
+
+test("grade 2 moves a clock on or back by hours and minutes, and says how long", () => {
+  const ab = (a: string, b: string) => ({
+    kind: "clock",
+    clocks: [
+      { time: a, label: "A" },
+      { time: b, label: "B" },
+    ],
+  });
+  const steps = (...s: object[]) => ({ steps: s });
+  assert.deepEqual(answer(one("9:45"), { ask: "time-after" }, steps({ minutes: 30 })), {
+    text: "10:15",
+  });
+  assert.deepEqual(
+    answer(one("11:40"), { ask: "time-after" }, steps({ hours: 1 }, { minutes: 25 })),
+    { text: "1:05" },
+  );
+  assert.deepEqual(answer(one("1:10"), { ask: "time-before" }, steps({ hours: 2, minutes: 15 })), {
+    text: "10:55",
+  });
+  const asking = { kind: "clock", clocks: [{ time: "3:20", label: "A" }, { ask: true }] };
+  const after = prove("clock", asking, { ask: "time-after", clock: "A" }, steps({ minutes: 50 }));
+  assert.deepEqual(after, {
+    proved: true,
+    answer: { text: "4:10" },
+    reads: ["clocks[0]", "clocks[1]"],
+  });
+  assert.deepEqual(answer(ab("8:40", "9:25"), { ask: "duration" }), { text: "45 minutes" });
+  assert.deepEqual(answer(ab("10:00", "11:00"), { ask: "duration" }), { text: "1 hour" });
+  assert.deepEqual(answer(ab("11:30", "1:30"), { ask: "duration" }), { text: "2 hours" });
+  assert.deepEqual(answer(ab("7:50", "9:15"), { ask: "duration", from: "A", to: "B" }), {
+    text: "1 hour 25 minutes",
+  });
+  assert.deepEqual(answer(ab("7:50", "9:15"), { ask: "duration", in: "minutes" }), {
+    number: 85,
+  });
+  assert.deepEqual(answer(ab("2:00", "4:05"), { ask: "duration" }), { text: "2 hours 5 minutes" });
+  assert.deepEqual(answer(one("8:05"), { ask: "real-time" }, { fast: 10 }), { text: "7:55" });
+  assert.deepEqual(answer(one("12:50"), { ask: "real-time" }, { slow: 15 }), { text: "1:05" });
+  const task = {
+    solver: "clock",
+    scene: one("9:45"),
+    question: { ask: "time-after" },
+    givens: steps({ minutes: 30 }),
+    options: times("10:15", "9:15", "10:45", "9:75", "12:45"),
+    key: 0,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const pick = {
+    solver: "clock",
+    scene: one("8:05"),
+    question: { ask: "real-time" },
+    givens: { fast: 10 },
+    ...offer("8:15", "7:55", "8:05", "7:05", "9:05"),
+    key: 1,
+  };
+  for (const t of turns(pick)) assert.deepEqual(checkTask(t), []);
+});
+
+test("the questions of grade 2 refuse minutes not in fives, bad steps and the wrong clocks", () => {
+  const ab = { kind: "clock", clocks: [{ time: "8:40" }, { time: "8:40" }] };
+  assert.deepEqual(refused(one("9:43"), { ask: "time-after" }, { steps: [{ minutes: 5 }] }), [
+    "clocks[0].time: time-after reads minutes in fives",
+  ]);
+  assert.deepEqual(
+    refused(one("9:45"), { ask: "time-before" }, { steps: [{ minutes: 7 }, {}, 2, { hours: 13 }] }),
+    [
+      "givens.steps: must hold at most 3",
+      "givens.steps[0].minutes: must be a multiple of five",
+      "givens.steps[1]: a step moves the time on",
+      'givens.steps[2]: must be a step, as {"hours": 1, "minutes": 15}',
+      "givens.steps[3].hours: must be from 0 to 12",
+    ],
+  );
+  assert.deepEqual(refused(one("9:45"), { ask: "time-after" }), [
+    'givens: must give the steps, as {"steps": [{"hours": 1, "minutes": 15}]}',
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "time-after" }, { steps: [{ hours: 1 }] }), [
+    "scene: time-after reads a scene of clocks, and the task has none",
+  ]);
+  assert.deepEqual(refused(ab, { ask: "duration" }), [
+    "question: the two clocks show the same time",
+  ]);
+  assert.deepEqual(
+    refused(
+      { kind: "clock", clocks: [{ time: "8:00" }, { time: "10:00" }] },
+      {
+        ask: "duration",
+        in: "minutes",
+      },
+    ),
+    ["question.in: 120 minutes is more than 100; answer in hours and minutes"],
+  );
+  assert.deepEqual(
+    refused(
+      { kind: "clock", clocks: [{ time: "8:00" }, { time: "9:00" }] },
+      { ask: "duration", in: "hours" },
+    ),
+    ['question.in: must be "minutes", or left out for hours and minutes'],
+  );
+  assert.deepEqual(
+    refused(
+      { kind: "clock", clocks: [{ time: "8:00" }, { time: "9:00" }] },
+      { ask: "duration" },
+      undefined,
+      offer("1:00", "2:00"),
+    ),
+    ["choices: duration answers how long it is, not by a picture option"],
+  );
+  assert.deepEqual(refused(one("9:45"), { ask: "real-time" }, { fast: 10, slow: 5 }), [
+    "givens: give exactly one of fast and slow",
+  ]);
+  assert.deepEqual(refused(one("9:45"), { ask: "real-time" }, { fast: 12 }), [
+    "givens.fast: must be a multiple of five",
+  ]);
+  assert.deepEqual(refused(one("9:45"), { ask: "real-time" }), [
+    'givens: must say whether the clock is fast or slow, as {"fast": 10}',
+  ]);
+  assert.deepEqual(
+    refused(
+      { kind: "clock", clocks: [{ time: "9:45" }, { ask: true }] },
+      { ask: "real-time" },
+      { slow: 5 },
+    ),
+    ["clocks[1]: real-time reads a clock that shows its time"],
+  );
 });

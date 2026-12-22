@@ -1,10 +1,13 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, nameOf, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { type Adjective, agree, colorsRu, counted, type Noun, noun, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, type Thing, nounOf as thingNoun, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 
 /**
@@ -586,7 +589,11 @@ type Plan = {
   ring?: { r: number; card: string[]; labelR: number };
 };
 
-function planOf(s: SignsScene): Plan {
+function planOf(s: SignsScene, tongue: Tongue = english): Plan {
+  const ru = tongue.lang === "ru";
+  const say = (x: Says) => (ru ? wordsRu(s, x, tongue) : wordsOf(s, x));
+  const wrap = ru ? wrappedRu : wrapped;
+  const rule = ru ? ruleRu(s, tongue) : ruleWords(s);
   const layout = layoutOf(s);
   const k = s.items.length;
   const prizeRoom = s.prize === undefined ? 0 : 44;
@@ -595,9 +602,9 @@ function planOf(s: SignsScene): Plan {
     const labelR = r + peopleSize / 2 + 18;
     // The card in the middle keeps its corners clear of the people: as wide as three lines let it.
     const room = r - peopleSize / 2 - 10;
-    const card = wrapped(wordsOf(s, s.all!), 2 * Math.sqrt(room ** 2 - 47 ** 2) - 24, 15);
+    const card = wrap(say(s.all!), 2 * Math.sqrt(room ** 2 - 47 ** 2) - 24, 15);
     const width = 2 * (labelR + 14);
-    const banner = wrapped(ruleWords(s), width - 24 - prizeRoom, bannerSize);
+    const banner = wrap(rule, width - 24 - prizeRoom, bannerSize);
     return {
       cell: 0,
       columns: 1,
@@ -612,13 +619,26 @@ function planOf(s: SignsScene): Plan {
   const columns = columnsOf(s);
   const rows = Math.ceil(k / columns);
   const cell = Math.min(180, Math.floor(wide / columns));
-  const signs = s.items.map((_, i) => wrapped(wordsOf(s, saysOf(s, i)), cell - 26, signSize));
+  const signs = s.items.map((_, i) => wrap(say(saysOf(s, i)), cell - 26, signSize));
   const plates = Array.from({ length: rows }, (_, r) =>
     Math.max(...signs.slice(r * columns, (r + 1) * columns).map((l) => l.length)),
   );
   const width = Math.max(cell * columns, 300);
-  const banner = wrapped(ruleWords(s), width - 24 - prizeRoom, bannerSize);
+  const banner = wrap(rule, width - 24 - prizeRoom, bannerSize);
   return { cell, columns, rows, signs, plates, banner, width };
+}
+
+/** misfits lists the signs whose words do not fit their board. */
+function misfits(plan: Plan): string[] {
+  const out: string[] = [];
+  plan.signs.forEach((lines, i) => {
+    const widest = Math.max(...lines.map((l) => textWidth(l, signSize)));
+    if (lines.length > mostLines || widest > plan.cell - 26)
+      out.push(
+        `items[${i}].says: its words do not fit a sign ${plan.cell} px wide; use fewer in a row or a shorter label`,
+      );
+  });
+  return out;
 }
 
 function drawContainer(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top: number): void {
@@ -736,8 +756,8 @@ function drawContainer(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top
   }
 }
 
-const cardWidth = (card: readonly string[]) =>
-  Math.max(textWidth("Each one says:", 14), ...card.map((l) => textWidth(l, 15))) + 24;
+const cardWidth = (card: readonly string[], head: string) =>
+  Math.max(textWidth(head, 14), ...card.map((l) => textWidth(l, 15))) + 24;
 const cardHeight = (card: readonly string[]) => card.length * 20 + 34;
 
 /** drawPerson draws one who speaks: a disc, coloured if the item has a fill, with the thing on it. */
@@ -830,7 +850,12 @@ function drawBanner(pen: Pen, s: SignsScene, plan: Plan): number {
 }
 
 function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
-  const plan = planOf(s);
+  const tongue = pen.tongue;
+  const plan = planOf(s, tongue);
+  // A sign's words in another language may not fit the board their English fitted.
+  const misfit = tongue.lang === "en" ? [] : misfits(plan);
+  if (misfit.length > 0) throw new SceneError(misfit);
+  const head = tongue.lang === "ru" ? "Каждый говорит:" : "Each one says:";
   const y0 = drawBanner(pen, s, plan);
   const people = lookOf(s) === "people";
   if (plan.ring) {
@@ -847,7 +872,7 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       "stroke-dasharray": "6 6",
     });
     const ch = cardHeight(card);
-    const cw = cardWidth(card);
+    const cw = cardWidth(card, head);
     pen.add('<g class="sign">');
     pen.el("rect", {
       x: cx - cw / 2,
@@ -859,7 +884,7 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       stroke: ink,
       "stroke-width": outline,
     });
-    pen.text(cx, cy - ch / 2 + 15, "Each one says:", {
+    pen.text(cx, cy - ch / 2 + 15, head, {
       size: 14,
       weight: 500,
       fill: colors.gray.dark,
@@ -874,7 +899,9 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       pen.add('<g class="item">');
       drawPerson(pen, item, cx + r * Math.cos(a), cy + r * Math.sin(a));
       pen.add("</g>");
-      pen.text(cx + labelR * Math.cos(a), cy + labelR * Math.sin(a), item.label, { size: 17 });
+      pen.text(cx + labelR * Math.cos(a), cy + labelR * Math.sin(a), tongue.own(item.label), {
+        size: 17,
+      });
     });
     return { width: plan.width + 2 * margin, height: cy + labelR + 14 + margin };
   }
@@ -901,7 +928,7 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       if (people) drawPerson(pen, item, cx, itemTop + itemTall / 2 + 4);
       else drawContainer(pen, s, item, cx, itemTop);
       pen.add("</g>");
-      pen.text(cx, itemTop + itemTall + 18, item.label, { size: 17 });
+      pen.text(cx, itemTop + itemTall + 18, tongue.own(item.label), { size: 17 });
     }
     top = itemTop + itemTall + 34;
   }
@@ -966,11 +993,399 @@ function usesSides(s: SignsScene): boolean {
   );
 }
 
+// --- words in Russian -------------------------------------------------------------------
+
+/** An item of a look in Russian: its noun, and the phrases a sentence of the picture puts it in. */
+type SpotRu = {
+  noun: Noun;
+  /** Where a thing is in or behind it, before its label: «в коробке», «за дверью». */
+  at: string;
+  /** Where its sign is, before its label: «на коробке», «у норы». */
+  on: string;
+  next: string;
+  /** The word for this one after «над» and «под». */
+  that: string;
+  /** One of them, opening the sentence that hides the prize. */
+  one: string;
+};
+const spotsRu: Record<Exclude<Look, "people">, SpotRu> = {
+  boxes: {
+    noun: noun("f", "коробка", "коробки", "коробок", "коробки"),
+    at: "в коробке",
+    on: "на коробке",
+    next: "в соседней коробке",
+    that: "этой",
+    one: "В одной из коробок",
+  },
+  chests: {
+    noun: noun("m", "сундук", "сундука", "сундуков", "сундуки"),
+    at: "в сундуке",
+    on: "на сундуке",
+    next: "в соседнем сундуке",
+    that: "этим",
+    one: "В одном из сундуков",
+  },
+  doors: {
+    noun: noun("f", "дверь", "двери", "дверей", "двери"),
+    at: "за дверью",
+    on: "на двери",
+    next: "за соседней дверью",
+    that: "этой",
+    one: "За одной из дверей",
+  },
+  burrows: {
+    noun: noun("f", "нора", "норы", "нор", "норы"),
+    at: "в норе",
+    on: "у норы",
+    next: "в соседней норе",
+    that: "этой",
+    one: "В одной из нор",
+  },
+};
+
+/** The words of gold in Russian, for the looks the rule gold takes. */
+type GoldRu = {
+  empty: string;
+  this: string;
+  inThis: string;
+  /** After «в» and a count: one, and more. */
+  inOne: string;
+  inMany: string;
+  none: string;
+  allNear: string;
+  inAllNear: string;
+  oneNear: string;
+  inOneNear: string;
+  rule: string;
+};
+const goldRu: Record<"boxes" | "chests", GoldRu> = {
+  boxes: {
+    empty: "пустая",
+    this: "Эта коробка",
+    inThis: "В этой коробке",
+    inOne: "коробке",
+    inMany: "коробках",
+    none: "Ни в одной коробке",
+    allNear: "Все соседние коробки",
+    inAllNear: "Во всех соседних коробках",
+    oneNear: "Хотя бы одна соседняя коробка",
+    inOneNear: "Хотя бы в одной соседней коробке",
+    rule: "На коробке с золотом надпись верна, на пустой — неверна.",
+  },
+  chests: {
+    empty: "пустой",
+    this: "Этот сундук",
+    inThis: "В этом сундуке",
+    inOne: "сундуке",
+    inMany: "сундуках",
+    none: "Ни в одном сундуке",
+    allNear: "Все соседние сундуки",
+    inAllNear: "Во всех соседних сундуках",
+    oneNear: "Хотя бы один соседний сундук",
+    inOneNear: "Хотя бы в одном соседнем сундуке",
+    rule: "На сундуке с золотом надпись верна, на пустом — неверна.",
+  },
+};
+
+const prizeNounRu = noun("m", "приз", "приза", "призов", "призы");
+const liarRu = noun("m", "лжец", "лжеца", "лжецов", "лжецы");
+const knightRu = noun("m", "рыцарь", "рыцаря", "рыцарей", "рыцари");
+const personRu = noun("m", "человек", "человека", "человек", "люди");
+const animalRu = noun("n", "животное", "животных", "животных", "животные");
+const heroRu = noun("m", "герой", "героя", "героев", "герои");
+const hiddenRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
+
+const spotOf = (s: SignsScene) => spotsRu[lookOf(s) as Exclude<Look, "people">];
+const goldOf = (s: SignsScene) => goldRu[lookOf(s) as "boxes" | "chests"];
+const prizeRuOf = (s: SignsScene, tongue: Tongue) =>
+  s.prize === undefined ? prizeNounRu : thingNoun(s.prize, tongue);
+const right = (yes: boolean) => (yes ? "верна" : "неверна");
+
+/**
+ * byRu names whom a prize is with: «у Бена» by a name of the table in its genitive, «у A» by a
+ * letter or a number; a label in words the kind cannot decline it names in the nominative, «у того,
+ * кого зовут Лев».
+ */
+function byRu(label: string, tongue: Tongue): string {
+  const name = nameOf(label);
+  if (name) return `у ${name.ru.gen}`;
+  const own = tongue.own(label);
+  return /\p{L}{2}/u.test(own) ? `у того, кого зовут ${own}` : `у ${own}`;
+}
+
+/** onRu is a colour after «на» before a masculine noun: «на красном круге». */
+function onRu(color: Adjective): string {
+  return color.m
+    .replace(/[ыо]й$/, "ом")
+    .replace(/([гкх])ий$/, "$1ом")
+    .replace(/ий$/, "ем");
+}
+
+function prizeWordsRu(s: SignsScene, says: { prize: Where; at?: string }, tongue: Tongue) {
+  const P = capital(prizeRuOf(s, tongue).one);
+  if (lookOf(s) === "people") {
+    switch (says.prize) {
+      case "here":
+        return `${P} у меня.`;
+      case "not-here":
+        return `${P} не у меня.`;
+      case "in":
+        return `${P} ${byRu(says.at!, tongue)}.`;
+      case "not-in":
+        return `${P} не ${byRu(says.at!, tongue)}.`;
+      case "left":
+        return `${P} у кого-то слева от меня.`;
+      case "right":
+        return `${P} у кого-то справа от меня.`;
+      case "next":
+        return `${P} у кого-то из моих соседей.`;
+      case "above":
+        return `${P} у того, кто надо мной.`;
+      default:
+        return `${P} у того, кто подо мной.`;
+    }
+  }
+  const b = spotOf(s);
+  switch (says.prize) {
+    case "here":
+      return `${P} здесь.`;
+    case "not-here":
+      return `${P} не здесь.`;
+    case "in":
+      return `${P} ${b.at} ${tongue.own(says.at!)}.`;
+    case "not-in":
+      return `${P} не ${b.at} ${tongue.own(says.at!)}.`;
+    case "left":
+      return `${P} где-то слева.`;
+    case "right":
+      return `${P} где-то справа.`;
+    case "next":
+      return `${P} ${b.next}.`;
+    case "above":
+      return `${P} ${b.at} над ${b.that}.`;
+    default:
+      return `${P} ${b.at} под ${b.that}.`;
+  }
+}
+
+function isWordsRu(s: SignsScene, says: { is: "liar" | "knight"; of: string }, tongue: Tongue) {
+  const knight = says.is === "knight";
+  if (lookOf(s) === "people") {
+    const truth = isPrizeRule(s.rule);
+    if (says.of === "me")
+      return truth
+        ? knight
+          ? "Я говорю правду."
+          : "Я лгу."
+        : `Я — ${knight ? "рыцарь" : "лжец"}.`;
+    const who =
+      (
+        {
+          left: "Мой сосед слева",
+          right: "Мой сосед справа",
+          above: "Тот, кто надо мной,",
+          below: "Тот, кто подо мной,",
+          opposite: "Тот, кто напротив меня,",
+        } as Record<string, string>
+      )[says.of] ?? tongue.own(says.of);
+    return truth
+      ? `${who} ${knight ? "говорит правду" : "лжёт"}.`
+      : `${who} — ${knight ? "рыцарь" : "лжец"}.`;
+  }
+  const b = spotOf(s);
+  const sides = { left: "слева", right: "справа" } as Record<string, string>;
+  if (s.rule === "gold") {
+    const g = goldOf(s);
+    if (says.of === "me") return knight ? `${g.inThis} золото.` : `${g.this} ${g.empty}.`;
+    const which =
+      sides[says.of] ??
+      (says.of === "above"
+        ? `над ${b.that}`
+        : says.of === "below"
+          ? `под ${b.that}`
+          : tongue.own(says.of));
+    return knight
+      ? `${capital(b.at)} ${which} золото.`
+      : `${capital(b.noun.one)} ${which} ${g.empty}.`;
+  }
+  if (says.of === "me") return `Эта надпись ${right(knight)}.`;
+  const which =
+    sides[says.of] ??
+    (says.of === "above"
+      ? "над этой"
+      : says.of === "below"
+        ? "под этой"
+        : `${b.on} ${tongue.own(says.of)}`);
+  return `Надпись ${which} ${right(knight)}.`;
+}
+
+function neighbourWordsRu(s: SignsScene, g: Group): string {
+  if (lookOf(s) === "people") {
+    const all = layoutOf(s) === "ring" ? "Оба моих соседа" : "Все мои соседи";
+    switch (g) {
+      case "liars":
+        return `${all} — лжецы.`;
+      case "knights":
+        return `${all} — рыцари.`;
+      case "mixed":
+        return "Один мой сосед — рыцарь, а другой — лжец.";
+      case "a-liar":
+        return "Хотя бы один из моих соседей — лжец.";
+      default:
+        return "Хотя бы один из моих соседей — рыцарь.";
+    }
+  }
+  if (s.rule === "gold") {
+    const gold = goldOf(s);
+    switch (g) {
+      case "liars":
+        return `${gold.allNear} пустые.`;
+      case "knights":
+        return `${gold.inAllNear} золото.`;
+      case "a-liar":
+        return `${gold.oneNear} ${gold.empty}.`;
+      default:
+        return `${gold.inOneNear} золото.`;
+    }
+  }
+  switch (g) {
+    case "liars":
+      return "Все соседние надписи неверны.";
+    case "knights":
+      return "Все соседние надписи верны.";
+    case "a-liar":
+      return "Хотя бы одна соседняя надпись неверна.";
+    default:
+      return "Хотя бы одна соседняя надпись верна.";
+  }
+}
+
+function countWordsRu(s: SignsScene, k: number, liars: boolean): string {
+  if (lookOf(s) === "people") {
+    if (k === 0) return `Среди нас нет ${liars ? liarRu.many : knightRu.many}.`;
+    return `Среди нас ровно ${counted(k, liars ? liarRu : knightRu)}.`;
+  }
+  if (s.rule === "gold") {
+    const b = spotOf(s);
+    const g = goldOf(s);
+    if (k === 0) return liars ? `Пустых ${b.noun.many} нет.` : `${g.none} нет золота.`;
+    return liars
+      ? `Ровно ${counted(k, b.noun)} ${plural(k, g.empty, "пустые", "пустые")}.`
+      : `Золото ровно в ${k} ${plural(k, g.inOne, g.inMany, g.inMany)}.`;
+  }
+  if (k === 0) return `Среди этих надписей нет ${liars ? "неверных" : "верных"}.`;
+  const yes = plural(k, right(!liars), `${liars ? "не" : ""}верны`, `${liars ? "не" : ""}верны`);
+  return `Ровно ${k} из этих надписей ${yes}.`;
+}
+
+/** wordsRu words a statement in Russian, the way its item says it. */
+export function wordsRu(s: SignsScene, says: Says, tongue: Tongue): string {
+  if ("prize" in says) return prizeWordsRu(s, says, tongue);
+  if ("is" in says) return isWordsRu(s, says, tongue);
+  if ("neighbours" in says) return neighbourWordsRu(s, says.neighbours);
+  if ("liars" in says) return countWordsRu(s, says.liars, true);
+  return countWordsRu(s, says.knights, false);
+}
+
+function ruleRu(s: SignsScene, tongue: Tongue): string {
+  const people = lookOf(s) === "people";
+  const p = prizeRuOf(s, tongue);
+  const hide =
+    s.prize === undefined
+      ? ""
+      : people
+        ? `У кого-то из них ${p.one}. `
+        : `${spotOf(s).one} ${hiddenRu[p.g]} ${p.one}. `;
+  switch (s.rule) {
+    case "one-true":
+      return `${hide}${people ? "Ровно один из них говорит правду." : "Ровно одна надпись верна."}`;
+    case "one-false":
+      return `${hide}${people ? "Ровно один из них лжёт." : "Ровно одна надпись неверна."}`;
+    case "all-false":
+      return `${hide}${people ? "Все они лгут." : "Все надписи неверны."}`;
+    case "knights-liars":
+      return `${hide}Каждый из них — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт.`;
+    default:
+      return goldOf(s).rule;
+  }
+}
+
+/**
+ * wrappedRu wraps Russian words as wrapped does, keeping a dash, a letter and a number off the start
+ * of a line and a short preposition off the end of one.
+ */
+function wrappedRu(words: string, width: number, size: number): string[] {
+  const bound = words
+    .replaceAll(" — ", "\u00a0— ")
+    .replace(/ (?=[A-Z0-9]{1,3}\b)/g, "\u00a0")
+    .replace(/(?<=^|[ \u00a0])(в|во|у|с|за|на|над|под|из|от|не|ни) /giu, "$1\u00a0");
+  return wrapped(bound, width, size).map((l) => l.replaceAll("\u00a0", " "));
+}
+
+function sayItemRu(s: SignsScene, item: SignsItem, tongue: Tongue): string {
+  const label = tongue.own(item.label);
+  if (lookOf(s) === "people") {
+    const thing = wordOf(item.thing ?? "person.child", 1, tongue);
+    return `${label} — ${thing}${item.fill ? ` на ${onRu(colorsRu[item.fill])} круге` : ""}`;
+  }
+  const b = spotOf(s);
+  return `${b.noun.one} ${label}${item.fill ? `, ${agree(colorsRu[item.fill], b.noun)}` : ""}`;
+}
+
+function speakersRu(s: SignsScene): Noun {
+  if (lookOf(s) !== "people") return spotOf(s).noun;
+  const things = s.items.map((it) => it.thing ?? "person.child");
+  if (things.every((t) => typeof t === "string" && t.startsWith("animal."))) return animalRu;
+  if (things.every((t) => typeof t === "string" && t.startsWith("person."))) return personRu;
+  return heroRu;
+}
+
+function sayLayoutRu(s: SignsScene, tongue: Tongue): string {
+  const k = s.items.length;
+  const head = counted(k, speakersRu(s));
+  const items = s.items.map((it) => sayItemRu(s, it, tongue));
+  if (layoutOf(s) === "ring")
+    return `${head} стоят по кругу; по часовой стрелке, начиная сверху: ${items.join("; ")}.`;
+  if (layoutOf(s) === "row") return `${head} стоят в ряд, слева направо: ${items.join("; ")}.`;
+  const c = columnsOf(s);
+  const rows = Math.ceil(k / c);
+  const names =
+    rows === 2 ? ["Верхний ряд", "Нижний ряд"] : ["Верхний ряд", "Средний ряд", "Нижний ряд"];
+  const lines = names.map(
+    (name, r) => `${name}, слева направо: ${items.slice(r * c, (r + 1) * c).join("; ")}.`,
+  );
+  return `${head} стоят в ${rows} ряда по ${c}. ${lines.join(" ")}`;
+}
+
+function describeRu(s: SignsScene, tongue: Tongue): string {
+  const quoted = (says: Says) => `«${wordsRu(s, says, tongue).replace(/\.$/, "")}».`;
+  const said = s.all
+    ? [`Каждый говорит: ${quoted(s.all)}`]
+    : s.items.map((item) =>
+        lookOf(s) === "people"
+          ? `${tongue.own(item.label)} говорит: ${quoted(item.says!)}`
+          : `${capital(spotOf(s).on)} ${tongue.own(item.label)} надпись: ${quoted(item.says!)}`,
+      );
+  const out = [sayLayoutRu(s, tongue), ruleRu(s, tongue), ...said];
+  if (usesSides(s))
+    out.push(
+      "Слева и справа — как на картинке. «Слева» и «справа» без «где-то» и «кто-то» — это ближайший сосед в том же ряду, а «где-то слева» и «у кого-то слева» — любой левее в том же ряду, «где-то справа» и «у кого-то справа» — любой правее.",
+    );
+  if (layoutOf(s) === "grid" && usesNeighbours(s))
+    out.push(
+      lookOf(s) === "people"
+        ? "Соседи — те, у кого общая сторона."
+        : `Соседние ${spotOf(s).noun.pl} — те, у которых общая сторона.`,
+    );
+  return out.join(" ");
+}
+
 // --- the kind ---------------------------------------------------------------------------
 
 export const signs: Kind = {
   kind: "signs",
   members: ["kind", "look", "layout", "columns", "items", "all", "rule", "prize", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -1028,14 +1443,7 @@ export const signs: Kind = {
         else checkSays(item.says, `items[${i}].says`, problems, { s, labels, i });
       });
     if (problems.length > before) return;
-    const plan = planOf(s);
-    plan.signs.forEach((lines, i) => {
-      const widest = Math.max(...lines.map((l) => textWidth(l, signSize)));
-      if (lines.length > mostLines || widest > plan.cell - 26)
-        problems.push(
-          `items[${i}].says: its words do not fit a sign ${plan.cell} px wide; use fewer in a row or a shorter label`,
-        );
-    });
+    problems.push(...misfits(planOf(s)));
     if (problems.length > before) return;
     const all = worlds(s);
     if (all.length === 0)
@@ -1047,8 +1455,9 @@ export const signs: Kind = {
   draw(scene: Obj, pen: Pen) {
     return layout(scene as unknown as SignsScene, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as SignsScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const out = [sayLayout(s), ruleWords(s), ...sayStatements(s)];
     if (usesSides(s))
       out.push(

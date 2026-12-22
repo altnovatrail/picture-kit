@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { branches, type TreeNode } from "../src/kinds/branches.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -328,7 +332,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/branches.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(scenes.length, 11);
+  assert.equal(scenes.length, 13);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const a = drawn(scene);
@@ -341,4 +345,196 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
+});
+
+test("the words of branches in Russian: a decision tree, a tree across, alike nodes and a bracket", () => {
+  const ru = new Tongue("ru", { "Is it red?": "Оно красное?", "Is it big?": "Оно большое?" });
+  const scenes = examples("branches") as Obj[];
+  const tree = {
+    kind: "branches",
+    root: {
+      label: "Is it red?",
+      children: [
+        {
+          branch: "yes",
+          label: "Is it big?",
+          children: [
+            { branch: "yes", thing: "fruit.apple" },
+            { branch: "no", ask: true },
+          ],
+        },
+        { branch: "no", label: "Tom", color: "green" },
+      ],
+    },
+  };
+  assert.equal(
+    branches.describe(tree, ru),
+    "Схема-дерево растёт сверху вниз, наверху — «Оно красное?»; линии соединяют каждый узел с узлами под ним. Под узлом «Оно красное?»: «Оно большое?» на ветке «да» и «Том» (зелёный фон) на ветке «нет». Под узлом «Оно большое?»: яблоко на ветке «да» и ? на ветке «нет».",
+  );
+  // "yes" and "no" on the lines are the kind's own words; the labels come from the texts and the table of names.
+  const said = render(tree, noto, {
+    lang: "ru",
+    texts: { "Is it red?": "Оно красное?", "Is it big?": "Оно большое?" },
+  });
+  assert.deepEqual(drawnWords(said.svg), [
+    "да",
+    "да",
+    "нет",
+    "нет",
+    "Оно красное?",
+    "Оно большое?",
+    "?",
+    "Том",
+  ]);
+  assert.equal(said.alt, branches.describe(tree, ru));
+  // The texts may word the lines of a tree that are not "yes" and "no".
+  const morse = render(scenes[10], noto, { lang: "ru", texts: { start: "начало" } });
+  assert.match(morse.alt, /^Схема-дерево растёт сверху вниз, наверху — «начало» \(серый фон\);/);
+  assert.match(morse.alt, / Под узлом «A»: «R» на ветке «•» и \? на ветке «–»\./);
+  // A tree across, with things where its nodes are: its words say what each parent shows.
+  const lunch = branches.describe(scenes[5]!, new Tongue("ru", { Lunch: "Обед" }));
+  assert.equal(
+    lunch,
+    "Схема-дерево растёт слева направо, слева — «Обед» (зелёный фон); линии соединяют каждый узел с узлами справа от него. Справа от узла «Обед» (зелёный фон): кусок пиццы, пирог и стопка блинов. Справа от узла, где нарисован кусок пиццы: коробка сока и стакан молока. Справа от узла, где нарисован пирог: коробка сока и стакан молока. Справа от узла, где нарисована стопка блинов: коробка сока и ?.",
+  );
+  // Alike parents are told apart by their row or column and their place in it.
+  const alike = (grow: string) => ({
+    kind: "branches",
+    grow,
+    root: {
+      label: "1",
+      children: [
+        {
+          label: "2",
+          children: [0, 1, 2].map(() => ({ thing: "food.juice", children: [{ label: "3" }] })),
+        },
+        { label: "4", children: [{ thing: "food.juice", children: [{ label: "5" }] }] },
+      ],
+    },
+  });
+  const down = branches.describe(alike("down"), new Tongue("ru"));
+  assert.match(down, / Под первым слева узлом в третьем ряду, где нарисована коробка сока: «3»\./);
+  assert.match(down, / Под третьим слева узлом в третьем ряду, где нарисована коробка сока: «3»\./);
+  assert.match(down, / Под узлом в четвёртом ряду|Под четвёртым слева узлом в третьем ряду/);
+  const left = branches.describe(alike("left"), new Tongue("ru"));
+  assert.match(
+    left,
+    /^Схема-дерево растёт справа налево, справа — «1»; линии соединяют каждый узел с узлами слева от него\./,
+  );
+  assert.match(
+    left,
+    / Слева от второго сверху узла в третьем столбце, где нарисована коробка сока: «3»\./,
+  );
+  assert.match(left, / Слева от третьего сверху узла в третьем столбце, /);
+  const twice = {
+    kind: "branches",
+    grow: "up",
+    root: {
+      label: "1",
+      children: [
+        { label: "2", children: [{ label: "x" }] },
+        { label: "x", children: [{ label: "y" }] },
+      ],
+    },
+  };
+  assert.match(
+    branches.describe(twice, new Tongue("ru", { x: "икс", y: "игрек" })),
+    /^Схема-дерево растёт снизу вверх, внизу — «1»; .* Над узлом «икс» во втором ряду: «игрек»\.$/,
+  );
+  // Past the twentieth alike node of a level the place is a number with its ending.
+  const many = {
+    kind: "branches",
+    root: {
+      label: "1",
+      children: [0, 1, 2, 3, 4].map((i) => ({
+        label: "2",
+        children: Array.from({ length: i === 4 ? 4 : 5 }, (_, j) =>
+          i === 4 && j === 3 ? { label: "3", children: [{ label: "4" }] } : { label: "3" },
+        ),
+      })),
+    },
+  };
+  assert.match(
+    branches.describe(many, new Tongue("ru")),
+    / Под 24-м слева узлом «3» в третьем ряду: «4»\./,
+  );
+  assert.match(
+    branches.describe({ ...many, grow: "right" }, new Tongue("ru")),
+    / Справа от 24-го сверху узла «3» в третьем столбце: «4»\./,
+  );
+  // A bracket: its players, its rounds, and who won each match.
+  assert.equal(
+    branches.describe(scenes[3]!, new Tongue("ru")),
+    "Турнирная сетка на выбывание, в ней 4 игрока, слева направо: кошка, лиса, собака и сова. В каждой встрече играют двое, победитель встречи стоит над ними, а чемпион — наверху. Первый круг: кошка и лиса, победитель: ?; собака и сова, победитель: ?. Финал: ? и ?, победитель: лиса.",
+  );
+  assert.match(
+    branches.describe(scenes[6]!, new Tongue("ru")),
+    /^Турнирная сетка на выбывание, в ней 8 игроков, сверху вниз: .* Второй круг: лев и медведь, победитель: лев; тигр и \?, победитель: \?\. Финал: лев и \?, победитель: \?\.$/,
+  );
+  // A label whose Russian is too wide for the picture is refused, as an English one would be.
+  const wide = {
+    kind: "branches",
+    grow: "right",
+    root: { label: "ab", children: [{ label: "1" }] },
+  };
+  assert.deepEqual(checked(wide), []);
+  assert.throws(
+    () =>
+      render(wide, noto, {
+        lang: "ru",
+        texts: {
+          ab: "очень, очень, очень, очень, очень, очень, очень, очень, очень, очень, очень длинный вопрос",
+        },
+      }),
+    /px wide, more than 616/,
+  );
+  // A label with no words in Russian is refused, so that no picture mixes two languages.
+  assert.throws(() => render(scenes[2], noto, { lang: "ru" }), /"Is it red\?": no words in ru/);
+});
+
+test("every example of branches has its words in Russian, in the picture and in its text", () => {
+  const texts = {
+    "Granny Rose": "Бабушка Роза",
+    Mum: "Мама",
+    "Uncle Tom": "Дядя Том",
+    "Aunt Kate": "Тётя Катя",
+    shapes: "фигуры",
+    red: "красные",
+    blue: "синие",
+    "Is it red?": "Оно красное?",
+    "Is it big?": "Оно большое?",
+    "Is it long?": "Оно длинное?",
+    Lunch: "Обед",
+    "Is it even?": "Чётное?",
+    "More than 10?": "Больше 10?",
+    Dad: "Папа",
+    "Grandma Ann": "Бабушка Аня",
+    "Grandpa Bob": "Дедушка Боря",
+    "Grandma Liz": "Бабушка Лиза",
+    start: "начало",
+    "More than 50?": "Больше 50?",
+    "Ends in 5?": "Кончается на 5?",
+  };
+  const all = examples("branches");
+  for (const [i, scene] of all.entries()) {
+    const said = render(scene, noto, { lang: "ru", texts });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const ru = (i: number) => render(all[i], noto, { lang: "ru", texts }).alt;
+  assert.match(ru(0), / Под узлом «Мама»: «Мия» \(девочка\) и «Лео» \(мальчик\)\./);
+  assert.match(ru(1), / Под узлом «синие» \(синий фон\): синий круг, синий квадрат и \?\.$/);
+  assert.match(
+    ru(7),
+    / Под первым слева узлом «Больше 10\?» во втором ряду: «A» \(жёлтый фон\) на ветке «да» и «B» \(зелёный фон\) на ветке «нет»\./,
+  );
+  assert.match(
+    ru(4),
+    /^Схема-дерево растёт сверху вниз, наверху — знак вопроса; .* Под узлом со знаком вопроса в первом ряду: «9» \(жёлтый фон\) и \?\./,
+  );
+  assert.match(
+    ru(8),
+    /^Схема-дерево растёт снизу вверх, внизу — «Ким» \(ребёнок\); ломаные линии соединяют каждый узел с узлами над ним\./,
+  );
+  assert.match(ru(12), / Под узлом «A»: карточка «72» и карточка «95»\./);
 });

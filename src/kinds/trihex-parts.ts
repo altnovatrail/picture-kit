@@ -366,10 +366,7 @@ export function below(rule: PyramidRule, l: number, r: number): number {
  * pyramid's search for a filling ran out of tries.
  */
 export type PyramidSolution =
-  | { is: "value"; value: number }
-  | { is: "none" }
-  | { is: "open" }
-  | { is: "stopped" };
+  { is: "value"; value: number } | { is: "none" } | { is: "open" } | { is: "stopped" };
 
 /** The most bottom rows a sum pyramid tries in its search of its fillings. */
 export const mostTries = 100_000;

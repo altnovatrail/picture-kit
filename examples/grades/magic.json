@@ -4,12 +4,12 @@
   {
     "grade": 2,
     "why": "equal side sums, one missing number, sums to 12",
-    "skills": ["walls-and-magic-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 2,
     "why": "three lines of 12 through a shared middle, numbers to 7",
-    "skills": ["walls-and-magic-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
@@ -118,5 +118,7 @@
     "grade": 6,
     "why": "six line sums, the centre on three lines: 1 to 7",
     "skills": ["magic-stars-and-lines"]
-  }
+  },
+  { "grade": 2, "why": "each side of the triangle adds up to 50", "skills": ["number-puzzles"] },
+  { "grade": 2, "why": "a row and a column of 40 share the middle", "skills": ["number-puzzles"] }
 ]

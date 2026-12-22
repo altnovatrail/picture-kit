@@ -13,7 +13,7 @@ import { askOf } from "./question.ts";
  *   kinds are as many, and the ring holds twice the count the statement gives.
  *
  * Its givens are `count`, how many places hold one of the two kinds, 1 to
- * 10, so that the ring holds 20 places at most.
+ * 12, so that the ring holds 24 places at most.
  */
 export type ParityQuestion = { ask: "ring-size" };
 
@@ -29,7 +29,7 @@ function check(question: unknown, givens: unknown): string[] {
     return problems;
   }
   only(givens, ["count"], "givens", problems, "the givens of ring-size");
-  int(givens.count, "givens.count", problems, 1, 10);
+  int(givens.count, "givens.count", problems, 1, 12);
   return problems;
 }
 

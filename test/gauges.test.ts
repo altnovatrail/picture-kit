@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { fmt, gauges, marks, turn } from "../src/kinds/gauges.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { uses } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -265,8 +268,8 @@ test("every limit refuses with its path", () => {
       'gauges[0].things[0]: "fruit.plum" is not an object of the list',
     ],
     [
-      ruler({ objects: Array.from({ length: 4 }, () => ({ object: "nail", from: 0, to: 5 })) }),
-      "gauges[0].objects: must hold at most 3",
+      ruler({ objects: Array.from({ length: 6 }, () => ({ object: "nail", from: 0, to: 5 })) }),
+      "gauges[0].objects: must hold at most 5",
     ],
     [
       ruler({ objects: ["nail"] }),
@@ -321,6 +324,110 @@ test("the examples pass, keep to the width and give the same bytes each time", (
   const scenes = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/scenes/gauges.json"), "utf8"),
   ) as Obj[];
-  assert.equal(scenes.length, 11);
+  assert.equal(scenes.length, 14);
   for (const s of scenes) assert.equal(drawn(s), drawn(structuredClone(s)));
+});
+
+const ru = new Tongue("ru");
+const dayTexts = { morning: "утро", noon: "полдень", Mon: "Пн", Tue: "Вт", Wed: "Ср" };
+
+test("the words of gauges in Russian say the scale and where each reading stands", () => {
+  const scenes = examples("gauges") as Obj[];
+  // A grade 2 example: a crayon on a ruler broken at both ends.
+  assert.equal(
+    gauges.describe(scenes[1]!, ru),
+    "Обломок линейки, отломанный с обеих сторон, шкала в см: вдоль края числа от 3 до 12 через 1, мелких делений между ними нет. Вдоль линейки лежит синий мелок от отметки 4 до отметки 9.",
+  );
+  assert.equal(
+    gauges.describe(scenes[13]!, ru),
+    "Линейка, шкала в см: вдоль края числа от 0 до 12 через 1, мелких делений между ними нет. Вдоль линейки лежат друг над другом, снизу вверх: зелёный мелок A от отметки 3 до отметки 9; серый гвоздь B от отметки 1 до отметки 8; зелёная гусеница C от отметки 4 до отметки 12.",
+  );
+  assert.equal(
+    gauges.describe(scenes[5]!, ru),
+    "Двое кухонных весов рядом, у каждых шкала в кг: по кругу числа от 0 до 10 через 1, мелких делений между ними нет. Весы A: на чаше 1 арбуз; стрелка указывает на отметку 4. Весы B: на чаше 2 ананаса; стрелка указывает на отметку 6.",
+  );
+  assert.equal(
+    gauges.describe(scenes[10]!, ru),
+    "2 мерных кувшина рядом. Мерный кувшин A, шкала в л: снизу вверх числа от 0,5 до 2 через 0,5, между каждыми двумя числами 4 мелких деления; синяя жидкость налита до третьего мелкого деления выше 1. Мерный кувшин B, шкала в л: снизу вверх числа от 0,5 до 2 через 0,5, между каждыми двумя числами 1 мелкое деление; оранжевая жидкость налита до первого мелкого деления выше 0,5.",
+  );
+  assert.equal(
+    gauges.describe(scenes[8]!, new Tongue("ru", dayTexts)),
+    "3 термометра рядом, у каждого шкала в °C: снизу вверх числа от минус 20 до 20 через 10, между каждыми двумя числами 4 мелких деления. Термометр Пн: красный столбик доходит до второго мелкого деления выше минус 10. Термометр Вт: красный столбик доходит до второго мелкого деления выше 0. Термометр Ср: красный столбик доходит до четвёртого мелкого деления выше минус 20.",
+  );
+});
+
+test("the Russian words say an empty instrument, a labelled one and rulers one under another", () => {
+  assert.equal(
+    gauges.describe(one("thermometer", { from: 0, to: 40, step: 10, label: "A" }), ru),
+    "Термометр с подписью A, шкала: снизу вверх числа от 0 до 40 через 10, мелких делений между ними нет; красный столбик не нарисован.",
+  );
+  assert.equal(
+    gauges.describe(one("jug", { from: 0, to: 10, value: 0 }), ru),
+    "Мерный кувшин, шкала: снизу вверх числа от 0 до 10 через 1, мелких делений между ними нет; он пуст.",
+  );
+  assert.equal(
+    gauges.describe(one("jug", { from: 0, to: 10 }), ru),
+    "Мерный кувшин, шкала: снизу вверх числа от 0 до 10 через 1, мелких делений между ними нет; он пуст.",
+  );
+  assert.equal(
+    gauges.describe(
+      {
+        kind: "gauges",
+        instrument: "scale",
+        gauges: [
+          {
+            from: 0,
+            to: 5,
+            tick: 0.5,
+            value: 3.5,
+            things: ["fruit.pear", "fruit.pear", "fruit.melon"],
+          },
+          { from: 0, to: 10 },
+        ],
+      },
+      ru,
+    ),
+    "Двое кухонных весов рядом. Весы 1, шкала: по кругу числа от 0 до 5 через 1, между каждыми двумя числами 1 мелкое деление; на чаше 2 груши и 1 дыня; стрелка указывает на первое мелкое деление после 3. Весы 2, шкала: по кругу числа от 0 до 10 через 1, мелких делений между ними нет; чаша пуста; стрелка не нарисована.",
+  );
+  assert.equal(
+    gauges.describe(
+      {
+        kind: "gauges",
+        instrument: "ruler",
+        gauges: [
+          { from: 0, to: 10, label: "A" },
+          { from: 3, to: 12, broken: "right", objects: [{ object: "nail", from: 4, to: 9 }] },
+        ],
+      },
+      ru,
+    ),
+    "2 линейки одна под другой. Линейка A, шкала: вдоль края числа от 0 до 10 через 1, мелких делений между ними нет. Обломок линейки 2, отломанный справа, шкала: вдоль края числа от 3 до 12 через 1, мелких делений между ними нет. Вдоль линейки лежит серый гвоздь от отметки 4 до отметки 9.",
+  );
+  assert.equal(
+    gauges.describe(one("scale", { from: 0, to: 10, value: 4, label: "B" }), ru),
+    "Кухонные весы с подписью B, шкала: по кругу числа от 0 до 10 через 1, мелких делений между ними нет; чаша пуста; стрелка указывает на отметку 4.",
+  );
+});
+
+test("gauges draw their units and labels in Russian", () => {
+  const scenes = examples("gauges") as Obj[];
+  assert.deepEqual(drawnWords(render(scenes[0], noto, { lang: "ru" }).svg).slice(-1), ["см"]);
+  const days = render(scenes[7], noto, { lang: "ru", texts: dayTexts }).svg;
+  assert.match(days, />°C<\/text>/);
+  assert.match(days, />утро<\/text>/);
+  assert.match(days, />полдень<\/text>/);
+  const labelled = render(one("ruler", { from: 0, to: 10, unit: "mm", label: "Ben" }), noto, {
+    lang: "ru",
+  }).svg;
+  assert.match(labelled, />мм<\/text>/);
+  assert.match(labelled, />Бен<\/text>/);
+  assert.throws(
+    () => render(one("jug", { from: 0, to: 10, unit: "cups" }), noto, { lang: "ru" }),
+    /"cups": no words in ru/,
+  );
+  for (const [i, scene] of scenes.entries()) {
+    const words = render(scene, noto, { lang: "ru", texts: dayTexts });
+    assert.deepEqual(latin(words.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(words.svg).join(" ")), [], `example ${i + 1}`);
+  }
 });

@@ -462,9 +462,7 @@ export const minus = (a: Expr, b: Expr): Expr => {
 
 /** A label's meaning: a size in degrees, a question mark, or k times a letter plus some degrees. */
 export type Meaning =
-  | { degrees: number }
-  | { ask: true }
-  | { letter: string; times: number; plus: number };
+  { degrees: number } | { ask: true } | { letter: string; times: number; plus: number };
 
 export function meaningOf(label: string): Meaning | undefined {
   if (label === "?") return { ask: true };

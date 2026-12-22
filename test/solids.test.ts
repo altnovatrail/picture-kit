@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { place, type SolidsScene, solids } from "../src/kinds/solids.ts";
+import { noto } from "../src/emoji.ts";
+import { outlineOf, place, type SolidsScene, solids } from "../src/kinds/solids.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -364,6 +368,164 @@ test("the examples pass, keep to the width and give the same bytes each time", (
   const scenes = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/scenes/solids.json"), "utf8"),
   ) as Obj[];
-  assert.equal(scenes.length, 11);
+  assert.equal(scenes.length, 14);
   for (const s of scenes) assert.equal(drawn(s), drawn(structuredClone(s)));
+});
+
+test("viewsOnly draws the panels alone, and the words say them alone", () => {
+  const tower = scene(
+    [
+      { shape: "cube", size: 3, color: "red" },
+      { shape: "cylinder", size: [2, 3], color: "blue", on: 1 },
+    ],
+    { viewsOnly: true, views: [{ from: "front" }, { from: "top" }] },
+  );
+  const svg = drawn(tower);
+  assert.equal(parts(svg, "panel"), 2);
+  assert.doesNotMatch(svg, /stroke-dasharray/);
+  assert.equal(
+    solids.describe(tower),
+    `2 pictures in a row of solids that are not drawn: ${
+      solids.describe({ ...tower, viewsOnly: undefined }).split("in a row: ")[1]
+    }`,
+  );
+  const one = scene([{ shape: "cube", size: 2 }], { viewsOnly: true, views: [{ from: "top" }] });
+  assert.match(solids.describe(one), /^One picture of solids that are not drawn: /);
+  assert.deepEqual(checked({ ...one, viewsOnly: false }), ["viewsOnly: must be true, or left out"]);
+  assert.deepEqual(
+    checked(scene([{ shape: "cube", label: "A" }], { viewsOnly: true, hidden: true })),
+    [
+      "viewsOnly: there are no views to draw alone; give views",
+      "hidden: the solids are not drawn, so neither are their hidden edges",
+      "solids[0].label: the solids are not drawn, so neither are their labels",
+    ],
+  );
+});
+
+const ru = new Tongue("ru");
+
+test("the words of the gallery in Russian", () => {
+  const scenes = examples("solids") as Obj[];
+  // Grade 2: shadows of a cylinder from above and the side.
+  assert.equal(
+    solids.describe(scenes[1]!, ru),
+    "На столе: зелёный вертикальный цилиндр диаметром 2 и высотой 2. Ниже в ряд 3 тени: A: тень — круг диаметром 2; B: тень — треугольник шириной 2 и высотой 2; C: тень — квадрат со стороной 2.",
+  );
+  assert.equal(
+    solids.describe(scenes[3]!, ru),
+    "На столе: красный куб с ребром 3, на нём синий вертикальный цилиндр диаметром 2 и высотой 2, а на нём жёлтый конус диаметром 2 и высотой 2. Ниже в ряд 3 картинки: A: красный квадрат со стороной 3, на нём синий квадрат со стороной 2, а на нём жёлтый треугольник шириной 2 и высотой 2; B: красный квадрат со стороной 3, внутри него жёлтый круг диаметром 2, с точкой в центре; C: серая трапеция шириной 3 внизу и 1 вверху, высотой 2.",
+  );
+  assert.equal(
+    solids.describe(scenes[12]!, ru),
+    "2 картинки в ряд с видами тел, которые сами не нарисованы: вид спереди: красный квадрат со стороной 3, на нём синий прямоугольник шириной 2 и высотой 3; вид сверху: красный квадрат со стороной 3, внутри него синий круг диаметром 2.",
+  );
+  for (const [i, s] of scenes.entries()) {
+    const said = render(s, noto, { lang: "ru" });
+    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+  }
+});
+
+test("the Russian words say every solid, outline and line the English ones do", () => {
+  assert.equal(
+    solids.describe(
+      scene(
+        [
+          { shape: "cube", size: 3, color: "red", label: "A" },
+          { shape: "cylinder", size: [2, 2], on: 1, label: "B" },
+          { shape: "cone", size: [2, 2], on: 2, color: "yellow" },
+          { shape: "prism", sides: 6, size: [2, 2], label: "C" },
+        ],
+        {
+          hidden: true,
+          views: [{ from: "front" }, { from: "top", label: "T" }, { from: "back", ask: true }],
+        },
+      ),
+      ru,
+    ),
+    "На столе слева направо: тело A (красный куб с ребром 3), на нём тело B (синий вертикальный цилиндр диаметром 2 и высотой 2), а на нём жёлтый конус диаметром 2 и высотой 2; тело C (фиолетовая шестиугольная призма высотой 2, стоящая на шестиугольной грани шириной 2). Невидимые рёбра показаны пунктиром. Ниже в ряд 3 картинки: вид спереди: слева направо красный квадрат со стороной 3, на нём синий квадрат со стороной 2, а на нём жёлтый треугольник шириной 2 и высотой 2; фиолетовый квадрат со стороной 2, разделённый 2 вертикальными линиями; T: слева направо красный квадрат со стороной 3, внутри него жёлтый круг диаметром 2, с точкой в центре; фиолетовый правильный шестиугольник шириной 2; вид сзади: рамка со знаком вопроса.",
+  );
+  const cases: [Obj, string][] = [
+    [
+      scene([{ shape: "prism", lying: true, size: [2, 3], color: "white" }], {
+        shadows: true,
+        views: [
+          { from: "front", label: "1" },
+          { from: "top", label: "2" },
+          { shape: "ring", label: "3" },
+          { from: "left", label: "4" },
+        ],
+      }),
+      "На столе: белая треугольная призма длиной 3, лежащая на боку, треугольной гранью шириной 2 вперёд. Ниже в ряд 4 тени: 1: тень — равносторонний треугольник шириной 2; 2: тень — прямоугольник шириной 2 и высотой 3; 3: тень — кольцо диаметром 2 с отверстием диаметром 1; 4: тень — прямоугольник шириной 3 и высотой около 1,7.",
+    ],
+    [
+      scene(
+        [
+          { shape: "pyramid", sides: 3, size: [3, 2] },
+          { shape: "cylinder", lying: true, size: [1, 3], color: "black" },
+          { shape: "sphere", size: 1, color: "brown" },
+        ],
+        { views: [{ shape: "oval" }, { shape: "rhombus" }] },
+      ),
+      "На столе слева направо: зелёная пирамида высотой 2 с треугольным основанием шириной 3; чёрный цилиндр диаметром 1 и длиной 3, лежащий на боку, круглым основанием вперёд; коричневый шар диаметром 1. Ниже в ряд 2 картинки: серый овал шириной 3 и высотой 2; серый ромб шириной 2 и высотой 3.",
+    ],
+    [
+      scene([{ shape: "prism", lying: true, sides: 6, size: [2, 3] }], {
+        views: [{ from: "left" }],
+      }),
+      "На столе: фиолетовая шестиугольная призма длиной 3, лежащая на боку, шестиугольной гранью шириной 2 вперёд. Ниже одна картинка: вид слева: фиолетовый прямоугольник шириной 3 и высотой около 1,7, разделённый 1 горизонтальной линией.",
+    ],
+    [
+      scene([{ shape: "pyramid", sides: 5, size: [3, 2] }], {
+        views: [{ from: "front" }, { from: "back" }, { from: "top" }],
+      }),
+      "На столе: зелёная пирамида высотой 2 с пятиугольным основанием шириной 3. Ниже в ряд 3 картинки: вид спереди: зелёный треугольник шириной 3 и высотой 2, с 1 линией от верхней вершины вниз к основанию; вид сзади: зелёный треугольник шириной 3 и высотой 2, с 2 линиями от верхней вершины вниз к основанию; вид сверху: зелёный правильный пятиугольник шириной 3, с линиями от углов к центру.",
+    ],
+    [
+      scene([{ shape: "cube", size: 2 }], { viewsOnly: true, views: [{ from: "top" }] }),
+      "Одна картинка с видом тел, которые сами не нарисованы: вид сверху: красный квадрат со стороной 2.",
+    ],
+    [
+      scene([{ shape: "cube", size: 2 }], {
+        viewsOnly: true,
+        shadows: true,
+        views: [{ from: "top" }, { from: "front" }],
+      }),
+      "2 тени в ряд от тел, которые сами не нарисованы: вид сверху: тень — квадрат со стороной 2; вид спереди: тень — квадрат со стороной 2.",
+    ],
+  ];
+  for (const [s, words] of cases) {
+    assert.deepEqual(checked(s), []);
+    assert.equal(solids.describe(s, ru), words);
+  }
+  // The outline a solid shows is named in English whatever the language of the picture.
+  const pyramid = cases[3]![0] as SolidsScene;
+  assert.deepEqual(
+    (["front", "top"] as const).map((dir) => outlineOf(pyramid, 0, dir)),
+    ["triangle", "pentagon"],
+  );
+});
+
+test("a Russian picture draws its captions in Russian and a scene's labels by its texts", () => {
+  const tower = examples("solids")[8] as Obj;
+  assert.deepEqual(drawnWords(render(tower, noto, { lang: "ru" }).svg), [
+    "спереди",
+    "сверху",
+    "?",
+    "сзади",
+  ]);
+  const named = scene([{ shape: "cube", size: 3, label: "Top" }], {
+    views: [{ from: "top", label: "plan" }, { from: "front" }],
+  });
+  const texts = { Top: "Куб", plan: "план" };
+  assert.deepEqual(drawnWords(render(named, noto, { lang: "ru", texts }).svg), [
+    "Куб",
+    "план",
+    "спереди",
+  ]);
+  assert.match(
+    render(named, noto, { lang: "ru", texts }).alt,
+    /^На столе: тело Куб \(красный куб с ребром 3\)\. Ниже в ряд 2 картинки: план: /,
+  );
+  assert.throws(() => render(named, noto, { lang: "ru" }), /"plan": no words in ru/);
 });

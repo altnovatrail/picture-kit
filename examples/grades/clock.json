@@ -3,7 +3,7 @@
   {
     "grade": 2,
     "why": "half hours in a row, the next time",
-    "skills": ["clocks-and-calendars", "rows-and-rules"]
+    "skills": ["clocks", "patterns"]
   },
   {
     "grade": 3,
@@ -59,7 +59,7 @@
   {
     "grade": 2,
     "why": "a clock seen in a mirror, whole hours, the real time",
-    "skills": ["clocks-and-calendars", "flips-turns-and-folds"]
+    "skills": ["clocks", "mirror-and-turn"]
   },
   {
     "grade": 3,
@@ -125,5 +125,14 @@
     "grade": 6,
     "why": "watches believed fast but slow: who waits, and how long",
     "skills": ["angles-and-clock-hands"]
+  },
+  { "grade": 2, "why": "a quarter to ten, then thirty minutes later", "skills": ["clocks"] },
+  { "grade": 2, "why": "a lesson's start and end: how long it lasts", "skills": ["clocks"] },
+  { "grade": 2, "why": "a walk of fifty minutes: the clock at the end", "skills": ["clocks"] },
+  { "grade": 2, "why": "a clock ten minutes fast: the real time", "skills": ["clocks"] },
+  {
+    "grade": 2,
+    "why": "clocks move on by twenty-five minutes: the next",
+    "skills": ["clocks", "patterns"]
   }
 ]

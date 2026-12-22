@@ -281,5 +281,16 @@
     ]
   },
   { "kind": "target", "targets": [{ "rings": [40, 39, 24, 23, 17, 16], "color": "purple" }] },
-  { "kind": "target", "targets": [{ "zones": [6, 9, 12, 15], "bull": 24, "color": "yellow" }] }
+  { "kind": "target", "targets": [{ "zones": [6, 9, 12, 15], "bull": 24, "color": "yellow" }] },
+  {
+    "kind": "target",
+    "targets": [
+      { "rings": [10, 5, 2], "hits": [1, 2, 3], "label": "Ana", "color": "purple" },
+      { "rings": [10, 5, 2], "hits": [2, 2, 2], "label": "Ben", "color": "orange" },
+      { "rings": [10, 5, 2], "hits": [1, 3, 3], "label": "Cleo", "color": "green" },
+      { "rings": [10, 5, 2], "hits": [1, 1], "label": "Dan", "color": "blue" }
+    ]
+  },
+  { "kind": "target", "targets": [{ "rings": [10, 5, 2], "hits": [1, 2, 2, 3] }] },
+  { "kind": "target", "targets": [{ "rings": [10, 5, 1] }] }
 ]

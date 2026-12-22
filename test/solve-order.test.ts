@@ -343,7 +343,7 @@ test("clues, events and the asked one must name who is in the line", () => {
       "givens.clues[2].of: not a member of a clue at",
       "givens.clues[2].place: must be from 1 to 4",
       'givens.clues[3]: must be a clue, as {"who": "Ana", "is": "ahead", "of": "Mei"}',
-      "givens.events[0].does: must be one of passes, leaves, joins",
+      "givens.events[0].does: must be one of passes, swaps, leaves, joins",
       "givens.events[1].who: fox is in the line already, or was",
       "givens.events[2].whom: is the same as who",
       'givens.events[3]: must be an event, as {"who": "Raj", "does": "leaves"}',
@@ -415,21 +415,21 @@ test("an order told with no scene names everyone, and line-length reads no scene
   assert.deepEqual(toldRefused({ ask: "first" }, "Ana"), ["givens: must be an object"]);
   assert.deepEqual(toldRefused({ ask: "line-length" }, { fromFront: 0, children: [] }), [
     "givens.children: not a member of the givens of line-length",
-    "givens.fromFront: must be from 1 to 12",
+    "givens.fromFront: must be from 1 to 50",
     "givens.fromBack: must be a whole number",
   ]);
   assert.deepEqual(refused(race, { ask: "line-length" }, { fromFront: 1, fromBack: 1 }), [
     "scene: line-length reads no scene; the statement tells the places",
   ]);
   assert.deepEqual(refused(race, { ask: "who" }), [
-    "question.ask: must be one of first, last, at-place, place-of, line-length, next-to, two-steps, between, how-many-beside, their-side",
+    "question.ask: must be one of first, last, at-place, place-of, line-length, from-other-end, between-places, fewest-swaps, next-to, two-steps, between, how-many-beside, their-side",
   ]);
   assert.deepEqual(refused(race, { ask: "first", of: "Ana" }), [
     "question.of: not a member of a question first",
   ]);
   const length = told({ ask: "line-length" }, { fromFront: 3, fromBack: 3 });
   assert.deepEqual(length, { proved: true, answer: { number: 5 }, reads: [] });
-  assert.equal(orderSolver.questions.length, 10);
+  assert.equal(orderSolver.questions.length, 13);
 });
 
 const animals = {
@@ -701,5 +701,164 @@ test("the questions of places refuse what they cannot read", () => {
   );
   assert.deepEqual(refused(animals, { ask: "first", side: "left" }), [
     "question.side: not a member of a question first",
+  ]);
+});
+
+test("grade 2 counts along a long line from the other end and between two places", () => {
+  const n = (number: number) => ({ proved: true, answer: { number }, reads: [] });
+  assert.deepEqual(told({ ask: "from-other-end" }, { length: 14, fromFront: 5 }), n(10));
+  assert.deepEqual(told({ ask: "from-other-end" }, { length: 14, fromBack: 3 }), n(12));
+  assert.deepEqual(told({ ask: "line-length" }, { fromFront: 40, fromBack: 50 }), n(89));
+  const between = (places: object[], length?: number) =>
+    told({ ask: "between-places" }, length === undefined ? { places } : { length, places });
+  assert.deepEqual(between([{ fromFront: 4 }, { fromBack: 5 }], 16), n(7));
+  assert.deepEqual(between([{ fromFront: 9 }, { fromFront: 2 }]), n(6));
+  const task = {
+    solver: "order",
+    question: { ask: "from-other-end" },
+    givens: { length: 30, fromFront: 12 },
+    options: [12, 18, 19, 20, 42].map((number) => ({ number })),
+    key: 2,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("from-other-end and between-places refuse a scene and places off the line", () => {
+  assert.deepEqual(refused(race, { ask: "from-other-end" }, { length: 4, fromFront: 1 }), [
+    "scene: from-other-end reads no scene; the statement tells the places",
+  ]);
+  assert.deepEqual(toldRefused({ ask: "from-other-end" }, { length: 14 }), [
+    "givens: give exactly one place, fromFront or fromBack",
+  ]);
+  assert.deepEqual(
+    toldRefused({ ask: "from-other-end" }, { length: 14, fromFront: 15, fromBack: 2 }),
+    ["givens: give exactly one place, fromFront or fromBack"],
+  );
+  assert.deepEqual(toldRefused({ ask: "from-other-end" }, { length: 14, fromFront: 15 }), [
+    "givens.fromFront: must be from 1 to 14",
+  ]);
+  assert.deepEqual(toldRefused({ ask: "between-places" }, { places: [{ fromBack: 2 }, 3] }), [
+    "givens.places[0].fromBack: a place from the back needs the line's length",
+    'givens.places[1]: must be a place, as {"fromFront": 4} or {"fromBack": 5}',
+  ]);
+  assert.deepEqual(
+    toldRefused(
+      { ask: "between-places" },
+      { length: 10, places: [{ fromFront: 3 }, { fromBack: 8 }] },
+    ),
+    ["givens.places: the two are the same place"],
+  );
+  assert.deepEqual(
+    toldRefused(
+      { ask: "between-places" },
+      { length: 10, places: [{ fromFront: 11 }], children: [] },
+    ),
+    [
+      "givens.children: not a member of the givens of between-places",
+      "givens.places: must hold at least 2",
+      "givens.places[0].fromFront: must be from 1 to 10",
+    ],
+  );
+});
+
+test("fewest-swaps puts a row in order by swaps of neighbours or of any two, and swaps happen", () => {
+  const row = {
+    kind: "line",
+    style: "row",
+    things: ["person.girl", "person.boy", "person.girl", "person.boy"],
+    labels: ["Dee", "Bo", "Ana", "Cy"],
+  };
+  const target = ["Ana", "Bo", "Cy", "Dee"];
+  const swaps = (swap?: string) =>
+    prove("order", row, swap ? { ask: "fewest-swaps", swap } : { ask: "fewest-swaps" }, { target });
+  assert.deepEqual(swaps(), {
+    proved: true,
+    answer: { number: 4 },
+    reads: [
+      "things[0]",
+      "things[1]",
+      "things[2]",
+      "things[3]",
+      "labels[0]",
+      "labels[1]",
+      "labels[2]",
+      "labels[3]",
+    ],
+  });
+  const neighbours = swaps("neighbours");
+  assert.deepEqual(neighbours.proved && neighbours.answer, { number: 4 });
+  const any = swaps("any");
+  assert.deepEqual(any.proved && any.answer, { number: 2 });
+  const animals = {
+    kind: "line",
+    style: "row",
+    things: ["animal.dog", "animal.cat", "animal.hen"],
+  };
+  const sorted = prove(
+    "order",
+    animals,
+    { ask: "fewest-swaps", swap: "any" },
+    {
+      target: ["animal.hen", "animal.dog", "animal.cat"],
+    },
+  );
+  assert.deepEqual(sorted.proved && sorted.answer, { number: 2 });
+  const after = prove(
+    "order",
+    animals,
+    { ask: "first" },
+    {
+      events: [{ who: "animal.hen", does: "swaps", whom: "animal.dog" }],
+    },
+  );
+  assert.deepEqual(after.proved && after.answer, { thing: "animal.hen" });
+  assert.deepEqual(
+    refused(
+      animals,
+      { ask: "first" },
+      { events: [{ who: "animal.hen", does: "swaps", whom: "animal.hen" }] },
+    ),
+    ["givens.events[0].whom: is the same as who"],
+  );
+  assert.deepEqual(
+    refused(animals, { ask: "fewest-swaps", swap: "far" }, { target: ["animal.dog"], fill: [] }),
+    [
+      "givens.fill: not a member of the givens of fewest-swaps",
+      "question.swap: must be one of neighbours, any",
+      "givens.target: must hold at least 3",
+    ],
+  );
+  assert.deepEqual(
+    refused(
+      animals,
+      { ask: "fewest-swaps" },
+      { target: ["animal.dog", "animal.dog", "animal.cow"] },
+    ),
+    ["givens.target[1]: dog is named twice", "givens.target[2]: cow is not in the line"],
+  );
+  assert.deepEqual(refused(animals, { ask: "fewest-swaps" }), [
+    "givens.target: name the order the row is put in, front first",
+  ]);
+  assert.deepEqual(
+    refused(
+      { ...animals, things: ["animal.dog", { ask: true }] },
+      { ask: "fewest-swaps" },
+      { target: [] },
+    ),
+    ["things[1]: fewest-swaps reads a row with no question mark"],
+  );
+  assert.deepEqual(toldRefused({ ask: "fewest-swaps" }, { target: [] }), [
+    "scene: fewest-swaps reads a row of a line, and the task has none",
+  ]);
+  const seven = {
+    kind: "line",
+    style: "row",
+    things: Array.from(
+      { length: 7 },
+      (_, i) => `animal.${["dog", "cat", "hen", "duck", "cow", "pig", "fox"][i]}`,
+    ),
+  };
+  assert.deepEqual(refused(seven, { ask: "fewest-swaps" }, { target: seven.things }), [
+    "things: fewest-swaps reads a row of at most 6",
   ]);
 });

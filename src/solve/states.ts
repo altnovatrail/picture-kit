@@ -49,12 +49,22 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * - `after`: in a diagram where every state has one arrow out, the state a walk from the start
  *   stands at after `steps` arrows, a thing; with cards in mode "all", the letter of the picture
  *   option that shows the row after `steps` steps.
+ * - `before`: in a ring where every state has one arrow out and one arrow in, the state a walk
+ *   started at that made `steps` moves and stopped at the one state with a double ring, a thing:
+ *   the walk followed back along the arrows. The double ring marks only where the walk stopped, so
+ *   more steps than the ring has states go round it, past the double ring, as a task of going
+ *   round a ring of places asks. Such a ring, with no start, is drawn with the words "A walk
+ *   followed the arrows and stopped at the double ring."
  * - `count-made`: with cards in mode "one", how many different rows exactly `steps` steps make,
  *   a number.
  * - `length-after`: with cards in mode "all", how many symbols the row holds after `steps` steps,
  *   a number.
  * - `count-after`: with cards in mode "all", how many of the symbol `of` the row holds after
  *   `steps` steps, a number.
+ *
+ * Cards in mode "all" are drawn with the words "Each step changes every <symbol> of the row at
+ * once, by its card."; where a symbol no card starts from stays, the scene sets `kept`, true, and
+ * the words name the symbols the cards change and say the rest stays.
  *
  * The walks are tried one by one, and the search stops after 1000000 tries. The rows are made
  * step by step, the fewest steps first, and the search stops once it holds more than 200000
@@ -65,7 +75,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
 export type StatesQuestion =
   | { ask: "can-make" | "cannot-make" | "missing" | "longest" | "fewest" }
   | { ask: "count-walks"; length: number }
-  | { ask: "after" | "count-made" | "length-after"; steps: number }
+  | { ask: "after" | "before" | "count-made" | "length-after"; steps: number }
   | { ask: "count-after"; steps: number; of: Sym };
 
 const members = {
@@ -76,6 +86,7 @@ const members = {
   fewest: [],
   "count-walks": ["length"],
   after: ["steps"],
+  before: ["steps"],
   "count-made": ["steps"],
   "length-after": ["steps"],
   "count-after": ["steps", "of"],
@@ -117,6 +128,7 @@ function checkDiagram(ask: Ask, q: Record<string, unknown>, s: StatesScene, prob
   if (ask === "fewest" && s.ends === undefined)
     problems.push("ends: fewest counts a walk to a double ring, and the diagram has none");
   if (ask === "count-walks") int(q.length, "question.length", problems, 1, 12);
+  if (ask === "before") checkBefore(q, s, problems);
   if (ask === "after") {
     checkSteps(q, 1000000, problems);
     if (s.start === undefined)
@@ -131,13 +143,32 @@ function checkDiagram(ask: Ask, q: Record<string, unknown>, s: StatesScene, prob
   }
 }
 
+/** checkBefore refuses a walk back that is not one: a start, no one double ring, a state with no one arrow out and in. */
+function checkBefore(q: Record<string, unknown>, s: StatesScene, problems: Problems): void {
+  checkSteps(q, 100, problems);
+  if (s.start !== undefined)
+    problems.push("start: before asks where the walk started, so the diagram shows no start");
+  if (s.ends?.length !== 1)
+    problems.push(
+      "ends: before walks back from one double ring, and the diagram needs exactly one",
+    );
+  s.states!.forEach((_, i) => {
+    const out = s.arrows!.filter((a) => a.from === i).length;
+    const into = s.arrows!.filter((a) => a.to === i).length;
+    if (out !== 1 || into !== 1)
+      problems.push(
+        `arrows: before follows the one arrow into each state back, and states[${i}] has ${out} out and ${into} in`,
+      );
+  });
+}
+
 function checkCards(
   ask: Ask,
   q: Record<string, unknown>,
   s: StatesScene,
   problems: Problems,
 ): void {
-  if (onDiagram.includes(ask)) {
+  if (onDiagram.includes(ask) || ask === "before") {
     problems.push(`question.ask: ${ask} reads the walks of a diagram, and the picture shows cards`);
     return;
   }
@@ -259,6 +290,11 @@ function solveDiagram(s: StatesScene, q: StatesQuestion, offered: Offered): Proo
       const found = strips(g, q.length, tries);
       if (found.stopped) return unsolved(stopped(`${tries} tries`), reads);
       return solved({ number: found.count }, reads);
+    }
+    case "before": {
+      let at = s.ends![0]!;
+      for (let t = q.steps; t > 0; t--) at = s.arrows!.find((a) => a.to === at)!.from;
+      return solved({ thing: s.states![at]! }, reads);
     }
     default: {
       const at = after(g, (q as { steps: number }).steps);

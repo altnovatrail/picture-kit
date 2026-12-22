@@ -1,15 +1,7 @@
 [
   { "grade": 1, "why": "reading a length from 0 on a ruler", "skills": ["posts-and-gaps"] },
-  {
-    "grade": 2,
-    "why": "length on a broken ruler, subtracting two marks",
-    "skills": ["rulers-jugs-and-charts"]
-  },
-  {
-    "grade": 2,
-    "why": "comparing two lengths that do not start at 0",
-    "skills": ["rulers-jugs-and-charts"]
-  },
+  { "grade": 2, "why": "length on a broken ruler, subtracting two marks", "skills": ["lengths"] },
+  { "grade": 2, "why": "comparing two lengths that do not start at 0", "skills": ["lengths"] },
   {
     "grade": 3,
     "why": "length on a ruler broken at 5, subtraction",
@@ -21,9 +13,9 @@
     "skills": ["charts-and-percents"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "reading two scales and comparing kilograms",
-    "skills": ["rulers-jugs-and-charts"]
+    "skills": ["scales-and-fractions"]
   },
   {
     "grade": 4,
@@ -49,5 +41,12 @@
     "grade": 6,
     "why": "decimal litres, small marks of a tenth",
     "skills": ["fractions-and-percents"]
+  },
+  { "grade": 2, "why": "a pencil on a broken ruler: gaps, not marks", "skills": ["lengths"] },
+  { "grade": 2, "why": "two things on a piece of ruler past 20: longer by", "skills": ["lengths"] },
+  {
+    "grade": 2,
+    "why": "three things from different marks: the longest is not furthest",
+    "skills": ["lengths"]
   }
 ]

@@ -9,11 +9,7 @@
     "why": "area inside a band with slanted sides on a geoboard",
     "skills": ["area-perimeter-and-shading"]
   },
-  {
-    "grade": 2,
-    "why": "count the unit squares of a T-shaped figure",
-    "skills": ["shapes-and-squares"]
-  },
+  { "grade": 2, "why": "count the unit squares of a T-shaped figure", "skills": ["cutting"] },
   {
     "grade": 3,
     "why": "half squares where a diagonal cuts a unit square",
@@ -32,7 +28,7 @@
   {
     "grade": 2,
     "why": "the overlap of two square bands on a geoboard",
-    "skills": ["shapes-and-squares"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 5,
@@ -130,5 +126,22 @@
     "grade": 6,
     "why": "an arrow with slanted sides: its area by cutting it up",
     "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 2,
+    "why": "an L-shape on squared paper: sides round, not squares",
+    "skills": ["lengths"]
+  },
+  { "grade": 2, "why": "the biggest shape has not the longest way round", "skills": ["lengths"] },
+  {
+    "grade": 2,
+    "why": "five bands on a board: which make rectangles",
+    "skills": ["figure-counting"]
+  },
+  { "grade": 2, "why": "a square on dot paper to cut into equal parts", "skills": ["cutting"] },
+  {
+    "grade": 2,
+    "why": "a square cut corner to corner into four equal triangles",
+    "skills": ["cutting"]
   }
 ]

@@ -2,22 +2,18 @@
   {
     "grade": 2,
     "why": "routes that only go towards B over two by two blocks",
-    "skills": ["routes-and-mazes"]
+    "skills": ["paths"]
   },
-  {
-    "grade": 2,
-    "why": "count the sides of blocks along a drawn route",
-    "skills": ["routes-and-mazes"]
-  },
+  { "grade": 2, "why": "count the sides of blocks along a drawn route", "skills": ["paths"] },
   {
     "grade": 2,
     "why": "count the things a drawn route passes, not those beside it",
-    "skills": ["routes-and-mazes"]
+    "skills": ["paths"]
   },
   {
     "grade": 2,
     "why": "a closed street on the straight way; the shortest way round",
-    "skills": ["routes-and-mazes"]
+    "skills": ["paths"]
   },
   {
     "grade": 3,
@@ -118,5 +114,11 @@
     "grade": 6,
     "why": "read a seven-letter word down a diamond of letters",
     "skills": ["street-distances"]
+  },
+  { "grade": 2, "why": "a drawn route: count its sides of blocks", "skills": ["paths"] },
+  {
+    "grade": 2,
+    "why": "up or right only, one street closed: count the routes",
+    "skills": ["paths"]
   }
 ]

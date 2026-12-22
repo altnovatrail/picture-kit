@@ -56,10 +56,7 @@ export const shapes = [...polyShapes, "cylinder", "cone"] as const;
 export type SectionsShape = (typeof shapes)[number];
 export type PointMark = { label: string; on: [string, string]; at?: string };
 export type SectionCut =
-  | { through: [string, string, string] }
-  | { level: string }
-  | { upright: true }
-  | { slant: true };
+  { through: [string, string, string] } | { level: string } | { upright: true } | { slant: true };
 export type SectionsScene = {
   kind: "sections";
   shape: SectionsShape;

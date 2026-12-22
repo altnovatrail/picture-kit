@@ -4,12 +4,12 @@
   {
     "grade": 2,
     "why": "counting days between two marked dates",
-    "skills": ["clocks-and-calendars"]
+    "skills": ["calendar"]
   },
   {
     "grade": 2,
     "why": "weekday order, the date three days later",
-    "skills": ["clocks-and-calendars"]
+    "skills": ["calendar"]
   },
   { "grade": 3, "why": "dates in one column differ by seven", "skills": ["durations-and-dates"] },
   {
@@ -124,5 +124,13 @@
     "grade": 6,
     "why": "a March page: the weekday of the 1st of May",
     "skills": ["dates-and-timetables"]
-  }
+  },
+  {
+    "grade": 2,
+    "why": "October the fifth, and the same day four months on",
+    "skills": ["calendar"]
+  },
+  { "grade": 2, "why": "the same date seven months later: which month", "skills": ["calendar"] },
+  { "grade": 2, "why": "a month of 31 days from a Friday: its Sundays", "skills": ["calendar"] },
+  { "grade": 2, "why": "two weeks and three days after a marked date", "skills": ["calendar"] }
 ]

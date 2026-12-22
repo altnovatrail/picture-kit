@@ -350,5 +350,55 @@
       { "value": "T", "code": "by" }
     ],
     "strip": ["ry", "gb", "br"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "c": { "shape": "circle", "color": "red" },
+      "t": { "shape": "triangle", "color": "green" },
+      "s": { "shape": "square", "color": "blue" },
+      "p": { "shape": "star", "color": "yellow" },
+      "h": { "shape": "heart", "color": "pink" }
+    },
+    "table": [
+      { "value": "3", "code": "c" },
+      { "value": "8", "code": "t" },
+      { "value": "5", "code": "s" },
+      { "value": "0", "code": "p" },
+      { "value": "6", "code": "h" }
+    ],
+    "strip": ["t", "c"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "r": { "shape": "circle", "color": "red" },
+      "b": { "shape": "square", "color": "blue" },
+      "g": { "shape": "triangle", "color": "green" }
+    },
+    "table": [
+      { "value": "H", "code": "rb" },
+      { "value": "O", "code": "gg" },
+      { "value": "U", "code": "br" },
+      { "value": "S", "code": "rg" },
+      { "value": "E", "code": "bb" }
+    ],
+    "strip": ["rb", "gg", "br", "rg", "bb"]
+  },
+  {
+    "kind": "codes",
+    "glyphs": {
+      "c": { "shape": "circle", "color": "red" },
+      "t": { "shape": "triangle", "color": "green" },
+      "s": { "shape": "square", "color": "blue" },
+      "p": { "shape": "star", "color": "yellow" }
+    },
+    "table": [
+      { "value": "2", "code": "c" },
+      { "value": "4", "code": "t" },
+      { "value": "7", "code": "s" },
+      { "value": "9", "code": "p" }
+    ],
+    "strip": ["?", "s"]
   }
 ]

@@ -311,5 +311,12 @@
     "folds": ["top-right onto bottom-left", "bottom-right onto top-left"],
     "holes": [{ "at": [2, 1], "shape": "triangle" }, { "at": [3, 1], "shape": "heart" }],
     "show": "ask"
+  },
+  {
+    "kind": "fold",
+    "sheet": { "rows": 4, "cols": 4, "color": "green", "grid": true },
+    "folds": ["left onto right", "top onto bottom"],
+    "holes": [{ "at": [1, 1], "shape": "circle" }],
+    "show": "steps"
   }
 ]

@@ -313,6 +313,8 @@ const ru = new Tongue("ru");
 const texts = {
   start: "начало",
   end: "конец",
+  Start: "Начало",
+  End: "Конец",
   Tea: "чай",
   Milk: "молоко",
   leaves: "отходит",

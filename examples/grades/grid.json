@@ -36,28 +36,24 @@
     "skills": ["number-puzzles"]
   },
   { "grade": 1, "why": "colour pattern repeating every three cells", "skills": ["patterns"] },
-  { "grade": 2, "why": "count steps along a path with six turns", "skills": ["routes-and-mazes"] },
+  { "grade": 2, "why": "count steps along a path with six turns", "skills": ["paths"] },
   { "grade": 1, "why": "twelve fruits of three kinds to count", "skills": ["count-objects"] },
   {
     "grade": 3,
     "why": "each shape once per row and column, with gaps",
     "skills": ["once-in-every-row"]
   },
-  {
-    "grade": 2,
-    "why": "area of a heart, sixteen cells to count",
-    "skills": ["shapes-and-squares"]
-  },
-  { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["rows-and-rules"] },
+  { "grade": 2, "why": "area of a heart, sixteen cells to count", "skills": ["cutting"] },
+  { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["patterns"] },
   { "grade": 1, "why": "follow a drawn path, count the moves", "skills": ["paths"] },
   { "grade": 1, "why": "count ladybirds on green squares", "skills": ["count-objects"] },
+  { "grade": 2, "why": "a month's calendar, weekdays and weekends", "skills": ["calendar"] },
+  { "grade": 1, "why": "flowers on brown and green beds, count", "skills": ["count-objects"] },
   {
     "grade": 2,
-    "why": "a month's calendar, weekdays and weekends",
-    "skills": ["clocks-and-calendars"]
+    "why": "coins in a three by three, rows and columns",
+    "skills": ["compare-groups"]
   },
-  { "grade": 1, "why": "flowers on brown and green beds, count", "skills": ["count-objects"] },
-  { "grade": 2, "why": "coins in a three by three, rows and columns", "skills": ["make-it-equal"] },
   { "grade": 1, "why": "follow a path through letters, read a word", "skills": ["paths"] },
   { "grade": 1, "why": "jumps of two from zero to six", "skills": ["patterns"] },
   { "grade": 1, "why": "chessboard colouring of a cut board", "skills": ["alternation"] },
@@ -112,7 +108,7 @@
   {
     "grade": 2,
     "why": "fruits stand for numbers, sums of rows and columns",
-    "skills": ["mend-and-fill-sums"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
@@ -219,5 +215,13 @@
   { "grade": 1, "why": "a full board: where a row meets a column", "skills": ["rows-and-columns"] },
   { "grade": 1, "why": "a sheet cut along thick lines; count the pieces", "skills": ["cutting"] },
   { "grade": 1, "why": "the biggest piece is not the longest one", "skills": ["cutting"] },
-  { "grade": 1, "why": "three pieces of one size cut from a square sheet", "skills": ["cutting"] }
+  { "grade": 1, "why": "three pieces of one size cut from a square sheet", "skills": ["cutting"] },
+  {
+    "grade": 2,
+    "why": "tiles with one corner missing: squares of two sizes",
+    "skills": ["figure-counting"]
+  },
+  { "grade": 2, "why": "a sheet cut along thick lines: how many pieces", "skills": ["cutting"] },
+  { "grade": 2, "why": "a sheet cut into two pieces of one shape", "skills": ["cutting"] },
+  { "grade": 2, "why": "a goat walks round two rows of rocks to the apple", "skills": ["paths"] }
 ]

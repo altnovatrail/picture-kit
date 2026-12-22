@@ -1,10 +1,24 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, nameOf as nameIn, type Tongue } from "../lang.ts";
 import { Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  type Adjective,
+  adjective,
+  colorsRu,
+  counted,
+  described,
+  type Gender,
+  type Noun,
+  noun,
+  ordinalRu,
+  plural,
+} from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 
@@ -738,6 +752,12 @@ function drawChords(pen: Pen, ring: Ring): void {
   }
 }
 
+/** The words a ring draws of its own, in each language: beside the start, and above the length round. */
+const drawnWords: Record<Lang, { start: string; round: string }> = {
+  en: { start: "start", round: "all round" },
+  ru: { start: "старт", round: "весь круг" },
+};
+
 /** drawStart rings the start place in red and writes "start" beyond its text. */
 function drawStart(pen: Pen, ring: Ring, reach: number, box: Box): void {
   const { s, m, r } = ring;
@@ -754,9 +774,10 @@ function drawStart(pen: Pen, ring: Ring, reach: number, box: Box): void {
     class: "start",
   });
   grow(box, c, m / 2 + 8);
-  const w = textWidth("start", 15);
+  const word = drawnWords[pen.tongue.lang].start;
+  const w = textWidth(word, 15);
   const t = outside(Math.max(reach, ring.textR) + 2, a, w, 15);
-  pen.text(t.x, t.y, "start", { size: 15, fill: colors.red.dark });
+  pen.text(t.x, t.y, word, { size: 15, fill: colors.red.dark });
   grow(box, t, w / 2 + 2, 10);
   ring.taken.push(around(t, w / 2 + 2, 10));
 }
@@ -840,9 +861,9 @@ function arcLevels(s: RoundScene): number[] {
   return levels;
 }
 
-function arcText(s: RoundScene, a: RoundArc): string {
+function arcText(s: RoundScene, a: RoundArc, tongue: Tongue = english): string {
   if (a.ask) return "?";
-  return `${a.length}${s.unit ? ` ${s.unit}` : ""}`;
+  return tongue.own(`${a.length}${s.unit ? ` ${s.unit}` : ""}`);
 }
 
 /** Where a label may stand along its arc, tried in turn: the middle first. */
@@ -860,7 +881,7 @@ function drawArcs(pen: Pen, ring: Ring, reach: number, box: Box): void {
     const a0 = angleOf(s.count, a.from);
     let a1 = angleOf(s.count, a.to);
     if (a1 <= a0) a1 += 2 * Math.PI;
-    const t = arcText(s, a);
+    const t = arcText(s, a, pen.tongue);
     return { ra: reach + 22 + levels[i]! * 34, a0, a1, t, w: textWidth(t, arcLabelSize) + 14 };
   });
   const dots = arcs.map((arc) => {
@@ -932,19 +953,24 @@ function drawArcs(pen: Pen, ring: Ring, reach: number, box: Box): void {
 function drawAround(pen: Pen, ring: Ring): void {
   const { s } = ring;
   if (s.around === undefined) return;
-  const t = `${s.around}${s.unit ? ` ${s.unit}` : ""}`;
+  const t = aroundText(s, pen.tongue);
   const y = s.way ? 12 : 0;
   const fill = s.look === "lake" ? "#ffffff" : ink;
-  pen.text(0, y - 11, "all round", { size: 15, weight: 600, fill });
+  pen.text(0, y - 11, drawnWords[pen.tongue.lang].round, { size: 15, weight: 600, fill });
   pen.text(0, y + 11, t, { size: 18, fill });
 }
 
+/** aroundText is the length of the whole ring, its unit after it. */
+function aroundText(s: RoundScene, tongue: Tongue): string {
+  return tongue.own(`${s.around}${s.unit ? ` ${s.unit}` : ""}`);
+}
+
 /** aroundWidth is how wide the text in the middle of a ring is. */
-function aroundWidth(s: RoundScene): number {
+function aroundWidth(s: RoundScene, tongue: Tongue): number {
   if (s.around === undefined) return 0;
   return Math.max(
-    textWidth("all round", 15),
-    textWidth(`${s.around}${s.unit ? ` ${s.unit}` : ""}`, 18),
+    textWidth(drawnWords[tongue.lang].round, 15),
+    textWidth(aroundText(s, tongue), 18),
   );
 }
 
@@ -1009,9 +1035,43 @@ function layout(s: RoundScene, pen: Pen): { width: number; height: number; clash
 }
 
 /** measure lays a scene out on a pen of its own: its width, margins left out, and the arcs whose lengths found no clear spot. */
-function measure(s: RoundScene): { width: number; clash: number[] } {
-  const { width, clash } = layout(s, new Pen());
+function measure(s: RoundScene, tongue: Tongue): { width: number; clash: number[] } {
+  const { width, clash } = layout(s, new Pen(new Set(), tongue));
   return { width: width - 2 * margin, clash };
+}
+
+/**
+ * fits lists what keeps a checked scene's texts from fitting the picture in a tongue: the length
+ * round too wide for the middle, a length of an arc with no clear spot, the picture too wide.
+ */
+function fits(s: RoundScene, tongue: Tongue, problems: Problems, before: number): void {
+  const size = markerOf(s);
+  if (s.around !== undefined && aroundWidth(s, tongue) > 2 * innerOf(s, radiusOf(s), size) - 8)
+    problems.push(
+      `around: its text is too wide for the middle of a ring of ${s.count}; use more places or a shorter unit`,
+    );
+  if (problems.length > before) return;
+  const { width: w, clash } = measure(s, tongue);
+  for (const i of clash)
+    problems.push(
+      `arcs[${i}]: its length finds no spot clear of the other arcs and texts; use fewer arcs, or arcs that overlap less`,
+    );
+  if (w > wide)
+    problems.push(
+      `count: the picture would be ${Math.round(w)} px wide, more than ${wide}; use fewer places, shorter labels or fewer arcs`,
+    );
+}
+
+/** ownLabels gives a scene its places' labels in a tongue, the rest as it stands. */
+function ownLabels(s: RoundScene, tongue: Tongue): RoundScene {
+  if (tongue.lang === "en") return s;
+  const own = (places: RoundPlace[]) =>
+    places.map((p) => (p.label === undefined ? p : { ...p, label: tongue.own(p.label) }));
+  return {
+    ...s,
+    ...(s.places ? { places: own(s.places) } : {}),
+    ...(s.after ? { after: own(s.after) } : {}),
+  };
 }
 
 // --- words ------------------------------------------------------------------------------
@@ -1170,10 +1230,294 @@ function sayExtras(s: RoundScene): string[] {
   return out;
 }
 
+// --- words in Russian -------------------------------------------------------------------
+
+/** A place of each look in Russian: its noun, its prepositional, and the preposition "on" or "in" it takes. */
+type PlaceRu = { noun: Noun; prep: string; inside: "на" | "в" };
+const placeRu: PlaceRu = {
+  noun: noun("n", "место", "места", "мест", "места"),
+  prep: "месте",
+  inside: "на",
+};
+const cabinRu: PlaceRu = {
+  noun: noun("f", "кабинка", "кабинки", "кабинок", "кабинки"),
+  prep: "кабинке",
+  inside: "в",
+};
+const partRu: PlaceRu = {
+  noun: noun("f", "часть", "части", "частей", "части"),
+  prep: "части",
+  inside: "на",
+};
+const placesRu: Record<Look, PlaceRu> = {
+  seats: placeRu,
+  table: placeRu,
+  lake: placeRu,
+  wheel: cabinRu,
+  plate: partRu,
+};
+const emptyRu = adjective("пустой");
+const crossedRu = adjective("зачёркнутый");
+const crossedShort: Record<Gender, string> = { m: "зачёркнут", f: "зачёркнута", n: "зачёркнуто" };
+const drawnRu = adjective("нарисованный");
+const jumpRu = noun("m", "прыжок", "прыжка", "прыжков", "прыжки");
+const fromTop = "по часовой стрелке от верха";
+const wayRu: Record<Way, string> = {
+  clockwise: "по часовой стрелке",
+  anticlockwise: "против часовой стрелки",
+};
+
+const ruOf = (s: RoundScene): PlaceRu => placesRu[s.look ?? "seats"];
+
+/** adjectiveCase gives an adjective in the genitive or the prepositional: "красного", "синей", "жёлтом". */
+function adjectiveCase(word: string, g: Gender, form: "gen" | "prep"): string {
+  const stem = word.slice(0, -2);
+  const soft = /(ий|яя|ее)$/.test(word) && !/[гкхжшщч]$/.test(stem);
+  if (g === "f") return `${stem}${soft ? "ей" : "ой"}`;
+  if (form === "gen") return `${stem}${soft ? "его" : "ого"}`;
+  return `${stem}${soft ? "ем" : "ом"}`;
+}
+
+/** genitiveOf is a noun's genitive singular: its adjectives declined, the rest as after 2. */
+function genitiveOf(word: Noun): string {
+  const few = word.few.split(" ");
+  return word.one
+    .split(" ")
+    .map((w, i) =>
+      /(ый|ий|ой|ая|яя|ое|ее)$/.test(w) ? adjectiveCase(w, word.g, "gen") : (few[i] ?? w),
+    )
+    .join(" ");
+}
+
+/** ordinalCase says a place in a row in the genitive or the prepositional: "третьего", "второй", "седьмом". */
+function ordinalCase(at: number, g: Gender, form: "gen" | "prep"): string {
+  const m = ordinalRu(at);
+  if (m.includes("-")) return `${at}-${g === "f" ? "й" : form === "gen" ? "го" : "м"}`;
+  if (m === "третий") return `треть${g === "f" ? "ей" : form === "gen" ? "его" : "ем"}`;
+  return adjectiveCase(`${m.slice(0, -2)}ый`, g, form);
+}
+
+/** prepOf is an adjective in the prepositional beside a noun of a gender: "жёлтом", "синей". */
+function prepOf(word: Adjective, g: Gender): string {
+  return adjectiveCase(word.m, g, "prep");
+}
+
+/** labelRu says a place's label, in the genitive when gen: a name by the table, a letter as it is. */
+function labelRu(label: string, tongue: Tongue, gen: boolean, word: string): string {
+  const own = tongue.own(label);
+  if (!gen) return own;
+  const name = nameIn(label);
+  if (name && name.ru.nom === own) return name.ru.gen;
+  return /\p{Ll}/u.test(own) ? `${word} «${own}»` : own;
+}
+
+/** nameRu names a place, in the nominative or the genitive, as nameOf does in English. */
+function nameRu(s: RoundScene, at: number, tongue: Tongue, gen = false): string {
+  const ru = ruOf(s);
+  const word = gen ? ru.noun.few : ru.noun.one;
+  const p = placeAt(placesOf(s), at);
+  const asked = `${word} со знаком вопроса`;
+  if (s.unseen && isAsk(p?.thing)) return asked;
+  if (s.numbers) return `${word} ${at}`;
+  if (p?.label !== undefined) return labelRu(p.label, tongue, gen, word);
+  const thing = p?.thing;
+  if (thing !== undefined && !isAsk(thing)) {
+    const same = placesOf(s).filter((o) => o.thing !== undefined && sameThing(o.thing, thing));
+    if (same.length === 1) {
+      const it = nounOf(thing, tongue);
+      return gen ? genitiveOf(it) : it.one;
+    }
+  }
+  if (isAsk(thing) && placesOf(s).filter((o) => isAsk(o.thing)).length === 1) return asked;
+  const g = ru.noun.g;
+  return gen
+    ? `${ordinalCase(at, g, "gen")} ${ru.noun.few} ${fromTop}`
+    : `${ordinalRu(at, g)} ${ru.noun.one} ${fromTop}`;
+}
+
+/**
+ * sayPlaceRu says what stands at a place. named, the place's noun is said before it, so a colour
+ * or a cross agrees with it alone: "место 3: красное"; else they come with the noun.
+ */
+function sayPlaceRu(
+  s: RoundScene,
+  p: RoundPlace | undefined,
+  tongue: Tongue,
+  named: boolean,
+): string {
+  const ru = ruOf(s);
+  const g = ru.noun.g;
+  const parts: string[] = [];
+  if (p?.label !== undefined) parts.push(tongue.own(p.label));
+  const thing = p?.thing;
+  const what =
+    thing === undefined || (typeof thing === "object" && "empty" in thing)
+      ? undefined
+      : nounOf(thing, tongue).one;
+  const fill = p?.fill ? colorsRu[p.fill] : undefined;
+  if (what && fill)
+    parts.push(
+      named
+        ? `${fill[g]}, ${ru.inside} ${g === "f" ? "ней" : "нём"} ${what}`
+        : `${what} ${ru.inside} ${prepOf(fill, g)} ${ru.prep}`,
+    );
+  else if (what) parts.push(what);
+  else if (fill) parts.push(named ? fill[g] : described(fill, ru.noun));
+  else if (p?.label === undefined && !p?.out) parts.push(described(emptyRu, ru.noun));
+  if (p?.out)
+    parts.push(
+      named
+        ? crossedShort[g]
+        : parts.length > 0
+          ? `${ru.noun.one} ${crossedShort[g]}`
+          : described(crossedRu, ru.noun),
+    );
+  return parts.join(", ");
+}
+
+function sayRingRu(s: RoundScene): string {
+  const look = s.look ?? "seats";
+  const ru = ruOf(s);
+  if (s.unseen) {
+    const head =
+      look === "table"
+        ? "Места вокруг круглого стола"
+        : look === "lake"
+          ? "Места вокруг озера"
+          : look === "wheel"
+            ? "Кабинки на колесе обозрения"
+            : "Места по кругу";
+    return `${head}, пронумерованные по часовой стрелке, начиная сверху; нарисованы только некоторые из них, там, где они стоят, а круг между ними показан точками, поэтому по рисунку не видно, сколько их всего.`;
+  }
+  const many = counted(s.count, ru.noun);
+  const head =
+    look === "seats"
+      ? `${many} по кругу`
+      : look === "table"
+        ? `${many} вокруг круглого стола`
+        : look === "lake"
+          ? `${many} вокруг озера`
+          : look === "wheel"
+            ? `Колесо обозрения, на его ободе ${many}`
+            : `Круглая тарелка разрезана на ${s.count} ${plural(s.count, "равную часть", "равные части", "равных частей")}`;
+  const numbered = s.numbers
+    ? `; ${ru.noun.pl} пронумерованы по часовой стрелке от 1 до ${s.count}`
+    : "";
+  return `${head}, ${ordinalRu(1, ru.noun.g)} наверху${numbered}.`;
+}
+
+function sayPlacesRu(s: RoundScene, tongue: Tongue): string {
+  const ru = ruOf(s);
+  const places = placesOf(s);
+  const named = (at: number) => `${ru.noun.one} ${at}`;
+  if (s.unseen)
+    return `Нарисованы: ${drawnPlaces(s)
+      .map((at) => {
+        const p = placeAt(places, at);
+        if (isAsk(p?.thing)) return `${ru.noun.one} со знаком вопроса`;
+        return holds(p) ? `${named(at)}, ${sayPlaceRu(s, p, tongue, true)}` : named(at);
+      })
+      .join("; ")}.${sayNeighboursRu(s, tongue)}`;
+  const all = drawnPlaces(s);
+  if (!s.numbers)
+    return `По часовой стрелке, начиная сверху: ${all.map((at) => sayPlaceRu(s, placeAt(places, at), tongue, false)).join("; ")}.`;
+  const shown = all.filter((at) => holds(placeAt(places, at)));
+  const rest = all.length - shown.length;
+  if (shown.length === 0) return `Все ${ru.noun.pl} пустые.`;
+  const said = shown
+    .map((at) => `${named(at)}: ${sayPlaceRu(s, placeAt(places, at), tongue, true)}`)
+    .join("; ");
+  const g = ru.noun.g;
+  const others =
+    rest === 0
+      ? ""
+      : rest === 1
+        ? `; ещё ${g === "f" ? "одна" : "одно"} ${ru.noun.one} ${emptyRu[g]}`
+        : `; остальные ${counted(rest, ru.noun)} пустые`;
+  return `${capital(said)}${others}.`;
+}
+
+/** sayNeighboursRu says which drawn places of an unseen ring stand next to each other. */
+function sayNeighboursRu(s: RoundScene, tongue: Tongue): string {
+  const at = drawnPlaces(s);
+  const pairs = at.flatMap((a, i) => {
+    const b = at[(i + 1) % at.length]!;
+    return wrap(s.count, a + 1) === b ? [`${nameRu(s, a, tongue)} и ${nameRu(s, b, tongue)}`] : [];
+  });
+  const ru = ruOf(s);
+  if (pairs.length === 0)
+    return ` Никакие ${ru.noun.g === "f" ? "две" : "два"} ${agreeTwo(drawnRu, ru.noun)} не стоят рядом.`;
+  return ` Стоят рядом, и круг между ними сплошной: ${pairs.join("; ")}.`;
+}
+
+/** agreeTwo is an adjective and a noun after "два" or "две": "нарисованных места", "нарисованные кабинки". */
+function agreeTwo(word: Adjective, of: Noun): string {
+  return described(word, of, 2).replace(/^2 /, "");
+}
+
+function sayTurnedRu(s: RoundScene, tongue: Tongue): string {
+  const ru = ruOf(s);
+  const g = ru.noun.g;
+  const whole: Record<Look, string> = {
+    seats: "тот же круг",
+    table: "тот же стол",
+    lake: "тот же круг вокруг озера",
+    wheel: "то же колесо обозрения",
+    plate: "та же тарелка",
+  };
+  const listed = [...(s.after ?? [])].sort((x, y) => x.at - y.at);
+  const said = listed.map(
+    (p) =>
+      `${ru.inside} ${s.numbers ? `${ru.prep} ${p.at}` : `${ordinalCase(p.at, g, "prep")} ${ru.prep}`} — ${sayPlaceRu(s, p, tongue, false)}`,
+  );
+  return `Справа ${whole[s.look ?? "seats"]} после поворота${s.numbers ? "" : `, ${fromTop}`}: ${said.join(", ")}; остальные ${ru.noun.pl} нарисованы пустыми.`;
+}
+
+function sayExtrasRu(s: RoundScene, tongue: Tongue): string[] {
+  const out: string[] = [];
+  const name = (at: number) => nameRu(s, at, tongue);
+  const of = (at: number) => nameRu(s, at, tongue, true);
+  for (const [a, b] of s.chords ?? [])
+    out.push(
+      capital(
+        `${name(a)} и ${name(b)} соединены прямой линией${opposite(s.count, a, b) ? ", она проходит через центр: они стоят друг напротив друга" : ""}.`,
+      ),
+    );
+  for (const a of s.arcs ?? [])
+    out.push(
+      `По кругу по часовой стрелке от ${of(a.from)} до ${of(a.to)}: ${arcText(s, a, tongue)}.`,
+    );
+  if (s.around !== undefined) out.push(`Длина всего круга — ${aroundText(s, tongue)}.`);
+  if (s.start !== undefined) out.push(`Старт обведён красным: это ${name(s.start)}.`);
+  if (s.jumps && s.start !== undefined) {
+    const { step, count: k } = s.jumps;
+    const sign = s.way === "anticlockwise" ? -1 : 1;
+    const stops = Array.from(
+      { length: k },
+      (_, i) => `до ${of(wrap(s.count, s.start! + sign * (i + 1) * step))}`,
+    );
+    const by = counted(step, ruOf(s).noun);
+    const jumps =
+      k === 1
+        ? `нарисован прыжок на ${by}`
+        : `${plural(k, "нарисован", "нарисованы", "нарисовано")} ${counted(k, jumpRu)}, каждый на ${by}`;
+    out.push(`От старта ${wayRu[s.way ?? "clockwise"]} ${jumps}: ${stops.join(", потом ")}.`);
+  } else if (s.way)
+    out.push(`Стрелка в середине показывает, в какую сторону идти: ${wayRu[s.way]}.`);
+  return out;
+}
+
+function describeRu(s: RoundScene, tongue: Tongue): string {
+  const out = [sayRingRu(s), sayPlacesRu(s, tongue), ...sayExtrasRu(s, tongue)];
+  if (s.after) out.push(sayTurnedRu(s, tongue));
+  return out.join(" ");
+}
+
 // --- the kind ---------------------------------------------------------------------------
 
 export const round: Kind = {
   kind: "round",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "count",
@@ -1332,27 +1676,22 @@ export const round: Kind = {
       problems.push(
         "way: there is no room in the middle for the arrow and the length round; leave one out",
       );
-    if (s.around !== undefined && aroundWidth(s) > 2 * innerOf(s, radiusOf(s), size) - 8)
-      problems.push(
-        `around: its text is too wide for the middle of a ring of ${s.count}; use more places or a shorter unit`,
-      );
-    if (problems.length > before) return;
-    const { width: w, clash } = measure(s);
-    for (const i of clash)
-      problems.push(
-        `arcs[${i}]: its length finds no spot clear of the other arcs and texts; use fewer arcs, or arcs that overlap less`,
-      );
-    if (w > wide)
-      problems.push(
-        `count: the picture would be ${Math.round(w)} px wide, more than ${wide}; use fewer places, shorter labels or fewer arcs`,
-      );
+    fits(s, english, problems, before);
   },
   draw(scene: Obj, pen: Pen) {
-    const { width, height } = layout(scene as unknown as RoundScene, pen);
+    const s = ownLabels(scene as unknown as RoundScene, pen.tongue);
+    if (pen.tongue.lang !== "en") {
+      // A label or a word in another language may be too wide where its English fitted.
+      const problems: string[] = [];
+      fits(s, pen.tongue, problems, 0);
+      if (problems.length > 0) throw new SceneError(problems);
+    }
+    const { width, height } = layout(s, pen);
     return { width, height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as RoundScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const out = [sayRing(s), sayPlaces(s, placesOf(s)), ...sayExtras(s)];
     if (s.after) out.push(sayTurned(s));
     return out.join(" ");

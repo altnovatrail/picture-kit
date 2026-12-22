@@ -32,6 +32,9 @@ export function choicesOf<S>(
   return choices as S[];
 }
 
+/** byCodeUnits orders texts by their UTF-16 code units, as `sort` does with no compare function. */
+export const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** alike refuses two choices that look the same: keyOf names what a choice shows. */
 export function alike<S>(
   choices: readonly S[],

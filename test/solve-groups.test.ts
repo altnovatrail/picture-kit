@@ -236,7 +236,7 @@ test("a question that is wrong, or names what the scene does not hold, is refuse
     'question: must be an object with ask, as {"ask": "how-many"}',
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-much" }), [
-    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds, which-holder-fits, parts-to-reach, which-holder-most-parts, things-from-parts, heads-and-legs",
+    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds, which-holder-fits, parts-to-reach, which-holder-most-parts, things-from-parts, heads-and-legs, total-in-groups, in-each, how-many-groups, double, half, quarter, even-out",
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-many", of: "fruit.kiwi", in: "C", by: 2 }), [
     "question.by: not a member of a question how-many",
@@ -649,7 +649,7 @@ test("the examples of the topics count-objects and compare-groups prove their ke
 });
 
 test("the solver lists its questions and reads no missing scene", () => {
-  assert.equal(groupsSolver.questions.length, 16);
+  assert.equal(groupsSolver.questions.length, 23);
   assert.deepEqual(groupsSolver.solve(undefined, { ask: "how-many" }, {}).proved, false);
   assert.deepEqual(groupsSolver.facts(gallery[1] as never), [
     "groups[0].items[0]",
@@ -979,4 +979,112 @@ test("the examples of the topics legs-and-ears and attributes prove their keys",
   for (const [name, task] of Object.entries(tasks))
     for (const turned of turns({ solver: "groups", ...task }))
       assert.deepEqual(checkTask(turned), [], name);
+});
+
+test("equal groups: in all, in each, how many groups, a double, a half and a quarter", () => {
+  const plate = scene(group("plate", [["fruit.apple", 7]]));
+  assert.deepEqual(answer(plate, { ask: "total-in-groups", groups: 3 }), { number: 21 });
+  assert.deepEqual(answer(plate, { ask: "double", of: "fruit.apple" }), { number: 14 });
+  assert.deepEqual(answer(gallery[50], { ask: "total-in-groups", in: 1, groups: 5 }), {
+    number: 20,
+  });
+  assert.deepEqual(answer(gallery[50], { ask: "in-each", into: 6 }), { number: 2 });
+  assert.deepEqual(answer(gallery[50], { ask: "quarter" }), { number: 3 });
+  assert.deepEqual(answer(gallery[52], { ask: "how-many-groups", size: 6, round: "down" }), {
+    number: 3,
+  });
+  assert.deepEqual(answer(gallery[52], { ask: "how-many-groups", size: 2 }), { number: 11 });
+  assert.deepEqual(answer(gallery[51], { ask: "half", in: 0 }), { number: 7 });
+  assert.deepEqual(ask(gallery[50], { ask: "in-each", into: 4 }).reads, [
+    "groups[0].items[0]",
+    "groups[1].items[0]",
+    "groups[2].items[0]",
+  ]);
+});
+
+test("even-out moves the fewest things for every group to hold the same, reading every group", () => {
+  assert.deepEqual(ask(gallery[49], { ask: "even-out" }), {
+    proved: true,
+    answer: { number: 3 },
+    reads: [
+      "groups[0].items[0]",
+      "groups[0].label",
+      "groups[1].items[0]",
+      "groups[1].label",
+      "groups[2].items[0]",
+      "groups[2].label",
+    ],
+  });
+  assert.deepEqual(answer(baskets, { ask: "even-out", of: "fruit.tangerine" }), { number: 2 });
+  assert.deepEqual(
+    answer(baskets, { ask: "even-out" }, { moves: [{ from: "C", to: "B", count: 1 }] }),
+    { number: 1 },
+  );
+});
+
+test("a share that leaves some over, or a count past 100, is refused with its path", () => {
+  const plate = scene(group("plate", [["fruit.apple", 7]]));
+  const two = scene(
+    { items: [{ thing: "fruit.apple", count: 60, packs: true }] },
+    group("plate", [["fruit.pear", 6]]),
+  );
+  assert.deepEqual(refused(plate, { ask: "total-in-groups", groups: 11 }), [
+    "question.groups: must be from 2 to 10",
+  ]);
+  assert.deepEqual(refused(two, { ask: "total-in-groups", groups: 2 }), [
+    "question.in: total-in-groups reads one holder; name it",
+  ]);
+  assert.deepEqual(refused(two, { ask: "total-in-groups", in: 0, groups: 3 }), [
+    "question.groups: 3 groups of 60 make more than 100",
+  ]);
+  assert.deepEqual(refused(two, { ask: "double", in: 0 }), [
+    "question.ask: the double of 60 is more than 100",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "in-each", into: 1 }), [
+    "question.into: must be from 2 to 10",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "in-each", into: 2 }), [
+    "question.ask: 7 things do not share equally by 2; some are left over",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 3, round: "near" }), [
+    "question.round: must be one of up, down",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 11 }), [
+    "question.size: must be from 2 to 10",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "quarter" }), [
+    "question.ask: 7 things do not share equally by 4; some are left over",
+  ]);
+  assert.deepEqual(refused(plate, { ask: "half" }), [
+    "question.ask: 7 things do not share equally by 2; some are left over",
+  ]);
+  assert.deepEqual(refused(baskets, { ask: "even-out", in: "A" }), [
+    "question.in: not a member of a question even-out",
+  ]);
+  assert.deepEqual(
+    refused(
+      scene(group("plate", [["fruit.apple", 4]], "A"), group("plate", [["fruit.apple", 3]], "B")),
+      { ask: "even-out" },
+    ),
+    ["question.ask: 7 things do not share equally among 2 groups"],
+  );
+  assert.deepEqual(
+    refused(
+      scene(group("plate", [["fruit.apple", 4]], "A"), group("plate", [["fruit.apple", 4]], "B")),
+      { ask: "even-out" },
+    ),
+    ["question.ask: every group holds the same already"],
+  );
+  assert.deepEqual(refused(trees, { ask: "even-out" }), [
+    "question.ask: every group holds the same already",
+  ]);
+  const five = scene(
+    ...[1, 2, 3, 4, 5].map((k) => group("plate", [["fruit.apple", k]], String(k))),
+  );
+  assert.deepEqual(refused(five, { ask: "even-out" }), [
+    "question.ask: even-out reads two to four groups",
+  ]);
+  assert.deepEqual(refused(gallery[50], { ask: "even-out" }), [
+    "question.ask: even-out names a group by its label, and groups[0] has none",
+  ]);
 });

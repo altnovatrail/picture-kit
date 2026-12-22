@@ -1263,5 +1263,116 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "open": true,
+        "clasp": true,
+        "beads": [
+          { "ball": "blue" },
+          { "ball": "red" },
+          { "ball": "red" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "red" },
+          { "ball": "red" },
+          { "ball": "yellow" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          { "ball": "red" },
+          { "ball": "blue" },
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "green" },
+          { "ball": "red" },
+          { "ball": "yellow" },
+          { "ball": "green" }
+        ]
+      },
+      {
+        "newRow": true,
+        "open": true,
+        "label": "A",
+        "beads": [{ "ball": "blue" }, { "ball": "yellow" }, { "ball": "red" }, { "ball": "green" }]
+      },
+      {
+        "open": true,
+        "label": "B",
+        "beads": [{ "ball": "green" }, { "ball": "red" }, { "ball": "yellow" }, { "ball": "green" }]
+      },
+      {
+        "open": true,
+        "label": "C",
+        "beads": [{ "ball": "red" }, { "ball": "red" }, { "ball": "blue" }, { "ball": "yellow" }]
+      },
+      {
+        "open": true,
+        "label": "D",
+        "beads": [{ "ball": "yellow" }, { "ball": "blue" }, { "ball": "green" }, { "ball": "red" }]
+      }
+    ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" },
+          { "ball": "green" }
+        ]
+      },
+      {
+        "open": true,
+        "beads": [
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" },
+          { "ball": "orange" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "open": true,
+        "beads": [
+          { "shape": "square", "color": "yellow" },
+          { "shape": "circle", "color": "blue" },
+          { "shape": "square", "color": "yellow" },
+          { "shape": "circle", "color": "blue" },
+          { "shape": "square", "color": "yellow" },
+          { "shape": "circle", "color": "blue" },
+          { "shape": "square", "color": "yellow" },
+          { "shape": "circle", "color": "blue" }
+        ]
+      }
+    ]
   }
 ]

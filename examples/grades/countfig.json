@@ -7,7 +7,7 @@
   {
     "grade": 2,
     "why": "small and large squares in a two-by-two grid",
-    "skills": ["shapes-and-squares"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 1,
@@ -15,9 +15,9 @@
     "skills": ["figure-counting"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "segments between four points on one line",
-    "skills": ["shapes-and-squares"]
+    "skills": ["matches-and-segments"]
   },
   {
     "grade": 3,
@@ -130,5 +130,20 @@
     "grade": 6,
     "why": "a strip of four squares with both long diagonals, count triangles",
     "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 2,
+    "why": "a triangle with two lines from its top: six triangles",
+    "skills": ["figure-counting"]
+  },
+  {
+    "grade": 2,
+    "why": "a window of four panes: every rectangle, squares too",
+    "skills": ["figure-counting"]
+  },
+  {
+    "grade": 2,
+    "why": "a square with both diagonals and a middle line",
+    "skills": ["figure-counting"]
   }
 ]

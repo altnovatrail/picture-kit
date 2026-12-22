@@ -6,14 +6,14 @@
   },
   { "grade": 1, "why": "touching halves match, counting pips to 5", "skills": ["dominoes"] },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "pips up to 9, total given, subtract what is seen",
-    "skills": ["dice-and-domino-pips"]
+    "skills": ["magic-squares-and-walls"]
   },
   {
     "grade": 2,
     "why": "equal row sums of 12",
-    "skills": ["walls-and-magic-sums", "dice-and-domino-pips"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,

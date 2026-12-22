@@ -1,17 +1,17 @@
 [
-  { "grade": 2, "why": "a quarter turn of a two-colour card", "skills": ["flips-turns-and-folds"] },
+  { "grade": 2, "why": "a quarter turn of a two-colour card", "skills": ["mirror-and-turn"] },
   {
     "grade": 2,
     "why": "a mirror flip left to right, both cards shown",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 2,
     "why": "a turned card alone, an answer to a turn question",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 1, "why": "swap two colours, no turning", "skills": ["mirror-and-turn"] },
-  { "grade": 2, "why": "mirror image of a letter", "skills": ["flips-turns-and-folds"] },
+  { "grade": 2, "why": "mirror image of a letter", "skills": ["mirror-and-turn"] },
   {
     "grade": 3,
     "why": "a half turn moving four marks, a star upside down",
@@ -22,11 +22,7 @@
     "why": "a quarter turn anticlockwise of a three by three pattern",
     "skills": ["mirrors-and-folds"]
   },
-  {
-    "grade": 2,
-    "why": "a flip top to bottom with a ladybird",
-    "skills": ["flips-turns-and-folds"]
-  },
+  { "grade": 2, "why": "a flip top to bottom with a ladybird", "skills": ["mirror-and-turn"] },
   { "grade": 4, "why": "a quarter turn, then two colours swapped", "skills": ["turns-and-discs"] },
   {
     "grade": 5,
@@ -36,7 +32,7 @@
   {
     "grade": 2,
     "why": "a half turn of a striped circle with an arrow",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
@@ -69,6 +65,12 @@
   {
     "grade": 2,
     "why": "a half turn moves each mark to the opposite corner",
-    "skills": ["flips-turns-and-folds"]
+    "skills": ["mirror-and-turn"]
+  },
+  { "grade": 2, "why": "a card held to a mirror at its side", "skills": ["mirror-and-turn"] },
+  {
+    "grade": 2,
+    "why": "a word of mirror letters: their order turns round",
+    "skills": ["mirror-and-turn"]
   }
 ]

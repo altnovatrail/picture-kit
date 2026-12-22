@@ -37,5 +37,7 @@
     "grade": 6,
     "why": "quarters, halves and diagonal triangles adding up in sixteenths",
     "skills": ["lattice-areas"]
-  }
+  },
+  { "grade": 2, "why": "five flags, which one is a quarter red", "skills": ["equal-groups"] },
+  { "grade": 2, "why": "a bar of eight squares, colour half of it", "skills": ["equal-groups"] }
 ]

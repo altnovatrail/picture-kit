@@ -4,7 +4,7 @@ import type { GridScene } from "../src/kinds/grid.ts";
 import { SceneError } from "../src/render.ts";
 import { gridSolver } from "../src/solve/grid.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("grid") as GridScene[];
 const ask = (scene: unknown, question: unknown, givens: unknown) =>
@@ -211,7 +211,7 @@ test("a goal no way leads to has no answer", () => {
 
 test("a question, givens or cells the questions do not read are refused with their paths", () => {
   assert.deepEqual(refused(snail, { ask: "where" }, {}), [
-    "question.ask: must be one of reaches, fewest-steps, next-to, two-steps, between, how-many-beside, at-cell, at-crossing, pieces-after-cuts, largest-piece",
+    "question.ask: must be one of reaches, fewest-steps, next-to, two-steps, between, how-many-beside, at-cell, at-crossing, pieces-after-cuts, largest-piece, right-cut",
   ]);
   assert.deepEqual(refused(snail, { ask: "reaches", of: 1 }, { walker: "animal.snail" }), [
     "question.of: not a member of a question reaches",
@@ -315,6 +315,7 @@ test("the solver lists its questions and facts, and reads no missing scene", () 
     "at-crossing",
     "pieces-after-cuts",
     "largest-piece",
+    "right-cut",
   ]);
   assert.equal(
     gridSolver.solve(undefined, { ask: "reaches" }, { walker: "animal.cat" }).proved,
@@ -634,4 +635,138 @@ test("the cut questions refuse a sheet with things, gaps in cuts, and cuts that 
     "scene: largest-piece reads a scene of grid, the sheet and its cuts, and the task has none",
   ]);
   assert.equal(gridSolver.solve(undefined, { ask: "largest-piece" }, undefined).proved, false);
+});
+
+const cutOf = (sheet: object, ...walls: [number, number, string][]) => ({
+  ...sheet,
+  walls: walls.map(([r, c, side]) => ({ cell: [r, c], side })),
+});
+const cutRefused = (scene: unknown, question: unknown, choices: unknown[]) => {
+  try {
+    prove("grid", scene, question, undefined, pictures(choices));
+  } catch (error) {
+    assert.ok(error instanceof SceneError);
+    return [...error.problems];
+  }
+  assert.fail("the question was not refused");
+};
+const cutAnswer = (scene: unknown, question: unknown, choices: unknown[]) => {
+  const proof = prove("grid", scene, question, undefined, pictures(choices));
+  return proof.proved ? proof.answer : proof.why;
+};
+const sheet = { kind: "grid", cells: [Array(4).fill(""), Array(4).fill("")] };
+const halves = cutOf(sheet, [1, 2, "right"], [2, 2, "right"]);
+const uneven = cutOf(sheet, [1, 1, "right"], [2, 1, "right"], [1, 3, "right"], [2, 3, "right"]);
+const strips = cutOf(
+  sheet,
+  ...[1, 2, 3].flatMap((c): [number, number, string][] => [
+    [1, c, "right"],
+    [2, c, "right"],
+  ]),
+);
+
+test("right-cut picks the one cut into pieces of one shape, k of them, turned over with flip", () => {
+  const corner = gallery[61]!;
+  const dominoes = cutOf(
+    corner,
+    [1, 1, "bottom"],
+    [1, 2, "bottom"],
+    [2, 1, "right"],
+    [3, 1, "right"],
+    [2, 2, "bottom"],
+    [2, 3, "bottom"],
+  );
+  const square = cutOf(corner, [2, 1, "right"], [3, 1, "right"], [1, 2, "bottom"]);
+  const task = {
+    solver: "grid",
+    scene: corner,
+    question: { ask: "right-cut", k: 4 },
+    ...pictures([dominoes, square]),
+    key: 0,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  assert.deepEqual(cutAnswer(sheet, { ask: "right-cut", k: 2 }, [halves, uneven, strips]), {
+    letter: "A",
+  });
+  assert.deepEqual(cutAnswer(sheet, { ask: "right-cut", k: 4 }, [halves, uneven, strips]), {
+    letter: "C",
+  });
+  assert.equal(
+    cutAnswer(sheet, { ask: "right-cut" }, [halves, uneven, strips]),
+    "options alike all show the sheet cut into pieces of one shape",
+  );
+  // An S and a Z: one shape only when a piece may be turned over.
+  const zigzag = {
+    kind: "grid",
+    cells: [
+      [null, "", "", "", "", null],
+      ["", "", null, null, "", ""],
+    ],
+  };
+  const zigzags = [
+    cutOf(zigzag, [1, 3, "right"]),
+    cutOf(zigzag, [1, 2, "right"]),
+    cutOf(zigzag, [2, 2, "top"]),
+  ];
+  assert.deepEqual(cutAnswer(zigzag, { ask: "right-cut", flip: true }, zigzags), {
+    letter: "A",
+  });
+  assert.equal(
+    cutAnswer(zigzag, { ask: "right-cut" }, zigzags),
+    "no picture option shows the sheet cut into pieces of one shape",
+  );
+});
+
+test("right-cut refuses a sheet with more than its cells, and options that are no cut of it", () => {
+  assert.deepEqual(cutRefused(sheet, { ask: "right-cut", k: 10, flip: 1 }, [halves, uneven]), [
+    "question.k: must be from 2 to 9",
+    "question.flip: must be true or false",
+  ]);
+  assert.deepEqual(cutRefused(halves, { ask: "right-cut" }, [halves, uneven]), [
+    "walls: the sheet is drawn uncut; each picture option draws its cut",
+  ]);
+  assert.deepEqual(
+    cutRefused({ ...sheet, colLabels: ["a", "b", "c", "d"] }, { ask: "right-cut" }, [
+      halves,
+      uneven,
+    ]),
+    ["colLabels: right-cut reads an empty sheet"],
+  );
+  const ring = {
+    kind: "grid",
+    cells: [
+      ["", "", ""],
+      ["", null, ""],
+      ["", "", ""],
+    ],
+  };
+  assert.deepEqual(cutRefused(ring, { ask: "right-cut" }, [halves, uneven]), [
+    "cells[1][1]: a hole inside the sheet; a place left out reaches its edge",
+    "choices[0].cells: a picture option cuts the cells of the sheet",
+    "choices[1].cells: a picture option cuts the cells of the sheet",
+  ]);
+  assert.deepEqual(
+    cutRefused(sheet, { ask: "right-cut" }, [
+      halves,
+      sheet,
+      { ...sheet, walls: "all" },
+      { ...halves, cells: [Array(4).fill(""), ["", "", "", null]] },
+      cutOf(sheet, [1, 2, "right"]),
+      { ...halves, colLabels: ["a", "b", "c", "d"] },
+    ]),
+    [
+      "choices[1].walls: a picture option draws its cut as walls",
+      "choices[2].walls: a picture option draws its cut as walls",
+      "choices[3].cells: a picture option cuts the cells of the sheet",
+      "choices[4].walls[0]: the sheet holds together across it; a cut runs on until it parts the sheet",
+      "choices[5].colLabels: a cut is its walls alone",
+    ],
+  );
+  assert.deepEqual(
+    cutRefused(sheet, { ask: "right-cut" }, [
+      halves,
+      cutOf(sheet, [2, 2, "right"], [1, 2, "right"]),
+    ]),
+    ["choices[1]: looks the same as choices[0]"],
+  );
 });

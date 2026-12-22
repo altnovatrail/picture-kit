@@ -134,13 +134,13 @@ test("each limit is refused with its path", () => {
       [
         "cells[0][0]: at most 2 characters",
         'cells[0][1]: write {"ask": true} for the place the question asks',
-        "cells[1][0]: must be a text, null for no place, or an object with text, thing, mark or ask",
-        "cells[1][1]: holds one of text, thing, mark and ask",
-        "cells[1][2]: holds one of text, thing, mark and ask",
+        "cells[1][0]: must be a text, null for no place, or an object with text, thing, mark, ask, tick or cross",
+        "cells[1][1]: holds one of text, thing, mark, ask, tick and cross",
+        "cells[1][2]: holds one of text, thing, mark, ask, tick and cross",
         "cells[2][0].ask: must be true",
         "cells[2][1].mark: must be true",
         "cells[2][2].colour: not a member of this kind",
-        "cells[2][2]: holds one of text, thing, mark and ask",
+        "cells[2][2]: holds one of text, thing, mark, ask, tick and cross",
       ],
     ],
     [
@@ -833,6 +833,101 @@ test("a table of who has what draws its names and items once, and every place em
   assert.match(render(table(), noto).alt, /Above the columns, from the left: a cat/);
 });
 
+test("a solution's table of who has what draws and says its ticks and crosses", () => {
+  const solved = table({
+    cells: [
+      [{ cross: true }, { tick: true }, { cross: true }],
+      [{ tick: true }, { cross: true }, ""],
+      ["", "", ""],
+    ],
+  });
+  assert.deepEqual(checked(solved), []);
+  const { svg } = drawn(solved);
+  assert.equal(parts(svg, "tick"), 2);
+  assert.equal(parts(svg, "cross"), 3);
+  // An empty table keeps its words; a ticked one says each row.
+  assert.equal(
+    puzzlegrid.describe(solved),
+    "A table of 3 rows and 3 columns. The rows are named on the left, from the top: Ana, Ben, Kim. Above the columns, from the left: a cat, a dog, a fish. Ana's row, from the left: a cross, a tick, a cross. Ben's row, from the left: a tick, a cross, empty. Kim's row, from the left: empty, empty, empty.",
+  );
+  assert.ok(
+    puzzlegrid
+      .describe(solved, new Tongue("ru"))
+      .endsWith(
+        "Ряд «Ана», слева направо: крестик, галочка, крестик. Ряд «Бен», слева направо: галочка, крестик, пусто. Ряд «Ким», слева направо: пусто, пусто, пусто.",
+      ),
+  );
+  assert.ok(
+    puzzlegrid.describe(solved, new Tongue("ru")).startsWith("Таблица: 3 ряда и 3 столбца. "),
+  );
+  const cases: [Obj, string][] = [
+    [
+      table({
+        cells: [
+          [{ tick: true }, { tick: true }, ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+      }),
+      "cells: row 1 holds two ticks; each child has one item",
+    ],
+    [
+      table({
+        cells: [
+          [{ cross: true }, "", ""],
+          [{ cross: true }, "", ""],
+          [{ cross: true }, "", ""],
+        ],
+      }),
+      "cells: column 1 has no place left for its tick; each child has one item",
+    ],
+    [
+      // Kim's row is open only under the cat and the dog, both ticked already.
+      table({
+        cells: [
+          [{ tick: true }, "", ""],
+          ["", { tick: true }, ""],
+          ["", "", { cross: true }],
+        ],
+      }),
+      "cells: row 3 has no place left for its tick; each child has one item",
+    ],
+    [
+      table({
+        cells: [
+          [{ tick: false }, "", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+      }),
+      "cells[0][0].tick: must be true",
+    ],
+    [
+      table({
+        cells: [
+          [{ tick: true, cross: true }, "", ""],
+          ["", "", ""],
+          ["", "", ""],
+        ],
+      }),
+      "cells[0][0]: holds one of text, thing, mark, ask, tick and cross",
+    ],
+    [
+      {
+        kind: "puzzlegrid",
+        rule: "tour",
+        cells: [
+          [{ cross: true }, ""],
+          ["", ""],
+        ],
+      },
+      "cells[0][0]: only a table of rule match holds ticks and crosses",
+    ],
+  ];
+  for (const [scene, problem] of cases)
+    assert.ok(checked(scene).includes(problem), `${problem}: ${checked(scene).join("; ")}`);
+});
+
 test("a table of who has what is refused where it does not fit its rule", () => {
   const cases: [object, string][] = [
     [
@@ -844,7 +939,7 @@ test("a table of who has what is refused where it does not fit its rule", () => 
         names: ["Ana", "Ben"],
         items: ["red", "blue"],
       },
-      'cells[0][1]: every place of a table of rule match is empty, ""',
+      'cells[0][1]: a place of a table of rule match is empty, "", or holds a tick or a cross',
     ],
     [
       {
@@ -969,7 +1064,7 @@ test("a table of who has what in Russian writes its names and words in Russian, 
 });
 
 test("every example of puzzle grids has its words in Russian, in the picture and in its text", () => {
-  const texts = { red: "красный", blue: "синий", green: "зелёный" };
+  const texts = { red: "красный", blue: "синий", green: "зелёный", yellow: "жёлтый" };
   for (const [i, scene] of gallery.entries()) {
     const said = render(scene, noto, { lang: "ru", texts });
     assert.deepEqual(latinWords(said.alt), [], `example ${i + 1}`);

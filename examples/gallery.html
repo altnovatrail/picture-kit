@@ -146,9 +146,7 @@ const pictures = {};
 let current = "all";
 let grade = 0;
 let skill = "all";
-const skillList = () => (data.course?.grades ?? []).flatMap((g) => g.skills);
-const skillTitle = (id) => skillList().find((s) => s.id === id)?.title ?? id;
-const shown = (s, k = skill) => (current === "all" || s.kind === current) && (grade === 0 || s.grades.includes(grade)) && (k === "all" || s.skills.includes(k));
+const shown = (s, k = skill) => (current === "all" || s.kind === current) && (grade === 0 || s.grades.includes(grade)) && (k === "all" || s.skills.some((x) => x.id === k));
 const gradeText = (g) => (g.length === 0 ? "" : g.length === 1 ? `grade ${g[0]}` : `grades ${g[0]}–${g[g.length - 1]}`);
 
 function stats() {
@@ -198,7 +196,7 @@ function grid() {
       <div class="frame">${pictures[s.n] ? `<img src="${pictures[s.n]}" alt="${esc(s.alt)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" loading="lazy">` : `<div class="skel" aria-hidden="true"></div>`}</div>
       <figcaption>
         <div class="top"><span class="num">No. ${s.n}</span><span class="tags">${s.grades.length ? `<span class="grade" title="${esc(s.why)}">${gradeText(s.grades)}</span>` : ""}<span class="kind">${esc(names[s.kind] ?? s.kind)}</span></span></div>
-        ${s.skills.length ? `<div class="skills">${s.skills.map((id) => `<span class="skill" title="${esc(id)}">${esc(skillTitle(id))}</span>`).join("")}</div>` : ""}
+        ${s.skills.length ? `<div class="skills">${s.skills.map((x) => `<span class="skill" title="${esc(x.id)}">${esc(x.title)}</span>`).join("")}</div>` : ""}
         <div class="alt">${esc(s.alt)}</div>
         <details><summary>Scene</summary><pre>${esc(JSON.stringify(s.scene, null, 1))}</pre></details>
       </figcaption>

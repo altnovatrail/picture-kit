@@ -297,5 +297,35 @@
         "color": "white"
       }
     ]
+  },
+  {
+    "kind": "plane",
+    "shapes": [
+      {
+        "color": "orange",
+        "corners": [[0, 0], [3, 0], [3, 2], [6, 2], [6, 4], [9, 4], [9, 6], [0, 6]],
+        "sides": [null, null, null, null, null, null, { "label": "9 cm" }, { "label": "6 cm" }]
+      }
+    ]
+  },
+  {
+    "kind": "plane",
+    "shapes": [
+      {
+        "color": "green",
+        "corners": [[0, 0], [14, 0], [14, 6], [0, 6]],
+        "sides": [{ "label": "14 m" }, { "label": "?" }, null, null]
+      }
+    ]
+  },
+  {
+    "kind": "plane",
+    "shapes": [
+      {
+        "color": "yellow",
+        "corners": [[0, 0], [8, 0], [8, 5], [0, 5]],
+        "sides": [{ "label": "18 cm" }, { "label": "11 cm" }, null, null]
+      }
+    ]
   }
 ]

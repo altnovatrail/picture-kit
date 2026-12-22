@@ -1785,5 +1785,30 @@
         "tail": true
       }
     ]
+  },
+  {
+    "kind": "features",
+    "perRow": 5,
+    "cards": [
+      { "color": "red", "pattern": "spots", "legs": 4 },
+      { "color": "blue", "horns": 2, "legs": 2 },
+      { "color": "green", "legs": 4, "eyes": 3 },
+      { "color": "yellow", "pattern": "spots", "horns": 2, "legs": 6 },
+      { "color": "purple", "pattern": "stripes", "legs": 4 },
+      { "color": "orange", "horns": 1, "legs": 3, "body": "square" },
+      { "color": "pink", "pattern": "spots", "legs": 2, "body": "oval" },
+      { "color": "blue", "horns": 2, "legs": 4, "pattern": "stripes" },
+      { "color": "green", "legs": 0, "eyes": 2, "body": "triangle" },
+      { "color": "red", "horns": 3, "legs": 4 }
+    ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      { "label": "A", "color": "red", "horns": 2, "legs": 4 },
+      { "label": "B", "color": "blue", "legs": 2, "pattern": "spots" },
+      { "label": "C", "color": "green", "horns": 1, "legs": 4, "hat": true },
+      { "label": "D", "color": "yellow", "legs": 6, "pattern": "stripes" }
+    ]
   }
 ]

@@ -912,5 +912,59 @@
       }
     ],
     "chords": [[37, 87]]
+  },
+  {
+    "kind": "round",
+    "count": 12,
+    "numbers": true,
+    "places": [{ "at": 1, "thing": "animal.frog" }],
+    "start": 1,
+    "jumps": { "step": 2, "count": 1 }
+  },
+  {
+    "kind": "round",
+    "count": 16,
+    "numbers": true,
+    "places": [
+      { "at": 3, "thing": "person.child", "fill": "red" },
+      { "at": 11, "thing": { "ask": true } }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 16,
+    "unseen": true,
+    "numbers": true,
+    "places": [
+      { "at": 5, "thing": "person.child", "fill": "yellow" },
+      { "at": 13, "thing": "person.child", "fill": "yellow" }
+    ],
+    "chords": [[5, 13]]
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "numbers": true,
+    "places": [
+      { "at": 1, "thing": "person.child" },
+      { "at": 2, "thing": "person.child" },
+      { "at": 3, "thing": "person.child" },
+      { "at": 4, "thing": "person.child" },
+      { "at": 5, "thing": "person.child" },
+      { "at": 6, "thing": "person.child" },
+      { "at": 7, "thing": "person.child" },
+      { "at": 8, "thing": "person.child" }
+    ],
+    "start": 1,
+    "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 6,
+    "look": "table",
+    "places": [
+      { "at": 1, "thing": "person.girl", "label": "Ada" },
+      { "at": 4, "thing": { "ask": true } }
+    ]
   }
 ]

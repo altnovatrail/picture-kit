@@ -1,5 +1,5 @@
 import type { GroupsScene } from "../kinds/groups.ts";
-import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
@@ -73,6 +73,23 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  * - `heads-and-legs`: of the two things whose parts the givens name, all
  *   behind the scene's one fence and some of each, how many are of, when
  *   they have heads heads and parts-in-all parts in all, a number.
+ * - `total-in-groups`: how many things there are in groups groups, each
+ *   holding as many of the selection as its one holder shows, a number up to
+ *   100; the holder is in, left out when the scene has one group.
+ * - `in-each`: how many things of the selection each of `into` groups gets when all
+ *   of them are shared equally, a number; things left over have no answer.
+ * - `how-many-groups`: how many groups of size the things of the selection
+ *   make, a number: with round "up" a last group not full counts, as the
+ *   boxes needed for all; with "down" only full groups count; left out,
+ *   things left over have no answer.
+ * - `double`, `half`, `quarter`: twice, half or a quarter of the things of
+ *   the selection, a number; a double above 100, or a count that two or four
+ *   does not share equally, has no answer.
+ * - `even-out`: the fewest things of the selection that move from holder to
+ *   holder so that every holder holds the same, a number: what the holders
+ *   above the share hold above it; every group needs a label, and a total
+ *   that does not share equally, or holders that hold the same already, have
+ *   no answer.
  *
  * The questions of parts read the parts of each thing from the givens, one
  * entry for each thing they count. A fence hides what stands behind it, so
@@ -91,7 +108,12 @@ export type GroupsQuestion =
   | { ask: "parts-to-reach"; of: Thing; target: number }
   | { ask: "which-holder-most-parts" }
   | { ask: "things-from-parts"; of: Thing; "parts-in-all": number }
-  | { ask: "heads-and-legs"; of: Thing; heads: number; "parts-in-all": number };
+  | { ask: "heads-and-legs"; of: Thing; heads: number; "parts-in-all": number }
+  | ({ ask: "total-in-groups"; groups: number } & Selection)
+  | ({ ask: "in-each"; into: number } & Selection)
+  | ({ ask: "how-many-groups"; size: number; round?: "up" | "down" } & Selection)
+  | ({ ask: "double" | "half" | "quarter" } & Selection)
+  | { ask: "even-out"; of?: Things; not?: Things };
 
 const members = {
   "how-many": ["of", "not", "in"],
@@ -110,6 +132,13 @@ const members = {
   "which-holder-most-parts": [],
   "things-from-parts": ["of", "parts-in-all"],
   "heads-and-legs": ["of", "heads", "parts-in-all"],
+  "total-in-groups": ["in", "groups", "of", "not"],
+  "in-each": ["into", "of", "not", "in"],
+  "how-many-groups": ["size", "round", "of", "not", "in"],
+  double: ["of", "not", "in"],
+  half: ["of", "not", "in"],
+  quarter: ["of", "not", "in"],
+  "even-out": ["of", "not"],
 } as const;
 
 type Ask = keyof typeof members;
@@ -123,6 +152,17 @@ const partAsks: readonly Ask[] = [
   "heads-and-legs",
 ];
 const fenceAsks: readonly Ask[] = ["things-from-parts", "heads-and-legs"];
+/** The asks that share or gather the things of a selection, and the most a count of theirs reaches. */
+const shareAsks: readonly Ask[] = [
+  "total-in-groups",
+  "in-each",
+  "how-many-groups",
+  "double",
+  "half",
+  "quarter",
+  "even-out",
+];
+const mostShared = 100;
 /** The most things of fits. */
 const mostFits = 4;
 
@@ -447,6 +487,50 @@ const partsOf = (holdings: readonly Holding[], parts: Parts) =>
   holdings.reduce((sum, h) => sum + h.count * partOf(parts, h.thing), 0);
 const partOf = (parts: Parts, thing: Thing) => parts.find((p) => sameThing(p.thing, thing))!.count;
 
+/** checkShare checks the numbers of a question that shares or gathers, and the count it shares. */
+function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems: Problems): void {
+  const before = problems.length;
+  if (ask === "total-in-groups") {
+    int(q.groups, "question.groups", problems, 2, 10);
+    if (q.in === undefined && scene.groups.length > 1)
+      problems.push("question.in: total-in-groups reads one holder; name it");
+  }
+  if (ask === "in-each") int(q.into, "question.into", problems, 2, 10);
+  if (ask === "how-many-groups") {
+    int(q.size, "question.size", problems, 2, 10);
+    if (q.round !== undefined) oneOf(q.round, ["up", "down"], "question.round", problems);
+  }
+  if (ask === "even-out") {
+    if (scene.groups.length > 4) problems.push("question.ask: even-out reads two to four groups");
+    namedGroups(labelsOf(scene), ask, problems);
+  }
+  if (problems.length > before) return;
+  const sel = { of: q.of as Things | undefined, not: q.not as Things | undefined };
+  if (ask === "even-out") {
+    const counts = scene.groups.map((_, i) => select(scene, state, { ...sel, in: i }).count);
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (total % counts.length !== 0)
+      problems.push(
+        `question.ask: ${total} things do not share equally among ${counts.length} groups`,
+      );
+    else if (counts.every((c) => c === counts[0]))
+      problems.push("question.ask: every group holds the same already");
+    return;
+  }
+  const count = select(scene, state, { ...sel, in: q.in as HolderRef | undefined }).count;
+  const by = { "in-each": q.into, "how-many-groups": q.size, half: 2, quarter: 4 }[
+    ask as "in-each" | "how-many-groups" | "half" | "quarter"
+  ] as number | undefined;
+  if (ask === "total-in-groups" && count * (q.groups as number) > mostShared)
+    problems.push(`question.groups: ${q.groups} groups of ${count} make more than ${mostShared}`);
+  if (ask === "double" && 2 * count > mostShared)
+    problems.push(`question.ask: the double of ${count} is more than ${mostShared}`);
+  if (by !== undefined && count % by !== 0 && !(ask === "how-many-groups" && q.round !== undefined))
+    problems.push(
+      `question.ask: ${count} things do not share equally by ${by}; some are left over`,
+    );
+}
+
 function check(question: unknown, givens: unknown, scene: GroupsScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -520,6 +604,7 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   if (ask === "which-thing-most" || ask === "which-thing-fewest")
     if (thingsIn(scene, state, q as Selection).length < 2)
       problems.push(`question.ask: ${ask} needs two different things or more in the selection`);
+  if (shareAsks.includes(ask)) checkShare(scene, state, q, ask, problems);
   if (ask === "how-many-parts")
     checkParts(
       select(scene, state, q as Selection).things,
@@ -678,6 +763,31 @@ function solve(
         `no ${question.heads} things, some of each, have ${question["parts-in-all"]} parts`,
         reads,
       );
+    }
+    case "total-in-groups":
+    case "in-each":
+    case "how-many-groups":
+    case "double":
+    case "half":
+    case "quarter": {
+      const { count, reads } = select(scene, state, question);
+      const by =
+        question.ask === "total-in-groups"
+          ? count * question.groups
+          : question.ask === "in-each"
+            ? count / question.into
+            : question.ask === "how-many-groups"
+              ? (question.round === "down" ? Math.floor : Math.ceil)(count / question.size)
+              : { double: 2 * count, half: count / 2, quarter: count / 4 }[question.ask];
+      return solved({ number: by }, reads);
+    }
+    case "even-out": {
+      const sel = { of: question.of, not: question.not };
+      const all = scene.groups.map((_, i) => select(scene, state, { ...sel, in: i }));
+      const reads = both(...all.map((c, i) => [...c.reads, `groups[${i}].label`]));
+      const share = all.reduce((sum, c) => sum + c.count, 0) / all.length;
+      const moved = all.reduce((sum, c) => sum + Math.max(0, c.count - share), 0);
+      return solved({ number: moved }, reads);
     }
     case "to-reach": {
       const { count, reads } = select(scene, state, question);

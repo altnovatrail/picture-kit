@@ -424,6 +424,7 @@ test("every example of pieces has its words in Russian, its labels drawn in Russ
     house: "домик",
     stairs: "лесенка",
     "whole bar": "целая плитка",
+    bench: "скамейка",
   };
   for (const [i, scene] of examples("pieces").entries()) {
     const ru = render(scene, noto, { lang: "ru", texts });

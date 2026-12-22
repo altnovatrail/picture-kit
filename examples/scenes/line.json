@@ -453,5 +453,131 @@
     "style": "row",
     "things": ["place.house", "place.house", "place.house", "place.house"],
     "labels": ["?", "?", "?", "?"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "17" },
+      { "card": "22" },
+      { "card": "27" },
+      { "card": "32" },
+      { "ask": true }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.star",
+      "nature.moon",
+      "nature.moon",
+      "nature.star",
+      "nature.moon",
+      "nature.moon",
+      "nature.star",
+      "nature.moon",
+      "nature.moon"
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "4" },
+      { "card": "9" },
+      { "card": "6" },
+      { "card": "4" },
+      { "card": "9" },
+      { "card": "6" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.girl", "person.boy", "person.girl", "person.boy", "person.girl"],
+    "labels": ["Dee", "Bo", "Ana", "Cy", "Eva"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "animal.rabbit",
+      "animal.fox",
+      "animal.dog",
+      "animal.turtle",
+      "animal.hedgehog",
+      "animal.snail"
+    ],
+    "labels": ["1st", "2nd", "3rd", "4th", "5th", "6th"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "food.ice-cream",
+      "animal.cat",
+      "animal.dog",
+      "animal.hen",
+      "animal.duck",
+      "animal.pig",
+      "animal.cow"
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.girl", { "ask": true }, { "ask": true }, { "ask": true }, { "ask": true }],
+    "labels": ["Ola", "", "", "", ""]
+  },
+  {
+    "kind": "line",
+    "style": "fence",
+    "count": 6,
+    "unseen": 3,
+    "gaps": ["2 m", "2 m", "", "2 m", "2 m"],
+    "total": "?"
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree"
+    ],
+    "gaps": ["5 m", "5 m", "5 m", "5 m", "5 m", "5 m"],
+    "total": "?"
+  },
+  { "kind": "line", "style": "log", "count": 5, "color": "brown" },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["place.house", "place.house", "place.house", "place.house", "place.house"],
+    "labels": ["?", "?", "?", "?", "?"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock",
+      "nature.rock"
+    ],
+    "labels": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    "jumps": [{ "from": 2, "to": 4 }, { "from": 4, "to": 6 }]
   }
 ]

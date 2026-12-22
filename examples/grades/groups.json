@@ -2,7 +2,7 @@
   {
     "grade": 2,
     "why": "two trees of two fruits, totals and differences",
-    "skills": ["make-it-equal"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 1,
@@ -17,14 +17,14 @@
   {
     "grade": 2,
     "why": "three baskets of seven, five, nine to even out",
-    "skills": ["make-it-equal"]
+    "skills": ["compare-groups"]
   },
   { "grade": 1, "why": "three ducks and four fish, count", "skills": ["count-objects"] },
   { "grade": 1, "why": "six cones to count or share", "skills": ["count-objects"] },
   {
     "grade": 2,
     "why": "jars of twelve and eight, give to make equal",
-    "skills": ["make-it-equal"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 1,
@@ -53,9 +53,9 @@
     "skills": ["count-objects", "sure-to-get"]
   },
   { "grade": 2, "why": "fifteen balloons in rows of five", "skills": ["equal-groups"] },
-  { "grade": 2, "why": "two ponds of two kinds, compare totals", "skills": ["make-it-equal"] },
+  { "grade": 2, "why": "two ponds of two kinds, compare totals", "skills": ["compare-groups"] },
   { "grade": 1, "why": "five flowers and four bees, compare", "skills": ["compare-groups"] },
-  { "grade": 2, "why": "pairs of socks against single shoes", "skills": ["make-it-equal"] },
+  { "grade": 2, "why": "pairs of socks against single shoes", "skills": ["compare-groups"] },
   {
     "grade": 1,
     "why": "six carrots and four tomatoes, count",
@@ -142,5 +142,36 @@
     "grade": 1,
     "why": "find the plate by two signs: bananas, no kiwi",
     "skills": ["attributes"]
-  }
+  },
+  {
+    "grade": 2,
+    "why": "packs of ten and loose crayons, how many more",
+    "skills": ["compare-groups"]
+  },
+  { "grade": 2, "why": "three baskets of shells to even out", "skills": ["compare-groups"] },
+  {
+    "grade": 2,
+    "why": "three plates of four strawberries, equal groups",
+    "skills": ["equal-groups"]
+  },
+  { "grade": 2, "why": "a basket of fourteen tangerines, give half", "skills": ["equal-groups"] },
+  { "grade": 2, "why": "twenty-two eggs into boxes of six", "skills": ["equal-groups"] },
+  {
+    "grade": 2,
+    "why": "one plate of seven apples, three plates like it",
+    "skills": ["equal-groups"]
+  },
+  { "grade": 2, "why": "cows and hens in a farmyard, count the legs", "skills": ["legs-and-ears"] },
+  { "grade": 2, "why": "ducks on a pond, how many more for 30 legs", "skills": ["legs-and-ears"] },
+  {
+    "grade": 2,
+    "why": "cars in sight, bikes behind a fence, count wheels",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 2,
+    "why": "a fence hides children and dogs, heads and legs",
+    "skills": ["legs-and-ears"]
+  },
+  { "grade": 2, "why": "two pens, which has more legs", "skills": ["legs-and-ears"] }
 ]

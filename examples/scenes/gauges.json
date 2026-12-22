@@ -147,5 +147,50 @@
         "color": "orange"
       }
     ]
+  },
+  {
+    "kind": "gauges",
+    "instrument": "ruler",
+    "gauges": [
+      {
+        "from": 4,
+        "to": 15,
+        "unit": "cm",
+        "broken": "left",
+        "objects": [{ "object": "pencil", "from": 5, "to": 13 }]
+      }
+    ]
+  },
+  {
+    "kind": "gauges",
+    "instrument": "ruler",
+    "gauges": [
+      {
+        "from": 20,
+        "to": 40,
+        "unit": "cm",
+        "broken": "both",
+        "objects": [
+          { "object": "ribbon", "from": 22, "to": 37, "label": "A" },
+          { "object": "stick", "from": 25, "to": 33, "label": "B" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "gauges",
+    "instrument": "ruler",
+    "gauges": [
+      {
+        "from": 0,
+        "to": 12,
+        "unit": "cm",
+        "objects": [
+          { "object": "crayon", "from": 3, "to": 9, "label": "A" },
+          { "object": "nail", "from": 1, "to": 8, "label": "B" },
+          { "object": "caterpillar", "from": 4, "to": 12, "label": "C" }
+        ]
+      }
+    ]
   }
 ]

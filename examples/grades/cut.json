@@ -102,5 +102,13 @@
     "grade": 1,
     "why": "eight squares; which cut gives two parts of one shape",
     "skills": ["cutting"]
-  }
+  },
+  {
+    "grade": 2,
+    "why": "twenty squares in two steps, cut into four equal parts",
+    "skills": ["cutting"]
+  },
+  { "grade": 2, "why": "a house with half squares on its roof", "skills": ["cutting"] },
+  { "grade": 2, "why": "a cake with four strawberries, to cut in four", "skills": ["cutting"] },
+  { "grade": 2, "why": "the cake cut into four corner shapes", "skills": ["cutting"] }
 ]

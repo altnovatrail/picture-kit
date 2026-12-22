@@ -176,6 +176,25 @@ const tasks: [number, object, object | undefined, Value, Option[]][] = [
     number(87),
     [63, 73, 86, 88].map((n) => number(n)),
   ],
+  [26, { ask: "after-jumps" }, { jumps: 23 }, number(11), [1, 9, 10, 12].map((n) => number(n))],
+  [27, { ask: "opposite", of: 3 }, undefined, number(11), [8, 10, 12, 13].map((n) => number(n))],
+  [28, { ask: "count-places" }, undefined, number(16), [8, 13, 14, 18].map((n) => number(n))],
+  [29, { ask: "nth-out" }, { step: 3, nth: 3 }, number(1), [3, 6, 7, 9].map((n) => number(n))],
+  [
+    30,
+    { ask: "who-at" },
+    {
+      fill: ["Eli", "Gus", "Ivy", "Kim", "Lev"],
+      clues: [
+        { who: "Gus", is: "clockwise-of", of: "Ada" },
+        { who: "Eli", is: "opposite", of: "Gus" },
+        { who: "Ivy", is: "next-to", of: "Eli" },
+        { who: "Ivy", is: "not-next-to", of: "Ada" },
+      ],
+    },
+    text("Ivy"),
+    [text("Eli"), text("Gus"), text("Kim"), undecided],
+  ],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

@@ -8,17 +8,17 @@
   {
     "grade": 2,
     "why": "follow yes and no answers down a decision tree",
-    "skills": ["sorting-by-features"]
+    "skills": ["attributes"]
   },
   {
-    "grade": 2,
+    "grade": 3,
     "why": "four-player bracket: work out who reached the final",
-    "skills": ["signs-and-clues"]
+    "skills": ["trees-and-sets"]
   },
   {
     "grade": 2,
     "why": "each box is the sum of the boxes below it",
-    "skills": ["walls-and-magic-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
@@ -45,5 +45,15 @@
     "grade": 5,
     "why": "decode Morse code by walking dots and dashes",
     "skills": ["codes-and-displays"]
+  },
+  {
+    "grade": 2,
+    "why": "numbers go down a tree of two questions to three boxes",
+    "skills": ["attributes"]
+  },
+  {
+    "grade": 2,
+    "why": "the numbers under each box tell the missing question",
+    "skills": ["attributes"]
   }
 ]

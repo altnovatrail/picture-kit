@@ -69,5 +69,16 @@
     "grade": 6,
     "why": "weights on both pans balance the teddy",
     "skills": ["totals-weights-and-binary"]
-  }
+  },
+  { "grade": 2, "why": "five tens and three ones on an abacus", "skills": ["digits"] },
+  { "grade": 2, "why": "four tens and twelve ones make one more ten", "skills": ["digits"] },
+  {
+    "grade": 2,
+    "why": "tens and ones rods, how many numbers six beads show",
+    "skills": ["digits"]
+  },
+  { "grade": 2, "why": "move one bead, the largest or smallest number", "skills": ["digits"] },
+  { "grade": 2, "why": "digit cards with 0, the largest less the smallest", "skills": ["digits"] },
+  { "grade": 2, "why": "four digit cards, how many two-digit numbers", "skills": ["digits"] },
+  { "grade": 2, "why": "the beads the tens rod needs to show 47", "skills": ["digits"] }
 ]

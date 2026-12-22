@@ -20,16 +20,19 @@ type Entry = {
   scene: unknown;
   grades: number[];
   why: string;
-  skills: string[];
+  skills: Skill[];
 };
 // One grade per example, { grade, why, skills }; a range { grades } is read too.
 type Grade = { grade?: number; grades?: number[]; why: string; skills?: string[] };
+
+/** A skill of a grade's module. */
+type Skill = { id: string; title: string };
 
 /** A course of examples/skills.json: for each grade, its module and the module's skills. */
 export type Course = {
   course: string;
   title: string;
-  grades: { grade: number; module: string; skills: { id: string; title: string }[] }[];
+  grades: { grade: number; module: string; skills: Skill[] }[];
 };
 const gradesIn = (g: Grade | undefined): number[] =>
   g?.grade !== undefined ? [g.grade] : (g?.grades ?? []);
@@ -43,6 +46,18 @@ function readList<T>(path: string, none: T): T {
   }
 }
 
+/**
+ * skillsOf names a scene's skills by its own grades' modules: grades share ids whose titles
+ * differ. An id no such module has keeps the id as its title.
+ */
+export function skillsOf(course: Course | null, grades: number[], ids: string[]): Skill[] {
+  const own = (course?.grades ?? []).filter((g) => grades.includes(g.grade));
+  return ids.map((id) => ({
+    id,
+    title: own.flatMap((g) => g.skills).find((k) => k.id === id)?.title ?? id,
+  }));
+}
+
 /** What the gallery holds: how many scenes it drew. */
 export type Built = { scenes: number };
 
@@ -50,6 +65,7 @@ export type Built = { scenes: number };
 export function build(out: string): Built {
   mkdirSync(join(out, "p"), { recursive: true });
   const scenes: Entry[] = [];
+  const course = readList<Course | null>("skills.json", null);
   const files = new Map<string, unknown[]>();
   for (const kind of kinds) files.set(kind.kind, readList(`scenes/${kind.kind}.json`, []));
   const order = [...kinds.map((k) => k.kind).filter((k) => k !== "choices"), "choices"];
@@ -73,7 +89,7 @@ export function build(out: string): Built {
         scene,
         grades: gradesIn(g),
         why: g?.why ?? "",
-        skills: g?.skills ?? [],
+        skills: skillsOf(course, gradesIn(g), g?.skills ?? []),
       });
     }
     if (Object.keys(bundle).length > 0)
@@ -83,7 +99,7 @@ export function build(out: string): Built {
   const data = {
     kinds: order.map((k) => ({ kind: k, count: files.get(k)?.length ?? 0 })),
     objects: Object.keys(objects).length,
-    course: readList<Course | null>("skills.json", null),
+    course,
     scenes,
   };
   writeFileSync(join(out, "data.json"), JSON.stringify(data));

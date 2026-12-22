@@ -4,17 +4,13 @@
     "why": "shortest sea route among several, add kilometres",
     "skills": ["streets-roads-and-routes"]
   },
-  {
-    "grade": 2,
-    "why": "a rectangle of roads, opposite sides equal",
-    "skills": ["lengths-and-gaps"]
-  },
+  { "grade": 2, "why": "a rectangle of roads, opposite sides equal", "skills": ["lengths"] },
   {
     "grade": 4,
     "why": "count one-way routes through two forks",
     "skills": ["shortest-and-counted-routes"]
   },
-  { "grade": 2, "why": "add the lengths along a highlighted way", "skills": ["routes-and-mazes"] },
+  { "grade": 2, "why": "add the lengths along a highlighted way", "skills": ["lengths"] },
   {
     "grade": 3,
     "why": "compare routes by adding kilometres",
@@ -110,5 +106,7 @@
     "grade": 6,
     "why": "count the one-way routes, two diagonal shortcuts change the sums",
     "skills": ["networks-doors-and-guards"]
-  }
+  },
+  { "grade": 2, "why": "two ways to the tent: the shorter sum of roads", "skills": ["lengths"] },
+  { "grade": 2, "why": "a missing road from the length of the whole way", "skills": ["lengths"] }
 ]
