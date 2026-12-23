@@ -2,7 +2,7 @@
 
 > Status: the first release, 2026-11-30: the package, its kinds and objects, the solver of balances and the gallery are built and released. What the card left to decide is decided.
 >
-> What the component does, what it does not do, and what is still to decide about it. This is the detail of its card in `spec/docs/architecture.md`, the one its heading names `picture-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «В реестр spec».
+> What the component does, what it does not do, and what is still to decide about it. This is the detail of its card in `spec/docs/architecture.md`, the one its heading names `picture-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «For spec's registers».
 >
 > Why it was decided so and not otherwise is in [decisions.md](decisions.md); the work plan is in [RUN.md](../RUN.md). The concepts are the glossary of `spec/docs/concepts.md`. The documents and decisions of `spec` are under `spec/docs/`; a text here says in words what it takes from them, and cites none.
 >
@@ -16,7 +16,7 @@
 
 ## 2. To decide when detailed
 
-Nothing now: every point of the card's *To decide when detailed* is decided and stands in the design below, its why in the log. A new gap in the component comes here, as a subsection with its gist, what is known, what the code does for now and its options, until it is decided. A question that goes beyond this repository goes «в реестр spec».
+Nothing now: every point of the card's *To decide when detailed* is decided and stands in the design below, its why in the log. A new gap in the component comes here, as a subsection with its gist, what is known, what the code does for now and its options, until it is decided. A question that goes beyond this repository is a row «For spec's registers».
 
 ## 3. Design
 
