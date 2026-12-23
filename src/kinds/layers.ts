@@ -315,7 +315,7 @@ function shapeWord(sheet: Layer): string {
 function nameOf(sheet: Layer): string {
   return sheet.label === undefined
     ? `the ${colors[sheet.color].word} ${shapeWord(sheet).replace(/ pointing \w+/, "")}`
-    : `sheet ${sheet.label}`;
+    : `shape ${sheet.label}`;
 }
 
 /** order lists the sheets as the words name them: by label, else from left to right. */
@@ -466,14 +466,12 @@ export const layers: Kind = {
     const k = typed.sheets.length;
     const seenBy = look(typed.sheets);
     if (tongue.lang === "ru") return describeRu(typed, box, seenBy);
-    const out = [
-      `${k} sheets of paper lie on a table, put down one after another; each covers what lies under it.`,
-    ];
+    const out = [`${k} flat shapes, laid down one after another; each covers what lies under it.`];
     const listed = order(typed.sheets);
     for (const i of listed) {
       const sheet = typed.sheets[i]!;
       const what = `${article(`${colors[sheet.color].word} ${shapeWord(sheet)}`)} ${placeWords(sheet, box)}`;
-      out.push(sheet.label === undefined ? `${cap(what)}.` : `Sheet ${sheet.label}: ${what}.`);
+      out.push(sheet.label === undefined ? `${cap(what)}.` : `Shape ${sheet.label}: ${what}.`);
     }
     for (const i of listed) {
       const on = listed
@@ -488,7 +486,7 @@ export const layers: Kind = {
       ].filter((p) => p !== "");
       out.push(
         parts.length === 0
-          ? `${cap(nameOf(typed.sheets[i]!))} touches no other sheet.`
+          ? `${cap(nameOf(typed.sheets[i]!))} touches no other shape.`
           : `${cap(nameOf(typed.sheets[i]!))} ${parts.join(" ")}.`,
       );
     }
@@ -498,7 +496,13 @@ export const layers: Kind = {
 
 // Russian words.
 
-const sheetRu = noun("m", "лист", "листа", "листов", "листы");
+const shapeOfPile = noun(
+  "f",
+  "плоская фигура",
+  "плоские фигуры",
+  "плоских фигур",
+  "плоские фигуры",
+);
 
 /** A sheet's words in the three cases the Russian words take: "красный квадрат", "на красном квадрате", "под красным квадратом". */
 type Cases = { nom: string; prep: string; ins: string };
@@ -541,7 +545,11 @@ function whatRu(sheet: Layer): string {
 
 function nameRu(sheet: Layer): Cases {
   if (sheet.label === undefined) return casesOf(colorsRu[sheet.color].m, shapeRu(sheet));
-  return { nom: `лист ${sheet.label}`, prep: `листе ${sheet.label}`, ins: `листом ${sheet.label}` };
+  return {
+    nom: `фигура ${sheet.label}`,
+    prep: `фигуре ${sheet.label}`,
+    ins: `фигурой ${sheet.label}`,
+  };
 }
 
 /** placeRu says where a sheet lies on the table: "вверху слева", "в середине"; never "сверху", which a pile reads as "on top". */
@@ -556,7 +564,7 @@ function placeRu(sheet: Layer, box: Box): string {
 
 function describeRu(typed: LayersScene, box: Box, seenBy: Look): string {
   const out = [
-    `На столе лежат ${counted(typed.sheets.length, sheetRu)} бумаги: их клали один за другим, и каждый закрывает то, что лежит под ним.`,
+    `${counted(typed.sheets.length, shapeOfPile)}: их клали одну за другой, и каждая закрывает то, что лежит под ней.`,
   ];
   const listed = order(typed.sheets);
   for (const i of listed) {
@@ -564,7 +572,7 @@ function describeRu(typed: LayersScene, box: Box, seenBy: Look): string {
     out.push(
       sheet.label === undefined
         ? `${cap(whatRu(sheet))} — ${placeRu(sheet, box)}.`
-        : `Лист ${sheet.label}: ${whatRu(sheet)}, ${placeRu(sheet, box)}.`,
+        : `Фигура ${sheet.label}: ${whatRu(sheet)}, ${placeRu(sheet, box)}.`,
     );
   }
   for (const i of listed) {
@@ -581,7 +589,7 @@ function describeRu(typed: LayersScene, box: Box, seenBy: Look): string {
     const who = cap(nameRu(typed.sheets[i]!).nom);
     out.push(
       parts.length === 0
-        ? `${who} не касается других листов.`
+        ? `${who} не касается других фигур.`
         : `${who} лежит ${parts.join(", а ")}.`,
     );
   }

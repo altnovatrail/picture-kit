@@ -114,27 +114,30 @@ export function hornAngles(horns: number, hat: boolean): number[] {
 }
 
 /**
- * The stripes across each body, each a band between two heights: above the
- * eyes and below the mouth, clear of the face, so that the face stays plain.
+ * The stripes across each body, each a band between two heights, from side to side: one above the
+ * eyes, one at their height, which passes behind them, and one below the mouth, or in a triangle
+ * two above the eyes. No band meets the mouth, so that it stays plain.
  */
 const bands: Record<Body, [number, number][]> = {
   round: [
-    [-24, -18.5],
-    [16.5, 21],
-    [23, 26],
+    [-23, -16.5],
+    [-9.5, -3],
+    [17, 23],
   ],
   oval: [
-    [-26.5, -21.5],
-    [15.5, 20],
-    [22.5, 26.5],
+    [-26, -19],
+    [-11.5, -5],
+    [15.5, 22.5],
   ],
   square: [
-    [-22.5, -17.5],
-    [17, 21.5],
+    [-22, -16.5],
+    [-9.5, -3],
+    [17, 22.5],
   ],
   triangle: [
-    [-24, -19.5],
-    [-14, -9],
+    [-24, -18],
+    [-12, -5],
+    [2.5, 9.5],
   ],
 };
 
@@ -220,12 +223,22 @@ export function drawCreature(pen: Pen, look: Look, cx: number, cy: number): void
     const x = cx + w - 3;
     const y = cy + 10;
     pen.el("path", {
-      d: `M${n(x)} ${n(y)}C${n(x + 12)} ${n(y + 3)} ${n(x + 15)} ${n(y - 9)} ${n(x + 9)} ${n(y - 13)}C${n(x + 4)} ${n(y - 15)} ${n(x + 2)} ${n(y - 8)} ${n(x + 7)} ${n(y - 7)}`,
+      d: `M${n(x)} ${n(y)}C${n(x + 9)} ${n(y + 7)} ${n(x + 14)} ${n(y + 2)} ${n(x + 12)} ${n(y - 9)}`,
       fill: "none",
       stroke: ink,
-      "stroke-width": 4,
+      "stroke-width": 3.5,
       "stroke-linecap": "round",
       class: "tail",
+    });
+    // A tuft at its end, as a lion's: a line that came back to the body would read as a cup's handle.
+    const [tx, ty] = [x + 12, y - 8];
+    pen.el("path", {
+      d: `M${n(tx)} ${n(ty + 1)}C${n(tx - 7)} ${n(ty - 3)} ${n(tx - 4)} ${n(ty - 10)} ${n(tx + 1)} ${n(ty - 14)}C${n(tx + 6)} ${n(ty - 9)} ${n(tx + 6)} ${n(ty - 3)} ${n(tx)} ${n(ty + 1)}Z`,
+      fill: c.fill,
+      stroke: ink,
+      "stroke-width": 2,
+      "stroke-linejoin": "round",
+      class: "tuft",
     });
   }
   for (const angle of hornAngles(look.horns, look.hat)) {
@@ -253,7 +266,7 @@ export function drawCreature(pen: Pen, look: Look, cx: number, cy: number): void
       pen.el("path", {
         d: band(look.body, cx, cy, y1, y2),
         fill: ink,
-        "fill-opacity": 0.3,
+        "fill-opacity": 0.5,
         class: "stripe",
       });
   if (look.pattern !== "plain")

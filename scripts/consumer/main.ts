@@ -47,6 +47,7 @@ import {
   foldSolver,
   type GapsQuestion,
   type GearsQuestion,
+  type GearsScene,
   type GridGivens,
   type GridQuestion,
   type GridScene,
@@ -119,6 +120,7 @@ import {
   type Thing,
   type TilesScene,
   targetSolver,
+  trains,
   unitOf,
   unread,
   type Value,
@@ -241,6 +243,15 @@ const posts: GapsQuestion = { ask: "gaps" };
 export const fence: Proof = prove("gaps", { kind: "line", style: "fence", count: 5 }, posts);
 const turnOf: GearsQuestion = { ask: "turn-of", of: "B" };
 export const turning: string[] = gearsSolver.check(turnOf, undefined, undefined);
+// The wheels that turn together, by their places in the scene, for a caller that counts their steps.
+const pair: GearsScene = {
+  kind: "gears",
+  gears: [
+    { id: "A", teeth: 8 },
+    { id: "B", teeth: 12, next: "A", at: "right" },
+  ],
+};
+export const apart: number = new Set(trains(pair).root).size;
 const next: PatternQuestion = { ask: "next-in-row" };
 const told: PatternGivens = {};
 export const lamps: Proof = prove(

@@ -19,6 +19,7 @@ import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { render } from "../src/render.ts";
+import { colors, ink } from "../src/style.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
@@ -139,6 +140,14 @@ test("an unseen ring draws only its listed places, dotted between, and never a h
     assert.equal(texts(svg, String(ask.at)), 0, "the place asked shows no number");
     assert.equal(texts(svg, String(s.count)), 0);
   }
+});
+
+test("a chord is blue, and ink over a lake, whose water would hide a blue line", () => {
+  const ring = { kind: "round", count: 6, chords: [[1, 4]] };
+  const chord = (look: string) =>
+    /<path [^>]*class="chord"[^>]*>/.exec(drawn({ ...ring, look }).svg)![0];
+  assert.match(chord("table"), new RegExp(colors.blue.fill));
+  assert.match(chord("lake"), new RegExp(`stroke="${ink}"`));
 });
 
 test("the ring's own counting: wrap, opposite, gaps, arcs and turns", () => {

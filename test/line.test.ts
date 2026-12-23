@@ -59,6 +59,39 @@ test("every style draws exactly as many posts, things, cuts, ticks, steps and ho
   }
 });
 
+test("a flag stands with its pole on its place, and other things with their middle", () => {
+  const things = ["thing.flag", "nature.tree", "thing.flag"];
+  const { svg } = drawn(line, scene("row", { things, gaps: ["1", "1"] }));
+  const at = [...svg.matchAll(/<use [^>]*href="#e(\w+)"[^>]*>/g)].map((m) => ({
+    code: m[1],
+    x: Number(/ x="([\d.]+)"/.exec(m[0])![1]),
+  }));
+  assert.equal(at.length, 3);
+  const [a, tree, b] = at as unknown as [{ x: number }, { x: number }, { x: number }];
+  // Both flags are off by the same, so pole to pole is as far as place to place.
+  assert.ok(tree.x - a.x < b.x - tree.x);
+  assert.equal(Math.round((b.x - a.x) * 10) % 10, 0);
+});
+
+test("a log of card is a flat strip, cut into parts as a log is", () => {
+  const card = scene("log", { count: 3, of: "card", total: "12 cm" });
+  const { svg } = drawn(line, card);
+  assert.equal(parts(svg, "card"), 1);
+  assert.equal(parts(svg, "cut"), 3);
+  assert.equal(parts(drawn(line, scene("log", { count: 3 })).svg, "card"), 0);
+  assert.match(
+    line.describe(card),
+    /^A yellow strip of card with 3 cut lines across it, which make 4 pieces\./,
+  );
+  assert.match(
+    line.describe(card, new Tongue("ru")),
+    /^Жёлтая полоска картона: поперёк неё 3 линии разреза, они делят её на 4 куска\./,
+  );
+  assert.deepEqual(checked(line, scene("log", { count: 3, of: "wood" })), [
+    'of: must be "card", or left out for a log of wood',
+  ]);
+});
+
 test("gaps, the total, jumps and marks are drawn, each once", () => {
   const fence = drawn(line, scene("fence", { count: 4, gaps: ["1 m", "", "1 m"], total: "?" })).svg;
   assert.equal(parts(fence, "measure"), 3);
@@ -316,7 +349,7 @@ test("an unseen middle is refused where it cannot be drawn or would be measured"
     [scene("fence", { count: 4, unseen: 0 }), "unseen: must be from 1 to 3"],
     [
       scene("log", { count: 4, unseen: 2 }),
-      "unseen: not a member of a line of style log; it takes count, gaps, lengths, total, color",
+      "unseen: not a member of a line of style log; it takes count, gaps, lengths, total, color, of",
     ],
     [
       scene("fence", { count: 4, unseen: 2, lengths: [1, 2, 1] }),

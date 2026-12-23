@@ -29,9 +29,9 @@ const pips = (svg: string) => svg.split("<circle").length - 1;
 test("a die shows exactly the pips of its three faces", () => {
   for (const [top, front, right] of [
     [1, 2, 3],
-    [6, 5, 4],
-    [2, 6, 4],
-    [5, 3, 1],
+    [6, 4, 5],
+    [2, 4, 6],
+    [5, 1, 3],
   ]) {
     const scene = { kind: "die", standard: true, dice: [{ top, front, right }] };
     assert.equal(pips(draw(scene)), top! + front! + right!);
@@ -76,6 +76,33 @@ test("one die rolling shows views that one standard die can show", () => {
   };
   assert.deepEqual(check(scene), []);
   assert.match(die.describe(scene), /All the pictures show one and the same die\./);
+});
+
+test("a standard die is the real one: of the views that keep opposite faces apart, half are mirrored", () => {
+  // The real die, turned every way: from 1 on top, 2 in front and 3 on the right, a quarter turn
+  // about the upright axis and one about the axis from left to right reach all of its views.
+  const seen = new Set<string>();
+  const walk = (top: number, front: number, right: number) => {
+    const view = `${top}${front}${right}`;
+    if (seen.has(view)) return;
+    seen.add(view);
+    walk(top, right, 7 - front);
+    walk(front, 7 - top, right);
+  };
+  walk(1, 2, 3);
+  assert.equal(seen.size, 24);
+  let refused = 0;
+  for (const top of [1, 2, 3, 4, 5, 6])
+    for (const front of [1, 2, 3, 4, 5, 6])
+      for (const right of [1, 2, 3, 4, 5, 6]) {
+        if (new Set([top, front, right].map((v) => Math.min(v, 7 - v))).size < 3) continue;
+        const scene = { kind: "die", standard: true, dice: [{ top, front, right }] };
+        const view = `${top}${front}${right}`;
+        assert.equal(check(scene).length === 0, seen.has(view), view);
+        assert.deepEqual(check({ ...scene, standard: false }), [], view);
+        if (!seen.has(view)) refused++;
+      }
+  assert.equal(refused, 24);
 });
 
 test("invalid dice are refused with their paths", () => {
@@ -124,7 +151,7 @@ test("invalid dice are refused with their paths", () => {
           { top: 4, front: 2, right: 6 },
         ],
       },
-      "dice[1]: no one die, standard, shows this view and the views before it; with same, every view is of one die",
+      "dice[1]: the mirror image of a standard die, whose 1, 2 and 3 run anticlockwise round their corner; swap front and right",
     ],
     [
       { kind: "die", dice: Array.from({ length: 7 }, () => ({ face: 1 })) },
@@ -187,20 +214,20 @@ test("a face turned 90 lies a quarter turn clockwise, and its words say how", ()
   const view = {
     kind: "die",
     standard: true,
-    dice: [{ top: 6, front: 2, right: 3, turns: { top: 0, front: 90, right: 0 } }],
+    dice: [{ top: 6, front: 3, right: 2, turns: { top: 0, front: 90, right: 0 } }],
   };
   assert.equal(pips(draw(view)), 11);
   assert.notDeepEqual(
     spots(draw(view)),
-    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3 }] })),
+    spots(draw({ ...view, dice: [{ top: 6, front: 3, right: 2 }] })),
   );
   assert.equal(
-    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3, turns: { top: 0 } }] })).join(),
-    spots(draw({ ...view, dice: [{ top: 6, front: 2, right: 3 }] })).join(),
+    spots(draw({ ...view, dice: [{ top: 6, front: 3, right: 2, turns: { top: 0 } }] })).join(),
+    spots(draw({ ...view, dice: [{ top: 6, front: 3, right: 2 }] })).join(),
   );
   assert.equal(
     die.describe(view),
-    "A die showing 6 dots on top, in two lines of three from back to front; 2 dots on the front, in a line from the top-right corner to the bottom-left corner; and 3 dots on the right, in a line from the top-left corner to the bottom-right corner. Every die is a standard die: opposite faces add up to 7.",
+    "A die showing 6 dots on top, in two lines of three from back to front; 3 dots on the front, in a line from the top-right corner to the bottom-left corner; and 2 dots on the right, in a line from the top-left corner to the bottom-right corner. Every die is a standard die: opposite faces add up to 7.",
   );
   assert.match(
     die.describe({ kind: "die", dice: [{ top: 2, front: 1, right: 6, turns: { top: 90 } }] }),

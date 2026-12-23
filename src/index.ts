@@ -14,6 +14,7 @@ export type { CommandsScene } from "./kinds/commands.ts";
 export type { Countable, CountfigScene, FigPoint, Highlight } from "./kinds/countfig.ts";
 export type { DieScene } from "./kinds/die.ts";
 export type { DominoScene } from "./kinds/domino.ts";
+export { type GearsScene, type Trains, trains } from "./kinds/gears.ts";
 export type { GridScene } from "./kinds/grid.ts";
 export type { Group, GroupsScene } from "./kinds/groups.ts";
 export { kinds } from "./kinds/index.ts";

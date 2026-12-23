@@ -641,7 +641,9 @@ function captionsRu(s: StatesScene): string[] {
   if (s.states && stoppedIn(s)) return ["Путь шёл по стрелкам и остановился в двойном кружке."];
   if (s.states) {
     const labelled = s.arrows!.some((a) => a.label !== undefined);
-    const what = symbolsRu[nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states)]!.one;
+    const noun = nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states);
+    const what = symbolsRu[noun]!.one;
+    const writes = labelled || s.strip !== undefined || noun !== "picture";
     const way = [
       ...(s.start === undefined ? [] : [`начинается у стрелки «${wordsOf.ru.start}»`]),
       ...(s.ends === undefined ? [] : ["заканчивается в двойном кружке"]),
@@ -649,7 +651,9 @@ function captionsRu(s: StatesScene): string[] {
     return [
       labelled
         ? `Путь идёт по стрелкам и записывает ${what} с каждой стрелки на пути.`
-        : `Путь идёт по стрелкам и записывает ${what} каждого кружка на пути.`,
+        : writes
+          ? `Путь идёт по стрелкам и записывает ${what} каждого кружка на пути.`
+          : "Каждый шаг — по одной стрелке.",
       ...(way.length > 0 ? [`Путь ${way.join(" и ")}.`] : []),
     ];
   }
@@ -707,7 +711,11 @@ function keptLines(...ways: string[][]): string[] {
   return ways.find(fits) ?? ways[ways.length - 1]!;
 }
 
-/** captionsOf is the rule a picture writes beneath it, in a line or two. */
+/**
+ * captionsOf is the rule a picture writes beneath it, in a line or two. A walk writes a word: of
+ * labels, of the letters or beads of its states, or on a strip. A walk through pictures with no
+ * strip, as a puppy's round a garden, only goes from one to the next, and its caption says that.
+ */
 export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
   if (lang === "ru") return captionsRu(s);
   if (s.states && stoppedIn(s))
@@ -715,6 +723,7 @@ export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
   if (s.states) {
     const labelled = s.arrows!.some((a) => a.label !== undefined);
     const noun = nounOf(labelled ? s.arrows!.map((a) => a.label!) : s.states);
+    const writes = labelled || s.strip !== undefined || noun !== "picture";
     const way = [
       ...(s.start === undefined ? [] : ["start at the start arrow"]),
       ...(s.ends === undefined ? [] : ["end at a double ring"]),
@@ -722,7 +731,9 @@ export function captionsOf(s: StatesScene, lang: Lang = "en"): string[] {
     return [
       labelled
         ? `A walk follows the arrows and writes the ${noun} on each arrow it takes.`
-        : `A walk follows the arrows and writes the ${noun} of each state it passes.`,
+        : writes
+          ? `A walk follows the arrows and writes the ${noun} of each state it passes.`
+          : "Each step follows one arrow.",
       ...(way.length > 0 ? [`${capital(way.join(" and "))}.`] : []),
     ];
   }

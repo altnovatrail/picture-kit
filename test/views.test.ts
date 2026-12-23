@@ -95,6 +95,19 @@ test("each square of a view, each stack of a plan and the asked view is drawn on
   assert.ok(option.width < 120);
 });
 
+test("the edge of a filled square is drawn over the empty square beside it", () => {
+  const views = [
+    { from: "front", shows: [1, 3, 2] },
+    { from: "right", shows: [3, 1] },
+  ];
+  const { svg } = paint({ kind: "views", views });
+  const order = [...svg.matchAll(/<rect [^>]*>/g)]
+    .map((m) => (m[0].includes('class="square"') ? "filled " : "empty "))
+    .join("");
+  // In each of the two views, every empty square stands before the first filled one.
+  assert.match(order, /^(empty ){3}(filled ){6}(empty ){2}(filled ){4}$/);
+});
+
 test("a building shows each side as one standing there sees it", () => {
   const h = [
     [1, 3, 0],

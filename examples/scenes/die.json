@@ -27,7 +27,7 @@
     "standard": true,
     "dice": [
       { "top": 5, "front": 1, "right": 3, "label": "Ann" },
-      { "top": 2, "front": 6, "right": 4, "label": "Ben" }
+      { "top": 2, "front": 4, "right": 6, "label": "Ben" }
     ]
   },
   {
@@ -38,7 +38,7 @@
   {
     "kind": "die",
     "standard": true,
-    "dice": [{ "top": 6, "front": 3, "right": 5 }, { "face": "?", "label": "bottom" }]
+    "dice": [{ "top": 6, "front": 5, "right": 3 }, { "face": "?", "label": "bottom" }]
   },
   {
     "kind": "die",
@@ -46,7 +46,7 @@
     "dice": [
       { "top": 1, "front": 3, "right": 5, "label": "A" },
       { "top": 2, "front": 4, "right": 6, "label": "B" },
-      { "top": 6, "front": 5, "right": 4, "label": "C" },
+      { "top": 6, "front": 4, "right": 5, "label": "C" },
       { "top": 3, "front": 1, "right": 2, "label": "D" }
     ]
   },
@@ -112,8 +112,8 @@
     "standard": true,
     "dice": [
       { "top": 4, "front": 2, "right": 1, "label": "A" },
-      { "top": 3, "front": 6, "right": 2, "label": "B" },
-      { "top": 5, "front": 3, "right": 1, "label": "C" }
+      { "top": 3, "front": 2, "right": 6, "label": "B" },
+      { "top": 5, "front": 1, "right": 3, "label": "C" }
     ]
   },
   {
@@ -160,7 +160,7 @@
       { "top": 1, "front": 2, "right": 3, "label": "A" },
       { "top": 2, "front": 6, "right": 3, "label": "B" },
       { "top": 5, "front": 4, "right": 1, "label": "C" },
-      { "top": 4, "front": 6, "right": 5, "label": "D" }
+      { "top": 4, "front": 5, "right": 6, "label": "D" }
     ]
   },
   {
@@ -170,8 +170,8 @@
       { "top": 6, "front": 2, "right": 4 },
       { "top": 1, "front": 3, "right": 5 },
       { "top": 5, "front": 4, "right": 1 },
-      { "top": 2, "front": 1, "right": 3 },
-      { "top": 4, "front": 6, "right": 5 }
+      { "top": 2, "front": 3, "right": 1 },
+      { "top": 4, "front": 5, "right": 6 }
     ]
   },
   {
@@ -199,10 +199,10 @@
     "same": true,
     "arrows": true,
     "dice": [
-      { "top": 1, "front": 3, "right": 2 },
-      { "top": 5, "front": 3, "right": 1 },
-      { "top": 4, "front": 5, "right": 1 },
-      { "top": 1, "front": 5, "right": 3 },
+      { "top": 1, "front": 2, "right": 3 },
+      { "top": 5, "front": 1, "right": 3 },
+      { "top": 4, "front": 1, "right": 5 },
+      { "top": 1, "front": 3, "right": 5 },
       { "top": "?", "front": 6, "right": 3 }
     ]
   },
@@ -223,7 +223,7 @@
     "dice": [
       { "top": 1, "front": 2, "right": 3 },
       { "top": 2, "front": 1, "right": 4 },
-      { "top": 5, "front": 6, "right": 3 },
+      { "top": 5, "front": 3, "right": 6 },
       { "top": 6, "front": 5, "right": "?" }
     ]
   },

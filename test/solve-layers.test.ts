@@ -89,9 +89,9 @@ test("where the overlaps do not decide a place, every sheet that can be there is
 function said(scene: LayersScene): boolean[][] {
   const words = describe(scene).split(/(?<=\.) /);
   return scene.sheets.map((a) => {
-    const own = words.find((w) => new RegExp(`^Sheet ${a.label} (lies|touches)`).test(w))!;
+    const own = words.find((w) => new RegExp(`^Shape ${a.label} (lies|touches)`).test(w))!;
     return scene.sheets.map(
-      (b) => b !== a && new RegExp(`sheet ${b.label}(?![0-9A-Za-z])`).test(own),
+      (b) => b !== a && new RegExp(`shape ${b.label}(?![0-9A-Za-z])`).test(own),
     );
   });
 }

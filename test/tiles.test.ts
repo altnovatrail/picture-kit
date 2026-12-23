@@ -136,6 +136,12 @@ test("the words say every tile, as it is seen", () => {
   assert.match(words, /Tile C: a question mark\./);
 });
 
+test("one tile alone is one tile in its words", () => {
+  const one = { kind: "tiles", shape: "square", layout: "row", tiles: [{ fill: "blue" }] };
+  assert.match(tiles.describe(one), /^One square tile: /);
+  assert.match(tiles.describe(one, new Tongue("ru")), /^Одна квадратная плитка: /);
+});
+
 test("every limit refuses with its path", () => {
   const row = (list: unknown[], more: Obj = {}) => ({
     kind: "tiles",

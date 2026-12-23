@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { noto, symbolOf } from "../src/emoji.ts";
 import { NOTO } from "../src/noto.ts";
 import { objects } from "../src/objects.ts";
+import { isOwn, OWN } from "../src/own.ts";
 import { check, render } from "../src/render.ts";
 import { uses } from "./uses.ts";
 
@@ -37,7 +38,7 @@ test("Illustrator's private elements and attributes are dropped from a symbol", 
 
 test("every emoji of the list becomes a symbol with no undeclared prefix", () => {
   for (const [id, entry] of Object.entries(objects)) {
-    const symbol = symbolOf(entry.code, emoji(entry.code));
+    const symbol = symbolOf(entry.code, OWN[entry.code] ?? emoji(entry.code));
     const prefixes = [...symbol.matchAll(/[\s<]([a-zA-Z]+):[a-zA-Z]+/g)].map((m) => m[1]);
     assert.deepEqual(
       prefixes.filter((p) => p !== "xlink" && p !== "xml"),
@@ -78,8 +79,10 @@ test("a member the kind does not know is refused", () => {
 });
 
 test("the package holds the emoji of every object of the list, and of nothing else", () => {
-  const codes = [...new Set(Object.values(objects).map((entry) => entry.code))].sort();
+  const all = [...new Set(Object.values(objects).map((entry) => entry.code))].sort();
+  const codes = all.filter((code) => !isOwn(code));
   assert.deepEqual(Object.keys(NOTO).sort(), codes);
+  assert.deepEqual(Object.keys(OWN).sort(), all.filter(isOwn));
   for (const code of codes) assert.match(emoji(code), /<svg[\s>]/, code);
 });
 
@@ -139,6 +142,7 @@ test("the entry point gives the drawing, the check, the words, the lists and the
     "solveBalance",
     "solvers",
     "targetSolver",
+    "trains",
     "unitOf",
     "unread",
     "wordOf",

@@ -18,7 +18,7 @@
 
 picture-kit draws the pictures of tasks from scenes. A scene is data, not a drawing: the kind of the picture — balances, groups of things, a grid, cubes, dice, a clock and others of a closed list — and its members, as JSON. The library checks a scene against its kind, draws it as SVG, the same scene always the same bytes, and words it as the picture's text alternative.
 
-A model that writes a task writes its scene, and a program draws it, so the picture shows exactly what the task says, and a solver can read the same scene to prove the task's key. The objects in a picture are Noto Emoji's SVGs; the rest the library draws in one style of its own.
+A model that writes a task writes its scene, and a program draws it, so the picture shows exactly what the task says, and a solver can read the same scene to prove the task's key. The objects in a picture are Noto Emoji's SVGs, but for a few that no emoji reads as; those and the rest the library draws in one style of its own.
 
 A component of [NovaTrail](https://github.com/altnovatrail/spec), a universal open platform for adaptive learning, interactive lessons and AI tutoring.
 

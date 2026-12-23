@@ -372,20 +372,23 @@ function drawPanel(
       isTop(view)
         ? (view as number[][])[row]![col] === 1
         : (view as number[])[col]! >= g.high - row;
-    for (let row = 0; row < g.high; row++)
-      for (let col = 0; col < g.across; col++) {
-        const on = filled(col, row);
-        pen.el("rect", {
-          ...(on ? { class: "square" } : {}),
-          x: left + col * c,
-          y: top + row * c,
-          width: c,
-          height: c,
-          fill: on ? fill : "#ffffff",
-          stroke: on ? ink : faint,
-          "stroke-width": on ? 2 : 1.5,
-        });
-      }
+    // The empty squares first: drawn after a cube, an empty square beside it would cover half the
+    // width of the edge they share.
+    for (const on of [false, true])
+      for (let row = 0; row < g.high; row++)
+        for (let col = 0; col < g.across; col++) {
+          if (filled(col, row) !== on) continue;
+          pen.el("rect", {
+            ...(on ? { class: "square" } : {}),
+            x: left + col * c,
+            y: top + row * c,
+            width: c,
+            height: c,
+            fill: on ? fill : "#ffffff",
+            stroke: on ? ink : faint,
+            "stroke-width": on ? 2 : 1.5,
+          });
+        }
     if (!isTop(view))
       pen.el("path", {
         d: `M${left - 6} ${at.base}H${left + g.across * c + 6}`,

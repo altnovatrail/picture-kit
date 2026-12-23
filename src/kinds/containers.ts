@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { colorsRu, counted, formOf, listRu, type Noun, noun } from "../ru.ts";
+import { colorsRu, counted, formOf, type Noun, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -663,7 +663,8 @@ function sayLevelsRu(s: ContainersScene, levels: readonly Level[], tongue: Tongu
         : `${name} полон: ${amountOf(l, s.unit, tongue)}`;
     return `в ${callRu(s, i, tongue, "prep")} ${amountOf(l, s.unit, tongue)}`;
   });
-  return listRu(said);
+  // Each vessel is a clause of its own, so a comma stands before the last "и" too.
+  return said.length < 2 ? said.join("") : `${said.slice(0, -1).join(", ")}, и ${said.at(-1)}`;
 }
 
 function sayPourRu(s: ContainersScene, p: Pour, tongue: Tongue): string {

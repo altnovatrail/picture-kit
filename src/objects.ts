@@ -1,6 +1,6 @@
 // The objects a scene may name, each by an id of its own, the Noto Emoji it
-// is drawn as, and its word, singular and plural, for the text that reads the
-// picture aloud. A scene names nothing outside this list: a story that needs
+// is drawn as, or the package's own drawing of src/own.ts, and its word,
+// singular and plural, for the text that reads the picture aloud. A scene names nothing outside this list: a story that needs
 // another object waits until the list has it.
 
 export type ObjectEntry = { code: string; word: string; words: string };
@@ -119,7 +119,7 @@ export const objects: Record<string, ObjectEntry> = {
   "nature.cactus": o("1f335", "cactus", "cacti"),
   "nature.tulip": o("1f337", "tulip"),
   "nature.sunflower": o("1f33b", "sunflower"),
-  "nature.daisy": o("1f33c", "flower"),
+  "nature.daisy": o("1f33c", "daisy", "daisies"),
   "nature.rose": o("1f339", "rose"),
   "nature.hibiscus": o("1f33a", "hibiscus", "hibiscuses"),
   "nature.seedling": o("1f331", "seedling"),
@@ -150,8 +150,9 @@ export const objects: Record<string, ObjectEntry> = {
   "toy.kite": o("1fa81", "kite"),
   "toy.yo-yo": o("1fa80", "yo-yo"),
   "toy.puzzle": o("1f9e9", "puzzle piece"),
+  "toy.jigsaw": o("own-puzzle", "puzzle"),
   "toy.die": o("1f3b2", "die", "dice"),
-  "toy.blocks": o("1f9f1", "brick"),
+  "toy.blocks": o("own-brick", "brick"),
   "toy.doll": o("1fa86", "nesting doll"),
   "toy.robot": o("1f916", "robot"),
   "toy.rocket": o("1f680", "rocket"),
@@ -192,7 +193,8 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.gem": o("1f48e", "gem"),
   "thing.ring": o("1f48d", "ring"),
   "thing.magnet": o("1f9f2", "magnet"),
-  "thing.button": o("1f518", "button"),
+  "thing.button": o("own-button", "button"),
+  "thing.post": o("own-post", "post"),
   "thing.envelope": o("2709", "envelope"),
   "thing.basket": o("1f9fa", "basket"),
   "thing.bucket": o("1faa3", "bucket"),

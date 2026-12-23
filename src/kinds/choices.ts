@@ -20,10 +20,12 @@ import { drawPieces } from "./pieces.ts";
  * count of a repeat is no smaller than the letters of the options; where one
  * row would shrink them more, the cells take the options' own shape, in fewer
  * columns, down to one strip a line, its letter on its left. `unit` draws
- * pieces at the scale of the task's own picture: the side of its square, in
- * pixels, as `unitOf` of `src/unit.ts` gives it for that picture's scene;
- * they stand in rows as long as the width lets them, and where the widest
- * would not fit the width at that unit, all are drawn at the unit that fits it.
+ * pieces after the task's own picture: the side of its square, in
+ * pixels, as `unitOf` of `src/unit.ts` gives it for that picture's scene.
+ * All stand in one row, at that unit or at the largest smaller one the row
+ * fits, so that the picture stays low beside the task's own on a phone; only
+ * where a row would draw a square too small to count do they stand in more
+ * rows, at the unit itself or the one the widest fits.
  */
 export type ChoicesScene = { kind: "choices"; options: (Thing | Obj)[]; unit?: number };
 
@@ -46,6 +48,8 @@ const room = 100;
 const stripFloor = 0.75;
 /** The sides of a square that unit takes, in pixels at the picture's own size. */
 const units = { least: 12, most: 90 };
+/** The least side of a square at which pieces stand in one row. */
+const rowUnit = 28;
 
 function isScene(option: unknown): option is Obj {
   return isObj(option) && "kind" in option;
@@ -59,6 +63,9 @@ function floor(option: Obj): number {
 }
 
 type Cell = { sub?: Pen; w: number; h: number };
+
+/** flowWidth is the width an option takes in a row of cells each as wide as its option. */
+const flowWidth = (c: Cell) => Math.max(c.w, 2 * letterSize);
 /** small: one row of small cells; flow: rows of cells each as wide as its option; else columns. */
 type Layout = { small: boolean; flow: boolean; columns: number; scale: number };
 
@@ -120,6 +127,16 @@ export const choices: Kind = {
         return { sub, w: drawn.width, h: drawn.height };
       });
     let cells = cellsAt(unit);
+    if (unit !== undefined) {
+      const rowOf = (at: readonly Cell[]) =>
+        at.reduce((sum, c) => sum + flowWidth(c) + gapX, -gapX);
+      for (let at = unit; at >= Math.min(unit, rowUnit); at--) {
+        const row = cellsAt(at);
+        if (rowOf(row) > wide) continue;
+        cells = row;
+        break;
+      }
+    }
     // A piece's width is its squares and its outline, which a smaller unit does not shrink: so the
     // unit shrinks by the widest piece's share of the width, then by a pixel till that fits.
     for (let at = unit; at !== undefined && at > 1; ) {
@@ -158,7 +175,7 @@ export const choices: Kind = {
       const rows: number[][] = [];
       let used = 0;
       options.forEach((_, i) => {
-        const w = Math.max(cells[i]!.w, 2 * letterSize);
+        const w = flowWidth(cells[i]!);
         const last = rows[rows.length - 1];
         if (last && used + gapX + w <= wide) {
           last.push(i);
@@ -174,7 +191,7 @@ export const choices: Kind = {
         const h = Math.max(...row.map((i) => cells[i]!.h));
         let x = margin;
         for (const i of row) {
-          const w = Math.max(cells[i]!.w, 2 * letterSize);
+          const w = flowWidth(cells[i]!);
           letter(i, x + w / 2, y + 12);
           put(i, x, y + band, w, h, true);
           x += w + gapX;

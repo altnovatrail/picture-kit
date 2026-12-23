@@ -137,8 +137,8 @@ test("every card, creature, eye, horn, leg, spot, stripe, hat, tail and rule is 
     [
       [5, 3],
       [5, 3],
-      [6, 2],
-      [3, 2],
+      [6, 3],
+      [3, 3],
     ],
   );
   for (const k of [0, 1, 2, 3, 4, 5, 6]) {
@@ -149,6 +149,10 @@ test("every card, creature, eye, horn, leg, spot, stripe, hat, tail and rule is 
     const horns = paint({ kind: "features", cards: [{ color: "pink", horns: k }] }).svg;
     assert.equal(drawn(horns, "horn"), k);
   }
+  // The tail curls out of the body and ends in a tuft of its colour; it closes no shape.
+  const tail = paint({ kind: "features", cards: [{ color: "pink", tail: true }] }).svg;
+  assert.match(tail, /fill="none"[^>]*class="tail"/);
+  assert.equal(drawn(tail, "tuft"), 1);
   // A black creature's mouth is white, so that it shows.
   const black = paint({ kind: "features", cards: [{ color: "black" }] }).svg;
   assert.match(black, /stroke="#ffffff"[^>]*class="mouth"/);
