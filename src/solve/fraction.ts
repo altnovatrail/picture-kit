@@ -386,7 +386,7 @@ function facts(s: FractionScene): string[] {
 function solveLargest(s: FractionScene, color?: ColorName, wholes?: readonly number[]): Proof {
   const reads = [...facts(s), ...s.figures.map((_, i) => `figures[${i}].label`)];
   const amounts = s.figures.map((_, i) => amountOf(s, i, color, wholes?.[i]));
-  const most = amounts.reduce((a, b) => (b[0] * a[1] > a[0] * b[1] ? b : a));
+  const most = amounts.reduce((a, b) => (b[0] * a[1] > a[0] * b[1] ? b : a), amounts[0]!);
   const top = s.figures.flatMap((f, i) =>
     amounts[i]![0] === most[0] && amounts[i]![1] === most[1] ? [f.label!] : [],
   );

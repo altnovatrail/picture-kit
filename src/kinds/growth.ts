@@ -186,9 +186,8 @@ function layout(scene: GrowthScene, tongue: Tongue = english): Laid | undefined 
   const all = [...narrowRooms, room].flatMap((wide) => fit(wide, narrowLabel) ?? []);
   if (all.length === 0) return fit(room, labelSize);
   const read = leastShown.map((least) => all.filter((l) => l.label * shrink(l) >= least));
-  return read
-    .find((some) => some.length > 0)!
-    .reduce((a, b) => (b.step * shrink(b) > a.step * shrink(a) ? b : a));
+  const best = read.find((some) => some.length > 0)!;
+  return best.reduce((a, b) => (b.step * shrink(b) > a.step * shrink(a) ? b : a), best[0]!);
 }
 
 // --- the check ---------------------------------------------------------------------------------
