@@ -83,6 +83,7 @@ const asked: [number, unknown, unknown][] = [
   [22, { ask: "surface" }, { number: 48 }],
   [23, { ask: "view-count", from: "top" }, { number: 10 }],
   [24, { ask: "fill-count" }, { number: 22 }],
+  [25, { ask: "fill-count" }, { number: 10 }],
 ];
 const optionsOf = (i: number) => (i === 12 ? frontViews : i === 19 ? rightViews : undefined);
 

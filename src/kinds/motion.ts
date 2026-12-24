@@ -550,12 +550,7 @@ const fadeSteps = 4;
 const moverColors: readonly ColorName[] = ["red", "blue", "green", "purple"];
 
 /** faces tells which way an object's emoji faces: most of the list's animals and vehicles face left. */
-const facingRight = new Set([
-  "transport.bicycle",
-  "transport.airplane",
-  "toy.rocket",
-  "animal.hedgehog",
-]);
+const facingRight = new Set(["transport.bicycle", "transport.airplane", "toy.rocket"]);
 const facingFront = new Set([
   "person.boy",
   "person.girl",

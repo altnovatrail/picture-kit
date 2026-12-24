@@ -430,5 +430,20 @@
       { "label": "Ned", "thing": "person.boy", "says": { "prize": "not-in", "at": "Lev" } }
     ],
     "facts": { "prize": "Lev" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Ann", "thing": "person.girl" },
+      { "label": "Bo", "thing": "person.boy" },
+      { "label": "Mei", "thing": "person.girl" },
+      { "label": "Dan", "thing": "person.boy" },
+      { "label": "Eva", "thing": "person.girl" },
+      { "label": "Max", "thing": "person.boy" }
+    ],
+    "all": { "neighbours": "liars" }
   }
 ]

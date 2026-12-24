@@ -43,6 +43,11 @@ const asked: [number, GrowthQuestion, number | boolean][] = [
   [13, { ask: "total", upto: 12 }, 364],
   [14, { ask: "stage-of", count: 48 }, 12],
   [15, { ask: "count", stage: 10 }, 165],
+  [16, { ask: "count", stage: 7 }, 37],
+  [17, { ask: "count", stage: 20 }, 41],
+  [18, { ask: "added", stage: 5 }, 14],
+  [19, { ask: "total", upto: 6 }, 56],
+  [20, { ask: "count", stage: 3 }, 12],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

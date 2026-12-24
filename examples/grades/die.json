@@ -2,12 +2,12 @@
   {
     "grade": 3,
     "why": "a standard die, opposite faces add to seven",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 3,
     "why": "hidden top of a standard die, rule out opposites",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 5,
@@ -20,7 +20,7 @@
     "why": "three flat faces, count pips up to six",
     "skills": ["cubes-and-dice", "dominoes"]
   },
-  { "grade": 3, "why": "two standard dice, compare the hidden pips", "skills": ["nets-and-dice"] },
+  { "grade": 3, "why": "two standard dice, compare the hidden pips", "skills": ["nets"] },
   {
     "grade": 1,
     "why": "pips one to five in order, the missing face",
@@ -29,7 +29,7 @@
   {
     "grade": 3,
     "why": "a standard die, bottom face from the top",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 4,
@@ -63,11 +63,11 @@
     "why": "count the pips, however a face lies",
     "skills": ["cubes-and-dice", "dominoes"]
   },
-  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned", "skills": ["nets-and-dice"] },
+  { "grade": 3, "why": "a die as it lies: pips of 2, 3 and 6 turned", "skills": ["nets"] },
   {
     "grade": 3,
     "why": "three standard dice: which has four dots underneath",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   { "grade": 4, "why": "two views of one die: the number opposite 1", "skills": ["dice-and-nets"] },
   {

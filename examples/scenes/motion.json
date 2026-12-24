@@ -873,5 +873,20 @@
         "speed": 40
       }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "places": [
+      { "at": 0, "label": "A", "thing": "nature.tree" },
+      { "at": 72, "label": "B", "thing": "place.house" }
+    ],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      { "thing": "animal.hedgehog", "label": "Dot", "from": "A", "way": "right", "speed": 5 },
+      { "thing": "animal.turtle", "label": "Pip", "from": "B", "way": "left", "speed": 3 }
+    ]
   }
 ]

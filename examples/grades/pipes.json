@@ -2,11 +2,11 @@
   { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
   { "grade": 2, "why": "five balls take turns at a switch", "skills": ["alternation"] },
   { "grade": 2, "why": "halving 8 litres twice", "skills": ["equal-groups"] },
-  { "grade": 3, "why": "halving 16 litres three times", "skills": ["pouring-and-sharing"] },
+  { "grade": 4, "why": "halving 16 litres three times", "skills": ["weighing-and-pouring"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "two funnels share a bucket: add the halves",
-    "skills": ["pouring-and-sharing"]
+    "skills": ["weighing-and-pouring"]
   },
   {
     "grade": 4,

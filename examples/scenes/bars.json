@@ -1083,5 +1083,27 @@
     "facts": {
       "values": [[30], [25]]
     }
+  },
+  {
+    "kind": "bars",
+    "unit": "m",
+    "bars": [{ "parts": [{ "units": 1, "color": "red" }, { "units": 2, "color": "blue" }] }],
+    "braces": [
+      { "from": [0, 1], "to": [0, 2], "label": 18 },
+      { "from": [0, 0], "to": [0, 2], "label": "?", "below": true }
+    ],
+    "facts": { "values": [[9, 18]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "5", "parts": [{ "units": 5 }] },
+      { "label": "8", "parts": [{ "units": 8 }] }
+    ],
+    "braces": [
+      { "from": [0, 0], "to": [0, 1], "label": 35 },
+      { "from": [1, 0], "to": [1, 1], "label": "?", "below": true }
+    ],
+    "facts": { "values": [[35], [56]] }
   }
 ]

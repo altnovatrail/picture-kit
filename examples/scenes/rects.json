@@ -633,5 +633,27 @@
       "widths": [2, 1, 2, 2, 2, 2],
       "heights": [2, 2, 1, 2, 2]
     }
+  },
+  {
+    "kind": "rects",
+    "unit": "cm",
+    "parts": [
+      { "at": [2, 0, 2, 2], "square": true, "fill": "orange", "perimeter": 24 },
+      { "at": [0, 2, 2, 2], "square": true, "fill": "orange" },
+      { "at": [2, 2, 2, 2], "square": true, "fill": "orange" },
+      { "at": [4, 2, 2, 2], "square": true, "fill": "orange" },
+      { "at": [2, 4, 2, 2], "square": true, "fill": "orange" }
+    ],
+    "facts": { "widths": [3, 3, 3, 3, 3, 3], "heights": [3, 3, 3, 3, 3, 3] }
+  },
+  {
+    "kind": "rects",
+    "unit": "m",
+    "parts": [
+      { "at": [0, 0, 2, 2], "square": true, "fill": "green" },
+      { "at": [2, 0, 2, 2], "square": true, "fill": "yellow" }
+    ],
+    "marks": [{ "from": [0, 0], "to": [2, 0], "length": 6 }],
+    "facts": { "widths": [3, 3, 3, 3], "heights": [3, 3] }
   }
 ]

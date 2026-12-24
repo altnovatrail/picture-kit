@@ -122,6 +122,7 @@
   {
     "grade": 3,
     "why": "a glass box, one layer full and two cubes more",
-    "skills": ["hidden-cubes"]
-  }
+    "skills": ["views"]
+  },
+  { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] }
 ]

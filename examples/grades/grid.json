@@ -10,25 +10,25 @@
     "skills": ["alternation", "patterns"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "magic square, every line adds to fifteen",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["equal-line-sums"]
   },
   { "grade": 1, "why": "a winding maze from mouse to cheese", "skills": ["paths"] },
   {
     "grade": 3,
     "why": "six rooms joined by doors, plan a route",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["paths"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "twelve numbers up to twelve, sums along rows or paths",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["equal-line-sums"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "chessboard coordinates, moves between named squares",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["chess-moves"]
   },
   {
     "grade": 1,
@@ -39,9 +39,9 @@
   { "grade": 2, "why": "count steps along a path with six turns", "skills": ["paths"] },
   { "grade": 1, "why": "twelve fruits of three kinds to count", "skills": ["count-objects"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "each shape once per row and column, with gaps",
-    "skills": ["once-in-every-row"]
+    "skills": ["grid-logic-puzzles"]
   },
   { "grade": 2, "why": "area of a heart, sixteen cells to count", "skills": ["cutting"] },
   { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["patterns"] },
@@ -111,9 +111,9 @@
     "skills": ["shape-sums"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "any three neighbours add to fifteen, two numbers given, one asked",
-    "skills": ["number-patterns"]
+    "skills": ["number-walls-and-rows"]
   },
   {
     "grade": 4,
@@ -223,5 +223,6 @@
   },
   { "grade": 2, "why": "a sheet cut along thick lines: how many pieces", "skills": ["cutting"] },
   { "grade": 2, "why": "a sheet cut into two pieces of one shape", "skills": ["cutting"] },
-  { "grade": 2, "why": "a goat walks round two rows of rocks to the apple", "skills": ["paths"] }
+  { "grade": 2, "why": "a goat walks round two rows of rocks to the apple", "skills": ["paths"] },
+  { "grade": 3, "why": "squares of every size on a board, one square gone", "skills": ["area"] }
 ]

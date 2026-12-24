@@ -834,5 +834,15 @@
       { "path": ["C", "D", "O"], "color": "yellow" },
       { "path": ["D", "A", "O"], "color": "green" }
     ]
+  },
+  {
+    "kind": "shade",
+    "frame": { "rectangle": [12, 4] },
+    "points": [{ "name": "P", "xy": [5, 0] }],
+    "regions": [
+      { "path": ["A", "P", "D"], "color": "white", "label": "10" },
+      { "path": ["P", "B", "C"], "color": "white", "label": "14" },
+      { "path": ["P", "C", "D"], "color": "red", "label": "?" }
+    ]
   }
 ]

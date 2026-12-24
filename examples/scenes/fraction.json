@@ -165,5 +165,32 @@
         "grid": [["red", "white", "white", "white"], ["white", "white", "white", "white"]]
       }
     ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [
+          ["red", "white", "white", "white", "white", "white", "white", "white"],
+          ["white", "white", "white", "white", "white", "red", "white", "white"],
+          ["white", "white", "white", "white", "white", "white", "white", "white"]
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"]
+        ]
+      }
+    ]
   }
 ]

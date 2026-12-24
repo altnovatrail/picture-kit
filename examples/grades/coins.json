@@ -5,17 +5,17 @@
   {
     "grade": 3,
     "why": "fewest coins making exactly 37 from five coins",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["coins"]
   },
   {
     "grade": 3,
     "why": "price of two from the price of three",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["coins"]
   },
   {
     "grade": 3,
     "why": "two-digit prices, sums and change from 50",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["coins"]
   },
   {
     "grade": 4,

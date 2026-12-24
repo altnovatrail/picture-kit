@@ -2,7 +2,7 @@ import type { BalanceScene } from "../kinds/balance.ts";
 import { tiltOf } from "../kinds/balance.ts";
 import { equation, fixedBy, type Rat, rat, reduce, sayRat, sign, sub } from "../kinds/exact.ts";
 import { int, isObj, list, oneOf, only, type Problems } from "../read.ts";
-import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { noScene, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
@@ -138,7 +138,7 @@ function sumOf(plus: readonly Thing[], minus: readonly Thing[] = []): Sum {
   const out: Sum = { grams: 0, things: [] };
   const put = (t: Thing, by: 1 | -1) => {
     if (typeof t === "object" && "weight" in t) out.grams += by * gramsOf(t.weight)!;
-    else out.things.push([JSON.stringify(t), rat(by)]);
+    else out.things.push([thingKey(t), rat(by)]);
   };
   for (const t of plus) put(t, 1);
   for (const t of minus) put(t, -1);
@@ -203,9 +203,14 @@ function agree(scene: BalanceScene): boolean {
 
 /** weightOf answers weight-of: the number, or why there is none. */
 function weightOf(scene: BalanceScene, q: Extract<Question, { ask: "weight-of" }>) {
+  // The solver's check refuses such a weight; solve is called without it too.
+  const pans = scene.scales.flatMap((s) => [...s.left, ...s.right]);
+  for (const t of [...pans, ...q.of, ...(q.than ?? [])])
+    if (typeof t === "object" && "weight" in t && gramsOf(t.weight) === undefined)
+      return `the weight "${t.weight}" is not written as "200 g" or "1 kg"`;
   if (!agree(scene)) return "no weights above 0 agree with every balance";
   const level = scene.scales.filter((s) => s.tilt === "level");
-  const names = thingsOf(scene).map((t) => JSON.stringify(t));
+  const names = thingsOf(scene).map((t) => thingKey(t));
   const settled = reduce(
     level.map((s) => {
       const { grams, things } = sumOf(s.left, s.right);
@@ -240,7 +245,7 @@ export function solve(scene: BalanceScene, question: Question, givens: Givens = 
   if (all.length === 0)
     return { proved: false, candidates: ["the balances contradict each other"] };
   const things = thingsOf(scene);
-  const key = (t: Thing | number) => JSON.stringify(t);
+  const key = (t: Thing | number) => thingKey(t);
   switch (question.ask) {
     case "heaviest":
     case "lightest": {

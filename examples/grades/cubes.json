@@ -1,15 +1,15 @@
 [
-  { "grade": 3, "why": "a staircase of ten cubes, some hidden", "skills": ["hidden-cubes"] },
+  { "grade": 3, "why": "a staircase of ten cubes, some hidden", "skills": ["views"] },
   {
     "grade": 1,
     "why": "one stack of five cubes, two colours",
     "skills": ["cubes-and-dice", "alternation"]
   },
-  { "grade": 3, "why": "seven cubes, one hidden under another", "skills": ["hidden-cubes"] },
+  { "grade": 3, "why": "seven cubes, one hidden under another", "skills": ["views"] },
   {
     "grade": 3,
     "why": "two small structures, count hidden cubes to compare",
-    "skills": ["hidden-cubes"]
+    "skills": ["views"]
   },
   { "grade": 2, "why": "stairs of one to four, ten cubes", "skills": ["views"] },
   { "grade": 2, "why": "a two by two by two block, one hidden", "skills": ["views"] },
@@ -32,7 +32,7 @@
   {
     "grade": 3,
     "why": "a layer of nine with one on top, centre hidden",
-    "skills": ["hidden-cubes"]
+    "skills": ["views"]
   },
   {
     "grade": 2,
@@ -76,9 +76,9 @@
   },
   { "grade": 1, "why": "count the painted faces in sight", "skills": ["cubes-and-dice"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a painted block: count its painted faces side by side",
-    "skills": ["hidden-cubes"]
+    "skills": ["cubes-in-buildings"]
   },
   {
     "grade": 4,
@@ -147,6 +147,6 @@
   {
     "grade": 3,
     "why": "a cube with two tunnels that cross inside",
-    "skills": ["hidden-cubes"]
+    "skills": ["views"]
   }
 ]

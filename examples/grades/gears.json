@@ -12,14 +12,14 @@
     "skills": ["alternation"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a crossed belt reverses the turn, an open one keeps it",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a branching gear train with one gear standing apart",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
     "grade": 4,

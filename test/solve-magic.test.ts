@@ -234,6 +234,11 @@ test("a ring that no numbers fill, or only a box over 1000, has no answer", () =
     answer(ring("triangle", [600, asked, 500, null, 0, null])),
     "every way to fill the figure puts more than 1000 in a box",
   );
+  // Neither does one where many numbers fit the place asked, each beside a box over 1000.
+  assert.equal(
+    answer(ring("square", [1000, null, 1, 6, null, 6, asked, null])),
+    "every way to fill the figure puts more than 1000 in a box",
+  );
   // Only the limit of 1000 would leave 1000 for this box, so it is not proved.
   const wide = ring("square", [null, 1000, null, null, null, 1000, null, asked]);
   const proof = prove("magic", wide, slot);

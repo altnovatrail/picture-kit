@@ -8,12 +8,12 @@
   {
     "grade": 3,
     "why": "staircase perimeter equals that of its bounding rectangle",
-    "skills": ["area-and-perimeter"]
+    "skills": ["lengths"]
   },
   {
     "grade": 3,
     "why": "perimeter of two joined squares without the shared part",
-    "skills": ["area-and-perimeter"]
+    "skills": ["lengths"]
   },
   {
     "grade": 4,
@@ -33,7 +33,7 @@
   {
     "grade": 3,
     "why": "missing side from opposite sides of an L-shape",
-    "skills": ["area-and-perimeter"]
+    "skills": ["lengths"]
   },
   {
     "grade": 6,

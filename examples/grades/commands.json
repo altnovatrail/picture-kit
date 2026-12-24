@@ -6,12 +6,12 @@
   {
     "grade": 3,
     "why": "turn a drawn path into arrow commands",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["paths"]
   },
   {
     "grade": 3,
     "why": "find the arrow inside a loop that reaches the cheese",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
@@ -47,5 +47,6 @@
     "why": "seven arrows, one square each: where the hedgehog stops",
     "skills": ["paths"]
   },
-  { "grade": 2, "why": "a robot, a gift and three rocks: choose the program", "skills": ["paths"] }
+  { "grade": 2, "why": "a robot, a gift and three rocks: choose the program", "skills": ["paths"] },
+  { "grade": 3, "why": "a robot steps, steps and turns, three times over", "skills": ["paths"] }
 ]

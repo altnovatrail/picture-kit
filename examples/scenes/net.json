@@ -748,5 +748,21 @@
         "faces": [{}, {}, {}, {}, {}, {}]
       }
     ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "####", "..#."],
+        "faces": [
+          { "thing": "nature.star" },
+          { "thing": "fruit.apple" },
+          { "thing": "nature.sun" },
+          { "thing": "nature.cloud" },
+          { "thing": "nature.moon" },
+          { "thing": "nature.tulip" }
+        ]
+      }
+    ]
   }
 ]

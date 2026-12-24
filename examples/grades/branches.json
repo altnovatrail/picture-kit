@@ -11,9 +11,9 @@
     "skills": ["attributes"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "four-player bracket: work out who reached the final",
-    "skills": ["trees-and-sets"]
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 2,
@@ -23,12 +23,12 @@
   {
     "grade": 3,
     "why": "a tree of choices: count every possible lunch",
-    "skills": ["trees-and-sets"]
+    "skills": ["enumeration"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "eight-player knockout bracket: matches, rounds and winners",
-    "skills": ["trees-and-sets"]
+    "skills": ["venn-and-features"]
   },
   { "grade": 4, "why": "sort numbers by even and more than ten", "skills": ["venn-and-features"] },
   {

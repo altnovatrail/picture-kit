@@ -2,24 +2,24 @@
   { "grade": 1, "why": "follow three lanes and two crossings to the food", "skills": ["paths"] },
   { "grade": 1, "why": "a traced example, then follow the dog's lane", "skills": ["paths"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "five lanes, seven rungs: who gets which toy",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "which colour comes out at the question mark",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "six lanes, ten rungs: letters to numbers",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "add one rung so each animal gets its food",
-    "skills": ["arrows-belts-and-machines"]
+    "skills": ["commands-and-machines"]
   },
   {
     "grade": 4,

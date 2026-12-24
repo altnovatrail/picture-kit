@@ -1,45 +1,45 @@
 [
   {
-    "grade": 3,
+    "grade": 4,
     "why": "five shells, take one or two: the move that wins",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a short strip, steps of one or two: who wins",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "two equal piles: the second player copies the first",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a small bar: count the breaks to see who wins",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "ten coins, take up to three: the winning first move",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a strip of ten, steps up to three: who wins",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a rook near the corner: the move that wins",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a bar of twelve squares: how many breaks in all",
-    "skills": ["winning-first-moves"]
+    "skills": ["winning-positions"]
   },
-  { "grade": 3, "why": "two unequal piles: the move that wins", "skills": ["winning-first-moves"] },
+  { "grade": 4, "why": "two unequal piles: the move that wins", "skills": ["winning-positions"] },
   {
     "grade": 4,
     "why": "thirteen rocks, take up to four: the winning first move",

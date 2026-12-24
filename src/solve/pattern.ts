@@ -3,7 +3,7 @@ import type { NecklaceScene } from "../kinds/necklace.ts";
 import { hexEdges, squareEdges, type Tile, type TilesScene } from "../kinds/tiles.ts";
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
 import type { ColorName } from "../style.ts";
-import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { choicesOf } from "./choice-scenes.ts";
 import { lineFacts, necklaceFacts } from "./gaps.ts";
 import {
@@ -37,9 +37,12 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  * last place, where no shorter part and no step tells the row; and at-place
  * and place-of-number, on number cards, a growing step: from four numbers
  * side by side whose differences are not all equal, those differences
- * growing or shrinking by one same whole number — 2, 3, 5, 8 —, followed
+ * growing or shrinking by one same whole number — 2, 4, 7, 11 —, followed
  * past what the row shows until the numbers would turn from growing to
- * shrinking, or back: from there it tells none. A tile is read by its shape,
+ * shrinking, or back: from there it tells none, and none at all where the
+ * shown numbers turn so already, 5, 6, 6, 5, or where each of them is also
+ * the sum of the two before it or of the two after it: 2, 3, 5, 8 goes on
+ * with 12 by its step, and with 13 by its sums. A tile is read by its shape,
  * its colours, its turn and its dots, each by a rule of its own, so that a
  * mark that moves while its colour changes follows two rules at once. A
  * question is proved when its rules give one answer; a row no rule tells has
@@ -67,8 +70,8 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   thing `of`, 2 to 500, once the row runs on by its part, a number up to
  *   1000; it reads a row of things or beads that is no ring, with no "?" and
  *   no empty place, which shows fewer than `nth` copies of the thing, so that
- *   the picture does not answer. Number cards are read as things here: a row that grows
- *   repeats no part, and has no answer.
+ *   the picture does not answer. Number cards are read as things here: a
+ *   row that grows repeats no part, and has no answer.
  * - `place-of-number`: the place, counted from the start, at which the number
  *   `number` of the givens, 1 to 1000, stands once a row of number cards runs
  *   on by its steady or its growing step, a number up to 100. It reads a line
@@ -252,10 +255,15 @@ function steady(known: Known): ((i: number) => number) | undefined {
   return Number.isInteger(d) && d !== 0 && known.every(([i, v]) => at(i) === v) ? at : undefined;
 }
 
+/** summed tells whether each number is the sum of the two before it, or each the sum of the two after it. */
+const summed = (row: readonly number[]) =>
+  [row, [...row].reverse()].some((r) => r.every((v, k) => k < 2 || v === r[k - 1]! + r[k - 2]!));
+
 /**
  * bending gives a row of numbers as a step that itself grows by one same whole number puts them,
  * from four shown side by side; undefined when they show none. It goes on past the shown ones, the
- * way they went, up or down: where the step would turn them back, the row tells nothing.
+ * way they went, up or down: where the step would turn them back, the row tells nothing. Shown
+ * numbers that turn back themselves, or that go on by their sums as well, tell nothing either.
  */
 function bending(known: Known): ((i: number) => number | undefined) | undefined {
   if (known.length < 4 || known.some(([i], k) => i !== known[0]![0] + k)) return undefined;
@@ -264,10 +272,11 @@ function bending(known: Known): ((i: number) => number | undefined) | undefined 
   const first = shown[1]! - shown[0]!;
   const more = shown[2]! - shown[1]! - first;
   const at = (k: number) => shown[0]! + k * first + (more * k * (k - 1)) / 2;
-  if (more === 0 || !shown.every((v, k) => at(k) === v)) return undefined;
+  if (more === 0 || !shown.every((v, k) => at(k) === v) || summed(shown)) return undefined;
   const last = shown.length - 1;
   const step = (k: number) => Math.sign(at(k) - at(k - 1));
   const way = step(last) || step(last - 1);
+  if (shown.some((_, k) => k > 0 && step(k) === -way)) return undefined;
   return (i) => {
     const k = i - start;
     return k > last && step(k) !== -way ? at(k) : undefined;
@@ -319,7 +328,7 @@ function formOf(t: Tile): string {
     parts: (t.parts ?? []).map((p) => [p.part, p.at ?? 0]),
     links: (t.links ?? []).map((l) => [l.from, l.to, l.straight === true]),
     dots: t.dots !== undefined,
-    thing: t.thing ?? null,
+    thing: t.thing === undefined ? null : thingKey(t.thing),
   });
 }
 
@@ -383,7 +392,7 @@ function drawnOf(t: Tile, shape: TilesScene["shape"]): string {
   const dots = t.dots
     ? `${t.dots.count} ${t.dots.color ?? "black"} ${dotsTurn(t.dots.count, turn, shape)}`
     : "";
-  const thing = t.thing === undefined ? "" : `${JSON.stringify(t.thing)} ${turn}`;
+  const thing = t.thing === undefined ? "" : `${thingKey(t.thing)} ${turn}`;
   return JSON.stringify([t.fill ?? "white", parts, links, dots, thing]);
 }
 
@@ -668,7 +677,7 @@ function featuresOf(
   const far = ask === "at-place" || ask === "how-many-of" || ask === "place-of";
   const of = <T>(f: (c: never) => T) =>
     cells.map((c) => (c === undefined ? undefined : f(c as never)));
-  if (mode === "thing") return [{ values: of((t: Thing) => JSON.stringify(t)), far }];
+  if (mode === "thing") return [{ values: of((t: Thing) => thingKey(t)), far }];
   if (mode === "number")
     return [
       {
@@ -748,7 +757,7 @@ function solveRow(
   };
   const answers = product(found).map((vs): Value | undefined => {
     if (question.ask === "how-many-of") {
-      const of = JSON.stringify(question.of);
+      const of = thingKey(question.of);
       const filled = [...features[0]!.values];
       targets.forEach((t, i) => {
         filled[t] = vs[0]![i];
@@ -786,7 +795,7 @@ function solvePlace(scene: PatternScene, question: { of: Thing; nth: number }): 
   const reads = row.places.map((p) => p.path);
   const cells = Array.from({ length: farthest }, (_, i) => row.places[i]?.cell);
   const targets = cells.map((_, i) => i);
-  const of = JSON.stringify(question.of);
+  const of = thingKey(question.of);
   const runs = rules(featuresOf(cells, "thing", row, "place-of")[0]!, farthest, false, targets);
   if (runs.length === 0)
     return unsolved(

@@ -62,6 +62,8 @@ export const names: Readonly<Record<string, Name>> = {
   Di: n("f", "Ди"),
   Diego: n("m", "Диего"),
   Dina: n("f", "Дина", "Дины"),
+  Dot: n("f", "Дот"),
+  Eda: n("f", "Эда", "Эды"),
   Efe: n("m", "Эфе"),
   Eli: n("m", "Эли"),
   Elif: n("f", "Элиф"),

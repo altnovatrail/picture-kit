@@ -366,5 +366,38 @@
     "marks": true,
     "vessels": [{ "type": "glass", "capacity": 3 }, { "type": "bucket", "capacity": 15 }],
     "steps": [{ "levels": [0, 6] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "bucket", "capacity": 10, "label": "A" },
+      { "type": "jug", "capacity": 4, "label": "B" }
+    ],
+    "steps": [
+      { "levels": [10, 0] },
+      { "pours": [{ "from": 1, "to": 2 }], "levels": ["?", "?"] },
+      { "pours": [{ "from": 2, "to": "out" }], "levels": ["?", "?"] },
+      { "pours": [{ "from": 1, "to": 2 }], "levels": ["?", "?"] }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "jug", "capacity": 6, "label": "A" },
+      { "type": "jug", "capacity": 10, "label": "B" }
+    ],
+    "steps": [{ "levels": [0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "vessels": [
+      { "type": "bucket", "capacity": 7, "label": "A" },
+      { "type": "jug", "capacity": 4, "label": "B" },
+      { "type": "jug", "capacity": 3, "label": "C" }
+    ],
+    "steps": [{ "levels": [7, 0, 0] }]
   }
 ]

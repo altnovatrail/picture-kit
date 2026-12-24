@@ -292,4 +292,17 @@ test("every example of nets has its words in Russian, its texts and labels drawn
   assert.deepEqual(checkIn(cat, { lang: "ru", texts: { cat: "котёнок", back: "сзади" } }), [
     'nets: "котёнок", the words of "cat" in ru, are too long for a square',
   ]);
+  const four = {
+    kind: "net",
+    nets: Array.from({ length: 4 }, () => ({
+      rows: [".#.", "###", ".#.", ".#."],
+      faces: blank,
+      label: "first",
+    })),
+  };
+  const named = (words: string) => ({ lang: "ru", texts: { first: words } }) as const;
+  assert.deepEqual(checkIn(four, named("первая")), []);
+  assert.deepEqual(checkIn(four, named("развёртка с длинной подписью")), [
+    "nets: the labels in ru are too long to stand side by side; use shorter words",
+  ]);
 });

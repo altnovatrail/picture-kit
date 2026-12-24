@@ -1,5 +1,6 @@
 import { type Card, type Change, change, type FigureScene, type Mark } from "../kinds/figure.ts";
 import type { Problems } from "../read.ts";
+import { thingKey } from "../things.ts";
 import { alike, choicesOf, pick, shows } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
@@ -48,7 +49,8 @@ function keyOf(card: Card, loose: boolean): string {
   const look = (m: Mark) => {
     if ("dot" in m) return { dot: m.dot };
     if ("arrow" in m) return { arrow: m.arrow, turn: (m.turn ?? 0) % 360 };
-    const what = "letter" in m ? { letter: m.letter, color: m.color ?? null } : { thing: m.thing };
+    const what =
+      "letter" in m ? { letter: m.letter, color: m.color ?? null } : { thing: thingKey(m.thing) };
     return loose ? what : { ...what, turn: (m.turn ?? 0) % 360, mirror: m.mirror === true };
   };
   const marks = [...(card.marks ?? [])]

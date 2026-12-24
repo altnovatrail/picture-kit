@@ -5,7 +5,7 @@
   {
     "grade": 3,
     "why": "three tetrominoes tile a three by four rectangle",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   { "grade": 1, "why": "three dominoes cover a two by three board", "skills": ["pieces"] },
   {
@@ -17,7 +17,7 @@
   {
     "grade": 3,
     "why": "five shapes, which fit an eight-square board",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   { "grade": 2, "why": "half-square triangles cover a bigger triangle", "skills": ["pieces"] },
   { "grade": 2, "why": "four pieces of a broken bar, twelve squares", "skills": ["pieces"] },
@@ -66,12 +66,12 @@
   {
     "grade": 3,
     "why": "four small corners make one big corner, turn them to fit",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   {
     "grade": 3,
     "why": "which blue piece fills the square with the yellow one",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   {
     "grade": 5,
@@ -120,5 +120,6 @@
   },
   { "grade": 2, "why": "copies of a strip of three cover a board", "skills": ["pieces"] },
   { "grade": 2, "why": "a bench from exactly two of five pieces", "skills": ["pieces"] },
-  { "grade": 2, "why": "five pentominoes, turned and flipped: the odd one", "skills": ["pieces"] }
+  { "grade": 2, "why": "five pentominoes, turned and flipped: the odd one", "skills": ["pieces"] },
+  { "grade": 3, "why": "a quilt of twenty squares from pieces of five", "skills": ["pieces"] }
 ]

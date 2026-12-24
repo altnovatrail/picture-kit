@@ -110,5 +110,13 @@
   },
   { "grade": 2, "why": "a house with half squares on its roof", "skills": ["cutting"] },
   { "grade": 2, "why": "a cake with four strawberries, to cut in four", "skills": ["cutting"] },
-  { "grade": 2, "why": "the cake cut into four corner shapes", "skills": ["cutting"] }
+  { "grade": 2, "why": "the cake cut into four corner shapes", "skills": ["cutting"] },
+  {
+    "grade": 3,
+    "why": "paper for three cards of one shape: squares in each",
+    "skills": ["cutting"]
+  },
+  { "grade": 3, "why": "three corners of four squares, turned to fit", "skills": ["cutting"] },
+  { "grade": 3, "why": "a garden for four, one tree in each part", "skills": ["cutting"] },
+  { "grade": 3, "why": "one cut turns a long rug into a square", "skills": ["cutting"] }
 ]

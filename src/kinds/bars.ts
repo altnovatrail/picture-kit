@@ -1,5 +1,7 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { isObj, type Obj, only, type Problems, text } from "../read.ts";
@@ -32,6 +34,7 @@ import {
   prefix,
   type Which,
 } from "./bars-parts.ts";
+import { sayRu } from "./bars-ru.ts";
 
 /**
  * Bars: bar models, drawn to the scale of their facts. Up to five bars lie
@@ -102,12 +105,21 @@ export function shown(value: number, unit: string | undefined): string {
   return `${value} ${unit}`;
 }
 
-const labelText = (l: BarLabel, unit: string | undefined) =>
-  isNumber(l) ? shown(l, unit) : String(l);
+/**
+ * labelText writes a label in a tongue: a number with its unit, in Russian with a comma for the
+ * point and the unit's Russian abbreviation, or by the caller's texts; a name by its words there.
+ */
+function labelText(l: BarLabel, unit: string | undefined, tongue: Tongue): string {
+  const words = isNumber(l) ? shown(l, unit) : String(l);
+  if (tongue.lang === "en") return words;
+  return tongue.own(words).replace(/(\d)\.(?=\d)/g, "$1,");
+}
 
 // --- the layout -------------------------------------------------------------------------------
 
 type Side = "above" | "below";
+/** spanLeast is the least of the width the bars keep beside their names. */
+const spanLeast = 300;
 /** A brace placed: its picture, its span, the line it stands on and its label's middle. */
 type PlacedBrace = {
   w: Which;
@@ -152,22 +164,22 @@ function extentOf(s: BarsScene): number {
   return most;
 }
 
-function nameWidth(s: BarsScene): number {
+function nameWidth(s: BarsScene, tongue: Tongue): number {
   let words = 0;
   let things = false;
   for (const w of panels(s))
     for (const bar of panelOf(s, w).bars) {
-      if (bar.label) words = Math.max(words, textWidth(bar.label, labelSize));
+      if (bar.label) words = Math.max(words, textWidth(tongue.own(bar.label), labelSize));
       if (bar.thing) things = true;
     }
   return words === 0 && !things ? 0 : words + (things ? thingSize + 6 : 0) + 12;
 }
 
-function totalWidth(s: BarsScene): number {
+function totalWidth(s: BarsScene, tongue: Tongue): number {
   let most = 0;
   for (const w of panels(s)) {
     const t = panelOf(s, w).total;
-    if (t) most = Math.max(most, 30 + textWidth(labelText(t.label, s.unit), labelSize));
+    if (t) most = Math.max(most, 30 + textWidth(labelText(t.label, s.unit, tongue), labelSize));
   }
   return most;
 }
@@ -177,11 +189,14 @@ function totalWidth(s: BarsScene): number {
  * would keep the picture from showing the scene well: parts or units too
  * narrow for their labels, braces piled too high, a picture too wide.
  */
-export function layout(s: BarsScene, problems: Problems): Layout {
-  const names = nameWidth(s);
-  const right = totalWidth(s);
-  // The labels are short enough that the bars always keep 340px of the width, at the least.
+export function layout(s: BarsScene, problems: Problems, tongue: Tongue = english): Layout {
+  const names = nameWidth(s, tongue);
+  const right = totalWidth(s, tongue);
+  // The labels are short enough that the bars always keep 340px of the width, at the least; only a
+  // translation can be longer.
   const span = Math.min(barsMost, widest - 2 * margin - names - right);
+  if (span < spanLeast)
+    problems.push("bars: their names leave too little room for the bars; shorten them");
   const scale = span / extentOf(s);
   const left = margin + names;
   const width = Math.round(left + span + right + margin);
@@ -202,7 +217,7 @@ export function layout(s: BarsScene, problems: Problems): Layout {
             `${path}: comes out ${Math.round(wide)}px wide, less than ${partLeast}; its value is too small against the longest bar`,
           );
         if (part.label === undefined) return;
-        const words = textWidth(labelText(part.label, s.unit), labelSize) + 10;
+        const words = textWidth(labelText(part.label, s.unit, tongue), labelSize) + 10;
         if (words > wide)
           problems.push(
             `${path}.label: needs ${Math.round(words)}px and the part is ${Math.round(wide)}px wide; put the value on a brace over the part`,
@@ -213,7 +228,7 @@ export function layout(s: BarsScene, problems: Problems): Layout {
       const [a, b] = [brace.from[0], brace.to[0]];
       const side: Side = brace.below ? "below" : "above";
       const row = side === "above" ? Math.min(a, b) : Math.max(a, b);
-      const words = labelText(brace.label, s.unit);
+      const words = labelText(brace.label, s.unit, tongue);
       const x1 = x(w, brace.from);
       const x2 = x(w, brace.to);
       const half = textWidth(words, labelSize) / 2;
@@ -273,7 +288,7 @@ export function layout(s: BarsScene, problems: Problems): Layout {
   const movesY = placed[0]!.bottom + rowGap + movesH / 2;
   if (s.moves) {
     const words = s.moves.reduce(
-      (sum, m) => sum + textWidth(moveText(m, s.unit), labelSize) + 24,
+      (sum, m) => sum + textWidth(moveText(m, s.unit, tongue), labelSize) + 24,
       40,
     );
     if (words > width - 2 * margin)
@@ -292,11 +307,13 @@ export function layout(s: BarsScene, problems: Problems): Layout {
 }
 
 /** moveText writes a move between the pictures: "Ann → Ben: 12", "Ann: −20", "Ben: +15". */
-export function moveText(m: Move, unit: string | undefined): string {
-  const v = labelText(m.label, unit);
-  if (m.from !== undefined && m.to !== undefined) return `${m.from} → ${m.to}: ${v}`;
-  if (m.from !== undefined) return `${m.from}: −${v}`;
-  return `${m.to}: +${v}`;
+export function moveText(m: Move, unit: string | undefined, tongue: Tongue = english): string {
+  const v = labelText(m.label, unit, tongue);
+  const from = m.from === undefined ? undefined : tongue.own(m.from);
+  const to = m.to === undefined ? undefined : tongue.own(m.to);
+  if (from !== undefined && to !== undefined) return `${from} → ${to}: ${v}`;
+  if (from !== undefined) return `${from}: −${v}`;
+  return `${to}: +${v}`;
 }
 
 // --- the check --------------------------------------------------------------------------------
@@ -355,8 +372,9 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
   const { w } = place;
   const p = panelOf(s, w);
   const x = (end: BarEnd) => pl.left + endOf(s, w, end) * pl.scale;
+  const [was, is] = pen.tongue.lang === "ru" ? ["Было", "Стало"] : ["Before", "After"];
   if (s.after)
-    pen.text(margin, place.top + 10, w === "bars" ? "Before" : "After", {
+    pen.text(margin, place.top + 10, w === "bars" ? was! : is!, {
       size: labelSize,
       anchor: "start",
       fill: ink,
@@ -410,7 +428,7 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
     pen.text(b.cx, ty, b.text, { size: labelSize });
   }
   if (p.total) {
-    const tx = pl.width - margin - totalWidth(s) + 8;
+    const tx = pl.width - margin - totalWidth(s, pen.tongue) + 8;
     const y1 = place.rows[p.total.bars[0]!]!;
     const y2 = place.rows[p.total.bars[p.total.bars.length - 1]!]! + barH;
     const mid = (y1 + y2) / 2;
@@ -424,7 +442,7 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       "stroke-linejoin": "round",
       fill: "none",
     });
-    pen.text(tx + depth + 6, mid, labelText(p.total.label, s.unit), {
+    pen.text(tx + depth + 6, mid, labelText(p.total.label, s.unit, pen.tongue), {
       size: labelSize,
       anchor: "start",
     });
@@ -443,7 +461,7 @@ function drawBar(
   const cy = top + barH / 2;
   if (bar.thing) drawThing(pen, bar.thing, margin + thingSize / 2, cy, thingSize);
   if (bar.label)
-    pen.text(margin + (bar.thing ? thingSize + 6 : 0), cy, bar.label, {
+    pen.text(margin + (bar.thing ? thingSize + 6 : 0), cy, pen.tongue.own(bar.label), {
       size: labelSize,
       anchor: "start",
     });
@@ -479,7 +497,7 @@ function drawBar(
         "stroke-dasharray": part.dashed ? "6 4" : undefined,
       });
     if (part.label !== undefined)
-      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit), {
+      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit, pen.tongue), {
         size: labelSize,
         fill: part.dashed ? ink : textOn(color),
       });
@@ -499,7 +517,7 @@ function drawMoves(pen: Pen, s: BarsScene, pl: Layout): void {
   });
   let tx = ax + 24;
   for (const m of s.moves ?? []) {
-    const words = moveText(m, s.unit);
+    const words = moveText(m, s.unit, pen.tongue);
     pen.text(tx, y, words, { size: labelSize, anchor: "start" });
     tx += textWidth(words, labelSize) + 24;
   }
@@ -507,7 +525,10 @@ function drawMoves(pen: Pen, s: BarsScene, pl: Layout): void {
 
 function draw(scene: Obj, pen: Pen) {
   const s = scene as BarsScene;
-  const pl = layout(s, []);
+  const problems: Problems = [];
+  const pl = layout(s, problems, pen.tongue);
+  // The check laid the scene out in English; another language's words may need more room.
+  if (problems.length > 0) throw new SceneError(problems);
   for (const place of pl.panels) drawPanel(pen, s, pl, place);
   if (s.after) drawMoves(pen, s, pl);
   return { width: pl.width, height: pl.height };
@@ -525,7 +546,7 @@ function barName(p: Panel, i: number): string {
 }
 
 function sayLabel(l: BarLabel, unit: string | undefined): string {
-  return isAsk(l) ? "a question mark" : labelText(l, unit);
+  return isAsk(l) ? "a question mark" : labelText(l, unit, english);
 }
 
 function sayPart(s: BarsScene, part: BarPart): string {
@@ -633,8 +654,13 @@ function sayMove(m: Move, unit: string | undefined): string {
   return `${v} is added to ${m.to}`;
 }
 
-function describe(scene: Obj): string {
+function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as BarsScene;
+  if (tongue.lang === "ru")
+    return sayRu(s, tongue, {
+      label: (l) => labelText(l, s.unit, tongue),
+      color: (w, i) => colorOf(s, w, i),
+    });
   const count = (p: Panel) => (p.bars.length === 1 ? "1 bar" : `${p.bars.length} bars`);
   const shifted = panels(s).some((w) => panelOf(s, w).bars.some((b) => b.offset !== undefined));
   const from = shifted ? "from the left unless it says otherwise" : "from the left";
@@ -649,4 +675,11 @@ function describe(scene: Obj): string {
   return out.join(" ");
 }
 
-export const bars: Kind = { kind: "bars", members, check, draw, describe };
+export const bars: Kind = {
+  kind: "bars",
+  members,
+  languages: ["en", "ru"],
+  check,
+  draw,
+  describe,
+};

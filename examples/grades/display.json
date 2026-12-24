@@ -1,23 +1,23 @@
 [
   {
-    "grade": 3,
+    "grade": 4,
     "why": "count the lit segments of a four-digit year",
-    "skills": ["matches-and-segments"]
+    "skills": ["match-and-segment-digits"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "read a card of digits turned upside down",
-    "skills": ["matches-and-segments"]
+    "skills": ["match-and-segment-digits"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "which digits stay digits when turned upside down",
-    "skills": ["matches-and-segments"]
+    "skills": ["match-and-segment-digits"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "count the segments a clock lights for one time",
-    "skills": ["matches-and-segments"]
+    "skills": ["match-and-segment-digits"]
   },
   {
     "grade": 4,

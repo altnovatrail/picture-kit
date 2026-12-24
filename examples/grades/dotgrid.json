@@ -13,12 +13,12 @@
   {
     "grade": 3,
     "why": "half squares where a diagonal cuts a unit square",
-    "skills": ["area-and-perimeter"]
+    "skills": ["area"]
   },
   {
     "grade": 3,
     "why": "whole squares and halves under slanted sides",
-    "skills": ["area-and-perimeter"]
+    "skills": ["area"]
   },
   {
     "grade": 4,
@@ -60,12 +60,12 @@
   {
     "grade": 3,
     "why": "a rectangle, a triangle and a slanted shape: compare their areas",
-    "skills": ["area-and-perimeter"]
+    "skills": ["area"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "two shapes of nine squares: which has the longer outline",
-    "skills": ["area-and-perimeter"]
+    "skills": ["area-perimeter-and-shading"]
   },
   {
     "grade": 4,
@@ -143,5 +143,6 @@
     "grade": 2,
     "why": "a square cut corner to corner into four equal triangles",
     "skills": ["cutting"]
-  }
+  },
+  { "grade": 3, "why": "a house of whole squares under a roof of halves", "skills": ["area"] }
 ]

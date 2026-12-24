@@ -16,7 +16,7 @@
   {
     "grade": 3,
     "why": "inequalities with shapes, cancel equal parts",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["shape-sums"]
   },
   { "grade": 1, "why": "numbers on coloured circles, add by colour", "skills": ["shape-sums"] },
   { "grade": 1, "why": "shapes by size and kind, sort or count", "skills": ["count-objects"] },
@@ -75,17 +75,17 @@
   {
     "grade": 3,
     "why": "two shapes in a table: a row total from the columns",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
     "why": "three equal triangles, then a chain of pairs to the square",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
     "why": "a star plus five is a circle; two circles make sixteen",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,

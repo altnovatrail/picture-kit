@@ -154,8 +154,21 @@ test("level-after follows the pours drawn, or the moves told, until a vessel is 
     pots([10, 4], [10, 0], row({ from: 1, to: 2, amount: 3, ...(label ? { label } : {}) }));
   for (const label of [undefined, "3", "3 l"])
     assert.deepEqual(told(amount(label), after), { number: 7 });
-  assert.deepEqual(refused(amount("?"), after), [
-    "steps[1].pours[0].label: hides the amount 3, which level-after reads; leave it out",
+  const wrong = (at: string, moved: number) =>
+    `${at}.label: is not the amount the pour moves, ${moved}, which level-after reads; leave it out`;
+  assert.deepEqual(refused(amount("?"), after), [wrong("steps[1].pours[0]", 3)]);
+  // A pour with no amount fills B, 4 l, and then takes the 6 l that A still holds.
+  const labelled = (first: string, second: string) =>
+    pots(
+      [10, 4],
+      [10, 0],
+      row({ from: 1, to: 2, label: first }),
+      row({ from: 1, to: "out", label: second }),
+    );
+  assert.deepEqual(told(labelled("4 l", "6"), { ...after, of: "B" }), { number: 4 });
+  assert.deepEqual(refused(labelled("3 l", "?"), after), [
+    wrong("steps[1].pours[0]", 4),
+    wrong("steps[2].pours[0]", 6),
   ]);
 });
 

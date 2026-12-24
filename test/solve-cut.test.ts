@@ -67,6 +67,10 @@ const asked: [number, CutQuestion, number | boolean][] = [
   [25, { ask: "area" }, 11],
   [26, { ask: "can-cut", k: 4 }, true],
   [27, { ask: "equal-parts" }, true],
+  [28, { ask: "part-size", k: 3 }, 6],
+  [29, { ask: "equal-parts" }, true],
+  [30, { ask: "part-size", k: 4 }, 5],
+  [31, { ask: "can-assemble" }, true],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

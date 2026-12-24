@@ -8,7 +8,7 @@
   {
     "grade": 3,
     "why": "two folds make one punch into four holes",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
@@ -20,7 +20,7 @@
     "why": "two folds turn the triangle hole's images",
     "skills": ["folds-and-layers"]
   },
-  { "grade": 3, "why": "a corner cut of a twice folded square", "skills": ["mirrors-and-folds"] },
+  { "grade": 3, "why": "a corner cut of a twice folded square", "skills": ["mirror-and-turn"] },
   { "grade": 2, "why": "a strip folded twice: count the holes", "skills": ["mirror-and-turn"] },
   {
     "grade": 5,
@@ -52,12 +52,12 @@
   {
     "grade": 3,
     "why": "two folds and a heart: which way each heart points",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 3,
     "why": "a square cut out at the fold opens into a wider hole",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
@@ -127,6 +127,6 @@
   {
     "grade": 3,
     "why": "an open sheet, eight holes of two punches",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   }
 ]

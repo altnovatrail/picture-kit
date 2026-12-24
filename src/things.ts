@@ -5,7 +5,7 @@ import { isObj, type Problems, text } from "./read.ts";
 import { coloured, formOf, type Noun, noun, shapesRu, tail } from "./ru.ts";
 import { objectsRu } from "./ru-objects.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "./style.ts";
-import { n, type P, poly } from "./svg.ts";
+import { byCodeUnit, n, type P, poly } from "./svg.ts";
 
 /**
  * A thing is what stands in a place of a scene: an object of the list, drawn
@@ -331,7 +331,21 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
   });
 }
 
-/** sameThing tells whether two things are the same, as a scene names them. */
+/**
+ * thingKey names a thing, or a value that holds one, for a map or a comparison: its JSON with the
+ * members of every object in one order, so that a thing keeps its name whatever order a scene
+ * writes them in.
+ */
+export function thingKey(value: unknown): string {
+  return JSON.stringify(value, (_, part: unknown) =>
+    isObj(part)
+      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => byCodeUnit(a, b)))
+      : part,
+  );
+}
+
+/** sameThing tells whether two things are the same, member by member, in whatever order. */
 export function sameThing(a: Thing, b: Thing): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  if (typeof a === "string" || typeof b === "string") return a === b;
+  return thingKey(a) === thingKey(b);
 }

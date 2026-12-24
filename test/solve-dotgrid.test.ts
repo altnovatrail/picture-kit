@@ -170,6 +170,11 @@ test("perimeter counts the sides round a shape, by its index or label", () => {
     "shapes[1]",
     "shapes[2]",
   ]);
+  // The areas a scene carries as facts are not in the picture, so no question has to read them.
+  const scene = { ...whole, facts: { areas: [16] } };
+  const task = { scene, solver: "dotgrid", options: numbers(8, 15, 16, 17, 20), key: 2 };
+  for (const ask of ["perimeter", "area"])
+    assert.deepEqual(checkTask({ ...task, question: { ask } }), []);
 });
 
 test("right-cut picks the cut into equal parts, of k parts or of any number", () => {

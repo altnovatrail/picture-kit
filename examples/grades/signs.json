@@ -22,22 +22,22 @@
   {
     "grade": 3,
     "why": "two chests: a sign is true only on gold",
-    "skills": ["truth-tellers-and-liars"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 3,
     "why": "three people call each other liars and count them",
-    "skills": ["truth-tellers-and-liars"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 3,
     "why": "three doors, exactly one sign false: where the tiger is",
-    "skills": ["truth-tellers-and-liars"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 3,
     "why": "who has the lollipop when one tells the truth",
-    "skills": ["truth-tellers-and-liars"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
@@ -144,5 +144,6 @@
     "grade": 2,
     "why": "four friends, one tells the truth: who has the ball",
     "skills": ["true-and-false"]
-  }
+  },
+  { "grade": 3, "why": "a ring of six who all say one thing", "skills": ["true-and-false"] }
 ]

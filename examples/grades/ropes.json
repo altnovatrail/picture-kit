@@ -1,9 +1,13 @@
 [
   { "grade": 1, "why": "trace each leash from a child to a pet", "skills": ["paths"] },
   { "grade": 1, "why": "count the places where the rope crosses itself", "skills": ["paths"] },
-  { "grade": 3, "why": "pegs inside a winding closed loop", "skills": ["over-and-under"] },
+  { "grade": 4, "why": "pegs inside a winding closed loop", "skills": ["folds-and-layers"] },
   { "grade": 2, "why": "which rope lies on top of all the others", "skills": ["layers"] },
-  { "grade": 3, "why": "over and under: does the rope make a knot?", "skills": ["over-and-under"] },
+  {
+    "grade": 4,
+    "why": "over and under: does the rope make a knot?",
+    "skills": ["folds-and-layers"]
+  },
   {
     "grade": 4,
     "why": "which rings are linked, from over and under",
@@ -15,9 +19,9 @@
     "skills": ["folds-and-layers"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a twisted band: count the pegs inside its loops",
-    "skills": ["over-and-under"]
+    "skills": ["folds-and-layers"]
   },
   { "grade": 5, "why": "three rings: which pairs are linked", "skills": ["folds-cuts-and-layers"] },
   {

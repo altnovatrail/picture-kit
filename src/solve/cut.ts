@@ -24,6 +24,7 @@ import {
 } from "../kinds/cut-parts.ts";
 import type { PiecesScene } from "../kinds/pieces.ts";
 import { int, type Problems } from "../read.ts";
+import { thingKey } from "../things.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import { onePiece, shapeOf as pieceShape } from "./pieces.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
@@ -164,8 +165,8 @@ function checkChoices(
   if (s.parts)
     problems.push(`parts: ${ask} reads the cuts of its picture options; draw the figure uncut`);
   const same = (c: CutScene) =>
-    JSON.stringify([c.cells, c.marks, c.shaded, c.lines]) ===
-    JSON.stringify([s.cells, s.marks, s.shaded, s.lines]);
+    thingKey([c.cells, c.marks, c.shaded, c.lines]) ===
+    thingKey([s.cells, s.marks, s.shaded, s.lines]);
   const choices = choicesOf<CutScene>(
     offered,
     ask,
@@ -245,7 +246,7 @@ function checkFor(
   if (ask === "neighbours") checkOf(q, s, problems);
   if (ask === "right-cut") {
     if (q.k !== undefined) int(q.k, "question.k", problems, 2, mostK);
-    alike(checkChoices(s, ask, offered, problems), (c) => JSON.stringify(c), problems);
+    alike(checkChoices(s, ask, offered, problems), (c) => thingKey(c), problems);
   }
   if (ask === "makes-target") checkTarget(s, offered, problems);
   if (ask === "part-shape") checkPartShape(q, s, offered, problems);

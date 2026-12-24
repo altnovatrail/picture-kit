@@ -31,7 +31,7 @@ export type VesselRef = number | string;
  *   pours of the rows after the first, in order, a pour with an amount moving that much; or, where
  *   the scene has one row, givens.moves. Every vessel, the first row and every later row is read.
  *   Refused: moves in both places or in none; a capacity or a level of the first row asked; the
- *   level of `of` shown in the last row; a pour whose label hides its amount. A move of
+ *   level of `of` shown in the last row; a pour whose label is not the amount it moves. A move of
  *   givens.moves that moves nothing leaves no answer; the scene's own check refuses a drawn one.
  * - `fewest-pours`: the fewest moves until some vessel, whichever, holds exactly givens.measure, a
  *   number. With givens.tap true a move fills a vessel to the top from the tap, empties one into
@@ -118,10 +118,19 @@ function movesOf(moves: unknown, s: ContainersScene, problems: Problems): { from
   });
 }
 
-/** hides tells whether an arrow shows a label in place of the amount it moves. */
-function hides(p: Pour, unit: string | undefined): boolean {
-  if (p.label === undefined || p.amount === undefined) return false;
-  return p.label !== String(p.amount) && p.label !== `${p.amount} ${unit}`;
+/** checkLabels refuses an arrow whose label is not the amount it moves: another amount, or "?". */
+function checkLabels(s: ContainersScene, problems: Problems): void {
+  let levels: readonly number[] = levelsOf(s);
+  s.steps.forEach((step, k) => {
+    step.pours?.forEach((p, j) => {
+      const moved = movedBy(levels, capsOf(s), moveOf(p));
+      if (p.label !== undefined && p.label !== `${moved}` && p.label !== `${moved} ${s.unit}`)
+        problems.push(
+          `steps[${k}].pours[${j}].label: is not the amount the pour moves, ${moved}, which level-after reads; leave it out`,
+        );
+      levels = poured(levels, capsOf(s), moveOf(p)) ?? levels;
+    });
+  });
 }
 
 /** checkShown refuses a scene that asks a capacity or a level of its first row. */
@@ -137,7 +146,9 @@ function checkLevelAfter(q: Obj, g: Obj, s: ContainersScene, problems: Problems)
   only(g, ["moves"], "givens", problems, "the givens of level-after");
   const of = refsOf(q, ["of"], s, problems).of;
   if (q.of === undefined) problems.push("question.of: name the vessel whose level is asked");
+  const before = problems.length;
   checkShown(s, "level-after", problems);
+  const shown = problems.length === before;
   const last = s.steps.length - 1;
   if (last === 0) {
     if (g.moves === undefined)
@@ -148,14 +159,7 @@ function checkLevelAfter(q: Obj, g: Obj, s: ContainersScene, problems: Problems)
   if (g.moves !== undefined)
     problems.push("givens.moves: the rows of the picture hold the moves; give none");
   if (!s.steps.some((step) => step.pours)) problems.push("steps: the rows draw no pour");
-  s.steps.forEach((step, k) => {
-    step.pours?.forEach((p, j) => {
-      if (hides(p, s.unit))
-        problems.push(
-          `steps[${k}].pours[${j}].label: hides the amount ${p.amount}, which level-after reads; leave it out`,
-        );
-    });
-  });
+  if (shown) checkLabels(s, problems);
   if (of !== undefined && s.steps[last]!.levels[of] !== "?")
     problems.push(`steps[${last}].levels[${of}]: level-after asks this level; show "?" there`);
 }
@@ -264,19 +268,32 @@ const readsOf = (at: readonly number[]) => [
   ...at.map((i) => `steps[0].levels[${i}]`),
 ];
 
-/**
- * poured is what the vessels hold after one move: amount, or as much as there is and there is room
- * for. It is undefined when the move moves nothing.
- */
-function poured(
-  levels: readonly number[],
-  caps: readonly number[],
-  move: { from: End; to: End; amount?: number },
-): number[] | undefined {
+/** Move is a move by the indexes of its vessels, with the amount it moves where the picture gives one. */
+type Move = { from: End; to: End; amount?: number };
+
+/** moveOf reads a drawn pour, whose vessels count from 1, as a move. */
+const moveOf = (p: Pour): Move => ({
+  from: p.from === "tap" ? p.from : p.from - 1,
+  to: p.to === "out" ? p.to : p.to - 1,
+  ...(p.amount === undefined ? {} : { amount: p.amount }),
+});
+
+/** movedBy is how much a move moves: its amount, or as much as there is and there is room for. */
+function movedBy(levels: readonly number[], caps: readonly number[], move: Move): number {
   const { from, to } = move;
   const has = typeof from === "number" ? levels[from]! : Number.POSITIVE_INFINITY;
   const room = typeof to === "number" ? caps[to]! - levels[to]! : Number.POSITIVE_INFINITY;
-  const moved = move.amount ?? Math.min(has, room);
+  return move.amount ?? Math.min(has, room);
+}
+
+/** poured is what the vessels hold after one move, undefined when the move moves nothing. */
+function poured(
+  levels: readonly number[],
+  caps: readonly number[],
+  move: Move,
+): number[] | undefined {
+  const { from, to } = move;
+  const moved = movedBy(levels, caps, move);
   if (moved === 0) return undefined;
   const out = [...levels];
   if (typeof from === "number") out[from]! -= moved;
@@ -289,13 +306,7 @@ const capsOf = (s: ContainersScene) => s.vessels.map((v) => v.capacity);
 
 function solveLevelAfter(s: ContainersScene, of: number, givens: ContainersGivens): Proof {
   const reads = facts(s);
-  const drawn = s.steps
-    .flatMap((step) => step.pours ?? [])
-    .map((p) => ({
-      ...p,
-      from: p.from === "tap" ? p.from : p.from - 1,
-      to: p.to === "out" ? p.to : p.to - 1,
-    }));
+  const drawn = s.steps.flatMap((step) => step.pours ?? []).map(moveOf);
   const moves = givens.moves ? movesOf(givens.moves, s, []) : drawn;
   let levels = levelsOf(s);
   for (const [k, move] of moves.entries()) {

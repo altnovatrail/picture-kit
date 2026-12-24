@@ -1055,5 +1055,145 @@
         "items": [{ "thing": "animal.hen", "count": 3 }, { "thing": "animal.duck", "count": 2 }]
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "box", "items": [{ "thing": "food.cupcake", "count": 9 }] },
+      { "holder": "box", "items": [{ "thing": "food.cupcake", "count": 9 }] },
+      { "holder": "box", "items": [{ "thing": "food.cupcake", "count": 9 }] },
+      { "holder": "box", "items": [{ "thing": "food.cupcake", "count": 9 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] },
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] },
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] },
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] },
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] },
+      { "holder": "basket", "items": [{ "thing": "nature.tulip", "count": 8 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 7 }] },
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 7 }] },
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 7 }] },
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 7 }] },
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 7 }] },
+      { "holder": "plate", "items": [{ "thing": "food.doughnut", "count": 6 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "basket", "items": [{ "thing": "fruit.apple", "count": 20 }], "label": "A" },
+      { "holder": "basket", "items": [{ "thing": "fruit.apple", "count": 5 }], "label": "B" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": "transport.bus", "count": 3 }] },
+      { "holder": "fence", "items": [] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "box", "items": [{ "thing": "fruit.strawberry", "count": 5 }], "label": "A" },
+      { "holder": "box", "items": [{ "thing": "fruit.strawberry", "count": 3 }], "label": "B" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [{ "thing": "animal.ladybug", "count": 5 }, { "thing": "animal.frog", "count": 3 }]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "jar",
+        "items": [
+          { "thing": { "ball": "red" }, "count": 5 },
+          { "thing": { "ball": "blue" }, "count": 4 },
+          { "thing": { "ball": "yellow" }, "count": 6 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          { "thing": { "ball": "green" }, "count": 2 },
+          { "thing": { "ball": "white" }, "count": 3 },
+          { "thing": { "ball": "red" }, "count": 6 },
+          { "thing": { "ball": "blue" }, "count": 5 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          { "thing": { "ball": "black", "label": "L" }, "count": 4 },
+          { "thing": { "ball": "black", "label": "R" }, "count": 4 },
+          { "thing": { "ball": "brown", "label": "L" }, "count": 6 },
+          { "thing": { "ball": "brown", "label": "R" }, "count": 6 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          { "thing": { "ball": "red" }, "count": 7 },
+          { "thing": { "ball": "blue" }, "count": 5 },
+          { "thing": { "ball": "green" }, "count": 4 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          { "thing": "fruit.apple", "count": 1 },
+          { "thing": "fruit.pear", "count": 1 },
+          { "thing": "fruit.banana", "count": 1 },
+          { "thing": "fruit.grapes", "count": 1 }
+        ]
+      },
+      {
+        "holder": "box",
+        "items": [
+          { "thing": "food.cheese", "count": 1 },
+          { "thing": "food.cookie", "count": 1 },
+          { "thing": "food.cupcake", "count": 1 }
+        ]
+      },
+      {
+        "holder": "box",
+        "items": [{ "thing": "food.milk", "count": 1 }, { "thing": "food.juice", "count": 1 }]
+      }
+    ]
   }
 ]

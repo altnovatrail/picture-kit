@@ -326,9 +326,9 @@ function check(
   return problems;
 }
 
-/** The facts of squared paper: each shape, and areas carried as facts. */
+/** The facts of squared paper are its shapes; the areas a scene carries as facts are never drawn. */
 function facts(scene: DotgridScene): string[] {
-  return [...(scene.shapes ?? []).map((_, i) => `shapes[${i}]`), ...(scene.facts ? ["facts"] : [])];
+  return (scene.shapes ?? []).map((_, i) => `shapes[${i}]`);
 }
 
 function solve(

@@ -12,7 +12,7 @@ import {
 } from "../kinds/round.ts";
 import { isObject } from "../objects.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { checkThing, sameThing, type Thing } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey } from "../things.ts";
 import { permutations } from "./order.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
@@ -557,7 +557,7 @@ function solve(scene: RoundScene | undefined, question: RoundQuestion, givens: R
                 ? { thing: was.thing }
                 : undefined;
         }
-        if (v) values.set(JSON.stringify(v), v);
+        if (v) values.set(thingKey(v), v);
         else return unsolved("the place asked held nothing before the turn", r);
       }
       const found = [...values.values()];

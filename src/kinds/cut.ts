@@ -6,7 +6,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { adjective, counted, described, listRu, type Noun, noun, plural } from "../ru.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   areaOf,
@@ -112,13 +112,12 @@ export function partShapes(s: CutScene): Shape[] {
   return out;
 }
 
-/** marksIn counts the marks a shape's squares hold, by kind: each thing by its JSON, and "grey" for a grey square. */
+/** marksIn counts the marks a shape's squares hold, by kind: each thing by its key, and "grey" for a grey square. */
 export function marksIn(s: CutScene, shape: Shape): Map<string, number> {
   const out = new Map<string, number>();
   const cells = new Set(shape.map((q) => `${q[0]},${q[1]}`));
   const add = (key: string) => out.set(key, (out.get(key) ?? 0) + 1);
-  for (const m of s.marks ?? [])
-    if (cells.has(`${m.at[0]},${m.at[1]}`)) add(JSON.stringify(m.thing));
+  for (const m of s.marks ?? []) if (cells.has(`${m.at[0]},${m.at[1]}`)) add(thingKey(m.thing));
   for (const at of s.shaded ?? []) if (cells.has(`${at[0]},${at[1]}`)) add("grey");
   return out;
 }
@@ -427,7 +426,7 @@ function describe(s: CutScene): string {
           .join("; ")}; and ${at(all[all.length - 1]!)}`;
   const things = new Map<string, Mark[]>();
   for (const m of s.marks ?? [])
-    things.set(JSON.stringify(m.thing), [...(things.get(JSON.stringify(m.thing)) ?? []), m]);
+    things.set(thingKey(m.thing), [...(things.get(thingKey(m.thing)) ?? []), m]);
   for (const marks of things.values()) {
     const thing = marks[0]!.thing;
     out.push(
@@ -575,7 +574,7 @@ function describeRu(s: CutScene): string {
           .join("; ")} и ${at(all[all.length - 1]!)}`;
   const things = new Map<string, Mark[]>();
   for (const m of s.marks ?? [])
-    things.set(JSON.stringify(m.thing), [...(things.get(JSON.stringify(m.thing)) ?? []), m]);
+    things.set(thingKey(m.thing), [...(things.get(thingKey(m.thing)) ?? []), m]);
   for (const marks of things.values()) {
     const word = nounOf(marks[0]!.thing);
     out.push(

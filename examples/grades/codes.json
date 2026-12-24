@@ -1,13 +1,21 @@
 [
-  { "grade": 3, "why": "read three dot and dash codes from a key", "skills": ["codes-and-keys"] },
-  { "grade": 3, "why": "bead codes stand for whole words", "skills": ["codes-and-keys"] },
+  {
+    "grade": 4,
+    "why": "read three dot and dash codes from a key",
+    "skills": ["codes-and-binary-cards"]
+  },
+  { "grade": 3, "why": "bead codes stand for whole words", "skills": ["missing-digits"] },
   {
     "grade": 3,
     "why": "a letter's code is its row, then its column",
-    "skills": ["codes-and-keys"]
+    "skills": ["missing-digits"]
   },
-  { "grade": 3, "why": "arrow codes for digits spell a number", "skills": ["codes-and-keys"] },
-  { "grade": 3, "why": "count the tall bars a word's code needs", "skills": ["codes-and-keys"] },
+  { "grade": 3, "why": "arrow codes for digits spell a number", "skills": ["missing-digits"] },
+  {
+    "grade": 4,
+    "why": "count the tall bars a word's code needs",
+    "skills": ["codes-and-binary-cards"]
+  },
   {
     "grade": 4,
     "why": "a smudged arrow: which number could it be",

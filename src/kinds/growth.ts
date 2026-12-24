@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { colorsRu, counted } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { capital } from "../words.ts";
@@ -15,6 +18,7 @@ import {
   ruleNames,
   ruleOf,
 } from "./growth-parts.ts";
+import { piecesRu, shapesOfRu } from "./growth-ru.ts";
 import { match } from "./matchsticks.ts";
 
 /**
@@ -108,11 +112,13 @@ type Laid = {
   height: number;
 };
 
-const labelOf = (stage: number) => `Stage ${stage}`;
-const labelWidth = (stage: number) => textWidth(labelOf(stage), labelSize) + 4;
+const labelOf = (stage: number, tongue: Tongue) =>
+  `${tongue.lang === "ru" ? "Фигура" : "Stage"} ${stage}`;
+const labelWidth = (stage: number, tongue: Tongue) =>
+  textWidth(labelOf(stage, tongue), labelSize) + 4;
 
 /** layoutAt lays the stages out at a step, or says that they do not fit at it. */
-function layoutAt(scene: GrowthScene, step: number): Laid | undefined {
+function layoutAt(scene: GrowthScene, step: number, tongue: Tongue): Laid | undefined {
   const family = ruleOf(scene.rule).family;
   const pad = padOf(family, step);
   let x = margin;
@@ -130,7 +136,7 @@ function layoutAt(scene: GrowthScene, step: number): Laid | undefined {
     const box = extentOf(built);
     const drawn = box.w * step + 2 * pad;
     tall = Math.max(tall, box.h * step + 2 * pad);
-    const width = Math.max(drawn, labelWidth(stage));
+    const width = Math.max(drawn, labelWidth(stage, tongue));
     const column = { stage, built, box, x, width };
     x += width + gap;
     return column;
@@ -138,7 +144,7 @@ function layoutAt(scene: GrowthScene, step: number): Laid | undefined {
   let ask: Laid["ask"];
   if (scene.ask !== undefined) {
     leave(stagesOf(scene).at(-1), scene.ask);
-    const width = Math.max(askBox, labelWidth(scene.ask));
+    const width = Math.max(askBox, labelWidth(scene.ask, tongue));
     ask = { x, width };
     x += width + gap;
   }
@@ -149,10 +155,10 @@ function layoutAt(scene: GrowthScene, step: number): Laid | undefined {
 }
 
 /** layout draws the stages at the largest step at which they fit, at least the family's least. */
-function layout(scene: GrowthScene): Laid | undefined {
+function layout(scene: GrowthScene, tongue: Tongue = english): Laid | undefined {
   const { most, least } = steps[ruleOf(scene.rule).family];
   for (let step = most; step >= least; step -= 0.5) {
-    const laid = layoutAt(scene, step);
+    const laid = layoutAt(scene, step, tongue);
     if (laid) return laid;
   }
   return undefined;
@@ -254,7 +260,7 @@ function drawStage(pen: Pen, scene: GrowthScene, lay: Laid, column: Column): voi
     const [p, q] = [at(a), at(b)];
     drawCard(pen, [p.x, p.y], [q.x, q.y], colour, step);
   }
-  pen.text(column.x + column.width / 2, lay.base + labelGap, labelOf(column.stage), {
+  pen.text(column.x + column.width / 2, lay.base + labelGap, labelOf(column.stage, pen.tongue), {
     size: labelSize,
     weight: 600,
   });
@@ -287,7 +293,10 @@ function drawGrowth(pen: Pen, scene: GrowthScene, lay: Laid): void {
       class: "ask",
     });
     pen.text(cx, lay.base - askBox / 2, "?", { size: 32 });
-    pen.text(cx, lay.base + labelGap, labelOf(scene.ask), { size: labelSize, weight: 600 });
+    pen.text(cx, lay.base + labelGap, labelOf(scene.ask, pen.tongue), {
+      size: labelSize,
+      weight: 600,
+    });
   }
 }
 
@@ -333,6 +342,39 @@ function describeGrowth(scene: GrowthScene): string {
   return out.join(" ");
 }
 
+function describeRu(scene: GrowthScene): string {
+  const { family } = ruleOf(scene.rule);
+  const colour = colorsRu[colourOf(scene)];
+  const piece = piecesRu[family];
+  const plain =
+    family === "sticks"
+      ? ""
+      : `${colour.gpl}${scene.rule === "tile-borders" ? " и белых" : family === "cards" ? " игральных" : ""} `;
+  const out = [
+    `Растущие фигуры из ${plain}${piece.many} стоят рядом; каждая следующая построена из предыдущей по одному и тому же правилу.`,
+  ];
+  const stages = stagesOf(scene);
+  for (const stage of stages) {
+    const shape = shapesOfRu[scene.rule](stage, colour);
+    out.push(
+      `Фигура ${stage}: ${counted(countOf(scene.rule, stage), piece)}${shape ? `, ${shape}` : ""}.`,
+    );
+  }
+  const missed = (before: number, after: number) =>
+    after === before + 2
+      ? `Фигура ${before + 1} пропущена.`
+      : `Фигуры с ${before + 1}-й по ${after - 1}-ю пропущены.`;
+  stages.slice(1).forEach((s, i) => {
+    if (s > stages[i]! + 1) out.push(missed(stages[i]!, s));
+  });
+  if (scene.ask !== undefined) {
+    const last = stages.at(-1)!;
+    if (scene.ask > last + 1) out.push(missed(last, scene.ask));
+    out.push(`Фигура ${scene.ask} не нарисована: вместо неё пунктирная рамка со знаком вопроса.`);
+  }
+  return out.join(" ");
+}
+
 function missedWords(before: number, after: number): string {
   return after === before + 2
     ? `Stage ${before + 1} is left out.`
@@ -342,6 +384,7 @@ function missedWords(before: number, after: number): string {
 export const growth: Kind = {
   kind: "growth",
   members: ["kind", "rule", "stages", "ask", "color"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -364,11 +407,17 @@ export const growth: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as GrowthScene;
-    const lay = layout(s)!;
+    const lay = layout(s, pen.tongue);
+    // The check laid the stages out in English; another language's labels may need more room.
+    if (!lay)
+      throw new SceneError([
+        "stages: with their labels in ru, these stages would not fit side by side",
+      ]);
     drawGrowth(pen, s, lay);
     return { width: lay.width, height: lay.height + margin };
   },
-  describe(scene: Obj) {
-    return describeGrowth(scene as unknown as GrowthScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as GrowthScene;
+    return tongue.lang === "ru" ? describeRu(s) : describeGrowth(s);
   },
 };

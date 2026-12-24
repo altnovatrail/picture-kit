@@ -1,7 +1,7 @@
 import type { LineScene } from "../kinds/line.ts";
 import { isObject } from "../objects.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { checkThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
@@ -233,7 +233,7 @@ export function* permutations<T>(items: readonly T[]): Generator<T[]> {
 /** A person of the order: its value as an answer names it. */
 type Person = { value: Value; thing?: Thing };
 
-const keyOf = (v: Value) => JSON.stringify(v);
+const keyOf = (v: Value) => thingKey(v);
 const isAsk = (t: Thing) => typeof t === "object" && "ask" in t;
 const isEmpty = (t: Thing) => typeof t === "object" && "empty" in t;
 
@@ -272,7 +272,7 @@ function find(
   if ("thing" in v) {
     const byThing = among.filter((i) => {
       const t = people[i]!.thing;
-      return t !== undefined && JSON.stringify(t) === JSON.stringify(v.thing);
+      return t !== undefined && sameThing(t, v.thing);
     });
     if (byThing.length === 1) return byThing[0];
     if (byThing.length > 1) {

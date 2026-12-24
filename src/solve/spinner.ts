@@ -14,7 +14,7 @@ import {
 } from "../kinds/spinner.ts";
 import { int, list, oneOf, type Problems } from "../read.ts";
 import { colors } from "../style.ts";
-import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { pigeonholeSolver } from "./pigeonhole.ts";
 import {
   checkOption,
@@ -100,7 +100,7 @@ function partValue(x: Sector, byColour: boolean): Value {
   return { thing: x.thing! };
 }
 
-const keyOf = (v: Value) => JSON.stringify(v);
+const keyOf = (v: Value) => thingKey(v);
 
 /**
  * outcomesOf are a source's outcomes, those alike joined, their chances added,

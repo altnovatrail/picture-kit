@@ -7,7 +7,15 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { adjective, counted, described, listRu, noun } from "../ru.ts";
 import { colors, ground, ink, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
+import {
+  checkThing,
+  drawThing,
+  nounOf,
+  sameThing,
+  type Thing,
+  thingKey,
+  wordOf,
+} from "../things.ts";
 import { article, listOf } from "../words.ts";
 import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegrid-parts.ts";
 
@@ -428,7 +436,7 @@ function checkSymbols(s: Obj, n_: number, problems: Problems): Sym[] {
       else sym = { thing: v as Thing };
     }
     if (!sym) return;
-    const twice = out.findIndex((o) => JSON.stringify(o) === JSON.stringify(sym));
+    const twice = out.findIndex((o) => thingKey(o) === thingKey(sym));
     if (twice >= 0) problems.push(`${path}: is the same as symbols[${twice}]`);
     out.push(sym);
   });
@@ -798,7 +806,7 @@ function checkItems(s: Obj, of: "items" | "second", count: number, problems: Pro
       if (isObj(v) && ("ask" in v || "empty" in v))
         problems.push(`${path}: an item is a thing that can be seen, not ask or empty`);
     }
-    const k = JSON.stringify(v);
+    const k = thingKey(v);
     const twice = seen.indexOf(k);
     if (twice >= 0) problems.push(`${path}: is ${of}[${twice}] again`);
     seen.push(k);

@@ -411,5 +411,13 @@
       { "color": "yellow", "corners": [[4, 4], [0, 4], [2, 2]] },
       { "color": "blue", "corners": [[0, 4], [0, 0], [2, 2]] }
     ]
+  },
+  {
+    "kind": "dotgrid",
+    "lattice": "square",
+    "look": "lines",
+    "columns": 8,
+    "rows": 7,
+    "shapes": [{ "corners": [[1, 3], [3, 1], [5, 3], [5, 5], [1, 5]], "color": "orange" }]
   }
 ]

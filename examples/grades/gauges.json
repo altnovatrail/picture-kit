@@ -3,9 +3,9 @@
   { "grade": 2, "why": "length on a broken ruler, subtracting two marks", "skills": ["lengths"] },
   { "grade": 2, "why": "comparing two lengths that do not start at 0", "skills": ["lengths"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "length on a ruler broken at 5, subtraction",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
     "grade": 5,
@@ -13,9 +13,9 @@
     "skills": ["charts-and-percents"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "reading two scales and comparing kilograms",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
     "grade": 4,
@@ -23,9 +23,9 @@
     "skills": ["fractions-and-charts"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "temperature rise, each small mark worth 2 degrees",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
     "grade": 4,
@@ -33,9 +33,9 @@
     "skills": ["fractions-and-charts"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "measuring jug where each small mark is 100 ml",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
     "grade": 6,

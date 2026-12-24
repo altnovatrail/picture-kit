@@ -12,7 +12,7 @@ import {
 } from "../kinds/net.ts";
 import { oneOf, type Problems } from "../read.ts";
 import { type ColorName, colors } from "../style.ts";
-import { wordOf } from "../things.ts";
+import { thingKey, wordOf } from "../things.ts";
 import { alike, byCodeUnits, choicesOf } from "./choice-scenes.ts";
 import {
   letters,
@@ -163,7 +163,7 @@ function paintOf(scene: CubesScene, path: string, problems: Problems): Painted |
 
 /** lookOf names what a face shows; a face painted and no more is the look of its colour. */
 const lookOf = (f: NetFace) =>
-  JSON.stringify([f.color ?? "white", f.pips ?? null, f.text ?? null, f.thing ?? null]);
+  thingKey([f.color ?? "white", f.pips ?? null, f.text ?? null, f.thing ?? null]);
 
 /** round names three looks in their order round a corner, whichever is told first. */
 function round(three: readonly string[]): string {

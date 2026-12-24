@@ -418,5 +418,44 @@
     "names": ["Lou", "Raj", "Ola", "Kai"],
     "items": ["animal.cat", "animal.dog", "animal.fish", "animal.duck"],
     "second": ["red", "blue", "green", "yellow"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""]
+    ],
+    "names": ["Eda", "Jon", "Mei", "Sol"],
+    "items": ["animal.cat", "animal.dog", "animal.hamster", "animal.duck"],
+    "second": ["red", "blue", "green", "white"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "symbols": ["toy.kite", "toy.soccer-ball", "toy.drum", "toy.bell"],
+    "cells": [
+      [{ "thing": "toy.bell" }, { "ask": true }, "", { "thing": "toy.kite" }],
+      [{ "thing": "toy.drum" }, "", { "thing": "toy.bell" }, ""],
+      ["", { "thing": "toy.bell" }, "", ""],
+      ["", { "thing": "toy.soccer-ball" }, "", ""]
+    ]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "latin",
+    "cells": [
+      ["", "3", "", ""],
+      ["", "", "", ""],
+      [{ "ask": true }, "", "", ""],
+      ["", "", "1", ""]
+    ],
+    "cages": [
+      { "cells": [[1, 3], [1, 4]], "sum": 6 },
+      { "cells": [[2, 1], [2, 2]], "sum": 6 },
+      { "cells": [[4, 1], [4, 2]], "sum": 7 }
+    ]
   }
 ]

@@ -2,27 +2,27 @@
   {
     "grade": 3,
     "why": "part and whole: the whole less the part shown",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 3,
     "why": "comparison: a brace over how many more",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 3,
     "why": "equal units: four units make the total",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 3,
     "why": "a longer bar: the same length and 6 more",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 3,
     "why": "comparison, then the total of both bars",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 4,
@@ -123,5 +123,7 @@
     "grade": 6,
     "why": "an overlap not shown: the strip's length cannot be told",
     "skills": ["fractions-and-percents"]
-  }
+  },
+  { "grade": 3, "why": "a third of a ribbon is red, the rest is known", "skills": ["fractions"] },
+  { "grade": 3, "why": "five boxes hold 35: how many eight boxes hold", "skills": ["equal-groups"] }
 ]

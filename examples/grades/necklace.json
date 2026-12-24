@@ -16,9 +16,9 @@
     "skills": ["patterns"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "count fruit charms in order round a bracelet",
-    "skills": ["opposite-places-on-a-ring"]
+    "skills": ["rings-and-bracelets"]
   },
   {
     "grade": 4,
@@ -26,9 +26,9 @@
     "skills": ["rings-and-bracelets"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "read a word clockwise from the clasp, find the letter",
-    "skills": ["opposite-places-on-a-ring"]
+    "skills": ["rings-and-bracelets"]
   },
   {
     "grade": 4,
@@ -59,12 +59,12 @@
   {
     "grade": 3,
     "why": "three steps of four charms round a ring of nine",
-    "skills": ["number-patterns"]
+    "skills": ["remainders"]
   },
   {
     "grade": 3,
     "why": "a pattern of four colours round a clasp, one bead wrong",
-    "skills": ["number-patterns"]
+    "skills": ["remainders"]
   },
   {
     "grade": 4,
@@ -150,5 +150,10 @@
     "grade": 2,
     "why": "squares and circles take turns on a string",
     "skills": ["alternation", "patterns"]
+  },
+  {
+    "grade": 3,
+    "why": "posts round a lake: the short way known, the long asked",
+    "skills": ["posts-and-gaps"]
   }
 ]

@@ -1,6 +1,7 @@
 import type { LineScene } from "../kinds/line.ts";
 import type { NecklaceScene } from "../kinds/necklace.ts";
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
+import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
 
@@ -269,7 +270,7 @@ function checkPoints(s: GapsScene, q: Obj, g: Obj, problems: Problems): void {
       problems.push("marks: points reads the first two points of a number line, two marks");
       return;
     }
-    if (JSON.stringify(marks[0]!.thing) !== JSON.stringify(marks[1]!.thing))
+    if (thingKey(marks[0]!.thing) !== thingKey(marks[1]!.thing))
       problems.push("marks[1].thing: the two first points are marks of one thing");
     if (marks[1]!.at <= marks[0]!.at)
       problems.push("marks[1].at: the second point stands further along than the first");

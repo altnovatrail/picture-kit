@@ -8,13 +8,13 @@
   {
     "grade": 3,
     "why": "a card flipped like a mirror before laying",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 2, "why": "pick two cards that together cover the grid", "skills": ["layers"] },
   {
     "grade": 3,
     "why": "half squares on two cards join into whole ones",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,

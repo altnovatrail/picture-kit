@@ -10,24 +10,24 @@
     "skills": ["count-objects", "compare-groups"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "reading bars against a scale of ones",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "reading lying bars, a missing bar from a hint",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "one picture stands for two, half pictures",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a scale in fives, differences between bars",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions-and-charts"]
   },
   {
     "grade": 4,

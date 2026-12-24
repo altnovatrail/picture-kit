@@ -275,6 +275,17 @@ test("weight-of proves nothing that the balances leave open or contradict", () =
   assert.deepEqual(open.proved ? undefined : open.candidates, []);
 });
 
+test("weight-of asked with no check before it says which weight it cannot read", () => {
+  const why = (weight: string) => ({
+    proved: false,
+    candidates: [`the weight "${weight}" is not written as "200 g" or "1 kg"`],
+  });
+  const s = scene({ left: [A], right: [{ weight: "200g" }], tilt: "level" });
+  assert.deepEqual(solve(s, { ask: "weight-of", of: [A] }), why("200g"));
+  const read = scene({ left: [A], right: [{ weight: "200 g" }], tilt: "level" });
+  assert.deepEqual(solve(read, { ask: "weight-of", of: [A], than: [{ weight: "5" }] }), why("5"));
+});
+
 test("weight-of refuses a weight written another way and what is on no balance", () => {
   const q = { ask: "weight-of", of: [A] };
   for (const weight of ["200g", "0 g", "1001 g", "1.5 kg", "5", "200 ml"])

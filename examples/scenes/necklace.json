@@ -1374,5 +1374,28 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          "animal.duck",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "animal.frog",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post"
+        ]
+      }
+    ]
   }
 ]

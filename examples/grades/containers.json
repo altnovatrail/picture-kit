@@ -13,12 +13,12 @@
   {
     "grade": 3,
     "why": "evening out three amounts with one pour",
-    "skills": ["pouring-and-sharing"]
+    "skills": ["pouring"]
   },
   {
     "grade": 3,
     "why": "following two pours to find what is left",
-    "skills": ["pouring-and-sharing"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
@@ -49,12 +49,12 @@
   {
     "grade": 3,
     "why": "fill a bucket exactly with two jugs, fewest jugfuls",
-    "skills": ["pouring-and-sharing"]
+    "skills": ["pouring"]
   },
   {
     "grade": 3,
     "why": "a bottle shared into three glasses, what is left",
-    "skills": ["pouring-and-sharing"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
@@ -132,5 +132,12 @@
     "grade": 2,
     "why": "glasses of 3 cups to fill a bucket to the top",
     "skills": ["compare-groups"]
-  }
+  },
+  {
+    "grade": 3,
+    "why": "three moves shown by arrows, the levels to work out",
+    "skills": ["pouring"]
+  },
+  { "grade": 3, "why": "two empty jugs and a tap: the fewest moves", "skills": ["pouring"] },
+  { "grade": 3, "why": "a full bucket, two jugs and no tap", "skills": ["pouring"] }
 ]

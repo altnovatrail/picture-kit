@@ -1,6 +1,6 @@
 import type { GroupsScene } from "../kinds/groups.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
-import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, namedGroups, refOf, sceneless } from "./question.ts";
@@ -346,7 +346,7 @@ function checkThings(
     checkThing(t, at, problems);
     if (problems.length > before) return;
     const thing = t as Thing;
-    if (things.findIndex((o) => JSON.stringify(o) === JSON.stringify(thing)) < i)
+    if (things.findIndex((o) => sameThing(o as Thing, thing)) < i)
       problems.push(`${at}: is named twice`);
     else if (scene && !scene.groups.some((g) => g.items.some((x) => sameThing(x.thing, thing))))
       problems.push(`${at}: no group holds ${wordOf(thing, 2)}`);
@@ -424,7 +424,7 @@ function checkParts(things: readonly Holding[], parts: Parts, problems: Problems
   });
   const said = new Set<string>();
   for (const h of things) {
-    const key = JSON.stringify(h.thing);
+    const key = thingKey(h.thing);
     if (said.has(key) || parts.some((p) => sameThing(p.thing, h.thing))) continue;
     said.add(key);
     problems.push(`givens.parts: does not say how many parts ${wordOf(h.thing, 2)} have`);
@@ -678,7 +678,7 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
         only(sel, ["of", "not", "in"], `question.${side}`, problems, "a selection");
         checkSelection(sel, `question.${side}`, scene, problems);
       }
-      if (JSON.stringify(q.a) === JSON.stringify(q.b))
+      if (thingKey(q.a) === thingKey(q.b))
         problems.push("question.b: is the same selection as question.a");
       break;
     case "to-equal": {

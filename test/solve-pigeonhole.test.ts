@@ -249,7 +249,7 @@ test("sure-pair: what is no left or right ball, or makes no pair, is refused", (
   // The same ball written with its members in another order is still the same ball.
   const again = gloves(["red", "L", 1], ["red", "R", 1]);
   again.groups[0]!.items.push({ thing: { label: "L", ball: "red" }, count: 3 });
-  assert.deepEqual(refused(again, ask), ["groups[0]: red balls of one label stand in two items"]);
+  assert.deepEqual(refused(again, ask), ["groups[0].items[2]: red balls L stand in two items"]);
   assert.deepEqual(refused(box, ask, { of: "black" }), [
     'givens.of: must be a ball of a colour, as {"ball": "black"}',
   ]);

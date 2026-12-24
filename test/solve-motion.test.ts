@@ -60,6 +60,7 @@ const asked: [number, unknown, unknown][] = [
   [20, { ask: "apart-at", of: ["Bea", "Pip"], at: 6 }, { number: 54 }],
   [21, { ask: "meet-time", of: ["Ben", "Ana"] }, { number: 10 }],
   [22, { ask: "meet-time", of: ["Mia", "Leo"] }, { number: 10 }],
+  [23, { ask: "meet-time", of: ["Dot", "Pip"] }, { number: 9 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

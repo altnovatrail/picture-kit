@@ -357,7 +357,13 @@ export const net: Kind = {
       if (label) pen.text(x + bw / 2, margin + high + 24, label, { size: 18 });
       x += bw + gap;
     }
-    return { width: x - gap + margin, height: margin + high + (labelled ? 40 : 0) + margin };
+    const width = x - gap + margin;
+    // The check bounds the labels a scene writes; their words in another language are measured here.
+    if (pen.tongue.lang !== "en" && width > room + 2 * margin)
+      throw new SceneError([
+        `nets: the labels in ${pen.tongue.lang} are too long to stand side by side; use shorter words`,
+      ]);
+    return { width, height: margin + high + (labelled ? 40 : 0) + margin };
   },
   describe(scene: Obj, tongue: Tongue = english) {
     const nets = (scene as unknown as NetScene).nets;

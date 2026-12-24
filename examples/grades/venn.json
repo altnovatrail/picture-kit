@@ -22,7 +22,7 @@
   {
     "grade": 3,
     "why": "sorting numbers to twenty by two properties",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 2,
@@ -42,7 +42,7 @@
   {
     "grade": 3,
     "why": "classifying shapes by their number of corners",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty", "skills": ["liars-rules-and-sets"] },
   {
@@ -53,12 +53,12 @@
   {
     "grade": 3,
     "why": "words sorted by two letters: find the one in the wrong part",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 3,
     "why": "club totals in the labels and the overlap: find one part",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,

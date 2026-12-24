@@ -764,8 +764,8 @@ test("at-place takes cards of three digits and a step that grows, up to 1000", (
   assert.deepEqual(at(cards(5, 14, 23), 40), { number: 356 });
   assert.deepEqual(at(cards(100, 200, 300), 10), { number: 1000 });
   assert.deepEqual(at(cards(120, 115, 110, Q), 25), { number: 0 });
-  assert.deepEqual(at(cards(2, 3, 5, 8), 10), { number: 47 });
-  assert.deepEqual(at(cards(2, 3, 5, 8, Q), 10), { number: 47 });
+  assert.deepEqual(at(cards(2, 4, 7, 11), 10), { number: 56 });
+  assert.deepEqual(at(cards(2, 4, 7, 11, Q), 10), { number: 56 });
   assert.deepEqual(at(cards(50, 47, 43, 38), 8), { number: 8 });
   assert.deepEqual(none(cards(100, 200, 300), { ask: "at-place" }, { place: 11 }), {
     why: "the row would run past 1000 or below none",
@@ -786,7 +786,17 @@ test("at-place takes cards of three digits and a step that grows, up to 1000", (
   assert.deepEqual(at(cards(11, 7, 4, 2), 6), { number: 1 });
   assert.match(none(cards(11, 7, 4, 2), { ask: "at-place" }, { place: 7 }).why, /tells it/);
   assert.match(none(cards(6, 3, 1, 0, 0), { ask: "at-place" }, { place: 6 }).why, /tells it/);
-  assert.deepEqual(at(cards(4, 2, 1, 1, 2), 7), { number: 7 });
+  // Shown numbers that turn back already tell no step: 5, 6, 6, 5 may as well go on 5, 6 or 6, 6.
+  for (const turned of [cards(5, 6, 6, 5), cards(4, 2, 1, 1, 2), cards(0, 3, 4, 3)])
+    assert.match(none(turned, { ask: "at-place" }, { place: 7 }).why, /tells it/);
+  // A row that goes on by its sums too tells none until it shows which: 12 or 13 after 2, 3, 5, 8,
+  // 2 or 1 after 8, 5, 3, 2.
+  for (const sums of [cards(2, 3, 5, 8), cards(4, 6, 10, 16, Q), cards(8, 5, 3, 2)])
+    assert.deepEqual(none(sums, { ask: "at-place" }, { place: 6 }), {
+      why: "the row shows no part of up to 6 that repeats, nor a steady or growing step, that tells it",
+      candidates: [],
+    });
+  assert.deepEqual(at(cards(2, 3, 5, 8, 12), 10), { number: 47 });
   // next-in-row reads cards of two digits and a steady step alone.
   assert.match(none(cards(2, 3, 5, 8, Q), { ask: "next-in-row" }).why, /nor a steady step/);
   // A far tile's label names its place too.
@@ -835,7 +845,9 @@ test("place-of-number goes back from a number to its place", () => {
     answer: { number: 10 },
     reads: ["things[0]", "things[1]", "things[2]"],
   });
-  assert.deepEqual(answer(cards(2, 3, 5, 8), q, { number: 47 }), { number: 10 });
+  assert.deepEqual(answer(cards(2, 4, 7, 11), q, { number: 56 }), { number: 10 });
+  assert.deepEqual(answer(cards(2, 3, 5, 8, 12), q, { number: 47 }), { number: 10 });
+  assert.match(none(cards(2, 3, 5, 8), q, { number: 47 }).why, /no steady or growing step/);
   assert.deepEqual(answer(cards(90, 80, 70), q, { number: 10 }), { number: 9 });
   assert.deepEqual(answer(cards(1, 2, 3), q, { number: 100 }), { number: 100 });
   const over = { why: "the row does not come to 65 by place 100", candidates: [] };

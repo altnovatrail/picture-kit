@@ -22,22 +22,22 @@
   {
     "grade": 3,
     "why": "find the rule of Zogs from examples and non-examples",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 3,
     "why": "three rules over eight cards; count those that keep them all",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 3,
     "why": "follow a tree of two questions to a box",
-    "skills": ["trees-and-sets"]
+    "skills": ["attributes"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "a part of three cards repeats; the legs at the end",
-    "skills": ["trees-and-sets"]
+    "skills": ["venn-and-features"]
   },
   {
     "grade": 4,
@@ -168,5 +168,15 @@
     "grade": 2,
     "why": "four children drew four creature cards: whose is which",
     "skills": ["who-has-what"]
+  },
+  {
+    "grade": 3,
+    "why": "five creatures, one for each child, told by clues",
+    "skills": ["who-has-what"]
+  },
+  {
+    "grade": 3,
+    "why": "a table of creatures: body, colour and horns of one",
+    "skills": ["attributes"]
   }
 ]

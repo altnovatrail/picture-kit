@@ -2,6 +2,7 @@ import { type MagicScene, magicLines } from "../kinds/magic.ts";
 import { contentOf, type Entry, numberOf } from "../kinds/magic-parts.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
+import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, several, solved, unsolved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
 
@@ -31,9 +32,10 @@ import { askOf, sceneless } from "./question.ts";
  * box, with no givens. The circles take whole numbers from 0, every number
  * the boxes shown allow, places with the same text or thing one number; the
  * boxes that show none follow, and a figure that only a box over 1000 fills
- * has no answer. An empty circle beside no box that shows a number is refused. The answer is proved when every filling
- * gives the asked place one number, though the circles may take many; when
- * fillings give it more, at most the ten smallest are the candidates.
+ * has no answer. An empty circle beside no box that shows a number is
+ * refused. The answer is proved when every filling gives the asked place one
+ * number, though the circles may take many; when fillings give it more, at
+ * most the ten smallest are the candidates.
  */
 export type MagicQuestion = { ask: "slot" };
 
@@ -53,7 +55,7 @@ function tieOf(e: Entry): string | undefined {
   if (numberOf(e) !== undefined) return undefined;
   const c = contentOf(e);
   if (c.text !== undefined) return `text ${c.text}`;
-  if (c.thing !== undefined) return `thing ${JSON.stringify(c.thing)}`;
+  if (c.thing !== undefined) return `thing ${thingKey(c.thing)}`;
   return undefined;
 }
 
@@ -212,9 +214,9 @@ function solveRing(scene: MagicScene, reads: string[]): Proof {
     .sort((a, b) => a - b);
   if (told.length === 0)
     return unsolved("no numbers in the circles make every box the sum of its two", reads);
-  if (told.length > 1) return several(told, "the figure allows for the place asked each of", reads);
-  if (!inBounds(found.get(told[0]!)!))
+  if (!told.some((a) => inBounds(found.get(a)!)))
     return unsolved(`every way to fill the figure puts more than ${boxMost} in a box`, reads);
+  if (told.length > 1) return several(told, "the figure allows for the place asked each of", reads);
   return solved({ number: told[0]! }, reads);
 }
 

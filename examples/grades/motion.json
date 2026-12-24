@@ -102,16 +102,17 @@
   {
     "grade": 3,
     "why": "two walk apart on an open road: how far apart later",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["motion"]
   },
   {
     "grade": 3,
     "why": "one runs after another on an open road: when he catches up",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["motion"]
   },
   {
     "grade": 3,
     "why": "two walk once round a lake opposite ways: when they meet",
-    "skills": ["lengths-gaps-and-bars"]
-  }
+    "skills": ["motion"]
+  },
+  { "grade": 3, "why": "two walk towards each other: when they meet", "skills": ["motion"] }
 ]

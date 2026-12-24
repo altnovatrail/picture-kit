@@ -15,12 +15,12 @@
   {
     "grade": 3,
     "why": "a half turn moving four marks, a star upside down",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 3,
     "why": "a quarter turn anticlockwise of a three by three pattern",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 2, "why": "a flip top to bottom with a ladybird", "skills": ["mirror-and-turn"] },
   { "grade": 4, "why": "a quarter turn, then two colours swapped", "skills": ["turns-and-discs"] },
@@ -76,6 +76,6 @@
   {
     "grade": 3,
     "why": "a card in a mirror, then a quarter turn",
-    "skills": ["mirrors-and-folds"]
+    "skills": ["mirror-and-turn"]
   }
 ]
