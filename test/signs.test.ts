@@ -305,6 +305,71 @@ test("each limit refuses with its path", () => {
   }
 });
 
+test("the words say how far a left or a right reaches, for the words on the picture alone", () => {
+  const row = (look: string, rule: string, ...says: unknown[]): Obj => ({
+    kind: "signs",
+    look,
+    rule,
+    ...(rule === "gold" || rule === "knights-liars" ? {} : { prize: "thing.key" }),
+    items: says.map((s, i) => item("ABC"[i]!, s)),
+  });
+  const left = { prize: "left" };
+  const right = { prize: "right" };
+  const here = { prize: "here" };
+  const signsLine =
+    '"to the left" and "left of me" mean the next one in the same row, and "somewhere to the left" any one before it in the row.';
+  const cases: [Obj, string][] = [
+    // The prize to the left of C is with A as well as with B, so the words may not say "the next one".
+    [
+      row("people", "one-false", here, here, left),
+      '"someone to the left of me" means any one on that side in the same row.',
+    ],
+    [
+      row("people", "one-true", right, here, left),
+      '"someone to the left of me" and "someone to the right of me" mean any one on that side in the same row.',
+    ],
+    [
+      row("people", "knights-liars", { is: "liar", of: "right" }, { liars: 1 }, { liars: 1 }),
+      '"the one right of me" means the next one on that side in the same row.',
+    ],
+    [
+      row("people", "one-true", right, { is: "liar", of: "left" }, { is: "liar", of: "left" }),
+      '"the one left of me" means the next one on that side in the same row, and "someone to the right of me" means any one on that side in the same row.',
+    ],
+    [
+      row("doors", "one-true", right, { is: "liar", of: "left" }, { is: "liar", of: "left" }),
+      '"the sign to the left" means the next one on that side in the same row, and "somewhere to the right" means any one on that side in the same row.',
+    ],
+    [
+      row(
+        "chests",
+        "gold",
+        { is: "knight", of: "right" },
+        { is: "knight", of: "left" },
+        { liars: 2 },
+      ),
+      '"the chest to the left" and "the chest to the right" mean the next one on that side in the same row.',
+    ],
+    // Signs that say only where the prize is: the words of released pictures.
+    [row("boxes", "one-true", right, here, left), signsLine],
+    [row("doors", "one-false", right, here, here), signsLine],
+  ];
+  for (const [scene, line] of cases) {
+    assert.deepEqual(checked(scene), []);
+    const words = signs.describe(scene);
+    const head = "Left and right are as the picture shows them; ";
+    assert.equal(words.slice(words.indexOf(head) + head.length), line);
+  }
+  const s = row("people", "one-false", here, here, left) as unknown as SignsScene;
+  const truth = [false, false, true];
+  assert.ok(
+    holds(s, 2, { prize: "left" }, { prize: 0, truth }),
+    "any one before, not the next alone",
+  );
+  assert.ok(holds(s, 2, { prize: "left" }, { prize: 1, truth }));
+  assert.ok(!holds(s, 2, { is: "knight", of: "left" }, { prize: 0, truth: [true, false, true] }));
+});
+
 test("the words give every item, colour, rule and statement, and never who lies or where the prize is", () => {
   assert.equal(
     signs.describe(boxes),

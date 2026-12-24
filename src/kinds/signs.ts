@@ -32,9 +32,9 @@ import { article, capital, listOf } from "../words.ts";
  * proves the signs and the rule allow them and nothing else.
  *
  * Left and right are as the picture shows them; "the one left of me" is the
- * next one in the row, "somewhere to the left" any one before it in the row;
- * above and below are the next one in the column; neighbours share a side,
- * or stand next to each other round the ring.
+ * next one in the row, "somewhere to the left" and "someone to the left of me"
+ * any one before it in the row; above and below are the next one in the column;
+ * neighbours share a side, or stand next to each other round the ring.
  */
 export const looks = ["boxes", "chests", "doors", "burrows", "people"] as const;
 export type Look = (typeof looks)[number];
@@ -1018,6 +1018,42 @@ function usesSides(s: SignsScene): boolean {
   );
 }
 
+/**
+ * saySides tells how far the lefts and rights on the picture reach: the next one in the row, where a
+ * clue speaks of the one there, or any one on that side, where the prize is with someone there. It
+ * quotes only the words the picture has. Signs that say only where the prize is keep a line of
+ * their own: released pictures have it, and their words never change.
+ */
+function saySides(s: SignsScene): string {
+  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
+  const sides = ["left", "right"] as const;
+  const near = sides.filter((d) => all.some((x) => "is" in x && x.of === d));
+  const far = sides.filter((d) => all.some((x) => "prize" in x && x.prize === d));
+  const people = lookOf(s) === "people";
+  const head = "Left and right are as the picture shows them;";
+  if (!people && near.length === 0)
+    return `${head} "to the left" and "left of me" mean the next one in the same row, and "somewhere to the left" any one before it in the row.`;
+  const it = s.rule === "gold" ? nounOf(s) : "sign";
+  const means = (quotes: string[], what: string) =>
+    `${listOf(quotes)} ${quotes.length > 1 ? "mean" : "means"} ${what}`;
+  const out: string[] = [];
+  if (near.length > 0)
+    out.push(
+      means(
+        near.map((d) => (people ? `"the one ${d} of me"` : `"the ${it} to the ${d}"`)),
+        "the next one on that side in the same row",
+      ),
+    );
+  if (far.length > 0)
+    out.push(
+      means(
+        far.map((d) => (people ? `"someone to the ${d} of me"` : `"somewhere to the ${d}"`)),
+        "any one on that side in the same row",
+      ),
+    );
+  return `${head} ${out.join(", and ")}.`;
+}
+
 // --- words in Russian -------------------------------------------------------------------
 
 /** An item of a look in Russian: its noun, and the phrases a sentence of the picture puts it in. */
@@ -1484,10 +1520,7 @@ export const signs: Kind = {
     const s = scene as unknown as SignsScene;
     if (tongue.lang === "ru") return describeRu(s, tongue);
     const out = [sayLayout(s), ruleWords(s), ...sayStatements(s)];
-    if (usesSides(s))
-      out.push(
-        'Left and right are as the picture shows them; "to the left" and "left of me" mean the next one in the same row, and "somewhere to the left" any one before it in the row.',
-      );
+    if (usesSides(s)) out.push(saySides(s));
     if (layoutOf(s) === "grid" && usesNeighbours(s))
       out.push(
         lookOf(s) === "people"
