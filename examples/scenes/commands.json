@@ -247,5 +247,22 @@
       "target": { "at": [1, 5], "thing": "toy.gift" },
       "obstacles": [{ "at": [4, 3] }, { "at": [2, 2] }, { "at": [1, 4] }]
     }
+  },
+  {
+    "kind": "commands",
+    "walker": "toy.robot",
+    "start": { "at": [4, 2], "facing": "up" },
+    "board": {
+      "rows": 5,
+      "cols": 5,
+      "things": [
+        { "at": [4, 1], "thing": "toy.teddy" },
+        { "at": [2, 5], "thing": "toy.soccer-ball" },
+        { "at": [5, 4], "thing": "toy.drum" },
+        { "at": [1, 4], "thing": "toy.kite" },
+        { "at": [4, 5], "thing": "toy.gift" }
+      ]
+    },
+    "commands": [{ "repeat": 3, "do": ["step", "step", "turn-right"] }]
   }
 ]

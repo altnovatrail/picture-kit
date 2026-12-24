@@ -170,6 +170,11 @@ test("perimeter counts the sides round a shape, by its index or label", () => {
     "shapes[1]",
     "shapes[2]",
   ]);
+  // The areas a scene carries as facts are not in the picture, so no question has to read them.
+  const scene = { ...whole, facts: { areas: [16] } };
+  const task = { scene, solver: "dotgrid", options: numbers(8, 15, 16, 17, 20), key: 2 };
+  for (const ask of ["perimeter", "area"])
+    assert.deepEqual(checkTask({ ...task, question: { ask } }), []);
 });
 
 test("right-cut picks the cut into equal parts, of k parts or of any number", () => {
@@ -496,3 +501,265 @@ function two() {
     ),
   );
 }
+
+const squares = (columns: number, rows: number, ...shapes: object[]) => ({
+  kind: "dotgrid",
+  lattice: "square",
+  look: "lines",
+  columns,
+  rows,
+  shapes,
+});
+const box = (x: number, y: number, w: number, h: number) => [
+  [x, y],
+  [x + w, y],
+  [x + w, y + h],
+  [x, y + h],
+];
+const named = (corners: Corners, label: string, k = 0) => fill(corners, k, { label });
+const house = squares(
+  8,
+  7,
+  fill([
+    [1, 3],
+    [3, 1],
+    [5, 3],
+    [5, 5],
+    [1, 5],
+  ]),
+);
+/** A tilted shape of 10 squares, and beside it a square of 4. */
+const tilted = [
+  [3, 0],
+  [4, 3],
+  [1, 4],
+  [0, 1],
+];
+const twoShapes = squares(10, 6, named(tilted, "A"), named(box(6, 1, 2, 2), "B", 1));
+const threeShapes = squares(
+  12,
+  6,
+  named(box(0, 0, 7, 1), "A"),
+  named(
+    [
+      [9, 0],
+      [11, 2],
+      [9, 4],
+      [7, 2],
+    ],
+    "B",
+    1,
+  ),
+  named(
+    [
+      [0, 2],
+      [3, 2],
+      [3, 3],
+      [1, 3],
+      [1, 5],
+      [0, 5],
+    ],
+    "C",
+  ),
+);
+
+test("areas: the squares a shape covers and leaves, the largest shape and how much larger one is", () => {
+  const tasks = [
+    { scene: house, question: { ask: "area" }, options: numbers(12, 14, 10, 8, 13) },
+    {
+      scene: house,
+      question: { ask: "area", outside: true },
+      options: numbers(30, 12, 42, 28, 32),
+    },
+    {
+      scene: threeShapes,
+      question: { ask: "largest-area" },
+      options: [...texts("B", "A", "C"), { text: "They all cover the same" }],
+    },
+    {
+      scene: twoShapes,
+      question: { ask: "larger-by", a: "A", b: "B" },
+      options: numbers(6, 10, 12, 8, 4),
+    },
+  ];
+  for (const t of tasks)
+    for (const turned of turns({ solver: "dotgrid", ...t, key: 0 }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(t.question));
+  assert.deepEqual(answer(twoShapes, { ask: "area", shape: 1 }), { number: 4 });
+  assert.deepEqual(answer(twoShapes, { ask: "area", outside: true }), { number: 45 - 14 });
+  // By index or by label the same; a third shape stays unread.
+  const proof = prove("dotgrid", threeShapes, { ask: "larger-by", a: 1, b: "C" });
+  assert.deepEqual(proof.proved && proof.answer, { number: 3 });
+  assert.deepEqual(unread(dotgridSolver.facts(threeShapes as DotgridScene), proof.reads), [
+    "shapes[0]",
+  ]);
+  // The largest may end in a half, and be half a square larger than the next.
+  const half = squares(
+    8,
+    4,
+    named(
+      [
+        [0, 0],
+        [3, 0],
+        [0, 3],
+      ],
+      "A",
+    ),
+    named(box(4, 0, 2, 2), "B", 1),
+  );
+  assert.deepEqual(answer(half, { ask: "largest-area" }), { text: "A" });
+});
+
+test("the area of any slanting shape is what Pick's count of the points inside and on it gives", () => {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  // The points of the paper inside or on a triangle, by the side of each side they lie on.
+  const pick = (t: [number, number][]) => {
+    const side = ([ax, ay]: number[], [bx, by]: number[], x: number, y: number) =>
+      (bx! - ax!) * (y - ay!) - (by! - ay!) * (x - ax!);
+    let all = 0;
+    for (let x = 0; x < 8; x++)
+      for (let y = 0; y < 8; y++) {
+        const s = t.map((p, i) => side(p, t[(i + 1) % 3]!, x, y));
+        if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) all++;
+      }
+    const edge = t.reduce((sum, p, i) => {
+      const q = t[(i + 1) % 3]!;
+      return sum + gcd(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]));
+    }, 0);
+    return all - edge + edge / 2 - 1;
+  };
+  let whole = 0;
+  for (let a = 1; a < 8; a++)
+    for (let b = 0; b < 8; b += 3)
+      for (let c = 1; c < 8; c += 2) {
+        const t: [number, number][] = [
+          [0, b],
+          [a, 0],
+          [7, c],
+        ];
+        const want = pick(t);
+        if (want <= 0) continue;
+        const scene = squares(8, 8, fill(t));
+        if (Number.isInteger(want)) {
+          whole++;
+          assert.deepEqual(answer(scene, { ask: "area" }), { number: want }, JSON.stringify(t));
+        } else
+          assert.deepEqual(refused(scene, { ask: "area" }), [
+            `question.ask: the answer of area is ${want}, no whole number of squares`,
+          ]);
+      }
+  assert.ok(whole > 10);
+});
+
+test("an area is refused where shapes meet, a shape is not named, or the answer is no whole number", () => {
+  const triangles = { ...paper, lattice: "triangle", columns: 4, rows: 4 };
+  for (const question of [
+    { ask: "area" },
+    { ask: "largest-area" },
+    { ask: "larger-by", a: 0, b: 1 },
+  ])
+    assert.deepEqual(refused(triangles, question), [
+      `lattice: ${question.ask} reads squared paper, a square lattice`,
+    ]);
+  assert.deepEqual(refused(squares(4, 4), { ask: "area", outside: true }), [
+    "shapes: area reads a shape, and the paper has none",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "area" }), [
+    "question.shape: the scene has 2 shapes; name the one asked by its index or label",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "area", shape: "A", outside: true }), [
+    "question.shape: outside counts the squares no shape covers; leave shape out",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "area", outside: 1, shape: "C" }), [
+    "question.outside: must be true or false",
+    "question.shape: none of shapes is labelled C",
+  ]);
+  const odd = squares(
+    8,
+    4,
+    fill([
+      [0, 0],
+      [3, 0],
+      [0, 3],
+    ]),
+  );
+  assert.deepEqual(refused(odd, { ask: "area" }), [
+    "question.ask: the answer of area is 4.5, no whole number of squares",
+  ]);
+  assert.deepEqual(refused(odd, { ask: "area", outside: true }), [
+    "question.ask: the answer of area is 16.5, no whole number of squares",
+  ]);
+  const both = squares(
+    8,
+    4,
+    named(
+      [
+        [0, 0],
+        [3, 0],
+        [0, 3],
+      ],
+      "A",
+    ),
+    named(box(4, 0, 2, 2), "B", 1),
+  );
+  assert.deepEqual(refused(both, { ask: "larger-by", a: "A", b: "B" }), [
+    "question.ask: a covers 0.5 squares more than b, no whole number",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "larger-by", a: "B", b: "A" }), [
+    "question.a: covers 4 squares and b 10; a is the larger one",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "larger-by", a: "A", b: 0 }), [
+    "question.b: names the shape a names; larger-by compares two",
+  ]);
+  assert.deepEqual(refused(twoShapes, { ask: "larger-by", a: "A" }), [
+    "question.b: must be the index of one of shapes, or its label",
+  ]);
+  assert.deepEqual(refused(house, { ask: "largest-area" }), [
+    "shapes: largest-area compares two shapes or more",
+    "shapes[0].label: largest-area names a shape by its label; give it one",
+  ]);
+  const tie = squares(8, 4, named(box(0, 0, 4, 1), "A"), named(box(5, 0, 2, 2), "B", 1));
+  assert.deepEqual(refused(tie, { ask: "largest-area" }), [
+    "shapes: two shapes cover 4 squares, the most alike",
+  ]);
+  // Two slanting sides that cross off the points of the paper, a corner on a slanting side, a shape inside.
+  const band = { style: "band" };
+  for (const other of [
+    [
+      [3, 1],
+      [6, 1],
+      [3, 3],
+    ],
+    [
+      [2, 1],
+      [6, 1],
+      [6, 0],
+    ],
+    [
+      [1, 1],
+      [2, 2],
+      [1, 3],
+    ],
+  ])
+    assert.deepEqual(
+      refused(
+        squares(
+          8,
+          6,
+          fill(
+            [
+              [0, 0],
+              [4, 2],
+              [0, 4],
+            ],
+            0,
+            band,
+          ),
+          fill(other, 1, band),
+        ),
+        { ask: "area", outside: true },
+      ),
+      ["shapes[1]: touches shapes[0]; shapes to measure lie apart"],
+      JSON.stringify(other),
+    );
+});

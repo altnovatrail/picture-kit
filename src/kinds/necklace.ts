@@ -25,6 +25,8 @@ export type Necklace = {
   beads: Thing[];
   newRow?: boolean;
   open?: boolean;
+  /** Whether an open string ends at its first and its last bead, with no string beyond them. */
+  bare?: boolean;
   clasp?: boolean;
   cut?: number;
   label?: string;
@@ -75,11 +77,14 @@ function radiusOf(s: NecklaceScene): number {
 
 type Item = { k: Necklace; w: number; h: number };
 
+/** endsOf is how far an open necklace reaches past its first and its last bead. */
+const endsOf = (k: Necklace): number => (k.clasp ? 30 : k.bare ? 2 : 16);
+
 /** sizeOf is the box a necklace takes, its label under it included. */
 function sizeOf(k: Necklace, r: number): { w: number; h: number } {
   const label = k.label ? labelH : 0;
   if (k.open) {
-    const ends = k.clasp ? 30 : 16;
+    const ends = endsOf(k);
     return {
       w: (k.beads.length - 1) * pitch + bead + 2 * ends,
       h: bead + (k.cut ? 36 : 0) + 8 + label,
@@ -230,12 +235,14 @@ function drawClosed(pen: Pen, k: Necklace, c: P, r: number): void {
 }
 
 function drawOpen(pen: Pen, k: Necklace, x: number, y: number): void {
-  const ends = k.clasp ? 30 : 16;
+  const ends = endsOf(k);
   const first = x + ends + bead / 2;
   const places = k.beads.map((_, i) => ({ x: first + i * pitch, y }));
   const last = places[places.length - 1]!.x;
   pen.el("path", {
-    d: `M${n(first - bead / 2 - ends + 6)} ${n(y)}H${n(last + bead / 2 + ends - 6)}`,
+    d: k.bare
+      ? `M${n(first)} ${n(y)}H${n(last)}`
+      : `M${n(first - bead / 2 - ends + 6)} ${n(y)}H${n(last + bead / 2 + ends - 6)}`,
     stroke: ink,
     "stroke-width": 2.2,
     "stroke-linecap": "round",
@@ -246,7 +253,7 @@ function drawOpen(pen: Pen, k: Necklace, x: number, y: number): void {
     ringAt(pen, { x: first - bead / 2 - ends + 9, y });
     hookAt(pen, { x: last + bead / 2 + ends - 11, y }, Math.PI);
     pen.add("</g>");
-  } else
+  } else if (!k.bare)
     for (const end of [first - bead / 2 - ends + 6, last + bead / 2 + ends - 6])
       pen.el("circle", { cx: end, cy: y, r: 3.5, fill: ink });
   drawBeads(pen, k.beads, places);
@@ -261,7 +268,7 @@ function checkNecklace(value: unknown, path: string, problems: Problems): void {
     problems.push(`${path}: must be a necklace: an object with beads`);
     return;
   }
-  only(value, ["beads", "open", "clasp", "cut", "label", "newRow"], path, problems);
+  only(value, ["beads", "open", "bare", "clasp", "cut", "label", "newRow"], path, problems);
   if (value.newRow !== undefined && typeof value.newRow !== "boolean")
     problems.push(`${path}.newRow: must be true or false`);
   if (value.open !== undefined && typeof value.open !== "boolean")
@@ -277,6 +284,13 @@ function checkNecklace(value: unknown, path: string, problems: Problems): void {
   });
   if (value.clasp !== undefined && typeof value.clasp !== "boolean")
     problems.push(`${path}.clasp: must be true or false`);
+  if (value.bare !== undefined) {
+    if (value.bare !== true) problems.push(`${path}.bare: must be true, or left out`);
+    else if (!open)
+      problems.push(`${path}.bare: a closed necklace has no ends; only an open one is bare`);
+    else if (value.clasp === true)
+      problems.push(`${path}.bare: the clasp stands at the ends of the string; leave one out`);
+  }
   if (value.cut !== undefined && beads.length >= 2) {
     if (!open && value.clasp === true && value.cut === beads.length)
       problems.push(
@@ -315,7 +329,11 @@ function sayOne(k: Necklace): string {
   const count = k.beads.length;
   const words = k.beads.map(beadWord).join(", ");
   if (k.open) {
-    const clasp = k.clasp ? ", the two halves of a clasp at its ends" : "";
+    const clasp = k.clasp
+      ? ", the two halves of a clasp at its ends"
+      : k.bare
+        ? ", a bead at each end of the string"
+        : "";
     const cut =
       k.cut !== undefined
         ? ` Scissors mark a cut between the ${ordinals[k.cut - 1]} bead and the ${ordinals[k.cut]}.`
@@ -354,7 +372,11 @@ function sayOneRu(k: Necklace): string {
   const cut = (next: number) =>
     k.cut !== undefined ? ` Ножницы отмечают разрез между ${k.cut}-й и ${next}-й бусинами.` : "";
   if (k.open) {
-    const clasp = k.clasp ? ", с двумя половинками застёжки на концах" : "";
+    const clasp = k.clasp
+      ? ", с двумя половинками застёжки на концах"
+      : k.bare
+        ? ", на каждом конце нитки бусина"
+        : "";
     return `незамкнутая нитка ${ofBeads(count)}${clasp}, слева направо: ${words}.${cut((k.cut ?? 0) + 1)}`;
   }
   const next = k.cut === count ? 1 : (k.cut ?? 0) + 1;

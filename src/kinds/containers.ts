@@ -85,9 +85,17 @@ const shapes: Record<
 const glassTint = "#e7f4fd";
 const line = { stroke: ink, "stroke-width": outline, "stroke-linejoin": "round" } as const;
 
-/** tallest is the height of the tallest body in a picture of so many rows. */
-function tallest(rows: number): number {
-  return [180, 180, 140, 112, 92, 80, 72][Math.min(rows, 6)]!;
+/**
+ * The height of the tallest body in a picture of so many rows, and on a narrow sheet, where many
+ * rows of bodies so tall would not stay on the screen.
+ */
+const bodies = [180, 180, 140, 112, 92, 80, 72];
+const lowBodies = [180, 180, 140, 96, 62, 56, 52];
+
+/** tallest is the height of the tallest body in a picture of so many rows, low for a narrow sheet. */
+function tallest(rows: number, low: boolean): number {
+  const most = low ? lowBodies : bodies;
+  return most[Math.min(rows, most.length - 1)]!;
 }
 
 type Size = { w: number; h: number };
@@ -96,17 +104,25 @@ type Size = { w: number; h: number };
  * sizes gives each vessel a body whose area is its capacity, in its own
  * shape: the largest as tall as the rows allow and no wider than its kind.
  */
-export function sizes(vessels: readonly Vessel[], rows: number): Size[] {
+export function sizes(vessels: readonly Vessel[], rows: number, low = false): Size[] {
   const raw = vessels.map((v) => {
     const a = shapes[v.type].aspect;
     const w = Math.sqrt(v.capacity / a);
     return { w, h: a * w };
   });
   const f = Math.min(
-    tallest(rows) / Math.max(...raw.map((r) => r.h)),
+    tallest(rows, low) / Math.max(...raw.map((r) => r.h)),
     ...raw.map((r, i) => shapes[vessels[i]!.type].most / r.w),
   );
-  return raw.map((r) => ({ w: Math.max(34, r.w * f), h: Math.max(30, r.h * f) }));
+  const drawn = raw.map((r) => ({ w: Math.max(34, r.w * f), h: Math.max(30, r.h * f) }));
+  // Two low bodies at the least size look alike, whatever they hold: then all stay tall.
+  const alike = (i: number, j: number) =>
+    vessels[i]!.type === vessels[j]!.type &&
+    vessels[i]!.capacity !== vessels[j]!.capacity &&
+    drawn[i]!.w === drawn[j]!.w &&
+    drawn[i]!.h === drawn[j]!.h;
+  if (low && drawn.some((_, i) => drawn.some((_, j) => alike(i, j)))) return sizes(vessels, rows);
+  return drawn;
 }
 
 /** walls are a body's left and right x at a height up it, a glass and a bucket wider at the top. */
@@ -262,7 +278,10 @@ function drawVessel(
       fill: mix(glassTint, ink, 0.14),
     });
   if (typeof level === "number" && level > 0) {
-    const up = (h * level) / v.capacity;
+    // With no marks and no amounts a level is empty or full, and a full vessel is full to the rim: the
+    // capacity line, a little below it, would read as a vessel not quite full.
+    const brimful = level === v.capacity && !scene.amounts && markStep(scene) === 0;
+    const up = (h * level) / v.capacity + (brimful ? Math.max(0, s.brim - 2.5) : 0);
     pen.el("path", {
       d: `${body(outline / 2, up)}Z`,
       fill: mix(liquid.fill, "#ffffff", 0.45),
@@ -480,7 +499,9 @@ function usesSink(s: ContainersScene): boolean {
 
 /** layout places the columns of a row: the tap, each vessel's body, the sink. */
 function layout(s: ContainersScene, tongue: Tongue = english): Layout {
-  const all = sizes(s.vessels, s.steps.length);
+  // Marks need the room of tall bodies to be told apart.
+  const low = tongue.narrow && markStep(s) === 0;
+  const all = sizes(s.vessels, s.steps.length, low);
   const pad = Math.max(
     0,
     ...s.steps.map((st) => (st.label ? textWidth(tongue.own(st.label), 16) + 14 : 0)),
@@ -513,6 +534,49 @@ function layout(s: ContainersScene, tongue: Tongue = english): Layout {
     left: pad,
     width: x,
   };
+}
+
+/** mouthOf is how far from its middle an arrow may leave or reach a vessel's mouth. */
+const mouthOf = (v: Vessel, size: Size) =>
+  v.type === "bottle" ? 9 : Math.min(26, Math.max(12, size.w * 0.34));
+
+/**
+ * mouthShifts gives how far from a vessel's middle each pour of a row leaves it and reaches it, where
+ * one vessel both gives and takes: its arrows then stand apart along its mouth, those to the left on
+ * its left, a longer one over a shorter, so that an arrow in and an arrow out do not read as one.
+ */
+function mouthShifts(
+  s: ContainersScene,
+  pours: readonly Pour[],
+  all: readonly Size[],
+  middles: readonly number[],
+  [tapX, sinkX]: readonly [number, number],
+): { from?: number; to?: number }[] {
+  const out: { from?: number; to?: number }[] = pours.map(() => ({}));
+  s.vessels.forEach((v, i) => {
+    const ends = pours.flatMap((p, j): { j: number; end: "from" | "to"; away: number }[] => {
+      if (p.from === i + 1) {
+        const other = p.to === "out" ? sinkX : middles[p.to - 1]!;
+        return [{ j, end: "from", away: other - middles[i]! }];
+      }
+      if (p.to !== i + 1) return [];
+      const other = p.from === "tap" ? tapX : middles[p.from - 1]!;
+      return [{ j, end: "to", away: other - middles[i]! }];
+    });
+    if (new Set(ends.map((e) => e.end)).size < 2) return;
+    // From the left of the mouth: the arrows to the left, the shortest first; then those to the right,
+    // the longest first. Between the same two vessels the later pour, whose arrow is higher, is the outer.
+    ends.sort((a, b) =>
+      a.away < 0 !== b.away < 0
+        ? a.away - b.away
+        : b.away - a.away || (a.away < 0 ? a.j - b.j : b.j - a.j),
+    );
+    const reach = mouthOf(v, all[i]!);
+    ends.forEach((e, k) => {
+      out[e.j]![e.end] = -reach + (2 * reach * k) / (ends.length - 1);
+    });
+  });
+  return out;
 }
 
 // --- the check -----------------------------------------------------------------------
@@ -840,6 +904,8 @@ export const containers: Kind = {
       });
       const tapAt = { x: x0 + (lay.tapX ?? 0), y: 10 - reach };
       const sinkAt = { x: x0 + (lay.sinkX ?? 0), y: low - 22 };
+      const middles = s.vessels.map((_, i) => middle(i));
+      const shift = mouthShifts(s, pours, lay.sizes, middles, [tapAt.x, sinkAt.x]);
       const arcs = pours.map((p, j) => {
         const start =
           p.from === "tap"
@@ -850,8 +916,8 @@ export const containers: Kind = {
             ? { x: sinkAt.x, y: sinkAt.y + 2 }
             : { x: middle(p.to - 1), y: -ups[p.to - 1]!.mouth };
         const dir = end.x > start.x ? 1 : -1;
-        const a = { x: start.x + dir * 8, y: start.y - 5 };
-        const b = { x: end.x - dir * 8, y: end.y - 5 };
+        const a = { x: start.x + (shift[j]!.from ?? dir * 8), y: start.y - 5 };
+        const b = { x: end.x + (shift[j]!.to ?? -dir * 8), y: end.y - 5 };
         const words =
           p.label !== undefined
             ? pen.tongue.own(p.label)
@@ -938,7 +1004,11 @@ export const containers: Kind = {
         arrowHead(pen, b.x, base + b.y, b.x - c2x, b.y - c);
         if (arc.words) tag(pen, (a.x + b.x) / 2, base + apex, arc.words);
       }
-      y = base + low + (named(k) ? 32 : 8) + (k < s.steps.length - 1 ? 14 : 0);
+      y =
+        base +
+        low +
+        (named(k) ? 32 : 8) +
+        (k < s.steps.length - 1 ? (pen.tongue.narrow ? 6 : 14) : 0);
     });
     return { width, height: y + margin };
   },

@@ -1,12 +1,12 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Lang, type Tongue } from "../lang.ts";
-import type { Pen } from "../pen.ts";
+import { english, type Lang, narrowWide, type Tongue } from "../lang.ts";
+import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { adjective, counted, described, listRu, type Noun, noun, plural } from "../ru.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   areaOf,
@@ -69,10 +69,17 @@ const mostPiece = { rows: 6, cols: 6 };
 const mostMarks = 16;
 const letters = "ABCDEFGHIJKLMNOP";
 const wide = 616;
+/** The size of the titles over the figures and of the letters under the parts, and on a narrow sheet. */
+const titleSize = 15;
+const narrowTitle = 17;
+const widthOn = (narrow: boolean) => (narrow ? narrowWide : wide);
+const titleOn = (pen: Pen) => (pen.tongue.narrow ? narrowTitle : titleSize);
 const gap = 30;
 const captionHigh = 26;
 /** The side of a square at most: a small figure is drawn big enough to read. */
 const biggest = 56;
+/** The largest square of a figure that is a small option: its cut stays bold beside its squares. */
+const biggestSmall = 24;
 
 // --- the figure as numbers --------------------------------------------------------------------
 
@@ -112,13 +119,12 @@ export function partShapes(s: CutScene): Shape[] {
   return out;
 }
 
-/** marksIn counts the marks a shape's squares hold, by kind: each thing by its JSON, and "grey" for a grey square. */
+/** marksIn counts the marks a shape's squares hold, by kind: each thing by its key, and "grey" for a grey square. */
 export function marksIn(s: CutScene, shape: Shape): Map<string, number> {
   const out = new Map<string, number>();
   const cells = new Set(shape.map((q) => `${q[0]},${q[1]}`));
   const add = (key: string) => out.set(key, (out.get(key) ?? 0) + 1);
-  for (const m of s.marks ?? [])
-    if (cells.has(`${m.at[0]},${m.at[1]}`)) add(JSON.stringify(m.thing));
+  for (const m of s.marks ?? []) if (cells.has(`${m.at[0]},${m.at[1]}`)) add(thingKey(m.thing));
   for (const at of s.shaded ?? []) if (cells.has(`${at[0]},${at[1]}`)) add("grey");
   return out;
 }
@@ -406,7 +412,7 @@ function sayBlock(shape: Shape): string {
     : ` of ${sayArea(shape)}: ${sayRows(shape)}`;
 }
 
-function describe(s: CutScene): string {
+function describe(s: CutScene, narrow: boolean): string {
   const { grid, shape } = figureOf(s);
   const box = rectangleOf(shape);
   const out = [
@@ -427,7 +433,7 @@ function describe(s: CutScene): string {
           .join("; ")}; and ${at(all[all.length - 1]!)}`;
   const things = new Map<string, Mark[]>();
   for (const m of s.marks ?? [])
-    things.set(JSON.stringify(m.thing), [...(things.get(JSON.stringify(m.thing)) ?? []), m]);
+    things.set(thingKey(m.thing), [...(things.get(thingKey(m.thing)) ?? []), m]);
   for (const marks of things.values()) {
     const thing = marks[0]!.thing;
     out.push(
@@ -454,7 +460,7 @@ function describe(s: CutScene): string {
         `The parts are all one shape and size: each is part A ${s.equal === "flips" ? "turned, or turned over" : "turned"}.`,
       );
   }
-  const side = layoutOf(s).beside ? "Beside it" : "Below it";
+  const side = layoutOf(s, narrow).beside ? "Beside it" : "Below it";
   if (s.piece) {
     const piece = shapeOf(gridOf(s.piece, "#."), (x) => x === "#");
     out.push(`${side}, a piece${sayBlock(piece)}.`);
@@ -554,7 +560,7 @@ const partsRu = (k: number) => (k === 2 ? "A и B" : `от A до ${letters[k - 
 
 const upper = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
 
-function describeRu(s: CutScene): string {
+function describeRu(s: CutScene, narrow: boolean): string {
   const { grid, shape } = figureOf(s);
   const box = rectangleOf(shape);
   const out = [
@@ -575,7 +581,7 @@ function describeRu(s: CutScene): string {
           .join("; ")} и ${at(all[all.length - 1]!)}`;
   const things = new Map<string, Mark[]>();
   for (const m of s.marks ?? [])
-    things.set(JSON.stringify(m.thing), [...(things.get(JSON.stringify(m.thing)) ?? []), m]);
+    things.set(thingKey(m.thing), [...(things.get(thingKey(m.thing)) ?? []), m]);
   for (const marks of things.values()) {
     const word = nounOf(marks[0]!.thing);
     out.push(
@@ -600,7 +606,7 @@ function describeRu(s: CutScene): string {
         `Все части одной формы и размера: каждая — это часть A, ${s.equal === "flips" ? "повёрнутая или перевёрнутая" : "повёрнутая"}.`,
       );
   }
-  const side = layoutOf(s).beside ? "Рядом" : box ? "Под ним" : "Под ней";
+  const side = layoutOf(s, narrow).beside ? "Рядом" : box ? "Под ним" : "Под ней";
   if (s.piece) {
     const piece = shapeOf(gridOf(s.piece, "#."), (x) => x === "#");
     out.push(`${side} — часть${sayBlockRu(piece)}.`);
@@ -641,7 +647,8 @@ function blocksOf(s: CutScene, lang: Lang = "en"): Block[] {
 
 type Layout = { cell: number; beside: boolean };
 
-function layoutOf(s: CutScene): Layout {
+function layoutOf(s: CutScene, narrow: boolean, most = biggest): Layout {
+  const wide = widthOn(narrow);
   const { grid } = figureOf(s);
   const others = blocksOf(s);
   const cols = grid.cols + others.reduce((a, b) => a + b.cols, 0);
@@ -651,10 +658,11 @@ function layoutOf(s: CutScene): Layout {
     Math.floor((wide - others.length * gap) / cols),
     Math.floor(400 / tall),
   );
-  if (others.length === 0 || side >= 26) return { cell: side, beside: true };
+  // Whether they stand beside the figure is the same at every most: the words say it, not knowing most.
+  if (others.length === 0 || side >= 26) return { cell: Math.min(most, side), beside: true };
   const widest = Math.max(grid.cols, ...others.map((b) => b.cols));
   return {
-    cell: Math.min(biggest, Math.floor(wide / widest), Math.floor(400 / grid.rows)),
+    cell: Math.min(most, Math.floor(wide / widest), Math.floor(400 / grid.rows)),
     beside: false,
   };
 }
@@ -805,7 +813,7 @@ function drawFigure(pen: Pen, s: CutScene, x: number, y: number, size: number): 
 }
 
 function drawBlock(pen: Pen, b: Block, x: number, y: number, size: number): void {
-  pen.text(x, y + 9, b.title!, { size: 15, weight: 600, anchor: "start" });
+  pen.text(x, y + 9, b.title!, { size: titleOn(pen), weight: 600, anchor: "start" });
   const top = y + captionHigh;
   fillShape(pen, b.shape, x, top, size, () => soft);
   lines(pen, b.shape, x, top, size);
@@ -844,7 +852,7 @@ function drawApart(
     lines(pen, p.shape, x, y, size);
     pen.add("</g>");
     pen.text(x + (p.cols * size) / 2, y + p.rows * size + 14, letters[k]!, {
-      size: 15,
+      size: titleOn(pen),
       weight: 700,
     });
     x += p.cols * size + gap;
@@ -855,28 +863,38 @@ function drawApart(
 
 function drawScene(s: CutScene, pen: Pen): { width: number; height: number } {
   const lang = pen.tongue.lang;
-  const l = layoutOf(s);
+  const { narrow } = pen.tongue;
+  const wide = widthOn(narrow);
+  const l = layoutOf(s, narrow, pen.small ? biggestSmall : biggest);
   const { grid } = figureOf(s);
   const size = l.cell;
   const others = blocksOf(s, lang);
   const titled = others.length > 0;
+  /** across is how wide a figure and its title are: on a narrow sheet a title may be the wider. */
+  const across = (cols: number, title?: string) =>
+    Math.max(cols * size, narrow && title ? textWidth(title, titleOn(pen)) : 0);
+  const own = titled && l.beside ? titles[lang].figure : undefined;
   const top = margin + (titled && l.beside ? captionHigh : 0);
   if (titled && l.beside)
-    pen.text(margin, margin + 9, titles[lang].figure, { size: 15, weight: 600, anchor: "start" });
+    pen.text(margin, margin + 9, titles[lang].figure, {
+      size: titleOn(pen),
+      weight: 600,
+      anchor: "start",
+    });
   drawFigure(pen, s, margin, top, size);
-  let width = grid.cols * size;
+  let width = across(grid.cols, own);
   let bottom = top + grid.rows * size;
-  let x = margin + grid.cols * size + gap;
+  let x = margin + width + gap;
   for (const b of others) {
     if (l.beside) {
       drawBlock(pen, b, x, margin, size);
-      x += b.cols * size + gap;
+      x += across(b.cols, b.title) + gap;
       width = x - gap - margin;
       bottom = Math.max(bottom, margin + captionHigh + b.rows * size);
     } else {
       drawBlock(pen, b, margin, bottom + 18, size);
       bottom += 18 + captionHigh + b.rows * size;
-      width = Math.max(width, b.cols * size);
+      width = Math.max(width, across(b.cols, b.title));
     }
   }
   if (s.apart) {
@@ -927,6 +945,6 @@ export const cut: Kind = {
   },
   describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as CutScene;
-    return tongue.lang === "ru" ? describeRu(s) : describe(s);
+    return tongue.lang === "ru" ? describeRu(s, tongue.narrow) : describe(s, tongue.narrow);
   },
 };

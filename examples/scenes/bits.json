@@ -227,5 +227,20 @@
     "look": "rods",
     "places": [{ "value": 10, "beads": "?" }, { "value": 1, "beads": 7 }],
     "total": 47
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 4 }, { "value": 9 }, { "value": 2 }, { "value": 7 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 5 }, { "value": 0 }, { "value": 3 }, { "value": 8 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 5 }, { "value": 0 }, { "value": 5 }, { "value": 1 }]
   }
 ]

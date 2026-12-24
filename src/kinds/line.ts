@@ -86,6 +86,12 @@ const room: Record<
   belt: { prefer: 70, least: 30, most: 540 },
 };
 
+/** The longest line a narrow sheet tries first, and what it takes of the room a gap is drawn at. */
+const narrowMost = 372;
+const narrowShare = 0.7;
+/** The size of a tag, the label of a gap among them, on a narrow sheet. */
+const narrowTag = 17;
+
 const thingSize = 46;
 /** How far left of its middle a flag's pole meets the ground, as a share of its size. */
 const flagPole = 0.33;
@@ -112,7 +118,30 @@ function spread(
   lengths: readonly number[],
   gaps: readonly string[] = [],
 ): number[] | undefined {
+  return spreadIn(room[style], lengths, gaps);
+}
+
+/** pointsOf is spread for a checked scene on the sheet of a tongue: shorter on a narrow one, if it holds the labels. */
+function pointsOf(scene: LineScene, style: keyof typeof room, { narrow }: Tongue): number[] {
   const r = room[style];
+  const lengths = lengthsOf(scene);
+  const xs = narrow
+    ? spreadIn(
+        { prefer: r.prefer * narrowShare, least: r.least, most: Math.min(r.most, narrowMost) },
+        lengths,
+        scene.gaps,
+      )
+    : undefined;
+  const half = (i: number) => textWidth(scene.labels?.[i] ?? "", narrowTag) / 2 + 3;
+  if (xs?.every((x, i) => i === 0 || x - xs[i - 1]! >= half(i - 1) + half(i))) return xs;
+  return spread(style, lengths, scene.gaps)!;
+}
+
+function spreadIn(
+  r: (typeof room)[keyof typeof room],
+  lengths: readonly number[],
+  gaps: readonly string[] = [],
+): number[] | undefined {
   // A gap that carries a label is at least as wide as the widest label.
   const label = Math.max(0, ...gaps.map((g) => (g === "" ? 0 : textWidth(g, 16) + 22)));
   const need = Math.max(r.least, label);
@@ -180,7 +209,13 @@ function checkLabels(
 // --- drawing helpers ---------------------------------------------------------
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-export function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
+export function tag(
+  pen: Pen,
+  x: number,
+  y: number,
+  label: string,
+  size = pen.tongue.narrow ? narrowTag : 16,
+): void {
   const ask = label === "?";
   const w = Math.max(ask ? 26 : 0, textWidth(label, size) + 10);
   pen.el("rect", {
@@ -285,7 +320,7 @@ export function arcHeight(dx: number): number {
 type Drawn = { width: number; height: number };
 
 function drawFence(scene: LineScene, pen: Pen): Drawn {
-  const xs0 = spread("fence", lengthsOf(scene), scene.gaps)!;
+  const xs0 = pointsOf(scene, "fence", pen.tongue);
   const left = margin + 30;
   const xs = xs0.map((x) => left + x);
   const c = colors[scene.color ?? defaultColor.fence];
@@ -354,7 +389,7 @@ function offTick(t: Thing): number {
 }
 
 function drawRow(scene: LineScene, pen: Pen): Drawn {
-  const xs0 = spread("row", lengthsOf(scene), scene.gaps)!;
+  const xs0 = pointsOf(scene, "row", pen.tongue);
   const left = margin + 30;
   const xs = xs0.map((x) => left + x);
   const jumps = scene.jumps ?? [];
@@ -411,7 +446,7 @@ function drawCutLines(pen: Pen, xs: readonly number[], top: number, h: number): 
 }
 
 function drawLog(scene: LineScene, pen: Pen): Drawn {
-  const xs0 = spread("log", lengthsOf(scene), scene.gaps)!;
+  const xs0 = pointsOf(scene, "log", pen.tongue);
   const left = margin + 14;
   const xs = xs0.map((x) => left + x);
   const card = scene.of === "card";
@@ -491,7 +526,7 @@ function drawLog(scene: LineScene, pen: Pen): Drawn {
 }
 
 function drawBelt(scene: LineScene, pen: Pen): Drawn {
-  const xs0 = spread("belt", lengthsOf(scene), scene.gaps)!;
+  const xs0 = pointsOf(scene, "belt", pen.tongue);
   const left = margin + 40;
   const xs = xs0.map((x) => left + x);
   const c = colors[scene.color ?? defaultColor.belt];
@@ -558,11 +593,34 @@ function drawBelt(scene: LineScene, pen: Pen): Drawn {
 
 function drawNumbers(scene: LineScene, pen: Pen): Drawn {
   const p = points(scene);
-  const step = Math.min(56, 560 / (p - 1));
-  const left = margin + 24;
-  const xs = Array.from({ length: p }, (_, i) => left + i * step);
+  const labels = Array.from(
+    { length: p },
+    (_, i) => scene.labels?.[i] ?? String(valueAt(scene, i)),
+  );
+  const widest = Math.max(...labels.map((l) => [...l].length));
+  const wide = Math.min(56, 560 / (p - 1));
+  // A narrow sheet takes the marks as close as labels of the size of a point's keep apart.
   const jumps = scene.jumps ?? [];
   const marks = scene.marks ?? [];
+  const ticks = (d: number) => Math.max(1, Math.abs(d) / (scene.by ?? 1));
+  const step = pen.tongue.narrow
+    ? Math.min(
+        wide,
+        Math.max(
+          narrowMost / (p - 1),
+          widest * 0.6 * narrowTag + 6,
+          // A jump holds its label, and the things on two marks stand clear of each other.
+          ...jumps.map(
+            (j) => (j.label ? textWidth(j.label, narrowTag) + 12 : 0) / ticks(j.to - j.from),
+          ),
+          ...marks.flatMap((m, i) =>
+            marks.slice(i + 1).map((o) => (thingSize - 6) / ticks(o.at - m.at)),
+          ),
+        ),
+      )
+    : wide;
+  const left = margin + 24;
+  const xs = Array.from({ length: p }, (_, i) => left + i * step);
   const at = (v: number) => xs[tickOf(scene, v)]!;
   const ahead = jumps.filter((j) => j.to > j.from);
   const back = jumps.filter((j) => j.to < j.from);
@@ -571,11 +629,6 @@ function drawNumbers(scene: LineScene, pen: Pen): Drawn {
   const rise = (dx: number) => Math.max(arcHeight(dx), markRoom + 10);
   const lift = Math.max(markRoom, ...ahead.map((j) => rise(at(j.to) - at(j.from))));
   const y = margin + (ahead.length > 0 ? lift + 30 : markRoom) + 8;
-  const labels = Array.from(
-    { length: p },
-    (_, i) => scene.labels?.[i] ?? String(valueAt(scene, i)),
-  );
-  const widest = Math.max(...labels.map((l) => [...l].length));
   const size = Math.max(14, Math.min(18, (step - 6) / (widest * 0.6)));
   pen.el("path", {
     d: `M${n(xs[0]! - 18)} ${n(y)}H${n(xs.at(-1)! + 24)}`,

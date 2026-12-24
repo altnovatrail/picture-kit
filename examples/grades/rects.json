@@ -83,5 +83,7 @@
     "grade": 6,
     "why": "six rooms, two lengths; the last room by stages",
     "skills": ["rectangles-built-from-pieces"]
-  }
+  },
+  { "grade": 3, "why": "five tiles make a plus: the way round it", "skills": ["lengths"] },
+  { "grade": 3, "why": "two square mats side by side: the way round both", "skills": ["lengths"] }
 ]

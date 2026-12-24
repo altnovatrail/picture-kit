@@ -85,6 +85,7 @@ export const objectsRu: Readonly<Record<string, Noun>> = {
   "animal.cat": w("f", "кошка", "кошки", "кошек", "кошки"),
   "animal.rabbit": w("m", "кролик", "кролика", "кроликов", "кролики"),
   "animal.mouse": w("f", "мышка", "мышки", "мышек", "мышки"),
+  "animal.hamster": w("m", "хомяк", "хомяка", "хомяков", "хомяки"),
   "animal.kangaroo": same("m", "кенгуру"),
   "animal.elephant": w("m", "слон", "слона", "слонов", "слоны"),
   "animal.giraffe": w("m", "жираф", "жирафа", "жирафов", "жирафы"),

@@ -118,5 +118,11 @@
     "grade": 6,
     "why": "a building of four blocks to see from above",
     "skills": ["buildings-and-surfaces"]
-  }
+  },
+  {
+    "grade": 3,
+    "why": "a glass box, one layer full and two cubes more",
+    "skills": ["views"]
+  },
+  { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] }
 ]

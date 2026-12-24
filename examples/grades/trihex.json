@@ -1,20 +1,24 @@
 [
   {
-    "grade": 3,
+    "grade": 4,
     "why": "count the red small triangles in a big triangle",
-    "skills": ["shapes-by-size"]
+    "skills": ["rectangles-and-triangles-to-count"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "how many triangles of every size hide in a big triangle?",
-    "skills": ["shapes-by-size"]
+    "skills": ["rectangles-and-triangles-to-count"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "add the two hexagons below to fill the top of the pyramid",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-walls-and-rows"]
   },
-  { "grade": 3, "why": "count the hexagons that touch a bee", "skills": ["shapes-by-size"] },
+  {
+    "grade": 4,
+    "why": "count the hexagons that touch a bee",
+    "skills": ["rectangles-and-triangles-to-count"]
+  },
   {
     "grade": 4,
     "why": "count the sides round a yellow figure of hexagons",

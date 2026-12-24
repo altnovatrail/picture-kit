@@ -1,16 +1,28 @@
 [
-  { "grade": 3, "why": "three friends and a boat for two", "skills": ["plan-the-moves"] },
-  { "grade": 3, "why": "two children and a dog, a boat up to 50 kg", "skills": ["plan-the-moves"] },
-  { "grade": 3, "why": "who crosses first so nothing gets eaten", "skills": ["plan-the-moves"] },
   {
-    "grade": 3,
-    "why": "who is on the right bank after two crossings",
-    "skills": ["plan-the-moves"]
+    "grade": 4,
+    "why": "three friends and a boat for two",
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
-    "grade": 3,
+    "grade": 4,
+    "why": "two children and a dog, a boat up to 50 kg",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "who crosses first so nothing gets eaten",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "who is on the right bank after two crossings",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
     "why": "a crossing takes as long as its slowest rider",
-    "skills": ["plan-the-moves"]
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,

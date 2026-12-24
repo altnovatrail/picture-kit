@@ -165,5 +165,49 @@
         "grid": [["red", "white", "white", "white"], ["white", "white", "white", "white"]]
       }
     ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [
+          ["red", "white", "white", "white", "white", "white", "white", "white"],
+          ["white", "white", "white", "white", "white", "red", "white", "white"],
+          ["white", "white", "white", "white", "white", "white", "white", "white"]
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"],
+          ["brown", "brown", "brown", "brown", "brown", "brown"]
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "fraction",
+    "sameSize": true,
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [["yellow", "white", "white"], ["white", "yellow", "white"]],
+        "label": "A"
+      },
+      { "shape": "rectangle", "cut": "rows", "parts": ["yellow", "white", "white"], "label": "B" },
+      {
+        "shape": "rectangle",
+        "grid": [["yellow", "white", "white", "white"], ["yellow", "white", "white", "white"]],
+        "label": "C"
+      }
+    ]
   }
 ]

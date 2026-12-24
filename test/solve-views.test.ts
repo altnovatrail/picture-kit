@@ -142,6 +142,8 @@ const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
   [17, { ask: "which-view" }, deepLeft, { letter: "A" }],
   [18, { ask: "which-view" }, backOfTwoRows, { letter: "A" }],
   [19, { ask: "stack" }, undefined, { number: 4 }],
+  [20, { ask: "most-cubes" }, undefined, { number: 9 }],
+  [21, { ask: "fewest-cubes" }, undefined, { number: 8 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

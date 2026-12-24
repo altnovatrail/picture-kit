@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
-import { cubes, cubesOf, faces, sight, tones } from "../src/kinds/cubes.ts";
+import { type At, cubes, cubesOf, faces, sight, tones } from "../src/kinds/cubes.ts";
 import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
@@ -402,6 +402,35 @@ test("the words of cubes in Russian give the stacks, the levels, the colours, th
   );
 });
 
+test("the Russian words count what shows where a cube may stand out of sight, and tell nothing of it", () => {
+  const front = [
+    [1, 0, 0],
+    [1, 0, 1],
+    [0, 1, 0],
+    [1, 1, 0],
+    [1, 1, 1],
+  ];
+  const ru = (s: Obj) => cubes.describe(s, new Tongue("ru"));
+  const open = ru(one({ cubes: front }));
+  assert.match(
+    open,
+    /вид сверху — какой высоты стопка видна на каждом месте, в кубиках, от заднего ряда к переднему, слева направо: 0, 2; 1, 2\.$/,
+  );
+  assert.equal(ru(one({ cubes: [[0, 0, 0], ...front] })), open);
+  // An empty place at the front is seen to be empty, so there the cubes that stand are counted.
+  assert.match(
+    ru(
+      one({
+        heights: [
+          [2, 1],
+          [1, 0],
+        ],
+      }),
+    ),
+    /сколько кубиков стоит на каждом месте, .*: 2, 1; 1, 0\.$/,
+  );
+});
+
 test("every example of cubes has its words in Russian, its labels drawn in Russian", () => {
   const texts = { Anna: "Анна", piece: "деталь" };
   for (const [i, scene] of examples("cubes").entries()) {
@@ -425,4 +454,99 @@ test("every example of cubes has its words in Russian, its labels drawn in Russi
     named.alt,
     /^2 постройки из кубиков, стоят рядом\. Бен: одна стопка из 1 кубика; .* Анна: одна стопка из 2 кубиков;/,
   );
+});
+
+/** A block of size less the lines and the cubes taken out, each given by a test of a place. */
+function carved([w, d, h]: At, gone: (x: number, y: number, z: number) => boolean): At[] {
+  const out: At[] = [];
+  for (let z = 0; z < h; z++)
+    for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) if (!gone(x, y, z)) out.push([x, y, z]);
+  return out;
+}
+
+test("the words name what is empty out of sight in a block with cubes taken out", () => {
+  const ru = new Tongue("ru", {});
+  const alt = (cubesLeft: At[]) => cubes.describe(one({ cubes: cubesLeft, color: "yellow" }));
+  const crossing = carved([3, 3, 3], (x, y, z) => z === 1 && (x === 1 || y === 1));
+  assert.match(
+    alt(crossing),
+    / Empty straight through: from the front to the back at place 2, level 2; from the right to the left at row 2, level 2\.$/,
+  );
+  assert.match(
+    cubes.describe(one({ cubes: crossing }), ru),
+    / Пусто насквозь: спереди назад на месте 2, на уровне 2; справа налево в ряду 2, на уровне 2\.$/,
+  );
+  // The corner at the back left under the block is empty, and no line through it is.
+  const ends = (v: number) => v !== 1;
+  const corners = carved(
+    [3, 3, 3],
+    (x, y, z) => (ends(x) && ends(y) && ends(z)) || (x === 1 && y === 1),
+  );
+  assert.match(
+    alt(corners),
+    / Empty straight through: from the top to the bottom at row 2, place 2\. Empty and out of sight: row 1, place 1, level 1\.$/,
+  );
+  assert.match(
+    cubes.describe(one({ cubes: corners }), ru),
+    / Пусто насквозь: сверху вниз в ряду 2, на месте 2\. Пусто и не видно: в ряду 1, на месте 1, на уровне 1\.$/,
+  );
+  // A whole block less a cube in sight has nothing empty out of sight; nor is a building, whose
+  // cubes all stand on the table or on another, said to have it.
+  for (const cubesLeft of [
+    carved([3, 3, 3], (x, y, z) => x === 2 && y === 2 && z === 0),
+    carved([3, 3, 3], (x, y, z) => x + y < 2 && z > 0),
+  ])
+    assert.doesNotMatch(alt(cubesLeft), /mpty/);
+});
+
+test("no hidden cube of a block with tunnels moves into them with the words unchanged", () => {
+  const front = (a: number, b: number) => (x: number, _: number, z: number) => x === a && z === b;
+  const right = (a: number, b: number) => (_: number, y: number, z: number) => y === a && z === b;
+  const top = (a: number, b: number) => (x: number, y: number) => x === a && y === b;
+  let moved = 0;
+  for (const [size, lines] of [
+    [[3, 3, 3], [front(1, 1)]],
+    [[3, 3, 3], [right(1, 1)]],
+    [
+      [3, 3, 3],
+      [front(1, 1), right(1, 1), top(1, 1)],
+    ],
+    [
+      [3, 3, 3],
+      [right(1, 0), top(1, 1)],
+    ],
+    [
+      [4, 2, 3],
+      [front(1, 1), front(2, 1)],
+    ],
+    [
+      [3, 2, 5],
+      [front(1, 1), front(1, 3), right(0, 2)],
+    ],
+  ] as [At, ((x: number, y: number, z: number) => boolean)[]][]) {
+    const left = carved(size, (x, y, z) => lines.some((l) => l(x, y, z)));
+    const alt = cubes.describe(one({ cubes: left }));
+    const empty = carved(size, () => false).filter((a) => !left.some((c) => c.join() === a.join()));
+    left.forEach((_, i) => {
+      for (const to of empty) {
+        const other = one({ cubes: left.with(i, to) });
+        if (check(other).length > 0) continue;
+        assert.notEqual(cubes.describe(other), alt, `${left[i]} to ${to}`);
+        moved++;
+      }
+    });
+  }
+  assert.ok(moved > 300, `${moved}`);
+});
+
+test("a face painted yellow or orange on the right is a clearer tone than a cube's own", () => {
+  const right = (color: string, painted: boolean) => {
+    const cube = painted ? { at: [0, 0, 0], faces: { right: color } } : { at: [0, 0, 0], color };
+    return [...draw(one({ cubes: [cube] })).matchAll(/fill="(#[0-9a-f]+)"/g)].map((m) => m[1]!);
+  };
+  for (const color of ["yellow", "orange"] as const) {
+    assert.ok(right(color, false).includes(tones(color).right), color);
+    assert.equal(right(color, true).includes(tones(color).right), false, color);
+  }
+  assert.ok(right("green", true).includes(tones("green").right));
 });

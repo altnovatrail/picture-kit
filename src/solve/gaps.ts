@@ -1,6 +1,7 @@
 import type { LineScene } from "../kinds/line.ts";
 import type { NecklaceScene } from "../kinds/necklace.ts";
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
+import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
 
@@ -31,6 +32,29 @@ import { askOf, sceneless } from "./question.ts";
  * - `pieces`: how many pieces a log's cut lines make, a number; `cuts` of the
  *   givens, where the statement tells them, are the log's cut lines. Pieces
  *   that each show "?" are the ones the question counts.
+ * - `gap-worth`: what the gaps between the two places `to` are worth, a
+ *   number, when those between the two places `from` are worth `worth` in
+ *   all, every gap the same: `worth` shared by the gaps of `from`, times the
+ *   gaps of `to`. A pair is the places of two points, counted from 1 at the
+ *   left, the smaller first; on one closed necklace they are counted
+ *   clockwise from the top, the first bead, and the way goes clockwise from
+ *   the first of the pair to the second, past the top for [5, 1]; there
+ *   `to` may be "round", every gap of the ring. On a log the places are its
+ *   pieces, one more than its cut lines, and the gaps between them its cuts,
+ *   so that [1, 4] is a log of 4 pieces. No answer where `worth` is no whole
+ *   number of times the gaps of `from`.
+ * - `reaches`: the place, a number, that lies `far` on from the first place
+ *   of `from`, with `from` and `worth` as in gap-worth; on a log, the number
+ *   of pieces, and `from` begins at 1. No answer where a gap's worth or the
+ *   count of gaps is no whole number, or where the place would stand past the
+ *   last one.
+ *
+ * gap-worth and reaches read a fence, a row or a strip, one necklace or
+ * string — reaches no closed necklace —, or a log. On a line whose middle is
+ * not shown a place goes up to 100, or up to the last point where a number
+ * past the middle tells its place. A number that a label, a card or a
+ * thing's own label shows is its point's place, or the question is refused;
+ * so are labels on the gaps, lengths and a whole length.
  *
  * A length that is no whole number of steps has no answer.
  */
@@ -38,21 +62,40 @@ export type GapsQuestion =
   | { ask: "gaps" }
   | { ask: "points"; between?: [number, number] }
   | { ask: "cuts" }
-  | { ask: "pieces" };
+  | { ask: "pieces" }
+  | { ask: "gap-worth" }
+  | { ask: "reaches" };
 
-/** What the statement tells besides the picture; which a question takes is in GapsQuestion. */
+/**
+ * What the statement tells besides the picture; which a question takes is in
+ * GapsQuestion: gaps takes per, 1 to 100, and points, 2 to 20; points takes
+ * gaps, 1 to 20, and to, a number of the line; cuts takes per, 1 to 100, and
+ * pieces, 2 to 13; pieces takes cuts, 1 to 12; gap-worth takes from, worth, 1
+ * to 1000, and to, two places or "round", all three told; reaches takes from,
+ * worth and far, 1 to 1000, all three told.
+ */
 export type GapsGivens = {
   per?: number;
   points?: number;
   gaps?: number;
-  to?: number;
+  to?: number | [number, number] | "round";
   pieces?: number;
   cuts?: number;
+  from?: [number, number];
+  worth?: number;
+  far?: number;
 };
 
 export type GapsScene = LineScene | NecklaceScene;
 
-const members = { gaps: [], points: ["between"], cuts: [], pieces: [] } as const;
+const members = {
+  gaps: [],
+  points: ["between"],
+  cuts: [],
+  pieces: [],
+  "gap-worth": [],
+  reaches: [],
+} as const;
 type Ask = keyof typeof members;
 
 const takes: Record<Ask, readonly (keyof GapsGivens)[]> = {
@@ -60,7 +103,12 @@ const takes: Record<Ask, readonly (keyof GapsGivens)[]> = {
   points: ["gaps", "to"],
   cuts: ["per", "pieces"],
   pieces: ["cuts"],
+  "gap-worth": ["from", "worth", "to"],
+  reaches: ["from", "worth", "far"],
 };
+
+/** The furthest place gap-worth and reaches name on a line whose middle is not shown. */
+const farthest = 100;
 
 /** The styles of line whose points have gaps between them. */
 const pointed = ["fence", "row", "belt"] as const;
@@ -145,8 +193,14 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
     return {};
   }
   only(givens, takes[ask], "givens", problems, `the givens of ${ask}`);
-  const limits: Record<keyof GapsGivens, [number, number]> = {
-    per: [1, 20],
+  if (ask === "gap-worth" || ask === "reaches") {
+    // The pairs of places are read against the scene, which has the places.
+    int(givens.worth, "givens.worth", problems, 1, 1000);
+    if (ask === "reaches") int(givens.far, "givens.far", problems, 1, 1000);
+    return givens;
+  }
+  const limits: Record<string, [number, number]> = {
+    per: [1, 100],
     points: [2, 20],
     gaps: [1, 20],
     to: [0, 999],
@@ -154,7 +208,7 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
     cuts: [1, 12],
   };
   for (const key of takes[ask])
-    if (givens[key] !== undefined) int(givens[key], `givens.${key}`, problems, ...limits[key]);
+    if (givens[key] !== undefined) int(givens[key], `givens.${key}`, problems, ...limits[key]!);
   return givens;
 }
 
@@ -216,7 +270,7 @@ function checkPoints(s: GapsScene, q: Obj, g: Obj, problems: Problems): void {
       problems.push("marks: points reads the first two points of a number line, two marks");
       return;
     }
-    if (JSON.stringify(marks[0]!.thing) !== JSON.stringify(marks[1]!.thing))
+    if (thingKey(marks[0]!.thing) !== thingKey(marks[1]!.thing))
       problems.push("marks[1].thing: the two first points are marks of one thing");
     if (marks[1]!.at <= marks[0]!.at)
       problems.push("marks[1].at: the second point stands further along than the first");
@@ -276,18 +330,126 @@ function checkLog(s: GapsScene, ask: "cuts" | "pieces", g: Obj, problems: Proble
     problems.push(`givens.cuts: ${g.cuts}, and the log has ${s.count} cut lines`);
 }
 
+/**
+ * numbersAt are the numbers a point shows, each with its path: its label's, its card's or the one
+ * a thing carries as a label of its own.
+ */
+function numbersAt(s: GapsScene, i: number): { value: number; path: string }[] {
+  const out: { value: number; path: string }[] = [];
+  const add = (shown: string | undefined, path: string) => {
+    if (shown !== undefined && /^\d+$/.test(shown)) out.push({ value: Number(shown), path });
+  };
+  if (s.kind === "line") add(s.labels?.[i], `labels[${i}]`);
+  const thing = s.kind === "line" ? s.things?.[i] : s.necklaces[0]!.beads[i];
+  const path = s.kind === "line" ? `things[${i}]` : `necklaces[0].beads[${i}]`;
+  if (typeof thing === "object") {
+    if ("card" in thing) add(thing.card, `${path}.card`);
+    else if ("label" in thing) add(thing.label, `${path}.label`);
+  }
+  return out;
+}
+
+/**
+ * lastPlace is the last place that a pair may name: the last point, a log's pieces, or, on a line
+ * whose middle is not shown, the last point as a number past the middle tells it, 100 where none
+ * does. It records each number a point shows that is not its place.
+ */
+function lastPlace(s: GapsScene, problems: Problems): number {
+  if (s.kind === "line" && s.style === "log") return s.count! + 1;
+  const shown = s.kind === "line" ? drawn(s) : s.necklaces[0]!.beads.length;
+  const middle = s.kind === "line" ? s.unseen : undefined;
+  let last: number | undefined;
+  for (let i = 0; i < shown; i++)
+    for (const { value, path } of numbersAt(s, i)) {
+      if (i < (middle ?? shown)) {
+        if (value !== i + 1)
+          problems.push(`${path}: shows ${value}, and it stands at place ${i + 1}`);
+        continue;
+      }
+      const tells = value + shown - 1 - i;
+      last ??= tells;
+      if (tells <= shown || tells !== last)
+        problems.push(`${path}: ${value} is no place counted on past the middle not shown`);
+    }
+  return middle === undefined ? shown : Math.min(last ?? farthest, farthest);
+}
+
+/** closed tells whether a scene goes round: its one necklace is no string. */
+const closed = (s: GapsScene) => s.kind === "necklace" && s.necklaces[0]!.open !== true;
+
+function checkPair(
+  value: unknown,
+  path: string,
+  last: number,
+  ring: boolean,
+  problems: Problems,
+): void {
+  if (!Array.isArray(value) || value.length !== 2) {
+    problems.push(`${path}: must be two places, as [1, 5]`);
+    return;
+  }
+  const before = problems.length;
+  value.forEach((v, i) => {
+    int(v, `${path}[${i}]`, problems, 1, last);
+  });
+  if (problems.length > before) return;
+  if (value[0] === value[1]) problems.push(`${path}: names place ${value[0]} twice`);
+  else if (!ring && value[0] > value[1])
+    problems.push(
+      `${path}: the smaller place comes first; only a closed necklace goes past the top`,
+    );
+}
+
+function checkWorth(s: GapsScene, ask: "gap-worth" | "reaches", g: Obj, problems: Problems): void {
+  if (s.kind === "necklace") {
+    if (s.necklaces.length > 1) {
+      problems.push(`necklaces: ${ask} reads one, and there are ${s.necklaces.length}`);
+      return;
+    }
+    if (ask === "reaches" && closed(s)) {
+      problems.push(
+        "necklaces[0]: reaches reads a line, a string or a log; a closed necklace comes round again",
+      );
+      return;
+    }
+  } else {
+    if (!isPointed(s) && s.style !== "log") {
+      problems.push(`style: ${ask} reads a fence, a row, a strip or a log, not a ${s.style}`);
+      return;
+    }
+    if (s.gaps?.some((l) => l !== ""))
+      problems.push(`gaps: ${ask} is told what gaps are worth by givens.worth; leave gaps out`);
+    if (s.lengths !== undefined)
+      problems.push(`lengths: ${ask} reads gaps that are all the same; leave lengths out`);
+    if (s.total !== undefined)
+      problems.push(`total: ${ask} is told what gaps are worth by givens.worth; leave total out`);
+  }
+  const last = lastPlace(s, problems);
+  const ring = closed(s);
+  checkPair(g.from, "givens.from", last, ring, problems);
+  if (ask === "reaches") {
+    if (s.kind === "line" && s.style === "log" && Array.isArray(g.from) && g.from[0] !== 1)
+      problems.push("givens.from: on a log reaches counts its pieces, so from begins at 1");
+  } else if (g.to !== "round") checkPair(g.to, "givens.to", last, ring, problems);
+  else if (!ring)
+    problems.push('givens.to: "round" is every gap of a closed necklace; name two places');
+}
+
 function check(question: unknown, givens: unknown, scene: GapsScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
-  const g = givensOf(givens, ask, problems);
+  // gap-worth and reaches need their givens, so givens left out are read as none told.
+  const needs = ask === "gap-worth" || ask === "reaches";
+  const g = givensOf(needs ? (givens ?? {}) : givens, ask, problems);
   if (!scene) {
     sceneless(ask, "a line, a necklace or a log", problems);
     return problems;
   }
   if (ask === "gaps") checkGaps(scene, g, problems);
   else if (ask === "points") checkPoints(scene, q, g, problems);
+  else if (ask === "gap-worth" || ask === "reaches") checkWorth(scene, ask, g, problems);
   else checkLog(scene, ask, g, problems);
   return problems;
 }
@@ -319,7 +481,7 @@ function solvePoints(scene: LineScene, q: GapsQuestion & { ask: "points" }, g: G
     const [first, second] = scene.marks!;
     const reads = ["count", "marks[0]", "marks[1]"];
     const step = second!.at - first!.at;
-    const span = g.to! - first!.at;
+    const span = (g.to as number) - first!.at;
     if (span % step !== 0)
       return unsolved(`from ${first!.at} to ${g.to} is no whole number of steps of ${step}`, reads);
     return solved({ number: span / step + 1 }, reads);
@@ -333,10 +495,40 @@ function solvePoints(scene: LineScene, q: GapsQuestion & { ask: "points" }, g: G
   return solved({ number: drawn(scene) }, reads);
 }
 
+/** solveWorth finds what one gap is worth, and what the gaps asked are worth or the place reached. */
+function solveWorth(scene: GapsScene, ask: "gap-worth" | "reaches", g: GapsGivens): Proof {
+  const reads =
+    scene.kind === "necklace"
+      ? scene.necklaces[0]!.beads.map((_, j) => `necklaces[0].beads[${j}]`)
+      : pointReads(scene);
+  if (scene.kind === "line") {
+    if (scene.unseen !== undefined) reads.push("unseen");
+    if (scene.labels?.some((l) => l !== "")) reads.push("labels");
+  }
+  const last = lastPlace(scene, []);
+  // Only on a ring is the second place before the first: the way goes on past the top.
+  const between = ([a, b]: [number, number]) => (b > a ? b - a : b - a + last);
+  const shared = between(g.from!);
+  if (g.worth! % shared !== 0)
+    return unsolved(`${g.worth} shared by ${shared} gaps is no whole number`, reads);
+  const one = g.worth! / shared;
+  if (ask === "gap-worth") {
+    const asked = g.to === "round" ? last : between(g.to as [number, number]);
+    return solved({ number: one * asked }, reads);
+  }
+  if (g.far! % one !== 0) return unsolved(`${g.far} is no whole number of gaps of ${one}`, reads);
+  const place = g.from![0] + g.far! / one;
+  if (place > last)
+    return unsolved(`the places end at ${last}, and ${g.far} on would be place ${place}`, reads);
+  return solved({ number: place }, reads);
+}
+
 function solve(scene: GapsScene | undefined, question: GapsQuestion, givens?: GapsGivens): Proof {
   if (!scene) return noScene;
   const g = givens ?? {};
   if (question.ask === "gaps") return solveGaps(scene, g);
+  if (question.ask === "gap-worth" || question.ask === "reaches")
+    return solveWorth(scene, question.ask, g);
   const line = scene as LineScene;
   if (question.ask === "points") return solvePoints(line, question, g);
   if (question.ask === "cuts") return solved({ number: line.count! * (g.per ?? 1) }, ["count"]);

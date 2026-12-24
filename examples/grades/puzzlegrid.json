@@ -2,18 +2,18 @@
   {
     "grade": 3,
     "why": "fill a four by four square so no number repeats",
-    "skills": ["once-in-every-row"]
+    "skills": ["rows-and-columns"]
   },
   {
     "grade": 3,
     "why": "place four animals so each row and column has one",
-    "skills": ["once-in-every-row"]
+    "skills": ["rows-and-columns"]
   },
-  { "grade": 3, "why": "shapes once in each row, column and box", "skills": ["once-in-every-row"] },
+  { "grade": 3, "why": "shapes once in each row, column and box", "skills": ["rows-and-columns"] },
   {
     "grade": 3,
     "why": "how many ways to fill a three by three letter square",
-    "skills": ["once-in-every-row"]
+    "skills": ["rows-and-columns"]
   },
   {
     "grade": 4,
@@ -133,5 +133,26 @@
     "skills": ["who-has-what"]
   },
   { "grade": 2, "why": "four friends and their pets from three clues", "skills": ["who-has-what"] },
-  { "grade": 2, "why": "three children, three snacks from two clues", "skills": ["who-has-what"] }
+  { "grade": 2, "why": "three children, three snacks from two clues", "skills": ["who-has-what"] },
+  {
+    "grade": 3,
+    "why": "three children with a pet and a bike each: two tables",
+    "skills": ["who-has-what"]
+  },
+  {
+    "grade": 3,
+    "why": "the ticks of a solution carried over two tables side by side",
+    "skills": ["who-has-what"]
+  },
+  {
+    "grade": 3,
+    "why": "four children, a pet and a hat each: two tables",
+    "skills": ["who-has-what"]
+  },
+  { "grade": 3, "why": "four toys once in each row and column", "skills": ["rows-and-columns"] },
+  {
+    "grade": 3,
+    "why": "rows and columns once, and three sums in frames",
+    "skills": ["rows-and-columns"]
+  }
 ]

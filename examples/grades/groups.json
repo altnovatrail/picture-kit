@@ -67,11 +67,11 @@
     "why": "seven lemons against eleven handfuls, compare",
     "skills": ["compare-groups"]
   },
-  { "grade": 3, "why": "insects and snails, legs by multiplying", "skills": ["number-patterns"] },
+  { "grade": 3, "why": "insects and snails, legs by multiplying", "skills": ["legs-and-ears"] },
   {
     "grade": 3,
     "why": "gifts growing by three, the table of three",
-    "skills": ["number-patterns"]
+    "skills": ["equal-groups"]
   },
   {
     "grade": 4,
@@ -173,5 +173,61 @@
     "why": "a fence hides children and dogs, heads and legs",
     "skills": ["legs-and-ears"]
   },
-  { "grade": 2, "why": "two pens, which has more legs", "skills": ["legs-and-ears"] }
+  { "grade": 2, "why": "two pens, which has more legs", "skills": ["legs-and-ears"] },
+  {
+    "grade": 3,
+    "why": "four boxes of nine cupcakes, shared out on six plates",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 3,
+    "why": "six baskets of eight tulips: pots of five, rounded up",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 3,
+    "why": "five plates of seven and one of six: packs of ten",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 3,
+    "why": "one basket holds four times as many as the other",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 3,
+    "why": "three buses in sight, cars and bicycles behind the fence",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 3,
+    "why": "big and small boxes, nine in all: how many are big",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 3,
+    "why": "ladybirds and frogs of one log, their legs counted",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 3,
+    "why": "three of one colour, sure, from a jar of three",
+    "skills": ["sure-to-get"]
+  },
+  { "grade": 3, "why": "four of one colour, one colour with only two", "skills": ["sure-to-get"] },
+  {
+    "grade": 3,
+    "why": "left and right gloves of two colours: a sure pair",
+    "skills": ["sure-to-get"]
+  },
+  {
+    "grade": 3,
+    "why": "two red and three blue beads, sure, from a bag",
+    "skills": ["sure-to-get"]
+  },
+  {
+    "grade": 3,
+    "why": "one thing from each of three boxes, some never together",
+    "skills": ["enumeration"]
+  }
 ]

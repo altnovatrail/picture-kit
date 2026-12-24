@@ -7,9 +7,9 @@
   {
     "grade": 3,
     "why": "shapes for digits, a sum over 100",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["missing-digits"]
   },
-  { "grade": 3, "why": "borrowing across zeros", "skills": ["stars-letters-and-shapes"] },
+  { "grade": 3, "why": "borrowing across zeros", "skills": ["missing-digits"] },
   {
     "grade": 4,
     "why": "three times a number gives a repdigit",
@@ -33,12 +33,12 @@
   {
     "grade": 3,
     "why": "three empty boxes in a sum with two carries",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 3,
     "why": "two fruits for digits: a number plus its last digit",
-    "skills": ["stars-letters-and-shapes"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,

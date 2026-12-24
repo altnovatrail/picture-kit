@@ -10,12 +10,12 @@
   {
     "grade": 3,
     "why": "work back from the top, the middle counts three times",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
     "why": "five rows, fill gaps up and down, sums under 60",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 4,

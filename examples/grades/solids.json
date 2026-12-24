@@ -2,7 +2,11 @@
   { "grade": 1, "why": "naming solids and which of them can roll", "skills": ["cubes-and-dice"] },
   { "grade": 2, "why": "shadows of a cylinder from above and the side", "skills": ["views"] },
   { "grade": 2, "why": "which solid casts a rectangular shadow", "skills": ["views"] },
-  { "grade": 3, "why": "matching a tower to its view from above", "skills": ["hidden-cubes"] },
+  {
+    "grade": 4,
+    "why": "matching a tower to its view from above",
+    "skills": ["cubes-in-buildings"]
+  },
   {
     "grade": 4,
     "why": "counting edges and vertices of a hexagonal prism",
@@ -13,7 +17,7 @@
     "why": "comparing faces and edges of a pyramid and a prism",
     "skills": ["painted-cubes-and-views"]
   },
-  { "grade": 3, "why": "front, top and side views of a cuboid", "skills": ["hidden-cubes"] },
+  { "grade": 4, "why": "front, top and side views of a cuboid", "skills": ["cubes-in-buildings"] },
   { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["views"] },
   {
     "grade": 5,

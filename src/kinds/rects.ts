@@ -1,7 +1,20 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  adjective,
+  agree,
+  colorsRu,
+  coloured,
+  counted,
+  formOf as formRu,
+  listRu,
+  type Noun,
+  noun,
+  plural,
+} from "../ru.ts";
 import { type ColorName, colors, ink, isColor, outline, soft, textOn } from "../style.ts";
 import { n } from "../svg.ts";
 import { article, capital, listOf } from "../words.ts";
@@ -935,6 +948,10 @@ type Bracket = { line: [number, number, number, number]; legs: [number, number, 
 type Ink = { texts: Text[]; brackets: Bracket[]; boxes: { box: Box; path: string }[] };
 type Layout = Ink & { unit: number; problems: string[]; bounds: Box };
 
+// A picture in Russian keeps the layout of the English one: its units are as short, so the labels
+// and the marks are laid out by their English words and written in Russian where they stand. The
+// lines beneath differ in length, and each is measured in the language it is written in.
+
 const unitWord = (s: RectsScene) => (s.unit ? ` ${s.unit}` : "");
 
 function areaText(s: RectsScene, v: Label): string {
@@ -948,6 +965,13 @@ function perimeterText(s: RectsScene, v: Label): string {
 function lengthText(s: RectsScene, v: Label): string {
   return v === "?" ? "?" : `${v}${unitWord(s)}`;
 }
+
+/** labelIn writes a label in the language: its unit, after a number or after "?". */
+const labelIn = (words: string, lang: Lang) =>
+  lang === "ru"
+    ? words.replace(/(?<=[\d?] )(?:mm|cm|dm|m)(?=²|$)/, (u) => unitsRu[u as Unit])
+    : words;
+const unitsRu: Record<Unit, string> = { mm: "мм", cm: "см", dm: "дм", m: "м" };
 
 const meets = (a: Box, b: Box) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -1180,7 +1204,53 @@ function twinWords(s: RectsScene, at: readonly number[]): string | undefined {
   return own ? `the ${at.length} ${colors[fill].word} ${shape} are identical` : undefined;
 }
 
-function wholeLines(s: RectsScene): string[] {
+/** wholeRu names the whole in Russian, in the genitive. */
+function wholeRu(s: RectsScene): string {
+  if (!s.frame) return "фигуры";
+  return s.overlap ? "пола" : "всего прямоугольника";
+}
+
+/** overlapsRu names what the parts cover twice or more in Russian, in the genitive. */
+const overlapsRu = (s: RectsScene) =>
+  (s.parts ?? []).length === 2 ? "общей части" : "общих частей";
+
+const rectangleRu = noun(
+  "m",
+  "прямоугольник",
+  "прямоугольника",
+  "прямоугольников",
+  "прямоугольники",
+);
+const squareRu = noun("m", "квадрат", "квадрата", "квадратов", "квадраты");
+
+/** twinWordsRu names a set of identical parts in Russian, as twinWords does in English. */
+function twinWordsRu(s: RectsScene, at: readonly number[]): string {
+  const parts = s.parts ?? [];
+  const group = at.map((i) => parts[i]!);
+  if (group.every((p) => p.name !== undefined))
+    return `${listRu(group.map((p) => p.name!))} одинаковы`;
+  const shape = group.every((p) => p.square) ? squareRu : rectangleRu;
+  const all = at.length === parts.length;
+  const what = all ? shape : coloured(fillOf(s, group[0]!, at[0]!), shape);
+  const count = at.length === 2 ? "оба" : `${all ? "все " : ""}${at.length}`;
+  return `${count} ${formRu(what, at.length)} одинаковы`;
+}
+
+function wholeLinesRu(s: RectsScene): string[] {
+  const w = s.whole ?? {};
+  const out = twinGroups(s.parts ?? []).map((at) => `${capital(twinWordsRu(s, at))}.`);
+  const area = (v: Label) => labelIn(areaText(s, v), "ru");
+  if (w.area !== undefined) out.push(`Площадь ${wholeRu(s)}: ${area(w.area)}`);
+  if (w.perimeter !== undefined)
+    out.push(`Периметр ${wholeRu(s)}: ${labelIn(lengthText(s, w.perimeter), "ru")}`);
+  if (w.covered !== undefined) out.push(`Покрытая площадь: ${area(w.covered)}`);
+  if (w.overlap !== undefined) out.push(`Площадь ${overlapsRu(s)}: ${area(w.overlap)}`);
+  if (w.bare !== undefined) out.push(`Непокрытая площадь пола: ${area(w.bare)}`);
+  return out;
+}
+
+function wholeLines(s: RectsScene, lang: Lang): string[] {
+  if (lang === "ru") return wholeLinesRu(s);
   const w = s.whole ?? {};
   const out: string[] = [];
   for (const at of twinGroups(s.parts ?? [])) {
@@ -1197,7 +1267,7 @@ function wholeLines(s: RectsScene): string[] {
 }
 
 /** layoutAt places every part's labels, the marks and the whole's lines, a square u pixels. */
-function layoutAt(s: RectsScene, u: number): Layout {
+function layoutAt(s: RectsScene, u: number, lang: Lang): Layout {
   const out: Layout = {
     unit: u,
     texts: [],
@@ -1219,7 +1289,7 @@ function layoutAt(s: RectsScene, u: number): Layout {
   const [w, h] = sizeOf(s);
   const grid: Box = { x: 0, y: 0, w: w * u, h: h * u };
   const bottom = Math.max(grid.h, ...out.boxes.map((b) => b.box.y + b.box.h));
-  wholeLines(s).forEach((words, k) => {
+  wholeLines(s, lang).forEach((words, k) => {
     const t: Text = { x: grid.w / 2, y: bottom + 20 + k * lineGap, words, size: labelSize - 1 };
     out.texts.push(t);
     out.boxes.push({ box: boxOf(t), path: "whole" });
@@ -1237,14 +1307,14 @@ const widest = 640 - 2 * margin;
  * The lengths written beside the grid keep their size as it shrinks, so the grid takes what room
  * they leave; the labels inside the parts then tell whether it is still large enough.
  */
-function layoutOf(s: RectsScene): Layout {
+function layoutOf(s: RectsScene, lang: Lang = "en"): Layout {
   const [w, h] = sizeOf(s);
   let u = Math.min(84, 540 / w, 360 / h);
-  let out = layoutAt(s, u);
+  let out = layoutAt(s, u, lang);
   for (let k = 0; k < 3 && out.bounds.w > widest; k++) {
     const beside = out.bounds.w - w * u;
     u = (widest - 2 - beside) / w;
-    out = layoutAt(s, u);
+    out = layoutAt(s, u, lang);
   }
   return out;
 }
@@ -1332,7 +1402,7 @@ function checkRoom(s: RectsScene, problems: Problems): void {
 // --- the drawing -------------------------------------------------------------------------------
 
 function drawText(pen: Pen, t: Text, dx: number, dy: number): void {
-  pen.text(t.x + dx, t.y + dy, t.words, {
+  pen.text(t.x + dx, t.y + dy, labelIn(t.words, pen.tongue.lang), {
     size: t.size,
     weight: t.size === nameSize ? 700 : 600,
     ...(t.anchor ? { anchor: t.anchor } : {}),
@@ -1392,7 +1462,7 @@ function fillOf(s: RectsScene, p: RectPart, i: number): ColorName {
 }
 
 function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
-  const layout = layoutOf(s);
+  const layout = layoutOf(s, pen.tongue.lang);
   const u = layout.unit;
   const dx = margin - layout.bounds.x;
   const dy = margin - layout.bounds.y;
@@ -1531,10 +1601,12 @@ function drawFolds(pen: Pen, s: RectsScene): { width: number; height: number } {
     const b = layout.stages[k]!;
     drawStage(pen, s, st, { ...b, x: b.x + dx, y: b.y + dy }, layout.u);
     if (b.label)
-      pen.text(b.x + dx + b.w / 2, b.labelBox!.y + b.labelBox!.h / 2 + dy, b.label, {
-        size: labelSize,
-        weight: 600,
-      });
+      pen.text(
+        b.x + dx + b.w / 2,
+        b.labelBox!.y + b.labelBox!.h / 2 + dy,
+        labelIn(b.label, pen.tongue.lang),
+        { size: labelSize, weight: 600 },
+      );
     if (k + 1 < stages.length)
       drawArrow(pen, b.x + dx + b.w + (b.slot - b.w) / 2, dy + tallest / 2);
   });
@@ -1676,10 +1748,161 @@ function describeFolds(s: RectsScene): string {
   return out.join(" ");
 }
 
+// --- the words in Russian -----------------------------------------------------------------------
+
+const columnRu = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const metresRu: Record<Unit, Noun> = {
+  mm: noun("m", "миллиметр", "миллиметра", "миллиметров", "миллиметры"),
+  cm: noun("m", "сантиметр", "сантиметра", "сантиметров", "сантиметры"),
+  dm: noun("m", "дециметр", "дециметра", "дециметров", "дециметры"),
+  m: noun("m", "метр", "метра", "метров", "метры"),
+};
+const squaredRu = adjective("квадратный");
+/** Each edge in Russian: its side of the sheet in the genitive, and the part beyond a fold in the accusative. */
+const edgesRu: Record<Edge, { of: string; part: string }> = {
+  left: { of: "левого", part: "левую" },
+  right: { of: "правого", part: "правую" },
+  top: { of: "верхнего", part: "верхнюю" },
+  bottom: { of: "нижнего", part: "нижнюю" },
+};
+
+/** ofRu says how many in the genitive: "из 1 столбца", "из 2 столбцов". */
+const ofRu = (k: number, of: Noun) => `${k} ${plural(k, of.few, of.many, of.many)}`;
+
+/** spanRu says a range of columns or rows: "столбец 1", "ряды 1 и 2", "столбцы с 1 по 3". */
+function spanRu([from, to]: Range, of: Noun): string {
+  if (to - from === 1) return `${of.one} ${from + 1}`;
+  if (to - from === 2) return `${of.pl} ${from + 1} и ${to}`;
+  return `${of.pl} с ${from + 1} по ${to}`;
+}
+
+function lengthRu(s: RectsScene, v: Label): string {
+  if (v === "?") return "«?»";
+  return s.unit ? counted(v, metresRu[s.unit]) : String(v);
+}
+
+function areaRu(s: RectsScene, v: Label): string {
+  if (v === "?") return "«?»";
+  if (!s.unit) return String(v);
+  const metre = metresRu[s.unit];
+  return `${v} ${agree(squaredRu, metre, v)} ${formRu(metre, v)}`;
+}
+
+function sayPartRu(s: RectsScene, c: Cuts, p: RectPart, i: number): string {
+  const what = coloured(fillOf(s, p, i), p.square ? squareRu : rectangleRu).one;
+  const r = regionOf(c, p.at);
+  return [
+    `${p.name ? `${p.name} — ` : ""}${what}`,
+    spanRu(r.xs, columnRu),
+    spanRu(r.ys, rowRu),
+    ...(p.area === undefined ? [] : [`площадь ${areaRu(s, p.area)}`]),
+    ...(p.perimeter === undefined ? [] : [`периметр ${lengthRu(s, p.perimeter)}`]),
+  ].join(", ");
+}
+
+/** sayMarksRu says the lengths marked, on the stage a sheet's marks stand by. */
+function sayMarksRu(s: RectsScene, c: Cuts, stage: string): string[] {
+  if (!s.marks) return [];
+  const shape = shapeOf(s);
+  const each = s.marks.map((m) => {
+    const { facing } = facingOf(m, shape) as { facing: Facing };
+    const { across, r } = markRange(c, m);
+    const at = across ? c.gy.get(m.from[1])! : c.gx.get(m.from[0])!;
+    const edge = {
+      up: `верхнего края ряда ${at + 1}`,
+      down: `нижнего края ряда ${at}`,
+      left: `левого края столбца ${at + 1}`,
+      right: `правого края столбца ${at}`,
+    }[facing];
+    return `вдоль ${edge}, ${spanRu(r, across ? columnRu : rowRu)} — ${lengthRu(s, m.length)}`;
+  });
+  const how = each.length === 1 ? "Скобкой отмечена длина" : "Скобками отмечены длины";
+  return [`${how}${stage}: ${each.join("; ")}.`];
+}
+
+function sayWholeRu(s: RectsScene): string[] {
+  const w = s.whole ?? {};
+  const out = twinGroups(s.parts ?? []).map((at) => twinWordsRu(s, at));
+  if (w.area !== undefined) out.push(`площадь ${wholeRu(s)} — ${areaRu(s, w.area)}`);
+  if (w.perimeter !== undefined) out.push(`периметр ${wholeRu(s)} — ${lengthRu(s, w.perimeter)}`);
+  if (w.covered !== undefined)
+    out.push(`площадь, покрытая прямоугольниками, — ${areaRu(s, w.covered)}`);
+  if (w.overlap !== undefined)
+    out.push(
+      `площадь ${overlapsRu(s)}, где прямоугольники лежат друг на друге, — ${areaRu(s, w.overlap)}`,
+    );
+  if (w.bare !== undefined) out.push(`непокрытая площадь пола — ${areaRu(s, w.bare)}`);
+  return out.length > 0 ? [`Внизу написано: ${out.join("; ")}.`] : [];
+}
+
+function describePartsRu(s: RectsScene): string {
+  const c = cutsOf(s);
+  const parts = s.parts!;
+  const k = parts.length;
+  const grid = `${ofRu(c.xs.length - 1, columnRu)} и ${ofRu(c.ys.length - 1, rowRu)}`;
+  const keeps =
+    "она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху";
+  const partRu = noun("f", "часть", "части", "частей", "части");
+  const carpets = `${k} полупрозрачных ${formRu(rectangleRu, k)}`;
+  const opening = {
+    split: `Прямоугольник, нарисованный не в масштабе, разрезан на ${counted(k, partRu)}. Линии разрезов образуют сетку из ${grid}; ${keeps}.`,
+    figure: `Фигура из ${ofRu(k, partRu)}${k === 1 ? "" : ", которые касаются сторонами"}, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из ${grid}; ${keeps}.`,
+    overlap: s.frame
+      ? `Пол, на нём ${carpets}, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
+      : `${capital(carpets)}, которые могут лежать друг на друге; рисунок не в масштабе. Их стороны образуют сетку из ${grid}; ${keeps}.`,
+  }[modeOf(s) as "split" | "figure" | "overlap"];
+  const squares = parts.filter((p) => p.square).length;
+  return [
+    opening,
+    `${capital(parts.map((p, i) => sayPartRu(s, c, p, i)).join("; "))}.`,
+    ...(squares === 0
+      ? []
+      : [
+          `${squares === 1 ? "У квадрата" : "У каждого квадрата"} на каждой стороне чёрточка: его стороны равны.`,
+        ]),
+    ...sayMarksRu(s, c, ""),
+    ...sayWholeRu(s),
+  ].join(" ");
+}
+
+function describeFoldsRu(s: RectsScene): string {
+  const [w, h] = s.frame!;
+  const back = colorsRu[s.back ?? "gray"];
+  const across = acrossOf(s);
+  const line = across ? columnRu : rowRu;
+  const stages = stagesOf(s);
+  const size = (a: number, b: number) => `${a} на ${b} ${plural(b, "клетку", "клетки", "клеток")}`;
+  const out = [
+    `Лист бумаги, спереди белый, сзади ${back.m}, нарисован не в масштабе, на сетке ${size(w, h)}, которая сохраняет порядок сгибов. Показаны ${stages.length} этапа слева направо, между соседними — стрелка.`,
+  ];
+  stages.forEach((st, k) => {
+    const runs: string[] = [];
+    const top = (p: number) => st.piles[p]!.at(-1)!.back;
+    let i = 0;
+    while (i < st.piles.length) {
+      let j = i;
+      while (j < st.piles.length && top(j) === top(i)) j++;
+      runs.push(`${j - i} ${agree(top(i) ? back : colorsRu.white, line, j - i)}`);
+      i = j;
+    }
+    const p = s.perimeters?.[k];
+    const label = p === undefined || p === null ? "" : `; периметр ${lengthRu(s, p)}`;
+    const fold = s.folds![k];
+    const edge = fold && edgesRu[fold.edge];
+    out.push(
+      `Этап ${k + 1}: ${across ? size(st.piles.length, h) : size(w, st.piles.length)}; ${line.pl} ${across ? "слева направо" : "сверху вниз"}: ${runs.join(", ")}${label}.${fold ? ` Пунктирная линия на расстоянии ${ofRu(fold.depth, line)} от ${edge!.of} края: по ней ${edge!.part} часть загибают поверх остального листа.` : ""}`,
+    );
+  });
+  out.push(...sayMarksRu(s, cutsOf(s), " на первом этапе"));
+  return out.join(" ");
+}
+
 // --- the kind ----------------------------------------------------------------------------------
 
 export const rects: Kind = {
   kind: "rects",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "frame",
@@ -1703,8 +1926,10 @@ export const rects: Kind = {
     const s = scene as unknown as RectsScene;
     return modeOf(s) === "folds" ? drawFolds(pen, s) : drawParts(pen, s);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as RectsScene;
+    if (tongue.lang === "ru")
+      return modeOf(s) === "folds" ? describeFoldsRu(s) : describePartsRu(s);
     return modeOf(s) === "folds" ? describeFolds(s) : describeParts(s);
   },
 };

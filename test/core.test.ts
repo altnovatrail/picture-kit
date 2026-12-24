@@ -139,6 +139,7 @@ test("the entry point gives the drawing, the check, the words, the lists and the
     "sameValue",
     "shapeNames",
     "shapesSolver",
+    "sheets",
     "solveBalance",
     "solvers",
     "targetSolver",

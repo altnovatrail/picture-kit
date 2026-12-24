@@ -5,7 +5,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { smallText } from "./commands-parts.ts";
 import { angleOf, arcPath, arrowHead, outside, polar, type Way, ways, wrap } from "./round.ts";
@@ -97,7 +97,7 @@ export function partsOf(p: FacePlace): { text?: string; thing?: Thing; fill?: Co
 /** placeKey names what a place shows, one name for places alike. */
 export function placeKey(p: FacePlace): string {
   const { text: t, thing, fill } = partsOf(p);
-  return JSON.stringify([t ?? null, thing ?? null, fill ?? null]);
+  return thingKey([t ?? null, thing ?? null, fill ?? null]);
 }
 
 /** numberOf is the whole number a place shows as its text, if it shows one and no thing. */

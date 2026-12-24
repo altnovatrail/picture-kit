@@ -1,20 +1,20 @@
 [
-  { "grade": 3, "why": "add the dots on the face-up cards", "skills": ["cards-coins-and-darts"] },
-  { "grade": 3, "why": "which lamps light up to make 11", "skills": ["cards-coins-and-darts"] },
+  { "grade": 4, "why": "add the dots on the face-up cards", "skills": ["codes-and-binary-cards"] },
+  { "grade": 4, "why": "which lamps light up to make 11", "skills": ["codes-and-binary-cards"] },
   {
     "grade": 3,
     "why": "beads on hundreds, tens and ones rods",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["digits"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "fewest cards worth 10, 5, 2, 1 for 13",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["codes-and-binary-cards"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "weights on one pan balance the fruit",
-    "skills": ["cards-coins-and-darts"]
+    "skills": ["codes-and-binary-cards"]
   },
   { "grade": 4, "why": "five binary cards, some face up", "skills": ["codes-and-binary-cards"] },
   { "grade": 4, "why": "which of five lamps make 19", "skills": ["codes-and-binary-cards"] },
@@ -80,5 +80,12 @@
   { "grade": 2, "why": "move one bead, the largest or smallest number", "skills": ["digits"] },
   { "grade": 2, "why": "digit cards with 0, the largest less the smallest", "skills": ["digits"] },
   { "grade": 2, "why": "four digit cards, how many two-digit numbers", "skills": ["digits"] },
-  { "grade": 2, "why": "the beads the tens rod needs to show 47", "skills": ["digits"] }
+  { "grade": 2, "why": "the beads the tens rod needs to show 47", "skills": ["digits"] },
+  { "grade": 3, "why": "four digit cards: the largest three-digit number", "skills": ["digits"] },
+  { "grade": 3, "why": "a card 0: the smallest even three-digit number", "skills": ["digits"] },
+  {
+    "grade": 3,
+    "why": "two cards alike: the largest number less the smallest",
+    "skills": ["digits"]
+  }
 ]

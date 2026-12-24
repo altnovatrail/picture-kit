@@ -466,3 +466,32 @@ test("every example of matchsticks has its words in Russian, and draws no words"
     assert.deepEqual(drawnWords(said.svg), [], `example ${i + 1}`);
   }
 });
+
+test("wide gives every 1 its full cell, so that a match has room at its top", () => {
+  const xs = (scene: Obj) => boxes(drawn(scene).svg).map((b) => b.x1);
+  const narrow = xs({ kind: "matchsticks", text: "31" });
+  const wide = xs({ kind: "matchsticks", text: "31", wide: true });
+  assert.deepEqual(wide.slice(0, 5), narrow.slice(0, 5));
+  for (const i of [5, 6]) assert.equal(Math.round(wide[i]! - narrow[i]!), 50);
+  // The places are where a 7 has its own, its top one free of the 3.
+  assert.deepEqual(wide.slice(5), xs({ kind: "matchsticks", text: "37" }).slice(6));
+  // A 1 that opens the text has it too: the text is as wide as with a 7 there.
+  const width = (scene: Obj) => drawn(scene).width;
+  assert.equal(
+    width({ kind: "matchsticks", text: "1+9=4", wide: true }),
+    width({ kind: "matchsticks", text: "7+9=4" }),
+  );
+  assert.equal(
+    matchsticks.describe({ kind: "matchsticks", text: "31", wide: true }),
+    matchsticks.describe({ kind: "matchsticks", text: "31" }),
+  );
+  assert.deepEqual(checked({ kind: "matchsticks", text: "31", wide: false }), [
+    "wide: must be true, or left out",
+  ]);
+  assert.deepEqual(checked({ kind: "matchsticks", text: "37", wide: true }), [
+    "wide: gives every 1 its full cell, and the text has none; leave it out",
+  ]);
+  assert.deepEqual(checked({ kind: "matchsticks", sticks: [[0, 0, 1, 0]], wide: true }), [
+    "wide: only a text has a 1 to give its full cell; leave it out",
+  ]);
+});

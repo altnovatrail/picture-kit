@@ -172,3 +172,62 @@ test("the statement folds the sheet, punches or cuts it, and never draws it open
   ]);
   assert.equal(foldSolver.solve(undefined, { ask: "unfolded" }, {}).proved, false);
 });
+
+test("two holes through two folds, and one through three, open to eight", () => {
+  const sheet = { rows: 4, cols: 4, color: "orange", grid: true };
+  const round = (places: number[][]) => places.map((at) => ({ at, shape: "circle" }));
+  const opened = (places: number[][]) => ({
+    kind: "fold",
+    sheet,
+    holes: round(places),
+    show: "unfolded",
+  });
+  const middle = [
+    [2, 2],
+    [2, 3],
+    [3, 2],
+    [3, 3],
+  ];
+  const corners = [
+    [1, 1],
+    [1, 4],
+    [4, 1],
+    [4, 4],
+  ];
+  const eight = [
+    [1, 2],
+    [1, 3],
+    [2, 1],
+    [2, 4],
+    [3, 1],
+    [3, 4],
+    [4, 2],
+    [4, 3],
+  ];
+  const twice = {
+    kind: "fold",
+    sheet,
+    folds: ["left onto right", "top onto bottom"],
+    holes: round([
+      [1, 1],
+      [2, 2],
+    ]),
+    show: "ask",
+  };
+  const choices = pictures([
+    opened(middle),
+    opened(corners),
+    opened([...middle, ...corners]),
+    opened(eight),
+  ]);
+  const ask = { ask: "unfolded" };
+  const two = prove("fold", twice, ask, undefined, choices);
+  assert.deepEqual(two.proved && two.answer, { letter: "C" });
+  const thrice = {
+    ...twice,
+    folds: ["left onto right", "top onto bottom", "top-right onto bottom-left"],
+    holes: round([[2, 1]]),
+  };
+  const three = prove("fold", thrice, ask, undefined, choices);
+  assert.deepEqual(three.proved && three.answer, { letter: "D" });
+});

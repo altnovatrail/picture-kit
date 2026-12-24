@@ -39,6 +39,12 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   that together cover the board with no gap and no overlap, as a text,
  *   their labels in the order of the scene joined by "and": "A and B". Every
  *   pair is tried, and none or two pairs that cover it have no answer.
+ * - `left-over`: the one piece, of three to six labelled pieces and a board
+ *   of at most 36 squares, that is not needed: all the others, each used
+ *   once, cover the board with no gap and no overlap, as a text, its label.
+ *   Each piece is left out in turn and every way to lay the others tried. No
+ *   piece that can be left over has no answer; two or more, two pieces of one
+ *   shape among them, have no proof, their labels the candidates.
  * - `odd-one-out`: the one piece, of three labelled pieces or more, whose
  *   shape is not that of the others, which all have one shape, as a text,
  *   its label; otherwise no answer. Pieces of more than one colour are
@@ -52,6 +58,7 @@ export type PiecesQuestion =
   | { ask: "fills-gap"; flip?: boolean }
   | { ask: "how-many-cover"; flip?: boolean }
   | { ask: "which-pair"; flip?: boolean }
+  | { ask: "left-over"; flip?: boolean }
   | { ask: "odd-one-out"; flip?: boolean; anyColor?: boolean };
 
 /** The givens of pieces: none. */
@@ -63,11 +70,14 @@ const members = {
   "fills-gap": ["flip"],
   "how-many-cover": ["flip"],
   "which-pair": ["flip"],
+  "left-over": ["flip"],
   "odd-one-out": ["flip", "anyColor"],
 } as const;
 
-/** The largest board how-many-cover lays copies on, in squares. */
+/** The largest board how-many-cover and left-over lay pieces on, in squares. */
 const mostCovered = 36;
+/** The most pieces left-over tries to leave out, one by one. */
+const mostLeft = 6;
 
 // A shape is a set of quarters of squares: each square is cut along both diagonals into its top,
 // right, bottom and left quarter, so that a half square is two quarters and a turned or flipped
@@ -85,7 +95,8 @@ const quartersOf: Record<Half | "full", number[]> = {
   se: [1, 2],
 };
 
-function shapeOf(cells: readonly Square[]): Shape {
+/** shapeOf reads the squares of a piece as its quarters. */
+export function shapeOf(cells: readonly Square[]): Shape {
   return cells.flatMap((s) => quartersOf[s[2] ?? "full"].map((q): Quarter => [s[0], s[1], q]));
 }
 
@@ -196,7 +207,7 @@ function checkLabels(
 }
 
 /** onePiece refuses a picture option that is not one piece with no board. */
-function onePiece(o: PiecesScene, path: string, problems: Problems): void {
+export function onePiece(o: PiecesScene, path: string, problems: Problems): void {
   if (o.pieces.length !== 1) problems.push(`${path}.pieces: an option is one piece`);
   if (o.board !== undefined) problems.push(`${path}.board: an option is a piece with no board`);
 }
@@ -263,6 +274,14 @@ function checkFor(
   if (ask === "which-pair") {
     if (pieces.length < 2) problems.push("pieces: which-pair needs two pieces or more");
     if (!scene.board) problems.push("board: which-pair needs the board the two pieces cover");
+    checkLabels(labels, "pieces", ask, problems);
+  }
+  if (ask === "left-over") {
+    if (pieces.length < 3 || pieces.length > mostLeft)
+      problems.push(`pieces: left-over reads three to six pieces, not ${pieces.length}`);
+    if (!scene.board) problems.push("board: left-over needs the board the other pieces cover");
+    else if (boardShape(scene.board).length > 4 * mostCovered)
+      problems.push(`board: left-over lays pieces on a board of at most ${mostCovered} squares`);
     checkLabels(labels, "pieces", ask, problems);
   }
   if (ask === "odd-one-out") {
@@ -351,6 +370,27 @@ function solve(
       if (pairs.length === 1) return solved({ text: pairs[0]! }, reads);
       if (pairs.length === 0) return unsolved("no two pieces cover the board with no gap", reads);
       return unsolved(`${pairs.join("; ")} each cover the board`, reads);
+    }
+    case "left-over": {
+      const board = boardShape(scene.board!);
+      const area = shapes.reduce((sum, s) => sum + s.length, 0);
+      const spare = labels.filter((_, i) => {
+        if (area - shapes[i]!.length !== board.length) return false;
+        const others = shapes.filter((_, j) => j !== i);
+        return cover(
+          board,
+          others.map((s) => poses(s, flip)),
+          others.map(() => 1),
+        );
+      });
+      if (spare.length === 1) return solved({ text: spare[0]! }, reads);
+      if (spare.length === 0)
+        return unsolved("no piece can be left over: the others never cover the board", reads);
+      return unsolved(
+        `${spare.join(", ")} can each be left over`,
+        reads,
+        spare.map((text) => ({ text })),
+      );
     }
     default: {
       const kinds: number[][] = [];

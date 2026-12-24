@@ -82,6 +82,16 @@ const cards = {
     { who: "Noa", has: has("pattern", "spots") },
   ],
 };
+/** Who drew the cards of scene 34: Ben and Kim drew C and D, so Mia drew E and Leo is left A. */
+const creatures = {
+  children: ["Ana", "Ben", "Kim", "Leo", "Mia"],
+  clues: [
+    { who: "Ana", has: has("hat", false) },
+    { who: "Ben", has: has("legs", 4) },
+    { who: "Kim", has: has("legs", 4) },
+    { who: "Mia", has: has("horns", 0) },
+  ],
+};
 const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = [
   [0, { ask: "fits-rules" }, { text: "C" }],
   [1, { ask: "how-many", with: [has("pattern", "spots"), has("legs", 4)] }, { number: 3 }],
@@ -131,6 +141,8 @@ const asked: [number, unknown, unknown, (unknown[] | undefined)?, unknown?][] = 
     { number: 5 },
   ],
   [33, { ask: "whose", of: "C" }, { text: "Lia" }, undefined, cards],
+  [34, { ask: "whose", of: "A" }, { text: "Leo" }, undefined, creatures],
+  [35, { ask: "feature-of-ask", feature: "horns" }, { number: 1 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

@@ -48,6 +48,8 @@ export type FractionScene = {
   kind: "fraction";
   figures: Figure[];
   layout?: "row" | "column";
+  /** Whether a rectangle with a grid is drawn as large as one with a cut, whatever its grid. */
+  sameSize?: boolean;
   facts?: { shares: Share[] };
 };
 
@@ -117,7 +119,7 @@ export function partsOf(f: Figure): { color: ColorName; n: number; d: number }[]
   return leaves(rootOf(f)).map((l) => ({ color: l.color, n: l.share.n, d: l.share.d }));
 }
 
-/** The natural size of a figure, before a row scales it to fit. */
+/** The natural size of a figure, before a row scales it to fit; the figures of a scene share one scale. */
 function sizeOf(f: Figure, alone: boolean): { w: number; h: number } {
   const big = alone ? 1.25 : 1;
   switch (f.shape) {
@@ -139,12 +141,17 @@ function sizeOf(f: Figure, alone: boolean): { w: number; h: number } {
   }
 }
 
+/** shownSize is a figure's natural size in its scene: with sameSize, a grid's rectangle is as large as a cut one. */
+export function shownSize(s: FractionScene, f: Figure, alone: boolean): { w: number; h: number } {
+  return sizeOf(s.sameSize ? { shape: f.shape } : f, alone);
+}
+
 type Laid = { x: number; y: number; w: number; h: number; scale: number };
 
 /** place lays the figures out: in a row, scaled down together if they are too wide, or one under another. */
 function place(s: FractionScene): { laid: Laid[]; width: number; height: number } {
   const alone = s.figures.length === 1;
-  const sizes = s.figures.map((f) => sizeOf(f, alone));
+  const sizes = s.figures.map((f) => shownSize(s, f, alone));
   const labelled = s.figures.some((f) => f.label);
   if ((s.layout ?? "row") === "column") {
     const gutter = labelled ? 34 : 0;
@@ -566,7 +573,7 @@ function smallest(f: Figure, w: number, h: number): number {
 
 export const fraction: Kind = {
   kind: "fraction",
-  members: ["kind", "figures", "layout", "facts"],
+  members: ["kind", "figures", "layout", "sameSize", "facts"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -633,6 +640,16 @@ export const fraction: Kind = {
       checkCut(cut, f.sizes, f.parts, path, problems, 1);
     });
     if (scene.layout !== undefined) oneOf(scene.layout, layouts, "layout", problems);
+    if (scene.sameSize !== undefined && scene.sameSize !== true)
+      problems.push("sameSize: must be true, or left out");
+    else if (
+      scene.sameSize &&
+      (figures.length < 2 ||
+        !figures.some((f) => isObj(f) && f.shape === "rectangle" && f.grid !== undefined))
+    )
+      problems.push(
+        "sameSize: draws a rectangle with a grid as large as the other rectangles; give two figures or more, one of them such a grid",
+      );
     const facts = scene.facts;
     if (facts !== undefined) {
       if (!isObj(facts))

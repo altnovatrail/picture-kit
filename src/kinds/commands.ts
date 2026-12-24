@@ -71,6 +71,11 @@ export const countSize = 17;
 const lead = tile + 14;
 /** wide is the widest the contents go: about 640 px less the margins. */
 const wide = 616;
+/** How wide a board and its strip go on a narrow sheet, and the tallest the board is drawn there. */
+const narrowRoom = 376;
+/** The widest a strip goes that is one of several small options: shrunk to its place, its tiles read. */
+const smallRoom = 500;
+const narrowTall = 264;
 const mostCommands = 24;
 const mostInRepeat = 6;
 const mostInBranch = 4;
@@ -435,13 +440,25 @@ function pointer(pen: Pen, c: P, facing: Facing, reach: number, size: number): v
   });
 }
 
-function cellSize(board: Board): number {
-  return Math.min(56, Math.floor(400 / Math.max(board.rows, board.cols)));
+/**
+ * cellSize is the side of a board's cell. A tall board on a narrow sheet is drawn lower, so that a
+ * picture of programs under it stays on the screen, but not where a card on it would be too small.
+ */
+function cellSize(board: Board, narrow: boolean): number {
+  const cell = Math.min(56, Math.floor(400 / Math.max(board.rows, board.cols)));
+  const low = Math.min(cell, Math.floor(narrowTall / board.rows));
+  if (!narrow || low === cell) return cell;
+  const things = [board.target, ...(board.things ?? []), ...(board.obstacles ?? [])];
+  const small = things.some((t) => t?.thing && smallText(t.thing, low * thingShare, ""));
+  return small ? cell : low;
 }
 
+/** thingShare is how much of a cell a thing on it takes. */
+const thingShare = 0.7;
+
 /** thingSize is the size a thing on a board is drawn at. */
-function thingSize(board: Board): number {
-  return cellSize(board) * 0.7;
+function thingSize(board: Board, narrow: boolean): number {
+  return cellSize(board, narrow) * thingShare;
 }
 
 function name(at: At): string {
@@ -463,7 +480,8 @@ function walkerOf(s: CommandsScene): string {
 
 /** drawBoard draws the board with its top left at x, y. */
 function drawBoard(pen: Pen, s: CommandsScene, board: Board, x: number, y: number): void {
-  const c = cellSize(board);
+  const { narrow } = pen.tongue;
+  const c = cellSize(board, narrow);
   const w = board.cols * c;
   const h = board.rows * c;
   pen.el("rect", { x, y, width: w, height: h, fill: ground });
@@ -510,7 +528,7 @@ function drawBoard(pen: Pen, s: CommandsScene, board: Board, x: number, y: numbe
     head(pen, tip, dir, colors.red.fill, 8);
     pen.add("</g>");
   }
-  const size = thingSize(board);
+  const size = thingSize(board, narrow);
   const place = (at: At, thing: Thing, what: string) => {
     const p = centre(at);
     pen.add(`<g class="${what}">`);
@@ -558,23 +576,25 @@ type Layout = {
 };
 
 /** layout places the board and the strip: side by side when that fits, else the strip below. */
-function layout(s: CommandsScene): Layout {
+function layout(s: CommandsScene, narrow: boolean, small = false): Layout {
   const cmds = s.commands ?? [];
   if (!s.board) {
     const lead_ = leads(s);
-    const lines = layEven(cmds, wide, lead_ ? lead : 0);
+    const most = narrow ? (small ? smallRoom : narrowRoom) : wide;
+    const lines = layEven(cmds, most, lead_ ? lead : 0);
     return {
       strip: { x: margin, y: margin, lines, lead: lead_ },
       width: widthOf(lines) + 2 * margin,
       height: heightOf(lines) + 2 * margin,
     };
   }
-  const c = cellSize(s.board);
+  const c = cellSize(s.board, narrow);
   const bw = s.board.cols * c;
   const bh = s.board.rows * c;
   if (cmds.length === 0)
     return { board: { x: margin, y: margin }, width: bw + 2 * margin, height: bh + 2 * margin };
-  const room = wide - bw - 28;
+  const most = narrow ? Math.max(narrowRoom, bw) : wide;
+  const room = most - bw - 28;
   const beside = layEven(cmds, room);
   if (widthOf(beside) <= room && heightOf(beside) <= bh) {
     return {
@@ -589,7 +609,7 @@ function layout(s: CommandsScene): Layout {
       height: bh + 2 * margin,
     };
   }
-  const lines = layEven(cmds, wide);
+  const lines = layEven(cmds, most);
   const sw = widthOf(lines);
   const width = Math.max(bw, sw);
   return {
@@ -682,7 +702,7 @@ function checkBoard(b: Obj, start: unknown, problems: Problems): void {
   };
   if (problems.length > before) return;
   if (board.rows * board.cols < 2) problems.push("board: must hold at least 2 cells");
-  const size = thingSize(board);
+  const size = thingSize(board, false);
   const readable = (thing: unknown, path: string) => {
     const known = problems.length;
     checkThing(thing, path, problems);
@@ -993,7 +1013,7 @@ export const commands: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as CommandsScene;
-    const l = layout(s);
+    const l = layout(s, pen.tongue.narrow, pen.small);
     if (s.board && l.board) drawBoard(pen, s, s.board, l.board.x, l.board.y);
     const strip = l.strip;
     if (strip) {

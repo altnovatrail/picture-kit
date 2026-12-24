@@ -404,6 +404,9 @@ export function drawCard(pen: Pen, card: Card, c: P, h: number): void {
   });
 }
 
+/** liftOf is how much higher the sign of a flip from top to bottom, taller than the others, stands over a turn's. */
+const liftOf = (how: Change): number => (how.flip === "vertical" && how.turn ? 8 : 0);
+
 /** drawMove draws the arrow from a card to what it becomes, with a sign for each move above it. */
 function drawMove(pen: Pen, how: Change, x: number, mid: number, w: number): void {
   const a = { x: x + 10, y: mid + 22 };
@@ -479,7 +482,7 @@ function drawMove(pen: Pen, how: Change, x: number, mid: number, w: number): voi
       });
     });
   signs.forEach((sign, i) => {
-    sign(x + w / 2, mid - 10 - (signs.length - 1 - i) * 34);
+    sign(x + w / 2, mid - 10 - (signs.length - 1 - i) * 34 - (i === 0 ? liftOf(how) : 0));
   });
 }
 
@@ -839,7 +842,8 @@ export const figure: Kind = {
       (typed.flip && typed.flip !== "none" ? 1 : 0) +
       (typed.turn ? 1 : 0) +
       (typed.swap?.length ?? 0);
-    const top = margin + Math.max(0, signs * 34 - 2 * h + 30);
+    // The signs stand one over another above the arrow: the highest needs room above the cards.
+    const top = margin + Math.max(0, 32 + (signs - 1) * 34 + liftOf(typed) - h);
     const mid = top + h;
     const w = 130;
     drawCard(pen, typed.card, { x: margin + h, y: mid }, h);

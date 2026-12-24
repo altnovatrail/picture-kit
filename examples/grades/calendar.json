@@ -11,11 +11,11 @@
     "why": "weekday order, the date three days later",
     "skills": ["calendar"]
   },
-  { "grade": 3, "why": "dates in one column differ by seven", "skills": ["durations-and-dates"] },
+  { "grade": 3, "why": "dates in one column differ by seven", "skills": ["calendar"] },
   {
     "grade": 3,
     "why": "dates across the end of a thirty-day month",
-    "skills": ["durations-and-dates"]
+    "skills": ["calendar"]
   },
   {
     "grade": 4,
@@ -48,12 +48,12 @@
   {
     "grade": 3,
     "why": "only the first week shows: how many Fridays in June",
-    "skills": ["durations-and-dates"]
+    "skills": ["calendar"]
   },
   {
     "grade": 3,
     "why": "March has 31 days: the weekday of the 1st of April",
-    "skills": ["durations-and-dates"]
+    "skills": ["calendar"]
   },
   {
     "grade": 4,

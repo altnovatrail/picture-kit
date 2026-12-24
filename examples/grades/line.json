@@ -4,7 +4,7 @@
   {
     "grade": 3,
     "why": "seven trees two metres apart, count the gaps",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["posts-and-gaps"]
   },
   { "grade": 1, "why": "a missing part of six metres", "skills": ["posts-and-gaps"] },
   { "grade": 2, "why": "three cuts make four pieces", "skills": ["posts-and-gaps"] },
@@ -78,17 +78,17 @@
   {
     "grade": 3,
     "why": "four cuts make equal pieces of a ten-metre log",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 3,
     "why": "posts three metres apart along 24 metres: how many posts",
-    "skills": ["lengths-gaps-and-bars"]
+    "skills": ["posts-and-gaps"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "up three steps, back one, each turn: turns to the top",
-    "skills": ["number-patterns"]
+    "skills": ["jumps-and-meetings"]
   },
   {
     "grade": 4,
@@ -222,5 +222,28 @@
     "skills": ["posts-and-gaps"]
   },
   { "grade": 2, "why": "five houses in a street: who lives where", "skills": ["who-has-what"] },
-  { "grade": 2, "why": "a frog jumps every second stone of twelve", "skills": ["alternation"] }
+  { "grade": 2, "why": "a frog jumps every second stone of twelve", "skills": ["alternation"] },
+  {
+    "grade": 3,
+    "why": "a queue behind a flag, three places to fill from clues",
+    "skills": ["ordering"]
+  },
+  { "grade": 3, "why": "six empty places of a queue, all to fill", "skills": ["ordering"] },
+  { "grade": 3, "why": "six cousins in order of age, the oldest first", "skills": ["ordering"] },
+  { "grade": 3, "why": "a race once one runner has passed another", "skills": ["ordering"] },
+  {
+    "grade": 3,
+    "why": "rows of seats, each six longer than the one before",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 3,
+    "why": "five fruit over and over: which stands far along",
+    "skills": ["remainders"]
+  },
+  {
+    "grade": 3,
+    "why": "eight trees, the way between two known, the whole asked",
+    "skills": ["posts-and-gaps"]
+  }
 ]

@@ -1,9 +1,9 @@
 [
   { "grade": 1, "why": "five fruits as answers", "skills": ["patterns"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "labelled balls and a can't-tell card as answers",
-    "skills": ["balance-chains"]
+    "skills": ["weighing-and-pouring"]
   },
   { "grade": 2, "why": "number cards up to eight as answers", "skills": ["figure-counting"] },
   { "grade": 1, "why": "five plain shapes as answers", "skills": ["patterns"] },
@@ -63,5 +63,7 @@
   { "grade": 2, "why": "outfits of a hat and a top as picture answers", "skills": ["enumeration"] },
   { "grade": 2, "why": "a fruit and a drink in each answer", "skills": ["enumeration"] },
   { "grade": 2, "why": "a hat, a scarf and a bag in each answer", "skills": ["enumeration"] },
-  { "grade": 2, "why": "two-digit numbers of cards as answers", "skills": ["enumeration"] }
+  { "grade": 2, "why": "two-digit numbers of cards as answers", "skills": ["enumeration"] },
+  { "grade": 3, "why": "four cuts of one figure: which gives equal parts", "skills": ["cutting"] },
+  { "grade": 3, "why": "five shapes of six squares: which folds into a cube", "skills": ["nets"] }
 ]

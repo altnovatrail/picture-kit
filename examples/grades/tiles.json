@@ -2,7 +2,7 @@
   {
     "grade": 3,
     "why": "arc tiles, match colours across the edges",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   { "grade": 2, "why": "which tile is a turned copy of another", "skills": ["mirror-and-turn"] },
   {
@@ -24,7 +24,7 @@
     "skills": ["count-objects"]
   },
   { "grade": 2, "why": "three colours repeating round a ring", "skills": ["patterns"] },
-  { "grade": 3, "why": "hexagon parts growing by a sixth", "skills": ["scales-and-fractions"] },
+  { "grade": 4, "why": "hexagon parts growing by a sixth", "skills": ["fractions-and-charts"] },
   { "grade": 2, "why": "even dot counts up and down round a ring", "skills": ["patterns"] },
   { "grade": 2, "why": "quarter circles on tiles join into circles", "skills": ["pieces"] },
   { "grade": 2, "why": "the right piece for a hole in a chequered floor", "skills": ["pieces"] },

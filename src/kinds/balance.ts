@@ -10,7 +10,8 @@ import { checkThing, count, drawThing, sameThing, type Thing } from "../things.t
 import { listOf } from "../words.ts";
 
 /**
- * A balance: one to four pan balances, side by side, each with the things on
+ * A balance: one to four pan balances, side by side — or, by perLine, on lines
+ * of one or two, so that three stay large on a phone —, each with the things on
  * its two pans and the side it tips to. The scene may also hold its facts,
  * the weight of every thing, which the picture does not show: then the
  * check proves that every balance tips as the weights say.
@@ -32,6 +33,8 @@ export type Scale = {
 export type BalanceScene = {
   kind: "balance";
   scales: Scale[];
+  /** How many balances stand on a line, 1 or 2; without it, all of them. */
+  perLine?: number;
   facts?: { weights: { thing: Thing; weight: number }[] };
 };
 
@@ -145,11 +148,27 @@ export function frameOf(scales: readonly Scale[]): Frame {
   };
 }
 
+/** How wide the foot of a balance is. */
+const foot = 104;
+
+/** Label is how large a balance's name is written, and whether beside its foot or under it. */
+type Label = { size: number; beside: boolean };
+const wideLabel: Label = { size: 18, beside: false };
+/** On a narrow sheet the names stand beside the feet, so that balances under one another stay low. */
+const narrowLabel: Label = { size: 20, beside: true };
+/** The most balances a narrow sheet draws one under another; more stand two on a line. */
+const narrowStack = 3;
+
 /**
  * drawScale draws one balance into a pen of its own, at 0, 0, in its scene's frame: every balance
  * of a scene has its pivot at one height and its foot at one depth, tipped or level.
  */
-function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; height: number } {
+function drawScale(
+  pen: Pen,
+  scale: Scale,
+  frame: Frame,
+  label: Label,
+): { width: number; height: number } {
   const { side, hang, half, drop } = frame;
   const panW = 2 * side;
   const tip = scale.tilt === "level" ? 0 : scale.tilt === "left" ? 1 : -1;
@@ -178,9 +197,9 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
     "stroke-linejoin": "round",
   });
   pen.el("rect", {
-    x: cx - 52,
+    x: cx - foot / 2,
     y: baseY - 12,
-    width: 104,
+    width: foot,
     height: 14,
     rx: 7,
     fill: colors.brown.fill,
@@ -243,13 +262,19 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
       "stroke-linejoin": "round",
     });
   }
-  if (scale.label) pen.text(cx, baseY + 22, pen.tongue.own(scale.label), { size: 18 });
-  return { width: 2 * cx, height: baseY + 2 + margin + (frame.labelled ? 26 : 0) };
+  if (scale.label) {
+    const words = pen.tongue.own(scale.label);
+    if (label.beside)
+      pen.text(cx + foot / 2 + 10, baseY - 4, words, { size: label.size, anchor: "start" });
+    else pen.text(cx, baseY + 22, words, { size: label.size });
+  }
+  const under = frame.labelled && !label.beside ? 26 : 0;
+  return { width: 2 * cx, height: baseY + 2 + margin + under };
 }
 
 export const balance: Kind = {
   kind: "balance",
-  members: ["kind", "scales", "facts"],
+  members: ["kind", "scales", "perLine", "facts"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -269,6 +294,13 @@ export const balance: Kind = {
       oneOf(s.tilt, tilts, `${path}.tilt`, problems);
       if (s.label !== undefined) text(s.label, `${path}.label`, problems, 3);
     });
+    if (scene.perLine !== undefined) {
+      const perLine = int(scene.perLine, "perLine", problems, 1, 2);
+      if (problems.length === 0 && perLine >= scales.length)
+        problems.push(
+          `perLine: the scene has ${scales.length === 1 ? "1 balance" : `${scales.length} balances`}, which stand on one line without it`,
+        );
+    }
     if (scene.facts === undefined || problems.length > 0) return;
     if (!isObj(scene.facts)) {
       problems.push("facts: must hold weights");
@@ -300,17 +332,25 @@ export const balance: Kind = {
   draw(scene: Obj, pen: Pen) {
     const typed = scene as unknown as BalanceScene;
     const frame = frameOf(typed.scales);
+    const stacked = pen.tongue.narrow && typed.scales.length > 1;
+    const label = stacked ? narrowLabel : wideLabel;
     const drawn = typed.scales.map((s) => {
       const sub = pen.sub();
-      return { sub, ...drawScale(sub, s, frame) };
+      return { sub, ...drawScale(sub, s, frame, label) };
     });
-    const height = Math.max(...drawn.map((d) => d.height));
-    let x = 0;
-    for (const d of drawn) {
-      pen.place(d.sub, x, height - d.height);
-      x += d.width + 8;
-    }
-    return { width: x - 8, height };
+    // Every balance of a scene has one size, so the lines and the places on them are all alike.
+    const asked = typed.perLine ?? drawn.length;
+    const perLine = stacked ? Math.min(asked, drawn.length > narrowStack ? 2 : 1) : asked;
+    const width = drawn[0]!.width + 8;
+    // Lines of a narrow sheet share one margin, not two.
+    const height = drawn[0]!.height - (stacked ? margin : 0);
+    drawn.forEach((d, i) => {
+      pen.place(d.sub, (i % perLine) * width, Math.floor(i / perLine) * height);
+    });
+    return {
+      width: Math.min(perLine, drawn.length) * width - 8,
+      height: Math.ceil(drawn.length / perLine) * height + (stacked ? margin : 0),
+    };
   },
   describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as BalanceScene;

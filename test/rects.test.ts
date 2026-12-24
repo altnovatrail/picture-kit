@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   cellsWhere,
   cutsOf,
@@ -20,9 +21,11 @@ import {
   System,
   truthOf,
 } from "../src/kinds/rects-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -733,4 +736,131 @@ test("every limit refuses with its path", () => {
       "facts.widths: one for each column of the grid, 2 of them",
     ],
   );
+});
+
+const ru = new Tongue("ru");
+const inRussian = (scene: Obj) => {
+  assert.deepEqual(refuse(scene), []);
+  return rects.describe(scene, ru);
+};
+/** beneath are the words a picture draws in Russian that hold a word. */
+const beneath = (scene: Obj) =>
+  drawnWords(render(scene, noto, { lang: "ru" }).svg).filter((w) => /[а-я]{4}/.test(w));
+
+test("the words of rectangles in Russian say every part, square, mark, label and fold", () => {
+  assert.equal(
+    inRussian(split),
+    "Прямоугольник, нарисованный не в масштабе, разрезан на 4 части. Линии разрезов образуют сетку из 2 столбцов и 2 рядов; она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху. A — белый прямоугольник, столбец 1, ряд 1, площадь 6 квадратных сантиметров; B — белый прямоугольник, столбец 2, ряд 1, площадь 12 квадратных сантиметров; C — белый прямоугольник, столбец 1, ряд 2, площадь 10 квадратных сантиметров; D — белый прямоугольник, столбец 2, ряд 2, площадь «?».",
+  );
+  assert.equal(
+    inRussian(figure),
+    "Фигура из 2 частей, которые касаются сторонами, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из 2 столбцов и 2 рядов; она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху. Белый квадрат, столбец 1, ряды 1 и 2; белый квадрат, столбец 2, ряд 2. У каждого квадрата на каждой стороне чёрточка: его стороны равны. Скобками отмечены длины: вдоль верхнего края ряда 1, столбец 1 — 6 сантиметров; вдоль правого края столбца 2, ряд 2 — 2 сантиметра. Внизу написано: периметр фигуры — «?».",
+  );
+  assert.equal(
+    inRussian(floor),
+    "Пол, на нём 2 полупрозрачных прямоугольника, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и пола образуют сетку из 3 столбцов и 3 рядов; она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху; пол занимает всю сетку. Синий прямоугольник, столбцы 1 и 2, ряды 1 и 2, площадь 16 квадратных метров; оранжевый прямоугольник, столбцы 2 и 3, ряды 2 и 3, площадь 16 квадратных метров. Внизу написано: площадь пола — 36 квадратных метров; площадь общей части, где прямоугольники лежат друг на друге, — «?»; непокрытая площадь пола — 8 квадратных метров.",
+  );
+  assert.equal(
+    inRussian(sheet),
+    "Лист бумаги, спереди белый, сзади серый, нарисован не в масштабе, на сетке 4 на 2 клетки, которая сохраняет порядок сгибов. Показаны 2 этапа слева направо, между соседними — стрелка. Этап 1: 4 на 2 клетки; столбцы слева направо: 4 белых; периметр 26 сантиметров. Пунктирная линия на расстоянии 1 столбца от правого края: по ней правую часть загибают поверх остального листа. Этап 2: 3 на 2 клетки; столбцы слева направо: 2 белых, 1 серый; периметр «?». Скобкой отмечена длина на первом этапе: вдоль верхнего края ряда 1, столбец 4 — 2 сантиметра.",
+  );
+  const down: Obj = {
+    kind: "rects",
+    frame: [2, 4],
+    back: "blue",
+    folds: [
+      { edge: "top", depth: 1 },
+      { edge: "bottom", depth: 1 },
+    ],
+    facts: { widths: [1, 1], heights: [1, 1, 1, 1] },
+  };
+  assert.match(
+    inRussian(down),
+    /Этап 1: 2 на 4 клетки; ряды сверху вниз: 4 белых\. Пунктирная линия на расстоянии 1 ряда от верхнего края: по ней верхнюю часть загибают .* от нижнего края: по ней нижнюю часть загибают/,
+  );
+  const lone: Obj = {
+    kind: "rects",
+    parts: [{ at: [0, 0, 1, 1], square: true, area: 9, perimeter: "?" }],
+    marks: [{ from: [0, 1], to: [1, 1], length: 3 }],
+    facts: { widths: [3], heights: [3] },
+  };
+  assert.match(
+    inRussian(lone),
+    /^Фигура из 1 части, нарисована .* сетку из 1 столбца и 1 ряда; .* Белый квадрат, столбец 1, ряд 1, площадь 9, периметр «\?»\. У квадрата на каждой стороне чёрточка: его стороны равны\. Скобкой отмечена длина: вдоль нижнего края ряда 1, столбец 1 — 3\.$/,
+  );
+});
+
+test("a picture in Russian writes its units and the lines beneath it in Russian, where the English stand", () => {
+  assert.deepEqual(beneath(floor), [
+    "Площадь пола: 36 м²",
+    "Площадь общей части: ? м²",
+    "Непокрытая площадь пола: 8 м²",
+  ]);
+  assert.deepEqual(beneath(figure), ["Периметр фигуры: ?"]);
+  const drawn = drawnWords(render(split, noto, { lang: "ru" }).svg);
+  assert.ok(drawn.includes("6 см²") && drawn.includes("? см²"), drawn.join(" "));
+  assert.ok(drawnWords(render(sheet, noto, { lang: "ru" }).svg).includes("P = 26 см"));
+  const covered = examples("rects")[11] as Obj;
+  assert.deepEqual(beneath(covered), ["Все 3 квадрата одинаковы.", "Покрытая площадь: ? см²"]);
+  const three = variant(floor, (s) => {
+    (s.parts as unknown as Obj[]).push({ at: [0, 2, 1, 1], fill: "red" });
+    Object.assign(s, { whole: { overlap: 4 } });
+  });
+  assert.deepEqual(beneath(three), ["Площадь общих частей: 4 м²"]);
+  assert.match(inRussian(three), /площадь общих частей, где прямоугольники лежат друг на друге/);
+});
+
+test("identical parts are said in Russian by name, as all of them, or by their fill", () => {
+  const four = (parts: object[]): Obj => ({
+    kind: "rects",
+    frame: [2, 2],
+    parts: (
+      [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ] as const
+    ).map(([x, y], i) => ({
+      at: [x, y, 1, 1],
+      ...parts[i],
+    })),
+    facts: { widths: [2, 2], heights: [3, 3] },
+  });
+  const a = { twin: "a" };
+  const says = (parts: object[], words: string) => {
+    assert.deepEqual(beneath(four(parts)), [words]);
+    const start = `${words[0]!.toLowerCase()}${words.slice(1)}`;
+    assert.ok(
+      inRussian(four(parts)).endsWith(`Внизу написано: ${/^[A-Z]/.test(words) ? words : start}`),
+    );
+  };
+  says([{ ...a, name: "A" }, {}, {}, { ...a, name: "D" }], "A и D одинаковы.");
+  says([a, a, a, a], "Все 4 прямоугольника одинаковы.");
+  const green = { ...a, fill: "green" };
+  says([green, {}, {}, green], "Оба зелёных прямоугольника одинаковы.");
+  says([green, green, {}, green], "3 зелёных прямоугольника одинаковы.");
+  // The longest line there is keeps the picture's width.
+  const row: Obj = {
+    kind: "rects",
+    frame: [12, 1],
+    parts: Array.from({ length: 12 }, (_, i) => ({
+      at: [i, 0, 1, 1],
+      twin: "a",
+      name: "ABCDEFGHIJKL"[i],
+    })),
+    facts: { widths: Array(12).fill(2), heights: [3] },
+  };
+  assert.ok(render(row, noto, { lang: "ru" }).width <= 640);
+});
+
+test("every example of rectangles has its words in Russian, in its text and in its picture", () => {
+  for (const [i, scene] of examples("rects").entries()) {
+    const drawn = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(drawn.alt), [], `example ${i}`);
+    assert.deepEqual(latin(drawnWords(drawn.svg).join(" ")), [], `example ${i}`);
+    assert.ok(drawn.width <= 650, `example ${i}`);
+    const lines = (svg: string) => svg.split("<text").length;
+    assert.equal(lines(drawn.svg), lines(render(scene, noto).svg), `example ${i}`);
+  }
 });

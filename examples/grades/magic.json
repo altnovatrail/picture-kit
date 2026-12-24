@@ -14,12 +14,12 @@
   {
     "grade": 3,
     "why": "find the side sum first, then the missing numbers",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
     "why": "numbers 1 to 9, four lines through the middle",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 4,
@@ -47,12 +47,12 @@
   {
     "grade": 3,
     "why": "equal row and column sharing the middle: place three cards",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 3,
     "why": "each side of four adds to 17: fill the gaps",
-    "skills": ["magic-squares-and-walls"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 4,
@@ -120,5 +120,15 @@
     "skills": ["magic-stars-and-lines"]
   },
   { "grade": 2, "why": "each side of the triangle adds up to 50", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "a row and a column of 40 share the middle", "skills": ["number-puzzles"] }
+  { "grade": 2, "why": "a row and a column of 40 share the middle", "skills": ["number-puzzles"] },
+  {
+    "grade": 3,
+    "why": "each box adds its two circles: opposite boxes make the same",
+    "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 3,
+    "why": "each box adds its two circles: go round from 35",
+    "skills": ["number-puzzles"]
+  }
 ]

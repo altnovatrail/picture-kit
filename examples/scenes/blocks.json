@@ -458,5 +458,32 @@
         "cubes": true
       }
     ]
+  },
+  {
+    "kind": "blocks",
+    "box": [4, 3, 3],
+    "blocks": [
+      {
+        "at": [0, 0, 0],
+        "size": [4, 3, 1],
+        "color": "blue",
+        "cubes": true
+      },
+      {
+        "at": [0, 0, 1],
+        "size": [2, 1, 1],
+        "color": "orange",
+        "cubes": true
+      }
+    ]
+  },
+  {
+    "kind": "blocks",
+    "box": [4, 2, 3],
+    "blocks": [
+      { "at": [0, 0, 0], "size": [4, 2, 1], "color": "green", "cubes": true },
+      { "at": [0, 0, 1], "size": [2, 2, 1], "color": "yellow", "cubes": true },
+      { "at": [0, 0, 2], "size": [1, 2, 1], "color": "red", "cubes": true }
+    ]
   }
 ]

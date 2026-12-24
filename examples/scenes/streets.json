@@ -446,5 +446,15 @@
     "rows": 3,
     "places": [{ "at": [0, 2], "label": "A" }, { "at": [2, 0], "label": "B", "color": "green" }],
     "closed": [[[1, 1], [1, 2]]]
+  },
+  {
+    "kind": "streets",
+    "cols": 4,
+    "rows": 3,
+    "places": [
+      { "at": [0, 2], "label": "A", "thing": "place.tent" },
+      { "at": [3, 0], "label": "B", "thing": "place.house" }
+    ],
+    "things": [{ "at": [1, 1], "thing": "toy.soccer-ball" }]
   }
 ]

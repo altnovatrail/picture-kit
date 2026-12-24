@@ -379,3 +379,29 @@ test("every cut of a card and every example of figure has its words in Russian",
     );
   }
 });
+
+test("the signs of a flip from top to bottom and a turn stand apart, and none leaves the picture", () => {
+  const card: Card = { shape: "square", cut: "vertical", colors: ["orange", "yellow"] };
+  const ys = (svg: string) => {
+    const [, tip] = /V([\d.-]+)M[\d.]+ [\d.-]+L/.exec(svg)!.map(Number);
+    return tip!;
+  };
+  const both = paint({ kind: "figure", card, flip: "vertical", turn: 270, show: "ask" });
+  const flip = /<path d="M[\d.]+ ([\d.-]+)V([\d.-]+)M/.exec(both)!.map(Number);
+  const turn = /<circle cx="[\d.]+" cy="([\d.]+)" r="15" fill="none"/.exec(both)!.map(Number);
+  assert.ok(Number.isFinite(ys(both)));
+  // The arrow's lower head ends 2 px under its line; the circle's top is 15 over its middle.
+  assert.ok(turn[1]! - 15 - (flip[2]! + 2) >= 6, `${flip[2]} and ${turn[1]}`);
+  const four = paint({
+    kind: "figure",
+    card,
+    flip: "vertical",
+    turn: 90,
+    swap: [
+      ["orange", "red"],
+      ["yellow", "blue"],
+    ],
+    show: "ask",
+  });
+  assert.ok(Number(/<path d="M[\d.]+ ([\d.-]+)V[\d.-]+M/.exec(four)![1]) >= 4);
+});

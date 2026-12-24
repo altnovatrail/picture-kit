@@ -1,11 +1,14 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, narrowWide, Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { counted, listRu, noun, plural } from "../ru.ts";
 import { type ColorName, colors, faint, ink, outline, soft, textOn } from "../style.ts";
 import { n } from "../svg.ts";
-import { wordOf } from "../things.ts";
+import { nounOf, wordOf } from "../things.ts";
 import { article, listOf } from "../words.ts";
 
 /**
@@ -92,13 +95,27 @@ export function clockText(minutes: number): string {
 }
 
 /** timeText writes a time as the words say it: "9:30", or "40 min" after the start of the line. */
-export function timeText(s: TimelineScene, t: number): string {
-  return isClock(s) ? clockText(t) : `${t} ${unitOf(s)}`;
+export function timeText(s: TimelineScene, t: number, tongue: Tongue = english): string {
+  return isClock(s) ? clockText(t) : `${t} ${unitWord(s, tongue)}`;
 }
 
-/** lengthText writes a length of time: "45 min", "2 h", "1 day", "3 days". */
-export function lengthText(s: TimelineScene, d: number): string {
+const daysRu = noun("m", "день", "дня", "дней", "дни");
+const unitsRu: Readonly<Record<TimelineUnit, string>> = {
+  min: "мин",
+  h: "ч",
+  day: "дн.",
+  clock: "мин",
+};
+
+/** unitWord is the unit of the line of time, as the picture writes it under the line. */
+function unitWord(s: TimelineScene, tongue: Tongue): string {
+  return tongue.lang === "ru" ? unitsRu[unitOf(s)] : unitOf(s);
+}
+
+/** lengthText writes a length of time: "45 min", "2 h", "1 day", "3 days"; "3 дня" in Russian. */
+export function lengthText(s: TimelineScene, d: number, tongue: Tongue = english): string {
   const unit = unitOf(s);
+  if (tongue.lang === "ru") return unit === "day" ? counted(d, daysRu) : `${d} ${unitsRu[unit]}`;
   if (unit === "clock") return `${d} min`;
   if (unit === "day") return `${d} ${d === 1 ? "day" : "days"}`;
   return `${d} ${unit}`;
@@ -394,9 +411,22 @@ function checkJobs(scene: Obj, problems: Problems): void {
 const rowHeight = 46;
 const barHeight = 26;
 const rowThing = 28;
-const rowLabelSize = 16;
 const smallSize = 14;
-const tickLabelSize = 14;
+/**
+ * Setting is how wide the line of time is drawn, its rows' names with it, the sizes of its words, and
+ * how far apart the labels of its marks stand at least. A narrow sheet takes the narrowest of its
+ * settings that holds the scene and labels as many marks as the wide one, and the wide one when none
+ * does: a line with fewer labels would be harder to read than one with smaller.
+ */
+type Setting = { widest: number; row: number; small: number; tick: number; apart: number };
+const wideSetting: Setting = { widest: 616, row: 16, small: smallSize, tick: 14, apart: 10 };
+const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 520, 560, 616].map((widest) => ({
+  widest,
+  row: 17,
+  small: 16,
+  tick: 15,
+  apart: 5,
+}));
 const rowColors: ColorName[] = [
   "blue",
   "red",
@@ -410,6 +440,7 @@ const rowColors: ColorName[] = [
 const widest = 616;
 
 type BarsLayout = {
+  setting: Setting;
   x0: number;
   x1: number;
   top: number;
@@ -419,13 +450,25 @@ type BarsLayout = {
   problems: string[];
 };
 
-function rowLabelWidth(s: TimelineScene, row: TimelineRow): number {
-  const name = textWidth(row.label, rowLabelSize) + (row.thing ? rowThing + 6 : 0);
-  return Math.max(name, isPeriodic(row) ? textWidth(everyText(s, row), smallSize) : 0);
+function rowLabelWidth(
+  s: TimelineScene,
+  row: TimelineRow,
+  tongue: Tongue,
+  setting: Setting,
+): number {
+  const name = textWidth(tongue.own(row.label), setting.row) + (row.thing ? rowThing + 6 : 0);
+  return Math.max(name, isPeriodic(row) ? textWidth(everyText(s, row, tongue), setting.small) : 0);
 }
 
-function everyText(s: TimelineScene, row: TimelineRow): string {
+function everyText(s: TimelineScene, row: TimelineRow, tongue: Tongue): string {
+  if (tongue.lang === "ru") return onceIn(s, row.every!);
   return `every ${lengthText(s, row.every!)}`;
+}
+
+/** onceIn says how often in Russian: "раз в 15 мин", "раз в час". */
+function onceIn(s: TimelineScene, d: number): string {
+  if (d === 1) return unitOf(s) === "h" ? "раз в час" : "раз в минуту";
+  return `раз в ${lengthText(s, d, new Tongue("ru"))}`;
 }
 
 function tickText(s: TimelineScene, t: number): string {
@@ -439,24 +482,35 @@ function isRound(s: TimelineScene, d: number): boolean {
   return [1, 2, 2.5, 5].includes(d / e);
 }
 
-function barsLayout(s: TimelineScene): BarsLayout {
+function barsLayout(s: TimelineScene, tongue: Tongue = english): BarsLayout {
+  const wide = barsLayoutIn(s, tongue, wideSetting);
+  if (!tongue.narrow) return wide;
+  const lays = narrowSettings.map((setting) => barsLayoutIn(s, tongue, setting));
+  return lays.find((l) => l.problems.length === 0 && l.labelEvery <= wide.labelEvery) ?? wide;
+}
+
+function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsLayout {
+  const { widest, small: smallSize, tick: tickLabelSize, row: rowLabelSize } = setting;
   const problems: string[] = [];
   const rows = s.rows!;
   const from = timeOf(s.from!);
   const to = timeOf(s.to!);
   const step = stepOf(s);
-  const unitLabel = isClock(s) ? 0 : textWidth(unitOf(s), tickLabelSize);
-  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r)));
+  const unitLabel = isClock(s) ? 0 : textWidth(unitWord(s, tongue), tickLabelSize);
+  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)));
   const x0 = margin + labels + 18;
   const last = textWidth(tickText(s, to), tickLabelSize) / 2;
   const x1 = margin + widest - last;
+  // English labels are short enough by their count of letters; a translation may be longer.
+  if (x1 - x0 < widest / 2)
+    problems.push("rows: their labels leave too little room for the line of time; shorten them");
   const scale = (x1 - x0) / (to - from);
   const ticks = (to - from) / step;
   const tickWidth =
     Math.max(
       textWidth(tickText(s, from), tickLabelSize),
       textWidth(tickText(s, to), tickLabelSize),
-    ) + 10;
+    ) + setting.apart;
   // Labels go on every k-th mark: the fewest that leave room for them, a round number of the unit
   // apart if one fits, as every hour of a clock.
   const fits = (k: number) => k * step * scale >= tickWidth && ticks % k === 0;
@@ -467,7 +521,7 @@ function barsLayout(s: TimelineScene): BarsLayout {
     barsOf(row).forEach((b, j) => {
       const w = (b.end - b.start) * scale;
       const label = row.bars![j]!.label;
-      if (label !== undefined && textWidth(label, smallSize) + 10 > w)
+      if (label !== undefined && textWidth(tongue.own(label), smallSize) + 10 > w)
         problems.push(
           `rows[${i}].bars[${j}].label: "${label}" is too wide for its bar; shorten it`,
         );
@@ -477,32 +531,35 @@ function barsLayout(s: TimelineScene): BarsLayout {
   if (s.slot !== undefined) {
     const w =
       slotWidth(s, scale) +
-      textWidth(slotTitle(s), rowLabelSize) +
+      textWidth(slotTitle(s, tongue), rowLabelSize) +
       10 +
-      (s.means ? meansWidth(s) + 24 : 0);
+      (s.means ? 30 + textWidth(meansWord(s, tongue), smallSize) + 24 : 0);
     if (w > widest - labels - 18)
       problems.push("slot: its label and bar do not fit above the line of time; shorten its label");
   }
   const top = margin + header;
   const height = top + rows.length * rowHeight + 34 + margin;
-  return { x0, x1, top, scale, labelEvery, height, problems };
+  return { setting, x0, x1, top, scale, labelEvery, height, problems };
 }
 
-function slotTitle(s: TimelineScene): string {
-  return `${s.slot!.label}, ${lengthText(s, s.slot!.length)}:`;
+function slotTitle(s: TimelineScene, tongue: Tongue): string {
+  return `${tongue.own(s.slot!.label)}, ${lengthText(s, s.slot!.length, tongue)}:`;
 }
 
 function slotWidth(s: TimelineScene, scale: number): number {
   return Math.max(s.slot!.length * scale, 30);
 }
 
-function meansWidth(s: TimelineScene): number {
-  return 30 + textWidth(s.means!, smallSize);
-}
+const meansRu = { busy: "занято", free: "свободно" } as const;
+const meansWord = (s: TimelineScene, tongue: Tongue): string =>
+  tongue.lang === "ru" ? meansRu[s.means!] : s.means!;
 
 function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number } {
-  const lay = barsLayout(s);
+  const lay = barsLayout(s, pen.tongue);
+  // The check laid the scene out in English; another language's words may need more room.
+  if (lay.problems.length > 0) throw new SceneError(lay.problems);
   const { x0, x1, top, scale } = lay;
+  const { widest, small: smallSize, tick: tickLabelSize, row: rowLabelSize } = lay.setting;
   const rows = s.rows!;
   const from = timeOf(s.from!);
   const to = timeOf(s.to!);
@@ -542,7 +599,11 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
     class: "axis",
   });
   if (!isClock(s))
-    pen.text(x0 - 18, bottom + 22, unitOf(s), { size: tickLabelSize, weight: 600, anchor: "end" });
+    pen.text(x0 - 18, bottom + 22, unitWord(s, pen.tongue), {
+      size: tickLabelSize,
+      weight: 600,
+      anchor: "end",
+    });
   rows.forEach((row, i) => {
     const cy = top + i * rowHeight + rowHeight / 2;
     const color = rowColors[i % rowColors.length]!;
@@ -553,9 +614,9 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
       pen.emoji(objects[row.thing]!.code, lx + rowThing / 2, nameY, rowThing);
       lx += rowThing + 6;
     }
-    pen.text(lx, nameY, row.label, { size: rowLabelSize, anchor: "start" });
+    pen.text(lx, nameY, pen.tongue.own(row.label), { size: rowLabelSize, anchor: "start" });
     if (periodic) {
-      pen.text(margin, cy + 12, everyText(s, row), {
+      pen.text(margin, cy + 12, everyText(s, row, pen.tongue), {
         size: smallSize,
         weight: 600,
         anchor: "start",
@@ -595,7 +656,10 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
       });
       const label = row.bars![j]!.label;
       if (label !== undefined)
-        pen.text((x(b.start) + x(b.end)) / 2, cy, label, { size: smallSize, fill: textOn(color) });
+        pen.text((x(b.start) + x(b.end)) / 2, cy, pen.tongue.own(label), {
+          size: smallSize,
+          fill: textOn(color),
+        });
     });
   });
   drawHeader(s, pen, lay);
@@ -615,7 +679,10 @@ function drawHeader(s: TimelineScene, pen: Pen, lay: BarsLayout): void {
       stroke: ink,
       "stroke-width": 2,
     });
-    pen.text(lay.x0 + 30, cy, s.means, { size: smallSize, anchor: "start" });
+    pen.text(lay.x0 + 30, cy, meansWord(s, pen.tongue), {
+      size: lay.setting.small,
+      anchor: "start",
+    });
   }
   if (s.slot === undefined) return;
   const w = slotWidth(s, lay.scale);
@@ -634,7 +701,7 @@ function drawHeader(s: TimelineScene, pen: Pen, lay: BarsLayout): void {
   });
   pen.text(bx + w / 2, cy, "?", { size: 18 });
   pen.add("</g>");
-  pen.text(bx - 10, cy, slotTitle(s), { size: rowLabelSize, anchor: "end" });
+  pen.text(bx - 10, cy, slotTitle(s, pen.tongue), { size: lay.setting.row, anchor: "end" });
 }
 
 // --- drawing jobs -----------------------------------------------------------------------------
@@ -659,10 +726,10 @@ type JobsLayout = {
   problems: string[];
 };
 
-function cardWidth(s: TimelineScene): number {
+function cardWidth(s: TimelineScene, tongue: Tongue): number {
   const words = s.jobs!.flatMap((j) => [
-    textWidth(j.label, jobLabelSize),
-    j.length === undefined ? 0 : textWidth(lengthText(s, j.length), smallSize) + 16,
+    textWidth(tongue.own(j.label), jobLabelSize),
+    j.length === undefined ? 0 : textWidth(lengthText(s, j.length, tongue), smallSize) + 16,
   ]);
   return Math.max(76, ...words.map((w) => w + 14));
 }
@@ -692,10 +759,14 @@ const passHeight = 20;
  * jobsLayout puts the cards in columns, an arrow that skips a column through a place of its own
  * there, and orders each column by where the nodes before it stand, so that arrows cross little.
  */
-function jobsLayout(s: TimelineScene, levels: readonly number[]): JobsLayout {
+function jobsLayout(
+  s: TimelineScene,
+  levels: readonly number[],
+  tongue: Tongue = english,
+): JobsLayout {
   const problems: string[] = [];
   const jobs = s.jobs!;
-  const w = cardWidth(s);
+  const w = cardWidth(s, tongue);
   const columns = columnsOf(s, levels);
   const count = Math.max(...columns) + 1;
   const nodes: Node[] = jobs.map((_, j) => ({ job: j, before: [] }));
@@ -776,6 +847,7 @@ function jobsLayout(s: TimelineScene, levels: readonly number[]): JobsLayout {
   };
 }
 
+const workersRu = noun("m", "работник", "работника", "работников", "работники");
 const workerThings = ["person.girl", "person.boy", "person.child", "person.girl"];
 
 function drawArrow(pen: Pen, points: readonly P[]): void {
@@ -803,11 +875,17 @@ function drawArrow(pen: Pen, points: readonly P[]): void {
 
 function drawJobs(s: TimelineScene, pen: Pen): { width: number; height: number } {
   const levels = levelsOf(s) as { levels: number[] };
-  const lay = jobsLayout(s, levels.levels);
+  const lay = jobsLayout(s, levels.levels, pen.tongue);
+  if (lay.problems.length > 0) throw new SceneError(lay.problems);
   const { w, at } = lay;
   if (s.workers !== undefined) {
     const cy = margin + 18;
-    const title = s.workers === 1 ? "1 worker:" : `${s.workers} workers:`;
+    const title =
+      pen.tongue.lang === "ru"
+        ? `${counted(s.workers, workersRu)}:`
+        : s.workers === 1
+          ? "1 worker:"
+          : `${s.workers} workers:`;
     pen.text(margin, cy, title, { size: jobLabelSize, anchor: "start" });
     let x = margin + textWidth(title, jobLabelSize) + 8;
     for (let k = 0; k < s.workers; k++) {
@@ -834,9 +912,11 @@ function drawJobs(s: TimelineScene, pen: Pen): { width: number; height: number }
     });
     pen.add("</g>");
     if (job.thing) pen.emoji(objects[job.thing]!.code, x + w / 2, y + 22, jobThing);
-    pen.text(x + w / 2, y + (job.thing ? 50 : 34), job.label, { size: jobLabelSize });
+    pen.text(x + w / 2, y + (job.thing ? 50 : 34), pen.tongue.own(job.label), {
+      size: jobLabelSize,
+    });
     if (job.length !== undefined) {
-      const words = lengthText(s, job.length);
+      const words = lengthText(s, job.length, pen.tongue);
       const pw = textWidth(words, smallSize) + 14;
       pen.el("rect", {
         x: x + (w - pw) / 2,
@@ -904,9 +984,62 @@ function sayJobs(s: TimelineScene): string {
   return parts.join(" ");
 }
 
+// --- the words in Russian ---------------------------------------------------------------------
+
+function sayRowRu(s: TimelineScene, row: TimelineRow, tongue: Tongue): string {
+  const time = (t: number) => timeText(s, t, tongue);
+  const name = `${tongue.own(row.label)}${row.thing ? ` (${nounOf(row.thing).one})` : ""}`;
+  if (isPeriodic(row)) {
+    const last = row.last === undefined ? "" : `, последнее — ${time(timeOf(row.last))}`;
+    return `${name}: первое отправление — ${time(timeOf(row.first!))}, затем ${onceIn(s, row.every!)}${last}`;
+  }
+  const bars = barsOf(row).map((b, j) => {
+    const { label } = row.bars![j]!;
+    return `с ${time(b.start)} до ${time(b.end)}${label === undefined ? "" : ` (${tongue.own(label)})`}`;
+  });
+  return `${name}: ${listRu(bars)}`;
+}
+
+function sayBarsRu(s: TimelineScene, tongue: Tongue): string {
+  const from = timeOf(s.from!);
+  const to = timeOf(s.to!);
+  const span = isClock(s)
+    ? `с ${clockText(from)} до ${clockText(to)}`
+    : `от ${from} до ${timeText(s, to, tongue)}`;
+  const parts = [`Линия времени ${span}, деления через ${lengthText(s, stepOf(s), tongue)}.`];
+  if (s.means)
+    parts.push(`Полоски показывают, когда каждый ${s.means === "busy" ? "занят" : "свободен"}.`);
+  parts.push(`Ряды сверху вниз: ${s.rows!.map((r) => sayRowRu(s, r, tongue)).join("; ")}.`);
+  if (s.slot)
+    parts.push(
+      `Над линией пунктирная полоска со знаком вопроса: ${tongue.own(s.slot.label)}, ${lengthText(s, s.slot.length, tongue)}, а когда — не сказано.`,
+    );
+  return parts.join(" ");
+}
+
+function sayJobsRu(s: TimelineScene, tongue: Tongue): string {
+  const jobs = s.jobs!.map((j) => {
+    const name = `${tongue.own(j.label)}${j.thing ? ` (${nounOf(j.thing).one})` : ""}`;
+    return j.length === undefined ? name : `${name}, ${lengthText(s, j.length, tongue)}`;
+  });
+  const timed = s.jobs!.some((j) => j.length !== undefined);
+  const parts = [`${timed ? "Дела и сколько длится каждое" : "Дела"}: ${jobs.join("; ")}.`];
+  if (s.arrows?.length)
+    parts.push(
+      `Стрелка идёт от дела к тому, которое можно начать только после него: ${s.arrows.map((a) => `сначала «${tongue.own(a.from)}», потом «${tongue.own(a.to)}»`).join("; ")}.`,
+    );
+  else parts.push("Ни одно дело не ждёт другого.");
+  if (s.workers !== undefined)
+    parts.push(
+      `Одновременно ${plural(s.workers, "работает", "работают", "работают")} ${counted(s.workers, workersRu)}, каждый делает одно дело за раз, а начатое дело доводят до конца.`,
+    );
+  return parts.join(" ");
+}
+
 export const timeline: Kind = {
   kind: "timeline",
   members: ["kind", "style", "unit", ...barMembers, ...jobMembers],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -921,8 +1054,10 @@ export const timeline: Kind = {
     const s = scene as unknown as TimelineScene;
     return styleOf(s) === "bars" ? drawBars(s, pen) : drawJobs(s, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as TimelineScene;
+    if (tongue.lang === "ru")
+      return styleOf(s) === "bars" ? sayBarsRu(s, tongue) : sayJobsRu(s, tongue);
     return styleOf(s) === "bars" ? sayBars(s) : sayJobs(s);
   },
 };

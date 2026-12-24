@@ -579,5 +579,85 @@
     ],
     "labels": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
     "jumps": [{ "from": 2, "to": 4 }, { "from": 4, "to": 6 }]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "thing.flag",
+      "person.boy",
+      { "ask": true },
+      { "ask": true },
+      "person.girl",
+      { "ask": true },
+      "person.girl"
+    ],
+    "labels": ["", "Max", "", "", "Ada", "", "Liv"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "ask": true },
+      { "ask": true },
+      { "ask": true },
+      { "ask": true },
+      { "ask": true },
+      { "ask": true }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "person.boy",
+      "person.girl",
+      "person.boy",
+      "person.boy",
+      "person.girl",
+      "person.girl"
+    ],
+    "labels": ["Ravi", "Eva", "Omar", "Leo", "Ida", "Tess"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.girl", "person.boy", "person.boy", "person.girl", "person.child"],
+    "labels": ["Una", "Dan", "Raj", "Bea", "Kit"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [{ "card": "4" }, { "card": "10" }, { "card": "16" }, { "card": "22" }]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "fruit.apple",
+      "fruit.banana",
+      "fruit.lemon",
+      "fruit.kiwi",
+      "fruit.pear",
+      "fruit.apple",
+      "fruit.banana",
+      "fruit.lemon",
+      "fruit.kiwi",
+      "fruit.pear"
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree",
+      "nature.tree"
+    ]
   }
 ]

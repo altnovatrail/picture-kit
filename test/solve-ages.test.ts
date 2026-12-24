@@ -119,6 +119,115 @@ test("every kind of clue and time is kept, the ages found one from another", () 
   );
 });
 
+const times = (who: string, n: number, of: string, when: object = {}) => ({
+  who,
+  times: n,
+  of,
+  ...when,
+});
+
+test("a clue of times as old holds at its time, found from either person", () => {
+  // Dad is 4 times as old as Nia, and 27 years older: 36 and 9.
+  const older = { who: "Dad", older: "Nia", by: 27 };
+  assert.deepEqual(
+    answer({ ask: "age", who: "Nia" }, given(["Dad", "Nia"], times("Dad", 4, "Nia"), older)),
+    { number: 9 },
+  );
+  assert.deepEqual(
+    answer(
+      { ask: "age", who: "Dad" },
+      given(["Nia", "Dad"], age("Nia", 7), times("Dad", 4, "Nia", { in: 2 })),
+    ),
+    { number: 34 },
+  );
+  assert.deepEqual(
+    answer(
+      { ask: "age", who: "Nia" },
+      given(["Nia", "Dad"], age("Dad", 34), times("Dad", 5, "Nia", { ago: 4 })),
+    ),
+    { number: 10 },
+  );
+  // 35 is no whole number of times 4, so no whole age of Nia keeps the clue.
+  assert.equal(
+    answer(
+      { ask: "age", who: "Nia" },
+      given(["Nia", "Dad"], age("Dad", 35), times("Dad", 4, "Nia")),
+    ),
+    "no ages keep every clue",
+  );
+  // Both 3 years ago: Nia, 3 now, was not yet 1 year old then.
+  assert.equal(
+    answer(
+      { ask: "age", who: "Dad" },
+      given(["Nia", "Dad"], age("Nia", 3), times("Dad", 4, "Nia", { ago: 3 })),
+    ),
+    "no ages keep every clue",
+  );
+  const open = prove(
+    "ages",
+    undefined,
+    { ask: "age", who: "Dad" },
+    given(["Dad", "Nia"], times("Dad", 4, "Nia")),
+  );
+  assert.ok(!open.proved && open.candidates.length === 25);
+});
+
+test("years until, and since, one is so many times as old as another", () => {
+  const family = (dad: number, nia: number) =>
+    given(["Dad", "Nia"], age("Dad", dad), age("Nia", nia));
+  const until = (n: number) => ({ ask: "years-until", ...times("Dad", n, "Nia") });
+  const ago = (n: number) => ({ ask: "years-ago", ...times("Dad", n, "Nia") });
+  assert.deepEqual(answer(until(4), family(33, 3)), { number: 7 });
+  assert.deepEqual(answer(ago(4), family(40, 13)), { number: 4 });
+  assert.equal(
+    answer(until(4), family(34, 3)),
+    "Dad is not 4 times as old as Nia a whole number of years from now",
+  );
+  // 4 times as old now, so neither from now nor before now.
+  assert.equal(
+    answer(until(4), family(32, 8)),
+    "Dad is not 4 times as old as Nia a whole number of years from now",
+  );
+  assert.equal(
+    answer(ago(4), family(32, 8)),
+    "Dad is not 4 times as old as Nia a whole number of years before now",
+  );
+  // Twins, or a younger one, would have been so 0 or fewer years after a birth.
+  assert.equal(answer(ago(2), family(8, 8)), "someone it names was not yet 1 year old then");
+  assert.equal(answer(until(2), family(90, 30)), "Dad would be 120 then, more than 100");
+  const task = {
+    solver: "ages",
+    question: until(4),
+    givens: family(33, 3),
+    options: [7, 9, 10, 21, 30].map((number) => ({ number })),
+    key: 0,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("the years of times as old agree with trying every year", () => {
+  for (let who = 1; who <= 60; who += 1)
+    for (let of = 1; of <= 20; of += 3)
+      for (const n of [2, 3, 5, 9])
+        for (const [q, way] of [
+          ["years-until", 1],
+          ["years-ago", -1],
+        ] as const) {
+          const years: number[] = [];
+          for (let y = 1; y <= 100; y++) {
+            const [a, b] = [who + way * y, of + way * y];
+            if (a >= 1 && b >= 1 && a <= 100 && a === n * b) years.push(y);
+          }
+          const got = answer(
+            { ask: q, ...times("Dad", n, "Nia") },
+            given(["Dad", "Nia"], age("Dad", who), age("Nia", of)),
+          );
+          if (years.length === 1) assert.deepEqual(got, { number: years[0] });
+          else assert.equal(typeof got, "string");
+          assert.ok(years.length < 2);
+        }
+});
+
 test("a question the worlds answer two ways, or none, proves nothing", () => {
   const p = prove(
     "ages",
@@ -230,7 +339,32 @@ test("each wrong question, givens or scene is refused with its path", () => {
   );
   assert.deepEqual(
     refused({ ask: "years-until", who: "Ana", is: 20 }, given(["Ana"], age("Ana", 6))),
-    ["question: years-until takes who and age, or sum and is"],
+    ["question: years-until takes who and age, or sum and is, or who, times and of"],
+  );
+  assert.deepEqual(
+    refused(
+      { ask: "years-until", who: "Ana", age: 9, times: 2, of: "Bo" },
+      given(["Ana"], age("Ana", 6)),
+    ),
+    ["question: years-until takes who and age, or sum and is, or who, times and of"],
+  );
+  assert.deepEqual(
+    refused(
+      { ask: "years-until", who: "Ana", times: 10, of: "Ana" },
+      given(["Ana"], { who: "Ana", times: 1, of: "Bo", by: 2, in: 0 }),
+    ),
+    [
+      "givens.clues[0].by: not a member of a clue of times as old",
+      "givens.clues[0].times: must be from 2 to 9",
+      "givens.clues[0].of: must be one of givens.people",
+      "givens.clues[0].in: must be from 1 to 50",
+      "question.times: must be from 2 to 9",
+      "question.of: is the same person as who",
+    ],
+  );
+  assert.deepEqual(
+    refused({ ask: "years-ago", who: "Ana", times: 2 }, given(["Ana"], age("Ana", 6))),
+    ["question.of: must be one of givens.people"],
   );
   assert.deepEqual(
     refused({ ask: "years-ago", sum: ["Ana", "Bo"], is: 200 }, given(["Ana"], age("Ana", 6))),

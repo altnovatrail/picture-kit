@@ -66,5 +66,7 @@
   { "grade": 1, "why": "two views; find the building that gives both", "skills": ["views"] },
   { "grade": 1, "why": "two places, three rows; the view from the left", "skills": ["views"] },
   { "grade": 2, "why": "a building of two rows seen from the back", "skills": ["views"] },
-  { "grade": 2, "why": "a plan with a hidden stack and the front view", "skills": ["views"] }
+  { "grade": 2, "why": "a plan with a hidden stack and the front view", "skills": ["views"] },
+  { "grade": 3, "why": "front and left alone: the most cubes there can be", "skills": ["views"] },
+  { "grade": 3, "why": "front and left alone: the fewest cubes there can be", "skills": ["views"] }
 ]

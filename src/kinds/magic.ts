@@ -60,15 +60,27 @@ import {
  * facts may give every slot's value: the check then proves that the shown
  * numbers agree, that the lines add up to their tags — or, with no sums, all
  * to one sum — and that the open slots take cards of the pool.
+ *
+ * rule "neighbours" makes a ring of a triangle or a square of perSide 3 with
+ * no centre, its slots in the same order, a corner and the middle of a side
+ * in turn: the number in the middle of a side is the sum of the two corners
+ * beside it, the last slot standing between the one before it and the first.
+ * The corners are drawn as circles and the middles as boxes, whatever slot
+ * says; a slot shows a number up to 1000. It takes no sums and no pool, and
+ * facts then prove the boxes, not lines of one sum. Without rule the lines
+ * add up as above.
  */
 export const magicShapes = ["triangle", "square", "star", "wheel", "cross", "grid"] as const;
 export type MagicShape = (typeof magicShapes)[number];
 export const slotLooks = ["circle", "box"] as const;
 export type SlotLook = (typeof slotLooks)[number];
+export const magicRules = ["neighbours"] as const;
+export type MagicRule = (typeof magicRules)[number];
 export type Sum = number | null | { ask: true };
 export type MagicScene = {
   kind: "magic";
   shape: MagicShape;
+  rule?: MagicRule;
   perSide?: number;
   centre?: boolean;
   points?: number;
@@ -86,6 +98,8 @@ export type MagicScene = {
 };
 
 const limits = { biggest: 999, chars: 3 };
+/** A box of a ring of neighbours may hold more than the numbers of the other figures. */
+const ringLimits = { biggest: 1000, chars: 3 };
 /** A circle slot's radius; a box slot is as wide as a circle. */
 const radius = 24;
 /** A cell's side, in a cross or a grid. */
@@ -93,6 +107,7 @@ const cell = 58;
 
 // The members only some shapes have, and the shapes that have them.
 const owners: Record<string, readonly MagicShape[]> = {
+  rule: ["triangle", "square"],
   perSide: ["triangle", "square"],
   centre: ["triangle"],
   points: ["star"],
@@ -513,6 +528,12 @@ function isFlag(value: unknown): boolean {
   return value === undefined || typeof value === "boolean";
 }
 
+/** lookAt is how a slot of a figure with no cells is drawn: in a ring of neighbours, a corner a circle, a middle a box. */
+function lookAt(s: MagicScene, i: number): SlotLook {
+  if (s.rule === undefined) return s.slot ?? "circle";
+  return i % 2 === 0 ? "circle" : "box";
+}
+
 function lookOf(s: MagicScene): "circle" | "box" | "cell" {
   return s.shape === "cross" || s.shape === "grid" ? "cell" : (s.slot ?? "circle");
 }
@@ -565,10 +586,13 @@ function describeRu(s: MagicScene, f: Figure): string {
       const p = s.perSide ?? 3;
       const what = s.shape === "triangle" ? "Треугольник" : "Квадрат";
       const corner = `${adjective("каждый")[g]} ${adjective("угловой")[g]} ${word.one}`;
+      const half = count / 2;
       out.push(
-        s.centre
-          ? `${what}: ${counted(count, word)}, по ${p} на каждой стороне, ${corner} стоит на двух сторонах, и ещё 1 в середине, на трёх линиях, которые соединяют каждый угол с серединой противоположной стороны.`
-          : `${what}: ${counted(count, word)}, по ${p} на каждой стороне; ${corner} стоит на двух сторонах.`,
+        s.rule
+          ? `${what}: ${counted(half, slotsRu.circle.word)} в углах и ${counted(half, slotsRu.box.word)} в серединах сторон; число в каждом окошке — сумма чисел в двух кружках рядом с ним.`
+          : s.centre
+            ? `${what}: ${counted(count, word)}, по ${p} на каждой стороне, ${corner} стоит на двух сторонах, и ещё 1 в середине, на трёх линиях, которые соединяют каждый угол с серединой противоположной стороны.`
+            : `${what}: ${counted(count, word)}, по ${p} на каждой стороне; ${corner} стоит на двух сторонах.`,
       );
       out.push(...f.lines.map(read));
       break;
@@ -630,6 +654,7 @@ export const magic: Kind = {
   members: [
     "kind",
     "shape",
+    "rule",
     "perSide",
     "centre",
     "points",
@@ -658,7 +683,16 @@ export const magic: Kind = {
     const sized = problems.length;
     for (const flag of ["centre", "diagonals"])
       if (!isFlag(scene[flag])) problems.push(`${flag}: must be true or false`);
-    if (scene.perSide !== undefined) int(scene.perSide, "perSide", problems, 3, 5);
+    if (scene.rule !== undefined) {
+      oneOf(scene.rule, magicRules, "rule", problems);
+      const ring = "a figure of the rule neighbours";
+      if (scene.perSide !== undefined && scene.perSide !== 3)
+        problems.push(`perSide: ${ring} has 3 on each side`);
+      if (scene.centre === true) problems.push(`centre: ${ring} has no middle place`);
+      if (scene.sums !== undefined)
+        problems.push(`sums: ${ring} has no line sums; each box is the sum of its two circles`);
+      if (scene.pool !== undefined) problems.push(`pool: ${ring} takes no cards`);
+    } else if (scene.perSide !== undefined) int(scene.perSide, "perSide", problems, 3, 5);
     if (scene.points !== undefined) int(scene.points, "points", problems, 5, 6);
     if (scene.lines !== undefined) int(scene.lines, "lines", problems, 2, 4);
     if (scene.perArm !== undefined) int(scene.perArm, "perArm", problems, 1, 2);
@@ -680,7 +714,7 @@ export const magic: Kind = {
     if (!Array.isArray(scene.slots) || slots.length !== count)
       problems.push(`slots: must hold ${count} entries, one for each place, ${order[shape]}`);
     slots.forEach((e, i) => {
-      checkEntry(e, `slots[${i}]`, problems, limits);
+      checkEntry(e, `slots[${i}]`, problems, typed.rule ? ringLimits : limits);
     });
     if (scene.sums !== undefined) {
       const k = f.lines.length;
@@ -726,6 +760,14 @@ export const magic: Kind = {
       if (shown !== undefined && shown !== known[i])
         problems.push(`facts.values[${i}]: slots[${i}] shows ${shown}, not ${known[i]}`);
     });
+    if (typed.rule) {
+      for (const [a, box, b] of magicLines(typed) as [number, number, number][])
+        if (known[box] !== known[a]! + known[b]!)
+          problems.push(
+            `facts.values[${box}]: the box holds ${known[box]}, and the two circles beside it make ${known[a]! + known[b]!}`,
+          );
+      return;
+    }
     const totals = f.lines.map((l) => l.at.reduce((sum, j) => sum + known[j]!, 0));
     if (typed.sums)
       typed.sums.forEach((sum, i) => {
@@ -809,7 +851,7 @@ export const magic: Kind = {
       });
     } else
       s.slots.forEach((e, i) => {
-        drawSlot(sub, e, f.slots[i]!, look);
+        drawSlot(sub, e, f.slots[i]!, lookAt(s, i));
       });
     s.sums?.forEach((sum, i) => {
       const text = sumText(sum);
@@ -850,9 +892,11 @@ export const magic: Kind = {
         const p = s.perSide ?? 3;
         const what = s.shape === "triangle" ? "A triangle" : "A square";
         out.push(
-          s.centre
-            ? `${what} of ${plural(count, noun, nouns)}: ${p} on each side, each corner ${noun} on two sides, and 1 more in the middle, on the three lines that join each corner to the middle of the side across.`
-            : `${what} of ${plural(count, noun, nouns)}, ${p} on each side; each corner ${noun} is on two sides.`,
+          s.rule
+            ? `${what} of ${count / 2} circles at its corners and ${count / 2} boxes in the middles of its sides; each box is the sum of the two circles beside it.`
+            : s.centre
+              ? `${what} of ${plural(count, noun, nouns)}: ${p} on each side, each corner ${noun} on two sides, and 1 more in the middle, on the three lines that join each corner to the middle of the side across.`
+              : `${what} of ${plural(count, noun, nouns)}, ${p} on each side; each corner ${noun} is on two sides.`,
         );
         out.push(...f.lines.map(read));
         break;

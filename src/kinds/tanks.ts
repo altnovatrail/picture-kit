@@ -4,7 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { arrowHead, drawTap, tag } from "./containers.ts";
 import { mix, tones } from "./cubes.ts";
@@ -1124,7 +1124,7 @@ function unitsOf(items: readonly Sinker[]): string[] {
     .flatMap((s) => {
       const one = isBlock(s)
         ? JSON.stringify({ block: s.block, color: s.color ?? "red" })
-        : JSON.stringify({ stone: s.stone, thing: thingOf(s) });
+        : thingKey({ stone: s.stone, thing: thingOf(s) });
       return Array.from({ length: s.count ?? 1 }, () => one);
     })
     .sort((a, b) => a.localeCompare(b));

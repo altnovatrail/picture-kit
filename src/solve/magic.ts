@@ -2,7 +2,8 @@ import { type MagicScene, magicLines } from "../kinds/magic.ts";
 import { contentOf, type Entry, numberOf } from "../kinds/magic-parts.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { thingKey } from "../things.ts";
+import { noScene, type Proof, type Solver, several, solved, unsolved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
 
 /**
@@ -25,6 +26,16 @@ import { askOf, sceneless } from "./question.ts";
  * the search stops after 1000000 tries. The answer is proved when every
  * filling gives the asked place one number; when they give it more, those
  * are the candidates. It reads the places, the sums and the pool.
+ *
+ * In a figure of the rule neighbours each box, the middle of a side, is the
+ * sum of the two circles beside it, the corners, and slot asks a circle or a
+ * box, with no givens. The circles take whole numbers from 0, every number
+ * the boxes shown allow, places with the same text or thing one number; the
+ * boxes that show none follow, and a figure that only a box over 1000 fills
+ * has no answer. An empty circle beside no box that shows a number is
+ * refused. The answer is proved when every filling gives the asked place one
+ * number, though the circles may take many; when fillings give it more, at
+ * most the ten smallest are the candidates.
  */
 export type MagicQuestion = { ask: "slot" };
 
@@ -44,7 +55,7 @@ function tieOf(e: Entry): string | undefined {
   if (numberOf(e) !== undefined) return undefined;
   const c = contentOf(e);
   if (c.text !== undefined) return `text ${c.text}`;
-  if (c.thing !== undefined) return `thing ${JSON.stringify(c.thing)}`;
+  if (c.thing !== undefined) return `thing ${thingKey(c.thing)}`;
   return undefined;
 }
 
@@ -87,6 +98,19 @@ function check(question: unknown, givens: unknown, scene: MagicScene | undefined
     problems.push(
       `slots: slot needs exactly one {"ask": true}, the place it asks; the figure has ${asks}`,
     );
+  if (scene.rule) {
+    if ((givens as MagicGivens | undefined)?.sum !== undefined)
+      problems.push("givens.sum: a figure of the rule neighbours has no line sums");
+    const sides = ringOf(scene);
+    scene.slots.forEach((e, i) => {
+      if (i % 2 === 1 || numberOf(e) !== undefined) return;
+      if (!sides.some((s) => (s.a === i || s.b === i) && s.shown !== undefined))
+        problems.push(
+          `slots[${i}]: a circle with no number, beside no box that shows one; nothing bounds it`,
+        );
+    });
+    return problems;
+  }
   const lines = magicLines(scene);
   const sum = (givens as MagicGivens | undefined)?.sum;
   scene.sums?.forEach((tag, i) => {
@@ -111,6 +135,89 @@ function check(question: unknown, givens: unknown, scene: MagicScene | undefined
       );
   });
   return problems;
+}
+
+/** A side of a ring of neighbours: its two circles, the box between them and the number it shows. */
+type Side = { a: number; box: number; b: number; shown: number | undefined };
+
+const ringOf = (scene: MagicScene): Side[] =>
+  magicLines(scene).map((line) => {
+    const [a, box, b] = line as [number, number, number];
+    return { a, box, b, shown: numberOf(scene.slots[box]!) };
+  });
+
+/** The most a box of a ring of neighbours holds. */
+const boxMost = 1000;
+
+/**
+ * ringFillings finds every filling of a ring of neighbours and gives each number of the asked place
+ * with a filling, one whose boxes keep to their limit where there is one. A circle follows from
+ * the one before it through a box that shows its number, so only one circle of each run of such
+ * boxes is tried; as every empty circle stands beside one, a square has at most two runs.
+ */
+function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
+  const sides = ringOf(scene);
+  const circles = scene.slots.flatMap((_, i) => (i % 2 === 0 ? [i] : []));
+  const value: (number | undefined)[] = scene.slots.map((e, i) =>
+    i % 2 === 0 ? numberOf(e) : undefined,
+  );
+  const ties = scene.slots.map(tieOf);
+  const tied = ties.flatMap((t, i) => (t !== undefined && ties.indexOf(t) < i ? [i] : []));
+  const out = new Map<number, number[]>();
+  const keep = () => {
+    const filled = value.map((v) => v ?? 0);
+    for (const s of sides) {
+      filled[s.box] = filled[s.a]! + filled[s.b]!;
+      if (s.shown !== undefined && s.shown !== filled[s.box]) return;
+    }
+    if (tied.some((i) => filled[i] !== filled[ties.indexOf(ties[i])])) return;
+    const answer = filled[asked]!;
+    if (!out.has(answer) || !inBounds(out.get(answer)!)) out.set(answer, filled);
+  };
+  const go = (): void => {
+    const open = circles.filter((i) => value[i] === undefined);
+    if (open.length === 0) {
+      keep();
+      return;
+    }
+    for (const s of sides) {
+      if (s.shown === undefined || (value[s.a] === undefined) === (value[s.b] === undefined))
+        continue;
+      const [from, to] = value[s.a] === undefined ? [s.b, s.a] : [s.a, s.b];
+      const rest = s.shown - value[from]!;
+      if (rest < 0) return;
+      value[to] = rest;
+      go();
+      value[to] = undefined;
+      return;
+    }
+    const i = open[0]!;
+    const beside = sides.filter((s) => (s.a === i || s.b === i) && s.shown !== undefined);
+    const most = Math.min(...beside.map((s) => s.shown!));
+    for (let v = 0; v <= most; v++) {
+      value[i] = v;
+      go();
+    }
+    value[i] = undefined;
+  };
+  go();
+  return out;
+}
+
+const inBounds = (values: readonly number[]) => values.every((v) => v <= boxMost);
+
+function solveRing(scene: MagicScene, reads: string[]): Proof {
+  const found = ringFillings(scene, asksOf(scene)[0]!);
+  // Every filling found holds by the kind's own check of facts, as a check of the solver itself.
+  const told = [...found.keys()]
+    .filter((a) => checkScene({ ...scene, facts: { values: found.get(a) } }).length === 0)
+    .sort((a, b) => a - b);
+  if (told.length === 0)
+    return unsolved("no numbers in the circles make every box the sum of its two", reads);
+  if (!told.some((a) => inBounds(found.get(a)!)))
+    return unsolved(`every way to fill the figure puts more than ${boxMost} in a box`, reads);
+  if (told.length > 1) return several(told, "the figure allows for the place asked each of", reads);
+  return solved({ number: told[0]! }, reads);
 }
 
 type Found = { answers: Map<number, number[]>; stopped: boolean };
@@ -208,6 +315,7 @@ function solve(
     ...(scene.sums ?? []).flatMap((tag, i) => (typeof tag === "number" ? [`sums[${i}]`] : [])),
     ...(scene.pool ? ["pool"] : []),
   ];
+  if (scene.rule) return solveRing(scene, reads);
   const found = fillings(scene, givens ?? {}, asksOf(scene)[0]!);
   if (found.stopped) return unsolved(`the search stopped after ${tries} tries`, reads);
   // Every filling found holds by the kind's own check of facts, as a check of the solver itself.

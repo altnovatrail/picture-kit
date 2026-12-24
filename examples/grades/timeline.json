@@ -93,5 +93,6 @@
     "grade": 6,
     "why": "a ferry every 25 min all day: how many trips",
     "skills": ["dates-and-timetables"]
-  }
+  },
+  { "grade": 3, "why": "a bus every 35 minutes: the next one, the wait", "skills": ["clocks"] }
 ]

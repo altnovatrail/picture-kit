@@ -196,7 +196,7 @@ test("a fact the question does not read refuses the task: the picture distracts"
 test("a question the scene cannot answer is refused with its path", () => {
   assert.deepEqual(refused(lines[4], { ask: "gaps" }, { per: 0, ticks: 2 }), [
     "givens.ticks: not a member of the givens of gaps",
-    "givens.per: must be from 1 to 20",
+    "givens.per: must be from 1 to 100",
     "style: gaps reads a fence, a row or a strip; a log is read by cuts and pieces",
   ]);
   assert.deepEqual(refused(lines[9], { ask: "gaps" }, 3), [
@@ -293,11 +293,325 @@ test("a question the scene cannot answer is refused with its path", () => {
     "givens.cuts: 4, and the log has 3 cut lines",
   ]);
   assert.deepEqual(refused(lines[4], { ask: "posts" }), [
-    "question.ask: must be one of gaps, points, cuts, pieces",
+    "question.ask: must be one of gaps, points, cuts, pieces, gap-worth, reaches",
   ]);
 });
 
 test("the solver reads no missing scene", () => {
   assert.equal(gapsSolver.solve(undefined, { ask: "gaps" }, {}).proved, false);
-  assert.deepEqual(gapsSolver.questions, ["gaps", "points", "cuts", "pieces"]);
+  assert.deepEqual(gapsSolver.questions, [
+    "gaps",
+    "points",
+    "cuts",
+    "pieces",
+    "gap-worth",
+    "reaches",
+  ]);
+});
+
+const ring = (n: number, more: object = {}) => ({
+  kind: "necklace",
+  necklaces: [{ beads: Array.from({ length: n }, () => "thing.post"), ...more }],
+});
+const fence = (count: number, more: object = {}) => ({
+  kind: "line",
+  style: "fence",
+  count,
+  ...more,
+});
+const log = (count: number, more: object = {}) => ({ kind: "line", style: "log", count, ...more });
+const why = (scene: unknown, question: unknown, givens?: unknown) => {
+  const proof = prove("gaps", scene, question, givens);
+  assert.ok(!proof.proved, JSON.stringify(proof));
+  assert.deepEqual(proof.candidates, []);
+  return proof.why;
+};
+
+test("gap-worth shares what some gaps are worth, and takes it for the gaps asked", () => {
+  const worth = { ask: "gap-worth" };
+  assert.deepEqual(prove("gaps", fence(9), worth, { from: [1, 4], worth: 30, to: [1, 9] }), {
+    proved: true,
+    answer: { number: 80 },
+    reads: ["count"],
+  });
+  assert.deepEqual(
+    prove("gaps", row(4, "thing.lantern"), worth, { from: [1, 4], worth: 24, to: [1, 2] }),
+    {
+      proved: true,
+      answer: { number: 8 },
+      reads: ["things[0]", "things[1]", "things[2]", "things[3]"],
+    },
+  );
+  // Round a closed necklace the way goes clockwise, past the top for a second place before the first.
+  assert.deepEqual(answer(ring(14), worth, { from: [1, 5], worth: 80, to: [5, 1] }), {
+    number: 200,
+  });
+  assert.deepEqual(answer(ring(12), worth, { from: [1, 12], worth: 110, to: "round" }), {
+    number: 120,
+  });
+  assert.deepEqual(answer(ring(12), worth, { from: [12, 1], worth: 7, to: [11, 2] }), {
+    number: 21,
+  });
+  assert.deepEqual(answer(ring(6, { open: true }), worth, { from: [2, 4], worth: 6, to: [1, 6] }), {
+    number: 15,
+  });
+  // A log's places are its pieces: 4 pieces are 3 cuts, 8 are 7.
+  assert.deepEqual(prove("gaps", log(7), worth, { from: [1, 4], worth: 15, to: [1, 8] }), {
+    proved: true,
+    answer: { number: 35 },
+    reads: ["count"],
+  });
+  assert.equal(
+    why(fence(9), worth, { from: [1, 4], worth: 31, to: [1, 9] }),
+    "31 shared by 3 gaps is no whole number",
+  );
+  // A line whose middle is not shown has places up to 100, or up to the last its labels tell.
+  const unseen = fence(5, { unseen: 3 });
+  assert.deepEqual(prove("gaps", unseen, worth, { from: [3, 7], worth: 8, to: [1, 100] }), {
+    proved: true,
+    answer: { number: 198 },
+    reads: ["count", "unseen"],
+  });
+  const told = fence(5, { unseen: 3, labels: ["1", "2", "", "", "30"] });
+  assert.deepEqual(prove("gaps", told, worth, { from: [1, 3], worth: 10, to: [1, 30] }), {
+    proved: true,
+    answer: { number: 145 },
+    reads: ["count", "unseen", "labels"],
+  });
+  assert.deepEqual(refused(told, worth, { from: [1, 3], worth: 10, to: [1, 31] }), [
+    "givens.to[1]: must be from 1 to 30",
+  ]);
+  const floors = {
+    kind: "line",
+    style: "row",
+    things: ["1", "2", "3", "4", "5", "6", "7"].map((card) => ({ card })),
+  };
+  assert.deepEqual(answer(floors, worth, { from: [1, 3], worth: 40, to: [1, 7] }), {
+    number: 120,
+  });
+});
+
+test("reaches finds the place so far along, on a line, a string or a log", () => {
+  const reaches = { ask: "reaches" };
+  assert.deepEqual(
+    prove("gaps", fence(4, { unseen: 2 }), reaches, { from: [1, 4], worth: 30, far: 90 }),
+    { proved: true, answer: { number: 10 }, reads: ["count", "unseen"] },
+  );
+  assert.deepEqual(answer(fence(10), reaches, { from: [1, 4], worth: 30, far: 90 }), {
+    number: 10,
+  });
+  assert.deepEqual(answer(fence(10), reaches, { from: [3, 5], worth: 8, far: 12 }), { number: 6 });
+  assert.deepEqual(answer(ring(8, { open: true }), reaches, { from: [1, 2], worth: 5, far: 35 }), {
+    number: 8,
+  });
+  assert.deepEqual(answer(log(6), reaches, { from: [1, 4], worth: 15, far: 30 }), { number: 7 });
+  assert.equal(
+    why(fence(9), reaches, { from: [1, 4], worth: 30, far: 90 }),
+    "the places end at 9, and 90 on would be place 10",
+  );
+  assert.equal(
+    why(log(5), reaches, { from: [1, 4], worth: 15, far: 30 }),
+    "the places end at 6, and 30 on would be place 7",
+  );
+  assert.match(
+    why(fence(4, { unseen: 2 }), reaches, { from: [1, 2], worth: 1, far: 100 }),
+    /the places end at 100/,
+  );
+  assert.equal(
+    why(fence(9), reaches, { from: [1, 4], worth: 30, far: 25 }),
+    "25 is no whole number of gaps of 10",
+  );
+  assert.equal(
+    why(fence(9), reaches, { from: [1, 4], worth: 10, far: 20 }),
+    "10 shared by 3 gaps is no whole number",
+  );
+  assert.deepEqual(refused(ring(8), reaches, { from: [1, 2], worth: 5, far: 35 }), [
+    "necklaces[0]: reaches reads a line, a string or a log; a closed necklace comes round again",
+  ]);
+  assert.deepEqual(refused(log(6), reaches, { from: [2, 4], worth: 10, far: 1001 }), [
+    "givens.far: must be from 1 to 1000",
+    "givens.from: on a log reaches counts its pieces, so from begins at 1",
+  ]);
+});
+
+test("gap-worth and reaches agree with walking the gaps one by one, on every line and ring up to 8", () => {
+  for (let n = 3; n <= 8; n++)
+    for (const closed of [false, true]) {
+      const scene = closed ? ring(n) : fence(n);
+      const walk = (a: number, b: number) => {
+        let k = 0;
+        for (let at = a; at !== b; at = (at % n) + 1) k++;
+        return k;
+      };
+      for (let a = 1; a <= n; a++)
+        for (let b = 1; b <= n; b++) {
+          if (a === b || (!closed && a > b)) continue;
+          const from = [a, b];
+          const worth = 6 * walk(a, b);
+          for (let to = 1; to <= n; to++) {
+            if (to === a || (!closed && to < a)) continue;
+            const far = 6 * walk(a, to);
+            assert.deepEqual(answer(scene, { ask: "gap-worth" }, { from, worth, to: [a, to] }), {
+              number: far,
+            });
+            if (!closed)
+              assert.deepEqual(answer(scene, { ask: "reaches" }, { from, worth, far }), {
+                number: to,
+              });
+          }
+        }
+    }
+});
+
+test("gap-worth is refused where the places, the labels or the scene do not fit", () => {
+  const worth = { ask: "gap-worth" };
+  const good = { from: [1, 4], worth: 30, to: [1, 5] };
+  const cases: [unknown, unknown, string[]][] = [
+    [
+      fence(6),
+      undefined,
+      [
+        "givens.worth: must be a whole number",
+        "givens.from: must be two places, as [1, 5]",
+        "givens.to: must be two places, as [1, 5]",
+      ],
+    ],
+    [
+      fence(6),
+      { ...good, worth: 1001, per: 2 },
+      [
+        "givens.per: not a member of the givens of gap-worth",
+        "givens.worth: must be from 1 to 1000",
+      ],
+    ],
+    [fence(6), { ...good, to: [1, 7] }, ["givens.to[1]: must be from 1 to 6"]],
+    [fence(6), { ...good, from: [2, 2] }, ["givens.from: names place 2 twice"]],
+    [
+      fence(6),
+      { ...good, to: [5, 1] },
+      ["givens.to: the smaller place comes first; only a closed necklace goes past the top"],
+    ],
+    [
+      fence(6),
+      { ...good, to: "round" },
+      ['givens.to: "round" is every gap of a closed necklace; name two places'],
+    ],
+    [
+      ring(6, { open: true }),
+      { ...good, to: "round" },
+      ['givens.to: "round" is every gap of a closed necklace; name two places'],
+    ],
+    [
+      log(6),
+      { ...good, to: "round" },
+      ['givens.to: "round" is every gap of a closed necklace; name two places'],
+    ],
+    [log(3), good, ["givens.to[1]: must be from 1 to 4"]],
+    [
+      fence(6, { labels: ["", "2", "", "7", "", ""] }),
+      good,
+      ["labels[3]: shows 7, and it stands at place 4"],
+    ],
+    [
+      { kind: "line", style: "row", things: ["3", "4", "5", "6", "7"].map((card) => ({ card })) },
+      good,
+      [0, 1, 2, 3, 4].map(
+        (i) => `things[${i}].card: shows ${i + 3}, and it stands at place ${i + 1}`,
+      ),
+    ],
+    [
+      ring(6, { beads: [{ ball: "red", label: "2" }, ...Array(5).fill("thing.post")] }),
+      good,
+      // A bead takes no label: the kind refuses it before the solver reads it.
+      [],
+    ],
+    [
+      fence(5, { unseen: 3, labels: ["", "", "", "20", "22"] }),
+      good,
+      ["labels[4]: 22 is no place counted on past the middle not shown"],
+    ],
+    [
+      fence(5, { unseen: 3, labels: ["", "", "", "", "5"] }),
+      { ...good, to: [1, 2] },
+      ["labels[4]: 5 is no place counted on past the middle not shown"],
+    ],
+    [
+      fence(5, { gaps: ["2 m", "", "", ""], total: "8 m" }),
+      good,
+      [
+        "gaps: gap-worth is told what gaps are worth by givens.worth; leave gaps out",
+        "total: gap-worth is told what gaps are worth by givens.worth; leave total out",
+      ],
+    ],
+    [
+      fence(5, { lengths: [1, 2, 1, 1] }),
+      good,
+      ["lengths: gap-worth reads gaps that are all the same; leave lengths out"],
+    ],
+    [
+      { kind: "line", style: "stairs", count: 6 },
+      good,
+      ["style: gap-worth reads a fence, a row, a strip or a log, not a stairs"],
+    ],
+    [
+      { kind: "line", style: "numbers", count: 6 },
+      good,
+      ["style: gap-worth reads a fence, a row, a strip or a log, not a numbers"],
+    ],
+    [
+      { kind: "necklace", necklaces: [ring(6).necklaces[0], ring(6).necklaces[0]] },
+      good,
+      ["necklaces: gap-worth reads one, and there are 2"],
+    ],
+  ];
+  for (const [scene, givens, problems] of cases) {
+    const got = refused(scene, worth, givens);
+    if (problems.length > 0) assert.deepEqual(got, problems);
+  }
+  // A label past the middle that is not the last one's still tells the last place.
+  const nineteen = fence(5, { unseen: 3, labels: ["", "", "", "18", ""] });
+  assert.deepEqual(refused(nineteen, worth, { ...good, to: [1, 20] }), [
+    "givens.to[1]: must be from 1 to 19",
+  ]);
+  const card = {
+    kind: "necklace",
+    necklaces: [{ beads: [{ card: "4" }, ...Array(5).fill("thing.post")] }],
+  };
+  assert.deepEqual(refused(card, worth, good), [
+    "necklaces[0].beads[0].card: shows 4, and it stands at place 1",
+  ]);
+  const ball = {
+    kind: "line",
+    style: "row",
+    things: [...Array(5).fill("thing.post"), { ball: "red", label: "9" }],
+  };
+  assert.deepEqual(refused(ball, worth, good), [
+    "things[5].label: shows 9, and it stands at place 6",
+  ]);
+  assert.deepEqual(gapsSolver.check(worth, good, undefined), [
+    "scene: gap-worth reads a line, a necklace or a log, and the task has none",
+  ]);
+});
+
+test("a gap stands for up to 100, and the tasks of a gap's worth prove their keys", () => {
+  assert.deepEqual(answer(ring(12), { ask: "gaps" }, { per: 30 }), { number: 360 });
+  assert.deepEqual(answer(log(4), { ask: "cuts" }, { per: 100 }), { number: 400 });
+  const tasks = [
+    {
+      scene: row(8, "nature.tree"),
+      question: { ask: "gap-worth" },
+      givens: { from: [1, 5], worth: 40, to: [1, 8] },
+      options: numbers(10, 60, 64, 70, 80),
+      key: 3,
+    },
+    {
+      scene: ring(14),
+      question: { ask: "gap-worth" },
+      givens: { from: [1, 5], worth: 80, to: [5, 1] },
+      options: numbers(80, 160, 180, 200, 280),
+      key: 3,
+    },
+  ];
+  for (const task of tasks)
+    for (const turn of turns({ solver: "gaps", ...task })) assert.deepEqual(checkTask(turn), []);
 });

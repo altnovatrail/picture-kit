@@ -6,13 +6,13 @@ import { prove } from "../src/solve/index.ts";
 import { examples } from "./uses.ts";
 
 const gallery = examples("fraction");
-const answer = (scene: unknown, question: unknown) => {
-  const proof = prove("fraction", scene, question);
+const answer = (scene: unknown, question: unknown, givens?: unknown) => {
+  const proof = prove("fraction", scene, question, givens);
   return proof.proved ? proof.answer : proof.why;
 };
-const refused = (scene: unknown, question: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   try {
-    prove("fraction", scene, question);
+    prove("fraction", scene, question, givens);
   } catch (error) {
     assert.ok(error instanceof SceneError);
     return [...error.problems];
@@ -76,8 +76,8 @@ test("parts-to-colour counts the equal parts still to colour for a half or a qua
 });
 
 test("each wrong question or scene is refused with its path", () => {
-  assert.deepEqual(refused(flags, { ask: "which-figure-share", share: "1/3" }), [
-    "question.share: must be one of 1/2, 1/4",
+  assert.deepEqual(refused(flags, { ask: "which-figure-share", share: "1/5" }), [
+    "question.share: must be one of 1/2, 1/3, 1/4",
   ]);
   assert.deepEqual(refused(flags, { ask: "which-figure-share", share: "1/2", color: "teal" }), [
     "question.color: must be a colour of the scene",
@@ -118,4 +118,333 @@ test("the facts of fraction are its figures, and a missing scene proves nothing"
     fractionSolver.solve(undefined, { ask: "parts-to-colour", share: "1/2" }, undefined).proved,
     false,
   );
+});
+
+const thirdRed = (n: number, red: number) =>
+  Array.from({ length: n }, (_, i) => (i < red ? "red" : "white"));
+const barOf = (n: number, red: number, label?: string) => ({
+  shape: "bar",
+  parts: thirdRed(n, red),
+  ...(label ? { label } : {}),
+});
+
+test("a third is a share too, of a figure and of the parts still to colour", () => {
+  assert.deepEqual(answer(scene(barOf(12, 1)), { ask: "parts-to-colour", share: "1/3" }), {
+    number: 3,
+  });
+  const grid = [0, 1, 2].map((r) => thirdRed(8, r < 2 ? 1 : 0));
+  const patches = scene({ shape: "rectangle", grid });
+  assert.deepEqual(answer(patches, { ask: "parts-to-colour", share: "1/3" }), { number: 6 });
+  const three = scene(barOf(6, 3, "A"), barOf(6, 2, "B"), barOf(8, 2, "C"));
+  assert.deepEqual(answer(three, { ask: "which-figure-share", share: "1/3" }), { text: "B" });
+  assert.deepEqual(refused(scene(barOf(8, 1)), { ask: "parts-to-colour", share: "1/3" }), [
+    "figures[0]: 8 parts make no 1/3 in whole parts",
+  ]);
+});
+
+const brown = scene({ shape: "rectangle", grid: Array(4).fill(Array(6).fill("brown")) });
+const uncut = scene({ shape: "bar", color: "yellow" });
+const third = { share: "1/3" };
+const quarter = { share: "1/4" };
+const half = { share: "1/2" };
+
+test("left-after takes shares of what is left, or of the whole, one after another", () => {
+  assert.deepEqual(prove("fraction", brown, { ask: "left-after" }, { takes: [third, quarter] }), {
+    proved: true,
+    answer: { number: 12 },
+    reads: ["figures[0]"],
+  });
+  const takes = [third, quarter];
+  assert.deepEqual(answer(brown, { ask: "left-after", taken: 1 }, { takes }), { number: 8 });
+  assert.deepEqual(answer(brown, { ask: "left-after", taken: 2 }, { takes }), { number: 4 });
+  const whole = [third, { share: "1/4", of: "whole" }];
+  assert.deepEqual(answer(brown, { ask: "left-after" }, { takes: whole }), { number: 10 });
+  assert.deepEqual(answer(uncut, { ask: "left-after" }, { takes: [half, half, half], whole: 8 }), {
+    number: 1,
+  });
+  assert.deepEqual(answer(uncut, { ask: "left-after" }, { takes: [half], whole: 1000 }), {
+    number: 500,
+  });
+});
+
+test("whole-from-part goes back to the one whole that makes the story true", () => {
+  const ask = { ask: "whole-from-part" };
+  assert.deepEqual(answer(uncut, ask, { takes: [quarter, third, half], left: 9 }), { number: 36 });
+  assert.deepEqual(answer(uncut, ask, { takes: [third], taken: { step: 1, count: 6 } }), {
+    number: 18,
+  });
+  assert.deepEqual(answer(uncut, ask, { takes: [half], left: 500 }), { number: 1000 });
+  assert.deepEqual(refused(uncut, ask, { takes: [half], left: 501 }), [
+    "givens.left: the whole would be 1002, more than 1000",
+  ]);
+});
+
+test("left-after and whole-from-part agree with every whole told step by step", () => {
+  const steps = (["1/2", "1/3", "1/4"] as const).flatMap((share) =>
+    (["whole", "rest"] as const).map((of) => ({ share, of })),
+  );
+  const stories = steps.flatMap((a) => [
+    [a],
+    ...steps.flatMap((b) => [
+      [a, b],
+      [a, b, half],
+    ]),
+  ]);
+  /** told is the story by hand: whole numbers all the way, or no story. */
+  const told = (whole: number, takes: { share: string; of?: string }[]) => {
+    let left = whole;
+    const taken: number[] = [];
+    for (const t of takes) {
+      const now = (t.of === "whole" ? whole : left) / Number(t.share[2]);
+      if (!Number.isInteger(now) || now >= left) return undefined;
+      taken.push(now);
+      left -= now;
+    }
+    return { taken, left };
+  };
+  for (const takes of stories) {
+    const all = Array.from({ length: 999 }, (_, i) => ({
+      whole: i + 2,
+      story: told(i + 2, takes),
+    }));
+    for (const count of [1, 2, 6, 9, 250]) {
+      const tries = [
+        { givens: { takes, left: count }, fits: all.filter((w) => w.story?.left === count) },
+        ...takes.map((_, i) => ({
+          givens: { takes, taken: { step: i + 1, count } },
+          fits: all.filter((w) => w.story?.taken[i] === count),
+        })),
+      ];
+      for (const { givens, fits } of tries) {
+        assert.ok(fits.length <= 1);
+        if (fits.length === 0) refused(uncut, { ask: "whole-from-part" }, givens);
+        else
+          assert.deepEqual(
+            answer(uncut, { ask: "whole-from-part" }, givens),
+            { number: fits[0]!.whole },
+            JSON.stringify(givens),
+          );
+      }
+    }
+    for (const { whole, story } of all.slice(0, 40)) {
+      if (!story) refused(uncut, { ask: "left-after" }, { takes, whole });
+      else
+        assert.deepEqual(answer(uncut, { ask: "left-after" }, { takes, whole }), {
+          number: story.left,
+        });
+    }
+  }
+});
+
+test("a story that takes no whole number, or all of it, is refused with its step", () => {
+  const cases: [unknown, unknown, unknown, string[]][] = [
+    [
+      brown,
+      { ask: "left-after" },
+      undefined,
+      ['givens: must be an object with takes, as {"takes": [{"share": "1/3"}]}'],
+    ],
+    [
+      brown,
+      { ask: "left-after", taken: 2 },
+      { takes: [third] },
+      ["question.taken: must be from 1 to 1"],
+    ],
+    [
+      brown,
+      { ask: "left-after" },
+      { takes: [third, half, third, half] },
+      ["givens.takes: must hold at most 3"],
+    ],
+    [
+      brown,
+      { ask: "left-after" },
+      { takes: ["1/3", { share: "2/3", of: "all", by: 1 }] },
+      [
+        'givens.takes[0]: must be a step, as {"share": "1/3"} or {"share": "1/4", "of": "whole"}',
+        "givens.takes[1].by: not a member of a step",
+        "givens.takes[1].share: must be one of 1/2, 1/3, 1/4",
+        "givens.takes[1].of: must be one of whole, rest",
+      ],
+    ],
+    [
+      brown,
+      { ask: "left-after" },
+      { takes: [third, third] },
+      ["givens.takes[1]: of a whole of 24, 1/3 of 16 is no whole number"],
+    ],
+    [
+      brown,
+      { ask: "left-after" },
+      { takes: [half, { share: "1/2", of: "whole" }] },
+      [
+        "givens.takes[1]: of a whole of 24, takes 12, and 12 are left before it: something must stay",
+      ],
+    ],
+    [
+      brown,
+      { ask: "left-after" },
+      { takes: [third], whole: 24 },
+      ["givens.whole: the figure's 24 parts are the whole; draw it uncut, or leave whole out"],
+    ],
+    [
+      uncut,
+      { ask: "left-after" },
+      { takes: [third] },
+      ["givens.whole: the figure is uncut, so tell how many the whole holds"],
+    ],
+    [
+      uncut,
+      { ask: "left-after" },
+      { takes: [third], whole: 1001 },
+      ["givens.whole: must be from 2 to 1000"],
+    ],
+    [
+      scene(barOf(6, 1)),
+      { ask: "left-after" },
+      { takes: [third] },
+      ["figures[0]: left-after reads a figure all of one colour"],
+    ],
+    [
+      scene({ shape: "bar", parts: ["red", "red"], sizes: [1, 2] }),
+      { ask: "left-after" },
+      { takes: [half] },
+      ["figures[0]: left-after counts parts, and its parts are not all equal"],
+    ],
+    [
+      flags,
+      { ask: "left-after" },
+      { takes: [half] },
+      ["figures: left-after reads one figure, the whole"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half] },
+      ["givens: give exactly one of left and taken"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half], left: 1, taken: 3 },
+      [
+        "givens: give exactly one of left and taken",
+        'givens.taken: must be a step and its count, as {"step": 1, "count": 6}',
+      ],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half], taken: { step: 2, count: 0 } },
+      ["givens.taken.step: must be from 1 to 1", "givens.taken.count: must be from 1 to 1000"],
+    ],
+    [
+      brown,
+      { ask: "whole-from-part" },
+      { takes: [half], left: 5 },
+      ["figures[0]: is cut into 24 parts, which would tell the whole; draw it uncut"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half, { share: "1/2", of: "whole" }], left: 5 },
+      ["givens.takes[1]: takes all that is left or more; something must stay"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [third], left: 9 },
+      ["givens.left: the whole would be 27/2, no whole number"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half, half], taken: { step: 1, count: 5 } },
+      ["givens.takes[1]: of a whole of 10, 1/2 of 5 is no whole number"],
+    ],
+    [
+      uncut,
+      { ask: "whole-from-part" },
+      { takes: [half], taken: { step: 1, count: 501 } },
+      ["givens.taken.count: the whole would be 1002, more than 1000"],
+    ],
+    [
+      undefined,
+      { ask: "left-after" },
+      { takes: [half], whole: 4 },
+      [
+        "scene: left-after reads a scene of fraction, its figures and their parts, and the task has none",
+      ],
+    ],
+  ];
+  for (const [s, question, givens, problems] of cases)
+    assert.deepEqual(refused(s, question, givens), problems);
+});
+
+test("largest-share compares the shares of one shape, or the amounts of the wholes given", () => {
+  const bars = scene(barOf(2, 1, "A"), barOf(3, 1, "B"), barOf(4, 1, "C"));
+  const ask = { ask: "largest-share" };
+  assert.deepEqual(prove("fraction", bars, ask), {
+    proved: true,
+    answer: { text: "A" },
+    reads: [
+      "figures[0]",
+      "figures[1]",
+      "figures[2]",
+      "figures[0].label",
+      "figures[1].label",
+      "figures[2].label",
+    ],
+  });
+  assert.deepEqual(answer(bars, { ...ask, color: "red" }, { wholes: [14, 24, 36] }), { text: "C" });
+  const level = prove("fraction", bars, ask, { wholes: [18, 27, 32] });
+  assert.ok(!level.proved);
+  assert.equal(level.why, "the coloured parts of A and B are the same, and the most");
+  assert.deepEqual(level.candidates, [{ text: "A" }, { text: "B" }]);
+  const mixed = scene(barOf(2, 1, "A"), { shape: "circle", parts: thirdRed(3, 1), label: "B" });
+  assert.deepEqual(answer(mixed, ask, { wholes: [10, 18] }), { text: "B" });
+  assert.deepEqual(refused(mixed, ask), [
+    "figures[1]: is a circle, and figures[0] a bar; give wholes to compare them",
+  ]);
+  // Half of a small rectangle may be less than a quarter of a large one: the shares do not tell.
+  const sizes = scene(
+    { shape: "rectangle", grid: [["red", "white"]], label: "A" },
+    { shape: "rectangle", grid: [thirdRed(4, 1), thirdRed(4, 1)], label: "B" },
+  );
+  assert.deepEqual(refused(sizes, ask), [
+    "figures[1]: is drawn at another size than figures[0]; give wholes to compare them",
+  ]);
+  assert.deepEqual(refused(bars, ask, { wholes: [15, 24] }), [
+    "givens.wholes: must hold one whole for each figure, 3",
+  ]);
+  assert.deepEqual(refused(bars, ask, { wholes: [15, 24, 36] }), [
+    "givens.wholes[0]: the coloured part of 15 is 15/2, no whole number",
+  ]);
+  assert.deepEqual(refused(bars, ask, 3), ["givens: must be an object"]);
+  assert.deepEqual(refused(scene(barOf(2, 1, "A"), barOf(3, 0, "B")), ask), [
+    "figures[1]: nothing of it is coloured; largest-share compares parts",
+  ]);
+  assert.deepEqual(refused(scene(barOf(2, 1, "A"), barOf(3, 1, "A")), ask), [
+    "question.ask: largest-share names a figure by its label, and two figures share one",
+  ]);
+  assert.deepEqual(refused(undefined, ask), [
+    "scene: largest-share reads a scene of fraction, its figures and their parts, and the task has none",
+  ]);
+});
+
+test("largest-share compares a grid with a cut rectangle that sameSize draws as large", () => {
+  const scene = {
+    kind: "fraction",
+    figures: [
+      { shape: "rectangle", grid: [["red", "white", "white", "white"]], label: "A" },
+      { shape: "rectangle", cut: "rows", parts: ["red", "white", "white"], label: "B" },
+    ],
+  };
+  const question = { ask: "largest-share", color: "red" };
+  assert.throws(
+    () => prove("fraction", scene, question),
+    /drawn at another size than figures\[0\]/,
+  );
+  const proof = prove("fraction", { ...scene, sameSize: true }, question);
+  assert.ok(proof.proved);
 });

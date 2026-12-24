@@ -99,6 +99,8 @@ const asked: [number, RectsQuestion, number][] = [
   [14, { ask: "value" }, 29],
   [15, { ask: "value" }, 34],
   [16, { ask: "value" }, 24],
+  [17, { ask: "outline" }, 72],
+  [18, { ask: "outline" }, 36],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

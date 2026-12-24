@@ -2,6 +2,7 @@ import { contentOf, type Entry, numberOf } from "../kinds/magic-parts.ts";
 import type { PyramidScene } from "../kinds/pyramid.ts";
 import type { Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
+import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
@@ -45,7 +46,7 @@ function tieOf(e: Entry): string | undefined {
   if (numberOf(e) !== undefined) return undefined;
   const c = contentOf(e);
   if (c.text !== undefined) return `text ${c.text}`;
-  if (c.thing !== undefined) return `thing ${JSON.stringify(c.thing)}`;
+  if (c.thing !== undefined) return `thing ${thingKey(c.thing)}`;
   return undefined;
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type CubesScene, cubesOf } from "../src/kinds/cubes.ts";
-import { SceneError } from "../src/render.ts";
+import { check, SceneError } from "../src/render.ts";
 import { cubesSolver } from "../src/solve/cubes.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { examples, turns } from "./uses.ts";
@@ -189,7 +189,7 @@ test("the ground of how-many-cubes is the row, or the squares the building stand
     "question.of: none of structures is labelled Cleo",
   ]);
   assert.deepEqual(refused(two, { ask: "how-many-pips" }), [
-    "question.ask: must be one of how-many-cubes, cubes-to-complete",
+    "question.ask: must be one of how-many-cubes, cubes-to-complete, cubes-left",
   ]);
   assert.deepEqual(refused(undefined, { ask: "how-many-cubes" }, { on: 4 }), [
     "scene: how-many-cubes reads a scene of cubes, the building, and the task has none",
@@ -276,4 +276,205 @@ test("cubes-to-complete is refused for a building that is no part of such a wall
     "question.to: none of structures is labelled Z",
   ]);
   assert.equal(cubesSolver.solve(undefined, { ask: "how-many-cubes" }, {}).proved, false);
+});
+
+type Triple = [number, number, number];
+type Out = "corners" | { tunnel: string; at: number[] } | Triple;
+
+/** carved cuts items out of a whole block by hand, one cube after another, and gives those left. */
+function carved([w, d, h]: Triple, out: readonly Out[]): Triple[] {
+  const block = new Set<string>();
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < d; y++) for (let z = 0; z < h; z++) block.add(`${x},${y},${z}`);
+  for (const item of out) {
+    if (item === "corners") {
+      for (const x of [0, w - 1])
+        for (const y of [0, d - 1]) for (const z of [0, h - 1]) block.delete(`${x},${y},${z}`);
+    } else if (Array.isArray(item)) block.delete(String(item));
+    else {
+      const [a, b] = item.at;
+      if (item.tunnel === "front") for (let y = 0; y < d; y++) block.delete(`${a},${y},${b}`);
+      if (item.tunnel === "right") for (let x = 0; x < w; x++) block.delete(`${x},${a},${b}`);
+      if (item.tunnel === "top") for (let z = 0; z < h; z++) block.delete(`${a},${b},${z}`);
+    }
+  }
+  return [...block].map((k) => k.split(",").map(Number) as Triple);
+}
+const glued = (cubes: Triple[]) => ({ kind: "cubes", structures: [{ cubes, color: "yellow" }] });
+const left = { ask: "cubes-left" };
+const cross: Out[] = [
+  { tunnel: "front", at: [1, 1] },
+  { tunnel: "right", at: [1, 1] },
+];
+
+test("cubes-left counts a block without its corners or its tunnels, a shared cube taken once", () => {
+  const cases: [Triple, Out[], number][] = [
+    [[3, 3, 3], cross, 22],
+    [[4, 3, 2], ["corners"], 16],
+    [[3, 3, 3], ["corners"], 19],
+    [[3, 3, 3], [...cross, { tunnel: "top", at: [1, 1] }], 20],
+    [[3, 3, 3], ["corners", cross[0]!], 16],
+    [[2, 2, 2], [[1, 1, 1]], 7],
+    [[5, 2, 3], ["corners", [4, 1, 2], [2, 0, 2]], 21],
+  ];
+  for (const [size, out, number] of cases) {
+    const scene = glued(carved(size, out));
+    assert.deepEqual(prove("cubes", scene, left, { size, out }), {
+      proved: true,
+      answer: { number },
+      reads: ["structures[0].cubes"],
+    });
+  }
+  const task = {
+    solver: "cubes",
+    scene: glued(carved([3, 3, 3], cross)),
+    question: left,
+    givens: { size: [3, 3, 3], out: cross },
+    options: numbers([21, 22, 23, 24, 25]),
+    key: 1,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+});
+
+test("cubes-left agrees with blocks carved by hand, and refuses one cube more or one fewer", () => {
+  const sizes: Triple[] = [
+    [2, 2, 2],
+    [3, 2, 2],
+    [2, 3, 4],
+    [3, 3, 3],
+    [5, 3, 2],
+    [2, 2, 6],
+  ];
+  let tried = 0;
+  for (const size of sizes) {
+    const [w, d, h] = size;
+    const items: Out[] = ["corners"];
+    for (let x = 0; x < w; x++)
+      for (let z = 0; z < h; z++) items.push({ tunnel: "front", at: [x, z] });
+    for (let y = 0; y < d; y++)
+      for (let z = 0; z < h; z++) items.push({ tunnel: "right", at: [y, z] });
+    for (let x = 0; x < w; x++)
+      for (let y = 0; y < d; y++) items.push({ tunnel: "top", at: [x, y] });
+    items.push([w - 1, 0, 0], [0, d - 1, 0], [0, 0, h - 1]);
+    items.forEach((first, i) => {
+      for (const second of items.slice(i)) {
+        const out = [first, second];
+        const cubes = carved(size, out);
+        // A block that falls apart, or leaves the table, is no scene of cubes.
+        if (cubes.length === 0 || check(glued(cubes)).length > 0) continue;
+        const proof = prove("cubes", glued(cubes), left, { size, out });
+        assert.deepEqual(proof.proved && proof.answer, { number: cubes.length });
+        tried++;
+        const fewer = glued(cubes.slice(0, -1));
+        if (cubes.length > 1 && check(fewer).length === 0)
+          assert.match(refused(fewer, left, { size, out })[0]!, /no cube is at .* leaves it$/);
+      }
+    });
+  }
+  assert.ok(tried > 500, `${tried}`);
+});
+
+test("cubes-left reads the structure of the question, and refuses one that is another block", () => {
+  const givens = { size: [3, 2, 2], out: [[2, 1, 1]] };
+  const rest = carved([3, 2, 2], [[2, 1, 1]]);
+  const two = {
+    kind: "cubes",
+    structures: [
+      { heights: [[1]], label: "A" },
+      { cubes: rest, label: "B" },
+    ],
+  };
+  assert.deepEqual(refused(two, left, givens), [
+    "question.of: name the structure the cubes are taken out of",
+  ]);
+  assert.deepEqual(refused(two, { ...left, of: "C" }, givens), [
+    "question.of: none of structures is labelled C",
+  ]);
+  for (const ref of [1, "B"])
+    assert.deepEqual(prove("cubes", two, { ...left, of: ref }, givens), {
+      proved: true,
+      answer: { number: 11 },
+      reads: ["structures[1].cubes"],
+    });
+  // The same solid as heights, and a whole block, which no longer holds the cube.
+  const heights = [
+    [2, 2, 2],
+    [2, 2, 1],
+  ];
+  const proof = prove("cubes", building(heights), left, givens);
+  assert.deepEqual(proof.proved && proof.reads, ["structures[0].heights"]);
+  assert.deepEqual(refused(glued(carved([3, 2, 2], [])), left, givens), [
+    "structures[0]: the cube at [2, 1, 1] is there, and givens.out takes it out",
+  ]);
+  const moved = glued(rest.map(([x, y, z]) => [x + 1, y, z]));
+  assert.deepEqual(refused(moved, left, givens), [
+    "structures[0]: the cube at [3, 0, 0] is outside the block of givens.size, whose back left bottom corner is at [0, 0, 0]",
+    "structures[0]: the cube at [2, 1, 1] is there, and givens.out takes it out",
+    "structures[0]: no cube is at [0, 0, 0], and givens.out leaves it",
+  ]);
+});
+
+test("the givens of cubes-left are a block and what is taken out of it", () => {
+  const scene = glued(carved([3, 3, 3], cross));
+  const size = [3, 3, 3];
+  const bad: [unknown, string[]][] = [
+    [
+      undefined,
+      [
+        "givens.size: must be [w, d, h], the cubes along, deep and high of the block",
+        "givens.out: must be a list",
+      ],
+    ],
+    [
+      { size: [1, 3, 7], out: cross },
+      ["givens.size[0]: must be from 2 to 6", "givens.size[2]: must be from 2 to 6"],
+    ],
+    [
+      { size: [4, 4, 2], out: cross },
+      ["givens.size: a block of 32 cubes; a structure holds at most 30"],
+    ],
+    [{ size, out: [] }, ["givens.out: must hold at least 1"]],
+    [
+      { size, out: Array.from({ length: 9 }, () => "corners") },
+      ["givens.out: must hold at most 8"],
+    ],
+    [
+      { size, out: ["edges"] },
+      [
+        'givens.out[0]: must be "corners", a tunnel, as {"tunnel": "front", "at": [1, 1]}, or a cube, as [2, 0, 1]',
+      ],
+    ],
+    [
+      { size, out: [{ tunnel: "left", at: [1, 1] }] },
+      ["givens.out[0].tunnel: must be one of top, front, right"],
+    ],
+    [
+      { size, out: [{ tunnel: "right", at: [1, 1], deep: 2 }] },
+      ["givens.out[0].deep: not a member of a tunnel"],
+    ],
+    [
+      { size, out: [{ tunnel: "right", at: [1, 1, 1] }] },
+      ["givens.out[0].at: must be [y, z], places in the block from 0"],
+    ],
+    [{ size, out: [{ tunnel: "top", at: [1, 3] }] }, ["givens.out[0].at[1]: must be from 0 to 2"]],
+    [{ size, out: [[0, 3, 0]] }, ["givens.out[0][1]: must be from 0 to 2"]],
+    [{ size, out: [[0, 2]] }, ["givens.out[0]: must be [x, y, z], places in the block from 0"]],
+    [
+      { size, out: [[1, 1, 1]] },
+      [
+        "givens.out[0]: the cube at [1, 1, 1] is on none of the top, front and right faces, so the picture cannot show it gone",
+      ],
+    ],
+    [
+      { size: [2, 2, 2], out: ["corners"] },
+      ["givens.out: takes the whole block out; leave some of it"],
+    ],
+    [{ size, out: cross, on: "row" }, ["givens.on: not a member of the givens of cubes-left"]],
+  ];
+  for (const [givens, expected] of bad) assert.deepEqual(refused(scene, left, givens), expected);
+  assert.deepEqual(refused(undefined, left, { size, out: ["edge"] }).length, 2);
+  assert.deepEqual(refused(undefined, left, { size, out: cross }), [
+    "scene: cubes-left reads a scene of cubes, the building, and the task has none",
+  ]);
+  assert.equal(cubesSolver.solve(undefined, { ask: "cubes-left" }, {}).proved, false);
 });

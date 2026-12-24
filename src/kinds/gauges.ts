@@ -6,7 +6,7 @@ import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read
 import { agree, colorsRu, counted, listRu, measuresRu, type Noun, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, count, drawThing, type Thing } from "../things.ts";
+import { checkThing, count, drawThing, sameThing, type Thing } from "../things.ts";
 import { article } from "../words.ts";
 import { mix } from "./cubes.ts";
 
@@ -861,7 +861,7 @@ function sayReading(instrument: Instrument, g: Gauge): string {
 function grouped(things: readonly Thing[]): { thing: Thing; k: number }[] {
   const out: { thing: Thing; k: number }[] = [];
   for (const t of things) {
-    const seen = out.find((o) => JSON.stringify(o.thing) === JSON.stringify(t));
+    const seen = out.find((o) => sameThing(o.thing, t));
     if (seen) seen.k++;
     else out.push({ thing: t, k: 1 });
   }

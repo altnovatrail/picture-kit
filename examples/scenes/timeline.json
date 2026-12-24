@@ -871,5 +871,12 @@
         "last": "21:35"
       }
     ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "7:20",
+    "to": "9:40",
+    "rows": [{ "label": "Bus", "thing": "transport.bus", "first": "7:20", "every": 35 }]
   }
 ]

@@ -1810,5 +1810,30 @@
       { "label": "C", "color": "green", "horns": 1, "legs": 4, "hat": true },
       { "label": "D", "color": "yellow", "legs": 6, "pattern": "stripes" }
     ]
+  },
+  {
+    "kind": "features",
+    "cards": [
+      { "label": "A", "color": "blue", "horns": 2, "hat": true, "legs": 2 },
+      { "label": "B", "color": "red", "horns": 1, "legs": 2 },
+      { "label": "C", "color": "blue", "hat": true, "legs": 4 },
+      { "label": "D", "color": "red", "hat": true, "legs": 4 },
+      { "label": "E", "color": "red", "hat": true, "legs": 2 }
+    ]
+  },
+  {
+    "kind": "features",
+    "perRow": 3,
+    "cards": [
+      { "color": "red", "horns": 1, "legs": 2 },
+      { "color": "blue", "horns": 2, "legs": 2 },
+      { "color": "yellow", "horns": 3, "legs": 2 },
+      { "color": "red", "horns": 2, "legs": 2, "body": "square" },
+      { "color": "blue", "horns": 3, "legs": 2, "body": "square" },
+      { "ask": true },
+      { "color": "red", "horns": 3, "legs": 2, "body": "triangle" },
+      { "color": "blue", "horns": 1, "legs": 2, "body": "triangle" },
+      { "color": "yellow", "horns": 2, "legs": 2, "body": "triangle" }
+    ]
   }
 ]

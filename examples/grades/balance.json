@@ -8,7 +8,7 @@
   {
     "grade": 3,
     "why": "swap through two level balances, three times two",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,
@@ -18,9 +18,9 @@
   {
     "grade": 3,
     "why": "two balances that leave the lightest undecided",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
-  { "grade": 3, "why": "three tipped balances, one of them extra", "skills": ["balance-chains"] },
+  { "grade": 3, "why": "three tipped balances, one of them extra", "skills": ["shape-sums"] },
   { "grade": 2, "why": "take the same carrot off both pans", "skills": ["balance"] },
   { "grade": 1, "why": "one level balance, count three chicks", "skills": ["balance"] },
   {
@@ -38,7 +38,7 @@
   {
     "grade": 3,
     "why": "four biscuits and six sweets balance one cake",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 2,
@@ -51,7 +51,7 @@
     "why": "a tipped and a level balance, count penguins",
     "skills": ["balance"]
   },
-  { "grade": 3, "why": "swap a triangle for two circles", "skills": ["balance-chains"] },
+  { "grade": 3, "why": "swap a triangle for two circles", "skills": ["shape-sums"] },
   {
     "grade": 4,
     "why": "three balances, level and tipped, several of a kind",
@@ -66,7 +66,7 @@
   {
     "grade": 3,
     "why": "two fish against one crab, single weights unknown",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 2,
@@ -88,18 +88,18 @@
   {
     "grade": 3,
     "why": "chain of three tipped balances, four things",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
     "why": "weights in hundreds of grams, add and compare",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   { "grade": 1, "why": "one tipped balance, seven leaves against a rock", "skills": ["balance"] },
   {
     "grade": 3,
     "why": "three balances mixing level and tipped, four balls",
-    "skills": ["balance-chains"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,
@@ -190,5 +190,10 @@
     "grade": 2,
     "why": "a square is two triangles, a triangle three circles",
     "skills": ["shape-sums", "balance"]
+  },
+  {
+    "grade": 3,
+    "why": "three balances one under another, weights in grams",
+    "skills": ["shape-sums"]
   }
 ]

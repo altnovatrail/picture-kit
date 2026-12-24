@@ -25,6 +25,13 @@ function draw(scene: Obj): string {
   return pen.markup();
 }
 
+/** open lists round holes in the squares of a sheet of four columns, row after row. */
+const open = (k: number) =>
+  Array.from({ length: k }, (_, i) => ({
+    at: [1 + Math.floor(i / 4), 1 + (i % 4)],
+    shape: "circle",
+  }));
+
 const count = (svg: string, what: string) => svg.split(`class="${what}"`).length - 1;
 
 test("the steps show each fold's crease and arrow, the punched hole, and a ? for the unfolded sheet", () => {
@@ -202,6 +209,21 @@ test("each limit refuses with its path", () => {
         holes: Array.from({ length: 7 }, (_, i) => ({ at: [i % 4, 1], shape: "circle" })),
       },
       "holes: must hold at most 6",
+    ],
+    // Shown unfolded, a sheet folded still has the holes of a folded one.
+    [
+      {
+        ...base,
+        holes: Array.from({ length: 7 }, (_, i) => ({ at: [i % 4, 1], shape: "circle" })),
+        show: "unfolded",
+      },
+      "holes: must hold at most 6",
+    ],
+    // In steps, a sheet not folded is the folded sheet of no folds.
+    [{ kind: "fold", sheet: base.sheet, holes: open(7) }, "holes: must hold at most 6"],
+    [
+      { kind: "fold", sheet: base.sheet, holes: open(9), show: "unfolded" },
+      "holes: must hold at most 8",
     ],
     [{ ...base, holes: [7] }, "holes[0]: must be a hole: at and shape"],
     [{ ...base, holes: [{ at: [1, 1], shape: "ring" }] }, "holes[0].shape: must be one of circle"],
@@ -388,4 +410,13 @@ test("every hole, every fold and every example of fold has its words in Russian"
     assert.deepEqual(latin(said.alt), [], `scene ${i + 1}`);
     assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `scene ${i + 1}`);
   }
+});
+
+test("an open sheet shows up to eight holes, as many as two make through two folds", () => {
+  const scene = { kind: "fold", sheet: { rows: 4, cols: 4 }, holes: open(8), show: "unfolded" };
+  assert.deepEqual(problems(scene), []);
+  assert.deepEqual(problems({ ...scene, folds: [] }), []);
+  assert.equal(draw(scene).split('class="hole"').length - 1, 8);
+  assert.match(fold.describe(scene), /with 8 holes: 8 round holes at row 1, column 1; /);
+  assert.match(fold.describe(scene, new Tongue("ru")), /8 круглых отверстий/);
 });

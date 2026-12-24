@@ -4,7 +4,7 @@ import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { groupThings } from "./balance.ts";
 import { smallText } from "./commands-parts.ts";
@@ -83,7 +83,7 @@ export function knownOf(thing: Thing): number | undefined {
 /** A linear sum of weights: a constant and a coefficient for each unknown thing, by its key. */
 export type Linear = { k: Frac; of: Map<string, Frac> };
 
-export const keyOf = (t: Thing) => JSON.stringify(t);
+export const keyOf = (t: Thing) => thingKey(t);
 const zero = (): Linear => ({ k: frac(0), of: new Map() });
 
 function add(a: Linear, b: Linear, scale: Frac = frac(1)): Linear {

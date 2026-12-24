@@ -56,7 +56,10 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * when the scene has a clock, as a clock time, "10:30". A time answers as a number of the
  * scene's unit, or of the unit `in` names — h, min or s —, or with `in` "clock" as a clock time,
  * a text; a distance as a number of the scene's unit, or of km or m by `in`. An answer that no
- * decimal writes, as 4/3 h, has no proof: ask it in another unit.
+ * decimal writes, as 4/3 h, has no proof: ask it in another unit. On a road a mover stops at the
+ * place at the end it goes to, but where the road is `open` at that end it goes on, so that the
+ * picture needs no place at a far end; how far each place it draws is from the others it has to
+ * tell. `rate`, how the picture writes a speed, changes no answer.
  *
  * Two movers meet when they come to one place after being apart — on a ring, a whole number of
  * laps apart —; two that set off together from one place have not met then.
@@ -640,7 +643,7 @@ function solveDistance(
 
 function readsOf(s: MotionScene, movers: Iterable<number>): string[] {
   const base = ["places"];
-  for (const key of ["spans", "marks", "current", "length", "clock"] as const)
+  for (const key of ["spans", "marks", "current", "length", "clock", "open"] as const)
     if ((s as Record<string, unknown>)[key] !== undefined) base.push(key);
   return [...base, ...[...new Set(movers)].sort((a, b) => a - b).map((i) => `movers[${i}]`)];
 }
@@ -838,7 +841,7 @@ function roundTrip(
 
 /**
  * The facts of motion are the distances of the spans, every mover's place, way, speed and start,
- * the marks, the current, the length round and the clock.
+ * the marks, the current, the length round, the clock and the ends at which a road runs on.
  */
 function facts(s: MotionScene): string[] {
   const out: string[] = [];
@@ -852,7 +855,7 @@ function facts(s: MotionScene): string[] {
   (s.marks ?? []).forEach((_, j) => {
     out.push(`marks[${j}]`);
   });
-  for (const key of ["current", "length", "clock"] as const)
+  for (const key of ["current", "length", "clock", "open"] as const)
     if ((s as Record<string, unknown>)[key] !== undefined) out.push(key);
   return out;
 }

@@ -14,5 +14,10 @@
   { "kind": "growth", "rule": "stick-hexagons" },
   { "kind": "growth", "rule": "tile-stairs", "color": "orange", "stages": [1, 2, 3, 4], "ask": 12 },
   { "kind": "growth", "rule": "dot-frames", "color": "red" },
-  { "kind": "growth", "rule": "stick-big-triangles", "ask": 10 }
+  { "kind": "growth", "rule": "stick-big-triangles", "ask": 10 },
+  { "kind": "growth", "rule": "stick-ladders", "ask": 7 },
+  { "kind": "growth", "rule": "tile-ells", "color": "purple", "ask": 20 },
+  { "kind": "growth", "rule": "card-houses", "ask": 5 },
+  { "kind": "growth", "rule": "tile-stairs", "color": "pink", "ask": 6 },
+  { "kind": "growth", "rule": "dot-rectangles", "color": "green", "stages": [1, 2, 4] }
 ]

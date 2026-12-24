@@ -1,5 +1,6 @@
 import {
   type CalendarScene,
+  type CalendarStyle,
   cellOf,
   columnsOf,
   datesOf,
@@ -10,14 +11,15 @@ import {
   weekdays,
 } from "../kinds/calendar.ts";
 import { int, isObj, type Obj, oneOf, only, type Problems } from "../read.ts";
-import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /** A day a count starts from on a month page or a strip: a date, or the nth of a weekday. */
 export type DayRef = number | { weekday: Weekday; nth: number };
 
 /**
- * The givens of the calendar: days, how many days are counted; on torn-off
+ * The givens of the calendar: days, how many days are counted, 1 to 365 for a
+ * weekday, 1 to 31 for a date, 1 to 100 for a date across months; on torn-off
  * sheets, sheet, the index of the sheet the statement names (the first
  * when left out), and is, which day that sheet is — today, yesterday or
  * tomorrow, today when left out —, the count running from today; on a
@@ -34,6 +36,20 @@ export type CalendarGivens = {
   months?: number;
   /** count-weekday: the weekday whose dates are counted. */
   weekday?: Weekday;
+  /**
+   * weekday-of-date, date-after from a weekday and count-weekday: the month asked about, by its
+   * whole English name, another than the scene's.
+   */
+  month?: string;
+  /** date-after across months: true when the days are counted back. */
+  back?: boolean;
+  /** days-between: true when the first and the last day are counted too. */
+  both?: boolean;
+  /**
+   * first-weekday: how many times one to four weekdays come in the month of givens.days, 30 or 31,
+   * each 4 or 5 times.
+   */
+  counts?: Partial<Record<Weekday, number>>;
 };
 
 /** The months of a year in order, as a torn-off sheet names them. */
@@ -51,6 +67,32 @@ export const months = [
   "November",
   "December",
 ] as const;
+type Month = (typeof months)[number];
+
+/**
+ * The months in the one run in which the solver counts from month to month, March to February of
+ * the next year, each with its days: the end of February, which leap years move, is never passed.
+ */
+const run = [...months.slice(2), ...months.slice(0, 2)];
+const lengths: Readonly<Record<Month, number>> = {
+  January: 31,
+  February: 28,
+  March: 31,
+  April: 30,
+  May: 31,
+  June: 30,
+  July: 31,
+  August: 31,
+  September: 30,
+  October: 31,
+  November: 30,
+  December: 31,
+};
+/** How many places in the run the month asked about may be from the scene's. */
+const monthsAway = 3;
+/** The most days counted for a weekday, and for a date or between two dates over months' ends. */
+const weekdayMost = 365;
+const acrossMost = 100;
 
 /**
  * The questions of the days of the week. A weekday answers as a text of its
@@ -61,10 +103,18 @@ export const months = [
  *   before today, on torn-off sheets, the week going round; it reads the
  *   sheet the statement names, which shows its weekday, and the sheet that
  *   asks the weekday, if one does, whose date must be the day counted to.
- * - `weekday-of-date`: the weekday of a date on a month page, a weekday.
+ *   givens.days is 1 to 365.
+ * - `weekday-of-date`: the weekday of a date on a month page, a weekday; with
+ *   givens.month, of givens.date in another month than the page's, or than
+ *   that of one torn-off sheet with a month, a day and a weekday.
  * - `date-after`: the date givens.days after a day: today on torn-off sheets,
  *   the sheet that asks the date, if one does, showing the weekday counted
- *   to; or givens.from on a month page or a strip, within the dates it shows.
+ *   to; or givens.from on a month page or a strip, within the dates it shows;
+ *   or, with givens.month and from a weekday, within another month than the
+ *   page's. givens.days is 1 to 31. With across, which counts over the ends of
+ *   months, the date givens.days, 1 to 100, after the one torn-off sheet, or
+ *   before it with givens.back, a text of its day and month, "6 May"; the
+ *   sheet shows a month and a day alone.
  * - `month-after`, `month-before`: the month givens.months after or before
  *   the month of a torn-off sheet, the year going round, a text of its whole
  *   name, "January"; it reads the sheet's month and day, and the sheet that
@@ -73,32 +123,53 @@ export const months = [
  * - `count-weekday`: how many dates of a month page fall on givens.weekday,
  *   a number, reading its first weekday and its days; a page that marks,
  *   asks or blots a date tells what the question does not read, and is
- *   refused.
+ *   refused. With givens.month, the dates of another month than the page's.
+ * - `days-between`: how many days from the first of two torn-off sheets to the
+ *   second, a number, at most 100; with givens.both, the first and the last
+ *   day counted too, one more. Each sheet shows a month and a day alone.
+ * - `first-weekday`: the weekday of the 1st of a month of givens.days days in
+ *   which each weekday of givens.counts comes that many times, a weekday; it
+ *   reads no scene, tries all seven, and is not proved when none or more than
+ *   one fits.
  *
  * A page is read whole — its first weekday, its days, its blots and its
  * question marks —, and of its marks the one on a date the question names.
  * Torn-off sheets show no month's length, so a count past the 28th of a
- * month, or into another month, is refused.
+ * month, or into another month, is refused unless the question counts across.
+ *
+ * With givens.month, with across and for days-between a month is known by its
+ * whole English name and has its own days, February 28; the months stand in
+ * one run, March to February of the next year, and no count goes over the end
+ * of February. The month of givens.month is at most three places from the
+ * scene's in the run, on or back, and is never the scene's own; the page has as
+ * many days as its month, asks and blots nothing, and of its marks only the one
+ * on the same date, for weekday-of-date, is read; givens.date and givens.from
+ * are of the month asked about, and are named.
  */
-export type CalendarQuestion = {
-  ask:
-    | "weekday-after"
-    | "weekday-before"
-    | "weekday-of-date"
-    | "date-after"
-    | "month-after"
-    | "month-before"
-    | "count-weekday";
-};
+export type CalendarQuestion =
+  | {
+      ask:
+        | "weekday-after"
+        | "weekday-before"
+        | "weekday-of-date"
+        | "month-after"
+        | "month-before"
+        | "count-weekday"
+        | "days-between"
+        | "first-weekday";
+    }
+  | { ask: "date-after"; across?: boolean };
 
 const members = {
   "weekday-after": [],
   "weekday-before": [],
   "weekday-of-date": [],
-  "date-after": [],
+  "date-after": ["across"],
   "month-after": [],
   "month-before": [],
   "count-weekday": [],
+  "days-between": [],
+  "first-weekday": [],
 } as const;
 
 const relative = { yesterday: -1, today: 0, tomorrow: 1 } as const;
@@ -134,10 +205,16 @@ function markOn(c: CalendarScene, day: number): string[] {
   return at < 0 ? [] : [`marks[${at}]`];
 }
 
+/** dayCounted words the date a count from a sheet comes to, which may lie outside its month. */
+function dayCounted(date: number): string {
+  if (date < 1) return "the day before the 1st";
+  return date > 31 ? "past the month's end" : `the ${ordinal(date)}`;
+}
+
 function onSheets(ask: CalendarQuestion["ask"], g: Obj, c: CalendarScene, problems: Problems) {
   const sheets = c.sheets!;
   const before = problems.length;
-  const n = int(g.days, "givens.days", problems, 1, 31);
+  const n = int(g.days, "givens.days", problems, 1, ask === "date-after" ? 31 : weekdayMost);
   const s =
     g.sheet === undefined ? 0 : int(g.sheet, "givens.sheet", problems, 0, sheets.length - 1);
   const is = g.is === undefined ? "today" : oneOf(g.is, days, "givens.is", problems);
@@ -162,7 +239,7 @@ function onSheets(ask: CalendarQuestion["ask"], g: Obj, c: CalendarScene, proble
       problems.push(`sheets[${s}].weekday: the sheet shows no weekday to count from`);
     if (target?.day !== undefined && date !== undefined && target.day !== date)
       problems.push(
-        `sheets[${t}].day: the sheet shows the ${ordinal(target.day)}, and the day counted to is the ${date >= 1 ? ordinal(date) : "day before the 1st"}`,
+        `sheets[${t}].day: the sheet shows the ${ordinal(target.day)}, and the day counted to is ${dayCounted(date)}`,
       );
     if (problems.length > before) return undefined;
     return { answer: { text: dayWords[weekday!] }, reads };
@@ -293,6 +370,12 @@ function monthOn(
   return { answer: { text: month }, reads: read.map((i) => `sheets[${i}]`) };
 }
 
+/** timesOf is how many dates of a month page fall on a weekday. */
+function timesOf(c: CalendarScene, weekday: Weekday): number {
+  const cols = columnsOf(c);
+  return datesOf(c).filter((d) => cols[cellOf(c, d).col] === weekday).length;
+}
+
 /** countWeekday counts the dates of a month page that fall on a weekday. */
 function countWeekday(g: Obj, c: CalendarScene, problems: Problems): Worked | undefined {
   const before = problems.length;
@@ -301,25 +384,257 @@ function countWeekday(g: Obj, c: CalendarScene, problems: Problems): Worked | un
     if (c[m] !== undefined)
       problems.push(`${m}: count-weekday reads the month's dates, not its ${m}`);
   if (problems.length > before) return undefined;
-  const cols = columnsOf(c);
-  const count = datesOf(c).filter((d) => cols[cellOf(c, d).col] === weekday).length;
-  return { answer: { number: count }, reads: pageReads(c) };
+  return { answer: { number: timesOf(c, weekday) }, reads: pageReads(c) };
+}
+
+/** runAt is a month's place in the run, from a scene or the givens, which name it whole. */
+function runAt(month: unknown, path: string, problems: Problems): number {
+  const at = run.indexOf(month as Month);
+  if (month === undefined) problems.push(`${path}: name the month`);
+  else if (at < 0) problems.push(`${path}: must be the whole name of a month, as "January"`);
+  return at;
+}
+
+/** A date by its days from 1 March, where the run starts. */
+function placeOf(at: number, day: number): number {
+  return run.slice(0, at).reduce((sum, m) => sum + lengths[m], 0) + day - 1;
+}
+
+/** dateAt is the date at a place in the run, "6 May", if the run holds it. */
+function dateAt(place: number): string | undefined {
+  let left = place;
+  if (left < 0) return undefined;
+  for (const m of run) {
+    if (left < lengths[m]) return `${left + 1} ${m}`;
+    left -= lengths[m];
+  }
+  return undefined;
+}
+
+/** sheetPlace reads the month and the day of a sheet, a date its month has, as its place in the run. */
+function sheetPlace(sheet: Sheet, path: string, problems: Problems): number | undefined {
+  const at = runAt(sheet.month, `${path}.month`, problems);
+  if (at < 0) return undefined;
+  const month = run[at]!;
+  if (sheet.day === undefined) problems.push(`${path}.day: the sheet shows no date`);
+  else if (sheet.day > lengths[month])
+    problems.push(`${path}.day: ${month} has ${lengths[month]} days, and no ${ordinal(sheet.day)}`);
+  else return placeOf(at, sheet.day);
+  return undefined;
+}
+
+/** bareSheet refuses a sheet that shows or asks a weekday to a question of dates alone. */
+function bareSheet(sheet: Sheet, path: string, ask: string, problems: Problems): void {
+  if (sheet.weekday !== undefined || sheet.ask === "weekday")
+    problems.push(`${path}.weekday: ${ask} counts dates, and reads no weekday`);
+}
+
+/** dateAcross counts days on or back from the one sheet, over the ends of months. */
+function dateAcross(g: Obj, c: CalendarScene, problems: Problems): Worked | undefined {
+  const before = problems.length;
+  const n = int(g.days, "givens.days", problems, 1, acrossMost);
+  flagOf(g.back, "givens.back", problems);
+  if (c.sheets!.length !== 1)
+    problems.push(`sheets: date-after across months reads one sheet, not ${c.sheets!.length}`);
+  const sheet = c.sheets![0]!;
+  bareSheet(sheet, "sheets[0]", "date-after across months", problems);
+  const from = sheetPlace(sheet, "sheets[0]", problems);
+  if (problems.length > before) return undefined;
+  const date = dateAt(from! + (g.back === true ? -n : n));
+  if (date === undefined) {
+    problems.push(`givens.days: the count goes over the end of February`);
+    return undefined;
+  }
+  return { answer: { text: date }, reads: ["sheets[0]"] };
+}
+
+/** daysBetween counts the days from the first of two sheets to the second. */
+function daysBetween(g: Obj, c: CalendarScene, problems: Problems): Worked | undefined {
+  const before = problems.length;
+  flagOf(g.both, "givens.both", problems);
+  const sheets = c.sheets!;
+  if (sheets.length !== 2) {
+    problems.push(`sheets: days-between reads two sheets, not ${sheets.length}`);
+    return undefined;
+  }
+  const places = sheets.map((sheet, i) => {
+    bareSheet(sheet, `sheets[${i}]`, "days-between", problems);
+    return sheetPlace(sheet, `sheets[${i}]`, problems);
+  });
+  if (problems.length > before) return undefined;
+  const between = places[1]! - places[0]!;
+  if (between <= 0)
+    problems.push("sheets[1]: must be later than sheets[0] in the run from March to February");
+  else if (between > acrossMost)
+    problems.push(`sheets[1]: is ${between} days after sheets[0], more than ${acrossMost}`);
+  if (problems.length > before) return undefined;
+  return {
+    answer: { number: g.both === true ? between + 1 : between },
+    reads: ["sheets[0]", "sheets[1]"],
+  };
+}
+
+/** shownFirst reads the month a page or the one sheet shows, and the weekday of its 1st. */
+function shownFirst(
+  c: CalendarScene,
+  problems: Problems,
+): { at: number; first: Weekday } | undefined {
+  const before = problems.length;
+  if (styleOf(c) === "sheets") {
+    const sheet = c.sheets![0]!;
+    if (c.sheets!.length !== 1)
+      problems.push(`sheets: another month is counted from one sheet, not ${c.sheets!.length}`);
+    if (sheet.weekday === undefined)
+      problems.push("sheets[0].weekday: the sheet shows no weekday to count from");
+    sheetPlace(sheet, "sheets[0]", problems);
+    if (problems.length > before) return undefined;
+    return { at: run.indexOf(sheet.month as Month), first: turn(sheet.weekday!, 1 - sheet.day!) };
+  }
+  const at = runAt(c.month, "month", problems);
+  if (at >= 0 && c.days !== lengths[run[at]!])
+    problems.push(`days: ${run[at]} has ${lengths[run[at]!]} days, not ${c.days}`);
+  for (const m of ["ask", "blots", "askWeekdays"] as const)
+    if (c[m] !== undefined)
+      problems.push(`${m}: a question about another month reads the page's days, not its ${m}`);
+  return problems.length > before ? undefined : { at, first: c.first! };
+}
+
+/** inMonth answers a question about another month than the scene's, on that month's own page. */
+function inMonth(
+  ask: CalendarQuestion["ask"],
+  g: Obj,
+  c: CalendarScene,
+  problems: Problems,
+): Worked | undefined {
+  const before = problems.length;
+  const to = runAt(g.month, "givens.month", problems);
+  const shown = shownFirst(c, problems);
+  if (ask === "weekday-of-date" && g.date === undefined)
+    problems.push("givens.date: name the date of the month asked about");
+  if (ask === "date-after" && !isObj(g.from))
+    problems.push(
+      'givens.from: in another month a count runs from a weekday and nth, as {"weekday": "Sat", "nth": 1}',
+    );
+  if (ask !== "weekday-of-date" && c.marks !== undefined)
+    problems.push(`marks: ${ask} in another month reads the page's days, not its marks`);
+  if (problems.length > before) return undefined;
+  const { at, first } = shown!;
+  if (at === to) problems.push(`givens.month: ${run[to]} is the scene's own month; leave it out`);
+  else if (Math.abs(to - at) > monthsAway)
+    problems.push(
+      `givens.month: ${run[to]} is more than ${monthsAway} months from ${run[at]} in the run from March to February`,
+    );
+  if (problems.length > before) return undefined;
+  const page: CalendarScene = {
+    kind: "calendar",
+    month: run[to]!,
+    first: turn(first, placeOf(to, 1) - placeOf(at, 1)),
+    days: lengths[run[to]!],
+  };
+  const worked = onPage(ask, g, page, problems);
+  if (!worked) return undefined;
+  if (styleOf(c) === "sheets") return { answer: worked.answer, reads: ["sheets[0]"] };
+  const mark = ask === "weekday-of-date" ? markOn(c, g.date as number) : [];
+  return { answer: worked.answer, reads: [...pageReads(c), ...mark] };
+}
+
+/** onPage answers a question of a month page, or of a strip, from the dates it shows. */
+function onPage(ask: CalendarQuestion["ask"], g: Obj, c: CalendarScene, problems: Problems) {
+  if (ask === "count-weekday") return countWeekday(g, c, problems);
+  return ask === "weekday-of-date" ? weekdayOfDate(g, c, problems) : dateAfter(g, c, problems);
+}
+
+/** checkFirst reads the givens of first-weekday. */
+function checkFirst(givens: unknown, scene: unknown, problems: Problems): void {
+  if (scene !== undefined)
+    problems.push("scene: first-weekday reads no scene; the statement tells it all");
+  if (!isObj(givens)) {
+    problems.push(
+      'givens: must give the days and the counts, as {"days": 30, "counts": {"Sun": 5, "Mon": 4}}',
+    );
+    return;
+  }
+  only(givens, ["days", "counts"], "givens", problems, "the givens of first-weekday");
+  int(givens.days, "givens.days", problems, 30, 31);
+  const counts = givens.counts;
+  if (!isObj(counts)) {
+    problems.push('givens.counts: must give how many times weekdays come, as {"Sun": 5, "Mon": 4}');
+    return;
+  }
+  only(counts, weekdays, "givens.counts", problems, "the weekdays, Mon to Sun");
+  const named = Object.keys(counts);
+  if (named.length < 1 || named.length > 4)
+    problems.push("givens.counts: must name from one to four weekdays");
+  for (const w of weekdays)
+    if (counts[w] !== undefined) int(counts[w], `givens.counts.${w}`, problems, 4, 5);
+}
+
+/** firstWeekday tries every weekday for the 1st of a month whose weekdays come as told. */
+function firstWeekday(givens: CalendarGivens): Proof {
+  const told = Object.entries(givens.counts!) as [Weekday, number][];
+  const fits = weekdays.filter((first) => {
+    const page: CalendarScene = { kind: "calendar", first, days: givens.days! };
+    return told.every(([weekday, times]) => timesOf(page, weekday) === times);
+  });
+  if (fits.length === 1) return solved({ text: dayWords[fits[0]!] }, []);
+  return unsolved(
+    fits.length === 0
+      ? `no month of ${givens.days} days has its weekdays so`
+      : `the 1st may be a ${fits.map((w) => dayWords[w]).join(" or a ")}`,
+    [],
+    fits.map((w) => ({ text: dayWords[w] })),
+  );
 }
 
 const takes: Record<
-  "sheets" | "page" | "weekday-of-date" | "months" | "count-weekday",
+  "sheets" | "page" | "across" | "weekday-of-date" | "months" | "count-weekday" | "days-between",
   readonly string[]
 > = {
   sheets: ["days", "sheet", "is"],
-  page: ["days", "from"],
-  "weekday-of-date": ["date"],
+  page: ["days", "from", "month"],
+  across: ["days", "back"],
+  "weekday-of-date": ["date", "month"],
   months: ["months", "sheet"],
-  "count-weekday": ["weekday"],
+  "count-weekday": ["weekday", "month"],
+  "days-between": ["both"],
 };
+
+/** takenBy names the givens a question takes of a scene. */
+function takenBy(q: CalendarQuestion, sheets: boolean): keyof typeof takes {
+  if (q.ask === "weekday-of-date" || q.ask === "count-weekday" || q.ask === "days-between")
+    return q.ask;
+  if (q.ask === "month-after" || q.ask === "month-before") return "months";
+  if (q.ask === "date-after" && q.across === true) return "across";
+  return sheets ? "sheets" : "page";
+}
+
+/** checkStyle refuses a question of a calendar of a style it does not read. */
+function checkStyle(q: CalendarQuestion, g: Obj, style: CalendarStyle, problems: Problems): void {
+  const { ask } = q;
+  const sheets = style === "sheets";
+  if ((ask === "month-after" || ask === "month-before") && !sheets)
+    problems.push(`style: ${ask} counts from torn-off sheets, not a ${style}`);
+  if ((ask === "weekday-after" || ask === "weekday-before") && !sheets)
+    problems.push(`style: ${ask} counts from torn-off sheets; a ${style} shows the weekdays`);
+  if (ask === "days-between" && !sheets)
+    problems.push(`style: days-between reads two torn-off sheets, not a ${style}`);
+  if (ask === "date-after") {
+    if (q.across === true && !sheets)
+      problems.push(`style: date-after across months counts from a torn-off sheet, not a ${style}`);
+    else if (g.month !== undefined && style !== "month")
+      problems.push(`style: date-after in another month reads a month page, not a ${style}`);
+  }
+  const page = ask === "weekday-of-date" || ask === "count-weekday";
+  const oneSheet = sheets && ask === "weekday-of-date" && g.month !== undefined;
+  if (page && style !== "month" && !oneSheet)
+    problems.push(
+      `style: ${ask} reads a month page, not ${sheets ? "torn-off sheets" : "a strip"}`,
+    );
+}
 
 /** work answers a question of a scene, or lists why it cannot. */
 function work(
-  ask: CalendarQuestion["ask"],
+  q: CalendarQuestion,
   givens: unknown,
   c: CalendarScene,
   problems: Problems,
@@ -331,42 +646,34 @@ function work(
   const g: Obj = givens ?? {};
   const style = styleOf(c);
   const sheets = style === "sheets";
-  const byMonths = ask === "month-after" || ask === "month-before";
+  const taken = takenBy(q, sheets);
   only(
     g,
-    takes[
-      ask === "weekday-of-date" || ask === "count-weekday"
-        ? ask
-        : byMonths
-          ? "months"
-          : sheets
-            ? "sheets"
-            : "page"
-    ],
+    takes[taken],
     "givens",
     problems,
-    `the givens of ${ask} on ${sheets ? "torn-off sheets" : `a ${style}`}`,
+    `the givens of ${q.ask} ${taken === "across" ? "across months" : `on ${sheets ? "torn-off sheets" : `a ${style}`}`}`,
   );
-  if (byMonths && !sheets)
-    problems.push(`style: ${ask} counts from torn-off sheets, not a ${style}`);
-  if ((ask === "weekday-after" || ask === "weekday-before") && !sheets)
-    problems.push(`style: ${ask} counts from torn-off sheets; a ${style} shows the weekdays`);
-  if ((ask === "weekday-of-date" || ask === "count-weekday") && style !== "month")
-    problems.push(
-      `style: ${ask} reads a month page, not ${sheets ? "torn-off sheets" : "a strip"}`,
-    );
+  checkStyle(q, g, style, problems);
   if (problems.length > 0) return undefined;
-  if (byMonths) return monthOn(ask, g, c, problems);
-  if (ask === "count-weekday") return countWeekday(g, c, problems);
-  if (sheets) return onSheets(ask, g, c, problems);
-  return ask === "weekday-of-date" ? weekdayOfDate(g, c, problems) : dateAfter(g, c, problems);
+  if (q.ask === "month-after" || q.ask === "month-before") return monthOn(q.ask, g, c, problems);
+  if (q.ask === "days-between") return daysBetween(g, c, problems);
+  if (taken === "across") return dateAcross(g, c, problems);
+  if (g.month !== undefined) return inMonth(q.ask, g, c, problems);
+  return sheets ? onSheets(q.ask, g, c, problems) : onPage(q.ask, g, c, problems);
 }
 
 function check(question: unknown, givens: unknown, scene: CalendarScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
-  if (read && scene) work(read.ask, givens, scene, problems);
-  else if (read) sceneless(read.ask, "a scene of calendar", problems);
+  if (!read) return problems;
+  if (read.ask === "first-weekday") {
+    checkFirst(givens, scene, problems);
+    return problems;
+  }
+  if (read.ask === "date-after") flagOf(read.q.across, "question.across", problems);
+  if (scene) work(read.q as CalendarQuestion, givens, scene, problems);
+  else sceneless(read.ask, "a scene of calendar", problems);
   return problems;
 }
 
@@ -375,8 +682,9 @@ function solve(
   question: CalendarQuestion,
   givens: CalendarGivens,
 ): Proof {
+  if (question.ask === "first-weekday") return firstWeekday(givens);
   if (!scene) return noScene;
-  const worked = work(question.ask, givens, scene, [])!;
+  const worked = work(question, givens, scene, [])!;
   return solved(worked.answer, worked.reads);
 }
 

@@ -25,19 +25,20 @@ function kindOf(scene: unknown, problems: Problems): Kind | undefined {
 
 /**
  * check lists what is wrong with a scene; an empty list means it can be drawn. With a language
- * other than English it draws and words the scene in that language too, and lists what only that
- * language refuses: a kind with no words in it, a text of the scene with no translation, a word
+ * other than English, or a narrow sheet, it draws and words the scene so too, and lists what only that
+ * refuses: a kind with no words in the language, a text of the scene with no translation, a word
  * too long for its place.
  */
 export function check(scene: unknown, say?: Say): string[] {
   const problems: Problems = [];
   const kind = kindOf(scene, problems);
   if (kind && isObj(scene)) kind.check(scene, problems);
-  if (problems.length > 0 || say === undefined || (say.lang ?? "en") === "en") return problems;
+  if (problems.length > 0 || say === undefined) return problems;
+  if ((say.lang ?? "en") === "en" && (say.sheet ?? "wide") === "wide") return problems;
   try {
     drawnIn(scene, tongueOf(say));
   } catch (error) {
-    problems.push(...refusalOf(error, String(say.lang)).problems);
+    problems.push(...refusalOf(error, String(say.lang ?? "en")).problems);
   }
   return problems;
 }
@@ -90,7 +91,8 @@ export function describe(scene: unknown, say?: Say): string {
  * once as a symbol, a white ground, and its words as the title. A thing the
  * package draws itself comes from the package, every other from the source of
  * emoji given. The words in the picture and its title are in English, or in the language that say
- * names; the scene is the same in every language.
+ * names, and the picture is laid out for the sheet it names; the scene is the same in every language
+ * and on every sheet.
  */
 export function render(scene: unknown, emoji: EmojiSource, say?: Say): Rendered {
   const problems = check(scene);

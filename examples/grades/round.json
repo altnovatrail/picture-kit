@@ -22,22 +22,22 @@
   {
     "grade": 3,
     "why": "big wheel cabins: the one opposite, the count given",
-    "skills": ["opposite-places-on-a-ring"]
+    "skills": ["remainders"]
   },
   {
     "grade": 3,
     "why": "children in a ring: count them from two opposite",
-    "skills": ["opposite-places-on-a-ring"]
+    "skills": ["remainders"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "three friends seated round a table from two clues",
-    "skills": ["opposite-places-on-a-ring"]
+    "skills": ["rings-and-bracelets"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "tents round a lake: one path from the whole way round",
-    "skills": ["lengths-gaps-and-bars", "opposite-places-on-a-ring"]
+    "skills": ["rings-and-bracelets"]
   },
   {
     "grade": 4,
@@ -141,5 +141,10 @@
     "why": "eight children count off in threes: who leaves third",
     "skills": ["round"]
   },
-  { "grade": 2, "why": "six seats round a table, five friends from clues", "skills": ["round"] }
+  { "grade": 2, "why": "six seats round a table, five friends from clues", "skills": ["round"] },
+  {
+    "grade": 3,
+    "why": "a long jump round eighteen places, the way shown beside it",
+    "skills": ["remainders"]
+  }
 ]

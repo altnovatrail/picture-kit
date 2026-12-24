@@ -222,10 +222,226 @@ test("a question of matches is refused where its picture or its givens do not fi
   ]);
   assert.deepEqual(refused(text("6"), { ask: "move-one" }, 9), ["givens: must be an object"]);
   assert.deepEqual(refused(text("6"), { ask: "burn" }), [
-    "question.ask: must be one of how-many-matches, count-squares, move-one",
+    "question.ask: must be one of how-many-matches, count-squares, move-one, fewest-taken",
   ]);
   assert.deepEqual(refused(undefined, { ask: "move-one" }, undefined, numbers([1, 2])), [
     "scene: move-one reads a scene of matchsticks, and the task has none",
   ]);
   assert.equal(matchsticksSolver.solve(undefined, { ask: "count-squares" }, {}).proved, false);
+});
+
+/** moved asks move-one across the signs, of texts. */
+const moved = (t: string, ...options: string[]) => {
+  const across = { ask: "move-one", across: true };
+  const proof = prove("matchsticks", text(t), across, undefined, { options: texts(options) });
+  return proof.proved ? proof.answer : { why: proof.why, candidates: proof.candidates };
+};
+
+test("move-one across moves a match between digits and signs, and = keeps its two", () => {
+  const task = {
+    solver: "matchsticks",
+    scene: text("13 + 7 = 5"),
+    question: { ask: "move-one", across: true },
+    options: texts(["13 − 7 = 6", "13 − 8 = 5", "12 − 7 = 5", "13 − 7 = 9", "3 + 2 = 5"]),
+    key: 0,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  // Reached and false is a wrong option, no reason to refuse.
+  assert.deepEqual(moved("13 + 7 = 5", "13 − 7 = 9", "13 − 7 = 6"), { text: "13 − 7 = 6" });
+  assert.deepEqual(moved("9 − 2 = 8", "8 − 2 = 6", "9 − 2 = 7"), { text: "8 − 2 = 6" });
+  assert.deepEqual(moved("5 + 5 = 4", "9 − 5 = 4", "5 + 5 = 10"), { text: "9 − 5 = 4" });
+  // Without the member such a move proves nothing, as ever.
+  assert.deepEqual(
+    answer(text("9 − 2 = 8"), "move-one", undefined, texts(["8 − 2 = 6", "1+1=2"])),
+    {
+      why: "only a match moved between two numbers, or between a number and a sign, reaches it",
+      candidates: [],
+    },
+  );
+  assert.deepEqual(moved("13 + 7 = 5", "13 − 7 = 9", "13 − 8 = 5"), {
+    why: "no option offered is reached by moving one match to a true sum",
+    candidates: [],
+  });
+});
+
+/** everyMove lists the true sums one match moved makes, by comparing the matches of every text of the same signs. */
+function everyMove(t: string): string[] {
+  const has: Record<string, string> = {
+    "0": "abcefg",
+    "1": "cf",
+    "2": "acdeg",
+    "3": "acdfg",
+    "4": "bcdf",
+    "5": "abdfg",
+    "6": "abdefg",
+    "7": "acf",
+    "8": "abcdefg",
+    "9": "abcdfg",
+    "+": "hv",
+    "-": "h",
+  };
+  const was = [...t];
+  const digits = [..."0123456789"];
+  const out: string[] = [];
+  const go = (i: number, made: string, gone: number, come: number) => {
+    if (gone > 1 || come > 1) return;
+    if (i === was.length) {
+      const [left, right] = made.split("=") as [string, string];
+      const value = (s: string) =>
+        [...s.matchAll(/([+-]?)([0-9]+)/g)].reduce(
+          (sum, [, sign, n]) => sum + (sign === "-" ? -1 : 1) * Number.parseInt(n!, 10),
+          0,
+        );
+      if (gone === 1 && come === 1 && value(left) === value(right)) out.push(made);
+      return;
+    }
+    const c = was[i]!;
+    if (c === "=") return go(i + 1, `${made}=`, gone, come);
+    for (const d of digits.includes(c) ? digits : ["+", "-"]) {
+      const lost = [...has[c]!].filter((p) => !has[d]!.includes(p)).length;
+      const won = [...has[d]!].filter((p) => !has[c]!.includes(p)).length;
+      go(i + 1, made + d, gone + lost, come + won);
+    }
+  };
+  go(0, "", 0, 0);
+  return out;
+}
+
+test("move-one across agrees with trying every text of the same signs", () => {
+  const seen = new Set<number>();
+  const written = /(?<![0-9])0[0-9]/;
+  for (const sign of ["+", "-"])
+    for (const a of [1, 3, 5, 6, 8, 9, 13, 16])
+      for (const b of [0, 2, 3, 5, 7, 9])
+        for (const c of [2, 4, 5, 6, 8, 10]) {
+          const t = `${a}${sign}${b}=${c}`;
+          const want = everyMove(t);
+          seen.add(Math.min(want.length, 2));
+          const wrong = "1+1=1";
+          const got = moved(t, wrong, ...want.filter((w) => !written.test(w)).slice(0, 3));
+          if (want.length === 1 && !written.test(want[0]!))
+            assert.deepEqual(got, { text: want[0] }, t);
+          else assert.ok("why" in got, `${t}: ${want.join(" ")}`);
+          // With another true sum left out of the options, the one offered is no answer.
+          if (want.length >= 2 && !written.test(want[0]!)) {
+            const one = moved(t, wrong, want[0]!);
+            assert.match("why" in one ? one.why : "", /^one match moved also makes /, t);
+            assert.deepEqual("why" in one && one.candidates, []);
+          }
+        }
+  assert.deepEqual([...seen].sort(), [0, 1, 2]);
+});
+
+test("move-one across is refused for a text with no sum, or a number written with a 0 before it", () => {
+  const across = { ask: "move-one", across: true };
+  assert.deepEqual(refused(text("6"), across, undefined, numbers([9, 0])), [
+    'question.across: is for a sum, a text with "="',
+  ]);
+  assert.deepEqual(
+    refused(text("07+1=9"), across, undefined, texts(["7+1=8", "1+07=8", "10+0=10"])),
+    [
+      "text: writes the number 07, with a 0 before it",
+      "options[1]: writes the number 07, with a 0 before it",
+    ],
+  );
+  assert.deepEqual(
+    refused(
+      text("5+3=7"),
+      { ask: "move-one", across: "yes" },
+      undefined,
+      texts(["5+2=7", "1+1=2"]),
+    ),
+    ["question.across: must be true or false"],
+  );
+  assert.deepEqual(refused(gallery[1], { ask: "count-squares", across: true }), [
+    "question.across: not a member of a question count-squares",
+  ]);
+});
+
+/** board is a grid of squares of matches, so many across and down. */
+const board = (across: number, down: number) => {
+  const sticks: number[][] = [];
+  for (let y = 0; y <= down; y++) for (let x = 0; x < across; x++) sticks.push([x, y, x + 1, y]);
+  for (let x = 0; x <= across; x++) for (let y = 0; y < down; y++) sticks.push([x, y + 1, x, y]);
+  return { kind: "matchsticks", sticks };
+};
+
+test("fewest-taken proves its keys under every order of the options, reading every match", () => {
+  for (const [scene, left, options] of [
+    [board(2, 2), 2, [2, 1, 3, 4, 5]],
+    [board(3, 2), 0, [4, 2, 3, 5, 6]],
+  ] as const) {
+    const task = {
+      solver: "matchsticks",
+      scene,
+      question: { ask: "fewest-taken" },
+      givens: { left },
+      options: numbers([...options]),
+      key: 0,
+    };
+    for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  }
+  assert.deepEqual(answer(board(3, 3), "fewest-taken", { left: 0 }), {
+    why: "5 matches taken away never leave 0 squares",
+    candidates: [],
+  });
+});
+
+test("fewest-taken is what counting the squares after every set of matches is taken gives", () => {
+  const loose = {
+    kind: "matchsticks",
+    sticks: [...board(2, 2).sticks.filter((_, i) => i !== 2), [2, 1, 3, 1], [3, 1, 4, 1]],
+  };
+  const colour = {
+    kind: "matchsticks",
+    sticks: board(3, 1).sticks.map((at, i) => (i === 0 ? { at, mark: "red" } : at)),
+  };
+  for (const scene of [board(1, 1), board(2, 2), loose, colour]) {
+    const all = scene.sticks as unknown[];
+    const best = new Map<number, number>();
+    for (let taken = 0; taken < 1 << all.length; taken++) {
+      const size = taken.toString(2).replace(/0/g, "").length;
+      if (size > 5 || size === all.length) continue;
+      const sticks = all.filter((_, i) => !((taken >> i) & 1));
+      const left = answer({ ...scene, sticks }, "count-squares") as { number: number };
+      best.set(left.number, Math.min(best.get(left.number) ?? 9, size));
+    }
+    const whole = [...best].find(([, size]) => size === 0)![0];
+    for (let left = 0; left < whole; left++) {
+      const want = best.get(left);
+      const got = answer(scene, "fewest-taken", { left });
+      if (want === undefined) assert.ok("why" in got, `${left} left`);
+      else assert.deepEqual(got, { number: want }, `${left} left`);
+    }
+  }
+});
+
+test("fewest-taken is refused for a picture or givens that are not its own", () => {
+  const ask = { ask: "fewest-taken" };
+  for (const scene of [text("6"), gallery[7]])
+    assert.deepEqual(refused(scene, ask, { left: 0 }), [
+      "question.ask: fewest-taken counts the squares of sticks on a square grid",
+    ]);
+  const two = board(2, 1);
+  assert.deepEqual(refused(two, ask), [
+    'givens.left: say how many squares are to be left, as {"left": 2}',
+  ]);
+  assert.deepEqual(refused(two, ask, { left: -1 }), ["givens.left: must be from 0 to 100"]);
+  assert.deepEqual(refused(two, ask, { left: 0, length: 4 }), [
+    "givens.length: not a member of the givens of fewest-taken",
+  ]);
+  for (const left of [2, 3])
+    assert.deepEqual(refused(two, ask, { left }), [
+      "givens.left: the picture has 2 squares; ask for fewer to be left",
+    ]);
+  const ghost = {
+    ...two,
+    sticks: two.sticks.map((at, i) => (i === 1 ? { at, mark: "ghost" } : at)),
+  };
+  assert.deepEqual(refused(ghost, ask, { left: 0 }), [
+    "sticks[1]: is an empty place; fewest-taken takes matches that lie",
+  ]);
+  assert.deepEqual(refused(board(4, 3), ask, { left: 0 }), [
+    "sticks: fewest-taken reads at most 24 matches, not 31",
+  ]);
 });

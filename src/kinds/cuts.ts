@@ -4,7 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { mix } from "./cubes.ts";
 import {
@@ -855,7 +855,7 @@ function sayShape(s: CutsScene): string {
 function sayThings(things: readonly Lying[]): string {
   const groups: { thing: Thing; at: At[] }[] = [];
   for (const t of things) {
-    const g = groups.find((x) => JSON.stringify(x.thing) === JSON.stringify(t.thing));
+    const g = groups.find((x) => sameThing(x.thing, t.thing));
     if (g) g.at.push(t.at);
     else groups.push({ thing: t.thing, at: [t.at] });
   }

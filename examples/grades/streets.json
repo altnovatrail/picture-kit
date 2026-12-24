@@ -18,22 +18,22 @@
   {
     "grade": 3,
     "why": "count the shortest routes over three by two blocks",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 3,
     "why": "the most coins a shortest route can pick up",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 3,
     "why": "read a word down a triangle of letters",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 3,
     "why": "the shortest walk from home to school through the shop",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
@@ -120,5 +120,10 @@
     "grade": 2,
     "why": "up or right only, one street closed: count the routes",
     "skills": ["paths"]
+  },
+  {
+    "grade": 3,
+    "why": "the shortest ways that pass the ball at a crossing",
+    "skills": ["enumeration"]
   }
 ]

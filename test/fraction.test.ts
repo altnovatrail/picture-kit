@@ -39,7 +39,7 @@ const deep = (k: number): unknown =>
   k === 0 ? "red" : { cut: k % 2 ? "rows" : "columns", parts: [deep(k - 1), "white"] };
 
 test("every example scene passes the check and draws the same bytes twice", () => {
-  assert.equal(examples.length, 13);
+  assert.equal(examples.length, 16);
   for (const scene of examples) assert.equal(paint(scene), paint(structuredClone(scene)));
 });
 
@@ -341,4 +341,30 @@ test("every limit refuses with its path", () => {
   for (const [scene, problems] of cases) assert.deepEqual(refuse(scene), problems);
   // Four cuts, one inside another, are drawn.
   paint(figures({ shape: "rectangle", cut: "columns", parts: [deep(3), "white"] }));
+});
+
+test("sameSize draws a rectangle's grid as large as a cut rectangle", () => {
+  const grid = { shape: "rectangle", grid: white(2, 3) };
+  const cut = { shape: "rectangle", cut: "rows", parts: ["red", "white", "white"] };
+  const frames = (scene: Obj) =>
+    [...paint(scene).matchAll(/<rect [^>]*width="([\d.]+)" height="([\d.]+)" fill="none"/g)].map(
+      (m) => `${m[1]} ${m[2]}`,
+    );
+  const plain = frames(figures(grid, cut));
+  const same = frames({ ...figures(grid, cut), sameSize: true });
+  assert.equal(plain.length, 2);
+  assert.notEqual(plain[0], plain[1]);
+  assert.equal(same[0], same[1]);
+  assert.equal(
+    fraction.describe({ ...figures(grid, cut), sameSize: true }),
+    fraction.describe(figures(grid, cut)),
+  );
+  assert.deepEqual(refuse({ ...figures(grid, cut), sameSize: false }), [
+    "sameSize: must be true, or left out",
+  ]);
+  for (const scene of [figures(grid), figures(cut, cut)])
+    assert.match(
+      refuse({ ...scene, sameSize: true })[0]!,
+      /^sameSize: draws a rectangle with a grid/,
+    );
 });

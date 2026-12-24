@@ -182,5 +182,23 @@
       { "at": [2, 2], "thing": "fruit.strawberry" }
     ],
     "parts": ["AABB", "CADB", "CADB", "CCDD"]
+  },
+  { "kind": "cut", "cells": ["###...", "###...", "######", "######"] },
+  { "kind": "cut", "cells": ["####.", "##..#", "#####"], "parts": ["ABBB.", "AB..C", "AACCC"] },
+  {
+    "kind": "cut",
+    "cells": ["#####", "#####", "#####", "#####"],
+    "marks": [
+      { "at": [0, 0], "thing": "nature.tree" },
+      { "at": [0, 4], "thing": "nature.tree" },
+      { "at": [3, 0], "thing": "nature.tree" },
+      { "at": [3, 4], "thing": "nature.tree" }
+    ]
+  },
+  {
+    "kind": "cut",
+    "cells": ["########", "########"],
+    "parts": ["AAAABBBB", "AAAABBBB"],
+    "target": ["####", "####", "####", "####"]
   }
 ]

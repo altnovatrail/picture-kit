@@ -631,5 +631,10 @@
       { "cells": [[0, 1], [0, 2], [1, 1], [2, 0], [2, 1]], "color": "orange", "label": "D" },
       { "cells": [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]], "color": "orange", "label": "E" }
     ]
+  },
+  {
+    "kind": "pieces",
+    "pieces": [{ "cells": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0]], "color": "green" }],
+    "board": { "rows": 4, "cols": 5 }
   }
 ]

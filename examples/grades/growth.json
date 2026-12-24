@@ -78,5 +78,26 @@
     "grade": 6,
     "why": "a triangle of small triangles: three matches for each",
     "skills": ["growing-rows-and-figures"]
+  },
+  {
+    "grade": 3,
+    "why": "ladders of matches: the seventh from the first three",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 3,
+    "why": "corners of tiles, two more each time, a far stage",
+    "skills": ["patterns"]
+  },
+  { "grade": 3, "why": "houses of cards: how many more each storey needs", "skills": ["patterns"] },
+  {
+    "grade": 3,
+    "why": "staircases of tiles, all six kept: the tiles altogether",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 3,
+    "why": "rectangles of dots, a stage left out in the middle",
+    "skills": ["patterns"]
   }
 ]

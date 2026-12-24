@@ -318,5 +318,49 @@
     "folds": ["left onto right", "top onto bottom"],
     "holes": [{ "at": [1, 1], "shape": "circle" }],
     "show": "steps"
+  },
+  {
+    "kind": "fold",
+    "sheet": {
+      "rows": 4,
+      "cols": 4,
+      "color": "green",
+      "grid": true
+    },
+    "holes": [
+      {
+        "at": [2, 2],
+        "shape": "circle"
+      },
+      {
+        "at": [2, 3],
+        "shape": "circle"
+      },
+      {
+        "at": [3, 2],
+        "shape": "circle"
+      },
+      {
+        "at": [3, 3],
+        "shape": "circle"
+      },
+      {
+        "at": [1, 1],
+        "shape": "circle"
+      },
+      {
+        "at": [1, 4],
+        "shape": "circle"
+      },
+      {
+        "at": [4, 1],
+        "shape": "circle"
+      },
+      {
+        "at": [4, 4],
+        "shape": "circle"
+      }
+    ],
+    "show": "unfolded"
   }
 ]

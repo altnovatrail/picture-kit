@@ -86,6 +86,7 @@ const tasks: [number, object, Value, Option[]][] = [
     [...texts("Ann", "Ben", "Cat"), undecided],
   ],
   [29, { ask: "where" }, text("Lev"), [...texts("Kim", "Mia", "Ned"), undecided]],
+  [30, { ask: "most", are: "knights" }, number(3), numbers(0, 2, 4, 6)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

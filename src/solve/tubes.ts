@@ -12,7 +12,7 @@ import {
   type TubesScene,
 } from "../kinds/tubes.ts";
 import { int, isObj, only, type Problems, text } from "../read.ts";
-import { checkThing, type Thing } from "../things.ts";
+import { checkThing, type Thing, thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
 
@@ -204,7 +204,7 @@ function checkMoves(
   if (own && scene.goal) {
     const all = (stacks: readonly { items: Item[] }[]) =>
       stacks
-        .flatMap((s) => s.items.map((i) => JSON.stringify(answerOf(i))))
+        .flatMap((s) => s.items.map((i) => thingKey(answerOf(i))))
         .sort((a, b) => a.localeCompare(b));
     if (JSON.stringify(all(scene.stacks)) !== JSON.stringify(all(scene.goal)))
       problems.push("goal: holds other things than the stacks, and moves keep the same things");
@@ -265,7 +265,7 @@ function itemKey(item: Item): string {
   if (typeof item === "string") return item;
   let key = itemKeys.get(item);
   if (key === undefined) {
-    key = JSON.stringify(answerOf(item));
+    key = thingKey(answerOf(item));
     itemKeys.set(item, key);
   }
   return key;

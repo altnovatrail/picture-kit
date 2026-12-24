@@ -1,23 +1,23 @@
 [
   {
-    "grade": 3,
+    "grade": 4,
     "why": "two frogs pass two turtles by slides and jumps",
-    "skills": ["plan-the-moves"]
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "fewest swaps of neighbours that put four cards in order",
-    "skills": ["plan-the-moves"]
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "swap neighbours until each colour stands together",
-    "skills": ["plan-the-moves"]
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "which jump first leaves one counter of four",
-    "skills": ["plan-the-moves"]
+    "skills": ["towers-jumps-and-crossings"]
   },
   {
     "grade": 4,

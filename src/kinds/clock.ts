@@ -33,6 +33,8 @@ export type ClockScene = { kind: "clock"; clocks: Clock[]; face?: Face };
 
 const most = 6;
 const perRow = 4;
+/** How many clocks stand in a row on a narrow sheet, where four in one show numbers too small to read. */
+const perNarrowRow = 2;
 const gap = 12;
 /** Half a digit's width on a face, and half its height, for each pixel of the numbers' size. */
 const digitWidth = 0.3;
@@ -58,13 +60,13 @@ export function angles(time: string): { hour: number; minute: number } {
   return { hour: (h % 12) * 30 + m * 0.5, minute: m * 6 };
 }
 
-/** across is how many clocks stand in a row: up to four, the rows as even as can be. */
-function across(k: number): number {
-  return Math.ceil(k / Math.ceil(k / perRow));
+/** across is how many clocks stand in a row: up to four, two on a narrow sheet, the rows as even as can be. */
+function across(k: number, narrow: boolean): number {
+  return Math.ceil(k / Math.ceil(k / (narrow ? perNarrowRow : perRow)));
 }
 
-function radiusOf(k: number): number {
-  const a = across(k);
+function radiusOf(k: number, narrow: boolean): number {
+  const a = across(k, narrow);
   return Math.min(84, Math.floor((616 - (a - 1) * gap) / a / 2) - 2);
 }
 
@@ -267,7 +269,7 @@ function describeRu(s: ClockScene, tongue: Tongue): string {
     const c = s.clocks[0]!;
     return `${one(c, `${c.label ? clocksOf(c.label, tongue) : "Часы"} ${face}${c.mirror ? "," : ""}`)}.`;
   }
-  const rows = Math.ceil(s.clocks.length / across(s.clocks.length));
+  const rows = Math.ceil(s.clocks.length / across(s.clocks.length, tongue.narrow));
   const where = rows > 1 ? `в ${rows} ряда, по рядам, слева направо` : "в ряд";
   return `${howManyRu[s.clocks.length]} часов ${where}, все ${face}. ${s.clocks
     .map((c, i) => `${one(c, c.label ? clocksOf(c.label, tongue) : `Часы ${i + 1}`)}.`)
@@ -312,8 +314,9 @@ export const clock: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ClockScene;
     const k = s.clocks.length;
-    const a = across(k);
-    const r = radiusOf(k);
+    const { narrow } = pen.tongue;
+    const a = across(k, narrow);
+    const r = radiusOf(k, narrow);
     const digital = s.clocks.some((c) => c.digital);
     const labelled = s.clocks.some((c) => c.label);
     // One row: the clock, its digits below, its label below them.
@@ -375,7 +378,7 @@ export const clock: Kind = {
       const c = s.clocks[0]!;
       return `A clock ${face}${c.label ? `, labelled ${c.label}` : ""}, ${one(c)}.`;
     }
-    const rows = Math.ceil(s.clocks.length / across(s.clocks.length));
+    const rows = Math.ceil(s.clocks.length / across(s.clocks.length, tongue.narrow));
     const where = rows > 1 ? `in ${rows} rows, read row by row, from the left` : "in a row";
     return `${s.clocks.length} clocks ${where}, each ${face}. ${s.clocks
       .map((c, i) => `Clock ${c.label ?? i + 1}: ${one(c)}.`)

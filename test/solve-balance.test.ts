@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BalanceScene } from "../src/kinds/balance.ts";
 import { SceneError } from "../src/render.ts";
-import { balanceSolver, solve } from "../src/solve/balance.ts";
+import { balanceSolver, solve, worlds } from "../src/solve/balance.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { turns } from "./uses.ts";
 
@@ -179,4 +179,234 @@ test("a question about balances that is wrong, or names a thing on no balance, i
   assert.deepEqual(refused(crowd, { ask: "heaviest" }), [
     "scales: at most 7 different things for the solver",
   ]);
+});
+
+const g = (weight: string) => ({ weight });
+const weigh = (s: unknown, question: object) => {
+  const proof = ask(s, { ask: "weight-of", ...question });
+  return proof.proved ? proof.answer : proof.why;
+};
+const pineapples = scene({
+  left: ["fruit.pineapple", "fruit.pineapple", g("200 g")],
+  right: [g("1 kg")],
+  tilt: "level",
+});
+const melon = scene(
+  { left: ["fruit.melon"], right: [g("800 g")], tilt: "level" },
+  { left: ["fruit.melon"], right: [g("500 g")], tilt: "left" },
+);
+
+test("weight-of finds what things weigh together, or how much more, from the weights on the pans", () => {
+  assert.deepEqual(ask(pineapples, { ask: "weight-of", of: ["fruit.pineapple"] }), {
+    proved: true,
+    answer: { number: 400 },
+    reads: ["scales[0]"],
+  });
+  const pairs = scene(
+    { left: [A, B], right: [g("240 g")], tilt: "level" },
+    { left: [B, C], right: [g("160 g")], tilt: "level" },
+    { left: [A, C], right: [g("200 g")], tilt: "level" },
+  );
+  assert.deepEqual(weigh(pairs, { of: [A, B, C] }), { number: 300 });
+  assert.deepEqual(weigh(pairs, { of: [A, A, B] }), { number: 380 });
+  assert.deepEqual(weigh(melon, { of: ["fruit.melon"], than: [g("500 g")] }), { number: 300 });
+  const kilos = scene({ left: [A], right: [g("2 kg"), g("1000 g")], tilt: "level" });
+  assert.deepEqual(weigh(kilos, { of: [A], unit: "kg" }), { number: 3 });
+  assert.deepEqual(weigh(kilos, { of: [A], unit: "g" }), { number: 3000 });
+  assert.deepEqual(solve(kilos, { ask: "weight-of", of: [A] }), { proved: true, answer: 3000 });
+  const missing = scene({ left: [g("300 g"), { ask: true }], right: [g("1 kg")], tilt: "level" });
+  assert.deepEqual(weigh(missing, { of: [{ ask: true }] }), { number: 700 });
+  // Only the pair is settled, and only the pair is asked; and more things than a search could try.
+  const pair = scene({ left: [A, B], right: [g("240 g")], tilt: "level" });
+  assert.deepEqual(weigh(pair, { of: [B, A] }), { number: 240 });
+  const cards = [..."abcdefgh"].map((card) => ({ card }));
+  const many = scene({ left: cards, right: [g("1 kg")], tilt: "level" });
+  assert.deepEqual(weigh(many, { of: cards, unit: "kg" }), { number: 1 });
+});
+
+test("weight-of proves nothing that the balances leave open or contradict", () => {
+  const clash = "no weights above 0 agree with every balance";
+  const level = (left: BalanceScene["scales"][0]["left"], ...right: string[]) =>
+    ({ left, right: right.map(g), tilt: "level" }) as const;
+  assert.equal(
+    weigh(scene(level([A], "200 g"), level([A], "300 g")), { of: [A] }),
+    clash,
+    "the level balances disagree",
+  );
+  assert.equal(weigh(scene(level([A, g("200 g")], "200 g")), { of: [A] }), clash, "A weighs 0");
+  assert.equal(weigh(scene(level([A, g("1 kg")], "200 g")), { of: [A] }), clash, "A weighs less");
+  // C and D weigh 0 together, though neither is settled alone.
+  assert.equal(
+    weigh(scene(level([A, B], "200 g"), level([A, B, C, D], "200 g")), { of: [A, B] }),
+    clash,
+  );
+  assert.equal(
+    weigh(scene(level([A], "200 g"), { left: [A], right: [g("300 g")], tilt: "left" }), {
+      of: [A],
+    }),
+    clash,
+    "a tipped balance disagrees",
+  );
+  assert.equal(
+    weigh(scene(level([A], "200 g"), { left: [A], right: [B], tilt: "left" }), { of: [A] }),
+    "the level balances do not settle by how much scales[1] tips",
+  );
+  assert.equal(
+    weigh(scene(level([A, B], "240 g")), { of: [A] }),
+    "the level balances leave the weight asked open",
+  );
+  assert.equal(
+    weigh(scene(level([A, A], "25 g")), { of: [A] }),
+    "the answer is 25/2 g, no whole number above 0",
+  );
+  assert.equal(
+    weigh(melon, { of: ["fruit.melon"], unit: "kg" }),
+    "the answer is 4/5 kg, no whole number above 0",
+  );
+  assert.equal(
+    weigh(melon, { of: [g("500 g")], than: ["fruit.melon"] }),
+    "the answer is -300 g, no whole number above 0",
+  );
+  assert.equal(
+    weigh(melon, { of: ["fruit.melon"], than: [g("800 g")] }),
+    "the answer is 0 g, no whole number above 0",
+  );
+  const open = ask(scene(level([A, B], "240 g")), { ask: "weight-of", of: [A] });
+  assert.deepEqual(open.proved ? undefined : open.candidates, []);
+});
+
+test("weight-of asked with no check before it says which weight it cannot read", () => {
+  const why = (weight: string) => ({
+    proved: false,
+    candidates: [`the weight "${weight}" is not written as "200 g" or "1 kg"`],
+  });
+  const s = scene({ left: [A], right: [{ weight: "200g" }], tilt: "level" });
+  assert.deepEqual(solve(s, { ask: "weight-of", of: [A] }), why("200g"));
+  const read = scene({ left: [A], right: [{ weight: "200 g" }], tilt: "level" });
+  assert.deepEqual(solve(read, { ask: "weight-of", of: [A], than: [{ weight: "5" }] }), why("5"));
+});
+
+test("weight-of refuses a weight written another way and what is on no balance", () => {
+  const q = { ask: "weight-of", of: [A] };
+  for (const weight of ["200g", "0 g", "1001 g", "1.5 kg", "5", "200 ml"])
+    assert.deepEqual(refused(scene({ left: [A], right: [g(weight)], tilt: "level" }), q), [
+      'scales[0].right[0].weight: weight-of reads a whole number from 1 to 1000, a space, and g or kg, as "200 g"',
+    ]);
+  assert.deepEqual(
+    refused(
+      scene({ left: [A, { ask: true }], right: [{ ask: true }, { empty: true }], tilt: "level" }),
+      q,
+    ),
+    [
+      "scales[0].right[0]: a second question mark, and the two may weigh differently",
+      "scales[0].right[1]: weight-of reads no empty place on a pan",
+    ],
+  );
+  assert.deepEqual(
+    refused(pineapples, {
+      ask: "weight-of",
+      of: ["fruit.apple"],
+      than: [g("1000 g")],
+      unit: "lb",
+    }),
+    [
+      "question.unit: must be one of g, kg",
+      "question.of[0]: apple is on no balance",
+      "question.than[0]: weight of 1000 g is on no balance",
+    ],
+  );
+  assert.deepEqual(refused(pineapples, { ask: "weight-of" }), ["question.of: must be a list"]);
+  assert.deepEqual(
+    refused(pineapples, { ask: "weight-of", of: ["fruit.pineapple"] }, { weights: [1, 2] }),
+    ["givens.weights: not a member of the givens of this solver, which takes none"],
+  );
+  assert.deepEqual(refused(undefined, q), [
+    "scene: weight-of reads a scene of balances, and the task has none",
+  ]);
+});
+
+/** dice gives the same whole numbers from 0 below n in every run. */
+const dice = (seed: number) => {
+  let x = seed;
+  return (n: number) => {
+    x = (x * 48271) % 2147483647;
+    return x % n;
+  };
+};
+
+test("weight-of agrees with trying the weights near the true ones", () => {
+  const roll = dice(7);
+  const things = [A, B, C];
+  const seen = { proved: 0, open: 0, unsettled: 0 };
+  for (let k = 0; k < 150; k++) {
+    const real = things.map(() => 200 * (1 + roll(3)));
+    const total = (pan: readonly object[], w: readonly number[]) =>
+      pan.reduce((sum, t) => sum + w[things.indexOf(t as typeof A)]!, 0);
+    const pan = () => Array.from({ length: 1 + roll(2) }, () => things[roll(3)]!);
+    const plain = Array.from({ length: 1 + roll(3) }, () => {
+      const [left, right] = [pan(), pan()];
+      return { left, right, gap: total(left, real) - total(right, real), even: roll(4) > 0 };
+    });
+    const s = scene(
+      ...plain.map(({ left, right, gap, even }) => {
+        if (gap === 0) return { left, right, tilt: "level" as const };
+        if (!even) return { left, right, tilt: gap > 0 ? ("left" as const) : ("right" as const) };
+        const more = g(`${Math.abs(gap)} g`);
+        return gap > 0
+          ? { left, right: [...right, more], tilt: "level" as const }
+          : { left: [...left, more], right, tilt: "level" as const };
+      }),
+    );
+    const of = plain[0]!.left;
+    // Every world near the true weights in which the level balances stay level.
+    const near: number[][] = [];
+    for (let a = -7; a <= 7; a++)
+      for (let b = -7; b <= 7; b++)
+        for (let c = -7; c <= 7; c++) {
+          const w = [real[0]! + 25 * a, real[1]! + 25 * b, real[2]! + 25 * c];
+          if (
+            plain.every(
+              (p) => (p.gap !== 0 && !p.even) || total(p.left, w) - total(p.right, w) === p.gap,
+            )
+          )
+            near.push(w);
+        }
+    const differ = (f: (w: number[]) => number) => new Set(near.map(f)).size > 1;
+    const proof = ask(s, { ask: "weight-of", of });
+    if (proof.proved) {
+      seen.proved++;
+      assert.deepEqual(proof.answer, { number: total(of, real) });
+      assert.ok(!differ((w) => total(of, w)));
+    } else if (proof.why.includes("leave")) {
+      seen.open++;
+      assert.ok(differ((w) => total(of, w)));
+    } else {
+      seen.unsettled++;
+      const at = Number(/scales\[(\d)\] tips/.exec(proof.why)![1]);
+      const p = plain[at]!;
+      assert.ok(differ((w) => total(p.left, w) - total(p.right, w)));
+    }
+  }
+  assert.ok(Math.min(...Object.values(seen)) >= 10, JSON.stringify(seen));
+});
+
+test("weight-of finds a contradiction exactly where no weights from 1 to 12 agree", () => {
+  const roll = dice(11);
+  const things = [A, B, C];
+  const seen = { clash: 0, agree: 0 };
+  for (let k = 0; k < 300; k++) {
+    const pan = () => Array.from({ length: 1 + roll(2) }, () => things[roll(3)]!);
+    const s = scene(
+      ...Array.from({ length: 2 + roll(3) }, () => ({
+        left: pan(),
+        right: pan(),
+        tilt: (["left", "right", "level"] as const)[roll(3)]!,
+      })),
+    );
+    const some = worlds(s).length > 0;
+    const why = weigh(s, { of: s.scales[0]!.left });
+    assert.equal(why === "no weights above 0 agree with every balance", !some, JSON.stringify(s));
+    seen[some ? "agree" : "clash"]++;
+  }
+  assert.ok(Math.min(...Object.values(seen)) >= 30, JSON.stringify(seen));
 });

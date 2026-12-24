@@ -12,7 +12,7 @@ import {
 } from "../kinds/round.ts";
 import { isObject } from "../objects.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { checkThing, sameThing, type Thing } from "../things.ts";
+import { checkThing, sameThing, type Thing, thingKey } from "../things.ts";
 import { permutations } from "./order.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
@@ -50,6 +50,10 @@ export type RoundClue = {
  * - `after-jumps`: where a jumper lands after givens.jumps jumps from the
  *   start, each of the step the picture draws or givens.step, the way the
  *   picture shows or givens.way.
+ * - `jumps-until`: how many jumps the jumper makes, by the step and the way
+ *   of after-jumps, until it first stands at the place `at`, a number from 1
+ *   to the ring's count; for the start itself, until it is home again. No
+ *   answer where it never comes there. It reads a ring drawn whole.
  * - `last-left`: who is left last when, from the start, the way round,
  *   every givens.step-th still in the ring leaves — the start counts as
  *   1, and the count goes on from the next one after each who leaves;
@@ -80,7 +84,8 @@ export type RoundQuestion =
         | "who-at";
     }
   | { ask: "opposite"; of: RoundRef }
-  | { ask: "next-to"; of: RoundRef; way: Way };
+  | { ask: "next-to"; of: RoundRef; way: Way }
+  | { ask: "jumps-until"; at: RoundRef };
 
 /** What the statement adds to the picture; which a question takes is in RoundQuestion. */
 export type RoundGivens = {
@@ -98,6 +103,7 @@ const members = {
   opposite: ["of"],
   "next-to": ["of", "way"],
   "after-jumps": [],
+  "jumps-until": ["at"],
   "last-left": [],
   "nth-out": [],
   "after-turn": [],
@@ -112,6 +118,7 @@ const takes: Record<Ask, readonly string[]> = {
   opposite: ["count"],
   "next-to": ["count"],
   "after-jumps": ["count", "jumps", "step", "way"],
+  "jumps-until": ["step", "way"],
   "last-left": ["count", "step", "way"],
   "nth-out": ["count", "step", "way", "nth"],
   "after-turn": [],
@@ -215,6 +222,16 @@ function wayOf(s: RoundScene, g: Obj, problems: Problems): Way {
   }
   if (!drawn) problems.push("givens.way: the picture shows no way round; give it");
   return drawn ?? "clockwise";
+}
+
+/** checkStep reads the step of a jump: the picture's, or the statement's, one of the two. */
+function checkStep(s: RoundScene, g: Obj, problems: Problems): void {
+  if (s.jumps) {
+    if (g.step !== undefined)
+      problems.push("givens.step: the picture draws the step; leave it out");
+  } else if (g.step === undefined)
+    problems.push("givens.step: the picture draws no jump; give the step");
+  else int(g.step, "givens.step", problems, 1, s.count);
 }
 
 function present(s: RoundScene): number[] {
@@ -328,18 +345,19 @@ function check(question: unknown, givens: unknown, scene: RoundScene | undefined
         named(wrap(s.count, at + (q.way === "anticlockwise" ? -1 : 1)), "question.of");
       break;
     }
+    case "jumps-until":
+      if (s.unseen) problems.push("unseen: jumps-until needs every place drawn");
+      if (s.start === undefined) problems.push("start: the jumps start at the start; mark it");
+      wayOf(s, g, problems);
+      checkStep(s, g, problems);
+      refAt(s, q.at, "question.at", problems);
+      break;
     case "after-jumps":
       countOf(s, g, problems);
       if (s.start === undefined) problems.push("start: the jumps start at the start; mark it");
       wayOf(s, g, problems);
       int(g.jumps, "givens.jumps", problems, 1, mostJumps);
-      if (s.jumps && g.step !== undefined)
-        problems.push("givens.step: the picture draws the step; leave it out");
-      if (!s.jumps) {
-        if (g.step === undefined)
-          problems.push("givens.step: the picture draws no jump; give the step");
-        else int(g.step, "givens.step", problems, 1, s.count);
-      }
+      checkStep(s, g, problems);
       if (problems.length === 0) {
         const land = jumpLand(s, g);
         if (!drawnPlaces(s).includes(land))
@@ -409,10 +427,11 @@ function countFrom(s: RoundScene): { count: number; reads: string[] } | undefine
   return undefined;
 }
 
-function jumpLand(s: RoundScene, g: Obj): number {
+/** jumpLand is the place where a jumper stands after so many jumps from the start. */
+function jumpLand(s: RoundScene, g: Obj, jumps = g.jumps as number): number {
   const step = s.jumps?.step ?? (g.step as number);
   const sign = wayOf(s, g, []) === "anticlockwise" ? -1 : 1;
-  return wrap(s.count, s.start! + sign * step * (g.jumps as number));
+  return wrap(s.count, s.start! + sign * step * jumps);
 }
 
 /** base is what every question reads: the ring's count, its places, and their numbers. */
@@ -422,6 +441,11 @@ function base(s: RoundScene): string[] {
     ...(s.places ?? []).map((_, i) => `places[${i}]`),
     ...(s.numbers ? ["numbers"] : []),
   ];
+}
+
+/** jumpReads is what a question about jumps reads: the ring, the start, and the way and the jumps drawn. */
+function jumpReads(s: RoundScene): string[] {
+  return [...base(s), "start", ...(s.way ? ["way"] : []), ...(s.jumps ? ["jumps"] : [])];
 }
 
 function answer(s: RoundScene, at: number, reads: string[]): Proof {
@@ -501,12 +525,14 @@ function solve(scene: RoundScene | undefined, question: RoundQuestion, givens: R
       return answer(s, wrap(s.count, at + (question.way === "anticlockwise" ? -1 : 1)), reads);
     }
     case "after-jumps":
-      return answer(s, jumpLand(s, g), [
-        ...reads,
-        "start",
-        ...(s.way ? ["way"] : []),
-        ...(s.jumps ? ["jumps"] : []),
-      ]);
+      return answer(s, jumpLand(s, g), jumpReads(s));
+    case "jumps-until": {
+      const at = refAt(s, question.at, "", [])!;
+      // After as many jumps as places the jumper is home, and from there it only repeats.
+      for (let k = 1; k <= s.count; k++)
+        if (jumpLand(s, g, k) === at) return solved({ number: k }, jumpReads(s));
+      return unsolved("the jumper never stands there", jumpReads(s));
+    }
     case "last-left":
     case "nth-out": {
       const order = leaving(s.count, present(s), s.start!, givens.step!, wayOf(s, g, []));
@@ -531,7 +557,7 @@ function solve(scene: RoundScene | undefined, question: RoundQuestion, givens: R
                 ? { thing: was.thing }
                 : undefined;
         }
-        if (v) values.set(JSON.stringify(v), v);
+        if (v) values.set(thingKey(v), v);
         else return unsolved("the place asked held nothing before the turn", r);
       }
       const found = [...values.values()];

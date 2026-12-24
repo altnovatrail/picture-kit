@@ -1,4 +1,5 @@
 import {
+  everyOp,
   fits,
   inputsFor,
   largestShown,
@@ -49,12 +50,26 @@ export type ChainRef = number | string;
  *   "-3", "×3", "÷3", "halve", "double", "reverse", "digit sum", "square".
  *   When the task offers texts, among them; else among adding and taking
  *   away 1 to 100, multiplying and dividing by 2 to 12 and the words.
+ * - `op` with `both: true`: one machine used two times. The scene has two
+ *   chains, each with a label, the same boxes in the same order and "?" in
+ *   the same box, the number in and the number out shown in both. It answers
+ *   the one text among those the task offers, one at least, that in the box
+ *   makes both chains agree with every number they show, whatever number it
+ *   writes; two that do, as "×2" and "double", are not told apart.
+ * - `output` with `both: true`: what comes out of that same machine when
+ *   givens.input, 0 to 99 999, goes in. Every operation a box can write —
+ *   adding and taking away 1 to 1000, multiplying and dividing by 2 to 100
+ *   and the words — that fits both chains is run on it, and all must give
+ *   the same number; one that cannot run on it leaves the answer open.
+ *   `both` takes no chain and no times.
  * - `same`: the number that, going into both machines, gives the same
  *   number out of each, tried from 0 to 99 999.
  */
 export type MachineQuestion =
-  | { ask: "value" | "input" | "could-go-in" | "op"; chain?: ChainRef }
-  | { ask: "output"; chain?: ChainRef; times?: number }
+  | { ask: "value" | "input" | "could-go-in"; chain?: ChainRef }
+  | { ask: "op"; chain?: ChainRef; both?: undefined }
+  | { ask: "output"; chain?: ChainRef; times?: number; both?: undefined }
+  | { ask: "op" | "output"; both: true }
   | { ask: "same" };
 
 /** What the statement adds: the number that goes in, for output, or comes out, for input. */
@@ -62,10 +77,10 @@ export type MachineGivens = { input?: number; output?: number };
 
 const members = {
   value: ["chain"],
-  output: ["chain", "times"],
+  output: ["chain", "times", "both"],
   input: ["chain"],
   "could-go-in": ["chain"],
-  op: ["chain"],
+  op: ["chain", "both"],
   same: [],
 } as const;
 type Ask = keyof typeof members;
@@ -108,6 +123,34 @@ function readsOf(chain: MachineChain, c: number): string[] {
   ];
 }
 
+/** checkBoth checks what op and output need to read two chains as one machine used two times. */
+function checkBoth(
+  q: Obj,
+  ask: "op" | "output",
+  g: Obj,
+  scene: MachineScene,
+  offered: Offered,
+  problems: Problems,
+): void {
+  if (q.both !== true) problems.push("question.both: must be true, or left out");
+  for (const name of ["chain", "times"])
+    if (q[name] !== undefined)
+      problems.push(`question.${name}: both reads the two chains, one run each; leave it out`);
+  const [a, b] = scene.chains;
+  if (!a || !b) problems.push("chains: both reads one machine used two times; draw two chains");
+  else if (a.ops.join() !== b.ops.join())
+    problems.push("chains[1].ops: both reads one machine used two times; draw the same boxes");
+  else if (!a.ops.includes("?")) problems.push("chains[0].ops: no box shows a question mark");
+  // The scene's own check asks a label of each of two chains, and a number in before a box with "?".
+  scene.chains.forEach((c, i) => {
+    if (typeof c.values[lastOf(c)] !== "number")
+      problems.push(`chains[${i}].values[${lastOf(c)}]: both reads the number out; show it`);
+  });
+  if (ask === "output") int(g.input, "givens.input", problems, 0, largestShown);
+  else if (!offered.options.some((o) => "text" in o))
+    problems.push("options: op of both answers among the texts the task offers; offer some");
+}
+
 function check(
   question: unknown,
   givens: unknown,
@@ -126,6 +169,10 @@ function check(
   only(g, takes[ask], "givens", problems, `the givens of ${ask}`);
   if (!scene) {
     sceneless(ask, "a scene of machine, a number machine", problems);
+    return problems;
+  }
+  if ((ask === "op" || ask === "output") && q.both !== undefined) {
+    checkBoth(q, ask, g, scene, offered, problems);
     return problems;
   }
   if (ask === "same") {
@@ -227,6 +274,40 @@ function solveOp(chain: MachineChain, reads: string[], offered: Offered): Proof 
   );
 }
 
+/** solveBoth finds the operation that fits both chains, or what it makes of the number n. */
+function solveBoth(scene: MachineScene, n: number | undefined, offered: Offered): Proof {
+  const reads = facts(scene);
+  const opsWith = (chain: MachineChain, op: Op) => chain.ops.map((o) => opOf(o) ?? op);
+  const fitsBoth = (op: Op) =>
+    scene.chains.every((c) => {
+      const got = runChain(opsWith(c, op), c.values[0] as number);
+      return got !== undefined && fits(c.values, got);
+    });
+  if (n === undefined) {
+    const found = offered.options.flatMap((o) => {
+      const op = "text" in o ? opOf(o.text) : undefined;
+      return op && fitsBoth(op) ? [(o as { text: string }).text] : [];
+    });
+    if (found.length === 0) return unsolved("no operation offered fits both machines", reads);
+    return answerOf(
+      [...new Set(found)].map((text) => ({ text })),
+      reads,
+      "the operation among those offered",
+    );
+  }
+  const outs = everyOp()
+    .filter(fitsBoth)
+    .map((op) => outOf(opsWith(scene.chains[0]!, op), n));
+  if (outs.length === 0) return unsolved("no operation fits both machines", reads);
+  if (outs.includes(undefined))
+    return unsolved(`an operation that fits both machines cannot work on ${n}`, reads);
+  return answerOf(
+    [...new Set(outs)].map((v) => ({ number: v! })),
+    reads,
+    "the number that comes out",
+  );
+}
+
 function solve(
   scene: MachineScene | undefined,
   question: MachineQuestion,
@@ -245,10 +326,12 @@ function solve(
     }
     return answerOf(found, reads, "a number for both machines");
   }
+  const g = givens ?? {};
+  if ("both" in question && question.both)
+    return solveBoth(scene, question.ask === "output" ? g.input : undefined, offered);
   const at = chainAt(scene, question.chain, [])!;
   const chain = scene.chains[at]!;
   const reads = readsOf(chain, at);
-  const g = givens ?? {};
   switch (question.ask) {
     case "value": {
       const asked = chain.values.indexOf("?");

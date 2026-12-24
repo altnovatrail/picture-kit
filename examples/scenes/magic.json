@@ -416,5 +416,19 @@
     "sums": [40, 40],
     "pool": [12, 13, 15],
     "facts": { "values": [12, 14, 15, 11, 13] }
+  },
+  {
+    "kind": "magic",
+    "shape": "square",
+    "rule": "neighbours",
+    "slots": [null, 130, null, 90, null, 110, null, { "ask": true }],
+    "facts": { "values": [70, 130, 60, 90, 30, 110, 80, 150] }
+  },
+  {
+    "kind": "magic",
+    "shape": "triangle",
+    "rule": "neighbours",
+    "slots": [35, 80, null, 105, null, { "ask": true }],
+    "facts": { "values": [35, 80, 45, 105, 60, 95] }
   }
 ]

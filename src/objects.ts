@@ -67,6 +67,7 @@ export const objects: Record<string, ObjectEntry> = {
   "animal.cat": o("1f408", "cat"),
   "animal.rabbit": o("1f407", "rabbit"),
   "animal.mouse": o("1f401", "mouse", "mice"),
+  "animal.hamster": o("1f439", "hamster"),
   "animal.kangaroo": o("1f998", "kangaroo"),
   "animal.elephant": o("1f418", "elephant"),
   "animal.giraffe": o("1f992", "giraffe"),

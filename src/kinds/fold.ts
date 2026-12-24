@@ -55,7 +55,9 @@ import {
  * punched in the middle of a whole square of it; a cut takes off a square or a
  * part of one: "nw", "ne", "se", "sw", the half at that corner of a square cut
  * along a diagonal, or "top", "right", "bottom", "left", the quarter between
- * that side and the centre.
+ * that side and the centre. A sheet folded, or drawn in steps, has up to six
+ * holes; a sheet shown unfolded with no folds, the option of a choice, up to
+ * eight, as many as two holes make through two folds.
  */
 export const foldNames = [
   "left onto right",
@@ -95,7 +97,7 @@ export type FoldScene = {
   show?: Show;
 };
 
-const most = { side: 8, folds: 3, holes: 6, cuts: 8 };
+const most = { side: 8, folds: 3, holes: 6, openHoles: 8, cuts: 8 };
 const biggest = 40;
 const smallest = 22;
 const room = 640 - 2 * margin - 2 * outline;
@@ -300,7 +302,9 @@ function checkHoles(scene: Obj, final: readonly Atom[], problems: Problems): voi
   const o = originOf(final);
   const inFinal = new Set(final.map(key));
   const seen = new Map<string, number>();
-  list(scene.holes, "holes", problems, 0, most.holes).forEach((h, i) => {
+  const { folds = [], show } = scene;
+  const open = show === "unfolded" && Array.isArray(folds) && folds.length === 0;
+  list(scene.holes, "holes", problems, 0, open ? most.openHoles : most.holes).forEach((h, i) => {
     const path = `holes[${i}]`;
     if (!isObj(h)) {
       problems.push(`${path}: must be a hole: at and shape`);

@@ -1,5 +1,5 @@
 [
-  { "grade": 3, "why": "a cross net, find the face opposite", "skills": ["nets-and-dice"] },
+  { "grade": 3, "why": "a cross net, find the face opposite", "skills": ["nets"] },
   {
     "grade": 4,
     "why": "a skewed net, the face opposite the question mark",
@@ -65,22 +65,22 @@
   {
     "grade": 3,
     "why": "a T-shaped net of fruit, the fruit opposite the pear",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 3,
     "why": "a tall cross of numbers, the number opposite 3",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 3,
     "why": "colours in opposite pairs: which cube folds from it",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 3,
     "why": "two nets of the same animals: where cat faces dog",
-    "skills": ["nets-and-dice"]
+    "skills": ["nets"]
   },
   {
     "grade": 4,
@@ -116,5 +116,11 @@
     "grade": 6,
     "why": "numbered faces: the least sum of three at a corner",
     "skills": ["dice-and-handedness"]
-  }
+  },
+  {
+    "grade": 3,
+    "why": "three shapes of six squares: which one folds into a cube",
+    "skills": ["nets"]
+  },
+  { "grade": 3, "why": "a net of pictures: what stands opposite the star", "skills": ["nets"] }
 ]

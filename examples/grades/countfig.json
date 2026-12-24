@@ -15,19 +15,19 @@
     "skills": ["figure-counting"]
   },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "segments between four points on one line",
-    "skills": ["matches-and-segments"]
+    "skills": ["rectangles-and-triangles-to-count"]
   },
   {
     "grade": 3,
     "why": "small and large triangles in a square with both diagonals",
-    "skills": ["shapes-by-size"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 3,
     "why": "triangles sharing a top corner, counted by pairs of lines",
-    "skills": ["shapes-by-size"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
@@ -59,12 +59,12 @@
   {
     "grade": 3,
     "why": "small and large squares in a two by three grid",
-    "skills": ["shapes-by-size"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 3,
     "why": "a line from each of two corners, count the triangles",
-    "skills": ["shapes-by-size"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,

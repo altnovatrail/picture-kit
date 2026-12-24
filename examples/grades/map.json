@@ -2,7 +2,7 @@
   {
     "grade": 3,
     "why": "shortest sea route among several, add kilometres",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["lengths"]
   },
   { "grade": 2, "why": "a rectangle of roads, opposite sides equal", "skills": ["lengths"] },
   {
@@ -14,13 +14,13 @@
   {
     "grade": 3,
     "why": "compare routes by adding kilometres",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["lengths"]
   },
   { "grade": 5, "why": "count paths that never visit a point twice", "skills": ["counted-routes"] },
   {
-    "grade": 3,
+    "grade": 4,
     "why": "colour four points so joined ones differ",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["bridges-and-arrows"]
   },
   {
     "grade": 4,
@@ -55,7 +55,7 @@
   {
     "grade": 3,
     "why": "to the pond and back, no road twice, the shortest walk",
-    "skills": ["streets-roads-and-routes"]
+    "skills": ["lengths"]
   },
   {
     "grade": 4,

@@ -730,5 +730,39 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      { "label": "A", "rows": ["###", "###"], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] },
+      {
+        "label": "B",
+        "rows": ["##..", ".##.", "..##"],
+        "maybe": true,
+        "faces": [{}, {}, {}, {}, {}, {}]
+      },
+      {
+        "label": "C",
+        "rows": ["##.", ".#.", "###"],
+        "maybe": true,
+        "faces": [{}, {}, {}, {}, {}, {}]
+      }
+    ]
+  },
+  {
+    "kind": "net",
+    "nets": [
+      {
+        "rows": ["#...", "####", "..#."],
+        "faces": [
+          { "thing": "nature.star" },
+          { "thing": "fruit.apple" },
+          { "thing": "nature.sun" },
+          { "thing": "nature.cloud" },
+          { "thing": "nature.moon" },
+          { "thing": "nature.tulip" }
+        ]
+      }
+    ]
   }
 ]

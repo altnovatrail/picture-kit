@@ -996,5 +996,41 @@
       { "card": "71" },
       { "card": "74" }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "cut", "cells": ["####.", "##..#", "#####"], "parts": ["AAAA.", "BB..C", "BBCCC"] },
+      { "kind": "cut", "cells": ["####.", "##..#", "#####"], "parts": ["ABBB.", "AB..C", "AACCC"] },
+      { "kind": "cut", "cells": ["####.", "##..#", "#####"], "parts": ["ABBB.", "AB..C", "ABCCC"] },
+      { "kind": "cut", "cells": ["####.", "##..#", "#####"], "parts": ["AAAA.", "BB..C", "BCCCC"] }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "net",
+        "nets": [{ "rows": ["####", "##.."], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }]
+      },
+      {
+        "kind": "net",
+        "nets": [{ "rows": ["###", "###"], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }]
+      },
+      {
+        "kind": "net",
+        "nets": [
+          { "rows": ["#...", "####", "...#"], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }
+        ]
+      },
+      {
+        "kind": "net",
+        "nets": [{ "rows": ["#####", "#...."], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }]
+      },
+      {
+        "kind": "net",
+        "nets": [{ "rows": ["###.", ".###"], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }]
+      }
+    ]
   }
 ]

@@ -10,13 +10,13 @@
   {
     "grade": 3,
     "why": "unequal stripes, the middle one twice as wide",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions"]
   },
   { "grade": 4, "why": "seven of ten equal cells, as tenths", "skills": ["fractions-and-charts"] },
   {
     "grade": 3,
     "why": "comparing unit fractions on bars of one length",
-    "skills": ["scales-and-fractions"]
+    "skills": ["fractions"]
   },
   {
     "grade": 5,
@@ -39,5 +39,12 @@
     "skills": ["lattice-areas"]
   },
   { "grade": 2, "why": "five flags, which one is a quarter red", "skills": ["equal-groups"] },
-  { "grade": 2, "why": "a bar of eight squares, colour half of it", "skills": ["equal-groups"] }
+  { "grade": 2, "why": "a bar of eight squares, colour half of it", "skills": ["equal-groups"] },
+  { "grade": 3, "why": "a third of a grid of patches is to be red", "skills": ["fractions"] },
+  {
+    "grade": 3,
+    "why": "a chocolate bar: a third, then a quarter of the rest",
+    "skills": ["fractions"]
+  },
+  { "grade": 3, "why": "three flags of one size, cut each in its own way", "skills": ["fractions"] }
 ]

@@ -38,7 +38,9 @@ import { smallText } from "./commands-parts.ts";
  * the length along it from a place clockwise to another, or "?"; around is
  * the length of the whole ring. start rings a place in red, way shows the
  * way round by an arrow inside, and jumps draws the first jumps from the
- * start, step places each, the way round. after draws the same ring again on
+ * start, step places each, the way round; showWay keeps the arrow of way
+ * beside them, for a jump over half a ring may be seen as going the other way.
+ * after draws the same ring again on
  * the right, as it stands after it turned, some of its places shown.
  */
 export const looks = ["seats", "table", "lake", "wheel", "plate"] as const;
@@ -67,6 +69,7 @@ export type RoundScene = {
   start?: number;
   way?: Way;
   jumps?: { step: number; count: number };
+  showWay?: boolean;
   after?: RoundPlace[];
   facts?: { gaps: number[] };
 };
@@ -492,15 +495,27 @@ function textOf(s: RoundScene, places: readonly RoundPlace[], at: number): strin
   return s.numbers ? String(at) : undefined;
 }
 
+/**
+ * textPlace is where the text of a place, w by size, stands: just outside the place, and for a number
+ * further out beside a start on the ring's left or right, whose red ring would run over its edge.
+ */
+function textPlace(ring: Ring, at: number, w: number, size: number, isLabel: boolean): P {
+  const { s, m, r, textR } = ring;
+  const a = angleOf(s.count, at);
+  const beside = !isLabel && at === s.start && s.look !== "plate" && Math.abs(Math.cos(a)) > 0.97;
+  return outside(beside ? Math.max(textR, r + m / 2 + 10) : textR, a, w, size);
+}
+
 /** reachOf is how far from the centre the texts outside the places reach, on a ring's own places. */
 function reachOf(ring: Ring, places: readonly RoundPlace[]): number {
   let reach = ring.textR;
   for (const at of drawnPlaces(ring.s)) {
     const t = textOf(ring.s, places, at);
     if (t === undefined) continue;
-    const size = placeAt(places, at)?.label !== undefined ? labelSize : numberSize;
+    const isLabel = placeAt(places, at)?.label !== undefined;
+    const size = isLabel ? labelSize : numberSize;
     const w = textWidth(t, size);
-    const c = outside(ring.textR, angleOf(ring.s.count, at), w, size);
+    const c = textPlace(ring, at, w, size, isLabel);
     reach = Math.max(reach, Math.hypot(c.x, c.y) + Math.hypot(w / 2, size / 2));
   }
   return reach;
@@ -729,7 +744,7 @@ function drawTexts(pen: Pen, ring: Ring, places: readonly RoundPlace[], box: Box
     const isLabel = placeAt(places, at)?.label !== undefined;
     const size = isLabel ? labelSize : numberSize;
     const w = textWidth(t, size);
-    const c = outside(ring.textR, angleOf(s.count, at), w, size);
+    const c = textPlace(ring, at, w, size, isLabel);
     pen.text(c.x, c.y, t, { size, ...(isLabel ? {} : { fill: colors.blue.dark }) });
     grow(box, c, w / 2 + 2, size / 2 + 2);
     ring.taken.push(around(c, w / 2 + 2, size / 2 + 2));
@@ -783,15 +798,29 @@ function drawStart(pen: Pen, ring: Ring, reach: number, box: Box): void {
   ring.taken.push(around(t, w / 2 + 2, 10));
 }
 
-/** drawWay draws an arrow round the top of the free middle, the way round it points. */
-function drawWay(pen: Pen, ring: Ring): void {
+/**
+ * wayArc is the arrow of the way round in the free middle, from an angle to another: round its top,
+ * or, beside jumps, on the side of the middle across from them.
+ */
+function wayArc(ring: Ring): { rr: number; from: number; to: number } {
   const { s, m, r } = ring;
-  if (!s.way || s.jumps) return;
+  const cw = s.way === "clockwise";
   const rr = innerOf(s, r, m) * 0.66;
+  const [low, high] = [(-160 * Math.PI) / 180, (-20 * Math.PI) / 180];
+  if (!s.jumps || s.start === undefined) return { rr, from: cw ? low : high, to: cw ? high : low };
+  const gone = (s.jumps.step * s.jumps.count * Math.PI) / s.count;
+  const across = angleOf(s.count, s.start) + (cw ? gone : -gone) + Math.PI;
+  const half = (cw ? 1 : -1) * 0.8;
+  return { rr, from: across - half, to: across + half };
+}
+
+/** drawWay draws an arrow in the free middle, the way round it points. */
+function drawWay(pen: Pen, ring: Ring): void {
+  const { s } = ring;
+  if (!s.way || (s.jumps && !s.showWay)) return;
   const cw = s.way === "clockwise";
   const head = 17;
-  const from = ((cw ? -160 : -20) * Math.PI) / 180;
-  const to = ((cw ? -20 : -160) * Math.PI) / 180;
+  const { rr, from, to } = wayArc(ring);
   const back = to - ((cw ? 1 : -1) * (head - 2)) / rr;
   const d = arcPath(rr, Math.min(from, back), Math.max(from, back));
   pen.el("path", { d, fill: "none", stroke: ink, "stroke-width": 8, "stroke-linecap": "round" });
@@ -809,24 +838,45 @@ function drawWay(pen: Pen, ring: Ring): void {
 }
 
 /**
- * drawJumps draws the first jumps from the start, each an arrow bowed into
+ * jumpCurves gives the first jumps from the start, each an arrow bowed into
  * the middle, from beside one place to beside the next, so that a jump that
- * lands and the one that leaves the same place keep apart.
+ * lands and the one that leaves the same place keep apart: its ends and the
+ * control point of its curve between them.
  */
-function drawJumps(pen: Pen, ring: Ring): void {
+function jumpCurves(ring: Ring): [P, P, P][] {
   const { s, m, r } = ring;
-  if (!s.jumps || s.start === undefined) return;
+  if (!s.jumps || s.start === undefined) return [];
+  const { step, count } = s.jumps;
+  const start = s.start;
   const sign = s.way === "anticlockwise" ? -1 : 1;
   const rin = r - m / 2 - 3;
   const aside = (m * 0.3) / r;
-  for (let i = 0; i < s.jumps.count; i++) {
-    const from = angleOf(s.count, wrap(s.count, s.start + sign * i * s.jumps.step));
+  return Array.from({ length: count }, (_, i) => {
+    const from = angleOf(s.count, wrap(s.count, start + sign * i * step));
     const a0 = from + sign * aside;
-    const a1 = from + (sign * s.jumps.step * 2 * Math.PI) / s.count - sign * aside;
-    const p0 = polar(rin, a0);
-    const p2 = polar(rin, a1);
+    const a1 = from + (sign * step * 2 * Math.PI) / s.count - sign * aside;
     const half = Math.abs(a1 - a0) / 2;
-    const p1 = polar(rin * Math.cos(half) - 50, (a0 + a1) / 2);
+    return [polar(rin, a0), polar(rin * Math.cos(half) - 50, (a0 + a1) / 2), polar(rin, a1)];
+  });
+}
+
+/** wayClear tells whether the arrow of the way round keeps clear of the jumps drawn beside it. */
+function wayClear(ring: Ring): boolean {
+  const { rr, from, to } = wayArc(ring);
+  const steps = Array.from({ length: 21 }, (_, i) => i / 20);
+  const arrow = steps.map((t) => polar(rr, from + (to - from) * t));
+  return jumpCurves(ring).every(([a, b, c]) =>
+    steps.every((t) => {
+      const u = 1 - t;
+      const x = u * u * a.x + 2 * u * t * b.x + t * t * c.x;
+      const y = u * u * a.y + 2 * u * t * b.y + t * t * c.y;
+      return arrow.every((q) => Math.hypot(q.x - x, q.y - y) >= 18);
+    }),
+  );
+}
+
+function drawJumps(pen: Pen, ring: Ring): void {
+  for (const [p0, p1, p2] of jumpCurves(ring)) {
     const d = `M${n(p0.x)} ${n(p0.y)}Q${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)}`;
     pen.el("path", {
       d,
@@ -1227,7 +1277,9 @@ function sayExtras(s: RoundScene): string[] {
     out.push(
       `${s.jumps.count === 1 ? "A jump" : `${s.jumps.count} jumps`} of ${s.jumps.step} ${s.jumps.step === 1 ? "place" : "places"} ${s.way === "anticlockwise" ? "anticlockwise" : "clockwise"} ${s.jumps.count === 1 ? "is" : "are"} drawn from the start: to ${stops.join(", then to ")}.`,
     );
-  } else if (s.way) out.push(`An arrow in the middle points the way round: ${s.way}.`);
+  }
+  if (s.way && (!s.jumps || s.showWay))
+    out.push(`An arrow in the middle points the way round: ${s.way}.`);
   return out;
 }
 
@@ -1503,7 +1555,8 @@ function sayExtrasRu(s: RoundScene, tongue: Tongue): string[] {
         ? `нарисован прыжок на ${by}`
         : `${plural(k, "нарисован", "нарисованы", "нарисовано")} ${counted(k, jumpRu)}, каждый на ${by}`;
     out.push(`От старта ${wayRu[s.way ?? "clockwise"]} ${jumps}: ${stops.join(", потом ")}.`);
-  } else if (s.way)
+  }
+  if (s.way && (!s.jumps || s.showWay))
     out.push(`Стрелка в середине показывает, в какую сторону идти: ${wayRu[s.way]}.`);
   return out;
 }
@@ -1533,6 +1586,7 @@ export const round: Kind = {
     "start",
     "way",
     "jumps",
+    "showWay",
     "after",
     "facts",
   ],
@@ -1677,6 +1731,17 @@ export const round: Kind = {
       problems.push(
         "way: there is no room in the middle for the arrow and the length round; leave one out",
       );
+    if (s.showWay !== undefined) {
+      if (s.showWay !== true) problems.push("showWay: must be true, or left out");
+      else if (!s.way || !s.jumps)
+        problems.push(
+          "showWay: shows the arrow of way beside jumps; give way and jumps, or leave showWay out",
+        );
+      else if (!wayClear(ringOf(s)))
+        problems.push(
+          "showWay: the jumps leave no room in the middle for the arrow; draw fewer or shorter jumps",
+        );
+    }
     fits(s, english, problems, before);
   },
   draw(scene: Obj, pen: Pen) {

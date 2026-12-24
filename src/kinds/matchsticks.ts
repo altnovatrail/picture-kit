@@ -21,11 +21,13 @@ export type MatchsticksScene = {
   kind: "matchsticks";
   text?: string;
   marks?: { char: number; place: string; mark: Mark }[];
+  /** Whether every 1 of a text takes a digit's full cell, with room at its left for a match. */
+  wide?: boolean;
   grid?: "square" | "triangle";
   sticks?: (Stick | { at: Stick; mark?: Mark })[];
 };
 
-const members = ["kind", "text", "marks", "grid", "sticks"] as const;
+const members = ["kind", "text", "marks", "wide", "grid", "sticks"] as const;
 const grids = ["square", "triangle"] as const;
 /** The colours a match may take: each stands out from a plain match and from an empty place. */
 const marked: readonly ColorName[] = ["red", "orange", "green", "blue", "purple", "pink", "black"];
@@ -96,7 +98,7 @@ type Laid = {
   height: number;
 };
 
-/** layText lays out the symbols of a text from the left, in steps; a 1 stands narrow unless a mark needs its cell. */
+/** layText lays out the symbols of a text from the left, in steps; a 1 stands narrow unless a mark needs its cell or wide gives it. */
 function layText(s: MatchsticksScene): Laid {
   const chars = [...(s.text ?? "")].map(symbolOf);
   const marks = s.marks ?? [];
@@ -109,7 +111,9 @@ function layText(s: MatchsticksScene): Laid {
     }
     const own = marks.filter((m) => m.char === i);
     const narrow =
-      c === "1" && own.every((m) => m.place === "upper-right" || m.place === "lower-right");
+      c === "1" &&
+      s.wide !== true &&
+      own.every((m) => m.place === "upper-right" || m.place === "lower-right");
     const shift = narrow ? -1 : 0;
     const put = (place: string, mark?: Mark) => {
       const [x1, y1, x2, y2] = places[place]!;
@@ -123,7 +127,8 @@ function layText(s: MatchsticksScene): Laid {
     for (const place of shapes[c]!) put(place, own.find((m) => m.place === place)?.mark);
     x += (narrow ? 0 : 1) + gap;
   });
-  return frame(sticks, square.inset);
+  // A wide 1 that opens the text keeps the empty left of its cell too.
+  return frame(sticks, square.inset, s.wide ? 0 : undefined);
 }
 
 function pointOf(grid: "square" | "triangle", x: number, y: number): P {
@@ -146,10 +151,11 @@ function layGrid(s: MatchsticksScene): Laid {
 }
 
 /** frame moves the sticks so that the picture starts at its margin, and measures it. */
-function frame(sticks: Laid["sticks"], inset: number): Laid {
+function frame(sticks: Laid["sticks"], inset: number, from?: number): Laid {
   const xs = sticks.flatMap((t) => [t.a.x, t.b.x]);
   const ys = sticks.flatMap((t) => [t.a.y, t.b.y]);
-  const dx = margin + pad - Math.min(...xs);
+  const left = from ?? Math.min(...xs);
+  const dx = margin + pad - left;
   const dy = margin + pad - Math.min(...ys);
   return {
     sticks: sticks.map((t) => ({
@@ -158,7 +164,7 @@ function frame(sticks: Laid["sticks"], inset: number): Laid {
       b: { x: t.b.x + dx, y: t.b.y + dy },
     })),
     inset,
-    width: Math.max(...xs) - Math.min(...xs) + 2 * (margin + pad),
+    width: Math.max(...xs) - left + 2 * (margin + pad),
     height: Math.max(...ys) - Math.min(...ys) + 2 * (margin + pad),
   };
 }
@@ -181,6 +187,10 @@ function checkText(scene: Obj, problems: Problems): void {
     if (!(c in shapes) && c !== " ")
       problems.push(`text: "${c}" cannot be laid in matches here; use digits, + − = and spaces`);
   if (t !== "" && t.trim() !== t) problems.push("text: leave out the spaces at its ends");
+  if (scene.wide !== undefined && scene.wide !== true)
+    problems.push("wide: must be true, or left out");
+  else if (scene.wide && !chars.includes("1"))
+    problems.push("wide: gives every 1 its full cell, and the text has none; leave it out");
   if (scene.marks !== undefined) {
     const seen: string[] = [];
     list(scene.marks, "marks", problems, 1, 12).forEach((m, i) => {
@@ -234,6 +244,8 @@ function checkSticks(scene: Obj, problems: Problems): void {
     problems.push(
       'marks: only a text has marks; mark a stick of the grid as { "at": [...], "mark": ... }',
     );
+  if (scene.wide !== undefined)
+    problems.push("wide: only a text has a 1 to give its full cell; leave it out");
   const grid = scene.grid === undefined ? "square" : oneOf(scene.grid, grids, "grid", problems);
   const box = grid === "square" ? square : triangle;
   const seen = new Map<string, number>();

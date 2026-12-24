@@ -8,22 +8,22 @@
   {
     "grade": 3,
     "why": "move one match within a digit to fix a sum",
-    "skills": ["matches-and-segments"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 3,
     "why": "a moved match shown: is the sum now right?",
-    "skills": ["matches-and-segments"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 3,
     "why": "move one match from a digit to the sign",
-    "skills": ["matches-and-segments"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 3,
     "why": "count all squares in a two-by-two grid",
-    "skills": ["shapes-by-size", "matches-and-segments"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
@@ -56,11 +56,11 @@
     "why": "seven matches make three triangles, count both",
     "skills": ["matchsticks", "figure-counting"]
   },
-  { "grade": 3, "why": "move one match so the sum is right", "skills": ["matches-and-segments"] },
+  { "grade": 3, "why": "move one match so the sum is right", "skills": ["matchsticks"] },
   {
     "grade": 3,
     "why": "take two matches from a two by two, leave two squares",
-    "skills": ["matches-and-segments"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
@@ -122,5 +122,6 @@
     "grade": 6,
     "why": "move one match in a sum of three numbers",
     "skills": ["triangles-and-matches"]
-  }
+  },
+  { "grade": 3, "why": "a 1 with room for a match at its top", "skills": ["matchsticks"] }
 ]

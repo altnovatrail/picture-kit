@@ -464,6 +464,77 @@ test("the examples pass, keep to the width and give the same bytes each time", (
   const scenes = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/scenes/containers.json"), "utf8"),
   ) as Obj[];
-  assert.equal(scenes.length, 30);
+  assert.equal(scenes.length, 33);
   for (const s of scenes) assert.equal(drawn(s), drawn(structuredClone(s)));
+});
+
+test("a full vessel with no marks and no amounts is full to its rim", () => {
+  const scene = (more: Obj) => ({
+    kind: "containers",
+    vessels: [{ type: "jug", capacity: 8 }],
+    steps: [{ levels: [8] }],
+    ...more,
+  });
+  const top = (svg: string) => surfaceOf(pieces(svg)[0]!);
+  const [plain, marked, written] = [{}, { marks: true }, { amounts: true }].map((more) =>
+    top(drawn(scene(more))),
+  );
+  assert.equal(marked, written);
+  assert.equal(Math.round((marked! - plain!) * 10) / 10, 7.5);
+});
+
+test("an arrow into a vessel and an arrow out of it stand apart along its mouth, and do not cross", () => {
+  const ends = (pours: Obj[], levels: number[]) => {
+    const svg = drawn({
+      kind: "containers",
+      amounts: true,
+      vessels: [
+        { type: "bucket", capacity: 11 },
+        { type: "jug", capacity: 8 },
+        { type: "jug", capacity: 5 },
+      ],
+      steps: [{ levels: [5, 5, 2] }, { levels, pours }],
+    });
+    return [
+      ...svg.matchAll(
+        /d="M([\d.]+) [\d.]+C[\d.]+ [\d.]+ [\d.]+ [\d.]+ ([\d.]+) [\d.]+"[^>]*class="pour"/g,
+      ),
+    ].map((m) => ({ from: Number(m[1]), to: Number(m[2]) }));
+  };
+  // From C into B and from B into A: B takes on its right and gives on its left.
+  const [first, second] = ends(
+    [
+      { from: 2, to: 1 },
+      { from: 3, to: 2 },
+    ],
+    [10, 2, 0],
+  );
+  assert.ok(second!.to - first!.from >= 24, `${second!.to} and ${first!.from}`);
+  // From C into B and from A into C, both to the left of C: the longer one lands further right.
+  const [short, long] = ends(
+    [
+      { from: 3, to: 2 },
+      { from: 1, to: 3 },
+    ],
+    [0, 7, 5],
+  );
+  assert.ok(long!.to - short!.from >= 24, `${long!.to} and ${short!.from}`);
+  // To and fro between two vessels: the later arrow is the outer at both.
+  const [there, back] = ends(
+    [
+      { from: 1, to: 2 },
+      { from: 2, to: 1 },
+    ],
+    [10, 0, 2],
+  );
+  assert.ok(back!.to < there!.from && there!.to < back!.from);
+  // Two arrows into one vessel, as before, meet at its middle.
+  const [left, right] = ends(
+    [
+      { from: 1, to: 2, amount: 1 },
+      { from: 3, to: 2, amount: 1 },
+    ],
+    [4, 7, 1],
+  );
+  assert.equal(Math.round(right!.to - left!.to), 16);
 });

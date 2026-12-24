@@ -6,12 +6,12 @@
   {
     "grade": 3,
     "why": "a silhouette: which piece is not in it",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   {
     "grade": 3,
     "why": "the cat's head: a piece fits once turned",
-    "skills": ["pieces-and-tiles-that-fit"]
+    "skills": ["pieces"]
   },
   {
     "grade": 4,

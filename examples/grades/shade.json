@@ -95,5 +95,10 @@
   { "grade": 1, "why": "a half and quarters; which colour covers more", "skills": ["cutting"] },
   { "grade": 1, "why": "a half and two quarters cut on the diagonals", "skills": ["cutting"] },
   { "grade": 1, "why": "three quarters against one quarter of a square", "skills": ["cutting"] },
-  { "grade": 2, "why": "a square in four triangles, two colours in turn", "skills": ["cutting"] }
+  { "grade": 2, "why": "a square in four triangles, two colours in turn", "skills": ["cutting"] },
+  {
+    "grade": 3,
+    "why": "a triangle across a rectangle, its white corners known",
+    "skills": ["area"]
+  }
 ]

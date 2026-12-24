@@ -195,6 +195,7 @@ const tasks: [number, object, object | undefined, Value, Option[]][] = [
     text("Ivy"),
     [text("Eli"), text("Gus"), text("Kim"), undecided],
   ],
+  [31, { ask: "after-jumps" }, { jumps: 4 }, number(1), [3, 9, 13, 17].map((n) => number(n))],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
@@ -708,4 +709,73 @@ test("the reads cover every fact a task needs, and a mark the question does not 
   // On a ring drawn whole, its count is a fact; the numbers are not read to count the places.
   assert.deepEqual(roundSolver.facts(gallery[16]!).slice(0, 2), ["count", "places[0]"]);
   assert.ok(!roundSolver.facts(gallery[21]!).includes("count"), "an unseen ring hides its count");
+});
+
+test("jumps-until counts the jumps to a place, and home again to the start", () => {
+  const pads = (count: number, more: object = {}) => ({
+    kind: "round",
+    count,
+    numbers: true,
+    start: 1,
+    ...more,
+  });
+  const q = (at: unknown) => ({ ask: "jumps-until", at });
+  assert.deepEqual(ask(pads(10), q(1), { step: 4, way: "clockwise" }), {
+    proved: true,
+    answer: { number: 5 },
+    reads: ["count", "numbers", "start"],
+  });
+  assert.deepEqual(answer(pads(10), q(3), { step: 4, way: "clockwise" }), number(3));
+  assert.deepEqual(answer(pads(10), q(3), { step: 4, way: "anticlockwise" }), number(2));
+  const drawn = pads(10, { way: "clockwise", jumps: { step: 4, count: 1 } });
+  assert.deepEqual(ask(drawn, q(7)).reads, ["count", "numbers", "start", "way", "jumps"]);
+  assert.deepEqual(answer(drawn, q(7)), number(4));
+  const never = ask(pads(10), q(4), { step: 4, way: "clockwise" });
+  assert.deepEqual(!never.proved && [never.why, never.candidates], [
+    "the jumper never stands there",
+    [],
+  ]);
+  // A place goes by its label or its one thing too.
+  const named = {
+    kind: "round",
+    count: 5,
+    start: 1,
+    places: [
+      { at: 2, thing: "food.cheese" },
+      { at: 4, label: "Ann" },
+    ],
+  };
+  assert.deepEqual(answer(named, q("Ann"), { step: 2, way: "clockwise" }), number(4));
+  assert.deepEqual(answer(named, q("food.cheese"), { step: 2, way: "clockwise" }), number(3));
+  // Every ring up to 9, start, step and way agree with a walk of single steps.
+  for (let count = 3; count <= 9; count++)
+    for (let start = 1; start <= count; start++)
+      for (let step = 1; step <= count; step++)
+        for (const way of ["clockwise", "anticlockwise"])
+          for (let at = 1; at <= count; at++) {
+            let stands = start;
+            let first: number | undefined;
+            for (let k = 1; k <= 3 * count && first === undefined; k++) {
+              for (let i = 0; i < step; i++)
+                stands =
+                  way === "clockwise" ? (stands % count) + 1 : ((stands + count - 2) % count) + 1;
+              if (stands === at) first = k;
+            }
+            const proof = ask(pads(count, { start }), q(at), { step, way });
+            assert.deepEqual(
+              proof.proved ? proof.answer : undefined,
+              first === undefined ? undefined : number(first),
+            );
+          }
+  const clockwise = { step: 4, way: "clockwise" };
+  refuses(pads(10, { start: undefined }), q(1), clockwise, "start: the jumps start at the start");
+  refuses(pads(10), q(11), clockwise, "question.at: must be from 1 to 10");
+  refuses(pads(10), q("Ann"), clockwise, "question.at: no place is labelled Ann");
+  refuses(pads(10), { ask: "jumps-until" }, clockwise, "question.at: ");
+  refuses(pads(10), q(1), { ...clockwise, jumps: 2 }, "givens.jumps: not a member");
+  refuses(pads(10), q(1), { way: "clockwise" }, "givens.step: the picture draws no jump");
+  refuses(pads(10), q(1), { step: 4 }, "givens.way: the picture shows no way round");
+  refuses(drawn, q(1), { step: 4 }, "givens.step: the picture draws the step");
+  const unseen = gallery.find((s) => s.unseen)!;
+  refuses({ ...unseen, start: 1 }, q(1), clockwise, "unseen: jumps-until needs every place drawn");
 });

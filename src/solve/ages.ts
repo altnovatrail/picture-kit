@@ -10,12 +10,14 @@ import { askOf } from "./question.ts";
  * - `{who, older, by}`: who is by years older than older, at every time; by 0 for twins.
  * - `{sum, is}`: the ages of the people of sum add up to is at the time.
  * - `{who, as-old-as}`: who, at the time, is as old as as-old-as is now.
+ * - `{who, times, of}`: who, at the time, is times times as old as of at that same time, times 2 to 9.
  */
 export type AgesClue =
   | { who: string; age: number; in?: number; ago?: number }
   | { who: string; older: string; by: number }
   | { sum: string[]; is: number; in?: number; ago?: number }
-  | { who: string; "as-old-as": string; in?: number; ago?: number };
+  | { who: string; "as-old-as": string; in?: number; ago?: number }
+  | { who: string; times: number; of: string; in?: number; ago?: number };
 
 /** The givens of ages: the people the statement names, and its clues. */
 export type AgesGivens = { people: string[]; clues: AgesClue[] };
@@ -33,10 +35,12 @@ type When = { in?: number; ago?: number };
  * - `age-gap`: how many years older a is than b at the time, a number; a no older than b has no
  *   answer.
  * - `sum-of-ages`: what the ages of the people of of add up to at the time, a number up to 100.
- * - `years-until`: in how many years who is age, or the ages of the people of sum add up to is, a
- *   number from 1; a time not reached in whole years from now has no answer.
- * - `years-ago`: how many years ago who was age, or the ages of sum added up to is, a number from
- *   1, everyone it names at least 1 year old then.
+ * - `years-until`: in how many years who is age, or the ages of the people of sum add up to is, or
+ *   who is times times as old as of, times 2 to 9, a number from 1; a time not reached in whole
+ *   years from now, or one when who would be over 100, has no answer. Dad 33 and Nia 3: Dad is 4
+ *   times as old as Nia in 7 years.
+ * - `years-ago`: how many years ago who was age, or the ages of sum added up to is, or who was times
+ *   times as old as of, a number from 1, everyone it names at least 1 year old then.
  */
 export type AgesQuestion =
   | ({ ask: "age"; who: string } & When)
@@ -45,15 +49,25 @@ export type AgesQuestion =
   | ({ ask: "years-until" } & Until)
   | ({ ask: "years-ago" } & Until);
 
-/** What a question of years waits for: who to be age, or the ages of sum to add up to is. */
-type Until = { who?: string; age?: number; sum?: string[]; is?: number };
+/**
+ * What a question of years waits for, one of three: who to be age; the ages of sum to add up to is;
+ * who to be times times as old as of.
+ */
+type Until = {
+  who?: string;
+  age?: number;
+  sum?: string[];
+  is?: number;
+  times?: number;
+  of?: string;
+};
 
 const members = {
   age: ["who", "in", "ago"],
   "age-gap": ["a", "b", "in", "ago"],
   "sum-of-ages": ["of", "in", "ago"],
-  "years-until": ["who", "age", "sum", "is"],
-  "years-ago": ["who", "age", "sum", "is"],
+  "years-until": ["who", "age", "sum", "is", "times", "of"],
+  "years-ago": ["who", "age", "sum", "is", "times", "of"],
 } as const;
 
 const oldest = 100;
@@ -68,7 +82,7 @@ const shiftOf = (w: When): number => (w.in ?? 0) - (w.ago ?? 0);
 
 /** namesOf lists the people a clue or a question names. */
 function namesOf(o: Obj): string[] {
-  const one = ["who", "older", "as-old-as", "a", "b"].flatMap((m) =>
+  const one = ["who", "older", "as-old-as", "a", "b", "of"].flatMap((m) =>
     typeof o[m] === "string" ? [o[m] as string] : [],
   );
   const many = ["sum", "of"].flatMap((m) => (Array.isArray(o[m]) ? (o[m] as string[]) : []));
@@ -93,6 +107,13 @@ function checkGroup(value: unknown, path: string, people: readonly string[], pro
     checkPerson(n, `${path}[${i}]`, people, problems);
     if (names.indexOf(n) < i) problems.push(`${path}[${i}]: is named twice`);
   });
+}
+
+/** checkTimes checks who, times and of: a person so many times as old as another. */
+function checkTimes(o: Obj, path: string, people: readonly string[], problems: Problems): void {
+  int(o.times, `${path}.times`, problems, 2, 9);
+  checkPerson(o.of, `${path}.of`, people, problems);
+  if (o.of !== undefined && o.of === o.who) problems.push(`${path}.of: is the same person as who`);
 }
 
 function checkClue(c: unknown, path: string, people: readonly string[], problems: Problems): void {
@@ -120,6 +141,10 @@ function checkClue(c: unknown, path: string, people: readonly string[], problems
     checkWhen(c, path, problems);
     if (c.in === undefined && c.ago === undefined)
       problems.push(`${path}.in: as-old-as compares a time with now; give in or ago`);
+  } else if (c.times !== undefined || c.of !== undefined) {
+    only(c, ["who", "times", "of", "in", "ago"], path, problems, "a clue of times as old");
+    checkTimes(c, path, people, problems);
+    checkWhen(c, path, problems);
   } else {
     only(c, ["who", "age", "in", "ago"], path, problems, "a clue of an age");
     int(c.age, `${path}.age`, problems, 1, oldest);
@@ -129,13 +154,17 @@ function checkClue(c: unknown, path: string, people: readonly string[], problems
 
 function checkAsk(q: Obj, ask: string, people: readonly string[], problems: Problems): void {
   if (ask === "years-until" || ask === "years-ago") {
-    const byWho = q.who !== undefined || q.age !== undefined;
+    const byTimes = q.times !== undefined || q.of !== undefined;
+    const byAge = q.age !== undefined || (q.who !== undefined && !byTimes);
     const bySum = q.sum !== undefined || q.is !== undefined;
-    if (byWho === bySum) {
-      problems.push(`question: ${ask} takes who and age, or sum and is`);
+    if ([byTimes, byAge, bySum].filter(Boolean).length !== 1) {
+      problems.push(`question: ${ask} takes who and age, or sum and is, or who, times and of`);
       return;
     }
-    if (byWho) {
+    if (byTimes) {
+      checkPerson(q.who, "question.who", people, problems);
+      checkTimes(q, "question", people, problems);
+    } else if (byAge) {
       checkPerson(q.who, "question.who", people, problems);
       int(q.age, "question.age", problems, 1, oldest);
     } else {
@@ -167,6 +196,7 @@ function keeps(w: World, c: AgesClue): boolean {
   if ("as-old-as" in c) return at(c.who, shift) === w.get(c["as-old-as"])!;
   if (namesOf(c as Obj).some((name) => at(name, shift) < 1)) return false;
   if ("sum" in c) return c.sum.reduce((all, name) => all + at(name, shift), 0) === c.is;
+  if ("times" in c) return at(c.who, shift) === c.times * at(c.of, shift);
   return at(c.who, shift) === c.age;
 }
 
@@ -188,6 +218,13 @@ function worldsOf(g: AgesGivens): { worlds: World[]; stopped: boolean } {
         return w.get(c["as-old-as"])! - shiftOf(c);
       if ("as-old-as" in c && c["as-old-as"] === name && w.has(c.who))
         return w.get(c.who)! + shiftOf(c);
+      if ("times" in c && c.who === name && w.has(c.of))
+        return c.times * (w.get(c.of)! + shiftOf(c)) - shiftOf(c);
+      if ("times" in c && c.of === name && w.has(c.who)) {
+        const then = w.get(c.who)! + shiftOf(c);
+        // Who's age then that times does not share gives of no whole age: 0, which no world holds.
+        return then % c.times === 0 ? then / c.times - shiftOf(c) : 0;
+      }
       if ("sum" in c && c.sum.includes(name) && c.sum.every((o) => o === name || w.has(o)))
         return (
           c.is - shiftOf(c) * c.sum.length - c.sum.reduce((all, o) => all + (w.get(o) ?? 0), 0)
@@ -232,10 +269,26 @@ function worldsOf(g: AgesGivens): { worlds: World[]; stopped: boolean } {
   return { worlds: out, stopped: !place() };
 }
 
+/** yearsTo is how many years from now, or before now, who is times times as old as of, or why never. */
+function yearsTo(w: World, q: { ask: string } & Until): number | string {
+  const who = w.get(q.who!)!;
+  const of = w.get(q.of!)!;
+  const times = q.times!;
+  // who + years = times * (of + years), and before now the years are below 0.
+  const years = (who - times * of) / (times - 1);
+  const until = q.ask === "years-until";
+  if (!Number.isInteger(years) || (until ? years < 1 : years > -1))
+    return `${q.who} is not ${times} times as old as ${q.of} a whole number of years ${until ? "from now" : "before now"}`;
+  if (of + years < 1) return "someone it names was not yet 1 year old then";
+  if (who + years > oldest) return `${q.who} would be ${who + years} then, more than ${oldest}`;
+  return Math.abs(years);
+}
+
 /** answerIn is a world's answer to a question, or why the world gives none. */
 function answerIn(w: World, q: AgesQuestion): number | string {
   const at = (name: string, shift: number) => w.get(name)! + shift;
   if (q.ask === "years-until" || q.ask === "years-ago") {
+    if (q.times !== undefined) return yearsTo(w, q);
     const names = q.who === undefined ? q.sum! : [q.who];
     const target = q.who === undefined ? q.is! : q.age!;
     const now = names.reduce((all, name) => all + w.get(name)!, 0);

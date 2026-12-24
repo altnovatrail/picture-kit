@@ -4,7 +4,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 
 /**
@@ -234,7 +234,7 @@ export function sayCells(cells: readonly Cell[]): string {
   const runs: { from: number; to: number; cell: Cell }[] = [];
   cells.forEach((cell, i) => {
     const last = runs[runs.length - 1];
-    if (last && JSON.stringify(last.cell) === JSON.stringify(cell)) last.to = i;
+    if (last && thingKey(last.cell) === thingKey(cell)) last.to = i;
     else runs.push({ from: i, to: i, cell });
   });
   return listOf(
@@ -314,7 +314,7 @@ function checkCell(value: unknown, path: string, pile: boolean, problems: Proble
     }
     checkThing(value[0], `${path}[0]`, problems);
     checkThing(value[1], `${path}[1]`, problems);
-    if (JSON.stringify(value[0]) !== JSON.stringify(value[1]))
+    if (thingKey(value[0]) !== thingKey(value[1]))
       problems.push(`${path}: a pile is two counters alike`);
     return;
   }
@@ -396,12 +396,12 @@ function checkWays(
   });
 }
 
-/** tally counts each kind of counter of cells, a pile as two, by its JSON. */
+/** tally counts each kind of counter of cells, a pile as two, by its key. */
 function tally(cells: readonly Cell[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const c of cells) {
     if (c === null) continue;
-    const key = JSON.stringify(isPile(c) ? c[0] : c);
+    const key = thingKey(isPile(c) ? c[0] : c);
     out.set(key, (out.get(key) ?? 0) + (isPile(c) ? 2 : 1));
   }
   return out;
@@ -421,7 +421,7 @@ function checkGoal(
     problems.push(`goal: must hold ${cells.length} cells, as the row does`);
     return;
   }
-  if (JSON.stringify(goal) === JSON.stringify(cells))
+  if (thingKey(goal) === thingKey(cells))
     problems.push("goal: is the row itself; the goal is another row");
   const have = tally(cells);
   const want = tally(goal);
