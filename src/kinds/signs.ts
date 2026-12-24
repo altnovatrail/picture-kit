@@ -7,7 +7,14 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { type Adjective, agree, colorsRu, counted, type Noun, noun, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, nounOf as thingNoun, wordOf } from "../things.ts";
+import {
+  checkThing,
+  drawThing,
+  lettersWidth,
+  type Thing,
+  nounOf as thingNoun,
+  wordOf,
+} from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 
 /**
@@ -589,6 +596,21 @@ type Plan = {
   ring?: { r: number; card: string[]; labelR: number };
 };
 
+/**
+ * nameAt says how far from the middle of a ring of radius r a person's name stands, at angle a, and
+ * how far to the side it reaches: a wide name beside a person, as "Mo", stands further out than
+ * labelR, clear of the circle, and the picture widens for it.
+ */
+function nameAt(r: number, labelR: number, a: number, label: string): { at: number; side: number } {
+  const half = (lettersWidth(label) * 17) / 2;
+  const cos = Math.abs(Math.cos(a));
+  const at = r + peopleSize / 2 + 7 + cos * half + Math.abs(Math.sin(a)) * 6;
+  return at > labelR ? { at, side: cos * at + half } : { at: labelR, side: 0 };
+}
+
+/** The angle of the i-th of k people round a ring, the first at the top. */
+const ringAngle = (i: number, k: number) => -Math.PI / 2 + (i * 2 * Math.PI) / k;
+
 function planOf(s: SignsScene, tongue: Tongue = english): Plan {
   const ru = tongue.lang === "ru";
   const say = (x: Says) => (ru ? wordsRu(s, x, tongue) : wordsOf(s, x));
@@ -603,7 +625,10 @@ function planOf(s: SignsScene, tongue: Tongue = english): Plan {
     // The card in the middle keeps its corners clear of the people: as wide as three lines let it.
     const room = r - peopleSize / 2 - 10;
     const card = wrap(say(s.all!), 2 * Math.sqrt(room ** 2 - 47 ** 2) - 24, 15);
-    const width = 2 * (labelR + 14);
+    const sides = s.items.map(
+      (item, i) => nameAt(r, labelR, ringAngle(i, k), tongue.own(item.label)).side,
+    );
+    const width = 2 * Math.max(labelR + 14, ...sides);
     const banner = wrap(rule, width - 24 - prizeRoom, bannerSize);
     return {
       cell: 0,
@@ -895,13 +920,13 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
     pen.add("</g>");
     const k = s.items.length;
     s.items.forEach((item, i) => {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / k;
+      const a = ringAngle(i, k);
       pen.add('<g class="item">');
       drawPerson(pen, item, cx + r * Math.cos(a), cy + r * Math.sin(a));
       pen.add("</g>");
-      pen.text(cx + labelR * Math.cos(a), cy + labelR * Math.sin(a), tongue.own(item.label), {
-        size: 17,
-      });
+      const label = tongue.own(item.label);
+      const { at } = nameAt(r, labelR, a, label);
+      pen.text(cx + at * Math.cos(a), cy + at * Math.sin(a), label, { size: 17 });
     });
     return { width: plan.width + 2 * margin, height: cy + labelR + 14 + margin };
   }

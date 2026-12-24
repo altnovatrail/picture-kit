@@ -192,5 +192,22 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "fraction",
+    "sameSize": true,
+    "figures": [
+      {
+        "shape": "rectangle",
+        "grid": [["yellow", "white", "white"], ["white", "yellow", "white"]],
+        "label": "A"
+      },
+      { "shape": "rectangle", "cut": "rows", "parts": ["yellow", "white", "white"], "label": "B" },
+      {
+        "shape": "rectangle",
+        "grid": [["yellow", "white", "white", "white"], ["yellow", "white", "white", "white"]],
+        "label": "C"
+      }
+    ]
   }
 ]

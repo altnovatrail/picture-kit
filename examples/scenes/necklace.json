@@ -1397,5 +1397,22 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "open": true,
+        "bare": true,
+        "beads": [
+          { "ball": "yellow" },
+          { "ball": "yellow" },
+          { "ball": "yellow" },
+          { "ball": "yellow" },
+          { "ball": "yellow" },
+          { "ball": "yellow" }
+        ]
+      }
+    ]
   }
 ]

@@ -1077,5 +1077,19 @@
         "label": "2"
       }
     ]
+  },
+  {
+    "kind": "balance",
+    "perLine": 1,
+    "scales": [
+      { "left": ["toy.robot"], "right": ["toy.teddy", "toy.teddy"], "tilt": "level", "label": "1" },
+      {
+        "left": ["toy.teddy"],
+        "right": [{ "weight": "150 g" }, { "weight": "100 g" }],
+        "tilt": "level",
+        "label": "2"
+      },
+      { "left": ["toy.robot"], "right": [{ "weight": "500 g" }], "tilt": "level", "label": "3" }
+    ]
   }
 ]

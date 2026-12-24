@@ -70,6 +70,20 @@ export function tones(name: ColorName): Record<Face, string> {
   return { top: mix(c.fill, "#ffffff", 0.2), front: mix(c.fill, c.dark, 0.4), right: c.dark };
 }
 
+/** Colours whose darker tone reads as another colour: yellow as mustard, orange as brown. */
+const muddy: readonly ColorName[] = ["yellow", "orange"];
+
+/**
+ * paintOf is the fill of a face of a cube: its tone, but a clearer one where a face of its own colour
+ * is painted yellow or orange on the right, for a task asks such a face's colour.
+ */
+function paintOf(c: Cube, face: Face): string {
+  const painted = c.faces?.[face];
+  if (painted === undefined || face !== "right" || !muddy.includes(painted))
+    return tones(painted ?? c.color)[face];
+  return mix(colors[painted].fill, colors[painted].dark, 0.35);
+}
+
 /** cubesOf lists the cubes of a checked structure, each with its colour. */
 export function cubesOf(st: Structure): Cube[] {
   const base = st.color ?? "white";
@@ -323,7 +337,7 @@ export function drawStructure(
       const corners = cornersOf(c, face, at);
       pen.el("path", {
         d: poly(corners),
-        fill: tones(c.faces?.[face] ?? c.color)[face],
+        fill: paintOf(c, face),
         stroke: ink,
         "stroke-width": outline,
         "stroke-linejoin": "round",

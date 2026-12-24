@@ -341,13 +341,6 @@ test("the check refuses what cannot be drawn or would not move", () => {
       "spans[0]: is too short to hold its length",
     ],
     [
-      variant(road, (s) => {
-        s.places.splice(1, 0, { at: 10, label: "C" });
-        s.marks = [{ mover: 0, at: "C" }];
-      }),
-      "marks[0]: stands too close to the car or its other marks",
-    ],
-    [
       variant(ring, (s) => (s.places[1]!.at = 6)),
       "places[1]: S and M stand too close round the ring",
     ],
@@ -602,4 +595,37 @@ test("every example of motion has its words in Russian, in the picture and in it
     assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
     assert.ok(ru.width <= 641, `example ${i + 1}: ${ru.width} wide`);
   }
+});
+
+test("a mark too near its mover stands in a row above it, and one further on in its row", () => {
+  const scene = (at: number) => ({
+    kind: "motion",
+    unit: "km",
+    per: "h",
+    places: [
+      { at: 0, label: "A" },
+      { at, label: "M" },
+      { at: 100, label: "B" },
+    ],
+    movers: [
+      { thing: "person.child", from: "A", way: "right", speed: 5 },
+      { thing: "transport.bicycle", from: "B", way: "left", speed: 5 },
+    ],
+    marks: [
+      { mover: 0, at: "M" },
+      { mover: 1, at: "M" },
+    ],
+  });
+  const heights = (at: number) => {
+    const { svg, height } = paint(scene(at));
+    const ys = [...svg.matchAll(/<text [^>]*y="([\d.]+)"[^>]*>after /g)].map((m) => Number(m[1]));
+    return { ys, height };
+  };
+  const far = heights(50);
+  const near = heights(10);
+  assert.equal(far.ys.length, 2);
+  // A row is 70 px: the child's own, its mark's over it, and the bicycle's mark over both.
+  assert.equal(near.height - far.height, 70);
+  assert.equal(Math.round(near.ys[0]! - near.ys[1]!), 70);
+  assert.equal(Math.round(far.ys[0]! - far.ys[1]!), 70);
 });

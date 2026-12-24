@@ -191,7 +191,11 @@ export const apple: string | undefined = objects["fruit.apple"]?.word;
 // The solver of balances reads a scene of its kind and proves an answer, or gives candidates.
 const scene: BalanceScene = {
   kind: "balance",
-  scales: [{ left: ["fruit.pear"], right: ["fruit.apple"], tilt: "left" }],
+  scales: [
+    { left: ["fruit.pear"], right: ["fruit.apple"], tilt: "left" },
+    { left: ["fruit.apple"], right: ["fruit.lemon"], tilt: "left" },
+  ],
+  perLine: 1,
 };
 const answer: Answer = solveBalance(scene, { ask: "heaviest" });
 export const heaviest: unknown = answer.proved ? answer.answer : answer.candidates;

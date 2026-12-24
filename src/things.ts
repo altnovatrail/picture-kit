@@ -1,6 +1,6 @@
 import { type Lang, Tongue } from "./lang.ts";
 import { isObject, objects } from "./objects.ts";
-import type { Pen } from "./pen.ts";
+import { type Pen, textWidth } from "./pen.ts";
 import { isObj, type Problems, text } from "./read.ts";
 import { coloured, formOf, type Noun, noun, shapesRu, tail } from "./ru.ts";
 import { objectsRu } from "./ru-objects.ts";
@@ -196,6 +196,14 @@ export function shapePath(shape: ShapeName, cx: number, cy: number, size: number
   }
 }
 
+/** lettersWidth is the width of bold words in ems, closer than textWidth for the widest and the narrowest letters. */
+export function lettersWidth(words: string): number {
+  let width = 0;
+  for (const c of words)
+    width += /[MWmwЖМШЩЫЮжмшщыюф]/.test(c) ? 0.95 : /[Iijlt1]/.test(c) ? 0.36 : textWidth(c, 1);
+  return width;
+}
+
 /** drawThing draws a thing centred at cx, cy, size pixels across. */
 export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: number): void {
   if (typeof thing === "string") {
@@ -270,13 +278,21 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
     });
     const words = pen.tongue.own(thing.card);
     pen.text(cx, cy, words, {
-      size: size * (words.length > 2 ? 0.32 : 0.46),
+      // A name with wide letters, "Ama", would touch the card's frame: it is written smaller, but
+      // never under the 14 px a picture's text keeps to.
+      size: Math.min(
+        size * (words.length > 2 ? 0.32 : 0.46),
+        Math.max(14, (size * 0.62) / lettersWidth(words)),
+      ),
       fill: textOn(color),
     });
     return;
   }
   if ("weight" in thing) {
-    const w = size * 0.86;
+    const words = pen.tongue.own(thing.weight);
+    // "600 g" is as wide as the body of "5 kg": a longer label takes a wider body, near upright.
+    const long = words.length > 4;
+    const w = size * (long ? 1 : 0.86);
     const top = cy - size * 0.18;
     const bottom = cy + size * 0.42;
     pen.el("circle", {
@@ -289,8 +305,8 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
     });
     pen.el("path", {
       d: poly([
-        { x: cx - w * 0.36, y: top },
-        { x: cx + w * 0.36, y: top },
+        { x: cx - w * (long ? 0.45 : 0.36), y: top },
+        { x: cx + w * (long ? 0.45 : 0.36), y: top },
         { x: cx + w / 2, y: bottom },
         { x: cx - w / 2, y: bottom },
       ]),
@@ -299,9 +315,8 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       "stroke-width": outline,
       "stroke-linejoin": "round",
     });
-    const words = pen.tongue.own(thing.weight);
     pen.text(cx, (top + bottom) / 2 + 1, words, {
-      size: Math.min(size * 0.38, (w * 1.7) / Math.max(2, words.length)),
+      size: Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
       fill: "#ffffff",
     });
     return;

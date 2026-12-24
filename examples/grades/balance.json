@@ -190,5 +190,10 @@
     "grade": 2,
     "why": "a square is two triangles, a triangle three circles",
     "skills": ["shape-sums", "balance"]
+  },
+  {
+    "grade": 3,
+    "why": "three balances one under another, weights in grams",
+    "skills": ["shape-sums"]
   }
 ]

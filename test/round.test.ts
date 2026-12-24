@@ -713,3 +713,45 @@ test("every example of round has its words in Russian, in the picture and in its
   assert.match(ru(17), /^Колесо обозрения, на его ободе 12 кабинок, первая наверху; /);
   assert.match(ru(7), / Длина всего круга — 12 км\.$/);
 });
+
+test("showWay keeps the arrow of the way beside a jump, across the middle from it", () => {
+  const ring: Obj = {
+    kind: "round",
+    count: 18,
+    numbers: true,
+    start: 5,
+    way: "clockwise",
+    jumps: { step: 8, count: 1 },
+  };
+  assert.equal(parts(drawn(ring).svg, "way"), 0);
+  assert.equal(parts(drawn({ ...ring, showWay: true }).svg, "way"), 1);
+  assert.equal(parts(drawn({ ...ring, way: "anticlockwise", showWay: true }).svg, "way"), 1);
+  const said = " An arrow in the middle points the way round: clockwise.";
+  assert.equal(round.describe({ ...ring, showWay: true }), round.describe(ring) + said);
+  assert.ok(
+    round
+      .describe({ ...ring, showWay: true }, new Tongue("ru", {}))
+      .endsWith(" Стрелка в середине показывает, в какую сторону идти: по часовой стрелке."),
+  );
+  assert.deepEqual(checked({ ...ring, showWay: false }), ["showWay: must be true, or left out"]);
+  for (const member of ["way", "jumps"]) {
+    const { [member]: _, ...rest } = ring;
+    assert.deepEqual(checked({ ...rest, showWay: true }), [
+      "showWay: shows the arrow of way beside jumps; give way and jumps, or leave showWay out",
+    ]);
+  }
+  assert.deepEqual(checked({ ...ring, jumps: { step: 8, count: 2 }, showWay: true }), [
+    "showWay: the jumps leave no room in the middle for the arrow; draw fewer or shorter jumps",
+  ]);
+});
+
+test("a start on the ring's left or right keeps its number clear of its red ring", () => {
+  for (const start of [3, 7]) {
+    const { svg } = drawn({ kind: "round", count: 8, numbers: true, start });
+    const [, cx, cr] = /<circle cx="([\d.-]+)" cy="[\d.-]+" r="([\d.]+)"[^>]*class="start"/
+      .exec(svg)!
+      .map(Number);
+    const x = Number(new RegExp(`<text x="([\\d.-]+)"[^>]*>${start}</text>`).exec(svg)![1]);
+    assert.ok(Math.abs(x - cx!) - 0.3 * 16 > cr! + 2 + 2, `${start}`);
+  }
+});

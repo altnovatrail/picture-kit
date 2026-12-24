@@ -509,3 +509,15 @@ test("no hidden cube of a block with tunnels moves into them with the words unch
   }
   assert.ok(moved > 300, `${moved}`);
 });
+
+test("a face painted yellow or orange on the right is a clearer tone than a cube's own", () => {
+  const right = (color: string, painted: boolean) => {
+    const cube = painted ? { at: [0, 0, 0], faces: { right: color } } : { at: [0, 0, 0], color };
+    return [...draw(one({ cubes: [cube] })).matchAll(/fill="(#[0-9a-f]+)"/g)].map((m) => m[1]!);
+  };
+  for (const color of ["yellow", "orange"] as const) {
+    assert.ok(right(color, false).includes(tones(color).right), color);
+    assert.equal(right(color, true).includes(tones(color).right), false, color);
+  }
+  assert.ok(right("green", true).includes(tones("green").right));
+});

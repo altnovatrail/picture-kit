@@ -262,7 +262,10 @@ function drawVessel(
       fill: mix(glassTint, ink, 0.14),
     });
   if (typeof level === "number" && level > 0) {
-    const up = (h * level) / v.capacity;
+    // With no marks and no amounts a level is empty or full, and a full vessel is full to the rim: the
+    // capacity line, a little below it, would read as a vessel not quite full.
+    const brimful = level === v.capacity && !scene.amounts && markStep(scene) === 0;
+    const up = (h * level) / v.capacity + (brimful ? Math.max(0, s.brim - 2.5) : 0);
     pen.el("path", {
       d: `${body(outline / 2, up)}Z`,
       fill: mix(liquid.fill, "#ffffff", 0.45),
@@ -513,6 +516,49 @@ function layout(s: ContainersScene, tongue: Tongue = english): Layout {
     left: pad,
     width: x,
   };
+}
+
+/** mouthOf is how far from its middle an arrow may leave or reach a vessel's mouth. */
+const mouthOf = (v: Vessel, size: Size) =>
+  v.type === "bottle" ? 9 : Math.min(26, Math.max(12, size.w * 0.34));
+
+/**
+ * mouthShifts gives how far from a vessel's middle each pour of a row leaves it and reaches it, where
+ * one vessel both gives and takes: its arrows then stand apart along its mouth, those to the left on
+ * its left, a longer one over a shorter, so that an arrow in and an arrow out do not read as one.
+ */
+function mouthShifts(
+  s: ContainersScene,
+  pours: readonly Pour[],
+  all: readonly Size[],
+  middles: readonly number[],
+  [tapX, sinkX]: readonly [number, number],
+): { from?: number; to?: number }[] {
+  const out: { from?: number; to?: number }[] = pours.map(() => ({}));
+  s.vessels.forEach((v, i) => {
+    const ends = pours.flatMap((p, j): { j: number; end: "from" | "to"; away: number }[] => {
+      if (p.from === i + 1) {
+        const other = p.to === "out" ? sinkX : middles[p.to - 1]!;
+        return [{ j, end: "from", away: other - middles[i]! }];
+      }
+      if (p.to !== i + 1) return [];
+      const other = p.from === "tap" ? tapX : middles[p.from - 1]!;
+      return [{ j, end: "to", away: other - middles[i]! }];
+    });
+    if (new Set(ends.map((e) => e.end)).size < 2) return;
+    // From the left of the mouth: the arrows to the left, the shortest first; then those to the right,
+    // the longest first. Between the same two vessels the later pour, whose arrow is higher, is the outer.
+    ends.sort((a, b) =>
+      a.away < 0 !== b.away < 0
+        ? a.away - b.away
+        : b.away - a.away || (a.away < 0 ? a.j - b.j : b.j - a.j),
+    );
+    const reach = mouthOf(v, all[i]!);
+    ends.forEach((e, k) => {
+      out[e.j]![e.end] = -reach + (2 * reach * k) / (ends.length - 1);
+    });
+  });
+  return out;
 }
 
 // --- the check -----------------------------------------------------------------------
@@ -840,6 +886,8 @@ export const containers: Kind = {
       });
       const tapAt = { x: x0 + (lay.tapX ?? 0), y: 10 - reach };
       const sinkAt = { x: x0 + (lay.sinkX ?? 0), y: low - 22 };
+      const middles = s.vessels.map((_, i) => middle(i));
+      const shift = mouthShifts(s, pours, lay.sizes, middles, [tapAt.x, sinkAt.x]);
       const arcs = pours.map((p, j) => {
         const start =
           p.from === "tap"
@@ -850,8 +898,8 @@ export const containers: Kind = {
             ? { x: sinkAt.x, y: sinkAt.y + 2 }
             : { x: middle(p.to - 1), y: -ups[p.to - 1]!.mouth };
         const dir = end.x > start.x ? 1 : -1;
-        const a = { x: start.x + dir * 8, y: start.y - 5 };
-        const b = { x: end.x - dir * 8, y: end.y - 5 };
+        const a = { x: start.x + (shift[j]!.from ?? dir * 8), y: start.y - 5 };
+        const b = { x: end.x + (shift[j]!.to ?? -dir * 8), y: end.y - 5 };
         const words =
           p.label !== undefined
             ? pen.tongue.own(p.label)

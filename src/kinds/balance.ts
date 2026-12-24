@@ -10,7 +10,8 @@ import { checkThing, count, drawThing, sameThing, type Thing } from "../things.t
 import { listOf } from "../words.ts";
 
 /**
- * A balance: one to four pan balances, side by side, each with the things on
+ * A balance: one to four pan balances, side by side — or, by perLine, on lines
+ * of one or two, so that three stay large on a phone —, each with the things on
  * its two pans and the side it tips to. The scene may also hold its facts,
  * the weight of every thing, which the picture does not show: then the
  * check proves that every balance tips as the weights say.
@@ -32,6 +33,8 @@ export type Scale = {
 export type BalanceScene = {
   kind: "balance";
   scales: Scale[];
+  /** How many balances stand on a line, 1 or 2; without it, all of them. */
+  perLine?: number;
   facts?: { weights: { thing: Thing; weight: number }[] };
 };
 
@@ -249,7 +252,7 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
 
 export const balance: Kind = {
   kind: "balance",
-  members: ["kind", "scales", "facts"],
+  members: ["kind", "scales", "perLine", "facts"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -269,6 +272,13 @@ export const balance: Kind = {
       oneOf(s.tilt, tilts, `${path}.tilt`, problems);
       if (s.label !== undefined) text(s.label, `${path}.label`, problems, 3);
     });
+    if (scene.perLine !== undefined) {
+      const perLine = int(scene.perLine, "perLine", problems, 1, 2);
+      if (problems.length === 0 && perLine >= scales.length)
+        problems.push(
+          `perLine: the scene has ${scales.length === 1 ? "1 balance" : `${scales.length} balances`}, which stand on one line without it`,
+        );
+    }
     if (scene.facts === undefined || problems.length > 0) return;
     if (!isObj(scene.facts)) {
       problems.push("facts: must hold weights");
@@ -304,13 +314,17 @@ export const balance: Kind = {
       const sub = pen.sub();
       return { sub, ...drawScale(sub, s, frame) };
     });
-    const height = Math.max(...drawn.map((d) => d.height));
-    let x = 0;
-    for (const d of drawn) {
-      pen.place(d.sub, x, height - d.height);
-      x += d.width + 8;
-    }
-    return { width: x - 8, height };
+    // Every balance of a scene has one size, so the lines and the places on them are all alike.
+    const perLine = typed.perLine ?? drawn.length;
+    const width = drawn[0]!.width + 8;
+    const height = drawn[0]!.height;
+    drawn.forEach((d, i) => {
+      pen.place(d.sub, (i % perLine) * width, Math.floor(i / perLine) * height);
+    });
+    return {
+      width: Math.min(perLine, drawn.length) * width - 8,
+      height: Math.ceil(drawn.length / perLine) * height,
+    };
   },
   describe(scene: Obj, tongue: Tongue = english) {
     const typed = scene as unknown as BalanceScene;

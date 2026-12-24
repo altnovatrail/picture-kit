@@ -431,3 +431,20 @@ test("largest-share compares the shares of one shape, or the amounts of the whol
     "scene: largest-share reads a scene of fraction, its figures and their parts, and the task has none",
   ]);
 });
+
+test("largest-share compares a grid with a cut rectangle that sameSize draws as large", () => {
+  const scene = {
+    kind: "fraction",
+    figures: [
+      { shape: "rectangle", grid: [["red", "white", "white", "white"]], label: "A" },
+      { shape: "rectangle", cut: "rows", parts: ["red", "white", "white"], label: "B" },
+    ],
+  };
+  const question = { ask: "largest-share", color: "red" };
+  assert.throws(
+    () => prove("fraction", scene, question),
+    /drawn at another size than figures\[0\]/,
+  );
+  const proof = prove("fraction", { ...scene, sameSize: true }, question);
+  assert.ok(proof.proved);
+});

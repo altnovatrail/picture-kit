@@ -966,5 +966,15 @@
       { "at": 1, "thing": "person.girl", "label": "Ada" },
       { "at": 4, "thing": { "ask": true } }
     ]
+  },
+  {
+    "kind": "round",
+    "count": 18,
+    "numbers": true,
+    "places": [{ "at": 5, "thing": "animal.horse" }],
+    "start": 5,
+    "way": "clockwise",
+    "jumps": { "step": 8, "count": 1 },
+    "showWay": true
   }
 ]

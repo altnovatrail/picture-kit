@@ -1,4 +1,4 @@
-import { type FractionScene, partsOf, sizeOf } from "../kinds/fraction.ts";
+import { type FractionScene, partsOf, shownSize } from "../kinds/fraction.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, isColor } from "../style.ts";
 import { listOf } from "../words.ts";
@@ -156,7 +156,7 @@ function checkLargest(
   const color = q.color as ColorName | undefined;
   const wholes = g.wholes as number[] | undefined;
   const first = scene.figures[0]!;
-  const size = sizeOf(first, false);
+  const size = shownSize(scene, first, false);
   scene.figures.forEach((f, i) => {
     const at = `figures[${i}]`;
     if (coloured(scene, i, color)[0] === 0)
@@ -169,7 +169,7 @@ function checkLargest(
         );
       return;
     }
-    const own = sizeOf(f, false);
+    const own = shownSize(scene, f, false);
     if (f.shape !== first.shape)
       problems.push(
         `${at}: is a ${f.shape}, and figures[0] a ${first.shape}; give wholes to compare them`,

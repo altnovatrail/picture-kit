@@ -201,3 +201,53 @@ test("every example of balances has its words in Russian, in the picture and in 
   }
   assert.match(render(examples("balance")[10], noto, { lang: "ru" }).svg, />5 кг<\/text>/);
 });
+
+test("balances stand on lines of one or two by perLine, each as large as in one row", () => {
+  const scale = (label: string) => ({
+    left: ["fruit.apple"],
+    right: ["fruit.pear"],
+    tilt: "level",
+    label,
+  });
+  const three = { kind: "balance", scales: ["1", "2", "3"].map(scale) };
+  const places = (scene: Obj) =>
+    [...drawn(scene).matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\)"/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ]);
+  const row = places(three);
+  assert.deepEqual(
+    row.map(([, y]) => y),
+    [0, 0, 0],
+  );
+  const [wide] = [row[1]![0]!];
+  const column = places({ ...three, perLine: 1 });
+  assert.deepEqual(
+    column.map(([x]) => x),
+    [0, 0, 0],
+  );
+  const high = column[1]![1]!;
+  assert.deepEqual(
+    column.map(([, y]) => y),
+    [0, high, 2 * high],
+  );
+  assert.deepEqual(places({ ...three, perLine: 2 }), [
+    [0, 0],
+    [wide, 0],
+    [0, high],
+  ]);
+  // The words name the balances one after another, wherever they stand.
+  assert.equal(balance.describe({ ...three, perLine: 1 }), balance.describe(three));
+  const refused = (scene: Obj) => {
+    const problems: string[] = [];
+    balance.check(scene, problems);
+    return problems;
+  };
+  assert.deepEqual(refused({ ...three, perLine: 3 }), ["perLine: must be from 1 to 2"]);
+  assert.deepEqual(refused({ kind: "balance", scales: three.scales.slice(0, 2), perLine: 2 }), [
+    "perLine: the scene has 2 balances, which stand on one line without it",
+  ]);
+  assert.deepEqual(refused({ kind: "balance", scales: three.scales.slice(0, 1), perLine: 1 }), [
+    "perLine: the scene has 1 balance, which stand on one line without it",
+  ]);
+});

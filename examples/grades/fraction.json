@@ -45,5 +45,6 @@
     "grade": 3,
     "why": "a chocolate bar: a third, then a quarter of the rest",
     "skills": ["fractions"]
-  }
+  },
+  { "grade": 3, "why": "three flags of one size, cut each in its own way", "skills": ["fractions"] }
 ]

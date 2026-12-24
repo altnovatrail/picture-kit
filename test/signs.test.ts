@@ -19,6 +19,7 @@ import { objects } from "../src/objects.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { check, render } from "../src/render.ts";
+import { lettersWidth } from "../src/things.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
@@ -686,4 +687,32 @@ test("every example of signs has its words in Russian, in the picture and in its
   assert.match(ru(9), / На сундуке A надпись: «Золото ровно в 2 сундуках». /);
   assert.match(ru(13), /«Драгоценный камень в сундуке под этим»/);
   assert.match(ru(16), / На коробке B надпись: «Во всех соседних коробках золото». /);
+});
+
+test("a wide name at a side of a ring keeps clear of the person's circle", () => {
+  const ring = (label: string): Obj => {
+    const scene = structuredClone(
+      gallery.find((s) => s.layout === "ring" && s.items.length === 6)!,
+    );
+    scene.items[1]!.label = label;
+    return scene as unknown as Obj;
+  };
+  const x = (label: string) =>
+    Number(new RegExp(`<text x="([\\d.]+)"[^>]*>${label}</text>`).exec(drawn(ring(label)).svg)![1]);
+  assert.ok(x("Mo") > x("Al"));
+  assert.ok(x("Mei") > x("Mo"));
+});
+
+test("a ring of four with wide names widens until every name is whole in the picture", () => {
+  const ring = structuredClone(
+    gallery.find((s) => s.layout === "ring" && s.items.length === 6)!,
+  ) as unknown as Obj & { items: Obj[] };
+  const names = ["Ann", "Mom", "Bob", "Tom"];
+  ring.items = ring.items.slice(0, 4).map((item, i) => ({ ...item, label: names[i] }));
+  const { svg, width } = drawn(ring);
+  for (const name of names) {
+    const x = Number(new RegExp(`<text x="([\\d.]+)"[^>]*>${name}</text>`).exec(svg)![1]);
+    const half = (lettersWidth(name) * 17) / 2;
+    assert.ok(x - half >= 12 && x + half <= width - 12, `${name}: ${x} of ${width}`);
+  }
 });

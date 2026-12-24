@@ -399,7 +399,7 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
     const by = braceY(pl, b);
     for (const end of [b.brace.from, b.brace.to]) {
       const top = place.rows[end[0]]!;
-      const named = p.bars[end[0]]!.points ? pointsH - 4 : 0;
+      const named = p.bars[end[0]]!.points ? pointsH : 0;
       const edge = b.side === "above" ? top : top + barH + named;
       if (Math.abs(by - edge) <= 4) continue;
       pen.el("path", {

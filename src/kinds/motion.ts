@@ -640,6 +640,8 @@ type RoadLayout = {
   to: number;
   xs: number[];
   rows: number[];
+  /** The row of each mark: its mover's, or one above it where it would touch the mover. */
+  markRows: number[];
   rowCount: number;
   rowHeight: number;
   width: number;
@@ -701,31 +703,37 @@ function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
         `places[${i}]: ${s.places[i - 1]!.label} and ${s.places[i]!.label} stand too close to be drawn apart; the road holds about ${Math.floor(length / placeGap)} gaps this short`,
       );
   // Each mover takes the lowest row where it and its marks meet nothing; its marks share its row.
+  // One too near its mover to stand beside it takes the lowest free row above.
   const spans: { l: number; r: number }[][] = [];
   const rows: number[] = [];
-  s.movers.forEach((_, i) => {
-    const own = [
-      movers[i]!,
-      ...(s.marks ?? []).flatMap((k, j) => (k.mover === i ? [marks[j]!] : [])),
-    ];
-    const boxes = own.map((it) => ({
-      l: x0 + it.f * length - it.left - 4,
-      r: x0 + it.f * length + it.right + 4,
-    }));
-    for (let a = 0; a < boxes.length; a++)
-      for (let b = a + 1; b < boxes.length; b++)
-        if (boxesMeet(boxes[a]!, boxes[b]!)) {
-          const which = (s.marks ?? []).findIndex(
-            (k, j) => k.mover === i && marks[j] === own[Math.max(a, b)],
-          );
-          problems.push(
-            `marks[${which}]: stands too close to ${nameOf(s, i)} or its other marks to be drawn apart in its row; mark a place further on`,
-          );
-        }
-    let row = 0;
+  const markRows: number[] = [];
+  const free = (from: number, boxes: { l: number; r: number }[]) => {
+    let row = from;
     while (spans[row]?.some((o) => boxes.some((b) => boxesMeet(o, b)))) row++;
     spans[row] = [...(spans[row] ?? []), ...boxes];
+    return row;
+  };
+  s.movers.forEach((_, i) => {
+    const boxOf = (it: Reach) => ({
+      l: x0 + it.f * length - it.left - 4,
+      r: x0 + it.f * length + it.right + 4,
+    });
+    const boxes = [boxOf(movers[i]!)];
+    const near: number[] = [];
+    const beside: number[] = [];
+    (s.marks ?? []).forEach((k, j) => {
+      if (k.mover !== i) return;
+      const box = boxOf(marks[j]!);
+      if (boxes.some((b) => boxesMeet(b, box))) near.push(j);
+      else {
+        boxes.push(box);
+        beside.push(j);
+      }
+    });
+    const row = free(0, boxes);
     rows.push(row);
+    for (const j of beside) markRows[j] = row;
+    for (const j of near) markRows[j] = free(row + 1, [boxOf(marks[j]!)]);
   });
   const width = Math.max(...items.map((it) => x0 + it.f * length + it.right)) + margin;
   const tall = s.movers.some((m) => m.label !== undefined) || (s.marks ?? []).length > 0;
@@ -734,6 +742,7 @@ function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
     to: isOpen(s, "right") ? width - margin : x0 + length * last + 20,
     xs,
     rows,
+    markRows,
     rowCount: spans.length,
     rowHeight: tall ? 70 : 54,
     width,
@@ -963,7 +972,7 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
     drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!), arrow);
   });
   (s.marks ?? []).forEach((k, j) => {
-    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.rows[k.mover]!));
+    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.markRows[j]!));
   });
   const roadTop = top + lay.rowCount * rowHeight + 6;
   const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop);

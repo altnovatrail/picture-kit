@@ -122,5 +122,6 @@
     "grade": 6,
     "why": "move one match in a sum of three numbers",
     "skills": ["triangles-and-matches"]
-  }
+  },
+  { "grade": 3, "why": "a 1 with room for a match at its top", "skills": ["matchsticks"] }
 ]

@@ -141,5 +141,10 @@
     "why": "eight children count off in threes: who leaves third",
     "skills": ["round"]
   },
-  { "grade": 2, "why": "six seats round a table, five friends from clues", "skills": ["round"] }
+  { "grade": 2, "why": "six seats round a table, five friends from clues", "skills": ["round"] },
+  {
+    "grade": 3,
+    "why": "a long jump round eighteen places, the way shown beside it",
+    "skills": ["remainders"]
+  }
 ]

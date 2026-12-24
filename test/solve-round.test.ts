@@ -195,6 +195,7 @@ const tasks: [number, object, object | undefined, Value, Option[]][] = [
     text("Ivy"),
     [text("Eli"), text("Gus"), text("Kim"), undecided],
   ],
+  [31, { ask: "after-jumps" }, { jumps: 4 }, number(1), [3, 9, 13, 17].map((n) => number(n))],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

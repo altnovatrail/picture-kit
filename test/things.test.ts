@@ -6,7 +6,7 @@ import { Pen } from "../src/pen.ts";
 import { check, render } from "../src/render.ts";
 import { prove } from "../src/solve/index.ts";
 import { colors } from "../src/style.ts";
-import { drawThing, sameThing, type Thing, thingKey } from "../src/things.ts";
+import { drawThing, lettersWidth, sameThing, type Thing, thingKey } from "../src/things.ts";
 import { pictures, uses } from "./uses.ts";
 
 test("a white ball has a darker lower face, so that it never reads as an empty ring", () => {
@@ -157,4 +157,36 @@ test("a scene and its solver count two spellings of one thing as one", () => {
   const other = check(tanks({ ball: "blue", label: "C" }));
   assert.match(other.join(), /after the drop the tank holds what it held and what fell in/);
   assert.doesNotMatch(check(tanks({ label: "C", ball: "red" })).join(), /after the drop/);
+});
+
+test("a weight of three digits has a body wider than its label, and shorter ones keep theirs", () => {
+  const weight = (label: string) => {
+    const pen = new Pen();
+    drawThing(pen, { weight: label }, 100, 50, 42);
+    const svg = pen.markup();
+    const [, l, r] = /d="M([\d.]+) [\d.]+L([\d.]+) /.exec(svg)!.map(Number);
+    return { top: r! - l!, size: Number(/font-size="([\d.]+)"/.exec(svg)![1]) };
+  };
+  for (const label of ["600 g", "2.5 kg", "1000 g"]) {
+    const { top, size } = weight(label);
+    assert.ok(lettersWidth(label) * size + 3 < top, `${label}: ${size}px on ${top}`);
+  }
+  assert.ok(weight("5 kg").top < weight("600 g").top);
+});
+
+test("a name with wide letters keeps clear of its card's frame", () => {
+  const size = (words: string, card = 100) => {
+    const pen = new Pen();
+    drawThing(pen, { card: words }, 50, 50, card);
+    return Number(/font-size="([\d.]+)"/.exec(pen.markup())![1]);
+  };
+  assert.deepEqual(
+    ["10", "Al", "Ali", "Ben", "100"].map((w) => size(w)),
+    [46, 46, 32, 32, 32],
+  );
+  for (const words of ["Ama", "Tom", "Mo", "Maw", "Шум"]) {
+    assert.ok(size(words) < (words.length > 2 ? 32 : 46), words);
+    assert.ok(size(words) * lettersWidth(words) <= 62.1, words);
+  }
+  assert.equal(size("Ama", 45), 14);
 });

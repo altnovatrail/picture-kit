@@ -609,3 +609,19 @@ test("a picture the drawing cannot show well is refused, saying what to change",
     "moves: written in a row they need",
   );
 });
+
+test("a guide to a brace below starts under the names of the points", () => {
+  const { svg } = paint({
+    kind: "bars",
+    bars: [{ points: ["F", "B", "L"], parts: [{ units: 1 }, { units: 3 }] }],
+    braces: [
+      { from: [0, 1], to: [0, 2], label: 240, below: true },
+      { from: [0, 0], to: [0, 2], label: "?", below: true },
+    ],
+    facts: { values: [[80, 240]] },
+  });
+  const base = Number(/<text x="[\d.]+" y="([\d.]+)"[^>]*>F</.exec(svg)![1]);
+  const guides = [...svg.matchAll(/class="guide" d="M[\d.]+ ([\d.]+)V/g)].map((m) => Number(m[1]));
+  assert.equal(guides.length, 2);
+  for (const from of guides) assert.ok(from > base + 1, `${from} under ${base}`);
+});

@@ -368,3 +368,35 @@ test("every example of necklace has its words in Russian, in the picture and in 
     assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
   }
 });
+
+test("a bare open necklace ends at its first and its last bead", () => {
+  const open = (more: Obj): Obj => ({
+    kind: "necklace",
+    necklaces: [{ open: true, beads: balls(4), ...more }],
+  });
+  const knob = 'r="3.5"';
+  assert.equal(drawn(open({})).svg.split(knob).length - 1, 2);
+  const bare = drawn(open({ bare: true }));
+  assert.equal(bare.svg.split(knob).length - 1, 0);
+  const [, from, to] = /d="M([\d.]+) [\d.]+H([\d.]+)"[^>]*class="string"/
+    .exec(bare.svg)!
+    .map(Number);
+  assert.deepEqual([from, to], [centres(bare.svg)[0]!.x, centres(bare.svg)[3]!.x]);
+  assert.match(
+    necklace.describe(open({ bare: true })),
+    /^An open string of 4 beads, a bead at each end of the string, from the left: /,
+  );
+  assert.match(
+    necklace.describe(open({ bare: true }), new Tongue("ru", {})),
+    /^Незамкнутая нитка из 4 бусин, на каждом конце нитки бусина, слева направо: /,
+  );
+  assert.deepEqual(checked(open({ bare: false })), [
+    "necklaces[0].bare: must be true, or left out",
+  ]);
+  assert.deepEqual(checked(open({ bare: true, open: false })), [
+    "necklaces[0].bare: a closed necklace has no ends; only an open one is bare",
+  ]);
+  assert.deepEqual(checked(open({ bare: true, clasp: true })), [
+    "necklaces[0].bare: the clasp stands at the ends of the string; leave one out",
+  ]);
+});

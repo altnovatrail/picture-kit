@@ -155,5 +155,6 @@
     "grade": 3,
     "why": "posts round a lake: the short way known, the long asked",
     "skills": ["posts-and-gaps"]
-  }
+  },
+  { "grade": 3, "why": "six bells on a string, one at each end", "skills": ["posts-and-gaps"] }
 ]

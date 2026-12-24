@@ -349,5 +349,6 @@
       [3, 2, 3, 3]
     ]
   },
-  { "kind": "matchsticks", "text": "9−7+9=7" }
+  { "kind": "matchsticks", "text": "9−7+9=7" },
+  { "kind": "matchsticks", "text": "31+9=46", "wide": true }
 ]
