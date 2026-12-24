@@ -12,6 +12,10 @@ import { type Attrs, el, esc, n } from "./svg.ts";
 export class Pen {
   readonly codes: Set<string>;
   readonly tongue: Tongue;
+  /** small tells that the picture is one of several drawn small side by side, so that a kind keeps its lines bold. */
+  small = false;
+  /** least is the size of the smallest label drawn so far, those of nested pictures as they are placed. */
+  least = Number.POSITIVE_INFINITY;
   private readonly parts: string[] = [];
 
   constructor(codes: Set<string> = new Set(), tongue: Tongue = english) {
@@ -59,6 +63,7 @@ export class Pen {
     } = {},
   ): void {
     const size = options.size ?? 18;
+    this.least = Math.min(this.least, size);
     this.parts.push(
       `<text x="${n(x)}" y="${n(y + size * 0.36)}" font-size="${n(size)}" font-weight="${options.weight ?? 700}" text-anchor="${options.anchor ?? "middle"}" fill="${options.fill ?? ink}" font-family="${esc(font)}">${esc(words)}</text>`,
     );
@@ -66,6 +71,7 @@ export class Pen {
 
   /** place puts a nested pen's picture at x, y, scaled. */
   place(inner: Pen, x: number, y: number, scale = 1): void {
+    this.least = Math.min(this.least, inner.least * scale);
     const transform =
       scale === 1
         ? `translate(${n(x)} ${n(y)})`

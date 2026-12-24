@@ -1,6 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Lang, type Tongue } from "../lang.ts";
+import { english, type Lang, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colorsRu, counted, listRu, type Noun, noun, plural as pluralRu } from "../ru.ts";
@@ -65,6 +65,8 @@ const mostViews = 4;
 const mostAsks = 4;
 const mostDrawn = 40;
 const room = 640 - 2 * margin;
+/** The rooms a narrow sheet tries before the whole one, the narrowest first, so that its words read. */
+const narrowRooms = [narrowWide, 460, 520];
 const gap = 28;
 const captionSize = 15;
 const captionGap = 22;
@@ -217,6 +219,8 @@ const sidesRu: Readonly<Record<Side, string>> = {
 
 /** The word at the arrow that marks the front of a building. */
 const frontWord = (lang: Lang) => (lang === "ru" ? "спереди" : "front");
+/** The size of that word: larger on a narrow sheet, where a building is often a small option. */
+const frontSize = ({ narrow }: Tongue) => (narrow ? 21 : captionSize);
 
 /** captionOf is the words under a view. */
 function captionOf(p: ViewsPanel, lang: Lang): string {
@@ -240,16 +244,19 @@ const underPlan = 50;
 function buildingBox(
   s: ViewsScene,
   size: number,
-  lang: Lang,
+  tongue: Tongue,
 ): { w: number; h: number; body: number } {
   const heights = s.heights!;
   if (s.plan) {
     const body = heights.length * size;
-    return { w: heights[0]!.length * size, h: body + underPlan, body };
+    // The word at the arrow may be wider than a plan of few places, at a narrow sheet's size of it.
+    const word = tongue.narrow ? textWidth(frontWord(tongue.lang), frontSize(tongue)) : 0;
+    const lower = (frontSize(tongue) - captionSize) / 2;
+    return { w: Math.max(heights[0]!.length * size, word), h: body + underPlan + lower, body };
   }
   const f = floorOf(heights as number[][]);
   const body = ((f.vMax - f.vMin) * size) / 2;
-  const { left, under } = arrowRoom(heights[0]!.length, size, lang);
+  const { left, under } = arrowRoom(heights[0]!.length, size, tongue);
   return { w: (f.uMax - f.uMin) * across * size + left, h: body + under, body };
 }
 
@@ -257,12 +264,12 @@ function buildingBox(
  * arrowRoom is how far the arrow at the front of a drawn building and its word reach out to the
  * left of the floor and below it: the arrow stands off the middle of the front edge.
  */
-function arrowRoom(places: number, size: number, lang: Lang): { left: number; under: number } {
+function arrowRoom(places: number, size: number, tongue: Tongue): { left: number; under: number } {
   const out = arrowOff + arrowLength;
-  const word = textWidth(frontWord(lang), captionSize) / 2;
+  const word = textWidth(frontWord(tongue.lang), frontSize(tongue)) / 2;
   return {
     left: Math.max(0, out * across + word - (places / 2) * across * size),
-    under: Math.max(0, out / 2 + wordBelow + captionSize / 2 + 2 - (places * size) / 4),
+    under: Math.max(0, out / 2 + wordBelow + frontSize(tongue) / 2 + 2 - (places * size) / 4),
   };
 }
 
@@ -280,7 +287,17 @@ function panelSize(p: ViewsPanel, view: View, cell: number, lang: Lang): { w: nu
  * building, or under it. The limits of a building and of its views make them fit at the least
  * sizes, under it.
  */
-function layoutOf(s: ViewsScene, lang: Lang): Layout | undefined {
+function layoutOf(s: ViewsScene, tongue: Tongue): Layout | undefined {
+  for (const wide of tongue.narrow ? narrowRooms : []) {
+    const laid = layoutIn(s, tongue, wide);
+    if (laid) return laid;
+  }
+  return layoutIn(s, tongue, room);
+}
+
+/** layoutIn is layoutOf in a room of its own. */
+function layoutIn(s: ViewsScene, tongue: Tongue, room: number): Layout | undefined {
+  const { lang } = tongue;
   const panels = s.views ?? [];
   const shown = panels.map((p) => shownOf(s, p));
   for (let cell = biggestCell; cell >= smallestCell; cell -= 2) {
@@ -307,7 +324,7 @@ function layoutOf(s: ViewsScene, lang: Lang): Layout | undefined {
     const big = s.plan ? planCell : biggestEdge;
     const small = s.plan ? smallestPlanCell : smallestEdge;
     for (let size = big; size >= small; size -= 2) {
-      const box = buildingBox(s, size, lang);
+      const box = buildingBox(s, size, tongue);
       if (box.body > buildingHigh) continue;
       const beside = box.w + (panels.length > 0 ? gap + rowW : 0);
       if (beside <= room) {
@@ -438,7 +455,7 @@ function drawPlan(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]>): 
   const rows = heights.length;
   const places = heights[0]!.length;
   const c = b.size;
-  const left = b.x;
+  const left = b.x + (b.w - places * c) / 2;
   heights.forEach((row, y) => {
     row.forEach((h, x) => {
       const stands = h !== 0;
@@ -467,7 +484,10 @@ function drawPlan(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]>): 
   const middle = left + (places * c) / 2;
   const bottom = b.y + rows * c;
   arrow(pen, { x: middle, y: bottom + 30 }, { x: middle, y: bottom + 6 });
-  pen.text(middle, bottom + 42, frontWord(pen.tongue.lang), { size: captionSize, weight: 600 });
+  pen.text(middle, bottom + 42, frontWord(pen.tongue.lang), {
+    size: frontSize(pen.tongue),
+    weight: 600,
+  });
 }
 
 function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]>): void {
@@ -481,7 +501,7 @@ function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]
   const places = map[0]!.length;
   const f = floorOf(map);
   const e = b.size;
-  const { left } = arrowRoom(places, e, pen.tongue.lang);
+  const { left } = arrowRoom(places, e, pen.tongue);
   const at = projector(e, b.x + left - f.uMin * across * e, b.y - (f.vMin * e) / 2);
   pen.el("path", {
     class: "floor",
@@ -504,7 +524,7 @@ function drawBuilding(pen: Pen, s: ViewsScene, b: NonNullable<Layout["building"]
   const tail = { x: tip.x + way.x * arrowLength, y: tip.y + way.y * arrowLength };
   arrow(pen, tail, tip);
   pen.text(tail.x, tail.y + wordBelow, frontWord(pen.tongue.lang), {
-    size: captionSize,
+    size: frontSize(pen.tongue),
     weight: 600,
   });
 }
@@ -699,7 +719,7 @@ export const views: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ViewsScene;
-    const layout = layoutOf(s, pen.tongue.lang)!;
+    const layout = layoutOf(s, pen.tongue)!;
     if (layout.building) drawBuilding(pen, s, layout.building);
     const fill = viewFill(s.color ?? "white");
     (s.views ?? []).forEach((p, i) => {

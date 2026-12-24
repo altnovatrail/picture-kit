@@ -109,11 +109,13 @@ import {
   type ShapeName,
   type ShapesQuestion,
   type ShapesScene,
+  type Sheet,
   type Solver,
   sameThing,
   sameValue,
   shapeNames,
   shapesSolver,
+  sheets,
   solveBalance,
   solvers,
   type TakenOut,
@@ -150,6 +152,12 @@ export const tom: Name | undefined = names.Tom;
 export const grushi: string = wordOf("fruit.pear", 2, "ru");
 export function drawnIn(lang: Lang): Rendered {
   return render(written, own, { lang });
+}
+
+// The same scene laid out for a phone.
+export const phone: Sheet | undefined = sheets.find((sheet) => sheet === "narrow");
+export function drawnFor(sheet: Sheet): Rendered {
+  return render(written, own, { sheet });
 }
 
 export function drawn(): Rendered | string[] {

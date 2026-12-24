@@ -1,7 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, Tongue } from "../lang.ts";
+import { english, narrowWide, Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
@@ -411,9 +411,22 @@ function checkJobs(scene: Obj, problems: Problems): void {
 const rowHeight = 46;
 const barHeight = 26;
 const rowThing = 28;
-const rowLabelSize = 16;
 const smallSize = 14;
-const tickLabelSize = 14;
+/**
+ * Setting is how wide the line of time is drawn, its rows' names with it, the sizes of its words, and
+ * how far apart the labels of its marks stand at least. A narrow sheet takes the narrowest of its
+ * settings that holds the scene and labels as many marks as the wide one, and the wide one when none
+ * does: a line with fewer labels would be harder to read than one with smaller.
+ */
+type Setting = { widest: number; row: number; small: number; tick: number; apart: number };
+const wideSetting: Setting = { widest: 616, row: 16, small: smallSize, tick: 14, apart: 10 };
+const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 520, 560, 616].map((widest) => ({
+  widest,
+  row: 17,
+  small: 16,
+  tick: 15,
+  apart: 5,
+}));
 const rowColors: ColorName[] = [
   "blue",
   "red",
@@ -427,6 +440,7 @@ const rowColors: ColorName[] = [
 const widest = 616;
 
 type BarsLayout = {
+  setting: Setting;
   x0: number;
   x1: number;
   top: number;
@@ -436,9 +450,14 @@ type BarsLayout = {
   problems: string[];
 };
 
-function rowLabelWidth(s: TimelineScene, row: TimelineRow, tongue: Tongue): number {
-  const name = textWidth(tongue.own(row.label), rowLabelSize) + (row.thing ? rowThing + 6 : 0);
-  return Math.max(name, isPeriodic(row) ? textWidth(everyText(s, row, tongue), smallSize) : 0);
+function rowLabelWidth(
+  s: TimelineScene,
+  row: TimelineRow,
+  tongue: Tongue,
+  setting: Setting,
+): number {
+  const name = textWidth(tongue.own(row.label), setting.row) + (row.thing ? rowThing + 6 : 0);
+  return Math.max(name, isPeriodic(row) ? textWidth(everyText(s, row, tongue), setting.small) : 0);
 }
 
 function everyText(s: TimelineScene, row: TimelineRow, tongue: Tongue): string {
@@ -464,13 +483,21 @@ function isRound(s: TimelineScene, d: number): boolean {
 }
 
 function barsLayout(s: TimelineScene, tongue: Tongue = english): BarsLayout {
+  const wide = barsLayoutIn(s, tongue, wideSetting);
+  if (!tongue.narrow) return wide;
+  const lays = narrowSettings.map((setting) => barsLayoutIn(s, tongue, setting));
+  return lays.find((l) => l.problems.length === 0 && l.labelEvery <= wide.labelEvery) ?? wide;
+}
+
+function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsLayout {
+  const { widest, small: smallSize, tick: tickLabelSize, row: rowLabelSize } = setting;
   const problems: string[] = [];
   const rows = s.rows!;
   const from = timeOf(s.from!);
   const to = timeOf(s.to!);
   const step = stepOf(s);
   const unitLabel = isClock(s) ? 0 : textWidth(unitWord(s, tongue), tickLabelSize);
-  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r, tongue)));
+  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)));
   const x0 = margin + labels + 18;
   const last = textWidth(tickText(s, to), tickLabelSize) / 2;
   const x1 = margin + widest - last;
@@ -483,7 +510,7 @@ function barsLayout(s: TimelineScene, tongue: Tongue = english): BarsLayout {
     Math.max(
       textWidth(tickText(s, from), tickLabelSize),
       textWidth(tickText(s, to), tickLabelSize),
-    ) + 10;
+    ) + setting.apart;
   // Labels go on every k-th mark: the fewest that leave room for them, a round number of the unit
   // apart if one fits, as every hour of a clock.
   const fits = (k: number) => k * step * scale >= tickWidth && ticks % k === 0;
@@ -506,13 +533,13 @@ function barsLayout(s: TimelineScene, tongue: Tongue = english): BarsLayout {
       slotWidth(s, scale) +
       textWidth(slotTitle(s, tongue), rowLabelSize) +
       10 +
-      (s.means ? meansWidth(s, tongue) + 24 : 0);
+      (s.means ? 30 + textWidth(meansWord(s, tongue), smallSize) + 24 : 0);
     if (w > widest - labels - 18)
       problems.push("slot: its label and bar do not fit above the line of time; shorten its label");
   }
   const top = margin + header;
   const height = top + rows.length * rowHeight + 34 + margin;
-  return { x0, x1, top, scale, labelEvery, height, problems };
+  return { setting, x0, x1, top, scale, labelEvery, height, problems };
 }
 
 function slotTitle(s: TimelineScene, tongue: Tongue): string {
@@ -527,15 +554,12 @@ const meansRu = { busy: "занято", free: "свободно" } as const;
 const meansWord = (s: TimelineScene, tongue: Tongue): string =>
   tongue.lang === "ru" ? meansRu[s.means!] : s.means!;
 
-function meansWidth(s: TimelineScene, tongue: Tongue): number {
-  return 30 + textWidth(meansWord(s, tongue), smallSize);
-}
-
 function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number } {
   const lay = barsLayout(s, pen.tongue);
   // The check laid the scene out in English; another language's words may need more room.
   if (lay.problems.length > 0) throw new SceneError(lay.problems);
   const { x0, x1, top, scale } = lay;
+  const { widest, small: smallSize, tick: tickLabelSize, row: rowLabelSize } = lay.setting;
   const rows = s.rows!;
   const from = timeOf(s.from!);
   const to = timeOf(s.to!);
@@ -655,7 +679,10 @@ function drawHeader(s: TimelineScene, pen: Pen, lay: BarsLayout): void {
       stroke: ink,
       "stroke-width": 2,
     });
-    pen.text(lay.x0 + 30, cy, meansWord(s, pen.tongue), { size: smallSize, anchor: "start" });
+    pen.text(lay.x0 + 30, cy, meansWord(s, pen.tongue), {
+      size: lay.setting.small,
+      anchor: "start",
+    });
   }
   if (s.slot === undefined) return;
   const w = slotWidth(s, lay.scale);
@@ -674,7 +701,7 @@ function drawHeader(s: TimelineScene, pen: Pen, lay: BarsLayout): void {
   });
   pen.text(bx + w / 2, cy, "?", { size: 18 });
   pen.add("</g>");
-  pen.text(bx - 10, cy, slotTitle(s, pen.tongue), { size: rowLabelSize, anchor: "end" });
+  pen.text(bx - 10, cy, slotTitle(s, pen.tongue), { size: lay.setting.row, anchor: "end" });
 }
 
 // --- drawing jobs -----------------------------------------------------------------------------

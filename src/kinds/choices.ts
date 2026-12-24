@@ -1,6 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { check, drawScene, sayScene } from "../render.ts";
@@ -26,6 +26,12 @@ import { drawPieces } from "./pieces.ts";
  * fits, so that the picture stays low beside the task's own on a phone; only
  * where a row would draw a square too small to count do they stand in more
  * rows, at the unit itself or the one the widest fits.
+ *
+ * On a narrow sheet a row of five small cells shows an option no larger than a
+ * fingertip: there the options stand in a row only where they fit it at their
+ * own size, else in two rows, or two to a row where a label of an option would
+ * be too small to read; pieces at a unit stand in two rows at the largest unit
+ * that lets them; and strips of commands one a line stand closer.
  */
 export type ChoicesScene = { kind: "choices"; options: (Thing | Obj)[]; unit?: number };
 
@@ -39,8 +45,13 @@ const band = 30;
 const beside = 44;
 const gapX = 10;
 const gapY = 14;
+/** The gap between strips of commands one a line on a narrow sheet, their margins left out. */
+const stripGap = 10;
 /** The widest the cells go together: about 640 px less the margins. */
 const wide = 616;
+/** The tallest an option is drawn on a narrow sheet, and the least size of a label in one. */
+const narrowTall = 150;
+const narrowLabel = 10.7;
 /** A thing option is drawn this size, in a cell room wide and tall. */
 const thingSize = 76;
 const room = 100;
@@ -48,8 +59,9 @@ const room = 100;
 const stripFloor = 0.75;
 /** The sides of a square that unit takes, in pixels at the picture's own size. */
 const units = { least: 12, most: 90 };
-/** The least side of a square at which pieces stand in one row. */
+/** The least side of a square at which pieces stand in one row, and in two on a narrow sheet. */
 const rowUnit = 28;
+const narrowUnit = 18;
 
 function isScene(option: unknown): option is Obj {
   return isObj(option) && "kind" in option;
@@ -66,6 +78,25 @@ type Cell = { sub?: Pen; w: number; h: number };
 
 /** flowWidth is the width an option takes in a row of cells each as wide as its option. */
 const flowWidth = (c: Cell) => Math.max(c.w, 2 * letterSize);
+
+/** flowRows are the rows of such cells, as many to a row as a width holds, each cell by its index. */
+function flowRows(cells: readonly Cell[], across: number): number[][] {
+  const rows: number[][] = [];
+  let used = 0;
+  cells.forEach((cell, i) => {
+    const w = flowWidth(cell);
+    const last = rows[rows.length - 1];
+    if (last && used + gapX + w <= across) {
+      last.push(i);
+      used += gapX + w;
+    } else {
+      rows.push([i]);
+      used = w;
+    }
+  });
+  return rows;
+}
+
 /** small: one row of small cells; flow: rows of cells each as wide as its option; else columns. */
 type Layout = { small: boolean; flow: boolean; columns: number; scale: number };
 
@@ -74,7 +105,13 @@ type Layout = { small: boolean; flow: boolean; columns: number; scale: number };
  * keeps each option legible, else the most columns that do, else one column; pieces drawn at a
  * unit keep their own size and stand in rows as long as the picture's width lets them.
  */
-function layout(options: readonly unknown[], cells: readonly Cell[], unit?: number): Layout {
+function layout(
+  options: readonly unknown[],
+  cells: readonly Cell[],
+  narrow: boolean,
+  unit?: number,
+): Layout {
+  const across = narrow ? narrowWide : wide;
   const scenes = cells.filter((c) => c.sub);
   const most = {
     w: Math.max(1, ...scenes.map((c) => c.w)),
@@ -83,14 +120,39 @@ function layout(options: readonly unknown[], cells: readonly Cell[], unit?: numb
   const need = Math.max(0, ...options.map((o) => (isScene(o) ? floor(o) : 0)));
   const k = options.length;
   if (unit !== undefined) return { small: false, flow: true, columns: k, scale: 1 };
-  const row = Math.min(1, cellW / most.w, cellH / most.h);
+  if (narrow && need === 0) return narrowLayout(cells, most);
+  const row = narrow ? 0 : Math.min(1, cellW / most.w, cellH / most.h);
   if (row >= need) return { small: true, flow: false, columns: k, scale: row };
   const want = Math.max(1, need);
   for (let columns = k; columns > 1; columns--) {
-    const scale = Math.min(want, (wide - (columns - 1) * gapX) / columns / most.w);
+    const scale = Math.min(want, (across - (columns - 1) * gapX) / columns / most.w);
     if (scale >= need) return { small: false, flow: false, columns, scale };
   }
-  return { small: false, flow: false, columns: 1, scale: Math.min(want, (wide - beside) / most.w) };
+  return {
+    small: false,
+    flow: false,
+    columns: 1,
+    scale: Math.min(want, (across - beside) / most.w),
+  };
+}
+
+/** narrowLayout is layout for a narrow sheet, but for strips of commands. */
+function narrowLayout(cells: readonly Cell[], most: { w: number; h: number }): Layout {
+  const k = cells.length;
+  const things = cells.some((c) => !c.sub) ? room : 0;
+  const full = Math.min(1, narrowTall / most.h);
+  const scaleAt = (columns: number) =>
+    Math.min(full, (narrowWide - (columns - 1) * gapX) / columns / most.w);
+  const least = Math.min(...cells.map((c) => c.sub?.least ?? Number.POSITIVE_INFINITY));
+  const wideAt = (columns: number) =>
+    columns * Math.max(most.w * full, things, 2 * letterSize) + (columns - 1) * gapX;
+  const two = k > 3 ? Math.ceil(k / 2) : k;
+  const columns = [k, two, 2].find((c, i) => {
+    if (i === 0) return wideAt(c) <= narrowWide && least * full >= narrowLabel;
+    return least * scaleAt(c) >= narrowLabel;
+  });
+  const chosen = columns ?? two;
+  return { small: false, flow: false, columns: chosen, scale: scaleAt(chosen) };
 }
 
 export const choices: Kind = {
@@ -122,18 +184,20 @@ export const choices: Kind = {
       options.map((option) => {
         if (!isScene(option)) return { w: room, h: room };
         const sub = pen.sub();
+        sub.small = pen.tongue.narrow;
         // Pieces at a unit are drawn at its size, not scaled to it, so their lines keep their width.
         const drawn = at === undefined ? drawScene(option, sub) : drawPieces(option, sub, at);
         return { sub, w: drawn.width, h: drawn.height };
       });
+    const { narrow } = pen.tongue;
+    const across = narrow ? narrowWide : wide;
     let cells = cellsAt(unit);
     if (unit !== undefined) {
-      const rowOf = (at: readonly Cell[]) =>
-        at.reduce((sum, c) => sum + flowWidth(c) + gapX, -gapX);
-      for (let at = unit; at >= Math.min(unit, rowUnit); at--) {
-        const row = cellsAt(at);
-        if (rowOf(row) > wide) continue;
-        cells = row;
+      const most = narrow && options.length > 3 ? 2 : 1;
+      for (let at = unit; at >= Math.min(unit, narrow ? narrowUnit : rowUnit); at--) {
+        const drawn = cellsAt(at);
+        if (flowRows(drawn, across).length > most) continue;
+        cells = drawn;
         break;
       }
     }
@@ -141,11 +205,11 @@ export const choices: Kind = {
     // unit shrinks by the widest piece's share of the width, then by a pixel till that fits.
     for (let at = unit; at !== undefined && at > 1; ) {
       const widest = Math.max(...cells.map((c) => c.w));
-      if (widest <= wide) break;
-      at = Math.min(at - 1, Math.floor((at * wide) / widest));
+      if (widest <= across) break;
+      at = Math.min(at - 1, Math.floor((at * across) / widest));
       cells = cellsAt(at);
     }
-    const { small, flow, columns, scale } = layout(options, cells, unit);
+    const { small, flow, columns, scale } = layout(options, cells, narrow, unit);
     const size = (c: Cell) => (c.sub ? { w: c.w * scale, h: c.h * scale } : { w: room, h: room });
     /** put places option i in a box at x, y, w by h: centred, or at its left. */
     const put = (i: number, x: number, y: number, w: number, h: number, centred: boolean) => {
@@ -172,19 +236,7 @@ export const choices: Kind = {
     if (flow) {
       // Rows of cells each as wide as its option, as many to a row as the width holds, the letter
       // above each, each row as tall as its tallest option.
-      const rows: number[][] = [];
-      let used = 0;
-      options.forEach((_, i) => {
-        const w = flowWidth(cells[i]!);
-        const last = rows[rows.length - 1];
-        if (last && used + gapX + w <= wide) {
-          last.push(i);
-          used += gapX + w;
-        } else {
-          rows.push([i]);
-          used = w;
-        }
-      });
+      const rows = flowRows(cells, across);
       let y = margin;
       let width = 0;
       for (const row of rows) {
@@ -205,14 +257,16 @@ export const choices: Kind = {
     if (columns === 1) {
       // One option a line, its letter on its left, each line as tall as its option; the options
       // start at one edge, so that a short strip looks short.
+      // Strips on a narrow sheet share the margins between them.
+      const between = narrow ? stripGap - 2 * margin * scale : gapY;
       let y = margin;
       options.forEach((_, i) => {
         const h = Math.max(size(cells[i]!).h, 28);
         letter(i, margin + beside / 2 - 4, y + h / 2);
         put(i, margin + beside, y, w, h, false);
-        y += h + gapY;
+        y += h + between;
       });
-      return { width: margin * 2 + beside + w, height: y - gapY + margin };
+      return { width: margin * 2 + beside + w, height: y - between + margin };
     }
     // Rows of cells as wide as the widest option, the letter above each, each row as tall as its
     // tallest option.

@@ -18,11 +18,23 @@ export function isLang(value: unknown): value is Lang {
 }
 
 /**
+ * The sheets a picture is drawn for: one as wide as a picture's own size, or a narrow one, a
+ * phone's, that shows a wide picture so small that its words cannot be read. On a narrow sheet the
+ * kinds whose pictures are wide draw them narrower, with larger words, in more lines.
+ */
+export const sheets = ["wide", "narrow"] as const;
+export type Sheet = (typeof sheets)[number];
+
+/** The width of the contents of a picture for a narrow sheet that a kind tries first, in pixels. */
+export const narrowWide = 400;
+
+/**
  * Say is the language to draw and word a picture in, and the translations of the texts a scene
  * writes of its own that are no name of the table, each English text to its words in the language:
- * one dictionary may serve every scene of a module.
+ * one dictionary may serve every scene of a module. sheet is what the picture is drawn for, a wide
+ * sheet when none is given; the scene is the same on both, and so is what the words say of it.
  */
-export type Say = { lang?: Lang; texts?: Readonly<Record<string, string>> };
+export type Say = { lang?: Lang; texts?: Readonly<Record<string, string>>; sheet?: Sheet };
 
 /**
  * A text of a scene needs words in another language when it holds a word: two Latin letters in a
@@ -38,12 +50,19 @@ function wordy(text: string): boolean {
  */
 export class Tongue {
   readonly lang: Lang;
+  /** narrow tells whether the picture is drawn for a narrow sheet. */
+  readonly narrow: boolean;
   private readonly texts: Readonly<Record<string, string>>;
   /** called holds each name said so far by its words, with the spelling the scene gave it. */
   private readonly called = new Map<string, string>();
 
-  constructor(lang: Lang = "en", texts: Readonly<Record<string, string>> = {}) {
+  constructor(
+    lang: Lang = "en",
+    texts: Readonly<Record<string, string>> = {},
+    sheet: Sheet = "wide",
+  ) {
     this.lang = lang;
+    this.narrow = sheet === "narrow";
     this.texts = texts;
   }
 
@@ -81,12 +100,15 @@ export class Tongue {
 /** english is the tongue a picture is drawn in when none is given. */
 export const english = new Tongue();
 
-/** tongueOf makes the tongue of a Say, refusing a language the package does not speak. */
+/** tongueOf makes the tongue of a Say, refusing a language or a sheet the package does not know. */
 export function tongueOf(say: Say = {}): Tongue {
   const lang = say.lang ?? "en";
   if (!isLang(lang))
     throw new SceneError([`lang: must be one of ${languages.join(", ")}, not ${String(lang)}`]);
-  return new Tongue(lang, say.texts ?? {});
+  const sheet = say.sheet ?? "wide";
+  if (!(sheets as readonly unknown[]).includes(sheet))
+    throw new SceneError([`sheet: must be one of ${sheets.join(", ")}, not ${String(sheet)}`]);
+  return new Tongue(lang, say.texts ?? {}, sheet);
 }
 
 /** nameOf finds a text of a scene in the table of names: a person's first name, or a creature's. */

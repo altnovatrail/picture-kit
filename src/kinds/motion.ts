@@ -1,7 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
@@ -537,8 +537,29 @@ const smallSize = 14;
 const labelSize = 18;
 const thingSize = 34;
 const pillHeight = 24;
+/** The size of the words in a pill. */
+const pillSize = 16;
 const widest = 616;
 const placeGap = 44;
+/**
+ * Setting is how wide the contents of a road's picture go and the sizes of its words. A narrow sheet
+ * takes the narrowest of its settings that holds the scene, and the wide one when none does.
+ */
+type Setting = { widest: number; speed: number; small: number; label: number; pill: number };
+const wideSetting: Setting = {
+  widest,
+  speed: speedSize,
+  small: smallSize,
+  label: labelSize,
+  pill: pillSize,
+};
+const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 540, 590].map((wide) => ({
+  widest: wide,
+  speed: 17,
+  small: 16,
+  label: 19,
+  pill: 17,
+}));
 /** The room of a line of a mover's words on a ring with rate. */
 const rateLine = 20;
 /** An open end: the road past its place, then the steps it fades out in, each a dash of its line. */
@@ -614,27 +635,28 @@ function glyphOf(s: MotionScene, i: number, tongue: Tongue): Glyph {
  * rate, or in a language with longer words than English, at least as long as the widest words over
  * one, which would else run over its mover.
  */
-function arrowOf(s: MotionScene, tongue: Tongue): number {
+function arrowOf(s: MotionScene, tongue: Tongue, setting: Setting): number {
   if (!s.rate && tongue.lang === "en") return arrowLength;
-  const labels = s.movers.map((m, i) => textWidth(speedLabel(s, m, i, tongue), speedSize) + 6);
+  const labels = s.movers.map((m, i) => textWidth(speedLabel(s, m, i, tongue), setting.speed) + 6);
   return Math.max(arrowLength, ...labels);
 }
 
 /** glyphReach is how far a mover's drawing reaches behind it and ahead of it on a road. */
-function glyphReach(g: Glyph, arrow: number): { back: number; ahead: number } {
+function glyphReach(g: Glyph, arrow: number, setting: Setting): { back: number; ahead: number } {
   const half = emojiSize / 2;
-  const name = g.name ? textWidth(g.name, smallSize) / 2 + 2 : 0;
-  const back = Math.max(half, name) + (g.start ? 6 + textWidth(g.start, smallSize) : 0);
-  const label = textWidth(g.speed, speedSize) + 4;
+  const name = g.name ? textWidth(g.name, setting.small) / 2 + 2 : 0;
+  const back = Math.max(half, name) + (g.start ? 6 + textWidth(g.start, setting.small) : 0);
+  const label = textWidth(g.speed, setting.speed) + 4;
   const ahead = half + 6 + Math.max(arrow, label);
   return { back, ahead: Math.max(ahead, name) };
 }
 
-function markReach(s: MotionScene, j: number, tongue: Tongue): number {
-  return Math.max(ghostSize / 2, textWidth(markLabel(s, j, tongue), smallSize) / 2 + 2);
+function markReach(s: MotionScene, j: number, tongue: Tongue, setting: Setting): number {
+  return Math.max(ghostSize / 2, textWidth(markLabel(s, j, tongue), setting.small) / 2 + 2);
 }
 
 type RoadLayout = {
+  setting: Setting;
   /** Where the road is drawn from and to, past its first and its last place. */
   from: number;
   to: number;
@@ -659,7 +681,7 @@ function fractionOf(s: MotionScene, at: number): number {
  * fit finds the longest road that keeps every item within the widest picture: each item stands
  * at its fraction of the road and reaches so far left and right of it.
  */
-function fit(items: readonly Reach[]): { x0: number; length: number } {
+function fit(items: readonly Reach[], widest: number): { x0: number; length: number } {
   let length = 560;
   for (const a of items)
     for (const b of items)
@@ -673,30 +695,46 @@ function boxesMeet(a: { l: number; r: number }, b: { l: number; r: number }): bo
 }
 
 function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
+  for (const setting of tongue.narrow ? narrowSettings : []) {
+    const lay = roadLayoutIn(s, tongue, setting);
+    if (lay.problems.length === 0) return lay;
+  }
+  return roadLayoutIn(s, tongue, wideSetting);
+}
+
+function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLayout {
   const problems: string[] = [];
   const things = s.places.some((p) => p.thing !== undefined);
   const items: Reach[] = s.places.map((p) => {
-    const w = Math.max(textWidth(tongue.own(p.label), labelSize), things ? thingSize : 0) / 2 + 2;
+    const w =
+      Math.max(textWidth(tongue.own(p.label), setting.label), things ? thingSize : 0) / 2 + 2;
     return { f: fractionOf(s, p.at), left: w, right: w };
   });
   const last = s.places.length > 1 ? 1 : 0;
   const past = (side: "left" | "right") => (isOpen(s, side) ? openStub + fadeSteps * fadeStep : 20);
   items.push({ f: 0, left: past("left"), right: 0 }, { f: last, left: 0, right: past("right") });
-  const arrow = arrowOf(s, tongue);
+  const arrow = arrowOf(s, tongue, setting);
   const movers = s.movers.map((m, i) => {
-    const r = glyphReach(glyphOf(s, i, tongue), arrow);
+    const r = glyphReach(glyphOf(s, i, tongue), arrow, setting);
     const f = fractionOf(s, s.places[placeIndex(s, m.from)]!.at);
     return wayOf(m.way) > 0
       ? { f, left: r.back, right: r.ahead }
       : { f, left: r.ahead, right: r.back };
   });
   const marks = (s.marks ?? []).map((k, j) => {
-    const w = markReach(s, j, tongue);
+    const w = markReach(s, j, tongue, setting);
     return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w, right: w };
   });
   items.push(...movers, ...marks);
-  const { x0, length } = fit(items);
+  const { x0, length } = fit(items, setting.widest);
   const xs = s.places.map((p) => x0 + fractionOf(s, p.at) * length);
+  // The names of a narrow sheet are larger and its road shorter: where two would touch, it widens.
+  if (setting !== wideSetting) {
+    const half = (i: number) => textWidth(tongue.own(s.places[i]!.label), setting.label) / 2;
+    for (let i = 1; i < xs.length; i++)
+      if (xs[i]! - xs[i - 1]! < half(i - 1) + half(i) + 4)
+        problems.push(`places[${i}]: its name would touch the one before`);
+  }
   for (let i = 1; i < xs.length; i++)
     if (xs[i]! - xs[i - 1]! < placeGap)
       problems.push(
@@ -737,7 +775,17 @@ function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
   });
   const width = Math.max(...items.map((it) => x0 + it.f * length + it.right)) + margin;
   const tall = s.movers.some((m) => m.label !== undefined) || (s.marks ?? []).length > 0;
+  spanEnds(s).forEach(([a, b], k) => {
+    const room = Math.abs(xs[b]! - xs[a]!);
+    if (room < textWidth(spanLabel(s, k, tongue), setting.pill) + 24)
+      problems.push(
+        `spans[${k}]: ${room < 1 ? "joins" : "is too short to hold"} its length; span places further apart`,
+      );
+  });
+  if (width > setting.widest + 2 * margin + 1)
+    problems.push(`places: the picture would be ${Math.round(width)} px wide; use shorter labels`);
   return {
+    setting,
     from: isOpen(s, "left") ? margin : x0 - 20,
     to: isOpen(s, "right") ? width - margin : x0 + length * last + 20,
     xs,
@@ -813,8 +861,16 @@ function stroke(pen: Pen, d: string, color: string, width: number, cls?: string)
   });
 }
 
-function pill(pen: Pen, cx: number, cy: number, words: string, edge: string, cls: string): void {
-  const w = textWidth(words, 16) + 16;
+function pill(
+  pen: Pen,
+  cx: number,
+  cy: number,
+  words: string,
+  edge: string,
+  cls: string,
+  size = pillSize,
+): void {
+  const w = textWidth(words, size) + 16;
   pen.add(`<g class="${cls}">`);
   pen.el("rect", {
     x: cx - w / 2,
@@ -826,7 +882,7 @@ function pill(pen: Pen, cx: number, cy: number, words: string, edge: string, cls
     stroke: edge,
     "stroke-width": 2,
   });
-  pen.text(cx, cy, words, { size: 16 });
+  pen.text(cx, cy, words, { size });
   pen.add("</g>");
 }
 
@@ -837,6 +893,7 @@ function drawGlyph(
   x: number,
   cy: number,
   arrow: number,
+  setting: Setting,
 ): void {
   const m = s.movers[i]!;
   const g = glyphOf(s, i, pen.tongue);
@@ -849,25 +906,32 @@ function drawGlyph(
   const a1 = a0 + way * arrow;
   stroke(pen, `M${n(a0)} ${n(cy + 6)}H${n(a1 - way * 10)}`, color.fill, 4, "way");
   arrowHead(pen, { x: a1, y: cy + 6 }, { x: way, y: 0 }, color.fill, 13);
-  pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: speedSize });
+  pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: setting.speed });
   if (g.start) {
     const back = x - way * (emojiSize / 2 + 6);
     pen.text(back, cy + 2, g.start, {
-      size: smallSize,
+      size: setting.small,
       anchor: way > 0 ? "end" : "start",
     });
   }
-  if (g.name) pen.text(x, cy + emojiSize / 2 + 12, g.name, { size: smallSize });
+  if (g.name) pen.text(x, cy + emojiSize / 2 + 12, g.name, { size: setting.small });
 }
 
-function drawGhost(pen: Pen, s: MotionScene, j: number, x: number, cy: number): void {
+function drawGhost(
+  pen: Pen,
+  s: MotionScene,
+  j: number,
+  x: number,
+  cy: number,
+  setting: Setting,
+): void {
   const k = s.marks![j]!;
   const m = s.movers[k.mover]!;
   pen.add('<g class="mark" opacity="0.5">');
   drawFacing(pen, m.thing, x, cy, ghostSize, wayOf(m.way));
   pen.add("</g>");
   pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j, pen.tongue), {
-    size: smallSize,
+    size: setting.small,
     fill: colors[moverColors[k.mover]!].dark,
   });
 }
@@ -922,7 +986,14 @@ function drawOpenRoad(pen: Pen, s: MotionScene, x0: number, x1: number, top: num
     }
 }
 
-function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: number): number {
+function drawRoadBand(
+  pen: Pen,
+  s: MotionScene,
+  x0: number,
+  x1: number,
+  top: number,
+  setting: Setting,
+): number {
   const river = trackOf(s) === "river";
   const h = river ? 48 : 26;
   if (s.open) {
@@ -952,30 +1023,30 @@ function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: num
   const way = wayOf(s.current!.way);
   const label = currentLabel(s, pen.tongue);
   const mid = (x0 + x1) / 2;
-  const w = textWidth(label, 16) + 16;
+  const w = textWidth(label, setting.pill) + 16;
   for (const x of [x0 + 34, mid - w / 2 - 40, mid + w / 2 + 40, x1 - 34]) {
     const d = `M${n(x - way * 16)} ${n(top + h / 2)}H${n(x + way * 8)}`;
     pen.el("path", { d, stroke: colors.blue.dark, "stroke-width": 3, "stroke-linecap": "round" });
     arrowHead(pen, { x: x + way * 16, y: top + h / 2 }, { x: way, y: 0 }, colors.blue.dark, 9);
   }
-  pill(pen, mid, top + h / 2, label, colors.blue.dark, "current");
+  pill(pen, mid, top + h / 2, label, colors.blue.dark, "current", setting.pill);
   return h;
 }
 
 function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
   const lay = roadLayout(s, pen.tongue);
-  const { xs, rowHeight } = lay;
+  const { xs, rowHeight, setting } = lay;
   const top = margin + 4;
   const rowY = (row: number) => top + (lay.rowCount - 1 - row) * rowHeight + 26;
-  const arrow = arrowOf(s, pen.tongue);
+  const arrow = arrowOf(s, pen.tongue, setting);
   s.movers.forEach((m, i) => {
-    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!), arrow);
+    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!), arrow, setting);
   });
   (s.marks ?? []).forEach((k, j) => {
-    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.markRows[j]!));
+    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.markRows[j]!), setting);
   });
   const roadTop = top + lay.rowCount * rowHeight + 6;
-  const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop);
+  const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop, setting);
   const river = trackOf(s) === "river";
   const things = s.places.some((p) => p.thing !== undefined);
   let y = roadTop + h;
@@ -1005,7 +1076,7 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
     pen.add("</g>");
     if (p.thing) pen.emoji(objects[p.thing]!.code, x, y + 8 + thingSize / 2, thingSize);
     pen.text(x, y + (things ? thingSize + 8 : 0) + 18, pen.tongue.own(p.label), {
-      size: labelSize,
+      size: setting.label,
     });
   });
   y += (things ? thingSize + 8 : 0) + 30;
@@ -1022,7 +1093,8 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
       "stroke-linecap": "round",
       class: "span",
     });
-    pill(pen, (lo + hi) / 2, cy, spanLabel(s, k, pen.tongue), colors.purple.fill, "length");
+    const words = spanLabel(s, k, pen.tongue);
+    pill(pen, (lo + hi) / 2, cy, words, colors.purple.fill, "length", setting.pill);
   });
   const deepest = ends.length === 0 ? -1 : Math.max(...levels);
   const bottom = ends.length === 0 ? y : y + 14 + deepest * 32 + pillHeight / 2;
@@ -1187,7 +1259,7 @@ function ringParts(s: MotionScene, r: number, tongue: Tongue): RingParts {
       parts.push({
         box: boxAt(c, w, h),
         owner: `marks[${j}]`,
-        draw: (pen) => drawGhost(pen, s, j, c.x, c.y - 10),
+        draw: (pen) => drawGhost(pen, s, j, c.x, c.y - 10, wideSetting),
       });
     }
   });
@@ -1695,21 +1767,7 @@ function describeRu(s: MotionScene, tongue: Tongue): string {
 
 /** layoutProblems lays a scene out in a tongue and gives what keeps it from being drawn well. */
 function layoutProblems(s: MotionScene, tongue: Tongue): string[] {
-  if (isRing(s)) return ringLayout(s, tongue).problems;
-  const lay = roadLayout(s, tongue);
-  const problems = [...lay.problems];
-  spanEnds(s).forEach(([a, b], k) => {
-    const room = Math.abs(lay.xs[b]! - lay.xs[a]!);
-    if (room < textWidth(spanLabel(s, k, tongue), 16) + 24)
-      problems.push(
-        `spans[${k}]: ${room < 1 ? "joins" : "is too short to hold"} its length; span places further apart`,
-      );
-  });
-  if (lay.width > widest + 2 * margin + 1)
-    problems.push(
-      `places: the picture would be ${Math.round(lay.width)} px wide; use shorter labels`,
-    );
-  return problems;
+  return (isRing(s) ? ringLayout(s, tongue) : roadLayout(s, tongue)).problems;
 }
 
 export const motion: Kind = {

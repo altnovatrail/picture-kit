@@ -25,7 +25,7 @@ export type { ShapesScene } from "./kinds/shapes.ts";
 export type { TangramScene } from "./kinds/tangram.ts";
 export type { TargetScene } from "./kinds/target.ts";
 export type { TilesScene } from "./kinds/tiles.ts";
-export { isLang, type Lang, languages, type Say } from "./lang.ts";
+export { isLang, type Lang, languages, type Say, type Sheet, sheets } from "./lang.ts";
 export { creatures, type Name, names } from "./names.ts";
 export { type ObjectEntry, objects } from "./objects.ts";
 export { check, describe, type Rendered, render, SceneError } from "./render.ts";

@@ -1,7 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { colorsRu, counted } from "../ru.ts";
@@ -56,7 +56,13 @@ const plainColour: Record<Family, ColorName> = {
 const room = 640 - 2 * margin;
 const tallest = 230;
 const gap = 30;
+/** The size of the stages' names, and on a narrow sheet. */
 const labelSize = 15;
+const narrowLabel = 18;
+/** The rooms a narrow sheet tries before the whole one, the narrowest first. */
+const narrowRooms = [narrowWide, 460, 520];
+/** The least sizes of a stage's name once a narrow sheet has shrunk the picture, the best first. */
+const leastShown = [14, 13, 0];
 const labelGap = 22;
 const askBox = 64;
 const skipWidth = 34;
@@ -110,15 +116,22 @@ type Laid = {
   base: number;
   width: number;
   height: number;
+  label: number;
 };
 
 const labelOf = (stage: number, tongue: Tongue) =>
   `${tongue.lang === "ru" ? "Фигура" : "Stage"} ${stage}`;
-const labelWidth = (stage: number, tongue: Tongue) =>
-  textWidth(labelOf(stage, tongue), labelSize) + 4;
+const labelWidth = (stage: number, tongue: Tongue, label: number) =>
+  textWidth(labelOf(stage, tongue), label) + 4;
 
-/** layoutAt lays the stages out at a step, or says that they do not fit at it. */
-function layoutAt(scene: GrowthScene, step: number, tongue: Tongue): Laid | undefined {
+/** layoutAt lays the stages out at a step in a room, or says that they do not fit at it. */
+function layoutAt(
+  scene: GrowthScene,
+  step: number,
+  tongue: Tongue,
+  wide: number,
+  label: number,
+): Laid | undefined {
   const family = ruleOf(scene.rule).family;
   const pad = padOf(family, step);
   let x = margin;
@@ -136,7 +149,7 @@ function layoutAt(scene: GrowthScene, step: number, tongue: Tongue): Laid | unde
     const box = extentOf(built);
     const drawn = box.w * step + 2 * pad;
     tall = Math.max(tall, box.h * step + 2 * pad);
-    const width = Math.max(drawn, labelWidth(stage, tongue));
+    const width = Math.max(drawn, labelWidth(stage, tongue, label));
     const column = { stage, built, box, x, width };
     x += width + gap;
     return column;
@@ -144,24 +157,38 @@ function layoutAt(scene: GrowthScene, step: number, tongue: Tongue): Laid | unde
   let ask: Laid["ask"];
   if (scene.ask !== undefined) {
     leave(stagesOf(scene).at(-1), scene.ask);
-    const width = Math.max(askBox, labelWidth(scene.ask, tongue));
+    const width = Math.max(askBox, labelWidth(scene.ask, tongue, label));
     ask = { x, width };
     x += width + gap;
   }
   const width = x - gap + margin;
-  if (width - 2 * margin > room || tall > tallest) return undefined;
+  if (width - 2 * margin > wide || tall > tallest) return undefined;
   const base = margin + tall;
-  return { step, columns, skips, ask, base, width, height: base + labelGap + labelSize };
+  return { step, columns, skips, ask, base, width, height: base + labelGap + label, label };
 }
 
-/** layout draws the stages at the largest step at which they fit, at least the family's least. */
+/**
+ * layout draws the stages at the largest step at which they fit, at least the family's least. For a
+ * narrow sheet it takes the room in which the figures come out largest once the picture is shrunk to
+ * the sheet, of those that leave the stages' names well legible there, or as nearly so as any does.
+ */
 function layout(scene: GrowthScene, tongue: Tongue = english): Laid | undefined {
   const { most, least } = steps[ruleOf(scene.rule).family];
-  for (let step = most; step >= least; step -= 0.5) {
-    const laid = layoutAt(scene, step, tongue);
-    if (laid) return laid;
-  }
-  return undefined;
+  const fit = (wide: number, label: number) => {
+    for (let step = most; step >= least; step -= 0.5) {
+      const laid = layoutAt(scene, step, tongue, wide, label);
+      if (laid) return laid;
+    }
+    return undefined;
+  };
+  if (!tongue.narrow) return fit(room, labelSize);
+  const shrink = (l: Laid) => Math.min(1, narrowWide / l.width);
+  const all = [...narrowRooms, room].flatMap((wide) => fit(wide, narrowLabel) ?? []);
+  if (all.length === 0) return fit(room, labelSize);
+  const read = leastShown.map((least) => all.filter((l) => l.label * shrink(l) >= least));
+  return read
+    .find((some) => some.length > 0)!
+    .reduce((a, b) => (b.step * shrink(b) > a.step * shrink(a) ? b : a));
 }
 
 // --- the check ---------------------------------------------------------------------------------
@@ -261,7 +288,7 @@ function drawStage(pen: Pen, scene: GrowthScene, lay: Laid, column: Column): voi
     drawCard(pen, [p.x, p.y], [q.x, q.y], colour, step);
   }
   pen.text(column.x + column.width / 2, lay.base + labelGap, labelOf(column.stage, pen.tongue), {
-    size: labelSize,
+    size: lay.label,
     weight: 600,
   });
 }
@@ -294,7 +321,7 @@ function drawGrowth(pen: Pen, scene: GrowthScene, lay: Laid): void {
     });
     pen.text(cx, lay.base - askBox / 2, "?", { size: 32 });
     pen.text(cx, lay.base + labelGap, labelOf(scene.ask, pen.tongue), {
-      size: labelSize,
+      size: lay.label,
       weight: 600,
     });
   }

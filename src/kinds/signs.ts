@@ -1,7 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, nameOf, type Tongue } from "../lang.ts";
+import { english, nameOf, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type Adjective, agree, colorsRu, counted, type Noun, noun, plural } from "../ru.ts";
@@ -92,12 +92,34 @@ const mostColumns = 4;
 const mostRows = 3;
 const labelMost = 3;
 const wide = 616;
-const signSize = 14;
-const lineGap = 18;
-const mostLines = 5;
-const bannerSize = 15;
 const itemTall = 60;
 const peopleSize = 52;
+/** How wide an item is drawn with a little air, and a line under it with its label. */
+const itemWide = 84;
+const labelTall = 34;
+
+/**
+ * Setting is how wide the signs go together, how large their words and the rule's are and how far apart
+ * their lines, and how many lines a sign holds. A narrow sheet takes the first of its settings that holds
+ * the words, those whose words come out largest first, and the wide one when none does.
+ */
+type Setting = { wide: number; sign: number; gap: number; lines: number; banner: number };
+const wideSetting: Setting = { wide, sign: 14, gap: 18, lines: 5, banner: 15 };
+const narrowSettings: readonly Setting[] = [
+  { wide: narrowWide, sign: 17, gap: 21, lines: 6, banner: 17 },
+  { wide: narrowWide, sign: 16, gap: 20, lines: 6, banner: 16 },
+  { wide: 440, sign: 17, gap: 21, lines: 6, banner: 17 },
+  { wide: 440, sign: 16, gap: 20, lines: 6, banner: 16 },
+  { wide: 480, sign: 16, gap: 20, lines: 6, banner: 17 },
+  { wide: 540, sign: 16, gap: 20, lines: 6, banner: 17 },
+];
+/** How many of the settings that hold the words are tried for one that leaves no short word alone. */
+const closeSettings = 4;
+/**
+ * The most signs that stand side by side on a narrow sheet. A longer row keeps its items in one row,
+ * for left and right are read along it, and puts its signs over and under the items by turns.
+ */
+const narrowRow = 3;
 
 const nouns: Record<Exclude<Look, "people">, [string, string]> = {
   boxes: ["box", "boxes"],
@@ -573,19 +595,33 @@ function greedy(words: string, width: number, size: number): string[] {
   return lines;
 }
 
-/** wrapped breaks words into as few lines as width allows, as even as they go, so that no word is left alone on the last. */
-function wrapped(words: string, width: number, size: number): string[] {
+/** isLonely tells whether a sign has a short word, as "The" or "is", alone on a line beside others. */
+const isLonely = (lines: readonly string[]) =>
+  lines.length > 1 && lines.some((l) => [...l].length <= 3);
+
+/**
+ * wrapped breaks words into as few lines as width allows, as even as they go, so that no word is left
+ * alone on the last; with whole, never so narrow that a short word comes to stand alone on a line.
+ */
+function wrapped(words: string, width: number, size: number, whole = false): string[] {
   let best = greedy(words, width, size);
   for (let w = width - 4; w > width / 2; w -= 4) {
     const lines = greedy(words, w, size);
     if (lines.length > best.length) break;
+    if (whole && isLonely(lines)) continue;
     best = lines;
   }
   return best;
 }
 
-/** Plan is the picture laid out: each column's width, the lines of every sign, the banner's lines. */
+/**
+ * Plan is the picture laid out: each column's width, the lines of every sign, the banner's lines.
+ * boards is how wide each sign's place is and where its middle stands, from the left of the items.
+ */
 type Plan = {
+  setting: Setting;
+  staggered: boolean;
+  boards: { w: number; x: number }[];
   cell: number;
   columns: number;
   rows: number;
@@ -612,6 +648,19 @@ function nameAt(r: number, labelR: number, a: number, label: string): { at: numb
 const ringAngle = (i: number, k: number) => -Math.PI / 2 + (i * 2 * Math.PI) / k;
 
 function planOf(s: SignsScene, tongue: Tongue = english): Plan {
+  if (!tongue.narrow || layoutOf(s) === "ring") return planIn(s, tongue, wideSetting);
+  const plans = narrowSettings
+    .map((setting) => planIn(s, tongue, setting))
+    .filter((plan) => misfits(plan).length === 0);
+  return (
+    plans.slice(0, closeSettings).find((plan) => !plan.signs.some(isLonely)) ??
+    plans[0] ??
+    planIn(s, tongue, wideSetting)
+  );
+}
+
+/** planIn lays the picture out in a look. */
+function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
   const ru = tongue.lang === "ru";
   const say = (x: Says) => (ru ? wordsRu(s, x, tongue) : wordsOf(s, x));
   const wrap = ru ? wrappedRu : wrapped;
@@ -629,8 +678,11 @@ function planOf(s: SignsScene, tongue: Tongue = english): Plan {
       (item, i) => nameAt(r, labelR, ringAngle(i, k), tongue.own(item.label)).side,
     );
     const width = 2 * Math.max(labelR + 14, ...sides);
-    const banner = wrap(rule, width - 24 - prizeRoom, bannerSize);
+    const banner = wrap(rule, width - 24 - prizeRoom, setting.banner);
     return {
+      setting,
+      staggered: false,
+      boards: [],
       cell: 0,
       columns: 1,
       rows: 1,
@@ -643,24 +695,37 @@ function planOf(s: SignsScene, tongue: Tongue = english): Plan {
   }
   const columns = columnsOf(s);
   const rows = Math.ceil(k / columns);
-  const cell = Math.min(180, Math.floor(wide / columns));
-  const signs = s.items.map((_, i) => wrap(say(saysOf(s, i)), cell - 26, signSize));
-  const plates = Array.from({ length: rows }, (_, r) =>
-    Math.max(...signs.slice(r * columns, (r + 1) * columns).map((l) => l.length)),
+  const cell = Math.min(180, Math.floor(setting.wide / columns));
+  const staggered = setting !== wideSetting && layout === "row" && k > narrowRow;
+  // Over the items stand the signs of the first, the third and so on, under them the others: the
+  // signs of a line share its width.
+  const inLine = (i: number) => (staggered ? Math.ceil((k - (i % 2)) / 2) : columns);
+  const boards = s.items.map((_, i) => {
+    const w = (cell * columns) / inLine(i);
+    return { w, x: w * ((staggered ? Math.floor(i / 2) : i % columns) + 0.5) };
+  });
+  const whole = setting !== wideSetting;
+  const signs = s.items.map((_, i) =>
+    wrap(say(saysOf(s, i)), boards[i]!.w - 26, setting.sign, whole),
+  );
+  const lineOf = (i: number) => (staggered ? i % 2 : Math.floor(i / columns));
+  const plates = Array.from({ length: staggered ? 2 : rows }, (_, r) =>
+    Math.max(...signs.filter((_l, i) => lineOf(i) === r).map((l) => l.length)),
   );
   const width = Math.max(cell * columns, 300);
-  const banner = wrap(rule, width - 24 - prizeRoom, bannerSize);
-  return { cell, columns, rows, signs, plates, banner, width };
+  const banner = wrap(rule, width - 24 - prizeRoom, setting.banner);
+  return { setting, staggered, boards, cell, columns, rows, signs, plates, banner, width };
 }
 
 /** misfits lists the signs whose words do not fit their board. */
 function misfits(plan: Plan): string[] {
   const out: string[] = [];
   plan.signs.forEach((lines, i) => {
-    const widest = Math.max(...lines.map((l) => textWidth(l, signSize)));
-    if (lines.length > mostLines || widest > plan.cell - 26)
+    const widest = Math.max(...lines.map((l) => textWidth(l, plan.setting.sign)));
+    const { w } = plan.boards[i]!;
+    if (lines.length > plan.setting.lines || widest > w - 26)
       out.push(
-        `items[${i}].says: its words do not fit a sign ${plan.cell} px wide; use fewer in a row or a shorter label`,
+        `items[${i}].says: its words do not fit a sign ${w} px wide; use fewer in a row or a shorter label`,
       );
   });
   return out;
@@ -798,30 +863,39 @@ function drawPerson(pen: Pen, item: SignsItem, cx: number, cy: number): void {
   drawThing(pen, item.thing ?? "person.child", cx, cy, peopleSize - 8);
 }
 
-/** drawPlate draws a sign's board with its lines, and its post down to the item, or a bubble's tail for people. */
+/**
+ * drawPlate draws a sign's board with its lines, its top left at x, top, and its post to the item at
+ * to, or a bubble's tail for people: to.y is under a sign that stands over its item, over one that
+ * stands under it.
+ */
 function drawPlate(
   pen: Pen,
   lines: readonly string[],
-  cx: number,
+  setting: Setting,
+  x: number,
   top: number,
   w: number,
   h: number,
-  bottom: number,
+  to: { x: number; y: number },
   bubble: boolean,
 ): void {
+  const over = to.y > top;
+  // The edge of the board the post leaves, and the way to the item from it.
+  const edge = over ? top + h : top;
+  const way = over ? 1 : -1;
   if (!bubble)
     pen.el("rect", {
-      x: cx - 4,
-      y: top + h - 2,
+      x: to.x - 4,
+      y: over ? edge - 2 : to.y,
       width: 8,
-      height: bottom - top - h + 2,
+      height: Math.abs(to.y - edge) + 2,
       fill: colors.brown.fill,
       stroke: ink,
       "stroke-width": 2,
     });
   pen.add('<g class="sign">');
   pen.el("rect", {
-    x: cx - w / 2,
+    x,
     y: top,
     width: w,
     height: h,
@@ -833,11 +907,7 @@ function drawPlate(
   if (bubble)
     pen.el("path", {
       d: poly(
-        [
-          { x: cx - 9, y: top + h - 1.25 },
-          { x: cx, y: bottom },
-          { x: cx + 9, y: top + h - 1.25 },
-        ],
+        [{ x: to.x - 9, y: edge - way * 1.25 }, to, { x: to.x + 9, y: edge - way * 1.25 }],
         false,
       ),
       fill: "#ffffff",
@@ -845,9 +915,9 @@ function drawPlate(
       "stroke-width": outline,
       "stroke-linejoin": "round",
     });
-  const first = top + (h - (lines.length - 1) * lineGap) / 2;
+  const first = top + (h - (lines.length - 1) * setting.gap) / 2;
   lines.forEach((l, j) => {
-    pen.text(cx, first + j * lineGap, l, { size: signSize, weight: 600 });
+    pen.text(x + w / 2, first + j * setting.gap, l, { size: setting.sign, weight: 600 });
   });
   pen.add("</g>");
 }
@@ -869,9 +939,60 @@ function drawBanner(pen: Pen, s: SignsScene, plan: Plan): number {
   if (s.prize !== undefined) drawThing(pen, s.prize, margin + 12 + 16, margin + h / 2, 32);
   const x = margin + room + (plan.width - room) / 2;
   plan.banner.forEach((l, j) => {
-    pen.text(x, margin + 7 + 10 + j * 20, l, { size: bannerSize, weight: 600 });
+    pen.text(x, margin + 7 + 10 + j * 20, l, { size: plan.setting.banner, weight: 600 });
   });
   return margin + h + 12;
+}
+
+/** drawItem draws one who speaks, or one the signs stand on, its top at top. */
+function drawItem(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top: number): void {
+  pen.add('<g class="item">');
+  if (lookOf(s) === "people") drawPerson(pen, item, cx, top + itemTall / 2 + 4);
+  else drawContainer(pen, s, item, cx, top);
+  pen.add("</g>");
+}
+
+/**
+ * drawStaggered draws a row on a narrow sheet: the items in one row, each with its label under it,
+ * and the signs by turns over the items and under their labels.
+ */
+function drawStaggered(
+  pen: Pen,
+  s: SignsScene,
+  plan: Plan,
+  left: number,
+  y0: number,
+): { width: number; height: number } {
+  const people = lookOf(s) === "people";
+  const [over, under] = plan.plates.map((lines) => lines * plan.setting.gap + 14) as [
+    number,
+    number,
+  ];
+  const scale = Math.min(1, plan.cell / itemWide);
+  const itemTop = y0 + over + 16;
+  const labelAt = itemTop + itemTall * scale + 18;
+  const underTop = labelAt + 28;
+  s.items.forEach((item, i) => {
+    const cx = left + plan.cell * (i + 0.5);
+    const board = plan.boards[i]!;
+    const above = i % 2 === 0;
+    drawPlate(
+      pen,
+      plan.signs[i]!,
+      plan.setting,
+      left + board.x - board.w / 2 + 5,
+      above ? y0 : underTop,
+      board.w - 10,
+      above ? over : under,
+      { x: cx, y: above ? itemTop + (people ? 4 : 2) : labelAt + 12 },
+      people,
+    );
+    const drawn = pen.sub();
+    drawItem(drawn, s, item, 0, 0);
+    pen.place(drawn, cx, itemTop, scale);
+    pen.text(cx, labelAt, pen.tongue.own(item.label), { size: 17 });
+  });
+  return { width: plan.width + 2 * margin, height: underTop + under + 4 + margin };
 }
 
 function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
@@ -931,9 +1052,10 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
     return { width: plan.width + 2 * margin, height: cy + labelR + 14 + margin };
   }
   const left = margin + (plan.width - plan.cell * plan.columns) / 2;
+  if (plan.staggered) return drawStaggered(pen, s, plan, left, y0);
   let top = y0;
   for (let row = 0; row < plan.rows; row++) {
-    const h = plan.plates[row]! * lineGap + 14;
+    const h = plan.plates[row]! * plan.setting.gap + 14;
     const itemTop = top + h + 16;
     for (let c = 0; c < plan.columns; c++) {
       const i = row * plan.columns + c;
@@ -942,20 +1064,18 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       drawPlate(
         pen,
         plan.signs[i]!,
-        cx,
+        plan.setting,
+        cx - plan.cell / 2 + 7,
         top,
         plan.cell - 14,
         h,
-        itemTop + (people ? 4 : 2),
+        { x: cx, y: itemTop + (people ? 4 : 2) },
         people,
       );
-      pen.add('<g class="item">');
-      if (people) drawPerson(pen, item, cx, itemTop + itemTall / 2 + 4);
-      else drawContainer(pen, s, item, cx, itemTop);
-      pen.add("</g>");
+      drawItem(pen, s, item, cx, itemTop);
       pen.text(cx, itemTop + itemTall + 18, tongue.own(item.label), { size: 17 });
     }
-    top = itemTop + itemTall + 34;
+    top = itemTop + itemTall + labelTall;
   }
   return { width: plan.width + 2 * margin, height: top - 4 + margin };
 }
@@ -1376,7 +1496,7 @@ function ruleRu(s: SignsScene, tongue: Tongue): string {
  * of a line and a short preposition off the end of one; a run wider than a line lets its "не" or
  * "ни" go, for a word that does not fit is refused.
  */
-function wrappedRu(words: string, width: number, size: number): string[] {
+function wrappedRu(words: string, width: number, size: number, whole = false): string[] {
   const bound = words
     .replaceAll(" — ", "\u00a0— ")
     .replace(/ (?=[A-Z0-9]{1,3}\b)/g, "\u00a0")
@@ -1384,7 +1504,7 @@ function wrappedRu(words: string, width: number, size: number): string[] {
     .split(" ")
     .map((run) => (textWidth(run, size) > width ? run.replace(/^(не|ни)\u00a0/iu, "$1 ") : run))
     .join(" ");
-  return wrapped(bound, width, size).map((l) => l.replaceAll("\u00a0", " "));
+  return wrapped(bound, width, size, whole).map((l) => l.replaceAll("\u00a0", " "));
 }
 
 function sayItemRu(s: SignsScene, item: SignsItem, tongue: Tongue): string {

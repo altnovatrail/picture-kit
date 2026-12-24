@@ -1,7 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Lang, type Tongue } from "../lang.ts";
+import { english, type Lang, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { listRu } from "../ru.ts";
@@ -49,6 +49,8 @@ const mostBy = { add: 1000, subtract: 1000, multiply: 100, divide: 100 } as cons
 const labelMost = 6;
 /** The widest picture, margins left out. */
 const wide = 616;
+/** The widths a narrow sheet tries before the widest, the narrowest first, so that its words read. */
+const narrowWidths = [narrowWide, 460, 520];
 const tileH = 46;
 const boxH = 54;
 const arrowLen = 30;
@@ -59,6 +61,7 @@ const opSize = 19;
 /** The sizes of the words in a box, smaller and smaller, when a chain in another language is too long at opSize. */
 const smallOps = [15, 13];
 const captionSize = 14;
+const narrowCaption = 16;
 const labelSize = 20;
 const defaultColors: ColorName[] = ["blue", "orange"];
 
@@ -478,8 +481,11 @@ function drawBox(pen: Pen, c: P, item: Item & { tile: false }, color: ColorName)
  * fitChain lays a chain out in a language: in another than English, with the words of its boxes
  * smaller when they make it too long at their size.
  */
-function fitChain(chain: MachineChain, x0: number, lang: Lang): Placed[] | undefined {
-  let placed = placeChain(chain, x0, margin + wide, lang);
+function fitChain(chain: MachineChain, x0: number, { lang, narrow }: Tongue): Placed[] | undefined {
+  let placed: Placed[] | undefined;
+  for (const width of narrow ? narrowWidths : [])
+    placed ??= placeChain(chain, x0, margin + width, lang);
+  placed ??= placeChain(chain, x0, margin + wide, lang);
   if (lang === "en") return placed;
   for (const size of smallOps) placed ??= placeChain(chain, x0, margin + wide, lang, size);
   return placed;
@@ -487,13 +493,14 @@ function fitChain(chain: MachineChain, x0: number, lang: Lang): Placed[] | undef
 
 /** layout draws the chains, one under the other, on a pen; it returns the size. */
 function layout(s: MachineScene, pen: Pen): { width: number; height: number } | undefined {
-  const lang = pen.tongue.lang;
+  const { lang, narrow } = pen.tongue;
+  const caption = narrow ? narrowCaption : captionSize;
   const lw = Math.max(0, ...s.chains.map((c) => labelWidth(c)));
   const x0 = margin + lw;
   let top = margin;
   let right = 0;
   for (const [i, chain] of s.chains.entries()) {
-    const placed = fitChain(chain, x0, lang);
+    const placed = fitChain(chain, x0, pen.tongue);
     if (!placed) return undefined;
     const rows = Math.max(...placed.map((p) => p.row)) + 1;
     const y0 = top + captionH + boxH / 2;
@@ -525,13 +532,13 @@ function layout(s: MachineScene, pen: Pen): { width: number; height: number } | 
         const end = p.item.end ? endsOf[lang][p.item.end] : "";
         if (end && turned)
           pen.text(c.x - p.item.w / 2 - 6, c.y, end, {
-            size: captionSize,
+            size: caption,
             weight: 600,
             anchor: "end",
           });
         else if (end)
           pen.text(c.x, c.y - p.item.h / 2 - captionH / 2 - 1, end, {
-            size: captionSize,
+            size: caption,
             weight: 600,
           });
       } else drawBox(pen, c, p.item, color);
@@ -651,7 +658,7 @@ function sayChainRu(chain: MachineChain): string {
 }
 
 /** describeRu says the machines of a scene whose labels are in Russian already. */
-function describeRu(s: MachineScene): string {
+function describeRu(s: MachineScene, tongue: Tongue): string {
   const two = s.chains.length > 1;
   const how =
     "число входит, каждый блок по очереди делает с ним своё действие, и последнее число выходит";
@@ -664,7 +671,7 @@ function describeRu(s: MachineScene): string {
   for (const c of s.chains) {
     const said = sayChainRu(c);
     out.push(two ? `Машина ${c.label}: ${said}.` : `${said[0]!.toUpperCase()}${said.slice(1)}.`);
-    const placed = fitChain(c, margin + lw, "ru");
+    const placed = fitChain(c, margin + lw, tongue);
     if (placed?.some((p) => p.row > 0))
       out.push(
         `${two ? `Машина ${c.label}` : "Цепочка"} не помещается в один ряд: справа она поворачивает вниз и идёт дальше справа налево.`,
@@ -716,7 +723,7 @@ export const machine: Kind = {
   },
   describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MachineScene;
-    if (tongue.lang === "ru") return describeRu(ownLabels(s, tongue));
+    if (tongue.lang === "ru") return describeRu(ownLabels(s, tongue), tongue);
     const two = s.chains.length > 1;
     const head = two
       ? `Two number machines, ${listOf(s.chains.map((c) => c.label!))}, each read from left to right: a number goes in, each box does its operation to the number in turn, and the last number comes out.`
@@ -724,11 +731,8 @@ export const machine: Kind = {
     const out = [head];
     for (const c of s.chains) {
       out.push(`${two ? `Machine ${c.label}: ` : ""}${capital(sayChain(c))}.`);
-      const placed = placeChain(
-        c,
-        margin + Math.max(0, ...s.chains.map((d) => labelWidth(d))),
-        margin + wide,
-      )!;
+      const lw = Math.max(0, ...s.chains.map((d) => labelWidth(d)));
+      const placed = fitChain(c, margin + lw, tongue)!;
       if (placed.some((p) => p.row > 0))
         out.push(
           `${two ? `Machine ${c.label}` : "The chain"} is too long for one row: it turns down at the right and goes on from right to left.`,

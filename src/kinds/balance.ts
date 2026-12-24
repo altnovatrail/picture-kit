@@ -148,11 +148,27 @@ export function frameOf(scales: readonly Scale[]): Frame {
   };
 }
 
+/** How wide the foot of a balance is. */
+const foot = 104;
+
+/** Label is how large a balance's name is written, and whether beside its foot or under it. */
+type Label = { size: number; beside: boolean };
+const wideLabel: Label = { size: 18, beside: false };
+/** On a narrow sheet the names stand beside the feet, so that balances under one another stay low. */
+const narrowLabel: Label = { size: 20, beside: true };
+/** The most balances a narrow sheet draws one under another; more stand two on a line. */
+const narrowStack = 3;
+
 /**
  * drawScale draws one balance into a pen of its own, at 0, 0, in its scene's frame: every balance
  * of a scene has its pivot at one height and its foot at one depth, tipped or level.
  */
-function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; height: number } {
+function drawScale(
+  pen: Pen,
+  scale: Scale,
+  frame: Frame,
+  label: Label,
+): { width: number; height: number } {
   const { side, hang, half, drop } = frame;
   const panW = 2 * side;
   const tip = scale.tilt === "level" ? 0 : scale.tilt === "left" ? 1 : -1;
@@ -181,9 +197,9 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
     "stroke-linejoin": "round",
   });
   pen.el("rect", {
-    x: cx - 52,
+    x: cx - foot / 2,
     y: baseY - 12,
-    width: 104,
+    width: foot,
     height: 14,
     rx: 7,
     fill: colors.brown.fill,
@@ -246,8 +262,14 @@ function drawScale(pen: Pen, scale: Scale, frame: Frame): { width: number; heigh
       "stroke-linejoin": "round",
     });
   }
-  if (scale.label) pen.text(cx, baseY + 22, pen.tongue.own(scale.label), { size: 18 });
-  return { width: 2 * cx, height: baseY + 2 + margin + (frame.labelled ? 26 : 0) };
+  if (scale.label) {
+    const words = pen.tongue.own(scale.label);
+    if (label.beside)
+      pen.text(cx + foot / 2 + 10, baseY - 4, words, { size: label.size, anchor: "start" });
+    else pen.text(cx, baseY + 22, words, { size: label.size });
+  }
+  const under = frame.labelled && !label.beside ? 26 : 0;
+  return { width: 2 * cx, height: baseY + 2 + margin + under };
 }
 
 export const balance: Kind = {
@@ -310,20 +332,24 @@ export const balance: Kind = {
   draw(scene: Obj, pen: Pen) {
     const typed = scene as unknown as BalanceScene;
     const frame = frameOf(typed.scales);
+    const stacked = pen.tongue.narrow && typed.scales.length > 1;
+    const label = stacked ? narrowLabel : wideLabel;
     const drawn = typed.scales.map((s) => {
       const sub = pen.sub();
-      return { sub, ...drawScale(sub, s, frame) };
+      return { sub, ...drawScale(sub, s, frame, label) };
     });
     // Every balance of a scene has one size, so the lines and the places on them are all alike.
-    const perLine = typed.perLine ?? drawn.length;
+    const asked = typed.perLine ?? drawn.length;
+    const perLine = stacked ? Math.min(asked, drawn.length > narrowStack ? 2 : 1) : asked;
     const width = drawn[0]!.width + 8;
-    const height = drawn[0]!.height;
+    // Lines of a narrow sheet share one margin, not two.
+    const height = drawn[0]!.height - (stacked ? margin : 0);
     drawn.forEach((d, i) => {
       pen.place(d.sub, (i % perLine) * width, Math.floor(i / perLine) * height);
     });
     return {
       width: Math.min(perLine, drawn.length) * width - 8,
-      height: Math.ceil(drawn.length / perLine) * height,
+      height: Math.ceil(drawn.length / perLine) * height + (stacked ? margin : 0),
     };
   },
   describe(scene: Obj, tongue: Tongue = english) {

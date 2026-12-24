@@ -85,9 +85,17 @@ const shapes: Record<
 const glassTint = "#e7f4fd";
 const line = { stroke: ink, "stroke-width": outline, "stroke-linejoin": "round" } as const;
 
-/** tallest is the height of the tallest body in a picture of so many rows. */
-function tallest(rows: number): number {
-  return [180, 180, 140, 112, 92, 80, 72][Math.min(rows, 6)]!;
+/**
+ * The height of the tallest body in a picture of so many rows, and on a narrow sheet, where many
+ * rows of bodies so tall would not stay on the screen.
+ */
+const bodies = [180, 180, 140, 112, 92, 80, 72];
+const lowBodies = [180, 180, 140, 96, 62, 56, 52];
+
+/** tallest is the height of the tallest body in a picture of so many rows, low for a narrow sheet. */
+function tallest(rows: number, low: boolean): number {
+  const most = low ? lowBodies : bodies;
+  return most[Math.min(rows, most.length - 1)]!;
 }
 
 type Size = { w: number; h: number };
@@ -96,17 +104,25 @@ type Size = { w: number; h: number };
  * sizes gives each vessel a body whose area is its capacity, in its own
  * shape: the largest as tall as the rows allow and no wider than its kind.
  */
-export function sizes(vessels: readonly Vessel[], rows: number): Size[] {
+export function sizes(vessels: readonly Vessel[], rows: number, low = false): Size[] {
   const raw = vessels.map((v) => {
     const a = shapes[v.type].aspect;
     const w = Math.sqrt(v.capacity / a);
     return { w, h: a * w };
   });
   const f = Math.min(
-    tallest(rows) / Math.max(...raw.map((r) => r.h)),
+    tallest(rows, low) / Math.max(...raw.map((r) => r.h)),
     ...raw.map((r, i) => shapes[vessels[i]!.type].most / r.w),
   );
-  return raw.map((r) => ({ w: Math.max(34, r.w * f), h: Math.max(30, r.h * f) }));
+  const drawn = raw.map((r) => ({ w: Math.max(34, r.w * f), h: Math.max(30, r.h * f) }));
+  // Two low bodies at the least size look alike, whatever they hold: then all stay tall.
+  const alike = (i: number, j: number) =>
+    vessels[i]!.type === vessels[j]!.type &&
+    vessels[i]!.capacity !== vessels[j]!.capacity &&
+    drawn[i]!.w === drawn[j]!.w &&
+    drawn[i]!.h === drawn[j]!.h;
+  if (low && drawn.some((_, i) => drawn.some((_, j) => alike(i, j)))) return sizes(vessels, rows);
+  return drawn;
 }
 
 /** walls are a body's left and right x at a height up it, a glass and a bucket wider at the top. */
@@ -483,7 +499,9 @@ function usesSink(s: ContainersScene): boolean {
 
 /** layout places the columns of a row: the tap, each vessel's body, the sink. */
 function layout(s: ContainersScene, tongue: Tongue = english): Layout {
-  const all = sizes(s.vessels, s.steps.length);
+  // Marks need the room of tall bodies to be told apart.
+  const low = tongue.narrow && markStep(s) === 0;
+  const all = sizes(s.vessels, s.steps.length, low);
   const pad = Math.max(
     0,
     ...s.steps.map((st) => (st.label ? textWidth(tongue.own(st.label), 16) + 14 : 0)),
@@ -986,7 +1004,11 @@ export const containers: Kind = {
         arrowHead(pen, b.x, base + b.y, b.x - c2x, b.y - c);
         if (arc.words) tag(pen, (a.x + b.x) / 2, base + apex, arc.words);
       }
-      y = base + low + (named(k) ? 32 : 8) + (k < s.steps.length - 1 ? 14 : 0);
+      y =
+        base +
+        low +
+        (named(k) ? 32 : 8) +
+        (k < s.steps.length - 1 ? (pen.tongue.narrow ? 6 : 14) : 0);
     });
     return { width, height: y + margin };
   },
