@@ -104,13 +104,12 @@ const weight = noun("f", "гиря", "гири", "гирь", "гири");
 const ask = noun("m", "знак вопроса", "знака вопроса", "знаков вопроса", "знаки вопроса");
 const empty = noun("n", "пустое место", "пустых места", "пустых мест", "пустые места");
 
-const russian = new Tongue("ru");
-
 /**
  * nounOf is a thing's Russian noun, with every form that a count or a list takes; its label, card
- * or weight in Russian by the tongue.
+ * or weight in Russian by the tongue. With none given each call has its own, as a tongue holds the
+ * names of one picture.
  */
-export function nounOf(thing: Thing, tongue: Tongue = russian): Noun {
+export function nounOf(thing: Thing, tongue: Tongue = new Tongue("ru")): Noun {
   if (typeof thing === "string") return objectsRu[thing] ?? noun("m", thing, thing, thing, thing);
   const labelled = (of: Noun, words?: string) => (words ? tail(of, tongue.own(words)) : of);
   if ("ball" in thing) return labelled(coloured(thing.ball, ball), thing.label);

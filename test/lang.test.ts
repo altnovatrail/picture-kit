@@ -148,10 +148,35 @@ test("a scene's own text is the caller's, a name of the table, or no word at all
   assert.equal(nameOf("constructor"), undefined);
 });
 
-test("no two names share their Russian words", () => {
-  const all = [...Object.values(names), ...Object.values(creatures)].map((n) => n.ru.nom);
+test("no two names share their Russian words but the spellings of one name", () => {
+  // The same name spelled in two ways, each in a released task: one name in Russian too.
+  const spellings = { Oscar: "Oskar", Tomás: "Tomas" };
+  for (const [one, other] of Object.entries(spellings)) assert.deepEqual(names[one], names[other]);
+  const all = Object.entries({ ...names, ...creatures })
+    .filter(([name]) => !Object.hasOwn(spellings, name))
+    .map(([, n]) => n.ru.nom);
   assert.equal(new Set(all).size, all.length);
   for (const name of Object.values(names)) assert.match(name.ru.gen, /^[А-ЯЁ][а-яё]+$/u);
+});
+
+test("two spellings of one name are refused in one picture, and serve in two", () => {
+  const table = (names: string[]) => ({
+    kind: "puzzlegrid",
+    rule: "match",
+    cells: Array.from({ length: 3 }, () => ["", "", ""]),
+    names,
+    items: ["animal.cat", "animal.dog", "animal.fish"],
+  });
+  for (const other of ["Oscar", "Oskar"])
+    assert.match(describe(table([other, "Ben", "Kim"]), { lang: "ru" }), /: Оскар, Бен, Ким\./);
+  const both = table(["Oscar", "Oskar", "Kim"]);
+  assert.match(describe(both), /Oscar, Oskar, Kim/);
+  assert.throws(
+    () => render(both, noto, { lang: "ru" }),
+    /"Oskar": Оскар in ru, as "Oscar" is; give one of them another name/,
+  );
+  // No state is shared by calls that name no tongue: each may be of another picture.
+  for (const card of ["Oscar", "Oskar"]) assert.equal(nounOf({ card }).one, "карточка «Оскар»");
 });
 
 test("a language the package does not speak is refused, and a kind without words in one", () => {

@@ -1,5 +1,5 @@
 import type { Tongue } from "../lang.ts";
-import { agree, colorsRu, counted, listRu, noun, ordinalRu } from "../ru.ts";
+import { agree, colorsRu, coloured, counted, listRu, noun, ordinalRu } from "../ru.ts";
 import type { ColorName } from "../style.ts";
 import { nounOf } from "../things.ts";
 import { capital } from "../words.ts";
@@ -19,24 +19,45 @@ import {
 
 /** The Russian words of a bar model: a bar is a полоска, a unit a доля, a brace a скобка. */
 
-/** How bars.ts writes a label in the scene's unit, and the colour it draws a bar in. */
+/** What the words tell of a bar: the colour of the whole of it, if it has one, and its parts. */
+export type ToldBar = { color?: ColorName; parts: readonly BarPart[] };
+
+/** How bars.ts writes a label in the scene's unit, and what it tells of a bar. */
 export type Told = {
   label: (l: BarLabel) => string;
-  color: (w: Which, i: number) => ColorName;
+  bar: (w: Which, i: number) => ToldBar;
 };
 
-type Case = "nom" | "gen" | "acc";
+/** runsOf counts the parts of a bar in their order, those of one colour with no label in one run. */
+export function runsOf(parts: readonly BarPart[]): { part: BarPart; count: number }[] {
+  const bare = (p: BarPart) => p.units === undefined && p.label === undefined && !p.dashed;
+  const out: { part: BarPart; count: number }[] = [];
+  for (const part of parts) {
+    const last = out.at(-1);
+    if (last && bare(part) && bare(last.part) && part.color === last.part.color) last.count++;
+    else out.push({ part, count: 1 });
+  }
+  return out;
+}
+
+type Case = "nom" | "gen" | "acc" | "loc";
 const strip = noun("f", "полоска", "полоски", "полосок", "полоски");
-const stripOf: Record<Case, string> = { nom: "полоска", gen: "полоски", acc: "полоску" };
-const partOf: Record<Case, string> = { nom: "часть", gen: "части", acc: "часть" };
+const stripOf: Record<Case, string> = {
+  nom: "полоска",
+  gen: "полоски",
+  acc: "полоску",
+  loc: "полоске",
+};
+const partOf: Record<Case, string> = { nom: "часть", gen: "части", acc: "часть", loc: "части" };
 const part = noun("f", "часть", "части", "частей", "части");
 const unit = noun("f", "доля", "доли", "долей", "доли");
 
-/** nth is an ordinal of a feminine noun in a case: "первая", "первой", "первую". */
+/** nth is an ordinal of a feminine noun in a case: "первая", "первой", "первую", "первой". */
 function nth(k: number, form: Case): string {
   const word = ordinalRu(k + 1, "f");
   if (form === "nom") return word;
-  if (form === "gen") return word === "третья" ? "третьей" : word.replace(/ая$/, "ой");
+  if (form === "gen" || form === "loc")
+    return word === "третья" ? "третьей" : word.replace(/ая$/, "ой");
   return word === "третья" ? "третью" : word.replace(/ая$/, "ую");
 }
 
@@ -76,25 +97,21 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
     return `${head}${[...words, word].join(" ")}${mark}${not}`;
   };
 
-  /** together says a run of parts with no label once: "3 части без подписи". */
-  const together = (phrases: readonly string[]): string[] => {
-    const bare = "часть без подписи";
-    const out: { phrase: string; k: number }[] = [];
-    for (const phrase of phrases) {
-      const last = out.at(-1);
-      if (phrase === bare && last?.phrase === bare) last.k++;
-      else out.push({ phrase, k: 1 });
-    }
-    return out.map((o) => (o.k > 1 ? `${counted(o.k, part)} без подписи` : o.phrase));
-  };
+  /** together says a run of parts of one colour with no label once: "3 части без подписи". */
+  const together = (parts: readonly BarPart[]): string[] =>
+    runsOf(parts).map(({ part: p, count }) => {
+      if (count === 1) return sayPart(p);
+      const of = p.color ? coloured(p.color as ColorName, part) : part;
+      return `${counted(count, of)} без подписи`;
+    });
 
   const sayBar = (w: Which, i: number): string => {
     const p = panelOf(s, w);
     const bar = p.bars[i]!;
     const thing = bar.thing ? ` (рядом ${nounOf(bar.thing).one})` : "";
     const shift = bar.offset === undefined ? "" : ", начинается правее левого края";
-    const parts = together(bar.parts.map((one) => sayPart(one)));
-    const order = parts.length > 1 ? ", по порядку" : "";
+    const { color, parts: own } = told.bar(w, i);
+    const parts = together(own);
     const points = (bar.points ?? []).flatMap((name, k) => {
       if (name === "") return [];
       const at =
@@ -106,7 +123,15 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
       return [`${name} ${at}`];
     });
     const named = points.length > 0 ? ` На ней отмечены точки: ${listRu(points)}.` : "";
-    return `${capital(barName(p, i, "nom"))}${thing} ${colorsRu[told.color(w, i)].f}${shift}${order}: ${listRu(parts)}.${named}`;
+    const of = parts.length > 1 ? " по порядку" : "";
+    // A bar with no colour of its own is told by its parts alone.
+    const head =
+      color !== undefined
+        ? `${capital(barName(p, i, "nom"))}${thing} ${colorsRu[color].f}${shift}${of && `,${of}`}`
+        : shift
+          ? `${capital(barName(p, i, "nom"))}${thing} начинается правее левого края, в ней${of}`
+          : `${i === 1 && bar.label === undefined ? "Во" : "В"} ${barName(p, i, "loc")}${thing}${of}`;
+    return `${head}: ${listRu(parts)}.${named}`;
   };
 
   const sayEnd = (p: Panel, [i, k]: BarEnd, form: "nom" | "gen"): string => {

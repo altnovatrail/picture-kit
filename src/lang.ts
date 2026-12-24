@@ -39,6 +39,8 @@ function wordy(text: string): boolean {
 export class Tongue {
   readonly lang: Lang;
   private readonly texts: Readonly<Record<string, string>>;
+  /** called holds each name said so far by its words, with the spelling the scene gave it. */
+  private readonly called = new Map<string, string>();
 
   constructor(lang: Lang = "en", texts: Readonly<Record<string, string>> = {}) {
     this.lang = lang;
@@ -51,13 +53,23 @@ export class Tongue {
    * else a name of the table by its name there, else the text as it stands when it holds no word —
    * a number, a letter, a sign —, its units after a number written in the language: "2 kg" is
    * "2 кг". A text that holds a word and has none of these is refused, so a
-   * picture never mixes two languages.
+   * picture never mixes two languages; so are two spellings of one name in one picture, whose words
+   * would call two people the same.
    */
   own(text: string): string {
     if (this.lang === "en") return text;
     if (Object.hasOwn(this.texts, text)) return this.texts[text]!;
     const name = nameOf(text);
-    if (name) return name[this.lang].nom;
+    if (name) {
+      const { nom } = name[this.lang];
+      const spelled = this.called.get(nom) ?? text;
+      if (spelled !== text)
+        throw new SceneError([
+          `"${text}": ${nom} in ${this.lang}, as "${spelled}" is; give one of them another name`,
+        ]);
+      this.called.set(nom, text);
+      return nom;
+    }
     const measured = measuresRu(text);
     if (!wordy(measured)) return measured;
     throw new SceneError([

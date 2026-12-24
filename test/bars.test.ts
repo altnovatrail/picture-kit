@@ -21,6 +21,7 @@ import {
   toNumber,
   zero,
 } from "../src/kinds/exact.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { prove } from "../src/solve/index.ts";
@@ -135,7 +136,10 @@ test("the words say every bar, part, number, brace and move, and never the numbe
   );
   assert.match(bars.describe(gallery[1]!), /The bar Ann, beside a girl, is blue/);
   assert.match(bars.describe(gallery[2]!), /it is 1 unit with a question mark/);
-  assert.match(bars.describe(gallery[10]!), /it holds 2 grey equal units and 3 equal units/);
+  assert.match(
+    bars.describe(gallery[10]!),
+    /The bar Money holds 2 grey equal units and 3 blue equal units, in that order\./,
+  );
   assert.match(
     bars.describe(gallery[14]!),
     /a dashed part marked 3, which the bar does not hold, in that order/,
@@ -624,4 +628,56 @@ test("a guide to a brace below starts under the names of the points", () => {
   const guides = [...svg.matchAll(/class="guide" d="M[\d.]+ ([\d.]+)V/g)].map((m) => Number(m[1]));
   assert.equal(guides.length, 2);
   for (const from of guides) assert.ok(from > base + 1, `${from} under ${base}`);
+});
+
+test("a bar of more than one colour is told no colour of its own, and each of its parts tells its", () => {
+  const ribbon = (parts: Obj[], more: Obj = {}): Obj => ({
+    kind: "bars",
+    bars: [{ parts, ...more }],
+    facts: { bars: [parts.map(() => 5)] },
+  });
+  const ru = (s: Obj) => bars.describe(s, new Tongue("ru"));
+  const cases: [Obj, RegExp, RegExp][] = [
+    // Every part in the bar's own colour: the whole bar has it.
+    [
+      ribbon([{ label: 5 }, { label: 5, color: "blue" }]),
+      /The bar is blue; it holds a part marked 5 and a blue part marked 5, in that order\.$/,
+      /Полоска синяя, по порядку: часть с подписью 5 и синяя часть с подписью 5\.$/,
+    ],
+    // One part of another colour: the others tell theirs, but for a dashed one, which is drawn white.
+    [
+      ribbon([{}, {}, { color: "red" }, { color: "red" }, { dashed: true }]),
+      /The bar holds 2 blue parts with no label, 2 red parts with no label and a dashed part with no label, which the bar does not hold, in that order\.$/,
+      /В полоске по порядку: 2 синие части без подписи, 2 красные части без подписи и пунктирная часть без подписи \(в полоске её нет\)\.$/,
+    ],
+    // One part alone, of a colour the bar is not given.
+    [
+      ribbon([{ label: 5, color: "red" }], { thing: "person.girl", label: "Tara" }),
+      /The bar Tara, beside a girl, is a red part marked 5\.$/,
+      /В полоске «Тара» \(рядом девочка\): красная часть с подписью 5\.$/,
+    ],
+  ];
+  for (const [s, en, russian] of cases) {
+    assert.match(bars.describe(s), en);
+    assert.match(ru(s), russian);
+  }
+  const two: Obj = {
+    kind: "bars",
+    bars: [
+      { parts: [{ label: 9 }] },
+      { offset: 4, parts: [{ label: 5, color: "green" }, { label: 3 }] },
+    ],
+    facts: { bars: [[9], [5, 3]] },
+  };
+  assert.match(
+    bars.describe(two),
+    /The second bar starts further right, not at the left edge, and holds a green part marked 5 and an orange part marked 3, in that order\.$/,
+  );
+  assert.match(
+    ru(two),
+    /Вторая полоска начинается правее левого края, в ней по порядку: зелёная часть с подписью 5 и оранжевая часть с подписью 3\.$/,
+  );
+  const flush = structuredClone(two) as { bars: Obj[] };
+  delete flush.bars[1]!.offset;
+  assert.match(ru(flush as unknown as Obj), /Во второй полоске по порядку: зелёная часть/);
 });

@@ -402,6 +402,35 @@ test("the words of cubes in Russian give the stacks, the levels, the colours, th
   );
 });
 
+test("the Russian words count what shows where a cube may stand out of sight, and tell nothing of it", () => {
+  const front = [
+    [1, 0, 0],
+    [1, 0, 1],
+    [0, 1, 0],
+    [1, 1, 0],
+    [1, 1, 1],
+  ];
+  const ru = (s: Obj) => cubes.describe(s, new Tongue("ru"));
+  const open = ru(one({ cubes: front }));
+  assert.match(
+    open,
+    /вид сверху — какой высоты стопка видна на каждом месте, в кубиках, от заднего ряда к переднему, слева направо: 0, 2; 1, 2\.$/,
+  );
+  assert.equal(ru(one({ cubes: [[0, 0, 0], ...front] })), open);
+  // An empty place at the front is seen to be empty, so there the cubes that stand are counted.
+  assert.match(
+    ru(
+      one({
+        heights: [
+          [2, 1],
+          [1, 0],
+        ],
+      }),
+    ),
+    /сколько кубиков стоит на каждом месте, .*: 2, 1; 1, 0\.$/,
+  );
+});
+
 test("every example of cubes has its words in Russian, its labels drawn in Russian", () => {
   const texts = { Anna: "Анна", piece: "деталь" };
   for (const [i, scene] of examples("cubes").entries()) {

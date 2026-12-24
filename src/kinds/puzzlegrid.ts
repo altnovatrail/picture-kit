@@ -4,7 +4,7 @@ import { english, type Tongue } from "../lang.ts";
 import { isObject } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { adjective, counted, described, listRu, noun } from "../ru.ts";
+import { adjective, counted, described, listRu, type Noun, noun } from "../ru.ts";
 import { colors, ground, ink, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import {
@@ -16,7 +16,7 @@ import {
   thingKey,
   wordOf,
 } from "../things.ts";
-import { article, listOf } from "../words.ts";
+import { article, capital, listOf } from "../words.ts";
 import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegrid-parts.ts";
 
 /**
@@ -1323,28 +1323,37 @@ export const puzzlegrid: Kind = {
 
 // --- the words in Russian -------------------------------------------------------------------------
 
-const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+/** A row of a grid is a строка, as a child's puzzles call it. */
+const lineRu = noun("f", "строка", "строки", "строк", "строки");
+/** A plain square or one table alone says ряд: released tasks have both, and their words stay. */
+const plainRowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+const rowRu = (g: PuzzlegridScene): Noun => {
+  const plain =
+    g.rule === "match" ? !g.second : g.rule === "latin" && !g.regions && !g.signs && !g.seen;
+  return plain ? plainRowRu : lineRu;
+};
 const colRu = noun("m", "столбец", "столбца", "столбцов", "столбцы");
-const regionRu = noun("f", "область", "области", "областей", "области");
+const regionRu = noun("m", "блок", "блока", "блоков", "блоки");
 const cageRu = noun("f", "рамка", "рамки", "рамок", "рамки");
 const dashed = adjective("пунктирный");
 
-/** blockRu names a set of places: "ряды с 1 по 2 и столбец 3", or the places one by one. */
-function blockRu(places: readonly At[]): string {
+/** blockRu names a set of places, by the word of its rows: "ряды с 1 по 2 и столбец 3", or the places one by one. */
+function blockRu(places: readonly At[], row: Noun): string {
   const rs = places.map((p) => p[0]);
   const cs = places.map((p) => p[1]);
   const [r0, r1, c0, c1] = [Math.min(...rs), Math.max(...rs), Math.min(...cs), Math.max(...cs)];
-  const span = (a: number, b: number, of: typeof rowRu) =>
+  const span = (a: number, b: number, of: Noun) =>
     a === b ? `${of.one} ${a}` : `${of.pl} с ${a} по ${b}`;
   if ((r1 - r0 + 1) * (c1 - c0 + 1) === places.length && places.length > 1)
-    return `${span(r0, r1, rowRu)} и ${span(c0, c1, colRu)}`;
+    return `${span(r0, r1, row)} и ${span(c0, c1, colRu)}`;
   return listRu([...places].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((v) => placeWords(v)));
 }
 
 function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
   const rows = g.cells.length;
   const cols = g.cells[0]!.length;
-  const size = `${counted(rows, rowRu)} и ${counted(cols, colRu)}`;
+  const row = rowRu(g);
+  const size = `${counted(rows, row)} и ${counted(cols, colRu)}`;
   const mark = g.mark ?? defaultMark;
   const say = (content: Content) => {
     if (content.is === "open") return "пусто";
@@ -1364,37 +1373,39 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
         .join(", ");
     if (g.second)
       return [
-        `Две таблицы рядом, в каждой ${counted(rows, rowRu)} и ${counted(rows, colRu)}${empty ? ", все клетки пустые" : ""}.`,
-        `Ряды обеих таблиц подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
+        `Две таблицы рядом, в каждой ${counted(rows, row)} и ${counted(rows, colRu)}${empty ? ", все клетки пустые" : ""}.`,
+        `${capital(row.pl)} обеих таблиц подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
         `Над столбцами левой таблицы, слева направо: ${words("items")}.`,
         `Над столбцами правой таблицы, слева направо: ${words("second")}.`,
         ...(empty
           ? []
           : contents.map(
-              (row, r) =>
-                `Ряд «${tongue.own(g.names![r]!)}», слева направо: в левой таблице ${row.slice(0, rows).map(say).join(", ")}; в правой таблице ${row.slice(rows).map(say).join(", ")}.`,
+              (line, r) =>
+                `${capital(row.one)} «${tongue.own(g.names![r]!)}», слева направо: в левой таблице ${line.slice(0, rows).map(say).join(", ")}; в правой таблице ${line.slice(rows).map(say).join(", ")}.`,
             )),
       ].join(" ");
     return [
       `Таблица: ${size}${empty ? ", все клетки пустые" : ""}.`,
-      `Ряды подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
+      `${capital(row.pl)} подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
       `Над столбцами, слева направо: ${words("items")}.`,
       ...(empty
         ? []
         : contents.map(
-            (row, r) =>
-              `Ряд «${tongue.own(g.names![r]!)}», слева направо: ${row.map(say).join(", ")}.`,
+            (line, r) =>
+              `${capital(row.one)} «${tongue.own(g.names![r]!)}», слева направо: ${line.map(say).join(", ")}.`,
           )),
     ].join(" ");
   }
   const out = [
-    `Головоломка на сетке: ${size}. Клетки обозначены (ряд, столбец), счёт от 1 с верхнего левого угла.`,
+    `Головоломка на сетке: ${size}. Клетки обозначены (${row.one}, столбец), счёт от 1 с верхнего левого угла.`,
   ];
   const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
   if (contents.flat().every((c) => c.is === "open")) out.push("Все клетки пустые.");
   else
-    contents.forEach((row, r) => {
-      out.push(`Ряд ${r + 1} слева направо: ${row.map((v) => say(v)).join(", ")}.`);
+    contents.forEach((line, r) => {
+      out.push(
+        `${capital(row.one)} ${r + 1} слева направо: ${line.map((v) => say(v)).join(", ")}.`,
+      );
     });
   if (contents.flat().some((c) => c.is === "none"))
     out.push("Квадраты «нет клетки» серые: они не входят в сетку.");
@@ -1406,14 +1417,14 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
       ids.flatMap((id, c): At[] => (id === k ? [[Math.floor(c / cols) + 1, (c % cols) + 1]] : [])),
     );
     out.push(
-      `Толстые линии делят сетку на ${counted(rows, regionRu)}: ${groups.map((v) => blockRu(v)).join("; ")}.`,
+      `Толстые линии делят сетку на ${counted(rows, regionRu)}: ${groups.map((v) => blockRu(v, row)).join("; ")}.`,
     );
   }
   const cages = g.cages ?? [];
   if (cages.length > 0)
     out.push(
       `${cages.length === 1 ? "Пунктирная рамка с суммой" : `${described(dashed, cageRu, cages.length)}, у каждой сумма`} в верхнем левом углу: ${cages
-        .map((c) => `сумма ${c.sum} — ${blockRu(c.cells)}`)
+        .map((c) => `сумма ${c.sum} — ${blockRu(c.cells, row)}`)
         .join("; ")}.`,
     );
   const signs = g.signs ?? [];
@@ -1428,15 +1439,15 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
   const sides: [keyof Seen, string][] = [
     ["top", "над столбцами, слева направо"],
     ["bottom", "под столбцами, слева направо"],
-    ["left", "слева от рядов, сверху вниз"],
-    ["right", "справа от рядов, сверху вниз"],
+    ["left", `слева от ${row.many}, сверху вниз`],
+    ["right", `справа от ${row.many}, сверху вниз`],
   ];
   const seen = sides.filter(([side]) => g.seen?.[side]);
   if (seen.length > 0)
     out.push(
       `Числа вне сетки: ${seen.map(([side, where]) => `${where}, ${numbers(g.seen![side]!)}`).join("; ")}.`,
     );
-  if (g.rowCounts) out.push(`Справа от рядов, сверху вниз: ${numbers(g.rowCounts)}.`);
+  if (g.rowCounts) out.push(`Справа от ${row.many}, сверху вниз: ${numbers(g.rowCounts)}.`);
   if (g.colCounts) out.push(`Под столбцами, слева направо: ${numbers(g.colCounts)}.`);
   return out.join(" ");
 }

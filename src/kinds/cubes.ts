@@ -568,6 +568,16 @@ function sayGapsRu(gaps: Gaps, o: Corner): string {
   return out;
 }
 
+/**
+ * hidesPlace tells whether a cube on the table could stand out of sight at a place where the words
+ * give none. It reads only the cubes the words list, so it never tells whether one stands there.
+ */
+function hidesPlace(told: readonly Cube[], x: number, y: number): boolean {
+  if (told.some((c) => c.x === x && c.y === y)) return false;
+  const seen = sight([...told, { x, y, z: 0, color: "white" }]).at(-1)!;
+  return faces.every((f) => seen[f] === 0);
+}
+
 /** sayStructureRu says a structure in Russian, the same facts as sayStructure, in its order. */
 function sayStructureRu(st: Structure): string {
   const { cubes, unseen, o, gaps } = toldOf(st);
@@ -599,7 +609,14 @@ function sayStructureRu(st: Structure): string {
           : `${st_.length} (${st_.map(color).join(", ")})`;
       }).join(", "),
     );
-    out = `стопки из ${allOf}кубиков, ${rows} ${pluralRu(rows, "ряд", "ряда", "рядов")} по ${places} ${pluralRu(places, "месту", "места", "мест")}; вид сверху — сколько кубиков стоит на каждом месте, от заднего ряда к переднему, слева направо${one ? "" : " (в скобках их цвета снизу вверх)"}: ${lines.join("; ")}`;
+    // Where a cube may stand out of sight, the count is of what shows, never of what stands there.
+    const hides = lines.some((_, y) =>
+      Array.from({ length: places }, (_, x) => x).some((x) => hidesPlace(cubes, x + o.x, y + o.y)),
+    );
+    const what = hides
+      ? "какой высоты стопка видна на каждом месте, в кубиках"
+      : "сколько кубиков стоит на каждом месте";
+    out = `стопки из ${allOf}кубиков, ${rows} ${pluralRu(rows, "ряд", "ряда", "рядов")} по ${places} ${pluralRu(places, "месту", "места", "мест")}; вид сверху — ${what}, от заднего ряда к переднему, слева направо${one ? "" : " (в скобках их цвета снизу вверх)"}: ${lines.join("; ")}`;
   } else {
     const levels = Math.max(...cubes.map((c) => c.z)) + 1;
     const say = Array.from({ length: levels }, (_, z) => {

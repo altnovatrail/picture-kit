@@ -34,7 +34,7 @@ import {
   prefix,
   type Which,
 } from "./bars-parts.ts";
-import { sayRu } from "./bars-ru.ts";
+import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
 
 /**
  * Bars: bar models, drawn to the scale of their facts. Up to five bars lie
@@ -567,18 +567,28 @@ function sayPart(s: BarsScene, part: BarPart): string {
   return `${article(`${dashed}${color}part`)}${marked || " with no label"}${not}`;
 }
 
-/** together says a run of parts with no label once, with its count: "3 parts with no label". */
-function together(phrases: readonly string[]): string[] {
-  const bare = "a part with no label";
-  const out: string[] = [];
-  let k = 0;
-  while (k < phrases.length) {
-    let m = k + 1;
-    while (phrases[k] === bare && phrases[m] === bare) m++;
-    out.push(m - k > 1 ? `${m - k} parts with no label` : phrases[k]!);
-    k = m;
-  }
-  return out;
+/**
+ * together says each part of a bar, a run of parts of one colour with no label once, with its
+ * count: "3 parts with no label", "2 red parts with no label".
+ */
+function together(s: BarsScene, parts: readonly BarPart[]): string[] {
+  return runsOf(parts).map(({ part, count }) => {
+    if (count === 1) return sayPart(s, part);
+    const color = part.color ? `${colors[part.color as ColorName].word} ` : "";
+    return `${count} ${color}parts with no label`;
+  });
+}
+
+/**
+ * toldBar is what the words tell of a bar's colours: the bar's own when every part is drawn in it;
+ * else none, as no colour is the whole bar's, and each part tells the colour it is drawn in.
+ */
+function toldBar(s: BarsScene, w: Which, i: number): ToldBar {
+  const { parts } = panelOf(s, w).bars[i]!;
+  const color = colorOf(s, w, i);
+  if (parts.every((part) => part.dashed || partColor(s, w, i, part) === color))
+    return { color, parts };
+  return { parts: parts.map((part) => (part.dashed ? part : { color, ...part })) };
 }
 
 function where(bar: Bar, k: number): string {
@@ -592,8 +602,8 @@ function sayBar(s: BarsScene, w: Which, i: number): string {
   const bar = p.bars[i]!;
   const thing = bar.thing ? `, beside ${article(wordOf(bar.thing))},` : "";
   const shift = bar.offset !== undefined ? " starts further right, not at the left edge, and" : "";
-  const color = colors[colorOf(s, w, i)].word;
-  const parts = together(bar.parts.map((part) => sayPart(s, part)));
+  const { color, parts: told } = toldBar(s, w, i);
+  const parts = together(s, told);
   const one = parts.length === 1 && bar.parts.length === 1;
   const body = one
     ? `is ${parts[0]}`
@@ -604,7 +614,8 @@ function sayBar(s: BarsScene, w: Which, i: number): string {
     name === "" ? [] : [`${name} ${where(bar, k)}`],
   );
   const named = points.length > 0 ? ` Its points are marked ${listOf(points)}.` : "";
-  return `${capital(barName(p, i))}${thing} is ${color}; it${shift} ${body}.${named}`;
+  const is = color ? ` is ${colors[color].word}; it` : "";
+  return `${capital(barName(p, i))}${thing}${is}${shift} ${body}.${named}`;
 }
 
 /** sayEnd names an end of a bar: its start, its end, or the place after one of its parts. */
@@ -659,7 +670,7 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   if (tongue.lang === "ru")
     return sayRu(s, tongue, {
       label: (l) => labelText(l, s.unit, tongue),
-      color: (w, i) => colorOf(s, w, i),
+      bar: (w, i) => toldBar(s, w, i),
     });
   const count = (p: Panel) => (p.bars.length === 1 ? "1 bar" : `${p.bars.length} bars`);
   const shifted = panels(s).some((w) => panelOf(s, w).bars.some((b) => b.offset !== undefined));
