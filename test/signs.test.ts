@@ -781,3 +781,22 @@ test("a ring of four with wide names widens until every name is whole in the pic
     assert.ok(x - half >= 12 && x + half <= width - 12, `${name}: ${x} of ${width}`);
   }
 });
+
+test('a Russian "не" lets go of a run that is wider than its sign, and the sign is drawn', () => {
+  const scene = {
+    kind: "signs",
+    look: "chests",
+    layout: "row",
+    rule: "one-false",
+    prize: "thing.magnet",
+    items: [
+      { label: "1", says: { is: "liar", of: "3" } },
+      { label: "2", says: { prize: "next" } },
+      { label: "3", says: { prize: "not-here" } },
+      { label: "4", says: { prize: "not-in", at: "1" } },
+      { label: "5", says: { prize: "left" } },
+    ],
+  } as const;
+  assert.deepEqual(check(scene, { lang: "ru" }), []);
+  assert.match(render(scene, noto, { lang: "ru" }).svg, />в сундуке 1\.</);
+});

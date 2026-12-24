@@ -1373,13 +1373,17 @@ function ruleRu(s: SignsScene, tongue: Tongue): string {
 
 /**
  * wrappedRu wraps Russian words as wrapped does, keeping a dash, a letter and a number off the start
- * of a line and a short preposition off the end of one.
+ * of a line and a short preposition off the end of one; a run wider than a line lets its "не" or
+ * "ни" go, for a word that does not fit is refused.
  */
 function wrappedRu(words: string, width: number, size: number): string[] {
   const bound = words
     .replaceAll(" — ", "\u00a0— ")
     .replace(/ (?=[A-Z0-9]{1,3}\b)/g, "\u00a0")
-    .replace(/(?<=^|[ \u00a0])(в|во|у|с|за|на|над|под|из|от|не|ни) /giu, "$1\u00a0");
+    .replace(/(?<=^|[ \u00a0])(в|во|у|с|за|на|над|под|из|от|не|ни) /giu, "$1\u00a0")
+    .split(" ")
+    .map((run) => (textWidth(run, size) > width ? run.replace(/^(не|ни)\u00a0/iu, "$1 ") : run))
+    .join(" ");
   return wrapped(bound, width, size).map((l) => l.replaceAll("\u00a0", " "));
 }
 
