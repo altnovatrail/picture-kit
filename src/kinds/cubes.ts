@@ -367,11 +367,97 @@ function said(cubes: readonly Cube[]): { cube: Cube; shows: boolean }[] {
     );
 }
 
-function sayStructure(st: Structure): string {
-  const told = said(cubesOf(st));
+/** The places of a structure that no cube fills and the picture does not show, as gapsOf reads them. */
+type Gaps = { lines: { from: Face; at: Place }[]; places: Place[] };
+
+/** The faces a line of places runs from, through to the opposite face, in the order words name them. */
+const through = ["front", "right", "top"] as const;
+/** Whether two places are on one line that runs through from a face. */
+const inLine: Record<Face, (p: Place, q: Place) => boolean> = {
+  front: (p, q) => p.x === q.x && p.z === q.z,
+  right: (p, q) => p.y === q.y && p.z === q.z,
+  top: (p, q) => p.x === q.x && p.y === q.y,
+};
+
+type Corner = { x: number; y: number };
+const cornerOf = (cubes: readonly Cube[]): Corner => ({
+  x: Math.min(...cubes.map((c) => c.x)),
+  y: Math.min(...cubes.map((c) => c.y)),
+});
+
+/**
+ * gapsOf reads the empty places out of sight, where a cube would show no face, of a structure with a
+ * cube over an empty place: a block with a tunnel through it is drawn the same with a cube left in
+ * the tunnel, so its words name what the picture cannot show. They are the lines empty from one side
+ * of the structure to the other, and the single places on no such line. A building whose cubes all
+ * stand on the table or on another has none: what may hide behind it is what a task asks, so the
+ * words never tell it.
+ */
+function gapsOf(cubes: readonly Cube[], o: Corner): Gaps {
+  const key = (p: Place) => `${p.x},${p.y},${p.z}`;
+  const taken = new Set(cubes.map(key));
+  if (cubes.every((c) => c.z === 0 || taken.has(key({ ...c, z: c.z - 1 }))))
+    return { lines: [], places: [] };
+  const end = (axis: keyof Place) => Math.max(...cubes.map((c) => c[axis]));
+  const [w, d, h] = [end("x"), end("y"), end("z")];
+  const empty: Place[] = [];
+  for (let z = 0; z <= h; z++)
+    for (let y = o.y; y <= d; y++)
+      for (let x = o.x; x <= w; x++) if (!taken.has(key({ x, y, z }))) empty.push({ x, y, z });
+  const picture = pictureOf(cubes);
+  const covered = (p: Place, t: string) => {
+    const c = cubes[picture.get(t)?.cube ?? -1];
+    return c !== undefined && c.x + c.y + c.z > p.x + p.y + p.z;
+  };
+  const places = empty.filter((p) =>
+    faces.every((f) => triangles(p, f).every((t) => covered(p, t))),
+  );
+  const long: Record<Face, number> = { front: d - o.y + 1, right: w - o.x + 1, top: h + 1 };
+  const lines: Gaps["lines"] = [];
+  for (const from of through)
+    for (const at of places) {
+      if (lines.some((l) => l.from === from && inLine[from](l.at, at))) continue;
+      if (empty.filter((p) => inLine[from](p, at)).length < long[from]) continue;
+      lines.push({ from, at });
+    }
+  return { lines, places: places.filter((p) => !lines.some((l) => inLine[l.from](l.at, p))) };
+}
+
+/**
+ * toldOf is what the words of a structure tell of: the cubes said lists, those of them out of sight,
+ * the corner its rows and places are counted from, and its gaps.
+ */
+function toldOf(st: Structure): { cubes: Cube[]; unseen: Set<Cube>; o: Corner; gaps: Gaps } {
+  const all = cubesOf(st);
+  const told = said(all);
   const cubes = told.map((t) => t.cube);
-  const unseen = new Set(told.filter((t) => !t.shows).map((t) => t.cube));
-  const o = { x: Math.min(...cubes.map((c) => c.x)), y: Math.min(...cubes.map((c) => c.y)) };
+  const gaps = gapsOf(all, cornerOf(all));
+  // A gap may lie behind every cube the words list, so with one the rows are counted from all cubes.
+  const o = cornerOf(gaps.lines.length + gaps.places.length > 0 ? all : cubes);
+  return { cubes, unseen: new Set(told.filter((t) => !t.shows).map((t) => t.cube)), o, gaps };
+}
+
+function sayGaps(gaps: Gaps, o: Corner): string {
+  const [row, place, level] = [
+    (p: Place) => `row ${ordinal(p.y - o.y)}`,
+    (p: Place) => `place ${ordinal(p.x - o.x)}`,
+    (p: Place) => `level ${ordinal(p.z)}`,
+  ];
+  const say: Record<Face, (p: Place) => string> = {
+    front: (p) => `from the front to the back at ${place(p)}, ${level(p)}`,
+    right: (p) => `from the right to the left at ${row(p)}, ${level(p)}`,
+    top: (p) => `from the top to the bottom at ${row(p)}, ${place(p)}`,
+  };
+  let out = "";
+  if (gaps.lines.length > 0)
+    out += `. Empty straight through: ${gaps.lines.map((l) => say[l.from](l.at)).join("; ")}`;
+  if (gaps.places.length > 0)
+    out += `. Empty and out of sight: ${gaps.places.map((p) => where(p, o)).join("; ")}`;
+  return out;
+}
+
+function sayStructure(st: Structure): string {
+  const { cubes, unseen, o, gaps } = toldOf(st);
   const rows = Math.max(...cubes.map((c) => c.y)) - o.y + 1;
   const places = Math.max(...cubes.map((c) => c.x)) - o.x + 1;
   const stack = (x: number, y: number) =>
@@ -415,6 +501,7 @@ function sayStructure(st: Structure): string {
     });
     out = `${one ? `${colors[used[0]!].word} ` : ""}cubes in sight on ${plural(levels, "level")} from the table up, rows from the back to the front, places from left to right: ${say.join(". ")}`;
   }
+  out += sayGaps(gaps, o);
   if (!one)
     out += `. In sight, ${listOf(used.map((name) => plural(inSight.filter((c) => c.color === name).length, `${colors[name].word} cube`)))}`;
   const painted = cubes.filter((c) => c.faces);
@@ -448,12 +535,28 @@ function whereRu(c: { x: number; y: number; z: number }, o: { x: number; y: numb
   return `в ряду ${ordinal(c.y - o.y)}, на месте ${ordinal(c.x - o.x)}, на уровне ${ordinal(c.z)}`;
 }
 
+function sayGapsRu(gaps: Gaps, o: Corner): string {
+  const [row, place, level] = [
+    (p: Place) => `в ряду ${ordinal(p.y - o.y)}`,
+    (p: Place) => `на месте ${ordinal(p.x - o.x)}`,
+    (p: Place) => `на уровне ${ordinal(p.z)}`,
+  ];
+  const say: Record<Face, (p: Place) => string> = {
+    front: (p) => `спереди назад ${place(p)}, ${level(p)}`,
+    right: (p) => `справа налево ${row(p)}, ${level(p)}`,
+    top: (p) => `сверху вниз ${row(p)}, ${place(p)}`,
+  };
+  let out = "";
+  if (gaps.lines.length > 0)
+    out += `. Пусто насквозь: ${gaps.lines.map((l) => say[l.from](l.at)).join("; ")}`;
+  if (gaps.places.length > 0)
+    out += `. Пусто и не видно: ${gaps.places.map((p) => whereRu(p, o)).join("; ")}`;
+  return out;
+}
+
 /** sayStructureRu says a structure in Russian, the same facts as sayStructure, in its order. */
 function sayStructureRu(st: Structure): string {
-  const told = said(cubesOf(st));
-  const cubes = told.map((t) => t.cube);
-  const unseen = new Set(told.filter((t) => !t.shows).map((t) => t.cube));
-  const o = { x: Math.min(...cubes.map((c) => c.x)), y: Math.min(...cubes.map((c) => c.y)) };
+  const { cubes, unseen, o, gaps } = toldOf(st);
   const rows = Math.max(...cubes.map((c) => c.y)) - o.y + 1;
   const places = Math.max(...cubes.map((c) => c.x)) - o.x + 1;
   const stack = (x: number, y: number) =>
@@ -499,6 +602,7 @@ function sayStructureRu(st: Structure): string {
     });
     out = `видны ${one ? `${colorsRu[used[0]!].pl} ` : ""}кубики на ${levels} ${pluralRu(levels, "уровне", "уровнях", "уровнях")} от стола вверх; ряды от заднего к переднему, места слева направо: ${say.join(". ")}`;
   }
+  out += sayGapsRu(gaps, o);
   if (!one)
     out += `. Видно: ${listRu(used.map((name) => described(colorsRu[name], cubeRu, inSight.filter((c) => c.color === name).length)))}`;
   const painted = cubes.filter((c) => c.faces);
