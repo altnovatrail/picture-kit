@@ -338,7 +338,7 @@ test("clues, events and the asked one must name who is in the line", () => {
       },
     ),
     [
-      "givens.clues[0].is: must be one of ahead, behind, right-ahead, right-behind, at, not-at, next-to, not-next-to",
+      "givens.clues[0].is: must be one of ahead, behind, right-ahead, right-behind, at, not-at, next-to, not-next-to, apart",
       "givens.clues[1].of: is the same as who",
       "givens.clues[2].of: not a member of a clue at",
       "givens.clues[2].place: must be from 1 to 4",
@@ -860,5 +860,90 @@ test("fewest-swaps puts a row in order by swaps of neighbours or of any two, and
   };
   assert.deepEqual(refused(seven, { ask: "fewest-swaps" }, { target: seven.things }), [
     "things: fewest-swaps reads a row of at most 6",
+  ]);
+});
+
+test("line-length of two children counts those between them, whoever stands nearer the front", () => {
+  const ask = { ask: "line-length" };
+  const two = { fromFront: 6, fromBack: 8, between: 2 };
+  assert.deepEqual(told(ask, { ...two, ahead: "fromFront" }), {
+    proved: true,
+    answer: { number: 16 },
+    reads: [],
+  });
+  const passed = told(ask, { ...two, ahead: "fromBack" });
+  assert.deepEqual(passed.proved && passed.answer, { number: 10 });
+  // Against every line and every two places in it: each story has its one length, or is refused.
+  for (let front = 1; front <= 7; front++)
+    for (let back = 1; back <= 7; back++)
+      for (let between = 0; between <= 6; between++)
+        for (const ahead of ["fromFront", "fromBack"]) {
+          const fits: number[] = [];
+          for (let length = 2; length <= 24; length++) {
+            const a = front;
+            const b = length - back + 1;
+            const [near, far] = ahead === "fromFront" ? [a, b] : [b, a];
+            if (near >= 1 && far <= length && far - near - 1 === between) fits.push(length);
+          }
+          const givens = { fromFront: front, fromBack: back, between, ahead };
+          if (fits.length === 0) assert.ok(toldRefused(ask, givens).length > 0);
+          else {
+            assert.equal(fits.length, 1);
+            const proof = told(ask, givens);
+            assert.deepEqual(
+              proof.proved && proof.answer,
+              { number: fits[0] },
+              JSON.stringify(givens),
+            );
+          }
+        }
+  const places = { fromFront: 6, fromBack: 8 };
+  assert.deepEqual(toldRefused(ask, { ...places, between: 2 }), [
+    "givens.between: two children need ahead too; give both or neither",
+  ]);
+  assert.deepEqual(toldRefused(ask, { ...places, ahead: "fromBack" }), [
+    "givens.ahead: two children need between too; give both or neither",
+  ]);
+  assert.deepEqual(toldRefused(ask, { ...places, between: 21, ahead: "front" }), [
+    "givens.between: must be from 0 to 20",
+    "givens.ahead: must be one of fromFront, fromBack",
+  ]);
+  assert.deepEqual(toldRefused(ask, { ...places, between: 5, ahead: "fromBack" }), [
+    "givens.fromFront: with the one counted from the back nearer the front and 5 between them, must be 7 or more",
+  ]);
+});
+
+test("the clue apart puts exactly so many between two, on either side", () => {
+  const children = ["Ada", "Ben", "Cleo", "Dov", "Ema"];
+  const apart = { who: "Ada", is: "apart", of: "Ben", between: 2 };
+  const clues = [
+    { who: "Cleo", is: "at", place: 1 },
+    apart,
+    { who: "Dov", is: "right-behind", of: "Ema" },
+    { who: "Ada", is: "ahead", of: "Ben" },
+  ];
+  const third = told({ ask: "at-place" }, { children, clues, place: 3 });
+  assert.deepEqual(third.proved && third.answer, { text: "Ema" });
+  // With no word on who is ahead, either may be: three between them put them at the two ends.
+  const ends = told({ ask: "first" }, { children, clues: [{ ...apart, between: 3 }] });
+  assert.ok(!ends.proved);
+  assert.deepEqual(ends.candidates, names("Ada", "Ben"));
+  const refuse = (kids: string[], clue: unknown) =>
+    toldRefused({ ask: "first" }, { children: kids, clues: [clue] });
+  assert.deepEqual(refuse(children, { ...apart, between: 4 }), [
+    "givens.clues[0].between: must be from 1 to 3",
+  ]);
+  assert.deepEqual(refuse([...children, "Flo"], { ...apart, between: 0 }), [
+    "givens.clues[0].between: must be from 1 to 4",
+  ]);
+  assert.deepEqual(refuse(["Ada", "Ben"], { ...apart, between: 1 }), [
+    "givens.clues[0]: no one stands between two in a line of 2",
+  ]);
+  assert.deepEqual(refuse(children, { who: "Ada", is: "apart", of: "Ada", between: 1, place: 1 }), [
+    "givens.clues[0].place: not a member of a clue apart",
+    "givens.clues[0].of: is the same as who",
+  ]);
+  assert.deepEqual(refuse(children, { who: "Ada", is: "next-to", of: "Ben", between: 1 }), [
+    "givens.clues[0].between: not a member of a clue next-to",
   ]);
 });

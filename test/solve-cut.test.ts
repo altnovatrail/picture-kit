@@ -658,3 +658,298 @@ test("grade 1: the one right cut among five, of whole squares, the cherries one 
   );
   assert.deepEqual(flipped.proved ? [] : flipped.candidates, [{ letter: "D" }, { letter: "E" }]);
 });
+
+// --- a part's shape, and parts laid into a target ---------------------------------------------
+
+/** one is a picture option of one piece, drawn as rows. */
+const one = (...rows: string[]) => ({
+  kind: "pieces",
+  pieces: [
+    {
+      color: "green",
+      cells: rows.flatMap((row, r) => [...row].flatMap((x, c) => (x === "#" ? [[r, c]] : []))),
+    },
+  ],
+});
+const garden = figure(["####", "####", "####", "####", "####"], {
+  marks: (
+    [
+      [0, 0],
+      [1, 0],
+      [2, 3],
+      [3, 2],
+    ] as const
+  ).map((at) => ({ at, thing: "nature.tree" })),
+});
+const shapes = [
+  one("#####"),
+  one("##", "##", "#."),
+  one("##", ".#", ".#", ".#"),
+  one("##..", ".###"),
+  one("###", "###"),
+];
+const rug = figure(["##....", "###...", "######", "#####."], {
+  target: ["####", "####", "####", "####"],
+});
+const rugCuts = [
+  ["AA....", "AAB...", "AABBBB", "AABBB."],
+  ["AA....", "AAA...", "BBBBBB", "BBBBB."],
+  ["AA....", "AAA...", "AAAAAB", "AAAAA."],
+  ["AA....", "AAA...", "AAAABB", "AAAAB."],
+  ["AA....", "AAA...", "AAAABB", "AAABB."],
+].map((parts) => figure(rug.cells, { parts }));
+
+test("part-shape and makes-target name the one picture option, whatever its place", () => {
+  const tasks = [
+    { scene: garden, question: { ask: "part-shape", k: 4 }, ...pictures(shapes), key: 2 },
+    { scene: rug, question: { ask: "makes-target" }, ...pictures(rugCuts), key: 3 },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "cut", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+  const proof = prove("cut", garden, { ask: "part-shape", k: 4 }, undefined, pictures(shapes));
+  assert.deepEqual(proof.reads, ["cells", "marks"]);
+  // The mirror image of the part fits only turned over.
+  const mirrored = shapes.with(2, one("##", "#.", "#.", "#."));
+  const turned = prove("cut", garden, { ask: "part-shape", k: 4 }, undefined, pictures(mirrored));
+  assert.deepEqual(turned, {
+    proved: false,
+    candidates: [],
+    why: "no picture option shows the shape of each of 4 equal parts",
+    reads: ["cells", "marks"],
+  });
+  const over = { ask: "part-shape", k: 4, flip: true };
+  const flipped = prove("cut", garden, over, undefined, pictures(mirrored));
+  assert.deepEqual(flipped.proved && flipped.answer, { letter: "C" });
+  // With no trees, the strips fit too: no telling which.
+  const bare = figure(garden.cells);
+  const two = prove("cut", bare, { ask: "part-shape", k: 4 }, undefined, pictures(shapes));
+  assert.deepEqual("candidates" in two && two.candidates, [
+    { letter: "A" },
+    { letter: "B" },
+    { letter: "C" },
+  ]);
+  const none = pictures(rugCuts.slice(0, 3));
+  const no = prove("cut", rug, { ask: "makes-target" }, undefined, none);
+  assert.deepEqual("why" in no && [no.why, no.candidates], [
+    "no picture option shows parts that cover the target",
+    [],
+  ]);
+});
+
+test("part-shape is what trying every share of the squares gives, of whole and half squares", () => {
+  const boards = [
+    figure(["####", "####"]),
+    figure(["###", "###", "###"]),
+    figure(["####", "####", "####"]),
+    figure(["####", "####", "####"], {
+      shaded: [
+        [0, 0],
+        [2, 3],
+      ],
+    }),
+  ];
+  const parts = [
+    ["##"],
+    ["###"],
+    ["##", "#."],
+    ["####"],
+    ["##", "##"],
+    ["###", "#.."],
+    ["###", "..#"],
+    ["##.", ".##"],
+    ["###", ".#."],
+    ["######"],
+    ["###", "###"],
+    ["##", "##", "#.", "#."],
+  ];
+  let right = 0;
+  for (const s of boards)
+    for (const k of [2, 3, 4])
+      for (const flip of [false, true])
+        for (const rows of parts) {
+          const like = shape(rows);
+          const area = figureOf(s).shape.length;
+          const want = like.length * k === area && everyCut(s, k, flip, like).length > 0;
+          // Beside an option that is never right.
+          const offered = pictures([one(...rows), one("#")]);
+          const proof = prove("cut", s, { ask: "part-shape", k, flip }, undefined, offered);
+          assert.equal(proof.proved, want, `${s.cells.join("/")} k ${k} ${rows.join("/")} ${flip}`);
+          if (want) right++;
+        }
+  assert.ok(right > 10);
+  // A figure with halves of squares, cut into triangles.
+  const half = {
+    kind: "pieces",
+    pieces: [
+      {
+        color: "red",
+        cells: [
+          [0, 0, "se"],
+          [0, 1],
+        ],
+      },
+    ],
+  };
+  const boat = figure(["./####/."]);
+  const offered = pictures([one("#"), half]);
+  const cut = prove("cut", boat, { ask: "part-shape", k: 2 }, undefined, offered);
+  assert.deepEqual(cut.proved && cut.answer, { letter: "B" });
+});
+
+test("makes-target is what laying the parts in every place gives", () => {
+  type At = [number, number];
+  const turn = (cells: At[]): At[] => cells.map(([r, c]) => [c, -r]);
+  const over = (cells: At[]): At[] => cells.map(([r, c]) => [r, -c]);
+  const laid = (bare: Set<string>, left: At[][], flip: boolean): boolean => {
+    const [first, ...rest] = left;
+    if (!first) return bare.size === 0;
+    for (const start of flip ? [first, over(first)] : [first]) {
+      let cells = start;
+      for (let k = 0; k < 4; k++) {
+        for (let r = -4; r <= 7; r++)
+          for (let c = -4; c <= 7; c++) {
+            const at = cells.map(([y, x]) => `${y + r},${x + c}`);
+            if (!at.every((key) => bare.has(key))) continue;
+            if (laid(new Set([...bare].filter((key) => !at.includes(key))), rest, flip))
+              return true;
+          }
+        cells = turn(cells);
+      }
+    }
+    return false;
+  };
+  const cellsOf = (rows: readonly string[], letter: string): At[] =>
+    rows.flatMap((row, r) => [...row].flatMap((x, c): At[] => (x === letter ? [[r, c]] : [])));
+  // Every cut in two pieces of an L of eight squares, laid into a rectangle of two rows of four.
+  const cells = ["##..", "##..", "####"];
+  const target = ["####", "####"];
+  const bare = new Set(cellsOf(target, "#").map(([r, c]) => `${r},${c}`));
+  const at = cellsOf(cells, "#");
+  const scene = figure(cells, { target });
+  // An option whose parts, three squares and five in rows, never lie in two rows of four.
+  const wrong = figure(cells, { parts: ["AA..", "AA..", "ABBB"] });
+  assert.equal(
+    laid(
+      bare,
+      ["A", "B"].map((l) => cellsOf(wrong.parts!, l)),
+      true,
+    ),
+    false,
+  );
+  const found = { true: 0, false: 0 };
+  for (let mask = 1; mask < 1 << (at.length - 1); mask++) {
+    const grid = cells.map((row) => [...row]);
+    at.forEach(([r, c], i) => {
+      grid[r]![c] = i > 0 && (mask >> (i - 1)) & 1 ? "B" : "A";
+    });
+    const parts = grid.map((row) => row.join(""));
+    if (parts.join() === wrong.parts!.join()) continue;
+    const two = ["A", "B"].map((l) => cellsOf(parts, l));
+    const joined = ["A", "B"].every((l) =>
+      isConnected(shapeOf(gridOf(parts, ".AB"), (x) => x === l)),
+    );
+    if (!joined) continue;
+    for (const flip of [false, true]) {
+      const offered = pictures([figure(cells, { parts }), wrong]);
+      const proof = prove("cut", scene, { ask: "makes-target", flip }, undefined, offered);
+      const want = laid(bare, two, flip);
+      found[`${want}`]++;
+      assert.equal(proof.proved, want, `${parts.join("/")} flip ${flip}`);
+      if (proof.proved) assert.deepEqual(proof.answer, { letter: "A" });
+    }
+  }
+  assert.ok(found.true > 0 && found.false > 0);
+});
+
+test("a search of any option that stops at its bound leaves no proof", () => {
+  const before = bounds.tries;
+  bounds.tries = 3;
+  try {
+    for (const [scene, question, choices] of [
+      [garden, { ask: "part-shape", k: 4 }, shapes],
+      [rug, { ask: "makes-target" }, rugCuts],
+    ] as const) {
+      const proof = prove("cut", scene, question, undefined, pictures(choices));
+      assert.deepEqual("why" in proof && [proof.why, proof.candidates], [
+        "the search stops at 3 placings",
+        [],
+      ]);
+    }
+  } finally {
+    bounds.tries = before;
+  }
+});
+
+test("part-shape and makes-target are refused for a scene or options that are not theirs", () => {
+  const drawnToo = figure(["##", "##"], {
+    parts: ["AA", "BB"],
+    piece: ["##"],
+    target: ["####"],
+    lines: "diagonals",
+  });
+  assert.deepEqual(refused(drawnToo, { ask: "part-shape" }, [one("##"), one("#")]), [
+    "question.k: part-shape cuts into k parts; name k",
+    "lines: part-shape searches cuts along the grid lines alone",
+    "parts: part-shape reads the figure alone; its picture options are the pieces",
+    "piece: part-shape reads the figure alone; its picture options are the pieces",
+    "target: part-shape reads the figure alone; its picture options are the pieces",
+  ]);
+  const domino = one("##").pieces[0]!;
+  assert.deepEqual(
+    refused(garden, { ask: "part-shape", k: 17 }, [
+      { kind: "pieces", pieces: [domino, domino] },
+      { ...one("##"), board: { rows: 1, cols: 2 } },
+      garden,
+    ]),
+    [
+      "question.k: must be from 2 to 16",
+      "choices[0].pieces: an option is one piece",
+      "choices[1].board: an option is a piece with no board",
+      "choices[2]: must be a scene of pieces",
+    ],
+  );
+  const mirror = [one("##", "#.", "#."), one("##", ".#", ".#"), one("###", "#..")];
+  assert.deepEqual(refused(garden, { ask: "part-shape", k: 5 }, mirror), [
+    "choices[2]: has the shape of choices[1], turned",
+  ]);
+  assert.deepEqual(refused(garden, { ask: "part-shape", k: 5, flip: true }, mirror), [
+    "choices[1]: has the shape of choices[0], turned or turned over",
+    "choices[2]: has the shape of choices[0], turned or turned over",
+  ]);
+  const { target, ...plain } = rug;
+  assert.deepEqual(refused(plain, { ask: "makes-target" }, rugCuts), [
+    "target: makes-target lays the parts into the target, and the scene draws none",
+  ]);
+  const busy = {
+    ...rug,
+    parts: rugCuts[0]!.parts,
+    piece: ["##"],
+    marks: [{ at: [0, 0], thing: "nature.star" }],
+    shaded: [[0, 1]],
+  };
+  const same = rugCuts.map((c) => ({ ...c, marks: busy.marks, shaded: busy.shaded }));
+  assert.deepEqual(refused(busy, { ask: "makes-target" }, same), [
+    "piece: makes-target reads the figure and its target alone",
+    "marks: makes-target reads the figure and its target alone",
+    "shaded: makes-target reads the figure and its target alone",
+    "parts: makes-target reads the cuts of its picture options; draw the figure uncut",
+  ]);
+  // A cut with its letters changed is the same cut.
+  const renamed = { ...rugCuts[1]!, parts: ["BB....", "BBB...", "AAAAAA", "AAAAA."] };
+  assert.deepEqual(refused(rug, { ask: "makes-target" }, [rugCuts[1], renamed]), [
+    "choices[1]: looks the same as choices[0]",
+  ]);
+  assert.deepEqual(
+    refused(rug, { ask: "makes-target" }, [
+      plain,
+      { ...rugCuts[0]!, target },
+      figure(["##"], { parts: ["AB"] }),
+    ]),
+    [
+      "choices[0].parts: a picture option draws a cut",
+      "choices[1].target: a picture option draws the cut alone",
+      "choices[2]: must cut the figure of the scene, its squares, things and grey squares alike",
+    ],
+  );
+});

@@ -32,11 +32,19 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  * then again but for its last place — red, blue, red for a part of two; a
  * part of one shows twice —; or, from three places shown, a steady step:
  * numbers that grow or shrink by the same amount, a turn round the tile by
- * the same steps. A tile is read by its shape, its colours, its turn and its
- * dots, each by a rule of its own, so that a mark that moves while its colour
- * changes follows two rules at once. A question is proved when its rules give
- * one answer; a row no rule tells has none, and the different answers of
- * rules that disagree are its candidates, so that "it cannot be told" matches.
+ * the same steps. at-place, how-many-of and place-of, which go far along a
+ * row, also try a part of 5 or 6, shown whole once and then again but for its
+ * last place, where no shorter part and no step tells the row; and at-place
+ * and place-of-number, on number cards, a growing step: from four numbers
+ * side by side whose differences are not all equal, those differences
+ * growing or shrinking by one same whole number — 2, 3, 5, 8 —, followed
+ * past what the row shows until the numbers would turn from growing to
+ * shrinking, or back: from there it tells none. A tile is read by its shape,
+ * its colours, its turn and its dots, each by a rule of its own, so that a
+ * mark that moves while its colour changes follows two rules at once. A
+ * question is proved when its rules give one answer; a row no rule tells has
+ * none, and the different answers of rules that disagree are its candidates,
+ * so that "it cannot be told" matches.
  *
  * - `next-in-row`: what stands at the "?" that ends a row: a thing; a number,
  *   for a row of number cards or of tiles of dots; or, for a row of tiles
@@ -46,18 +54,28 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  * - `missing-in-row`: what stands at a "?" that does not end a row, or at a
  *   "?" round a ring, answered as next-in-row is.
  * - `at-place`: what stands at the place `place` of the givens, counted from
- *   the start, 1 to 100, past what the row draws: an empty place, a place after
- *   the row, or a "?" that ends the row standing for it; answered as
- *   next-in-row is. A tile's label that is a number names its place.
+ *   the start, 1 to 1000, past what the row draws: an empty place, a place
+ *   after the row, or a "?" that ends the row standing for it; answered as
+ *   next-in-row is, but that cards of one to three digits are read as
+ *   numbers, where the others read two, and a number from 0 to 1000 is an
+ *   answer, where the others go to 99; past that there is none. A tile's
+ *   label that is a number names its place.
  * - `how-many-of`: how many places of the row hold the thing `of`, a number,
  *   once its empty places are filled by its part, or once it runs on to
- *   `length` of the givens, up to 100.
+ *   `length` of the givens, up to 1000.
  * - `place-of`: the place, counted from the start, of the `nth` copy of the
- *   thing `of` once the row runs on by its part, a number up to 100; it reads
- *   a row of things or beads that is no ring, with no "?" and no empty place,
- *   which shows fewer than `nth` copies of the thing, so that the picture
- *   does not answer. Number cards are read as things here: a row that grows
+ *   thing `of`, 2 to 500, once the row runs on by its part, a number up to
+ *   1000; it reads a row of things or beads that is no ring, with no "?" and
+ *   no empty place, which shows fewer than `nth` copies of the thing, so that
+ *   the picture does not answer. Number cards are read as things here: a row that grows
  *   repeats no part, and has no answer.
+ * - `place-of-number`: the place, counted from the start, at which the number
+ *   `number` of the givens, 1 to 1000, stands once a row of number cards runs
+ *   on by its steady or its growing step, a number up to 100. It reads a line
+ *   of style row, its cards of one to three digits; a row that shows the
+ *   number, one with a "?" or an empty place, and one that repeats a part are
+ *   refused; a row that steps over the number, or tells no step, has no
+ *   answer.
  * - `part-of-ring`: which labelled string can be read on the closed necklace
  *   that comes first, from any bead, either way round, a text: its label.
  * - `lands-on`: how many places of a row a jumper lands on, from the place
@@ -66,13 +84,13 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   jumps, one or more, each go on from where the one before lands.
  */
 export type PatternQuestion =
-  | { ask: "next-in-row" | "missing-in-row" | "at-place" | "part-of-ring" }
+  | { ask: "next-in-row" | "missing-in-row" | "at-place" | "part-of-ring" | "place-of-number" }
   | { ask: "how-many-of"; of: Thing }
   | { ask: "place-of"; of: Thing; nth: number }
   | { ask: "lands-on"; not?: boolean };
 
 /** What the statement tells besides the picture; which a question takes is in PatternQuestion. */
-export type PatternGivens = { place?: number; length?: number };
+export type PatternGivens = { place?: number; length?: number; number?: number };
 
 export type PatternScene = LineScene | NecklaceScene | TilesScene;
 
@@ -84,6 +102,7 @@ const members = {
   "part-of-ring": [],
   "lands-on": ["not"],
   "place-of": ["of", "nth"],
+  "place-of-number": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -95,18 +114,24 @@ const takes: Record<Ask, readonly string[]> = {
   "part-of-ring": [],
   "lands-on": [],
   "place-of": [],
+  "place-of-number": ["number"],
 };
 
 /** The longest part that repeats, which the search for rules tries up to. */
 const longest = 4;
+/** The longest part of a question that goes far along a row, tried where no shorter one tells it. */
+const longestFar = 6;
 /** The furthest place asked, and the longest row a count runs on to. */
-const farthest = 100;
-/** The largest number a row of number cards grows to: a card holds two digits. */
+const farthest = 1000;
+/** The largest number a row of number cards grows to, where a card holds two digits, and in at-place. */
 const largest = 99;
+const largestFar = 1000;
+/** The furthest place place-of-number finds. */
+const numberPlaces = 100;
 /** The most dots a row of tiles of dots grows to. */
 const dotsMost = 20;
 /** The most copies place-of seeks. */
-const nthMost = 50;
+const nthMost = 500;
 
 // --- the row ---------------------------------------------------------------------------------
 
@@ -164,12 +189,17 @@ function rowOf(scene: PatternScene, problems: Problems): Row | undefined {
   };
 }
 
-const cards = (row: Row) =>
-  row.shape === undefined &&
-  row.places.every(
-    (p) =>
-      !p.cell || (typeof p.cell === "object" && "card" in p.cell && /^\d{1,2}$/.test(p.cell.card)),
+/** cards tells whether a row holds number cards alone: of two digits, or of three where a question reads far. */
+const cards = (row: Row, ask: Ask) => {
+  const digits = ask === "at-place" || ask === "place-of-number" ? /^\d{1,3}$/ : /^\d{1,2}$/;
+  return (
+    row.shape === undefined &&
+    row.places.every(
+      (p) =>
+        !p.cell || (typeof p.cell === "object" && "card" in p.cell && digits.test(p.cell.card)),
+    )
   );
+};
 
 const onlyDots = (row: Row) =>
   row.shape !== undefined &&
@@ -183,11 +213,66 @@ const onlyDots = (row: Row) =>
 /**
  * A feature is what one rule reads of each place: undefined where the row
  * does not show it; numbers that may grow by a step, or a turn by steps
- * round a tile of mod sides.
+ * round a tile of mod sides. bends lets the step itself grow, and far lets a
+ * longer part repeat.
  */
-type Feature = { values: (string | number | undefined)[]; grows?: boolean; mod?: number };
+type Feature = {
+  values: (string | number | undefined)[];
+  grows?: boolean;
+  mod?: number;
+  bends?: boolean;
+  far?: boolean;
+};
 
 const wrap = (x: number, m: number) => ((x % m) + m) % m;
+
+type Known = readonly (readonly [number, string | number])[];
+
+/** partOf is the part of p values that repeats through the shown ones, by place, if they show one. */
+function partOf(known: Known, p: number): Map<number, string | number> | undefined {
+  const part = new Map<number, string | number>();
+  const fits = known.every(([i, v]) => {
+    const was = part.get(i % p);
+    if (was === undefined) part.set(i % p, v);
+    return was === undefined || was === v;
+  });
+  return fits && known.length - part.size >= Math.max(1, p - 1) ? part : undefined;
+}
+
+/**
+ * steady gives a row of numbers as its steady step puts them, a function of the place from 0, from
+ * three shown; undefined when they show none.
+ */
+function steady(known: Known): ((i: number) => number) | undefined {
+  if (known.length < 3) return undefined;
+  const [a, first] = known[0]! as readonly [number, number];
+  const [b, second] = known[1]! as readonly [number, number];
+  const d = (second - first) / (b - a);
+  const at = (i: number) => first + (i - a) * d;
+  return Number.isInteger(d) && d !== 0 && known.every(([i, v]) => at(i) === v) ? at : undefined;
+}
+
+/**
+ * bending gives a row of numbers as a step that itself grows by one same whole number puts them,
+ * from four shown side by side; undefined when they show none. It goes on past the shown ones, the
+ * way they went, up or down: where the step would turn them back, the row tells nothing.
+ */
+function bending(known: Known): ((i: number) => number | undefined) | undefined {
+  if (known.length < 4 || known.some(([i], k) => i !== known[0]![0] + k)) return undefined;
+  const start = known[0]![0];
+  const shown = known.map(([, v]) => v as number);
+  const first = shown[1]! - shown[0]!;
+  const more = shown[2]! - shown[1]! - first;
+  const at = (k: number) => shown[0]! + k * first + (more * k * (k - 1)) / 2;
+  if (more === 0 || !shown.every((v, k) => at(k) === v)) return undefined;
+  const last = shown.length - 1;
+  const step = (k: number) => Math.sign(at(k) - at(k - 1));
+  const way = step(last) || step(last - 1);
+  return (i) => {
+    const k = i - start;
+    return k > last && step(k) !== -way ? at(k) : undefined;
+  };
+}
 
 /**
  * rules gives what each rule that agrees with a feature's shown values puts
@@ -195,39 +280,34 @@ const wrap = (x: number, m: number) => ((x % m) + m) % m;
  * a whole number of times, whose places the shown values fill again, after
  * the first time, at least once and at least one fewer times than the part is
  * long; or, from three shown values, a steady step, of numbers along a row or
- * of turns round a tile.
+ * of turns round a tile; or a growing step, of a feature that bends. A part of
+ * more than longest values is tried for a far feature alone, where no other
+ * rule tells the targets.
  */
 function rules(f: Feature, n: number, ring: boolean, targets: number[]): (string | number)[][] {
   const out = new Map<string, (string | number)[]>();
-  const add = (values: (string | number)[]) => out.set(JSON.stringify(values), values);
+  const add = (values: (string | number | undefined)[]) => {
+    if (values.every((v) => v !== undefined)) out.set(JSON.stringify(values), values);
+  };
   const known = f.values.flatMap((v, i) => (v === undefined ? [] : [[i, v] as const]));
-  for (let p = 1; p <= longest; p++) {
-    if (ring && n % p !== 0) continue;
-    const part = new Map<number, string | number>();
-    const fits = known.every(([i, v]) => {
-      const was = part.get(i % p);
-      if (was === undefined) part.set(i % p, v);
-      return was === undefined || was === v;
-    });
-    if (!fits || known.length - part.size < Math.max(1, p - 1)) continue;
-    const values = targets.map((t) => part.get(t % p));
-    if (values.every((v) => v !== undefined)) add(values as (string | number)[]);
-  }
-  if (known.length < 3) return [...out.values()];
-  const [a, first] = known[0]! as readonly [number, number];
-  if (f.mod !== undefined)
+  const repeats = (from: number, to: number) => {
+    for (let p = from; p <= to; p++) {
+      const part = ring && n % p !== 0 ? undefined : partOf(known, p);
+      if (part) add(targets.map((t) => part.get(t % p)));
+    }
+  };
+  repeats(1, longest);
+  if (f.mod !== undefined && known.length >= 3) {
+    const [a, first] = known[0]! as readonly [number, number];
     for (let d = 1; d < f.mod; d++) {
       const at = (i: number) => wrap(first + (i - a) * d, f.mod!);
       if ((!ring || wrap(n * d, f.mod) === 0) && known.every(([i, v]) => at(i) === v))
         add(targets.map(at));
     }
-  if (f.grows && !ring) {
-    const [b, second] = known[1]! as readonly [number, number];
-    const d = (second - first) / (b - a);
-    const at = (i: number) => first + (i - a) * d;
-    if (Number.isInteger(d) && d !== 0 && known.every(([i, v]) => at(i) === v))
-      add(targets.map(at));
   }
+  const step = f.grows && !ring ? (steady(known) ?? (f.bends && bending(known))) : undefined;
+  if (step) add(targets.map((t) => step(t)));
+  if (f.far && out.size === 0) repeats(longest + 1, longestFar);
   return [...out.values()];
 }
 
@@ -330,7 +410,7 @@ function checkChoices(row: Row, ask: Ask, offered: Offered | undefined, problems
   const pictures = (offered?.choices ?? []).length > 0;
   if (pictures && row.shape === undefined) {
     problems.push(
-      `choices: a row of ${cards(row) ? "numbers" : "things"} is answered by its ${cards(row) ? "number" : "thing"}, and its options are no pictures`,
+      `choices: a row of ${cards(row, ask) ? "numbers" : "things"} is answered by its ${cards(row, ask) ? "number" : "thing"}, and its options are no pictures`,
     );
     return;
   }
@@ -392,7 +472,8 @@ function checkRow(row: Row, ask: Ask, q: Obj, g: Obj, problems: Problems): void 
       problems.push(`givens.place: the row draws place ${place}, so the picture answers`);
     if (row.shape !== undefined && place !== undefined)
       (row.tiles ?? []).forEach((t, i) => {
-        const named = t.label !== undefined && /^\d{1,2}$/.test(t.label) ? Number(t.label) : 0;
+        const digits = place > 100 ? /^\d{1,3}$/ : /^\d{1,2}$/;
+        const named = t.label !== undefined && digits.test(t.label) ? Number(t.label) : 0;
         const stands = t.ask ? place : i + 1;
         if (named > 0 && named !== stands)
           problems.push(
@@ -440,6 +521,42 @@ function checkRow(row: Row, ask: Ask, q: Obj, g: Obj, problems: Problems): void 
       problems.push(`question.of: no place of the row holds ${wordOf(of, 2)}`);
   }
 }
+
+/** checkNumber reads a row for place-of-number: number cards alone, none of them the number sought. */
+function checkNumber(scene: PatternScene, g: Obj, problems: Problems): void {
+  if (scene.kind !== "line") {
+    problems.push("scene.kind: place-of-number reads a row of number cards, a line of style row");
+    return;
+  }
+  const row = rowOf(scene, problems);
+  if (!row) return;
+  const odd = row.places.findIndex((p) => p.ask || p.empty);
+  if (odd >= 0) {
+    problems.push(
+      `${row.places[odd]!.path}: place-of-number reads a whole row; leave out the "?" and the empty places`,
+    );
+    return;
+  }
+  if (!cards(row, "place-of-number")) {
+    problems.push("things: place-of-number reads cards of one to three digits");
+    return;
+  }
+  const known = numbersOf(row);
+  const shown = known.find(([, v]) => v === g.number);
+  if (shown)
+    problems.push(
+      `givens.number: the row shows ${g.number} at place ${shown[0] + 1}, so the picture answers`,
+    );
+  for (let p = 1; p <= longestFar; p++)
+    if (partOf(known, p)) {
+      problems.push(`things: the row repeats a part of ${p}, and place-of-number reads a step`);
+      return;
+    }
+}
+
+/** numbersOf are the numbers of a whole row of number cards, each with its place from 0. */
+const numbersOf = (row: Row) =>
+  row.places.map((p, i) => [i, Number((p.cell as { card: string }).card)] as const);
 
 function checkRing(scene: PatternScene, problems: Problems): void {
   if (scene.kind !== "necklace") {
@@ -516,6 +633,7 @@ function check(
       );
     else checkThing(q.of, "question.of", problems);
   }
+  if (ask === "place-of-number") int(g.number, "givens.number", problems, 1, largestFar);
   if (ask === "place-of") int(q.nth, "question.nth", problems, 2, nthMost);
   if (ask === "lands-on") flagOf(q.not, "question.not", problems);
   if (!scene) {
@@ -525,6 +643,7 @@ function check(
   if (problems.length > 0) return problems;
   if (ask === "part-of-ring") checkRing(scene, problems);
   else if (ask === "lands-on") checkLands(scene, problems);
+  else if (ask === "place-of-number") checkNumber(scene, g, problems);
   else {
     const row = rowOf(scene, problems);
     if (row) {
@@ -540,18 +659,31 @@ function check(
 type Mode = "thing" | "number" | "dots" | "tile";
 
 /** featuresOf are the features each place of a row is read by, in the mode the answer takes. */
-function featuresOf(cells: (Thing | Tile | undefined)[], mode: Mode, row: Row): Feature[] {
+function featuresOf(
+  cells: (Thing | Tile | undefined)[],
+  mode: Mode,
+  row: Row,
+  ask: Ask,
+): Feature[] {
+  const far = ask === "at-place" || ask === "how-many-of" || ask === "place-of";
   const of = <T>(f: (c: never) => T) =>
     cells.map((c) => (c === undefined ? undefined : f(c as never)));
-  if (mode === "thing") return [{ values: of((t: Thing) => JSON.stringify(t)) }];
+  if (mode === "thing") return [{ values: of((t: Thing) => JSON.stringify(t)), far }];
   if (mode === "number")
-    return [{ values: of((t: { card: string }) => Number(t.card)), grows: true }];
-  const dots: Feature = { values: of((t: Tile) => t.dots?.count ?? 0), grows: true };
+    return [
+      {
+        values: of((t: { card: string }) => Number(t.card)),
+        grows: true,
+        bends: ask === "at-place",
+        far,
+      },
+    ];
+  const dots: Feature = { values: of((t: Tile) => t.dots?.count ?? 0), grows: true, far };
   if (mode === "dots") return [dots];
   return [
-    { values: of(formOf) },
-    { values: of(coloursOf) },
-    { values: of((t: Tile) => t.turn ?? 0), mod: row.shape === "square" ? 4 : 6 },
+    { values: of(formOf), far },
+    { values: of(coloursOf), far },
+    { values: of((t: Tile) => t.turn ?? 0), mod: row.shape === "square" ? 4 : 6, far },
     dots,
   ];
 }
@@ -594,17 +726,19 @@ function solveRow(
     question.ask === "how-many-of"
       ? "thing"
       : row.shape === undefined
-        ? cards(row)
+        ? cards(row, question.ask)
           ? "number"
           : "thing"
         : choices.length > 0
           ? "tile"
           : "dots";
-  const features = featuresOf(cells, mode, row);
+  const far = question.ask === "at-place" || question.ask === "how-many-of";
+  const most = mode === "dots" ? dotsMost : far ? largestFar : largest;
+  const features = featuresOf(cells, mode, row, question.ask);
   const found = features.map((f) => rules(f, length, row.ring, targets));
   if (found.some((f) => f.length === 0))
     return unsolved(
-      `the row shows no part of up to ${longest} that repeats, nor a steady step, that tells it`,
+      `the row shows no part of up to ${far ? longestFar : longest} that repeats, nor a ${far && mode === "number" ? "steady or growing" : "steady"} step, that tells it`,
       reads,
     );
   const keys = choices.length > 0 ? choiceKeys(choices, row) : [];
@@ -624,7 +758,7 @@ function solveRow(
     const at = vs.map((v) => v[0]!);
     if (mode === "number" || mode === "dots") {
       const n = at[0] as number;
-      return n >= 0 && n <= (mode === "number" ? largest : dotsMost) ? { number: n } : undefined;
+      return n >= 0 && n <= most ? { number: n } : undefined;
     }
     if (mode === "thing") return { thing: JSON.parse(at[0] as string) as Thing };
     const tile = tileOf(at[0] as string, at[1] as string, at[2] as number, at[3] as number);
@@ -639,7 +773,7 @@ function solveRow(
     ? "the row goes on in more than one way"
     : choices.length > 0
       ? "no picture option draws what the row puts there"
-      : `the row would run past ${mode === "number" ? largest : dotsMost} or below none`;
+      : `the row would run past ${most} or below none`;
   return unsolved(why, reads, many ? told.values : []);
 }
 
@@ -653,10 +787,10 @@ function solvePlace(scene: PatternScene, question: { of: Thing; nth: number }): 
   const cells = Array.from({ length: farthest }, (_, i) => row.places[i]?.cell);
   const targets = cells.map((_, i) => i);
   const of = JSON.stringify(question.of);
-  const runs = rules(featuresOf(cells, "thing", row)[0]!, farthest, false, targets);
+  const runs = rules(featuresOf(cells, "thing", row, "place-of")[0]!, farthest, false, targets);
   if (runs.length === 0)
     return unsolved(
-      `the row shows no part of up to ${longest} that repeats, which tells it`,
+      `the row shows no part of up to ${longestFar} that repeats, which tells it`,
       reads,
     );
   const places = runs.map((values) => {
@@ -674,6 +808,22 @@ function solvePlace(scene: PatternScene, question: { of: Thing; nth: number }): 
     `copy ${question.nth} of ${wordOf(question.of, 2)} stands past place ${farthest}`,
     reads,
   );
+}
+
+/** solveNumber runs a row of number cards on by its step and finds the place of a number. */
+function solveNumber(scene: PatternScene, g: PatternGivens): Proof {
+  const row = rowOf(scene, [])!;
+  const reads = row.places.map((p) => p.path);
+  const known = numbersOf(row);
+  const at = steady(known) ?? bending(known);
+  if (!at) return unsolved("the row shows no steady or growing step, which tells it", reads);
+  const places = Array.from({ length: numberPlaces - known.length }, (_, k) => known.length + k)
+    .filter((i) => at(i) === g.number)
+    .map((i): Value => ({ number: i + 1 }));
+  if (places.length === 1) return solved(places[0]!, reads);
+  if (places.length > 1)
+    return unsolved(`${g.number} stands at more than one place`, reads, places);
+  return unsolved(`the row does not come to ${g.number} by place ${numberPlaces}`, reads);
 }
 
 function solveRing(scene: NecklaceScene): Proof {
@@ -721,6 +871,7 @@ function solve(
   if (question.ask === "part-of-ring") return solveRing(scene as NecklaceScene);
   if (question.ask === "lands-on") return solveLands(scene as LineScene, question);
   if (question.ask === "place-of") return solvePlace(scene, question);
+  if (question.ask === "place-of-number") return solveNumber(scene, givens ?? {});
   return solveRow(scene, question, givens ?? {}, (offered?.choices ?? []) as TilesScene[]);
 }
 

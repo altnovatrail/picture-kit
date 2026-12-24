@@ -1,8 +1,11 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { listRu } from "../ru.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { wordOf } from "../things.ts";
@@ -40,6 +43,13 @@ import {
  * as "?" — a mover's speed or start, a span, a mark's time, the current or the ring's length —
  * and the words say the "?" in its place, never the value.
  *
+ * rate "each" writes what a mover goes, and a current, as "4 m each minute" by unit and per, and
+ * "? m each minute" where ask hides it, in the picture and in the words, which then name no speed;
+ * left out, they write "4 m/min". open, of a road alone, says at which ends the road runs on past
+ * its first or its last place, "left", "right" or "both", drawn fading out: a mover does not stop
+ * at an open end, and may stand at it and go off that way. A road has two places or more, an open
+ * one, as a ring, one or more.
+ *
  * A question that reads a value off the picture — a distance on a span, a speed on an arrow, a
  * time on a mark — has it in the words too, which say every value the picture writes.
  */
@@ -51,6 +61,10 @@ export const timeUnits = ["h", "min", "s"] as const;
 export type TimeUnit = (typeof timeUnits)[number];
 export const lineWays = ["right", "left"] as const;
 export const ringWays = ["clockwise", "anticlockwise"] as const;
+/** The ends at which a road runs on: past its first place, its last place or both. */
+export const openEnds = ["left", "right", "both"] as const;
+/** How a scene writes what a mover goes in a unit of time, but for the short "4 m/min". */
+export const rates = ["each"] as const;
 export type Way = (typeof lineWays)[number] | (typeof ringWays)[number];
 
 export type MotionPlace = { at: number; label: string; thing?: string };
@@ -69,8 +83,10 @@ export type MotionScene = {
   track?: Track;
   unit?: DistanceUnit;
   per?: TimeUnit;
+  rate?: (typeof rates)[number];
   clock?: string;
   length?: number;
+  open?: (typeof openEnds)[number];
   places: MotionPlace[];
   spans?: MotionSpan[];
   current?: { speed: number; way: "right" | "left" };
@@ -106,6 +122,10 @@ export const trackOf = (s: MotionScene): Track => s.track ?? "road";
 export const unitOf = (s: MotionScene): DistanceUnit => s.unit ?? "km";
 export const perOf = (s: MotionScene): TimeUnit => s.per ?? "h";
 export const isRing = (s: MotionScene): boolean => trackOf(s) === "ring";
+
+/** isOpen tells whether the road runs on past its first place, on the left, or its last. */
+export const isOpen = (s: MotionScene, side: "left" | "right"): boolean =>
+  s.open === side || s.open === "both";
 
 /** placeIndex is the index of the place a label names, or -1. */
 export function placeIndex(s: MotionScene, label: string): number {
@@ -153,7 +173,7 @@ export function velocity(s: MotionScene, i: number, own: Q, current: Q | undefin
 /**
  * runWith is a mover's run from given values: the positions of the places, its own speed, its
  * start and the current. On a road or a river it stops at the end it goes to: the first place or
- * the last.
+ * the last, but on a road open at that end it goes on.
  */
 export function runWith(
   s: MotionScene,
@@ -166,8 +186,9 @@ export function runWith(
   const m = s.movers[i]!;
   const p0 = pos(placeIndex(s, m.from));
   const u = velocity(s, i, own, current);
-  if (isRing(s) || sign(u) === 0) return { p0, u, s: start };
-  const end = sign(u) > 0 ? pos(s.places.length - 1) : pos(0);
+  const right = sign(u) > 0;
+  if (isRing(s) || sign(u) === 0 || isOpen(s, right ? "right" : "left")) return { p0, u, s: start };
+  const end = right ? pos(s.places.length - 1) : pos(0);
   return { p0, u, s: start, e: add(start, div(sub(end, p0), u)) };
 }
 
@@ -213,55 +234,77 @@ export function clockText(minutes: number): string {
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 }
 
+const unitsRu = { km: "км", m: "м", h: "ч", min: "мин", s: "с" } as const;
+/** What each unit of time is in full: after "each", and in Russian after «в». */
+const eachUnit = { h: "hour", min: "minute", s: "second" } as const;
+const eachUnitRu = { h: "час", min: "минуту", s: "секунду" } as const;
+
+const inRu = (tongue: Tongue): boolean => tongue.lang === "ru";
+const unitWord = (unit: DistanceUnit | TimeUnit, tongue: Tongue): string =>
+  inRu(tongue) ? unitsRu[unit] : unit;
+/** numberWord writes a number as the language does: "1.5", in Russian "1,5". */
+const numberWord = (words: string, tongue: Tongue): string =>
+  inRu(tongue) ? words.replace(".", ",") : words;
+
 /**
  * timeText writes a time after the start of the scene as the picture does: a clock time when the
  * scene has a clock, else a number of its unit with at most two decimals; undefined when it
  * cannot — a clock time that is not a whole minute, or more decimals.
  */
-export function timeText(s: MotionScene, t: Q): string | undefined {
+export function timeText(s: MotionScene, t: Q, tongue = english): string | undefined {
   if (s.clock !== undefined) {
     const minutes = add(q(minutesOf(s.clock)), div(mul(t, q(seconds[perOf(s)])), q(60)));
     if (minutes.d !== 1n) return undefined;
     return clockText(Number(minutes.n));
   }
   if (mul(t, q(100)).d !== 1n) return undefined;
-  return `${write(t)} ${perOf(s)}`;
+  return `${numberWord(write(t), tongue)} ${unitWord(perOf(s), tongue)}`;
 }
 
-/** speedText writes a speed with its units: "60 km/h", "5 m/s". */
-export function speedText(s: MotionScene, speed: number | string): string {
-  return `${speed} ${unitOf(s)}/${perOf(s)}`;
+/** speedText writes a speed with its units: "60 km/h", or with rate "each" "60 km each hour". */
+export function speedText(s: MotionScene, speed: number | "?", tongue = english): string {
+  const unit = `${numberWord(String(speed), tongue)} ${unitWord(unitOf(s), tongue)}`;
+  if (s.rate !== "each") return `${unit}/${unitWord(perOf(s), tongue)}`;
+  return inRu(tongue) ? `${unit} в ${eachUnitRu[perOf(s)]}` : `${unit} each ${eachUnit[perOf(s)]}`;
 }
 
-function startText(s: MotionScene, m: Mover, i: number): string | undefined {
+function startText(s: MotionScene, m: Mover, i: number, tongue: Tongue): string | undefined {
   const asked = isAsked(s, "start", i);
   if (s.clock !== undefined) return asked ? "?" : timeText(s, dec(m.start ?? 0));
-  if (asked) return "? later";
-  if (!m.start) return undefined;
-  return `${write(dec(m.start))} ${perOf(s)} later`;
+  if (!asked && !m.start) return undefined;
+  const after = asked ? "?" : timeText(s, dec(m.start!), tongue)!;
+  return inRu(tongue) ? `через ${after}` : `${after} later`;
 }
 
-function speedLabel(s: MotionScene, m: Mover, i: number): string {
-  if (isAsked(s, "speed", i)) return speedText(s, "?");
-  if (m.speed === 0) return "drifts";
-  return speedText(s, m.speed);
+function speedLabel(s: MotionScene, m: Mover, i: number, tongue: Tongue): string {
+  if (isAsked(s, "speed", i)) return speedText(s, "?", tongue);
+  if (m.speed === 0) return inRu(tongue) ? "по течению" : "drifts";
+  return speedText(s, m.speed, tongue);
 }
 
-function markLabel(s: MotionScene, j: number): string {
+function markLabel(s: MotionScene, j: number, tongue: Tongue): string {
   if (isAsked(s, "mark", j)) return "?";
-  const t = timeText(s, markTime(s, j)!)!;
-  return s.clock !== undefined ? t : `after ${t}`;
+  const t = timeText(s, markTime(s, j)!, tongue)!;
+  if (s.clock !== undefined) return t;
+  return inRu(tongue) ? `через ${t}` : `after ${t}`;
 }
 
-function spanLabel(s: MotionScene, k: number): string {
+function spanLabel(s: MotionScene, k: number, tongue: Tongue): string {
   if (isAsked(s, "span", k)) return "?";
-  return `${write(spanLength(s, k))} ${unitOf(s)}`;
+  return `${write(spanLength(s, k))} ${unitWord(unitOf(s), tongue)}`;
+}
+
+function currentLabel(s: MotionScene, tongue: Tongue): string {
+  const word = inRu(tongue) ? "течение" : "current";
+  if (s.ask === "current") return s.rate ? `${word} ${speedText(s, "?", tongue)}` : `${word} ?`;
+  return `${word} ${speedText(s, s.current!.speed, tongue)}`;
 }
 
 /** moverWord is a mover's object in words: "car", "log raft" for a log on a river. */
-function moverWord(s: MotionScene, m: Mover): string {
-  if (m.thing === "nature.wood" && trackOf(s) === "river") return "log raft";
-  return wordOf(m.thing);
+function moverWord(s: MotionScene, m: Mover, tongue = english): string {
+  if (m.thing === "nature.wood" && trackOf(s) === "river")
+    return inRu(tongue) ? "плот" : "log raft";
+  return wordOf(m.thing, 1, tongue);
 }
 
 /** nameOf names a mover in the words: its label, or "the car" when no other mover is a car. */
@@ -293,7 +336,8 @@ function number2(
 function checkPlaces(scene: Obj, track: Track, problems: Problems): void {
   const ring = track === "ring";
   const length = ring ? (scene.length as number) : farthest + 1;
-  const places = list(scene.places, "places", problems, ring ? 1 : 2, mostPlaces);
+  const least = ring || scene.open !== undefined ? 1 : 2;
+  const places = list(scene.places, "places", problems, least, mostPlaces);
   const labels = new Set<string>();
   let last = -1;
   places.forEach((p, i) => {
@@ -381,9 +425,12 @@ function checkMovers(scene: Obj, track: Track, problems: Problems): void {
       problems.push(`${path}.speed: only on a river does a mover drift with no speed of its own`);
     const at = labels.indexOf(m.from as string);
     if (track !== "ring") {
-      const out = (m.way === "right" && at === labels.length - 1) || (m.way === "left" && at === 0);
-      if (out)
-        problems.push(`${path}.way: it stands at the end of the ${track} and would go off it`);
+      const end = m.way === "right" ? labels.length - 1 : 0;
+      const open = scene.open === m.way || scene.open === "both";
+      if (at === end && !open)
+        problems.push(
+          `${path}.way: it stands at the end of the ${track} and would go off it${track === "road" ? `; a road open ${m.way} runs on` : ""}`,
+        );
     }
   });
   const named = (movers as Obj[]).filter((m) => isObj(m) && m.label !== undefined).length;
@@ -492,6 +539,12 @@ const thingSize = 34;
 const pillHeight = 24;
 const widest = 616;
 const placeGap = 44;
+/** The room of a line of a mover's words on a ring with rate. */
+const rateLine = 20;
+/** An open end: the road past its place, then the steps it fades out in, each a dash of its line. */
+const openStub = 14;
+const fadeStep = 24;
+const fadeSteps = 4;
 
 /** The colour of each mover's arrow, so that a ring tells them apart. */
 const moverColors: readonly ColorName[] = ["red", "blue", "green", "purple"];
@@ -551,33 +604,45 @@ type Reach = { f: number; left: number; right: number };
 
 type Glyph = { start?: string; speed: string; name?: string };
 
-function glyphOf(s: MotionScene, i: number): Glyph {
+function glyphOf(s: MotionScene, i: number, tongue: Tongue): Glyph {
   const m = s.movers[i]!;
-  const start = startText(s, m, i);
+  const start = startText(s, m, i, tongue);
   return {
-    speed: speedLabel(s, m, i),
+    speed: speedLabel(s, m, i, tongue),
     ...(start === undefined ? {} : { start }),
-    ...(m.label === undefined ? {} : { name: m.label }),
+    ...(m.label === undefined ? {} : { name: tongue.own(m.label) }),
   };
 }
 
+/**
+ * arrowOf is how long the arrows of a road are, all of one length, so that none looks faster: with
+ * rate, or in a language with longer words than English, at least as long as the widest words over
+ * one, which would else run over its mover.
+ */
+function arrowOf(s: MotionScene, tongue: Tongue): number {
+  if (!s.rate && tongue.lang === "en") return arrowLength;
+  const labels = s.movers.map((m, i) => textWidth(speedLabel(s, m, i, tongue), speedSize) + 6);
+  return Math.max(arrowLength, ...labels);
+}
+
 /** glyphReach is how far a mover's drawing reaches behind it and ahead of it on a road. */
-function glyphReach(g: Glyph): { back: number; ahead: number } {
+function glyphReach(g: Glyph, arrow: number): { back: number; ahead: number } {
   const half = emojiSize / 2;
   const name = g.name ? textWidth(g.name, smallSize) / 2 + 2 : 0;
   const back = Math.max(half, name) + (g.start ? 6 + textWidth(g.start, smallSize) : 0);
   const label = textWidth(g.speed, speedSize) + 4;
-  const ahead = half + 6 + Math.max(arrowLength, label);
+  const ahead = half + 6 + Math.max(arrow, label);
   return { back, ahead: Math.max(ahead, name) };
 }
 
-function markReach(s: MotionScene, j: number): number {
-  return Math.max(ghostSize / 2, textWidth(markLabel(s, j), smallSize) / 2 + 2);
+function markReach(s: MotionScene, j: number, tongue: Tongue): number {
+  return Math.max(ghostSize / 2, textWidth(markLabel(s, j, tongue), smallSize) / 2 + 2);
 }
 
 type RoadLayout = {
-  x0: number;
-  length: number;
+  /** Where the road is drawn from and to, past its first and its last place. */
+  from: number;
+  to: number;
   xs: number[];
   rows: number[];
   rowCount: number;
@@ -590,7 +655,7 @@ type RoadLayout = {
 function fractionOf(s: MotionScene, at: number): number {
   const first = s.places[0]!.at;
   const last = s.places[s.places.length - 1]!.at;
-  return (at - first) / (last - first);
+  return last === first ? 0 : (at - first) / (last - first);
 }
 
 /**
@@ -610,23 +675,26 @@ function boxesMeet(a: { l: number; r: number }, b: { l: number; r: number }): bo
   return a.l < b.r && b.l < a.r;
 }
 
-function roadLayout(s: MotionScene): RoadLayout {
+function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
   const problems: string[] = [];
   const things = s.places.some((p) => p.thing !== undefined);
   const items: Reach[] = s.places.map((p) => {
-    const w = Math.max(textWidth(p.label, labelSize), things ? thingSize : 0) / 2 + 2;
+    const w = Math.max(textWidth(tongue.own(p.label), labelSize), things ? thingSize : 0) / 2 + 2;
     return { f: fractionOf(s, p.at), left: w, right: w };
   });
-  items.push({ f: 0, left: 20, right: 0 }, { f: 1, left: 0, right: 20 });
+  const last = s.places.length > 1 ? 1 : 0;
+  const past = (side: "left" | "right") => (isOpen(s, side) ? openStub + fadeSteps * fadeStep : 20);
+  items.push({ f: 0, left: past("left"), right: 0 }, { f: last, left: 0, right: past("right") });
+  const arrow = arrowOf(s, tongue);
   const movers = s.movers.map((m, i) => {
-    const r = glyphReach(glyphOf(s, i));
+    const r = glyphReach(glyphOf(s, i, tongue), arrow);
     const f = fractionOf(s, s.places[placeIndex(s, m.from)]!.at);
     return wayOf(m.way) > 0
       ? { f, left: r.back, right: r.ahead }
       : { f, left: r.ahead, right: r.back };
   });
   const marks = (s.marks ?? []).map((k, j) => {
-    const w = markReach(s, j);
+    const w = markReach(s, j, tongue);
     return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w, right: w };
   });
   items.push(...movers, ...marks);
@@ -667,8 +735,8 @@ function roadLayout(s: MotionScene): RoadLayout {
   const width = Math.max(...items.map((it) => x0 + it.f * length + it.right)) + margin;
   const tall = s.movers.some((m) => m.label !== undefined) || (s.marks ?? []).length > 0;
   return {
-    x0,
-    length,
+    from: isOpen(s, "left") ? margin : x0 - 20,
+    to: isOpen(s, "right") ? width - margin : x0 + length * last + 20,
     xs,
     rows,
     rowCount: spans.length,
@@ -758,16 +826,23 @@ function pill(pen: Pen, cx: number, cy: number, words: string, edge: string, cls
   pen.add("</g>");
 }
 
-function drawGlyph(pen: Pen, s: MotionScene, i: number, x: number, cy: number): void {
+function drawGlyph(
+  pen: Pen,
+  s: MotionScene,
+  i: number,
+  x: number,
+  cy: number,
+  arrow: number,
+): void {
   const m = s.movers[i]!;
-  const g = glyphOf(s, i);
+  const g = glyphOf(s, i, pen.tongue);
   const way = wayOf(m.way);
   const color = colors[moverColors[i]!];
   pen.add('<g class="mover">');
   drawFacing(pen, m.thing, x, cy, emojiSize, way);
   pen.add("</g>");
   const a0 = x + way * (emojiSize / 2 + 6);
-  const a1 = a0 + way * arrowLength;
+  const a1 = a0 + way * arrow;
   stroke(pen, `M${n(a0)} ${n(cy + 6)}H${n(a1 - way * 10)}`, color.fill, 4, "way");
   arrowHead(pen, { x: a1, y: cy + 6 }, { x: way, y: 0 }, color.fill, 13);
   pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: speedSize });
@@ -787,15 +862,69 @@ function drawGhost(pen: Pen, s: MotionScene, j: number, x: number, cy: number): 
   pen.add('<g class="mark" opacity="0.5">');
   drawFacing(pen, m.thing, x, cy, ghostSize, wayOf(m.way));
   pen.add("</g>");
-  pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j), {
+  pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j, pen.tongue), {
     size: smallSize,
     fill: colors[moverColors[k.mover]!].dark,
   });
 }
 
+/**
+ * drawOpenRoad draws a road that runs on past an end, or both: its outline stops there, and the
+ * road goes on in steps, each fainter than the one before.
+ */
+function drawOpenRoad(pen: Pen, s: MotionScene, x0: number, x1: number, top: number, h: number) {
+  const fade = fadeSteps * fadeStep;
+  const [left, right] = [isOpen(s, "left"), isOpen(s, "right")];
+  const [b0, b1] = [left ? x0 + fade : x0, right ? x1 - fade : x1];
+  const slab = (from: number, to: number, outlined: string, dash: string, cls?: string) => {
+    pen.el("rect", {
+      x: from,
+      y: top,
+      width: to - from,
+      height: h,
+      fill: "#6b7383",
+      ...(cls ? { class: cls } : {}),
+    });
+    pen.el("path", {
+      d: outlined,
+      fill: "none",
+      stroke: ink,
+      "stroke-width": outline,
+      "stroke-linejoin": "round",
+    });
+    pen.el("path", {
+      d: dash,
+      stroke: "#ffffff",
+      "stroke-width": 2.5,
+      "stroke-dasharray": "14 10",
+    });
+  };
+  const low = top + h;
+  const middle = top + h / 2;
+  const along = (y: number, from: number, to: number) => `M${n(from)} ${n(y)}H${n(to)}`;
+  const both = (from: number, to: number) => along(top, from, to) + along(low, from, to);
+  const closed = left
+    ? right
+      ? ""
+      : `M${n(b1)} ${n(top)}V${n(low)}`
+    : `M${n(b0)} ${n(top)}V${n(low)}`;
+  slab(b0, b1, both(b0, b1) + closed, along(middle, b0 + 10, right ? b1 : b1 - 10), "road");
+  for (const side of [...(left ? [-1] : []), ...(right ? [1] : [])])
+    for (let k = 0; k < fadeSteps; k++) {
+      const from = side > 0 ? b1 + k * fadeStep : b0 - (k + 1) * fadeStep;
+      pen.add(`<g opacity="${n(1 - (k + 1) / (fadeSteps + 1))}">`);
+      slab(from, from + fadeStep, both(from, from + fadeStep), along(middle, from + 5, from + 19));
+      pen.add("</g>");
+    }
+}
+
 function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: number): number {
   const river = trackOf(s) === "river";
   const h = river ? 48 : 26;
+  if (s.open) {
+    drawOpenRoad(pen, s, x0, x1, top, h);
+    return h;
+  }
   pen.el("rect", {
     x: x0,
     y: top,
@@ -817,7 +946,7 @@ function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: num
     return h;
   }
   const way = wayOf(s.current!.way);
-  const label = s.ask === "current" ? "current ?" : `current ${speedText(s, s.current!.speed)}`;
+  const label = currentLabel(s, pen.tongue);
   const mid = (x0 + x1) / 2;
   const w = textWidth(label, 16) + 16;
   for (const x of [x0 + 34, mid - w / 2 - 40, mid + w / 2 + 40, x1 - 34]) {
@@ -830,18 +959,19 @@ function drawRoadBand(pen: Pen, s: MotionScene, x0: number, x1: number, top: num
 }
 
 function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
-  const lay = roadLayout(s);
-  const { x0, length, xs, rowHeight } = lay;
+  const lay = roadLayout(s, pen.tongue);
+  const { xs, rowHeight } = lay;
   const top = margin + 4;
   const rowY = (row: number) => top + (lay.rowCount - 1 - row) * rowHeight + 26;
+  const arrow = arrowOf(s, pen.tongue);
   s.movers.forEach((m, i) => {
-    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!));
+    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!), arrow);
   });
   (s.marks ?? []).forEach((k, j) => {
     drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.rows[k.mover]!));
   });
   const roadTop = top + lay.rowCount * rowHeight + 6;
-  const h = drawRoadBand(pen, s, x0 - 20, x0 + length + 20, roadTop);
+  const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop);
   const river = trackOf(s) === "river";
   const things = s.places.some((p) => p.thing !== undefined);
   let y = roadTop + h;
@@ -870,7 +1000,9 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
       });
     pen.add("</g>");
     if (p.thing) pen.emoji(objects[p.thing]!.code, x, y + 8 + thingSize / 2, thingSize);
-    pen.text(x, y + (things ? thingSize + 8 : 0) + 18, p.label, { size: labelSize });
+    pen.text(x, y + (things ? thingSize + 8 : 0) + 18, pen.tongue.own(p.label), {
+      size: labelSize,
+    });
   });
   y += (things ? thingSize + 8 : 0) + 30;
   const ends = spanEnds(s);
@@ -886,7 +1018,7 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
       "stroke-linecap": "round",
       class: "span",
     });
-    pill(pen, (lo + hi) / 2, cy, spanLabel(s, k), colors.purple.fill, "length");
+    pill(pen, (lo + hi) / 2, cy, spanLabel(s, k, pen.tongue), colors.purple.fill, "length");
   });
   const deepest = ends.length === 0 ? -1 : Math.max(...levels);
   const bottom = ends.length === 0 ? y : y + 14 + deepest * 32 + pillHeight / 2;
@@ -897,6 +1029,9 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
 
 /** The half width of a lane of the ring; the track is two lanes, inner and outer. */
 const lane = 17;
+/** The radius of a ring's middle line, and the most it grows to for the words of a language. */
+const ringRadius = 140;
+const ringMost = 190;
 const ringEmoji = 26;
 /** A mover on the ring stands on a white disc, so that a dark emoji reads on the dark track. */
 const disc = 16;
@@ -974,11 +1109,41 @@ function ringMovers(s: MotionScene, r: number): RingMover[] {
   });
 }
 
+/**
+ * rateWords puts a mover's name and start over its "4 m each minute", too long to stand inside the
+ * ring beside another's, outside its arrow, from the radius given on.
+ */
+function rateWords(
+  rm: RingMover,
+  from: number,
+  name: string,
+  speed: string,
+): { part: Part; reach: number } {
+  const lines = [
+    ...(name ? [{ words: name, size: smallSize, fill: ink }] : []),
+    { words: speed, size: speedSize, fill: colors[moverColors[rm.i]!].dark },
+  ];
+  const w = Math.max(...lines.map((l) => textWidth(l.words, l.size))) + 6;
+  const h = lines.length * rateLine;
+  const angle = (rm.a0 + rm.a1) / 2;
+  const c = outside(from, angle, w, h);
+  const part: Part = {
+    box: boxAt(c, w, h),
+    owner: `movers[${rm.i}]`,
+    draw: (pen) => {
+      lines.forEach(({ words, size, fill }, k) => {
+        pen.text(c.x, c.y + (k - (lines.length - 1) / 2) * rateLine, words, { size, fill });
+      });
+    },
+  };
+  return { part, reach: beyond(c, angle, w, h) + 4 };
+}
+
 /** ringParts lays out a ring centred on 0, 0: what stands outside it, inside it and round it. */
-function ringParts(s: MotionScene, r: number): RingParts {
+function ringParts(s: MotionScene, r: number, tongue: Tongue): RingParts {
   const parts: Part[] = [];
   const edge = r + 2 * lane;
-  const arcs = ringArcs(s, edge);
+  const arcs = ringArcs(s, edge, tongue);
   const levels = Math.max(0, ...arcs.map((a) => a.level + 1));
   const base =
     levels > 0 ? edge + spanGap + (levels - 1) * spanLevel + pillHeight / 2 + 6 : edge + 4;
@@ -989,13 +1154,14 @@ function ringParts(s: MotionScene, r: number): RingParts {
   const reach = s.places.map(() => base);
   s.places.forEach((p, i) => {
     const a = angleOf(s, p.at);
-    const lw = textWidth(p.label, labelSize) + 4;
+    const words = tongue.own(p.label);
+    const lw = textWidth(words, labelSize) + 4;
     const lc = outside(reach[i]!, a, lw, 24);
     reach[i] = beyond(lc, a, lw, 24) + 4;
     parts.push({
       box: boxAt(lc, lw, 24),
       owner: `places[${i}]`,
-      draw: (pen) => pen.text(lc.x, lc.y, p.label, { size: labelSize }),
+      draw: (pen) => pen.text(lc.x, lc.y, words, { size: labelSize }),
     });
     if (p.thing) {
       const tc = outside(reach[i]!, a, thingSize, thingSize);
@@ -1009,7 +1175,7 @@ function ringParts(s: MotionScene, r: number): RingParts {
     }
     const marks = (s.marks ?? []).flatMap((k, j) => (k.at === p.label ? [j] : []));
     for (const j of marks) {
-      const label = markLabel(s, j);
+      const label = markLabel(s, j, tongue);
       const w = Math.max(ghostSize, textWidth(label, smallSize) + 4);
       const h = ghostSize + 20;
       const c = outside(reach[i]!, a, w, h);
@@ -1022,9 +1188,20 @@ function ringParts(s: MotionScene, r: number): RingParts {
     }
   });
   const movers = ringMovers(s, r);
+  const rated = new Map<string, number>();
   for (const rm of movers) {
-    const g = glyphOf(s, rm.i);
+    const g = glyphOf(s, rm.i, tongue);
     const color = colors[moverColors[rm.i]!].dark;
+    const below = [g.name, g.start].filter((t): t is string => t !== undefined).join(", ");
+    if (s.rate) {
+      // Two that go one way from one place have their words one further out than the other.
+      const m = s.movers[rm.i]!;
+      const key = `${m.from}|${m.way}`;
+      const { part, reach } = rateWords(rm, rated.get(key) ?? base, below, g.speed);
+      rated.set(key, reach);
+      parts.push(part);
+      continue;
+    }
     const place = (words: string, angle: number, size: number, fill: string) => {
       const w = textWidth(words, size) + 6;
       const c = rm.outer
@@ -1038,7 +1215,6 @@ function ringParts(s: MotionScene, r: number): RingParts {
       return c;
     };
     place(g.speed, (rm.a0 + rm.a1) / 2, speedSize, color);
-    const below = [g.name, g.start].filter((t): t is string => t !== undefined).join(", ");
     if (below) place(below, rm.a, smallSize, ink);
   }
   return { r, parts, movers, arcs };
@@ -1050,12 +1226,12 @@ type Arc = { ra: number; a0: number; a1: number; label: string; at: P; level: nu
  * ringArcs lays the spans round the ring just outside the track, clockwise from one place to the
  * other; spans that share a stretch of the ring go one level further out.
  */
-function ringArcs(s: MotionScene, edge: number): Arc[] {
+function ringArcs(s: MotionScene, edge: number, tongue: Tongue): Arc[] {
   const arcs = (s.spans ?? []).map((sp, k) => {
     const a0 = angleOf(s, s.places[placeIndex(s, sp.from)]!.at);
     let a1 = angleOf(s, s.places[placeIndex(s, sp.to)]!.at);
     if (a1 <= a0) a1 += 2 * Math.PI;
-    return { ra: 0, a0, a1, label: spanLabel(s, k), at: { x: 0, y: 0 }, level: 0 };
+    return { ra: 0, a0, a1, label: spanLabel(s, k, tongue), at: { x: 0, y: 0 }, level: 0 };
   });
   arcs.forEach((arc, i) => {
     const meets = (o: Arc) =>
@@ -1069,9 +1245,10 @@ function ringArcs(s: MotionScene, edge: number): Arc[] {
   return arcs;
 }
 
-function ringCentre(s: MotionScene): { top: string; bottom: string; w: number } {
-  const top = s.ask === "length" ? `? ${unitOf(s)}` : `${s.length} ${unitOf(s)}`;
-  return { top, bottom: "round", w: Math.max(textWidth(top, 18), textWidth("round", 15)) + 8 };
+function ringCentre(s: MotionScene, tongue: Tongue): { top: string; bottom: string; w: number } {
+  const top = `${s.ask === "length" ? "?" : s.length} ${unitWord(unitOf(s), tongue)}`;
+  const bottom = inRu(tongue) ? "по кругу" : "round";
+  return { top, bottom, w: Math.max(textWidth(top, 18), textWidth(bottom, 15)) + 8 };
 }
 
 type RingLayout = {
@@ -1083,7 +1260,21 @@ type RingLayout = {
   problems: string[];
 };
 
-function ringLayout(s: MotionScene): RingLayout {
+/**
+ * ringLayout lays a ring out at its size; in a language whose words are longer than the English the
+ * check laid out, at the first larger size that keeps them apart.
+ */
+function ringLayout(s: MotionScene, tongue: Tongue): RingLayout {
+  const usual = ringLayoutAt(s, tongue, ringRadius);
+  if (tongue.lang === "en" || usual.problems.length === 0) return usual;
+  for (let r = ringRadius + 10; r <= ringMost; r += 10) {
+    const larger = ringLayoutAt(s, tongue, r);
+    if (larger.problems.length === 0) return larger;
+  }
+  return usual;
+}
+
+function ringLayoutAt(s: MotionScene, tongue: Tongue, radius: number): RingLayout {
   const problems: string[] = [];
   const extent = (p: RingParts) => {
     const boxes = [
@@ -1098,10 +1289,10 @@ function ringLayout(s: MotionScene): RingLayout {
       y1: Math.max(radius, ...boxes.map((b) => b.y1)),
     };
   };
-  let ring = ringParts(s, 140);
+  let ring = ringParts(s, radius, tongue);
   let e = extent(ring);
   while (e.x1 - e.x0 > widest && ring.r > 110) {
-    ring = ringParts(s, ring.r - 8);
+    ring = ringParts(s, ring.r - 8, tongue);
     e = extent(ring);
   }
   if (e.x1 - e.x0 > widest)
@@ -1128,7 +1319,7 @@ function ringLayout(s: MotionScene): RingLayout {
               : "move the places further apart round the ring"
           }`,
         );
-  const centre = boxAt({ x: 0, y: 0 }, ringCentre(s).w, 46);
+  const centre = boxAt({ x: 0, y: 0 }, ringCentre(s, tongue).w, 46);
   for (const p of parts)
     if (overlap(p.box, centre))
       problems.push(`${p.owner}: is drawn over the length in the middle of the ring`);
@@ -1168,7 +1359,7 @@ function ringLayout(s: MotionScene): RingLayout {
 }
 
 function drawRing(s: MotionScene, pen: Pen): { width: number; height: number } {
-  const lay = ringLayout(s);
+  const lay = ringLayout(s, pen.tongue);
   const { r, parts, movers, arcs } = lay.ring;
   const sub = pen.sub();
   sub.el("circle", {
@@ -1236,7 +1427,7 @@ function drawRing(s: MotionScene, pen: Pen): { width: number; height: number } {
     sub.add("</g>");
   }
   for (const part of parts) part.draw(sub);
-  for (const [k, arc] of arcs.entries()) {
+  for (const arc of arcs) {
     const p0 = polar(arc.ra, arc.a0);
     const p1 = polar(arc.ra, arc.a1);
     const large = arc.a1 - arc.a0 > Math.PI ? 1 : 0;
@@ -1258,9 +1449,9 @@ function drawRing(s: MotionScene, pen: Pen): { width: number; height: number } {
         "stroke-linecap": "round",
       });
     }
-    pill(sub, arc.at.x, arc.at.y, spanLabel(s, k), colors.purple.fill, "length");
+    pill(sub, arc.at.x, arc.at.y, arc.label, colors.purple.fill, "length");
   }
-  const c = ringCentre(s);
+  const c = ringCentre(s, pen.tongue);
   sub.text(0, -9, c.top, { size: 18 });
   sub.text(0, 12, c.bottom, { size: 15, weight: 600 });
   pen.place(sub, lay.cx, lay.cy);
@@ -1276,18 +1467,49 @@ function sayPlaces(s: MotionScene): string {
   const track = trackOf(s);
   if (track === "ring") return `Places on it, clockwise from the top: ${listOf(said)}.`;
   if (track === "river") return `Piers along it, from left to right: ${listOf(said)}.`;
-  return `A straight road from ${s.places[0]!.label} on the left to ${s.places[s.places.length - 1]!.label} on the right. Places along it, from left to right: ${listOf(said)}.`;
+  if (said.length === 1) return `${sayRoad(s)} One place on it: ${said[0]}.`;
+  return `${sayRoad(s)} Places along it, from left to right: ${listOf(said)}.`;
+}
+
+/** sayRoad says where a road goes from and to, and at which ends it runs on. */
+function sayRoad(s: MotionScene): string {
+  const first = s.places[0]!.label;
+  const last = s.places[s.places.length - 1]!.label;
+  if (s.places.length === 1) {
+    if (s.open === "both") return `A straight road that runs on past ${first} both ways.`;
+    return `A straight road that starts at ${first} and runs on to the ${s.open}.`;
+  }
+  if (s.open === "both")
+    return `A straight road that runs on past ${first} on the left and past ${last} on the right.`;
+  if (s.open === "right")
+    return `A straight road from ${first} on the left that runs on past ${last} on the right.`;
+  if (s.open === "left")
+    return `A straight road from ${last} on the right that runs on past ${first} on the left.`;
+  return `A straight road from ${first} on the left to ${last} on the right.`;
 }
 
 function saySpans(s: MotionScene): string | undefined {
   if (!s.spans) return undefined;
   const said = s.spans.map((sp, k) => {
-    const value = isAsked(s, "span", k) ? "a question mark" : spanLabel(s, k);
+    const value = isAsked(s, "span", k) ? "a question mark" : spanLabel(s, k, english);
     return isRing(s)
       ? `clockwise from ${sp.from} to ${sp.to}, ${value}`
       : `from ${sp.from} to ${sp.to}, ${value}`;
   });
   return `Distances: ${said.join("; ")}.`;
+}
+
+/** sayGoes says how fast a mover goes; with rate, how far in a unit of time, and never "speed". */
+function sayGoes(s: MotionScene, i: number): string {
+  const m = s.movers[i]!;
+  const still = trackOf(s) === "river" ? " in still water" : "";
+  if (m.speed === 0)
+    return s.rate
+      ? "drifting with the current"
+      : "with no speed of its own, drifting with the current";
+  if (s.rate) return `${speedLabel(s, m, i, english)}${still}`;
+  if (isAsked(s, "speed", i)) return "at a speed shown as a question mark";
+  return `at ${speedText(s, m.speed)}${still}`;
 }
 
 function sayMover(s: MotionScene, i: number): string {
@@ -1296,13 +1518,9 @@ function sayMover(s: MotionScene, i: number): string {
   const who = m.label === undefined ? capital(article(word)) : `${m.label}, ${article(word)},`;
   const river = trackOf(s) === "river";
   const flow = river && m.way === s.current!.way ? "downstream" : "upstream";
-  const goes = river ? `goes ${m.way}, ${flow},` : `goes ${m.way}`;
-  const speed = isAsked(s, "speed", i)
-    ? "at a speed shown as a question mark"
-    : m.speed === 0
-      ? "with no speed of its own, drifting with the current"
-      : `at ${speedText(s, m.speed)}${river ? " in still water" : ""}`;
-  const st = startText(s, m, i);
+  const goes = river || s.rate ? `goes ${m.way}${river ? `, ${flow}` : ""},` : `goes ${m.way}`;
+  const speed = sayGoes(s, i);
+  const st = startText(s, m, i, english);
   const start =
     st === undefined
       ? ""
@@ -1320,8 +1538,8 @@ function sayMarks(s: MotionScene): string | undefined {
     const when = isAsked(s, "mark", j)
       ? "at a time shown as a question mark"
       : s.clock !== undefined
-        ? `at ${markLabel(s, j)}`
-        : markLabel(s, j);
+        ? `at ${markLabel(s, j, english)}`
+        : markLabel(s, j, english);
     return `${nameOf(s, k.mover)} at ${k.at} ${when}`;
   });
   return `Faded marks show where a mover first gets to: ${listOf(said)}.`;
@@ -1339,23 +1557,146 @@ function sayHead(s: MotionScene): string {
     return `A ring track, ${round}.${clock}`;
   }
   if (track === "river") {
+    const asked = s.ask === "current";
     const speed =
-      s.ask === "current" ? "a speed shown as a question mark" : speedText(s, s.current!.speed);
+      asked && !s.rate
+        ? "a speed shown as a question mark"
+        : speedText(s, asked ? "?" : s.current!.speed);
     return `A river flowing ${s.current!.way === "right" ? "from left to right" : "from right to left"}, its current ${speed}.${clock}`;
   }
   return clock.trim();
 }
 
+// --- the words in Russian ---------------------------------------------------------------------
+
+const waysRu: Record<Way, string> = {
+  right: "вправо",
+  left: "влево",
+  clockwise: "по часовой стрелке",
+  anticlockwise: "против часовой стрелки",
+};
+
+function sayRoadRu(s: MotionScene, names: readonly string[]): string {
+  const first = names[0]!;
+  const last = names[names.length - 1]!;
+  if (names.length === 1) {
+    if (s.open === "both") return `Прямая дорога идёт дальше в обе стороны от точки ${first}.`;
+    return `Прямая дорога начинается в точке ${first} и идёт дальше ${s.open === "right" ? "вправо" : "влево"}.`;
+  }
+  if (s.open === "both")
+    return `Прямая дорога идёт дальше влево за точку ${first} и вправо за точку ${last}.`;
+  if (s.open === "right")
+    return `Прямая дорога начинается слева в точке ${first} и идёт дальше вправо за точку ${last}.`;
+  if (s.open === "left")
+    return `Прямая дорога начинается справа в точке ${last} и идёт дальше влево за точку ${first}.`;
+  return `Прямая дорога от точки ${first} слева до точки ${last} справа.`;
+}
+
+function sayPlacesRu(s: MotionScene, tongue: Tongue): string {
+  const names = s.places.map((p) => tongue.own(p.label));
+  const said = listRu(
+    s.places.map((p, i) => (p.thing ? `${names[i]} (${wordOf(p.thing, 1, tongue)})` : names[i]!)),
+  );
+  const track = trackOf(s);
+  const one = names.length === 1;
+  if (track === "ring")
+    return one
+      ? `Точка на ней: ${said}.`
+      : `Точки на ней по часовой стрелке, начиная сверху: ${said}.`;
+  if (track === "river") return `Причалы на ней слева направо: ${said}.`;
+  return `${sayRoadRu(s, names)} ${one ? "Точка на ней" : "Точки на ней слева направо"}: ${said}.`;
+}
+
+function sayHeadRu(s: MotionScene, tongue: Tongue): string {
+  const track = trackOf(s);
+  const clock =
+    s.clock === undefined ? "" : ` Время дано по часам, на начало картинки — ${s.clock}.`;
+  if (track === "ring") {
+    const round =
+      s.ask === "length"
+        ? "длина круга показана знаком вопроса"
+        : `длина круга ${s.length} ${unitWord(unitOf(s), tongue)}`;
+    return `Кольцевая дорожка, ${round}.${clock}`;
+  }
+  if (track === "road") return clock.trim();
+  const flows = s.current!.way === "right" ? "слева направо" : "справа налево";
+  const speed = s.rate
+    ? currentLabel(s, tongue)
+    : s.ask === "current"
+      ? "скорость течения показана знаком вопроса"
+      : `скорость течения ${speedText(s, s.current!.speed, tongue)}`;
+  return `Река течёт ${flows}, ${speed}.${clock}`;
+}
+
+function saySpansRu(s: MotionScene, tongue: Tongue): string {
+  const said = s.spans!.map((sp, k) => {
+    const value = isAsked(s, "span", k) ? "знак вопроса" : spanLabel(s, k, tongue);
+    const way = isRing(s) ? "по часовой стрелке " : "";
+    return `${way}от ${tongue.own(sp.from)} до ${tongue.own(sp.to)} — ${value}`;
+  });
+  return `Расстояния: ${said.join("; ")}.`;
+}
+
+function sayGoesRu(s: MotionScene, i: number, tongue: Tongue): string {
+  const m = s.movers[i]!;
+  if (m.speed === 0) return "без собственного хода, только вместе с течением";
+  const still = trackOf(s) === "river" ? " в стоячей воде" : "";
+  if (s.rate) return `${speedLabel(s, m, i, tongue)}${still}`;
+  if (isAsked(s, "speed", i)) return "скорость показана знаком вопроса";
+  return `скорость ${speedText(s, m.speed, tongue)}${still}`;
+}
+
+function sayMoverRu(s: MotionScene, i: number, tongue: Tongue): string {
+  const m = s.movers[i]!;
+  const word = moverWord(s, m, tongue);
+  const who = m.label === undefined ? capital(word) : `${tongue.own(m.label)}, ${word},`;
+  const flow =
+    trackOf(s) !== "river" ? "" : m.way === s.current!.way ? ", по течению" : ", против течения";
+  const st = startText(s, m, i, tongue);
+  const start =
+    st === undefined
+      ? ""
+      : isAsked(s, "start", i)
+        ? ", время отправления показано знаком вопроса"
+        : `, отправление ${s.clock === undefined ? st : `в ${st}`}`;
+  return `${who} движется из точки ${tongue.own(m.from)} ${waysRu[m.way]}${flow}, ${sayGoesRu(s, i, tongue)}${start}.`;
+}
+
+function sayMarksRu(s: MotionScene, tongue: Tongue): string {
+  const said = s.marks!.map((k, j) => {
+    const m = s.movers[k.mover]!;
+    const who = m.label === undefined ? moverWord(s, m, tongue) : tongue.own(m.label);
+    const when = markLabel(s, j, tongue);
+    const at = isAsked(s, "mark", j)
+      ? ", время показано знаком вопроса"
+      : ` ${s.clock === undefined ? when : `в ${when}`}`;
+    return `${who} в точке ${tongue.own(k.at)}${at}`;
+  });
+  return `Бледные картинки показывают, где и когда кто оказывается в первый раз: ${said.join("; ")}.`;
+}
+
+function describeRu(s: MotionScene, tongue: Tongue): string {
+  return [
+    sayHeadRu(s, tongue),
+    sayPlacesRu(s, tongue),
+    ...(s.spans ? [saySpansRu(s, tongue)] : []),
+    ...s.movers.map((_, i) => sayMoverRu(s, i, tongue)),
+    ...(s.marks ? [sayMarksRu(s, tongue)] : []),
+  ]
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
 // --- the kind ---------------------------------------------------------------------------------
 
-/** layoutProblems lays a scene out and gives what keeps it from being drawn well. */
-function layoutProblems(s: MotionScene): string[] {
-  if (isRing(s)) return ringLayout(s).problems;
-  const lay = roadLayout(s);
+/** layoutProblems lays a scene out in a tongue and gives what keeps it from being drawn well. */
+function layoutProblems(s: MotionScene, tongue: Tongue): string[] {
+  if (isRing(s)) return ringLayout(s, tongue).problems;
+  const lay = roadLayout(s, tongue);
   const problems = [...lay.problems];
   spanEnds(s).forEach(([a, b], k) => {
     const room = Math.abs(lay.xs[b]! - lay.xs[a]!);
-    if (room < textWidth(spanLabel(s, k), 16) + 24)
+    if (room < textWidth(spanLabel(s, k, tongue), 16) + 24)
       problems.push(
         `spans[${k}]: ${room < 1 ? "joins" : "is too short to hold"} its length; span places further apart`,
       );
@@ -1374,8 +1715,10 @@ export const motion: Kind = {
     "track",
     "unit",
     "per",
+    "rate",
     "clock",
     "length",
+    "open",
     "places",
     "spans",
     "current",
@@ -1383,6 +1726,7 @@ export const motion: Kind = {
     "marks",
     "ask",
   ],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -1390,6 +1734,11 @@ export const motion: Kind = {
       scene.track === undefined ? "road" : oneOf(scene.track, motionTracks, "track", problems);
     if (scene.unit !== undefined) oneOf(scene.unit, distanceUnits, "unit", problems);
     if (scene.per !== undefined) oneOf(scene.per, timeUnits, "per", problems);
+    if (scene.rate !== undefined) oneOf(scene.rate, rates, "rate", problems);
+    if (scene.open !== undefined) {
+      if (track === "road") oneOf(scene.open, openEnds, "open", problems);
+      else problems.push(`open: only a road runs on past its places, not a ${track}`);
+    }
     if (scene.clock !== undefined) {
       if (typeof scene.clock !== "string" || !clockPattern.test(scene.clock))
         problems.push('clock: must be a time of day, as "9:00"');
@@ -1413,14 +1762,20 @@ export const motion: Kind = {
     if (problems.length > before) return;
     checkMarks(s, problems);
     if (problems.length > before) return;
-    problems.push(...layoutProblems(s));
+    problems.push(...layoutProblems(s, english));
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as MotionScene;
+    if (pen.tongue.lang !== "en") {
+      // The check laid the scene out in English; another language's words may need more room.
+      const problems = layoutProblems(s, pen.tongue);
+      if (problems.length > 0) throw new SceneError(problems);
+    }
     return isRing(s) ? drawRing(s, pen) : drawRoad(s, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as MotionScene;
+    if (inRu(tongue)) return describeRu(s, tongue);
     const parts = [
       sayHead(s),
       sayPlaces(s),

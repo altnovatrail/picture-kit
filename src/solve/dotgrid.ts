@@ -1,6 +1,6 @@
 import { type Quarter, type Shape, sameShape } from "../kinds/cut-parts.ts";
-import type { DotgridScene, DotShape } from "../kinds/dotgrid.ts";
-import { inside } from "../kinds/plane-parts.ts";
+import { areaOf, type DotgridScene, type DotShape } from "../kinds/dotgrid.ts";
+import { edgesOf, inside, meet } from "../kinds/plane-parts.ts";
 import { int, type Problems } from "../read.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved } from "./proof.ts";
@@ -17,6 +17,21 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  *   a text; every shape has a label of its own, and a tie is refused. The
  *   paper holds up to eight shapes, so five options are five labels, or four
  *   and a text no label is, as "They are all as long".
+ * - `area`: how many small squares the shape `shape` covers, its index or
+ *   label, left out when the scene has one, a number, two halves of a square
+ *   making one; its sides may slant any way. With `outside` true, how many
+ *   squares of the paper no shape covers instead, (columns − 1) × (rows − 1)
+ *   less every shape; outside names no shape. An answer that is no whole
+ *   number is refused, and so is a scene of two shapes or more with neither
+ *   member.
+ * - `largest-area`: the label of the shape that covers the most, a text;
+ *   every shape has a label of its own, an area may end in a half, and a tie
+ *   for the largest is refused. As for longest-perimeter, an option may be a
+ *   text no label is, as "They all cover the same".
+ * - `larger-by`: how many more small squares the shape `a` covers than the
+ *   shape `b`, each an index or a label, a number. It reads the two alone, so
+ *   a third shape stays unread. One shape named twice, an `a` not larger than
+ *   `b` and a difference that is no whole number are refused.
  * - `right-cut`: the letter of the one picture option whose shapes cut the
  *   scene's one shape, the figure, into `k` equal parts, or, with k left out,
  *   into equal parts of any number from 2. Each option is a scene of the same
@@ -25,17 +40,25 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  *   Parts are equal when each is another turned, or turned over too with
  *   `flip`; their colours are never compared.
  *
- * Shapes that touch or cross are refused for the perimeters, for their
- * lines would make sides of their own. The solver takes no givens.
+ * Shapes that touch, cross or lie one in another are refused for the
+ * perimeters and the areas, even those the question does not name: their
+ * lines would make sides of their own, and a square would be covered twice.
+ * Every question refuses a triangular lattice. The solver takes no givens.
  */
 export type DotgridQuestion =
   | { ask: "perimeter"; shape?: number | string }
   | { ask: "longest-perimeter" }
+  | { ask: "largest-area" }
+  | { ask: "area"; shape?: number | string; outside?: boolean }
+  | { ask: "larger-by"; a: number | string; b: number | string }
   | { ask: "right-cut"; k?: number; flip?: boolean };
 
 const members = {
   perimeter: ["shape"],
   "longest-perimeter": [],
+  area: ["shape", "outside"],
+  "largest-area": [],
+  "larger-by": ["a", "b"],
   "right-cut": ["k", "flip"],
 } as const;
 
@@ -54,26 +77,19 @@ const slants = (s: DotShape, diagonal: boolean) =>
     return dx !== 0 && dy !== 0 && !(diagonal && dx === dy);
   });
 
-/** pointsOf lists the points of the paper a shape's sides pass through, corners among them. */
-function pointsOf(s: DotShape): string[] {
-  return s.corners.flatMap((c, k) => {
-    const d = s.corners[(k + 1) % s.corners.length]!;
-    const n = Math.max(Math.abs(d[0] - c[0]), Math.abs(d[1] - c[1]));
-    return Array.from(
-      { length: n },
-      (_, t) => `${c[0] + ((d[0] - c[0]) / n) * t},${c[1] + ((d[1] - c[1]) / n) * t}`,
-    );
-  });
-}
-
 const polygon = (s: DotShape) => s.corners.map(([x, y]) => ({ x, y }));
 
 /** touch tells whether two shapes share a point of their sides or lie one inside the other. */
 function touch(a: DotShape, b: DotShape): boolean {
-  const pa = new Set(pointsOf(a));
-  if (pointsOf(b).some((p) => pa.has(p))) return true;
-  const mid = (s: DotShape) => ({ x: s.corners[0]![0] + 1e-3, y: s.corners[0]![1] + 2e-3 });
-  return inside(mid(a), polygon(b)) || inside(mid(b), polygon(a));
+  const [pa, pb] = [polygon(a), polygon(b)];
+  if (
+    edgesOf(pa).some(([p, q]) =>
+      edgesOf(pb).some(([r, s]) => meet(p, q, r, s, 1e-9).how !== "apart"),
+    )
+  )
+    return true;
+  // No side meets a side, so either shape lies in the other whole, its first corner too, or not at all.
+  return inside(pa[0]!, pb) || inside(pb[0]!, pa);
 }
 
 /**
@@ -182,6 +198,77 @@ function checkRightCut(
   alike(cuts, cutKey, problems);
 }
 
+/** indexOf is the index of the shape a checked question names, by its index or its label. */
+const indexOf = (shapes: readonly DotShape[], ref: number | string): number =>
+  typeof ref === "number" ? ref : shapes.findIndex((s) => s.label === ref);
+
+/** outsideOf is how many squares of the paper no shape covers. */
+const outsideOf = (d: DotgridScene): number =>
+  (d.shapes ?? []).reduce((left, s) => left - areaOf(d, s), (d.columns - 1) * (d.rows - 1));
+
+/** checkNamed holds shapes answered by their labels to a label of their own, and one alone to the most. */
+function checkNamed(
+  shapes: readonly DotShape[],
+  ask: string,
+  size: (s: DotShape) => number,
+  tie: (best: number) => string,
+  problems: Problems,
+): void {
+  if (shapes.length < 2) problems.push(`shapes: ${ask} compares two shapes or more`);
+  const bare = shapes.findIndex((s) => s.label === undefined);
+  if (bare >= 0)
+    problems.push(`shapes[${bare}].label: ${ask} names a shape by its label; give it one`);
+  else if (new Set(shapes.map((s) => s.label)).size < shapes.length)
+    problems.push(`shapes: ${ask} names a shape by its label, and two shapes share one`);
+  if (problems.length > 0) return;
+  const sizes = shapes.map(size);
+  const best = Math.max(...sizes);
+  if (sizes.filter((v) => v === best).length > 1) problems.push(`shapes: ${tie(best)}`);
+}
+
+/** checkOne reads the shape a question names, left out when the scene has one. */
+function checkOne(shapes: readonly DotShape[], ref: unknown, problems: Problems): void {
+  const labels = shapes.map((s) => s.label);
+  if (ref !== undefined) refOf(ref, labels, "shapes", "question.shape", problems);
+  else if (shapes.length !== 1)
+    problems.push(
+      `question.shape: the scene has ${shapes.length} shapes; name the one asked by its index or label`,
+    );
+}
+
+function checkArea(scene: DotgridScene, q: Record<string, unknown>, problems: Problems): void {
+  const shapes = scene.shapes ?? [];
+  flagOf(q.outside, "question.outside", problems);
+  if (shapes.length === 0) problems.push("shapes: area reads a shape, and the paper has none");
+  else if (q.outside !== true) checkOne(shapes, q.shape, problems);
+  else if (q.shape !== undefined)
+    problems.push("question.shape: outside counts the squares no shape covers; leave shape out");
+  if (problems.length > 0) return;
+  const value =
+    q.outside === true
+      ? outsideOf(scene)
+      : areaOf(scene, shapes[indexOf(shapes, (q.shape ?? 0) as number | string)]!);
+  if (!Number.isInteger(value))
+    problems.push(`question.ask: the answer of area is ${value}, no whole number of squares`);
+}
+
+function checkLarger(scene: DotgridScene, q: Record<string, unknown>, problems: Problems): void {
+  const shapes = scene.shapes ?? [];
+  const labels = shapes.map((s) => s.label);
+  const a = refOf(q.a, labels, "shapes", "question.a", problems);
+  const b = refOf(q.b, labels, "shapes", "question.b", problems);
+  if (problems.length > 0) return;
+  if (a === b) {
+    problems.push("question.b: names the shape a names; larger-by compares two");
+    return;
+  }
+  const [more, less] = [areaOf(scene, shapes[a!]!), areaOf(scene, shapes[b!]!)];
+  if (more <= less)
+    problems.push(`question.a: covers ${more} squares and b ${less}; a is the larger one`);
+  else if (!Number.isInteger(more - less))
+    problems.push(`question.ask: a covers ${more - less} squares more than b, no whole number`);
+}
+
 function check(
   question: unknown,
   givens: unknown,
@@ -206,44 +293,36 @@ function check(
     return problems;
   }
   const shapes = scene.shapes ?? [];
+  const round = ask === "perimeter" || ask === "longest-perimeter";
   shapes.forEach((s, i) => {
-    const k = slants(s, false);
+    const k = round ? slants(s, false) : -1;
     if (k >= 0)
       problems.push(`shapes[${i}].corners[${k}]: its side slants; ${ask} counts along the lines`);
     for (let j = 0; j < i; j++)
       if (touch(s, shapes[j]!))
         problems.push(
-          `shapes[${i}]: touches shapes[${j}]; their lines would make sides of their own`,
+          `shapes[${i}]: touches shapes[${j}]; ${round ? "their lines would make sides of their own" : "shapes to measure lie apart"}`,
         );
   });
-  if (ask === "perimeter") {
-    if (q.shape !== undefined)
-      refOf(
-        q.shape,
-        shapes.map((s) => s.label),
-        "shapes",
-        "question.shape",
-        problems,
-      );
-    else if (shapes.length !== 1)
-      problems.push(
-        `question.shape: the scene has ${shapes.length} shapes; name the one asked by its index or label`,
-      );
-    return problems;
-  }
-  if (shapes.length < 2) problems.push("shapes: longest-perimeter compares two shapes or more");
-  const bare = shapes.findIndex((s) => s.label === undefined);
-  if (bare >= 0)
-    problems.push(
-      `shapes[${bare}].label: longest-perimeter names a shape by its label; give it one`,
+  if (ask === "perimeter") checkOne(shapes, q.shape, problems);
+  else if (ask === "area") checkArea(scene, q, problems);
+  else if (ask === "larger-by") checkLarger(scene, q, problems);
+  else if (ask === "longest-perimeter")
+    checkNamed(
+      shapes,
+      ask,
+      perimeterOf,
+      (best) => `two shapes go ${best} round, the longest alike`,
+      problems,
     );
-  else if (new Set(shapes.map((s) => s.label)).size < shapes.length)
-    problems.push("shapes: longest-perimeter names a shape by its label, and two shapes share one");
-  if (problems.length > 0) return problems;
-  const lengths = shapes.map(perimeterOf);
-  const best = Math.max(...lengths);
-  if (lengths.filter((l) => l === best).length > 1)
-    problems.push(`shapes: two shapes go ${best} round, the longest alike`);
+  else
+    checkNamed(
+      shapes,
+      ask,
+      (s) => areaOf(scene, s),
+      (best) => `two shapes cover ${best} squares, the most alike`,
+      problems,
+    );
   return problems;
 }
 
@@ -272,22 +351,28 @@ function solve(
     return pick(keys, "right", (k) => k, ["shapes[0]"], "a cut into equal parts");
   }
   const reads = shapes.map((_, i) => `shapes[${i}]`);
-  if (question.ask === "longest-perimeter") {
-    const lengths = shapes.map(perimeterOf);
-    const best = lengths.indexOf(Math.max(...lengths));
+  if (question.ask === "longest-perimeter" || question.ask === "largest-area") {
+    const sizes = shapes.map(
+      question.ask === "largest-area" ? (s) => areaOf(scene, s) : perimeterOf,
+    );
+    const best = sizes.indexOf(Math.max(...sizes));
     return solved({ text: shapes[best]!.label! }, reads);
   }
-  const i =
-    question.shape === undefined
-      ? 0
-      : typeof question.shape === "number"
-        ? question.shape
-        : shapes.findIndex((s) => s.label === question.shape);
-  const asked = [
-    `shapes[${i}]`,
-    ...(typeof question.shape === "string" ? shapes.map((_, j) => `shapes[${j}].label`) : []),
+  /** A shape named by its label is found among the labels of all of them. */
+  const found = (...refs: (number | string)[]) => [
+    ...refs.map((r) => `shapes[${indexOf(shapes, r)}]`),
+    ...(refs.some((r) => typeof r === "string") ? shapes.map((_, j) => `shapes[${j}].label`) : []),
   ];
-  return solved({ number: perimeterOf(shapes[i]!) }, asked);
+  const named = (ref: number | string) => shapes[indexOf(shapes, ref)]!;
+  if (question.ask === "larger-by") {
+    const { a, b } = question;
+    return solved({ number: areaOf(scene, named(a)) - areaOf(scene, named(b)) }, found(a, b));
+  }
+  const ref = question.shape ?? 0;
+  if (question.ask === "perimeter") return solved({ number: perimeterOf(named(ref)) }, found(ref));
+  if (question.outside === true)
+    return solved({ number: outsideOf(scene) }, ["columns", "rows", ...reads]);
+  return solved({ number: areaOf(scene, named(ref)) }, found(ref));
 }
 
 /** dotgridSolver measures shapes on squared paper and their cuts: the questions of DotgridQuestion. */

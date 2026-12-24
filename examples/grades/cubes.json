@@ -143,5 +143,10 @@
   { "grade": 1, "why": "a small building of four cubes, an option to choose", "skills": ["views"] },
   { "grade": 1, "why": "three towers in a row, an option to choose", "skills": ["views"] },
   { "grade": 2, "why": "four towers in one row: fourteen cubes", "skills": ["views"] },
-  { "grade": 2, "why": "towers to fill up to a wall three high", "skills": ["views"] }
+  { "grade": 2, "why": "towers to fill up to a wall three high", "skills": ["views"] },
+  {
+    "grade": 3,
+    "why": "a cube with two tunnels that cross inside",
+    "skills": ["hidden-cubes"]
+  }
 ]

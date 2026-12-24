@@ -3,6 +3,7 @@ import type { MapScene } from "../kinds/map.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { choicesOf } from "./choice-scenes.ts";
+import { checkClues, type NumberClue, numbersKept, sized } from "./clues.ts";
 import { permutations } from "./order.ts";
 import {
   letters,
@@ -10,6 +11,7 @@ import {
   type Offered,
   type Proof,
   type Solver,
+  several,
   solved,
   unsolved,
 } from "./proof.ts";
@@ -38,24 +40,40 @@ export type ShelfRule =
  * - `which-is-missing`: kinds, the things of each kind a way takes one of.
  * - `how-many-orders`: things, the names of the things to order, and rules.
  * - `how-many-picks`: counts, the number in each of two or three groups,
- *   when there is no scene.
+ *   when there is no scene; never, with a scene, one to three pairs of
+ *   things of two different groups that no way takes together.
  * - `how-many-numbers`: digits, the digits of the cards when there is no
- *   scene; repeat, true when a digit may stand twice in a number; keep, the
- *   tests of a number, one or two, that every number counted passes.
+ *   scene; places, how many digits a number has, 2 or 3, 2 when it is left
+ *   out; repeat, true when a digit may stand more than once in a number;
+ *   keep, the tests of a number, one or two, that every number counted
+ *   passes, the whole number: more-than and less-than, 0 to 1000, ends-in,
+ *   has-digit and parity.
+ * - `largest-number`, `smallest-number` and `only-number`: places, how many
+ *   digits the number has, 1 to 3; keep, one to five clues it keeps, each a
+ *   test, as how-many-numbers takes, or a clue of its digits (NumberClue).
+ * - `times-written`: from and to, the first and the last number written, 1
+ *   to 1000, to not below from; digit, 0 to 9, left out for every digit.
+ * - `ways-to-pay`: coins, the two to four different values of the coins, 1
+ *   to 100, and amount, what they pay, 1 to 200.
  */
 export type EnumerateGivens = {
   counts?: number[];
-  from?: string;
+  never?: [Thing, Thing][];
+  from?: string | number;
   via?: string;
-  to?: string;
+  to?: string | number;
   count?: number;
   eachWay?: boolean;
   kinds?: Thing[][];
   things?: string[];
   rules?: ShelfRule[];
   digits?: number[];
+  places?: number;
   repeat?: boolean;
-  keep?: SortTest[];
+  keep?: NumberClue[];
+  digit?: number;
+  coins?: number[];
+  amount?: number;
 };
 
 /**
@@ -79,12 +97,37 @@ export type EnumerateGivens = {
  * - `how-many-orders`: the orders of givens.things, at most four, that keep
  *   every rule, a number; it reads no scene.
  * - `how-many-picks`: the ways to take one thing from each of two or three
- *   groups, a hat, a scarf and a bag, a number up to 36; it reads every group
- *   of a scene of groups, each thing once, or givens.counts with no scene.
- * - `how-many-numbers`: the different two-digit numbers whose tens come from
- *   one card and ones from another, a 0 never in the tens, that pass every
- *   test of givens.keep, a number; it reads the one group of a scene of
- *   groups, each item a card of one digit, or givens.digits with no scene.
+ *   groups, a hat, a scarf and a bag, a number; it reads every group of a
+ *   scene of groups, each thing once, or givens.counts with no scene. With
+ *   givens.never a way that holds both things of a pair is not counted. There
+ *   are at most 36 ways before that rule. It refuses never with no scene, a
+ *   thing no group holds, two things of one group, a pair named twice in
+ *   either order, and pairs that leave no way.
+ * - `how-many-numbers`: the different numbers of givens.places digits that
+ *   two to four digit cards make side by side, each card used once in a
+ *   number unless givens.repeat, a 0 never first, that pass every test of
+ *   givens.keep, a number; it reads the one group of a scene of groups, each
+ *   item a card of one digit, or givens.digits with no scene. It refuses
+ *   three places from two cards without repeat.
+ * - `largest-number` and `smallest-number`: the largest or the smallest of
+ *   the numbers of givens.places digits, a 0 never first, that keep every
+ *   clue of givens.keep, a number: with places 3, a digit-sum of 12,
+ *   different and parity even the largest is 930. It reads no scene; it
+ *   refuses a clue of a place the number has not, a clue every such number
+ *   keeps, and two clues that keep the same numbers. It has no answer when no
+ *   number keeps them all.
+ * - `only-number`: the one number that keeps every clue, a number, with the
+ *   givens and the refusals of largest-number. When two or more keep them it
+ *   is not proved, at most the ten smallest its candidates; when none does,
+ *   it has no answer.
+ * - `times-written`: how many times givens.digit is written in all the whole
+ *   numbers from givens.from to givens.to, both of them written, a number
+ *   that holds it twice counted twice; with no digit, how many digits are
+ *   written in all; a number, which may be 0. It reads no scene.
+ * - `ways-to-pay`: in how many ways the coins of givens.coins make
+ *   givens.amount exactly, as many of each as needed, some not used at all,
+ *   the order not counted, a number. It reads no scene and refuses an amount
+ *   the coins cannot make.
  */
 export type EnumerateQuestion = {
   ask:
@@ -94,7 +137,12 @@ export type EnumerateQuestion = {
     | "which-is-missing"
     | "how-many-orders"
     | "how-many-picks"
-    | "how-many-numbers";
+    | "how-many-numbers"
+    | "largest-number"
+    | "smallest-number"
+    | "only-number"
+    | "times-written"
+    | "ways-to-pay";
 };
 
 const members = {
@@ -105,6 +153,11 @@ const members = {
   "how-many-orders": [],
   "how-many-picks": [],
   "how-many-numbers": [],
+  "largest-number": [],
+  "smallest-number": [],
+  "only-number": [],
+  "times-written": [],
+  "ways-to-pay": [],
 } as const;
 
 /** The givens each question takes. */
@@ -114,8 +167,13 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "how-many-pairs-within": ["count", "eachWay"],
   "which-is-missing": ["kinds"],
   "how-many-orders": ["things", "rules"],
-  "how-many-picks": ["counts"],
-  "how-many-numbers": ["digits", "repeat", "keep"],
+  "how-many-picks": ["counts", "never"],
+  "how-many-numbers": ["digits", "places", "repeat", "keep"],
+  "largest-number": ["places", "keep"],
+  "smallest-number": ["places", "keep"],
+  "only-number": ["places", "keep"],
+  "times-written": ["from", "to", "digit"],
+  "ways-to-pay": ["coins", "amount"],
 };
 
 /** The scene each question reads: groups or a map, or none. */
@@ -127,9 +185,14 @@ const reading: Record<EnumerateQuestion["ask"], string | undefined> = {
   "how-many-orders": undefined,
   "how-many-picks": "groups",
   "how-many-numbers": "groups",
+  "largest-number": undefined,
+  "smallest-number": undefined,
+  "only-number": undefined,
+  "times-written": undefined,
+  "ways-to-pay": undefined,
 };
 
-/** The most ways how-many-picks counts. */
+/** The most ways how-many-picks counts, before the pairs that never go together. */
 const picksMost = 36;
 
 const orderMost = 4;
@@ -267,7 +330,12 @@ function checkRules(g: Obj, problems: Problems): void {
 function checkPicks(g: Obj, scene: GroupsScene | undefined, problems: Problems): void {
   const before = problems.length;
   let sizes: number[];
+  const all: Thing[][] = [];
   if (!scene) {
+    if (g.never !== undefined)
+      problems.push(
+        "givens.never: names things of the groups of a scene, and the task has none; counts name no things",
+      );
     sizes = list(g.counts, "givens.counts", problems, 2, 3).map((c, i) =>
       int(c, `givens.counts[${i}]`, problems, 1, 6),
     );
@@ -275,29 +343,71 @@ function checkPicks(g: Obj, scene: GroupsScene | undefined, problems: Problems):
     if (g.counts !== undefined) problems.push("givens.counts: the scene draws the groups");
     if (scene.groups.length < 2 || scene.groups.length > 3)
       problems.push("groups: how-many-picks reads two or three groups");
-    const all: Thing[] = [];
     sizes = scene.groups.map((_, i) => {
       const things = groupThings(scene, i, problems);
       things.forEach((t, j) => {
-        if (all.some((o) => sameThing(o, t)))
+        if (all.flat().some((o) => sameThing(o, t)))
           problems.push(`groups[${i}].items[${j}]: ${wordOf(t)} stands in two groups`);
       });
-      all.push(...things);
+      all.push(things);
       return things.length;
     });
   }
   const ways = sizes.reduce((a, b) => a * b, 1);
   if (problems.length === before && ways > picksMost)
     problems.push(`question.ask: ${ways} ways; how-many-picks counts at most ${picksMost}`);
+  if (problems.length === before && g.never !== undefined) checkNever(g.never, all, problems);
+}
+
+/** checkNever reads the pairs that never go together, each of two things of two of the groups. */
+function checkNever(value: unknown, groups: readonly Thing[][], problems: Problems): void {
+  const before = problems.length;
+  const pairs: Thing[][] = [];
+  list(value, "givens.never", problems, 1, 3).forEach((pair, i) => {
+    const path = `givens.never[${i}]`;
+    const start = problems.length;
+    const things = list(pair, path, problems, 2, 2);
+    things.forEach((t, j) => {
+      checkThing(t, `${path}[${j}]`, problems);
+    });
+    if (problems.length > start) return;
+    const both = things as Thing[];
+    const at = both.map((t) => groups.findIndex((gr) => gr.some((o) => sameThing(o, t))));
+    both.forEach((t, j) => {
+      if (at[j] === -1) problems.push(`${path}[${j}]: no group holds ${wordOf(t)}`);
+    });
+    if (problems.length > start) return;
+    if (at[0] === at[1])
+      problems.push(`${path}: ${wordOf(both[0]!)} and ${wordOf(both[1]!)} stand in one group`);
+    if (pairs.some((p) => sameSet(p, both)))
+      problems.push(`${path}: names the same two things as another pair`);
+    pairs.push(both);
+  });
+  if (problems.length === before && allowed(groups, pairs) === 0)
+    problems.push("givens.never: leaves no way to take one thing from each group");
+}
+
+/** allowed counts the ways to take one thing of each group that hold no pair of never. */
+function allowed(groups: readonly Thing[][], never: readonly (readonly Thing[])[]): number {
+  return waysOf(groups).filter(
+    (way) => !never.some((pair) => pair.every((t) => way.some((o) => sameThing(o, t)))),
+  ).length;
 }
 
 function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems): void {
   flagOf(g.repeat, "givens.repeat", problems);
+  if (g.places !== undefined) int(g.places, "givens.places", problems, 2, 3);
   if (g.keep !== undefined)
     list(g.keep, "givens.keep", problems, 1, 2).forEach((t, i) => {
       if (checkTest(t, `givens.keep[${i}]`, problems) && onShapes(t as SortTest))
         problems.push(`givens.keep[${i}]: a number is kept by a test of a number`);
     });
+  const enough = (cards: number) => {
+    if (g.places === 3 && cards === 2 && g.repeat !== true)
+      problems.push(
+        "givens.places: two cards make no number of three digits; givens.repeat lets a digit stand again",
+      );
+  };
   const digits: number[] = [];
   const add = (d: number, path: string) => {
     if (digits.includes(d)) problems.push(`${path}: the digit ${d} stands twice`);
@@ -307,6 +417,7 @@ function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems
     list(g.digits, "givens.digits", problems, 2, 4).forEach((d, i) => {
       add(int(d, `givens.digits[${i}]`, problems, 0, 9), `givens.digits[${i}]`);
     });
+    enough(digits.length);
     return;
   }
   if (g.digits !== undefined) problems.push("givens.digits: the scene draws the cards");
@@ -327,6 +438,54 @@ function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems
     if (item.count !== 1) problems.push(`${path}.count: each card stands once`);
     add(Number(t.card), path);
   });
+  enough(items.length);
+}
+
+/** checkClued reads the places and the clues of largest-number, smallest-number and only-number. */
+function checkClued(g: Obj, problems: Problems): void {
+  const before = problems.length;
+  const digits = int(g.places, "givens.places", problems, 1, 3);
+  if (problems.length === before) checkClues(g.keep, digits, "givens.keep", problems);
+}
+
+function checkWritten(g: Obj, problems: Problems): void {
+  const before = problems.length;
+  const from = int(g.from, "givens.from", problems, 1, 1000);
+  const to = int(g.to, "givens.to", problems, 1, 1000);
+  if (problems.length === before && to < from)
+    problems.push(`givens.to: ${to} is below givens.from, ${from}`);
+  if (g.digit !== undefined) int(g.digit, "givens.digit", problems, 0, 9);
+}
+
+function checkPay(g: Obj, problems: Problems): void {
+  const before = problems.length;
+  const coins = list(g.coins, "givens.coins", problems, 2, 4).map((c, i) =>
+    int(c, `givens.coins[${i}]`, problems, 1, 100),
+  );
+  coins.forEach((c, i) => {
+    if (coins.indexOf(c) !== i) problems.push(`givens.coins[${i}]: the coin ${c} is named twice`);
+  });
+  const amount = int(g.amount, "givens.amount", problems, 1, 200);
+  if (problems.length === before && waysToPay(coins, amount) === 0)
+    problems.push(`givens.amount: the coins ${coins.join(", ")} cannot make ${amount} exactly`);
+}
+
+/**
+ * waysToPay counts the ways the coins make an amount, each way the number of each coin: coin by
+ * coin, the ways to make every smaller amount with the coins so far.
+ */
+function waysToPay(coins: readonly number[], amount: number): number {
+  const ways = Array.from({ length: amount + 1 }, (_, i) => (i === 0 ? 1 : 0));
+  for (const c of coins) for (let a = c; a <= amount; a++) ways[a]! += ways[a - c]!;
+  return ways[amount]!;
+}
+
+/** timesWritten counts a digit, or every digit, in the whole numbers from one to another. */
+function timesWritten(from: number, to: number, digit: number | undefined): number {
+  let found = 0;
+  for (let n = from; n <= to; n++)
+    for (const d of String(n)) if (digit === undefined || Number(d) === digit) found++;
+  return found;
 }
 
 /** digitsOf are the digits of the cards, drawn or told. */
@@ -335,17 +494,22 @@ function digitsOf(scene: GroupsScene | undefined, g: EnumerateGivens): number[] 
   return scene.groups[0]!.items.map((item) => Number((item.thing as { card: string }).card));
 }
 
-/** numbersOf counts the two-digit numbers the digits make that pass every test kept. */
-function numbersOf(digits: readonly number[], repeat: boolean, keep: readonly SortTest[]): number {
-  let found = 0;
-  digits.forEach((tens, i) => {
-    if (tens === 0) return;
-    digits.forEach((ones, j) => {
-      if (i === j && !repeat) return;
-      if (keep.every((t) => passes(t, tens * 10 + ones))) found++;
-    });
-  });
-  return found;
+/**
+ * numbersOf counts the numbers of so many places the digits, all different, make that pass every
+ * test kept.
+ */
+function numbersOf(
+  digits: readonly number[],
+  places: number,
+  repeat: boolean,
+  keep: readonly SortTest[],
+): number {
+  let numbers = digits.filter((d) => d !== 0);
+  for (let p = 1; p < places; p++)
+    numbers = numbers.flatMap((n) =>
+      digits.filter((d) => repeat || !String(n).includes(String(d))).map((d) => n * 10 + d),
+    );
+  return numbers.filter((n) => keep.every((t) => passes(t, n))).length;
 }
 
 function placeOf(scene: MapScene, id: unknown, path: string, problems: Problems): void {
@@ -421,6 +585,17 @@ function check(
     case "how-many-numbers":
       checkNumbers(g, scene as GroupsScene | undefined, problems);
       break;
+    case "largest-number":
+    case "smallest-number":
+    case "only-number":
+      checkClued(g, problems);
+      break;
+    case "times-written":
+      checkWritten(g, problems);
+      break;
+    case "ways-to-pay":
+      checkPay(g, problems);
+      break;
   }
   return problems;
 }
@@ -488,7 +663,7 @@ function solve(
     case "how-many-routes": {
       const map = scene as MapScene;
       const reads = [...placeReads(map), ...map.roads.map((_, i) => `roads[${i}]`)];
-      return solved({ number: routes(map, g.from!, g.to!, g.via) }, reads);
+      return solved({ number: routes(map, g.from as string, g.to as string, g.via) }, reads);
     }
     case "how-many-pairs-within": {
       const n = g.count!;
@@ -515,17 +690,29 @@ function solve(
     }
     case "how-many-picks": {
       if (!scene) return solved({ number: g.counts!.reduce((a, b) => a * b, 1) }, []);
-      const groups = (scene as GroupsScene).groups;
-      return solved(
-        { number: groups.reduce((a, gr) => a * gr.items.length, 1) },
-        itemReads(scene as GroupsScene),
-      );
+      const things = (scene as GroupsScene).groups.map((gr) => gr.items.map((i) => i.thing));
+      return solved({ number: allowed(things, g.never ?? []) }, itemReads(scene as GroupsScene));
     }
     case "how-many-numbers": {
       const cards = scene as GroupsScene | undefined;
-      const found = numbersOf(digitsOf(cards, g), g.repeat === true, g.keep ?? []);
+      const keep = (g.keep ?? []) as SortTest[];
+      const found = numbersOf(digitsOf(cards, g), g.places ?? 2, g.repeat === true, keep);
       return solved({ number: found }, cards ? itemReads(cards) : []);
     }
+    case "largest-number":
+    case "smallest-number":
+    case "only-number": {
+      const kept = numbersKept(g.places!, g.keep!);
+      if (kept.length === 0) return unsolved(`no ${sized(g.places!)} keeps every clue`, []);
+      if (question.ask === "largest-number") return solved({ number: kept.at(-1)! }, []);
+      if (question.ask === "smallest-number" || kept.length === 1)
+        return solved({ number: kept[0]! }, []);
+      return several(kept, `${kept.length} numbers keep every clue`, []);
+    }
+    case "times-written":
+      return solved({ number: timesWritten(g.from as number, g.to as number, g.digit) }, []);
+    case "ways-to-pay":
+      return solved({ number: waysToPay(g.coins!, g.amount!) }, []);
     case "how-many-orders": {
       let ways = 0;
       for (const order of permutations(g.things!))
@@ -562,10 +749,11 @@ function facts(scene: Scene): string[] {
 }
 
 /**
- * enumerateSolver lists the ways to choose, to go and to order: the
- * questions of EnumerateQuestion. Every way is listed, at most 12 of all
- * that take one thing of each kind and every order of at most four things;
- * a map holds at most 12 places, and every way through them is walked.
+ * enumerateSolver lists the ways to choose, to go and to order, and the
+ * numbers that keep clues: the questions of EnumerateQuestion. Every way is
+ * listed, at most 12 of all that take one thing of each kind and every order
+ * of at most four things; a map holds at most 12 places, and every way
+ * through them is walked; clues are tried on every number of so many digits.
  */
 export const enumerateSolver: Solver<Scene, EnumerateQuestion, EnumerateGivens> = {
   name: "enumerate",

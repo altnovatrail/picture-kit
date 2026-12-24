@@ -72,5 +72,10 @@
     "grade": 2,
     "why": "a word of mirror letters: their order turns round",
     "skills": ["mirror-and-turn"]
+  },
+  {
+    "grade": 3,
+    "why": "a card in a mirror, then a quarter turn",
+    "skills": ["mirrors-and-folds"]
   }
 ]

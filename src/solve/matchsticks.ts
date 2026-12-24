@@ -10,7 +10,7 @@ import {
   unsolved,
   type Value,
 } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { askOf, flagOf, sceneless } from "./question.ts";
 
 /**
  * The questions about matches laid on a table.
@@ -34,20 +34,53 @@ import { askOf, sceneless } from "./question.ts";
  *   it is proved only when a match moved within one number reaches it: a
  *   move between two numbers, or between a number and a sign, proves none.
  *   An option is read without its spaces, "−" as "-".
+ *   With `across` true, for a text with "=" alone, a match moved from any
+ *   digit or sign to any other is proved too, a + left as − and a − made +
+ *   among them; the = keeps its two matches. The answer is the one option
+ *   that is reached and true. An option reached that is false, "13 − 7 = 9",
+ *   is a wrong one and no reason to refuse. There is no proof when no option,
+ *   or two or more, are reached and true, or when a move also makes a true
+ *   sum that is no option, one with a number written 07 among them. A text or
+ *   an option with such a number is refused.
+ * - `fewest-taken`: the fewest matches to take away so that exactly so many
+ *   whole squares are left as the givens say, `{"left": 2}`, 0 or more, a
+ *   number. Squares of all sizes count, as count-squares counts them, and a
+ *   match left that is a side of no square does not matter. It reads every
+ *   match of a square grid of at most 24, and tries every set of 1, then of
+ *   2, up to 5; when 5 are not enough there is no proof. An empty place in
+ *   the picture is refused, and so is a `left` that is not fewer than the
+ *   squares there are.
  *
  * A coloured match or an empty place marked on a text is a fact no question
  * reads: the picture never shows which match moves.
  */
-export type MatchsticksQuestion = { ask: "how-many-matches" | "count-squares" | "move-one" };
+export type MatchsticksQuestion =
+  | { ask: "how-many-matches" }
+  | { ask: "count-squares" }
+  | { ask: "fewest-taken" }
+  | { ask: "move-one"; across?: boolean };
 
-/** The givens of matches: the length of the longer row. */
-export type MatchsticksGivens = { length?: number };
+/** The givens of matches: the length of the longer row, and the squares to be left. */
+export type MatchsticksGivens = { length?: number; left?: number };
 
 const members = {
   "how-many-matches": [],
   "count-squares": [],
-  "move-one": [],
+  "move-one": ["across"],
+  "fewest-taken": [],
 } as const;
+
+/** The givens each question may take. */
+const givensOf: Record<keyof typeof members, readonly string[]> = {
+  "how-many-matches": ["length"],
+  "count-squares": [],
+  "move-one": [],
+  "fewest-taken": ["left"],
+};
+
+/** The most matches fewest-taken reads, and the most it takes away. */
+const mostRead = 24;
+const mostTaken = 5;
 
 const symbolsOf = (scene: MatchsticksScene) =>
   [...(scene.text ?? "")].map((c) => (c === "−" ? "-" : c));
@@ -145,6 +178,89 @@ function figureOf(scene: MatchsticksScene): CountfigScene {
   return { kind: "countfig", points, segments };
 }
 
+/**
+ * squaresOf lists the whole squares of a square grid's matches, each as the matches of its sides,
+ * a bit for each in the order of the scene. They are the squares countfig counts, but it gives how
+ * many there are alone, and counting them anew for every set of matches taken would be too slow.
+ */
+function squaresOf(sticks: readonly { at: Stick }[]): number[] {
+  const key = (x1: number, y1: number, x2: number, y2: number) =>
+    `${Math.min(x1, x2)},${Math.min(y1, y2)},${x1 === x2 ? "down" : "across"}`;
+  const bits = new Map(sticks.map((s, i) => [key(...s.at), 1 << i]));
+  const xs = sticks.flatMap((s) => [s.at[0], s.at[2]]);
+  const ys = sticks.flatMap((s) => [s.at[1], s.at[3]]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const out: number[] = [];
+  for (let size = 1; size <= Math.min(x1 - x0, y1 - y0); size++)
+    for (let y = y0; y + size <= y1; y++)
+      for (let x = x0; x + size <= x1; x++) {
+        const sides = Array.from({ length: size }, (_, k) => [
+          bits.get(`${x + k},${y},across`),
+          bits.get(`${x + k},${y + size},across`),
+          bits.get(`${x},${y + k},down`),
+          bits.get(`${x + size},${y + k},down`),
+        ]).flat();
+        if (!sides.includes(undefined)) out.push(sides.reduce<number>((m, b) => m | b!, 0));
+      }
+  return out;
+}
+
+/** fewestTaken is the fewest matches, at most mostTaken, that leave exactly so many squares whole. */
+function fewestTaken(count: number, squares: readonly number[], left: number): number | undefined {
+  const whole = (taken: number) => squares.filter((s) => (s & taken) === 0).length;
+  const take = (more: number, from: number, taken: number): boolean => {
+    if (more === 0) return whole(taken) === left;
+    for (let i = from; i + more <= count; i++)
+      if (take(more - 1, i + 1, taken | (1 << i))) return true;
+    return false;
+  };
+  for (let n = 1; n <= mostTaken; n++) if (take(n, 0, 0)) return n;
+  return undefined;
+}
+
+/** padded finds a number of a text written with a 0 before it, as 07. */
+const padded = (t: string) => /(?<![0-9])0[0-9]+/.exec(plain(t))?.[0];
+
+/** checkAcross holds the text and the options of a move across the signs to a sum of plain numbers. */
+function checkAcross(
+  scene: MatchsticksScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  const refuse = (t: string, path: string) => {
+    const bad = padded(t);
+    if (bad) problems.push(`${path}: writes the number ${bad}, with a 0 before it`);
+  };
+  if (!symbolsOf(scene).includes("="))
+    problems.push('question.across: is for a sum, a text with "="');
+  refuse(scene.text ?? "", "text");
+  (offered?.options ?? []).forEach((o, i) => {
+    if ("text" in o) refuse(o.text, `options[${i}]`);
+  });
+}
+
+/** checkTaken holds fewest-taken to a square grid of whole matches and to fewer squares than it has. */
+function checkTaken(scene: MatchsticksScene, left: unknown, problems: Problems): void {
+  const sticks = sticksOf(scene);
+  if (scene.text !== undefined || (scene.grid ?? "square") !== "square") {
+    problems.push("question.ask: fewest-taken counts the squares of sticks on a square grid");
+    return;
+  }
+  for (const s of sticks)
+    if (s.ghost) problems.push(`${s.path}: is an empty place; fewest-taken takes matches that lie`);
+  if (sticks.length > mostRead)
+    problems.push(`sticks: fewest-taken reads at most ${mostRead} matches, not ${sticks.length}`);
+  if (left === undefined) {
+    problems.push('givens.left: say how many squares are to be left, as {"left": 2}');
+    return;
+  }
+  int(left, "givens.left", problems, 0, 100);
+  if (problems.length > 0) return;
+  const squares = squaresOf(sticks).length;
+  if ((left as number) >= squares)
+    problems.push(`givens.left: the picture has ${squares} squares; ask for fewer to be left`);
+}
+
 /** said is an option of move-one as the text it names, its spaces left out. */
 const said = (o: Value) => ("number" in o ? String(o.number) : plain((o as { text: string }).text));
 
@@ -184,7 +300,8 @@ function check(
   const g = isObj(givens) ? givens : {};
   if (!read) return problems;
   const { ask } = read;
-  only(g, ask === "how-many-matches" ? ["length"] : [], "givens", problems, `the givens of ${ask}`);
+  only(g, givensOf[ask], "givens", problems, `the givens of ${ask}`);
+  flagOf(read.q.across, "question.across", problems);
   if (!scene) {
     sceneless(ask, "a scene of matchsticks", problems);
     return problems;
@@ -209,8 +326,15 @@ function check(
       problems.push("question.ask: count-squares counts the squares of sticks on a square grid");
     return problems;
   }
+  if (ask === "fewest-taken") {
+    checkTaken(scene, g.left, problems);
+    return problems;
+  }
   if (grid) problems.push("question.ask: move-one moves a match of a text of digits");
-  else checkOptions(offered, symbolsOf(scene).includes("="), problems);
+  else {
+    checkOptions(offered, symbolsOf(scene).includes("="), problems);
+    if (read.q.across === true) checkAcross(scene, offered, problems);
+  }
   return problems;
 }
 
@@ -237,6 +361,13 @@ function solve(
       { number: countShapes(figureOf(scene)).squares },
       sticks.map((s) => s.path),
     );
+  if (question.ask === "fewest-taken") {
+    const reads = sticks.map((s) => s.path);
+    const n = fewestTaken(sticks.length, squaresOf(sticks), givens.left!);
+    if (n !== undefined) return solved({ number: n }, reads);
+    return unsolved(`${mostTaken} matches taken away never leave ${givens.left} squares`, reads);
+  }
+  const across = question.across === true;
   const symbols = symbolsOf(scene);
   const sum = symbols.includes("=");
   const made = reached(symbols);
@@ -246,7 +377,9 @@ function solve(
     return made.has(t) && (!sum || trueSum(t));
   });
   if (hits.length === 1) {
-    if (made.get(said(hits[0]!))) return solved(hits[0]!, ["text"]);
+    const other = across && [...made.keys()].find((t) => trueSum(t) && t !== said(hits[0]!));
+    if (other) return unsolved(`one match moved also makes ${other}, which is no option`, ["text"]);
+    if (across || made.get(said(hits[0]!))) return solved(hits[0]!, ["text"]);
     return unsolved(
       "only a match moved between two numbers, or between a number and a sign, reaches it",
       ["text"],

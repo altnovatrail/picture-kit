@@ -155,7 +155,7 @@ test("a tree that is not one of questions, and givens that do not fit, are refus
   assert.deepEqual(
     refused(numbers, { ask: "goes-to", thing: 120 }, { tests: { ...tests, bad: { odd: 1 } } }),
     [
-      'givens.tests.bad: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}',
+      'givens.tests.bad: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
     ],
   );
   assert.deepEqual(refused(numbers, { ask: "goes-to", thing: 120 }, { tests }), [

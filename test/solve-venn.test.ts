@@ -278,7 +278,7 @@ test("misplaced refuses labels that are not their tests' words and what a test c
     refused(sorted, { ask: "misplaced" }, { tests: [{ "less-than": 50 }, { odd: true }] }),
     [
       'sets[0].label: must be the words of its test, "less than 50"',
-      'givens.tests[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}',
+      'givens.tests[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
     ],
   );
   const mixed = {
@@ -319,4 +319,62 @@ test("the solver names its questions and proves nothing with no scene", () => {
   assert.deepEqual(vennSolver.questions, ["count-in", "misplaced"]);
   assert.equal(vennSolver.solve(undefined, { ask: "misplaced" }, {}).proved, false);
   assert.deepEqual(vennSolver.facts({ kind: "venn", sets: [{ label: "A" }] }), ["sets[0]"]);
+});
+
+test("count-in with exactly counts those in just so many of the sets, whichever they are", () => {
+  const box = {
+    kind: "venn",
+    sets: [{ label: "swim" }, { label: "sing" }],
+    box: true,
+  };
+  const told = { sets: [18, 15], all: 30, parts: [{ in: [], count: 4 }] };
+  assert.deepEqual(answer(box, { ask: "count-in", in: [1, 2], exactly: 1 }, told), { number: 19 });
+  assert.deepEqual(answer(box, { ask: "count-in", in: [1, 2], exactly: 2 }, told), { number: 7 });
+  assert.deepEqual(answer(pets, { ask: "count-in", in: [1, 2], exactly: 1 }), { number: 11 });
+  assert.deepEqual(answer(pets, { ask: "count-in", in: [2], exactly: 1 }), { number: 8 });
+  // Three circles, every part shown: each count by hand over the parts.
+  const parts: [number[], number][] = [
+    [[1], 1],
+    [[2], 2],
+    [[3], 4],
+    [[1, 2], 8],
+    [[1, 3], 16],
+    [[2, 3], 32],
+    [[1, 2, 3], 64],
+    [[], 3],
+  ];
+  const three = {
+    kind: "venn",
+    sets: [{ label: "cat" }, { label: "dog" }, { label: "fish" }],
+    box: true,
+    regions: parts.map(([sets, count]) => ({ in: sets, count })),
+  };
+  for (const inside of [[1], [3], [1, 2], [2, 3], [1, 2, 3]])
+    for (let exactly = 1; exactly <= inside.length; exactly++)
+      for (const out of [[], [1], [3]]) {
+        if (out.some((s) => inside.includes(s))) continue;
+        const sum = parts
+          .filter(([sets]) => inside.filter((s) => sets.includes(s)).length === exactly)
+          .filter(([sets]) => !out.some((s) => sets.includes(s)))
+          .reduce((total, [, count]) => total + count, 0);
+        assert.deepEqual(answer(three, { ask: "count-in", in: inside, exactly, out }), {
+          number: sum,
+        });
+      }
+  // Unknown parts leave it open, and a bound still answers.
+  const open = { sets: [6, 5] };
+  const loose = ask(box, { ask: "count-in", in: [1, 2], exactly: 1 }, open);
+  assert.deepEqual(!loose.proved && loose.candidates, numbers(1, 11));
+  assert.deepEqual(answer(box, { ask: "count-in", in: [1, 2], exactly: 1, bound: "least" }, open), {
+    number: 1,
+  });
+  const bad = (question: object) => refused(box, { ask: "count-in", ...question }, told);
+  assert.deepEqual(bad({ in: [1, 2], exactly: 3 }), ["question.exactly: must be from 1 to 2"]);
+  assert.deepEqual(bad({ in: [1, 2], exactly: 0 }), ["question.exactly: must be from 1 to 2"]);
+  assert.deepEqual(bad({ in: [1, 2], exactly: 1, either: true }), [
+    "question.exactly: goes without either; leave one of them out",
+  ]);
+  assert.deepEqual(bad({ in: [], exactly: 1 }), [
+    "question.exactly: counts the sets of question.in; name at least one",
+  ]);
 });

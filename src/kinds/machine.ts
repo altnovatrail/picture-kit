@@ -172,16 +172,26 @@ export function runChain(ops: readonly Op[], input: number): number[] | undefine
   return out;
 }
 
+/** opsUpTo lists the words, adding and taking away up to a number, and multiplying and dividing. */
+function opsUpTo(added: number, times: number): Op[] {
+  const out: Op[] = words.map((kind) => ({ kind }));
+  for (let by = 1; by <= added; by++) out.push({ kind: "add", by }, { kind: "subtract", by });
+  for (let by = 2; by <= times; by++) out.push({ kind: "multiply", by }, { kind: "divide", by });
+  return out;
+}
+
 /**
  * family is every operation a box with "?" may hide, as a search tries
  * them: the words, adding and taking away 1 to 100, multiplying and
  * dividing by 2 to 12.
  */
 export function family(): Op[] {
-  const out: Op[] = words.map((kind) => ({ kind }));
-  for (let by = 1; by <= 100; by++) out.push({ kind: "add", by }, { kind: "subtract", by });
-  for (let by = 2; by <= 12; by++) out.push({ kind: "multiply", by }, { kind: "divide", by });
-  return out;
+  return opsUpTo(100, 12);
+}
+
+/** everyOp is every operation a box can write. */
+export function everyOp(): Op[] {
+  return opsUpTo(mostBy.add, mostBy.multiply);
 }
 
 /**

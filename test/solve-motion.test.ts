@@ -57,6 +57,9 @@ const asked: [number, unknown, unknown][] = [
   [17, { ask: "start", of: 1, in: "clock" }, { text: "10:30" }],
   [18, { ask: "all-meet" }, { number: 4 }],
   [19, { ask: "count-meetings", of: [0, 1], until: 1 }, { number: 3 }],
+  [20, { ask: "apart-at", of: ["Bea", "Pip"], at: 6 }, { number: 54 }],
+  [21, { ask: "meet-time", of: ["Ben", "Ana"] }, { number: 10 }],
+  [22, { ask: "meet-time", of: ["Mia", "Leo"] }, { number: 10 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -433,4 +436,61 @@ test("a question that does not fit the scene is refused, with what to ask instea
   });
   assert.ok(refused(arc, { ask: "distance", from: "B", to: "A" }).length > 0);
   assert.deepEqual(answer(arc, { ask: "distance", from: "A", to: "B" }), { number: 2 });
+});
+
+test("a mover goes on past an open end, and stops at a closed one", () => {
+  const chase = gallery[21]!;
+  const far = { ask: "where-at", of: "Ana", at: 100, from: "B" };
+  assert.deepEqual(answer(chase, far), { number: 4200 });
+  assert.deepEqual(answer(chase, { ask: "meet-place", of: ["Ben", "Ana"], from: "B" }), {
+    number: 600,
+  });
+  // Ben alone goes right to A: on a closed road he stands there, on an open one he runs on.
+  const alone = variant(chase, (s) => s.movers.splice(0, 1));
+  const at10 = { ask: "where-at", of: "Ben", at: 10, from: "B" };
+  assert.deepEqual(answer(alone, at10), { number: 600 });
+  assert.deepEqual(
+    answer(
+      variant(alone, (s) => delete s.open),
+      at10,
+    ),
+    { number: 200 },
+  );
+  assert.deepEqual(
+    answer(
+      variant(alone, (s) => (s.open = "left")),
+      at10,
+    ),
+    { number: 200 },
+  );
+  // rate changes no answer.
+  const short = variant(chase, (s) => delete s.rate);
+  assert.deepEqual(answer(short, { ask: "meet-time", of: ["Ben", "Ana"] }), { number: 10 });
+  const both = gallery[20]!;
+  assert.deepEqual(answer(both, { ask: "meet-time", of: [0, 1] }), { text: "never" });
+  assert.deepEqual(motionSolver.facts(both), [
+    "movers[0].from",
+    "movers[0].way",
+    "movers[0].speed",
+    "movers[1].from",
+    "movers[1].way",
+    "movers[1].speed",
+    "open",
+  ]);
+  // Every chase on an open road against the same one minute by minute.
+  for (let gap = 10; gap <= 60; gap += 10)
+    for (let slow = 2; slow <= 9; slow++)
+      for (let quick = 2; quick <= 9; quick++) {
+        const scene = variant(chase, (s) => {
+          s.places[1]!.at = gap;
+          s.movers[0]!.speed = slow;
+          s.movers[1]!.speed = quick;
+        });
+        let minute = 0;
+        while (minute < 100 && quick * minute < gap + slow * minute) minute++;
+        if (minute === 100)
+          assert.deepEqual(answer(scene, { ask: "meet-time", of: [0, 1] }), { text: "never" });
+        else if (quick * minute === gap + slow * minute)
+          assert.deepEqual(answer(scene, { ask: "meet-time", of: [0, 1] }), { number: minute });
+      }
 });

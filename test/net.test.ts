@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { net } from "../src/kinds/net.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { check as checkIn, render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function check(scene: Obj): string[] {
   const problems: string[] = [];
@@ -178,4 +182,114 @@ test("the examples pass the check and draw", () => {
   ) as Obj[];
   assert.ok(scenes.length >= 8);
   for (const scene of scenes) draw(scene);
+});
+
+test("with maybe, six squares that hold together pass though they may not fold, and never with standard", () => {
+  const maybe = { maybe: true };
+  for (const rows of [
+    ["###", "###"],
+    ["######"],
+    ["##.", ".#.", "###"],
+    ["##..", ".##.", "..##"],
+  ]) {
+    assert.equal(draw(one(rows, blank, maybe)).split("<rect").length - 1, 6);
+    assert.match(net.describe(one(rows, blank, maybe)), /^A shape of 6 squares in /);
+  }
+  assert.deepEqual(check(one(["###", "...", "###"], blank, maybe)), [
+    "nets[0].rows: the squares must hold together edge to edge",
+  ]);
+  assert.deepEqual(check(one(["###", "##."], blank, maybe)), [
+    'nets[0].rows: must hold exactly 6 squares "#", not 5',
+  ]);
+  assert.deepEqual(check(one(["#...", "####", "#..."], blank, { maybe: false })), [
+    "nets[0].maybe: must be true",
+  ]);
+  const dots = [1, 2, 3, 5, 4, 6].map((pips) => ({ pips }));
+  assert.deepEqual(check(one([".#..", "####", ".#.."], dots, { maybe: true, standard: true })), [
+    "nets[0].maybe: does not go with standard, for a shape that may not fold has no opposite faces",
+  ]);
+  // The picture is that of the same net without maybe: only its words change.
+  const cross = [".#..", "####", ".#.."];
+  assert.equal(draw(one(cross, blank, maybe)), draw(one(cross)));
+});
+
+test("the words of maybe say a shape, and never whether it folds", () => {
+  assert.equal(
+    net.describe(one(["######"], blank, { maybe: true })),
+    "A shape of 6 squares in 1 row (row 1: columns 1, 2, 3, 4, 5, 6). The squares in reading order, left to right and row by row: 1) white, blank; 2) white, blank; 3) white, blank; 4) white, blank; 5) white, blank; 6) white, blank.",
+  );
+  const pair = {
+    kind: "net",
+    nets: [
+      { rows: ["###", "###"], faces: blank, maybe: true, label: "A" },
+      { rows: ["##..", ".##.", "..##"], faces: blank },
+    ],
+  };
+  assert.match(
+    net.describe(pair),
+    /^2 shapes of 6 squares, side by side\. Shape A: 6 squares in 2 rows .* Shape 2, a net of a cube: 6 squares in 3 rows /,
+  );
+  assert.match(
+    net.describe(pair, new Tongue("ru")),
+    /^2 фигуры из 6 квадратов, лежат рядом\. Фигура A: 6 квадратов в 2 рядах .* Фигура 2, развёртка кубика: 6 квадратов в 3 рядах /,
+  );
+});
+
+test("the words of nets in Russian give the places of the squares and what each carries", () => {
+  const ru = new Tongue("ru", { cat: "кот", left: "слева" });
+  const things = ["nature.star", "fruit.apple", "nature.sun", "nature.cloud", "nature.moon"];
+  assert.equal(
+    net.describe(
+      one(
+        ["#...", "####", "..#."],
+        [...things, "nature.tulip"].map((thing) => ({ thing })),
+      ),
+      ru,
+    ),
+    "Развёртка кубика: 6 квадратов в 3 рядах (ряд 1: место 1; ряд 2: места 1, 2, 3, 4; ряд 3: место 3). Квадраты по порядку, слева направо и ряд за рядом: 1) белый, на нём звёздочка; 2) белый, на нём яблоко; 3) белый, на нём солнце; 4) белый, на нём облако; 5) белый, на нём луна; 6) белый, на нём тюльпан.",
+  );
+  assert.equal(
+    net.describe(one(["###", "###"], blank, { maybe: true }), ru),
+    "Фигура из 6 квадратов в 2 рядах (ряд 1: места 1, 2, 3; ряд 2: места 1, 2, 3). Квадраты по порядку, слева направо и ряд за рядом: 1) белый, пустой; 2) белый, пустой; 3) белый, пустой; 4) белый, пустой; 5) белый, пустой; 6) белый, пустой.",
+  );
+  assert.match(
+    net.describe(one(["######"], blank, { maybe: true }), ru),
+    /^Фигура из 6 квадратов в 1 ряду \(ряд 1: места 1, 2, 3, 4, 5, 6\)/,
+  );
+  const cross = [".#..", "####", ".#.."];
+  const dots = [1, 2, 3, 5, 4].map((pips) => ({ pips }));
+  assert.equal(
+    net.describe(
+      {
+        kind: "net",
+        nets: [
+          { rows: cross, faces: [...dots, { ask: true }], standard: true, label: "A" },
+          {
+            rows: cross,
+            faces: [{ color: "red" }, { color: "blue", text: "cat" }, { text: "7" }, {}, {}, {}],
+            label: "left",
+          },
+          { rows: cross, faces: blank },
+        ],
+      },
+      ru,
+    ),
+    "3 развёртки кубика, лежат рядом. Развёртка A: 6 квадратов в 3 рядах (ряд 1: место 2; ряд 2: места 1, 2, 3, 4; ряд 3: место 2). Квадраты по порядку, слева направо и ряд за рядом: 1) белый, на нём 1 точка; 2) белый, на нём 2 точки; 3) белый, на нём 3 точки; 4) белый, на нём 5 точек; 5) белый, на нём 4 точки; 6) белый, на нём знак вопроса. Кубик обычный: на противоположных гранях вместе 7 точек. Слева: 6 квадратов в 3 рядах (ряд 1: место 2; ряд 2: места 1, 2, 3, 4; ряд 3: место 2). Квадраты по порядку, слева направо и ряд за рядом: 1) красный, пустой; 2) синий, на нём «кот»; 3) белый, на нём «7»; 4) белый, пустой; 5) белый, пустой; 6) белый, пустой. Развёртка 3: 6 квадратов в 3 рядах (ряд 1: место 2; ряд 2: места 1, 2, 3, 4; ряд 3: место 2). Квадраты по порядку, слева направо и ряд за рядом: 1) белый, пустой; 2) белый, пустой; 3) белый, пустой; 4) белый, пустой; 5) белый, пустой; 6) белый, пустой.",
+  );
+});
+
+test("every example of nets has its words in Russian, its texts and labels drawn in Russian", () => {
+  for (const [i, scene] of examples("net").entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+  const cat = one([".#..", "####", ".#.."], [{ text: "cat" }, ...blank.slice(1)], {
+    label: "back",
+  });
+  const said = render(cat, noto, { lang: "ru", texts: { cat: "кот", back: "сзади" } });
+  assert.deepEqual(drawnWords(said.svg), ["кот", "сзади"]);
+  assert.deepEqual(checkIn(cat, { lang: "ru", texts: { cat: "котёнок", back: "сзади" } }), [
+    'nets: "котёнок", the words of "cat" in ru, are too long for a square',
+  ]);
 });

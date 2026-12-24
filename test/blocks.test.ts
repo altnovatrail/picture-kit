@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type BlocksScene, blocks, inBox } from "../src/kinds/blocks.ts";
 import {
   acrossOf,
@@ -17,7 +18,8 @@ import {
 import { faces, tones, triangles } from "../src/kinds/cubes.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -360,4 +362,94 @@ test("the views from the front, the right and above, and the box or room a block
   assert.equal(unitsOf(block([1, 2, 3], [2, 2, 2])).length, 8);
   assert.ok(inBox(block([0, 0, 0], [3, 2, 2]) as BlocksScene["blocks"][number], [3, 2, 2]));
   assert.ok(!inBox(block([1, 0, 0], [3, 2, 2]) as BlocksScene["blocks"][number], [3, 2, 2]));
+});
+
+test("the glass box to fill is said in Russian: the box, each block, never the cubes missing", () => {
+  const scene: Obj = {
+    kind: "blocks",
+    box: [4, 3, 3],
+    blocks: [
+      block([0, 0, 0], [4, 3, 1], { color: "blue", cubes: true }),
+      block([0, 0, 1], [2, 1, 1], { color: "orange", cubes: true }),
+    ],
+  };
+  const words = describe(scene, { lang: "ru" });
+  assert.equal(
+    words,
+    "Коробка шириной 4, глубиной 3 и высотой 3, открытая сверху; её дно, задняя и левая стенки расчерчены на квадраты со стороной 1, передняя и правая стенки стеклянные; место блока — его задний левый нижний угол (x, y, z): x — вправо, y — к передней стороне, z — вверх, от заднего левого угла коробки на дне. В коробке: синий блок шириной 4, глубиной 3 и высотой 1 на месте (0, 0, 0), расчерчен на кубики со стороной 1; оранжевый блок шириной 2, глубиной 1 и высотой 1 на месте (0, 0, 1), расчерчен на кубики со стороной 1.",
+  );
+  assert.doesNotMatch(words, /14|22|36/);
+});
+
+test("a room, a table, dice, paint, labels and views are said in Russian", () => {
+  const ru = (scene: Obj) => describe(scene, { lang: "ru" });
+  assert.equal(
+    ru(die),
+    "Угол комнаты: пол 3 на 2, задняя и левая стены высотой 2, всё расчерчено на квадраты со стороной 1; место блока — его задний левый нижний угол (x, y, z): x — вправо, y — к передней стороне, z — вверх, от угла на полу. В углу: игральный кубик на месте (0, 0, 0), точек на гранях: сверху 1, спереди 2 и справа 3.",
+  );
+  assert.match(
+    ru(boxed),
+    /В коробке: синий блок шириной 3, глубиной 1 и высотой 1 на месте \(0, 0, 0\), покрашена верхняя грань, остальные грани белые\. Рядом с коробкой, справа: красный блок .* на месте \(4, 1, 0\), подпись A\.$/,
+  );
+  const sides = ["top", "bottom", "front", "back", "left", "right"];
+  assert.equal(
+    ru(
+      table(
+        block([0, 0, 0], [2, 2, 2], { color: "red", cubes: true, painted: sides }),
+        block([2, 0, 0], undefined, { color: "green", painted: ["front", "right"], label: "Tom" }),
+        { at: [3, 0, 0], label: "B", die: { top: 1, front: 2, right: 3 } },
+      ),
+    ),
+    "Блоки на столе; место блока — его задний левый нижний угол (x, y, z): x — вправо, y — к передней стороне, z — вверх. На столе: красный блок шириной 2, глубиной 2 и высотой 2 на месте (0, 0, 0), расчерчен на кубики со стороной 1, покрашены все шесть граней; зелёный кубик со стороной 1 на месте (2, 0, 0), покрашены грани: передняя и правая, остальные грани белые, подпись Том; игральный кубик на месте (3, 0, 0), точек на гранях: сверху 1, спереди 2 и справа 3, подпись B.",
+  );
+  assert.equal(
+    ru({
+      ...table(block([0, 0, 0], [1, 1, 3]), block([0, 2, 0]), block([0, 4, 0], [1, 1, 2])),
+      show: "right",
+    }),
+    "Блоки, вид справа: плоская фигура из 6 квадратов со стороной 1, по рядам сверху вниз, квадраты в ряду считаются слева: ряд 1 — квадрат 5; ряд 2 — квадраты 1 и 5; ряд 3 — квадраты 1, 3 и 5.",
+  );
+  assert.match(
+    ru({ ...table(block([0, 0, 0], [2, 1, 1]), block([1, 1, 0])), show: "top" }),
+    /^Блоки, вид сверху: плоская фигура из 3 квадратов .*: ряд 1 — квадраты 1–2; ряд 2 — квадрат 2\.$/,
+  );
+  assert.match(
+    ru({ ...table(block([0, 0, 0])), show: "front" }),
+    /^Блоки, вид спереди: плоская фигура из 1 квадрата /,
+  );
+});
+
+test("every example draws and says itself in Russian, its words as many blocks as the scene", () => {
+  for (const [i, scene] of (examples("blocks") as Obj[]).entries()) {
+    const drawn = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(drawn.alt), [], `example ${i}`);
+    assert.deepEqual(latin(drawnWords(drawn.svg).join(" ")), [], `example ${i}`);
+    if (scene.show === undefined)
+      assert.equal(
+        drawn.alt.split("на месте (").length - 1,
+        (scene.blocks as unknown[]).length,
+        `example ${i}`,
+      );
+  }
+});
+
+test("a label is drawn in the picture's language, and refused where its words do not fit", () => {
+  const pair = table(
+    block([0, 0, 0], undefined, { label: "Tom" }),
+    block([1, 0, 0], undefined, { label: "Ben" }),
+  );
+  assert.deepEqual(drawnWords(render(pair, noto, { lang: "ru" }).svg), ["Том", "Бен"]);
+  assert.deepEqual(drawnWords(render(pair, noto).svg), ["Tom", "Ben"]);
+  const long = { lang: "ru", texts: { Tom: "Тимофей", Ben: "Бенджамин" } } as const;
+  assert.deepEqual(check(pair, long), ["blocks[0].label: too long in ru for the picture"]);
+  const near = table(
+    block([1, 0, 0], undefined, { label: "Tom" }),
+    block([0, 1, 0], undefined, { label: "Ben" }),
+    block([11, 0, 0], [8, 1, 1]),
+  );
+  assert.deepEqual(check(near, { lang: "ru" }), []);
+  assert.deepEqual(check(near, { lang: "ru", texts: { Tom: "Томас", Ben: "Бенджи" } }), [
+    "blocks[1].label: its tag overlaps the tag of blocks[0]",
+    "blocks[1].label: too long in ru for the picture",
+  ]);
 });

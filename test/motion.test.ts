@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { type MotionScene, motion } from "../src/kinds/motion.ts";
 import {
   ceil,
@@ -13,9 +14,11 @@ import {
   toNumber,
   write,
 } from "../src/kinds/motion-parts.ts";
-import { Pen } from "../src/pen.ts";
+import { Tongue } from "../src/lang.ts";
+import { Pen, textWidth } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: unknown): string[] {
   const problems: string[] = [];
@@ -271,7 +274,20 @@ test("the check refuses what cannot be drawn or would not move", () => {
       "movers[1].label: another mover is a car too; give each a label",
     ],
     [variant(road, (s) => (s.movers[1]!.speed = 0)), "only on a river does a mover drift"],
-    [variant(road, (s) => (s.movers[1]!.way = "right")), "it stands at the end of the road"],
+    [
+      variant(road, (s) => (s.movers[1]!.way = "right")),
+      "movers[1].way: it stands at the end of the road and would go off it; a road open right runs on",
+    ],
+    [
+      { ...variant(road, (s) => (s.movers[1]!.way = "right")), open: "left" },
+      "movers[1].way: it stands at the end of the road",
+    ],
+    [variant(river, (s) => (s.movers[1]!.way = "right")), "it stands at the end of the river"],
+    [{ ...road, rate: "per" }, "rate: must be one of each"],
+    [{ ...road, open: "up" }, "open: must be one of left, right, both"],
+    [{ ...ring, open: "right" }, "open: only a road runs on past its places, not a ring"],
+    [{ ...river, open: "both" }, "open: only a road runs on past its places, not a river"],
+    [{ ...road, open: "both", places: [], spans: undefined }, "places: must hold at least 1"],
     [
       variant(road, (s) => (s.movers[1]!.label = "Max")),
       "movers: give every mover a label, or none",
@@ -416,4 +432,174 @@ test("the fractions of motion stay exact, and runs meet where the sums say", () 
   assert.equal(firstAt({ p0: q(0), u: q(0), s: q(0) }, q(1), undefined), undefined);
   assert.deepEqual(firstAt({ p0: q(2), u: q(-1), s: q(1) }, q(2), q(10)), q(11));
   assert.deepEqual(firstAt({ p0: q(2), u: q(-1), s: q(0) }, q(9), q(10)), q(3));
+});
+
+const bothWays = gallery[20] as unknown as Obj;
+const chase = gallery[21] as unknown as Obj;
+const lake = gallery[22] as unknown as Obj;
+
+test("rate each writes how far a mover goes in a unit of time, over an arrow as long", () => {
+  const each = paint({ ...road, rate: "each" }).svg;
+  assert.ok(each.includes(">50 km each hour</text>"));
+  assert.ok(each.includes(">120 km</text>"));
+  assert.ok(!each.includes("/h"));
+  // The words stand clear of the mover: its middle at x, the emoji 20 to each side.
+  const words = /<text x="([\d.]+)"[^>]*>50 km each hour</.exec(each)!;
+  const car = /<g class="mover"><g transform="matrix\(-1 0 0 1 ([\d.]+) 0\)">/.exec(each)!;
+  const half = (textWidth("50 km each hour", 15) + 4) / 2;
+  assert.ok(Number(words[1]) - half >= Number(car[1]) / 2 + 20);
+  const hidden = { ...road, rate: "each", ask: "movers[0].speed" };
+  assert.ok(paint(hidden).svg.includes(">? km each hour</text>"));
+  assert.equal(
+    motion.describe(hidden),
+    "A straight road from A on the left to B on the right. Places along it, from left to right: A (a house) and B (a castle). Distances: from A to B, 120 km. A car at A goes right, ? km each hour. A lorry at B goes left, 70 km each hour.",
+  );
+  const stream = { ...river, rate: "each" };
+  assert.ok(paint(stream).svg.includes(">current 3 km each hour</text>"));
+  assert.ok(paint({ ...stream, ask: "current" }).svg.includes(">current ? km each hour</text>"));
+  assert.equal(
+    motion.describe({ ...stream, ask: "current" }),
+    "A river flowing from left to right, its current ? km each hour. Piers along it, from left to right: A and B. Distances: from A to B, 30 km. A log raft at A goes right, downstream, drifting with the current. A sailing boat at B goes left, upstream, 12 km each hour in still water.",
+  );
+  assert.ok(paint({ ...ring, rate: "each" }).svg.includes(">5 m each second</text>"));
+  for (const track of [road, river, ring])
+    assert.doesNotMatch(motion.describe({ ...track, rate: "each" }), /speed|\//);
+  // On a ring the words stand outside it, of two that go one way one over the other.
+  const { svg } = paint(variant(lake, (s) => (s.movers[1]!.way = "clockwise")));
+  assert.deepEqual(drawnWords(svg), [
+    "T",
+    "Mia",
+    "50 m each minute",
+    "Leo",
+    "40 m each minute",
+    "900 m",
+    "round",
+  ]);
+});
+
+test("an open road fades out past its end, from one place too, and the words say so", () => {
+  const faded = (svg: string) => svg.split("<g opacity=").length - 1;
+  assert.equal(faded(paint(bothWays).svg), 8);
+  assert.equal(faded(paint(chase).svg), 4);
+  assert.equal(faded(paint(road).svg), 0);
+  assert.equal(drawn(paint(bothWays).svg, "road"), 1);
+  const roads: [Obj, string][] = [
+    [bothWays, "A straight road that runs on past T both ways. One place on it: T (a tent)."],
+    [
+      variant(bothWays, (s) => {
+        s.open = "right";
+        s.movers.shift();
+      }),
+      "A straight road that starts at T and runs on to the right. One place",
+    ],
+    [
+      chase,
+      "A straight road from B on the left that runs on past A on the right. Places along it, from left to right: B and A.",
+    ],
+    [
+      { ...road, open: "left" },
+      "A straight road from B on the right that runs on past A on the left.",
+    ],
+    [
+      { ...road, open: "both" },
+      "A straight road that runs on past A on the left and past B on the right.",
+    ],
+  ];
+  for (const [scene, words] of roads) {
+    const { width } = paint(scene);
+    assert.ok(width <= 641);
+    assert.ok(motion.describe(scene).startsWith(words), motion.describe(scene));
+  }
+});
+
+test("the words of motion in Russian, and the texts drawn on it", () => {
+  const ru = new Tongue("ru");
+  const cases: [Obj, string, string[]][] = [
+    [
+      bothWays,
+      "Прямая дорога идёт дальше в обе стороны от точки T. Точка на ней: T (палатка). Беа, черепаха, движется из точки T влево, 4 м в минуту. Пип, ёж, движется из точки T вправо, 5 м в минуту.",
+      ["4 м в минуту", "Беа", "5 м в минуту", "Пип", "T"],
+    ],
+    [
+      variant(bothWays, (s) => {
+        s.open = "left";
+        s.movers.pop();
+        s.movers[0]!.start = 1.5;
+        s.ask = "movers[0].speed";
+      }),
+      "Прямая дорога начинается в точке T и идёт дальше влево. Точка на ней: T (палатка). Беа, черепаха, движется из точки T влево, ? м в минуту, отправление через 1,5 мин.",
+      ["? м в минуту", "через 1,5 мин", "Беа", "T"],
+    ],
+    [
+      chase,
+      "Прямая дорога начинается слева в точке B и идёт дальше вправо за точку A. Точки на ней слева направо: B и A. Расстояния: от B до A — 200 м. Ана, девочка, движется из точки A вправо, 40 м в минуту. Бен, мальчик, движется из точки B вправо, 60 м в минуту.",
+      ["40 м в минуту", "Ана", "60 м в минуту", "Бен", "B", "A", "200 м"],
+    ],
+    [
+      variant(road, (s) => {
+        s.marks = [{ mover: 0, at: "B" }];
+        s.movers[1]!.start = 1;
+        s.ask = "movers[1].start";
+      }),
+      "Прямая дорога от точки A слева до точки B справа. Точки на ней слева направо: A (дом) и B (замок). Расстояния: от A до B — 120 км. Машина движется из точки A вправо, скорость 50 км/ч. Грузовик движется из точки B влево, скорость 70 км/ч, время отправления показано знаком вопроса. Бледные картинки показывают, где и когда кто оказывается в первый раз: машина в точке B через 2,4 ч.",
+      ["50 км/ч", "70 км/ч", "через ?", "через 2,4 ч", "A", "B", "120 км"],
+    ],
+    [
+      river,
+      "Река течёт слева направо, скорость течения 3 км/ч. Причалы на ней слева направо: A и B. Расстояния: от A до B — 30 км. Плот движется из точки A вправо, по течению, без собственного хода, только вместе с течением. Парусник движется из точки B влево, против течения, скорость 12 км/ч в стоячей воде.",
+      ["по течению", "12 км/ч", "течение 3 км/ч", "A", "B", "30 км"],
+    ],
+    [
+      { ...river, rate: "each", ask: "current" },
+      "Река течёт слева направо, течение ? км в час. Причалы на ней слева направо: A и B. Расстояния: от A до B — 30 км. Плот движется из точки A вправо, по течению, без собственного хода, только вместе с течением. Парусник движется из точки B влево, против течения, 12 км в час в стоячей воде.",
+      ["по течению", "12 км в час", "течение ? км в час", "A", "B", "30 км"],
+    ],
+    [
+      ring,
+      "Кольцевая дорожка, длина круга 400 м. Точки на ней по часовой стрелке, начиная сверху: S и M (флажок). Том, мальчик, движется из точки S по часовой стрелке, скорость 5 м/с. Энн, девочка, движется из точки S против часовой стрелки, скорость 4 м/с. Бледные картинки показывают, где и когда кто оказывается в первый раз: Том в точке M через 40 с.",
+      ["S", "M", "через 40 с", "5 м/с", "Том", "4 м/с", "Энн", "400 м", "по кругу"],
+    ],
+  ];
+  for (const [scene, words, texts] of cases) {
+    assert.deepEqual(refuse(scene), []);
+    assert.equal(motion.describe(scene, ru), words);
+    const picture = render(scene, noto, { lang: "ru" });
+    assert.equal(picture.alt, words);
+    assert.deepEqual(drawnWords(picture.svg), texts);
+  }
+  assert.match(
+    motion.describe({ ...road, open: "both" }, ru),
+    /^Прямая дорога идёт дальше влево за точку A и вправо за точку B\. /,
+  );
+  assert.match(
+    motion.describe({ ...road, open: "left" }, ru),
+    /^Прямая дорога начинается справа в точке B и идёт дальше влево за точку A\. /,
+  );
+  // A name with no Russian is refused; one too long for its place too, though English holds it.
+  const named = variant(lake, (s) => (s.movers[0]!.label = "Zq"));
+  assert.deepEqual(check(named, { lang: "ru" }), [
+    '"Zq": no words in ru; give them in the texts of the language',
+  ]);
+  const long = check(
+    {
+      ...road,
+      places: [
+        { at: 0, label: "Ab" },
+        { at: 120, label: "Cd" },
+      ],
+      spans: undefined,
+      movers: [{ thing: "transport.car", from: "Ab", way: "right", speed: 5 }],
+    },
+    { lang: "ru", texts: { Ab: "А".repeat(60), Cd: "Б" } },
+  );
+  assert.match(long.join("\n"), /places: the picture would be \d+ px wide|stand too close/);
+});
+
+test("every example of motion has its words in Russian, in the picture and in its text", () => {
+  for (const [i, scene] of gallery.entries()) {
+    const ru = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+    assert.ok(ru.width <= 641, `example ${i + 1}: ${ru.width} wide`);
+  }
 });

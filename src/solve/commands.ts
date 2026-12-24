@@ -27,6 +27,15 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   letter of a mark, as a text, or the target or a thing, as a thing; a
  *   cell with nothing on it has no answer. It takes no givens, and refuses a
  *   program that breaks a rule of moving, has a "?" or holds an if.
+ * - `faces-at-end`: what the walker looks at once the program has stopped:
+ *   from the last cell on, cell by cell the way it faces then, up to the
+ *   edge, what stands on the first cell that holds a mark, the target or a
+ *   thing, named as ends-at names it. What stands on the last cell itself
+ *   does not count, and the walker's start is an empty cell, as it has left.
+ *   A wall or an obstacle before anything else, or nothing up to the edge,
+ *   has no answer. An arrow moves the walker and does not turn it. It takes
+ *   no givens, needs start.facing and a mark, a thing or a target on the
+ *   board, and refuses the programs ends-at refuses.
  * - `which-program`: which of the task's picture options, each a commands
  *   scene of a program with no board, brings the walker from its start to
  *   the target with no move through a wall or onto an obstacle, a letter. An
@@ -34,17 +43,18 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   bring it there have no answer. The board's scene holds no program of its
  *   own. It takes no givens.
  *
- * ends-at reads the start, the program and everything on the board but a
- * drawn path; which-program the start, the target, the obstacles and the
+ * ends-at and faces-at-end read the start, the program and everything on the
+ * board but a drawn path; which-program the start, the target, the obstacles and the
  * walls, so that a mark, a thing or a path on its board is a fact it does
  * not need.
  */
-export type CommandsQuestion = { ask: "ends-at" } | { ask: "which-program" };
+export type CommandsQuestion =
+  { ask: "ends-at" } | { ask: "faces-at-end" } | { ask: "which-program" };
 
 /** The givens of commands: none. */
 export type CommandsGivens = Record<string, never>;
 
-const members = { "ends-at": [], "which-program": [] } as const;
+const members = { "ends-at": [], "faces-at-end": [], "which-program": [] } as const;
 
 const delta: Record<Facing, At> = { up: [-1, 0], right: [0, 1], down: [1, 0], left: [0, -1] };
 const clockwise: readonly Facing[] = ["up", "right", "down", "left"];
@@ -54,11 +64,11 @@ const between = (a: At, b: At) => [key(a), key(b)].sort((a, b) => a.localeCompar
 const name = (at: At) => `row ${at[0]}, column ${at[1]}`;
 
 /**
- * Run is where a program took the walker, with the first move a wall or an obstacle blocked,
- * if any; or the rule that keeps it from being run, with the path of the command that breaks it.
+ * Run is where a program took the walker and the way it faces then, if it faces one, with the
+ * first move a wall or an obstacle blocked, if any; or the rule that keeps it from being run, with the path of the command that breaks it.
  */
 type Run =
-  | { ok: true; at: At; hit?: { why: string; path: string } }
+  | { ok: true; at: At; facing?: Facing; hit?: { why: string; path: string } }
   | { ok: false; why: string; path: string };
 
 /**
@@ -125,7 +135,30 @@ function run(scene: CommandsScene, program: readonly Command[], at: string): Run
   };
   const fault = go(program, at);
   if (fault) return { ok: false, ...fault };
-  return hit ? { ok: true, at: here, hit } : { ok: true, at: here };
+  return { ok: true, at: here, ...(facing ? { facing } : {}), ...(hit ? { hit } : {}) };
+}
+
+/**
+ * lookingAt goes on from a cell the way the walker faces, cell by cell, to the first that holds
+ * something: what it is, or why the walker looks at nothing.
+ */
+function lookingAt(scene: CommandsScene, from: At, facing: Facing): Value | string {
+  const board = scene.board!;
+  const walls = new Set((board.walls ?? []).map(([a, b]) => between(a, b)));
+  const obstacles = new Set((board.obstacles ?? []).map((o) => key(o.at)));
+  const [dr, dc] = delta[facing];
+  let here = from;
+  for (;;) {
+    const next: At = [here[0] + dr, here[1] + dc];
+    if (next[0] < 1 || next[0] > board.rows || next[1] < 1 || next[1] > board.cols)
+      return "where nothing stands up to the edge of the board";
+    if (walls.has(between(here, next)))
+      return `at the wall between ${name(here)} and ${name(next)}`;
+    if (obstacles.has(key(next))) return `at the obstacle at ${name(next)}`;
+    const there = whatIsAt(scene, next);
+    if (there) return there;
+    here = next;
+  }
 }
 
 /** whatIsAt names what stands on a cell of the board: a mark's letter, the target or a thing. */
@@ -166,9 +199,16 @@ function check(
     problems.push(`board: ${read.ask} runs a program on a board, and the scene has none`);
     return problems;
   }
-  if (read.ask === "ends-at") {
+  if (read.ask !== "which-program") {
+    if (read.ask === "faces-at-end") {
+      const b = scene.board;
+      if (!scene.start?.facing)
+        problems.push("start.facing: faces-at-end needs the way the walker faces at the start");
+      if (!b.target && !b.marks?.length && !b.things?.length)
+        problems.push("board: faces-at-end needs a mark, a thing or a target to look at");
+    }
     if (!scene.commands)
-      problems.push("commands: ends-at runs the scene's program, and it has none");
+      problems.push(`commands: ${read.ask} runs the scene's program, and it has none`);
     else {
       const r = run(scene, scene.commands, "commands");
       const fault = r.ok ? r.hit : r;
@@ -206,7 +246,7 @@ function solve(
   const b = scene.board!;
   const listed = (member: "obstacles" | "walls" | "marks" | "things") =>
     (b[member] ?? []).map((_, i) => `board.${member}[${i}]`);
-  if (question.ask === "ends-at") {
+  if (question.ask !== "which-program") {
     const reads = [
       "start",
       "commands",
@@ -216,6 +256,15 @@ function solve(
       ...(b.target ? ["board.target"] : []),
       ...listed("things"),
     ];
+    if (question.ask === "faces-at-end") {
+      const r = run(scene, scene.commands!, "commands") as Extract<Run, { ok: true }>;
+      const seen = lookingAt(scene, r.at, r.facing!);
+      if (typeof seen !== "string") return solved(seen, reads);
+      return unsolved(
+        `the program stops at ${name(r.at)} facing ${r.facing}, looking ${seen}`,
+        reads,
+      );
+    }
     const end = safeEnd(scene, scene.commands!)!;
     const there = whatIsAt(scene, end);
     if (!there) return unsolved(`the program stops at ${name(end)}, where nothing stands`, reads);

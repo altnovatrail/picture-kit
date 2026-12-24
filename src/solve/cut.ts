@@ -22,8 +22,10 @@ import {
   shapeOf,
   turned,
 } from "../kinds/cut-parts.ts";
+import type { PiecesScene } from "../kinds/pieces.ts";
 import { int, type Problems } from "../read.ts";
-import { alike, choicesOf, pick } from "./choice-scenes.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import { onePiece, shapeOf as pieceShape } from "./pieces.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
@@ -62,12 +64,35 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *
  * - `right-cut`: the letter of the one option whose parts are equal, and
  *   `k` of them when the question names k.
+ * - `makes-target`: the letter of the one option whose parts, each once,
+ *   cover the target figure of the scene with no gap and no overlap, laid
+ *   turned, or turned over too with flip; the parts need not be equal. The
+ *   scene is the figure uncut and its target, with no piece, things or grey
+ *   squares; an option is the same `cells`, and the same `lines`, with
+ *   `parts` and with no target, piece or equal. Two options of one cut,
+ *   whatever the letters of its parts, are refused.
+ *
+ * Of picture options, each a scene of pieces of one piece and no board:
+ *
+ * - `part-shape`: the letter of the one option whose piece is the shape of
+ *   each of `k` equal parts, k always named, 2 to 16: the figure is cut into
+ *   exactly k copies of the piece, laid turned, or turned over too with flip,
+ *   each holding the same things, by the search can-cut makes with a piece.
+ *   The scene is the figure uncut, its things and grey squares read, with no
+ *   piece, target or lines along diagonals. Two options of one shape are
+ *   refused; without flip a mirror image is another shape. The colour of a
+ *   piece is not read.
+ *
+ * For both, no option that is right has no answer; two or more have no proof,
+ * their letters the candidates; and when the search of any option stops at
+ * its bound there is no proof, whatever the others are.
  *
  * The cuts are searched part by part: the part that holds the first square,
  * each of its shapes once, then copies of it laid from the first square
  * still bare; the searches of a cut, of laying the parts into the target and
- * of the colours try at most 2 000 000 placings in all. A search that stops
- * at its bound has no proof.
+ * of the colours try at most 2 000 000 placings in all, or, for a question
+ * of picture options, for each option. A search that stops at its bound has
+ * no proof.
  */
 export type CutQuestion =
   | { ask: "area"; of?: string }
@@ -75,6 +100,8 @@ export type CutQuestion =
   | { ask: "count-ways"; k?: number; flip?: boolean; alike?: boolean }
   | { ask: "equal-parts" | "can-assemble"; flip?: boolean }
   | { ask: "right-cut"; k?: number; flip?: boolean }
+  | { ask: "makes-target"; flip?: boolean }
+  | { ask: "part-shape"; k: number; flip?: boolean }
   | { ask: "fewest-colours" }
   | { ask: "neighbours"; of: string };
 
@@ -86,6 +113,8 @@ const members = {
   "equal-parts": ["flip"],
   "can-assemble": ["flip"],
   "right-cut": ["k", "flip"],
+  "makes-target": ["flip"],
+  "part-shape": ["k", "flip"],
   "fewest-colours": [],
   neighbours: ["of"],
 } as const;
@@ -126,15 +155,20 @@ function checkSearch(q: Record<string, unknown>, ask: Ask, s: CutScene, problems
   flagOf(q.alike, "question.alike", problems);
 }
 
-function checkChoices(s: CutScene, offered: Offered | undefined, problems: Problems): void {
+function checkChoices(
+  s: CutScene,
+  ask: "right-cut" | "makes-target",
+  offered: Offered | undefined,
+  problems: Problems,
+): CutScene[] {
   if (s.parts)
-    problems.push("parts: right-cut reads the cuts of its picture options; draw the figure uncut");
+    problems.push(`parts: ${ask} reads the cuts of its picture options; draw the figure uncut`);
   const same = (c: CutScene) =>
     JSON.stringify([c.cells, c.marks, c.shaded, c.lines]) ===
     JSON.stringify([s.cells, s.marks, s.shaded, s.lines]);
   const choices = choicesOf<CutScene>(
     offered,
-    "right-cut",
+    ask,
     "cut",
     (c, path, ps) => {
       if (!c.parts) ps.push(`${path}.parts: a picture option draws a cut`);
@@ -147,7 +181,49 @@ function checkChoices(s: CutScene, offered: Offered | undefined, problems: Probl
     },
     problems,
   );
-  alike(choices, (c) => JSON.stringify(c), problems);
+  return choices;
+}
+
+/** cutKey names a cut by its parts where they lie, whatever their letters and their order. */
+const cutKey = (c: CutScene) =>
+  partShapes(c)
+    .map((p) => p.map((q) => quarterKey(q)).join(" "))
+    .sort(byCodeUnits)
+    .join(" | ");
+
+function checkTarget(s: CutScene, offered: Offered | undefined, problems: Problems): void {
+  if (!s.target)
+    problems.push("target: makes-target lays the parts into the target, and the scene draws none");
+  for (const m of ["piece", "marks", "shaded"] as const)
+    if (s[m] !== undefined)
+      problems.push(`${m}: makes-target reads the figure and its target alone`);
+  const choices = checkChoices(s, "makes-target", offered, problems);
+  if (problems.length === 0) alike(choices, cutKey, problems);
+}
+
+function checkPartShape(
+  q: Record<string, unknown>,
+  s: CutScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  if (q.k === undefined) problems.push("question.k: part-shape cuts into k parts; name k");
+  else int(q.k, "question.k", problems, 2, mostK);
+  if (s.lines === "diagonals")
+    problems.push("lines: part-shape searches cuts along the grid lines alone");
+  for (const m of ["parts", "piece", "target"] as const)
+    if (s[m] !== undefined)
+      problems.push(`${m}: part-shape reads the figure alone; its picture options are the pieces`);
+  const choices = choicesOf<PiecesScene>(offered, "part-shape", "pieces", onePiece, problems);
+  if (problems.length > 0) return;
+  const shapes = choices.map((c) => pieceShape(c.pieces[0]!.cells));
+  shapes.forEach((a, i) => {
+    const first = shapes.findIndex((b) => sameShape(a, b, q.flip === true));
+    if (first < i)
+      problems.push(
+        `choices[${i}]: has the shape of choices[${first}], ${q.flip === true ? "turned or turned over" : "turned"}`,
+      );
+  });
 }
 
 function checkFor(
@@ -169,8 +245,10 @@ function checkFor(
   if (ask === "neighbours") checkOf(q, s, problems);
   if (ask === "right-cut") {
     if (q.k !== undefined) int(q.k, "question.k", problems, 2, mostK);
-    checkChoices(s, offered, problems);
+    alike(checkChoices(s, ask, offered, problems), (c) => JSON.stringify(c), problems);
   }
+  if (ask === "makes-target") checkTarget(s, offered, problems);
+  if (ask === "part-shape") checkPartShape(q, s, offered, problems);
 }
 
 function check(
@@ -309,14 +387,15 @@ function firstParts(
 
 /**
  * waysOf searches the cuts of a scene's figure along the grid lines into k
- * equal parts, or into copies of its piece: how many, and the cuts too when
- * `keep`, each a list of its parts; `enough` stops at so many.
+ * equal parts, or into copies of its piece, or of the `piece` given: how many,
+ * and the cuts too when `keep`, each a list of its parts; `enough` stops at so
+ * many.
  */
 export function waysOf(
   s: CutScene,
   k: number | undefined,
   flip: boolean,
-  options: { keep?: boolean; enough?: number; most?: number } = {},
+  options: { keep?: boolean; enough?: number; most?: number; piece?: Shape } = {},
 ): Ways {
   const units = unitsOf(s);
   const unitOf = new Map<string, number>();
@@ -324,7 +403,8 @@ export function waysOf(
     for (const q of u.quarters) unitOf.set(quarterKey(q), i);
   });
   const total = units.reduce((a, u) => a + u.quarters.length, 0);
-  const piece = s.piece ? shapeOf(gridOf(s.piece, "#."), (v) => v === "#") : undefined;
+  const piece =
+    options.piece ?? (s.piece ? shapeOf(gridOf(s.piece, "#."), (v) => v === "#") : undefined);
   const parts = piece ? total / piece.length : k!;
   const all = new Map<string, number>();
   for (const u of units) holds(all, u);
@@ -531,6 +611,27 @@ function searchProof(
   return solved({ number: q.alike ? differentCuts(shape, ways.cuts) : ways.count }, reads);
 }
 
+/** targetOf reads the target figure of a scene that draws one. */
+const targetOf = (s: CutScene): Shape => shapeOf(gridOf(s.target!, "#."), (v) => v === "#");
+
+/** pickSearched answers by the letter of the one option its search finds right, undefined a search stopped. */
+function pickSearched(
+  right: readonly (boolean | undefined)[],
+  reads: string[],
+  what: string,
+): Proof {
+  if (right.includes(undefined))
+    return unsolved(`the search stops at ${bounds.tries} placings`, reads);
+  return pick(right, "right", (r) => (r ? "right" : "wrong"), reads, what);
+}
+
+/** isPart tells whether the figure is cut into k copies of the piece; undefined when the search stops. */
+function isPart(s: CutScene, piece: Shape, k: number, flip: boolean): boolean | undefined {
+  if (piece.length * k !== figureOf(s).shape.length) return false;
+  const ways = waysOf(s, undefined, flip, { piece, enough: 1 });
+  return ways.stopped ? undefined : ways.count > 0;
+}
+
 function drawnProof(s: CutScene, q: CutQuestion): Proof {
   const parts = partShapes(s);
   const flip = "flip" in q && q.flip === true;
@@ -541,8 +642,7 @@ function drawnProof(s: CutScene, q: CutQuestion): Proof {
     );
   if (q.ask === "can-assemble") {
     const reads = readsOf(s, ...partReads(s), "target");
-    const target = shapeOf(gridOf(s.target!, "#."), (v) => v === "#");
-    const done = assemble(parts, target, flip);
+    const done = assemble(parts, targetOf(s), flip);
     if (done === undefined) return unsolved(`the search stops at ${bounds.tries} placings`, reads);
     return solved({ truth: done }, reads);
   }
@@ -584,6 +684,23 @@ function solve(
         (c) => (right(c) ? "right" : "wrong"),
         reads,
         "a cut into equal parts",
+      );
+    }
+    case "makes-target": {
+      const target = targetOf(scene);
+      const choices = (offered?.choices ?? []) as CutScene[];
+      return pickSearched(
+        choices.map((c) => assemble(partShapes(c), target, q.flip === true)),
+        readsOf(scene, "target"),
+        "parts that cover the target",
+      );
+    }
+    case "part-shape": {
+      const choices = (offered?.choices ?? []) as PiecesScene[];
+      return pickSearched(
+        choices.map((c) => isPart(scene, pieceShape(c.pieces[0]!.cells), q.k, q.flip === true)),
+        readsOf(scene, ...markReads(scene)),
+        `the shape of each of ${q.k} equal parts`,
       );
     }
     default:

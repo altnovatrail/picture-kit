@@ -117,8 +117,8 @@ export function partsOf(f: Figure): { color: ColorName; n: number; d: number }[]
   return leaves(rootOf(f)).map((l) => ({ color: l.color, n: l.share.n, d: l.share.d }));
 }
 
-/** The natural size of a figure, before a row scales it to fit. */
-function sizeOf(f: Figure, alone: boolean): { w: number; h: number } {
+/** The natural size of a figure, before a row scales it to fit; the figures of a scene share one scale. */
+export function sizeOf(f: Figure, alone: boolean): { w: number; h: number } {
   const big = alone ? 1.25 : 1;
   switch (f.shape) {
     case "circle":

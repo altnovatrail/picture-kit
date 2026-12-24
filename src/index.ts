@@ -43,7 +43,13 @@ export {
   type DayRef,
 } from "./solve/calendar.ts";
 export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from "./solve/clock.ts";
-export { type CoinsQuestion, coinsSolver, type GoodRef } from "./solve/coins.ts";
+export type { DigitPlace, NumberClue } from "./solve/clues.ts";
+export {
+  type Bought,
+  type CoinsQuestion,
+  coinsSolver,
+  type GoodRef,
+} from "./solve/coins.ts";
 export { type CommandsGivens, type CommandsQuestion, commandsSolver } from "./solve/commands.ts";
 export { type CountfigQuestion, countfigSolver, type Figure } from "./solve/countfig.ts";
 export {
@@ -52,6 +58,7 @@ export {
   cubesSolver,
   type Ground,
   type StructureRef,
+  type TakenOut,
 } from "./solve/cubes.ts";
 export { type DieQuestion, type DieRef, dieSolver, type HiddenFace } from "./solve/die.ts";
 export { type DominoGivens, type DominoQuestion, dominoSolver } from "./solve/domino.ts";
@@ -110,6 +117,7 @@ export {
   type PigeonholeGivens,
   type PigeonholeQuestion,
   pigeonholeSolver,
+  type Wanted,
 } from "./solve/pigeonhole.ts";
 export {
   matches,

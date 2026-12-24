@@ -116,5 +116,10 @@
     "grade": 6,
     "why": "numbered faces: the least sum of three at a corner",
     "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 3,
+    "why": "three shapes of six squares: which one folds into a cube",
+    "skills": ["nets-and-dice"]
   }
 ]

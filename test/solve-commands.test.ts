@@ -213,7 +213,7 @@ test("a program the rules of moving do not allow, or that the picture hides, is 
     "board: ends-at runs a program on a board, and the scene has none",
   ]);
   assert.deepEqual(refused(robotGift, { ask: "where" }), [
-    "question.ask: must be one of ends-at, which-program",
+    "question.ask: must be one of ends-at, faces-at-end, which-program",
   ]);
 });
 
@@ -293,7 +293,7 @@ test("a mark, a thing or a drawn way that which-program does not read refuses th
 });
 
 test("the solver lists its questions and facts, and reads no missing scene", () => {
-  assert.deepEqual(commandsSolver.questions, ["ends-at", "which-program"]);
+  assert.deepEqual(commandsSolver.questions, ["ends-at", "faces-at-end", "which-program"]);
   assert.equal(commandsSolver.solve(undefined, { ask: "ends-at" }, {}).proved, false);
   assert.deepEqual(commandsSolver.facts(gallery[13]!), [
     "start",
@@ -312,4 +312,107 @@ test("the solver lists its questions and facts, and reads no missing scene", () 
     "board.walls[4]",
   ]);
   assert.deepEqual(commandsSolver.facts(program("up") as CommandsScene), ["commands[0]"]);
+});
+
+const looking = {
+  kind: "commands",
+  walker: "toy.robot",
+  start: { at: [4, 2], facing: "up" },
+  board: {
+    rows: 5,
+    cols: 5,
+    things: [
+      { at: [4, 1], thing: "toy.teddy" },
+      { at: [4, 5], thing: "toy.gift" },
+    ],
+  },
+  commands: [{ repeat: 3, do: ["step", "step", "turn-right"] }],
+};
+/** seen asks faces-at-end of the board above with some of it changed. */
+const seen = (board: object, more: object = {}) =>
+  answer({ ...looking, ...more, board: { rows: 5, cols: 5, ...board } }, { ask: "faces-at-end" });
+
+test("faces-at-end names the first thing ahead of the walker once the program has stopped", () => {
+  // It stops at [4, 4] facing left; its start at [4, 2] is an empty cell on the way.
+  assert.deepEqual(ask(looking, { ask: "faces-at-end" }), {
+    proved: true,
+    answer: { thing: "toy.teddy" },
+    reads: ["start", "commands", "board.things[0]", "board.things[1]"],
+  });
+  assert.deepEqual(
+    answer(looking, { ask: "ends-at" }),
+    "the program stops at row 4, column 4, where nothing stands",
+  );
+  const mark = {
+    marks: [
+      { at: [4, 3], label: "A" },
+      { at: [4, 1], label: "B" },
+    ],
+  };
+  assert.deepEqual(seen(mark), { text: "A" });
+  assert.deepEqual(seen({ target: { at: [4, 1], thing: "toy.gift" } }), { thing: "toy.gift" });
+  // What stands where it stops is not what it looks at.
+  assert.deepEqual(
+    seen({
+      marks: [
+        { at: [4, 4], label: "C" },
+        { at: [4, 1], label: "B" },
+      ],
+    }),
+    { text: "B" },
+  );
+  const from = "the program stops at row 4, column 4 facing left, looking";
+  assert.equal(
+    seen({ marks: [{ at: [4, 5], label: "A" }] }),
+    `${from} where nothing stands up to the edge of the board`,
+  );
+  assert.equal(
+    seen({
+      ...mark,
+      walls: [
+        [
+          [4, 3],
+          [4, 4],
+        ],
+      ],
+    }),
+    `${from} at the wall between row 4, column 4 and row 4, column 3`,
+  );
+  assert.equal(
+    seen({ marks: [{ at: [4, 1], label: "B" }], obstacles: [{ at: [4, 3] }] }),
+    `${from} at the obstacle at row 4, column 3`,
+  );
+  // Behind the first thing, a wall or a rock hides nothing.
+  assert.deepEqual(
+    seen({
+      ...mark,
+      walls: [
+        [
+          [4, 1],
+          [4, 2],
+        ],
+      ],
+    }),
+    { text: "A" },
+  );
+});
+
+test("faces-at-end refuses what ends-at refuses, a walker that faces no way and a bare board", () => {
+  const faces = { ask: "faces-at-end" };
+  assert.deepEqual(refused({ ...looking, start: { at: [4, 2] }, commands: ["up"] }, faces), [
+    "start.facing: faces-at-end needs the way the walker faces at the start",
+  ]);
+  assert.deepEqual(refused({ ...looking, board: { rows: 5, cols: 5 } }, faces), [
+    "board: faces-at-end needs a mark, a thing or a target to look at",
+  ]);
+  assert.deepEqual(refused({ ...looking, commands: ["step", "step", "step", "step"] }, faces), [
+    "commands[3]: takes the walker off the board from row 1, column 2",
+  ]);
+  const { commands: _, ...none } = looking;
+  assert.deepEqual(refused(none, faces), [
+    "commands: faces-at-end runs the scene's program, and it has none",
+  ]);
+  assert.deepEqual(refused(looking, { ...faces, of: 1 }), [
+    "question.of: not a member of a question faces-at-end",
+  ]);
 });

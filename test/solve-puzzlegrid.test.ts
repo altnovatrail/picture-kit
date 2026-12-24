@@ -256,7 +256,7 @@ test("a question of puzzle grids is refused where its grid or its givens do not 
       { ask: "fill" },
       undefined,
       [
-        "question.ask: must be one of in-cell, how-many-solutions, solvable, how-many-marks, most-marks, fewest-marks, whose, what-of",
+        "question.ask: must be one of in-cell, asked-sum, how-many-solutions, solvable, how-many-marks, most-marks, fewest-marks, whose, what-of, pair-of",
       ],
     ],
     [gallery[0], { ask: "in-cell" }, 3, ["givens: must be an object"]],
@@ -595,5 +595,407 @@ test("a clue one-of keeps a child's item among two or more of the table", () => 
   assert.deepEqual(bad(["red", "pink", "red"]), [
     "givens.clues[0].one-of[1]: must be an item above a column of the table",
     "givens.clues[0].one-of[2]: names an item twice",
+  ]);
+});
+
+const pair = (more: object = {}) => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: grid(3, 6),
+  names: ["Ada", "Kofi", "Lin"],
+  items: ["animal.parrot", "animal.turtle", "animal.rabbit"],
+  second: ["red", "yellow", "green"],
+  ...more,
+});
+const joined = {
+  clues: [
+    { who: "Ada", not: "animal.rabbit" },
+    { who: "Ada", not: "red" },
+    { who: "animal.parrot", has: "red" },
+    { who: "Lin", has: "yellow" },
+  ],
+};
+
+test("a table of two lists carries what one tells into the other", () => {
+  const told = (question: object) => answer(pair(), question, joined);
+  assert.deepEqual(told({ ask: "what-of", of: "green" }), { thing: "animal.turtle" });
+  assert.deepEqual(told({ ask: "what-of", of: "animal.rabbit" }), { text: "yellow" });
+  assert.deepEqual(told({ ask: "what-of", of: "Kofi", list: 2 }), { text: "red" });
+  assert.deepEqual(told({ ask: "what-of", of: "Kofi", list: 1 }), { thing: "animal.parrot" });
+  assert.deepEqual(told({ ask: "whose", of: "yellow" }), { text: "Lin" });
+  assert.deepEqual(told({ ask: "whose", of: "animal.turtle" }), { text: "Ada" });
+  assert.deepEqual(told({ ask: "pair-of", of: "Kofi" }), { text: "parrot and red" });
+  const reads = ["names", "items", "second"];
+  assert.deepEqual(prove("puzzlegrid", pair(), { ask: "pair-of", of: "Lin" }, joined).reads, reads);
+  assert.deepEqual(puzzlegridSolver.facts(pair() as PuzzlegridScene), reads);
+  // Without the clue that joins the lists, the ways differ.
+  const loose = { clues: joined.clues.filter((c) => c.who !== "animal.parrot") };
+  assert.deepEqual(answer(pair(), { ask: "what-of", of: "Ada", list: 1 }, loose), {
+    why: "4 ways keep the clues, and they answer differently",
+    candidates: [{ thing: "animal.parrot" }, { thing: "animal.turtle" }],
+  });
+  assert.deepEqual(answer(pair(), { ask: "pair-of", of: "Ada" }, loose), {
+    why: "4 ways keep the clues, and they answer differently",
+    candidates: [{ text: "parrot and green" }, { text: "turtle and green" }],
+  });
+  assert.deepEqual(
+    answer(
+      pair(),
+      { ask: "whose", of: "red" },
+      {
+        clues: [
+          { who: "Ada", has: "red" },
+          { who: "Kofi", has: "red" },
+        ],
+      },
+    ),
+    { why: "no way of giving each child one item keeps every clue", candidates: [] },
+  );
+  const tasks = [
+    {
+      question: { ask: "what-of", of: "green" },
+      options: [
+        { thing: "animal.parrot" },
+        { thing: "animal.turtle" },
+        { thing: "animal.rabbit" },
+        { undecided: true as const },
+        { text: "No pet" },
+      ],
+      key: 1,
+    },
+    {
+      question: { ask: "pair-of", of: "Kofi" },
+      options: ["turtle and red", "parrot and green", "rabbit and red", "parrot and red"].map(
+        (text) => ({ text }),
+      ),
+      key: 3,
+    },
+  ];
+  for (const task of tasks)
+    for (const t of turns({ solver: "puzzlegrid", scene: pair(), givens: joined, ...task }))
+      assert.deepEqual(checkTask(t), []);
+});
+
+test("four children and two lists: five clues, one item told by the green hat", () => {
+  const hats = {
+    kind: "puzzlegrid",
+    rule: "match",
+    cells: grid(4, 8),
+    names: ["Eda", "Jon", "Mei", "Sol"],
+    items: ["animal.cat", "animal.dog", "animal.fish", "animal.duck"],
+    second: ["red", "blue", "green", "white"],
+  };
+  const clues = [
+    { who: "Eda", has: "blue" },
+    { who: "Eda", not: "animal.duck" },
+    { who: "animal.dog", has: "white" },
+    { who: "animal.cat", not: "green" },
+    { who: "animal.duck", not: "green" },
+  ];
+  assert.deepEqual(answer(hats, { ask: "what-of", of: "Eda", list: 1 }, { clues }), {
+    thing: "animal.cat",
+  });
+  assert.deepEqual(answer(hats, { ask: "what-of", of: "green" }, { clues }), {
+    thing: "animal.fish",
+  });
+});
+
+test("two lists agree with trying every table of ticks, whatever the clues", () => {
+  const names = ["Ada", "Kofi", "Lin"];
+  const things = ["animal.parrot", "animal.turtle", "animal.rabbit"];
+  const words = ["red", "yellow", "green"];
+  type Way = { thing: string; word: string }[];
+  const orders = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
+  const ways: Way[] = orders.flatMap((a) =>
+    orders.map((b) => names.map((_, i) => ({ thing: things[a[i]!]!, word: words[b[i]!]! }))),
+  );
+  type Clue = { who: string; has?: string; not?: string; "one-of"?: string[] };
+  const keeps = (way: Way, clue: Clue) => {
+    const child = way.find(
+      (c, i) => names[i] === clue.who || c.thing === clue.who || c.word === clue.who,
+    )!;
+    const holds = (item: string) => child.thing === item || child.word === item;
+    if (clue["one-of"]) return clue["one-of"].some(holds);
+    return clue.has ? holds(clue.has) : !holds(clue.not!);
+  };
+  // A small generator of its own, so that every run tries the same clues.
+  let seed = 7;
+  const next = (k: number) => {
+    seed = (seed * 48271) % 2147483647;
+    return Math.floor((seed / 2147483647) * k);
+  };
+  const clueOf = (): Clue => {
+    const lists = [things, words];
+    const from = next(3);
+    const other = from === 0 ? words : from === 1 ? things : lists[next(2)]!;
+    const who = (from === 0 ? things : from === 1 ? words : names)[next(3)]!;
+    const how = next(3);
+    if (how === 0) return { who, has: other[next(3)]! };
+    if (how === 1) return { who, not: other[next(3)]! };
+    const skip = next(3);
+    return { who, "one-of": other.filter((_, i) => i !== skip) };
+  };
+  let decided = 0;
+  for (let round = 0; round < 600; round++) {
+    // Half the rounds take any clues, half those that are true of one way.
+    const truth = ways[next(ways.length)]!;
+    const clues = Array.from({ length: 1 + next(6) }, () => {
+      let clue = clueOf();
+      while (round % 2 === 0 && !keeps(truth, clue)) clue = clueOf();
+      return clue;
+    });
+    const left = ways.filter((w) => clues.every((c) => keeps(w, c)));
+    const name = next(3);
+    const found = [...new Set(left.map((w) => `${w[name]!.thing.slice(7)} and ${w[name]!.word}`))];
+    const whose = [...new Set(left.map((w) => names[w.findIndex((c) => c.word === "red")]!))];
+    const check = (question: object, texts: string[]) => {
+      const proof = prove("puzzlegrid", pair(), question, { clues });
+      assert.equal(proof.proved, texts.length === 1, JSON.stringify(clues));
+      if (proof.proved) {
+        decided++;
+        assert.deepEqual(proof.answer, { text: texts[0] });
+      } else
+        assert.deepEqual(
+          proof.candidates.map((v) => ("text" in v ? v.text : "")).sort(),
+          texts.toSorted(),
+        );
+    };
+    check({ ask: "pair-of", of: names[name] }, found);
+    check({ ask: "whose", of: "red" }, whose);
+  }
+  assert.ok(decided > 50);
+});
+
+test("a table of two lists refuses a question or a clue that does not fit it", () => {
+  const one = { ...pair(), cells: grid(3, 3), second: undefined };
+  const red = { clues: [{ who: "Ada", has: "animal.parrot" }] };
+  const names = "must be a name of the table, one of Ada, Kofi, Lin";
+  const cases: [unknown, unknown, unknown, string[]][] = [
+    [
+      pair(),
+      { ask: "what-of", of: "Ada" },
+      joined,
+      ["question.list: must be 1 for items or 2 for second, which of the child's two is asked"],
+    ],
+    [
+      pair(),
+      { ask: "what-of", of: "Ada", list: 3 },
+      joined,
+      ["question.list: must be 1 for items or 2 for second, which of the child's two is asked"],
+    ],
+    [
+      pair(),
+      { ask: "what-of", of: "green", list: 1 },
+      joined,
+      ["question.list: an item asks for the one of the other list; leave list out"],
+    ],
+    [
+      one,
+      { ask: "what-of", of: "Ada", list: 1 },
+      red,
+      ["question.list: the table has one list; leave list out"],
+    ],
+    [one, { ask: "what-of", of: "animal.turtle" }, red, [`question.of: ${names}`]],
+    [
+      pair(),
+      { ask: "what-of", of: "pink" },
+      joined,
+      [`question.of: ${names}, or an item of either list`],
+    ],
+    [
+      pair(),
+      { ask: "whose", of: "red", list: 2 },
+      joined,
+      ["question.list: not a member of a question whose"],
+    ],
+    [
+      pair(),
+      { ask: "whose", of: "pink" },
+      joined,
+      ["question.of: must be an item above a column of the table"],
+    ],
+    [
+      one,
+      { ask: "pair-of", of: "Ada" },
+      red,
+      ["question.ask: pair-of asks for two items of a child, and the table has no second"],
+    ],
+    [pair(), { ask: "pair-of", of: "red" }, joined, [`question.of: ${names}`]],
+    [
+      pair({ items: ["animal.parrot", "parrot", "animal.rabbit"] }),
+      { ask: "pair-of", of: "Ada" },
+      { clues: [{ who: "Ada", has: "red" }] },
+      ["items[1]: another item is a parrot too, and pair-of tells them by their words"],
+    ],
+    [
+      one,
+      { ask: "whose", of: "animal.turtle" },
+      { clues: [{ who: "animal.parrot", has: "animal.turtle" }] },
+      [`givens.clues[0].who: ${names}`],
+    ],
+    [
+      one,
+      { ask: "whose", of: "animal.turtle" },
+      { clues: Array(5).fill(red.clues[0]) },
+      ["givens.clues: must hold at most 4"],
+    ],
+    [
+      pair(),
+      { ask: "whose", of: "red" },
+      { clues: Array(7).fill(red.clues[0]) },
+      ["givens.clues: must hold at most 6"],
+    ],
+    [
+      pair(),
+      { ask: "whose", of: "red" },
+      {
+        clues: [
+          { who: "pink", has: "red" },
+          { who: "animal.parrot", has: "animal.turtle" },
+          { who: "red", not: "green" },
+          { who: "Ada", "one-of": ["red", "animal.turtle"] },
+          { who: "Ada", "one-of": ["red", "yellow", "green"] },
+          { who: "red", "one-of": ["yellow", "green"] },
+        ],
+      },
+      [
+        `givens.clues[0].who: ${names}, or an item of either list`,
+        "givens.clues[1].has: is of the same list as who; a clue joins one of each list",
+        "givens.clues[2].not: is of the same list as who; a clue joins one of each list",
+        "givens.clues[3].one-of[1]: is of the other list; one-of names items of one",
+        "givens.clues[4].one-of: must hold at most 2",
+        "givens.clues[5].one-of[0]: is of the same list as who; a clue joins one of each list",
+        "givens.clues[5].one-of[1]: is of the same list as who; a clue joins one of each list",
+      ],
+    ],
+    [
+      pair({ cells: [["", "", "", { tick: true }, "", ""], ...grid(2, 6)] }),
+      { ask: "whose", of: "red" },
+      joined,
+      [
+        "cells: the clues tell who has what, so the table is empty; ticks and crosses are a solution's picture",
+      ],
+    ],
+    [
+      pair(),
+      { ask: "solvable" },
+      undefined,
+      [
+        "question.ask: solvable fills a grid of rule latin, marks or tour; a table of rule match answers whose, what-of and pair-of",
+      ],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of cases)
+    assert.deepEqual(refused(JSON.parse(JSON.stringify(scene)), question, givens), problems);
+});
+
+test("asked-sum adds two or three places that may differ while their sum does not", () => {
+  const Q = { ask: true };
+  const latin = (cells: unknown[][], more: object = {}) => ({
+    kind: "puzzlegrid",
+    rule: "latin",
+    cells,
+    ...more,
+  });
+  const square = latin([
+    ["3", "", "", ""],
+    [Q, "", "", ""],
+    [Q, "", "", ""],
+    ["", "3", "1", "4"],
+  ]);
+  assert.deepEqual(prove("puzzlegrid", square, { ask: "asked-sum" }), {
+    proved: true,
+    answer: { number: 5 },
+    reads: ["cells[0][0]", "cells[3][1]", "cells[3][2]", "cells[3][3]"],
+  });
+  for (const t of turns({
+    solver: "puzzlegrid",
+    scene: square,
+    question: { ask: "asked-sum" },
+    options: numbers(3, 4, 5, 6, 7),
+    key: 2,
+  }))
+    assert.deepEqual(checkTask(t), []);
+  // Every square of order 3, its symbols 2, 5 and 9: the sums of its fillings are the candidates.
+  const symbols = ["2", "5", "9"];
+  const fillings: string[][] = [];
+  const all = (left: string[]): string[][] =>
+    left.length === 0
+      ? [[]]
+      : left.flatMap((v) => all(left.filter((w) => w !== v)).map((t) => [v, ...t]));
+  const rows = all(symbols);
+  for (const a of rows)
+    for (const b of rows)
+      for (const c of rows)
+        if ([0, 1, 2].every((k) => new Set([a[k], b[k], c[k]]).size === 3))
+          fillings.push([...a, ...b, ...c]);
+  assert.equal(fillings.length, 12);
+  for (const asked of [
+    [0, 1],
+    [0, 4],
+    [0, 4, 8],
+    [1, 5],
+    [3, 4, 5],
+    [2, 4, 6],
+  ])
+    for (const given of [undefined, 8, 7]) {
+      if (given !== undefined && asked.includes(given)) continue;
+      const cells = grid(3, 3);
+      for (const c of asked) cells[Math.floor(c / 3)]![c % 3] = Q;
+      if (given !== undefined) cells[Math.floor(given / 3)]![given % 3] = "5";
+      const sums = new Set(
+        fillings
+          .filter((f) => given === undefined || f[given] === "5")
+          .map((f) => asked.reduce((sum, c) => sum + Number(f[c]), 0)),
+      );
+      const proof = prove("puzzlegrid", latin(cells, { symbols }), { ask: "asked-sum" });
+      const got = proof.proved ? [proof.answer] : proof.candidates;
+      assert.deepEqual(
+        got.map((v) => ("number" in v ? v.number : -1)).sort((x, y) => x - y),
+        [...sums].sort((x, y) => x - y),
+      );
+    }
+  const impossible = latin([
+    [Q, "1", "2"],
+    [Q, "", ""],
+    ["3", "", ""],
+  ]);
+  assert.deepEqual(answer(impossible, { ask: "asked-sum" }), { why: none, candidates: [] });
+  const fits = (scene: unknown, givens?: unknown) => refused(scene, { ask: "asked-sum" }, givens);
+  const threes = 'question.ask: asked-sum adds two or three places with a "?", and the grid has';
+  assert.deepEqual(fits(latin([[Q, "", ""], ...grid(2, 3)])), [`${threes} 1`]);
+  assert.deepEqual(
+    fits(
+      latin([
+        [Q, Q, Q],
+        [Q, "", ""],
+        ["", "", ""],
+      ]),
+    ),
+    [`${threes} 4`],
+  );
+  const numbersOnly = "question.ask: asked-sum adds the numbers of a grid of rule latin";
+  assert.deepEqual(fits(latin([[Q, Q, ""], ...grid(2, 3)], { symbols: ["A", "B", "C"] })), [
+    numbersOnly,
+  ]);
+  assert.deepEqual(
+    fits(
+      marks([
+        [Q, Q],
+        ["1", ""],
+      ]),
+    ),
+    [numbersOnly],
+  );
+  assert.deepEqual(fits(square, { marks: 3 }), ["givens.marks: only a grid of marks holds marks"]);
+  assert.deepEqual(refused(square, { ask: "in-cell" }), [
+    'question.ask: in-cell asks about one place with a "?", and the grid has 2',
   ]);
 });

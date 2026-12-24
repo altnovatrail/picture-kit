@@ -99,7 +99,7 @@ test("a question that is wrong, or reads what cannot be read, is refused with it
   ]);
   assert.deepEqual(refused(shop, { ask: "change", price: 0, good: 9, paid: 0.5, in: "Z" }), [
     "question.in: none of groups is labelled Z",
-    "question: must give either price or good, the price to pay",
+    "question: must give one of price, good or buy, the price to pay",
     "question.price: must be from 1 to 100000",
     "question.good: there is no goods[9]",
     "question.paid: must be a whole number",
@@ -239,7 +239,7 @@ test("missing-coin: the value shown with ? from what all the money is worth", ()
     "question.total: must be from 1 to 100000",
   ]);
   assert.deepEqual(refused(hand, { ask: "missing-coin" }), [
-    "question: must give either total or good, what the money is worth",
+    "question: must give one of total, good or buy, what the money is worth",
   ]);
 });
 
@@ -322,6 +322,302 @@ test("the gallery's tasks of the second round of coins prove their keys", () => 
       question: { ask: "missing-coin", total: 30 },
       options: numbers(1, 2, 5, 10, 25),
       key: 2,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "coins", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});
+
+const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
+const tags = (...prices: (number | string)[]) => ({
+  kind: "coins",
+  goods: prices.map((price, i) => ({
+    thing: ["toy.kite", "thing.book", "toy.teddy", "toy.baseball"][i]!,
+    price: String(price),
+    label: "ABCD"[i]!,
+  })),
+});
+const money = (...items: [number | "?", number][]) => ({
+  groups: [{ holder: "purse", items: items.map(([coin, count]) => ({ coin, count })) }],
+});
+const offers = (scene: unknown, question: unknown, ...prices: number[]) =>
+  prove("coins", scene, question, undefined, { options: numbers(...prices) });
+const refusedOffers = (scene: unknown, question: unknown, options: object[]) => {
+  try {
+    prove("coins", scene, question, undefined, { options });
+  } catch (error) {
+    assert.ok(error instanceof SceneError);
+    return [...error.problems];
+  }
+  assert.fail("the question was not refused");
+};
+
+test("buy: the things bought are the price of change, fewest-coins, missing-coin and cost", () => {
+  const two = { ...tags(145, 38), ...money([200, 1], [50, 1]) };
+  const both = [
+    { good: 0, count: 1 },
+    { good: 1, count: 1 },
+  ];
+  assert.deepEqual(ask(two, { ask: "change", buy: both }), {
+    proved: true,
+    answer: { number: 67 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]", "goods[0]", "goods[1]"],
+  });
+  assert.deepEqual(ask(tags(145, 38), { ask: "change", buy: both, paid: 200 }), {
+    proved: true,
+    answer: { number: 17 },
+    reads: ["goods[0]", "goods[1]"],
+  });
+  const some = [
+    { good: "A", count: 3 },
+    { good: "B", count: 1 },
+  ];
+  assert.deepEqual(ask(tags(40, 25), { ask: "cost", buy: some }), {
+    proved: true,
+    answer: { number: 145 },
+    reads: ["goods[0]", "goods[1]"],
+  });
+  const purse = { ...tags(40, 25), ...money([50, 2], [20, 2], [5, 3]) };
+  // 145 = 50 + 50 + 20 + 20 + 5
+  assert.deepEqual(answer(purse, { ask: "fewest-coins", buy: some }), { number: 5 });
+  const hidden = { ...tags(40, 25), ...money([50, 1], ["?", 5]) };
+  assert.deepEqual(answer(hidden, { ask: "missing-coin", buy: some }), { number: 19 });
+  assert.deepEqual(answer(tags(1000), { ask: "cost", buy: [{ good: 0, count: 1 }] }), {
+    number: 1000,
+  });
+});
+
+test("buy: a good twice, a pack, a tag of no number, too much and a wrong member are refused", () => {
+  const cost = (...buy: unknown[]) => ({ ask: "cost", buy });
+  const good = (at: number | string, count = 1) => ({ good: at, count });
+  assert.deepEqual(refused(tags(4, 5), { ask: "cost" }), ["question.buy: must be a list"]);
+  assert.deepEqual(refused(tags(4, 5), cost()), ["question.buy: must hold at least 1"]);
+  assert.deepEqual(refused(tags(1, 2, 3, 4), cost(good(0), good(1), good(2), good(3))), [
+    "question.buy: must hold at most 3",
+  ]);
+  assert.deepEqual(refused(tags(4, 5), cost(good(0), good("A"))), [
+    "question.buy[1].good: is the same good as question.buy[0]",
+  ]);
+  assert.deepEqual(refused(tags(4, 5), cost(0, { good: 7, count: 0, price: 2 }, good("Z", 10))), [
+    'question.buy[0]: must be a good and a count, as {"good": 0, "count": 1}',
+    "question.buy[1].price: not a member of a thing bought",
+    "question.buy[1].count: must be from 1 to 9",
+    "question.buy[1].good: there is no goods[7]",
+    "question.buy[2].count: must be from 1 to 9",
+    "question.buy[2].good: none of goods is labelled Z",
+  ]);
+  assert.deepEqual(refused(tags("?", 5), cost(good(0), good(1))), [
+    "question.buy[0].good: goods[0] has the price ?, not a whole number from 1 to 100000",
+  ]);
+  assert.deepEqual(refused(tags(500, 1), cost(good(0, 2), good(1))), [
+    "question.buy: costs 1001, more than 1000",
+  ]);
+  const pack = { kind: "coins", goods: [{ thing: "toy.baseball", count: 3, price: "12" }] };
+  assert.deepEqual(refused(pack, cost(good(0))), [
+    "question.buy[0].good: goods[0] is a pack of 3 with one price for all",
+  ]);
+  assert.deepEqual(refused({ ...tags(4), ...money([5, 1]) }, cost(good(0))), [
+    "groups: cost reads the prices alone, and the scene shows money",
+  ]);
+  const paid = { ...tags(4), ...money([5, 1]) };
+  assert.deepEqual(refused(paid, { ask: "change", good: 0, buy: [good(0)] }), [
+    "question: must give one of price, good or buy, the price to pay",
+  ]);
+  assert.deepEqual(refused(paid, { ask: "can-pay", good: 0, buy: [good(0)] }), [
+    "question.buy: not a member of a question can-pay",
+  ]);
+});
+
+test("impossible-price: the one price offered that the money does not pay exactly", () => {
+  const two = { kind: "coins", ...money([7, 1], [4, 1]) };
+  const any = { ask: "impossible-price", any: true };
+  assert.deepEqual(offers(two, any, 15, 17, 18, 22, 25), {
+    proved: true,
+    answer: { number: 17 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]"],
+  });
+  const purse = { kind: "coins", ...money([7, 1], [4, 2]) };
+  const once = offers(purse, { ask: "impossible-price", in: 0 }, 4, 7, 8, 11, 14, 15);
+  assert.deepEqual(once.proved && once.answer, { number: 14 });
+  const none = offers(two, any, 15, 18, 1000);
+  assert.deepEqual(!none.proved && [none.candidates, none.why], [
+    [],
+    "the money pays every one of 15, 18, 1000",
+  ]);
+  const both = offers(two, any, 10, 17, 18);
+  assert.deepEqual(!both.proved && [both.candidates, both.why], [
+    [],
+    "the money pays none of 10, 17",
+  ]);
+  assert.deepEqual(refusedOffers(two, any, [{ number: 0 }, { undecided: true }, { number: 9 }]), [
+    "options[0]: impossible-price offers prices, each a whole number from 1 to 1000",
+    "options[1]: impossible-price offers prices, each a whole number from 1 to 1000",
+  ]);
+  assert.deepEqual(refused(undefined, any), [
+    "scene: impossible-price reads a scene of coins, and the task has none",
+  ]);
+  const few = "options: impossible-price asks which of the prices offered; offer two or more";
+  assert.deepEqual(refusedOffers(two, any, numbers(9, 9)), [few]);
+  assert.deepEqual(refused(two, any), [few]);
+  assert.deepEqual(refusedOffers({ kind: "coins", ...money(["?", 1]) }, any, numbers(9, 10)), [
+    "groups[0].items[0]: shows ? for its value, which impossible-price has to read",
+  ]);
+});
+
+test("impossible-price agrees with every way to pay, each coin once or as many as needed", () => {
+  for (const [a, b, c] of [
+    [7, 4, 30],
+    [6, 9, 20],
+    [12, 5, 8],
+  ] as const) {
+    const scene = { kind: "coins", ...money([a, 2], [b, 1], [c, 1]) };
+    const once = new Set<number>();
+    const any = new Set<number>();
+    for (let i = 0; i <= 60; i++)
+      for (let j = 0; j <= 60; j++)
+        for (let k = 0; k <= 10; k++) {
+          const price = i * a + j * b + k * c;
+          any.add(price);
+          if (i <= 2 && j <= 1 && k <= 1) once.add(price);
+        }
+    for (let price = 1; price <= 60; price++) {
+      if (price === a) continue;
+      for (const [reuse, pays] of [
+        [false, once],
+        [true, any],
+      ] as const) {
+        const proof = offers(scene, { ask: "impossible-price", any: reuse }, a, price);
+        assert.equal(proof.proved, !pays.has(price), `${price} from ${a}, ${b}, ${c}`);
+      }
+    }
+  }
+});
+
+const packs = (...ways: [number, number][]) => ({
+  kind: "coins",
+  goods: ways.map(([count, price]) => ({
+    thing: "thing.pencil",
+    price: String(price),
+    ...(count > 1 ? { count } : {}),
+  })),
+});
+
+test("least-cost: the least money for exactly so many things, singly and in packs", () => {
+  const pencils = packs([1, 12], [3, 27], [4, 35]);
+  assert.deepEqual(ask(pencils, { ask: "least-cost", things: 6 }), {
+    proved: true,
+    answer: { number: 54 },
+    reads: ["goods[0]", "goods[1]", "goods[2]"],
+  });
+  assert.deepEqual(answer(packs([2, 5], [3, 7]), { ask: "least-cost", things: 20 }), {
+    number: 47,
+  });
+  const why = (scene: unknown, things: number) => {
+    const proof = ask(scene, { ask: "least-cost", things });
+    return proof.proved ? proof.answer : [proof.candidates, proof.why];
+  };
+  assert.deepEqual(why(packs([2, 5], [4, 9]), 5), [[], "the packs do not make exactly 5"]);
+  assert.deepEqual(why(packs([1, 9], [4, 27]), 3), [
+    [],
+    "4 cost 27, no more than 3, which cost 27",
+  ]);
+  assert.deepEqual(why(packs([1, 9], [4, 28]), 3), { number: 27 });
+  assert.deepEqual(why(packs([2, 9], [3, 5]), 2), [[], "3 cost 5, no more than 2, which cost 9"]);
+});
+
+test("least-cost: two things, one size twice, a tag of no number and money are refused", () => {
+  const least = (things: unknown) => ({ ask: "least-cost", things });
+  assert.deepEqual(refused(packs([1, 12]), least(1)), [
+    "question.things: must be from 2 to 20",
+    "goods: least-cost compares two or three ways to buy one thing",
+  ]);
+  assert.deepEqual(refused(packs([1, 2], [2, 3], [3, 4], [4, 5]), least(21)), [
+    "question.things: must be from 2 to 20",
+    "goods: least-cost compares two or three ways to buy one thing",
+  ]);
+  assert.deepEqual(refused(packs([2, 12], [2, 11]), least(4)), [
+    "goods[1].count: is the same as that of goods[0]",
+  ]);
+  const mixed = {
+    kind: "coins",
+    goods: [
+      { thing: "toy.kite", price: "?" },
+      { thing: "toy.baseball", count: 2, price: "9" },
+    ],
+  };
+  assert.deepEqual(refused(mixed, least(4)), [
+    "question.ask: goods[0] has the price ?, not a whole number from 1 to 100000",
+    "goods[1]: is baseballs, and least-cost buys one thing, kite",
+  ]);
+  assert.deepEqual(refused({ ...packs([1, 5], [2, 9]), ...money([5, 1]) }, least(4)), [
+    "groups: least-cost reads the prices alone, and the scene shows money",
+  ]);
+});
+
+test("least-cost agrees with every way to buy, more things than asked too", () => {
+  const shelves: [number, number][][] = [];
+  for (const single of [5, 8, 12])
+    for (const three of [11, 20, 27])
+      for (const four of [15, 28, 35])
+        shelves.push(
+          [
+            [1, single],
+            [3, three],
+            [4, four],
+          ],
+          [
+            [2, single],
+            [3, three],
+          ],
+        );
+  for (const shelf of shelves)
+    for (let things = 2; things <= 20; things++) {
+      const a = shelf[0]!;
+      const b = shelf[1]!;
+      const c = shelf[2] ?? ([0, 0] as const);
+      let exact = Number.POSITIVE_INFINITY;
+      let over = Number.POSITIVE_INFINITY;
+      for (let i = 0; i <= 45; i++)
+        for (let j = 0; j <= 16; j++)
+          for (let k = 0; k <= (shelf[2] ? 12 : 0); k++) {
+            const got = i * a[0] + j * b[0] + k * c[0];
+            const cost = i * a[1] + j * b[1] + k * c[1];
+            if (got === things) exact = Math.min(exact, cost);
+            else if (got > things) over = Math.min(over, cost);
+          }
+      const proof = ask(packs(...shelf), { ask: "least-cost", things });
+      const told = proof.proved && "number" in proof.answer ? proof.answer.number : undefined;
+      const expected = exact < over ? exact : undefined;
+      assert.equal(told, expected, `${things} of ${JSON.stringify(shelf)}`);
+    }
+});
+
+test("the tasks of things bought and packs prove their keys under every order of the options", () => {
+  const tasks = [
+    {
+      scene: { ...tags(145, 38), ...money([200, 1], [50, 1]) },
+      question: {
+        ask: "change",
+        buy: [
+          { good: 0, count: 1 },
+          { good: 1, count: 1 },
+        ],
+      },
+      options: numbers(67, 105, 133, 183, 433),
+      key: 0,
+    },
+    {
+      scene: { kind: "coins", ...money([7, 1], [4, 1]) },
+      question: { ask: "impossible-price", any: true },
+      options: numbers(15, 17, 18, 22, 25),
+      key: 1,
+    },
+    {
+      scene: packs([1, 12], [3, 27], [4, 35]),
+      question: { ask: "least-cost", things: 6 },
+      options: numbers(54, 59, 62, 66, 72),
+      key: 0,
     },
   ];
   for (const task of tasks)

@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, listRu, plural } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article, listOf } from "../words.ts";
@@ -146,12 +149,22 @@ function middleOf(b: Block, face: Face, at: (x: number, y: number, z: number) =>
   return at(x + w, y + d / 2, z + h / 2);
 }
 
-function tagsOf(s: BlocksScene, shown: readonly Shown[], lay: Layout): (Tag | undefined)[] {
+/** tagsOf places each block's label in a tongue on its face, none for a block without one. */
+function tagsOf(
+  s: BlocksScene,
+  shown: readonly Shown[],
+  lay: Layout,
+  tongue: Tongue = english,
+): (Tag | undefined)[] {
   const at = projector(lay.s, lay.ox, lay.oy);
   return s.blocks.map((b, i) => {
     const face = b.label === undefined ? undefined : tagFace(shown[i]!);
     if (!face) return undefined;
-    return boxAt(middleOf(b, face, at), Math.max(28, textWidth(b.label!, 16) + 14), tagHeight);
+    return boxAt(
+      middleOf(b, face, at),
+      Math.max(28, textWidth(tongue.own(b.label!), 16) + 14),
+      tagHeight,
+    );
   });
 }
 
@@ -281,7 +294,11 @@ function checkSight(s: BlocksScene, picture: Picture, problems: Problems): void 
     if (b.label !== undefined && !tagFace(shown[i]!))
       problems.push(`${path}.label: no face of the block is wholly in sight to carry it`);
   });
-  const tags = tagsOf(s, shown, frame(s));
+  checkTags(tagsOf(s, shown, frame(s)), problems);
+}
+
+/** checkTags refuses labels whose tags are too near one another to read. */
+function checkTags(tags: readonly (Tag | undefined)[], problems: Problems): void {
   tags.forEach((t, i) => {
     for (let j = 0; j < i; j++) {
       const o = tags[j];
@@ -472,7 +489,9 @@ function drawTags(pen: Pen, s: BlocksScene, tags: readonly (Tag | undefined)[]):
       "stroke-width": 1.5,
       class: "label",
     });
-    pen.text((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, s.blocks[i]!.label!, { size: 16 });
+    pen.text((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, pen.tongue.own(s.blocks[i]!.label!), {
+      size: 16,
+    });
   });
 }
 
@@ -554,16 +573,30 @@ function sayBlock(b: Block): string {
   return `${article(what)} at ${said(b.at)}${more.length > 0 ? `, ${more.join(", ")}` : ""}`;
 }
 
+/** placed parts the blocks into those in the box, in the room or on the table, and those beside a box. */
+function placed(s: BlocksScene): { inside: Block[]; beside: Block[] } {
+  const box = s.box;
+  if (!box) return { inside: s.blocks, beside: [] };
+  return {
+    inside: s.blocks.filter((b) => inBox(b, box)),
+    beside: s.blocks.filter((b) => !inBox(b, box)),
+  };
+}
+
+/** runsOf parts a view's row into its runs of squares side by side, each its first and last from 1. */
+function runsOf(row: readonly number[]): [number, number][] {
+  const runs: [number, number][] = [];
+  for (const c of row) {
+    const last = runs[runs.length - 1];
+    if (last?.[1] === c) last[1] = c + 1;
+    else runs.push([c + 1, c + 1]);
+  }
+  return runs;
+}
+
 function sayView(s: BlocksScene, from: View): string {
   const rows = rowsOf(viewOf(s.blocks, from)).map((row, r) => {
-    const runs: string[] = [];
-    row.forEach((c, k) => {
-      const start = k === 0 || row[k - 1] !== c - 1;
-      const end = row[k + 1] !== c + 1;
-      if (start && end) runs.push(`${c + 1}`);
-      else if (start) runs.push(`${c + 1}`);
-      else if (end) runs[runs.length - 1] += ` to ${c + 1}`;
-    });
+    const runs = runsOf(row).map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`));
     return `row ${r + 1}, ${runs.length === 1 && !runs[0]!.includes(" ") ? "square" : "squares"} ${listOf(runs)}`;
   });
   const how =
@@ -572,13 +605,92 @@ function sayView(s: BlocksScene, from: View): string {
   return `The blocks seen ${how}: a flat shape of ${count} ${count === 1 ? "square" : "squares"} of side 1, row by row from the top, the squares counted from the left: ${rows.join("; ")}.`;
 }
 
-function describe(scene: Obj): string {
+// --- words in Russian ----------------------------------------------------------------------
+
+/** The sides of a block in Russian, adjectives of "грань". */
+const sideRu: Record<Side6, string> = {
+  top: "верхняя",
+  bottom: "нижняя",
+  front: "передняя",
+  back: "задняя",
+  left: "левая",
+  right: "правая",
+};
+const dieSideRu: Record<Face, string> = { top: "сверху", front: "спереди", right: "справа" };
+const viewRu: Record<View, string> = { front: "спереди", right: "справа", top: "сверху" };
+const axesRu = "x — вправо, y — к передней стороне, z — вверх";
+
+/** sayBlockRu says a block in Russian, the same facts as sayBlock, in its order. */
+function sayBlockRu(b: Block, tongue: Tongue): string {
+  const [w, d, h] = sizeOf(b);
+  const label = b.label === undefined ? "" : `подпись ${tongue.own(b.label)}`;
+  if (b.die) {
+    const sides = faces.flatMap((f) =>
+      b.die![f] === undefined ? [] : [`${dieSideRu[f]} ${b.die![f]}`],
+    );
+    return `игральный кубик на месте ${said(b.at)}, точек на гранях: ${listRu(sides)}${label && `, ${label}`}`;
+  }
+  const color = colorsRu[b.color ?? "white"].m;
+  const what =
+    w === 1 && d === 1 && h === 1
+      ? `${color} кубик со стороной 1`
+      : `${color} блок шириной ${w}, глубиной ${d} и высотой ${h}`;
+  const painted = b.painted ?? [];
+  const more = [
+    b.cubes ? "расчерчен на кубики со стороной 1" : "",
+    painted.length === 6
+      ? "покрашены все шесть граней"
+      : painted.length > 1
+        ? `покрашены грани: ${listRu(painted.map((f) => sideRu[f]))}`
+        : painted.map((f) => `покрашена ${sideRu[f]} грань`).join(""),
+    painted.length > 0 && painted.length < 6 ? "остальные грани белые" : "",
+    label,
+  ].filter((m) => m !== "");
+  return `${what} на месте ${said(b.at)}${more.map((m) => `, ${m}`).join("")}`;
+}
+
+/** sayViewRu says a flat view in Russian, the same facts as sayView, in its order. */
+function sayViewRu(s: BlocksScene, from: View): string {
+  const cells = viewOf(s.blocks, from);
+  const rows = rowsOf(cells).map((row, r) => {
+    const runs = runsOf(row).map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`));
+    return `ряд ${r + 1} — ${row.length === 1 ? "квадрат" : "квадраты"} ${listRu(runs)}`;
+  });
+  const of = plural(cells.size, "квадрата", "квадратов", "квадратов");
+  return `Блоки, вид ${viewRu[from]}: плоская фигура из ${cells.size} ${of} со стороной 1, по рядам сверху вниз, квадраты в ряду считаются слева: ${rows.join("; ")}.`;
+}
+
+function describeRu(s: BlocksScene, tongue: Tongue): string {
+  const show = s.show ?? "picture";
+  if (show !== "picture") return sayViewRu(s, show);
+  const out: string[] = [];
+  const place = "место блока — его задний левый нижний угол (x, y, z)";
+  if (s.box) {
+    const [w, d, h] = s.box;
+    out.push(
+      `Коробка шириной ${w}, глубиной ${d} и высотой ${h}, открытая сверху; её дно, задняя и левая стенки расчерчены на квадраты со стороной 1, передняя и правая стенки стеклянные; ${place}: ${axesRu}, от заднего левого угла коробки на дне.`,
+    );
+  } else if (s.room) {
+    const [w, d, h] = s.room;
+    out.push(
+      `Угол комнаты: пол ${w} на ${d}, задняя и левая стены высотой ${h}, всё расчерчено на квадраты со стороной 1; ${place}: ${axesRu}, от угла на полу.`,
+    );
+  } else out.push(`Блоки на столе; ${place}: ${axesRu}.`);
+  const say = (blocks: readonly Block[]) => blocks.map((b) => sayBlockRu(b, tongue)).join("; ");
+  const { inside, beside } = placed(s);
+  const where = s.box ? "В коробке" : s.room ? "В углу" : "На столе";
+  if (inside.length > 0) out.push(`${where}: ${say(inside)}.`);
+  if (beside.length > 0) out.push(`Рядом с коробкой, справа: ${say(beside)}.`);
+  return out.join(" ");
+}
+
+function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as unknown as BlocksScene;
+  if (tongue.lang === "ru") return describeRu(s, tongue);
   const show = s.show ?? "picture";
   if (show !== "picture") return sayView(s, show);
   const axes = "x runs to the right, y toward the front and z up";
   const out: string[] = [];
-  const shell = shellOf(s);
   if (s.box) {
     const [W, D, H] = s.box;
     out.push(
@@ -591,8 +703,7 @@ function describe(scene: Obj): string {
     );
   } else
     out.push(`Blocks on a table; ${axes}, each block from its back left corner at the bottom.`);
-  const inside = shell ? s.blocks.filter((b) => inBox(b, shell)) : s.blocks;
-  const beside = s.box ? s.blocks.filter((b) => !inBox(b, s.box!)) : [];
+  const { inside, beside } = placed(s);
   const where = s.box ? "In the box" : s.room ? "In the corner" : "On the table";
   if (inside.length > 0) out.push(`${where}: ${inside.map((b) => sayBlock(b)).join("; ")}.`);
   if (beside.length > 0)
@@ -603,6 +714,7 @@ function describe(scene: Obj): string {
 export const blocks: Kind = {
   kind: "blocks",
   members: ["kind", "blocks", "box", "room", "show"],
+  languages: ["en", "ru"],
   check,
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as BlocksScene;
@@ -614,7 +726,18 @@ export const blocks: Kind = {
     if (shellOf(s)) drawShell(pen, s, at);
     drawBlocks(pen, s, picture, lay);
     if (s.box) drawRims(pen, s.box, at);
-    drawTags(pen, s, tagsOf(s, shownOf(s.blocks, picture), lay));
+    const tags = tagsOf(s, shownOf(s.blocks, picture), lay, pen.tongue);
+    // English is checked before it is drawn; the labels of another tongue are measured only here.
+    if (pen.tongue.lang !== "en") {
+      const problems: Problems = [];
+      checkTags(tags, problems);
+      tags.forEach((t, i) => {
+        if (t && (t.x0 < 2 || t.x1 > lay.width - 2))
+          problems.push(`blocks[${i}].label: too long in ${pen.tongue.lang} for the picture`);
+      });
+      if (problems.length > 0) throw new SceneError(problems);
+    }
+    drawTags(pen, s, tags);
     return { width: lay.width, height: lay.height };
   },
   describe,

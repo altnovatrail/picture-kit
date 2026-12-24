@@ -19,8 +19,11 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   aside, the walker can reach, a thing; exactly one must be reached, and
  *   none or two different things have no answer. Givens: the walker.
  * - `fewest-steps`: the fewest steps from the walker to the goal, a number;
- *   a goal the walker cannot reach has no answer. Givens: the walker and the
- *   goal.
+ *   a goal the walker cannot reach has no answer. Givens: the walker, the
+ *   goal and, if the walker must first come to a third thing, `via`: the
+ *   fewest steps to it and from it to the goal, added, the goal passed on the
+ *   way or not. `via` stands in one cell too, is no rock and neither the
+ *   walker nor the goal.
  *
  * Both read every cell that holds a thing or is left out of the board, the
  * walls and the doors: the way is found by trying every cell. A cell that
@@ -72,8 +75,11 @@ export type GridQuestion =
   | { ask: "largest-piece" }
   | { ask: "right-cut"; k?: number; flip?: boolean };
 
-/** The givens of a maze: the thing that walks, and for fewest-steps the thing it walks to. */
-export type GridGivens = { walker: Thing; goal?: Thing };
+/**
+ * The givens of a maze: the thing that walks, and for fewest-steps the thing it walks to and, if
+ * there is one, the thing it must come to first.
+ */
+export type GridGivens = { walker: Thing; goal?: Thing; via?: Thing };
 
 const members = {
   reaches: [],
@@ -188,15 +194,17 @@ function checkWalk(
     );
     return problems;
   }
-  only(givens, wanted, "givens", problems, `the givens of ${ask}`);
-  for (const member of wanted) checkGiven(givens[member], `givens.${member}`, scene, problems);
+  const named = ask === "fewest-steps" && givens.via !== undefined ? [...wanted, "via"] : wanted;
+  only(givens, named, "givens", problems, `the givens of ${ask}`);
+  for (const member of named) checkGiven(givens[member], `givens.${member}`, scene, problems);
   if (!scene) return problems;
-  if (
-    ask === "fewest-steps" &&
-    problems.length === 0 &&
-    sameThing(givens.walker as Thing, givens.goal as Thing)
-  )
-    problems.push("givens.goal: is the walker itself");
+  if (ask === "fewest-steps" && problems.length === 0) {
+    const { walker, goal, via } = givens as { walker: Thing; goal: Thing; via?: Thing };
+    if (sameThing(walker, goal)) problems.push("givens.goal: is the walker itself");
+    if (via !== undefined && sameThing(walker, via))
+      problems.push("givens.via: is the walker itself");
+    if (via !== undefined && sameThing(goal, via)) problems.push("givens.via: is the goal itself");
+  }
   scene.cells.forEach((row, r) => {
     row.forEach((cell, c) => {
       if (cell === null) return;
@@ -642,14 +650,17 @@ function solveWalk(scene: GridScene, question: GridQuestion, givens: GridGivens)
   const dist = distances(scene, start);
   const key = (at: At) => `${at[0]},${at[1]}`;
   if (question.ask === "fewest-steps") {
-    const goal = placesOf(scene, givens.goal!)[0]!;
-    const d = dist.get(key(goal));
-    if (d === undefined)
-      return unsolved(
-        `no way leads from ${wordOf(givens.walker)} to ${wordOf(givens.goal!)}`,
-        reads,
-      );
-    return solved({ number: d }, reads);
+    const stops = [givens.walker, ...(givens.via === undefined ? [] : [givens.via]), givens.goal!];
+    let total = 0;
+    for (const [i, to] of stops.slice(1).entries()) {
+      const from = stops[i]!;
+      const leg = i === 0 ? dist : distances(scene, placesOf(scene, from)[0]!);
+      const d = leg.get(key(placesOf(scene, to)[0]!));
+      if (d === undefined)
+        return unsolved(`no way leads from ${wordOf(from)} to ${wordOf(to)}`, reads);
+      total += d;
+    }
+    return solved({ number: total }, reads);
   }
   const reached: Thing[] = [];
   for (const t of targetsOf(scene, givens.walker))

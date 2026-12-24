@@ -51,6 +51,7 @@ import { magicSolver } from "./magic.ts";
 import { mapSolver } from "./map.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { motionSolver } from "./motion.ts";
+import { netSolver } from "./net.ts";
 import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
 import { overlaySolver } from "./overlay.ts";
@@ -190,6 +191,7 @@ export const solvers: readonly Solver[] = [
   containersSolver,
   fractionSolver,
   agesSolver,
+  netSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

@@ -388,5 +388,35 @@
     "cells": [["", "", ""], ["", "", ""], ["", "", ""]],
     "names": ["Mo", "Pia", "Sol"],
     "items": ["fruit.apple", "food.cookie", "fruit.banana"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [["", "", "", "", "", ""], ["", "", "", "", "", ""], ["", "", "", "", "", ""]],
+    "names": ["Ana", "Ben", "Cleo"],
+    "items": ["animal.cat", "animal.dog", "animal.rabbit"],
+    "second": ["red", "blue", "green"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [
+      [
+        { "tick": true },
+        { "cross": true },
+        { "cross": true },
+        { "cross": true },
+        { "cross": true },
+        { "tick": true },
+        { "cross": true },
+        { "cross": true }
+      ],
+      [{ "cross": true }, "", "", "", "", { "cross": true }, "", ""],
+      [{ "cross": true }, "", "", "", "", { "cross": true }, "", ""],
+      [{ "cross": true }, "", "", "", "", { "cross": true }, "", ""]
+    ],
+    "names": ["Lou", "Raj", "Ola", "Kai"],
+    "items": ["animal.cat", "animal.dog", "animal.fish", "animal.duck"],
+    "second": ["red", "blue", "green", "yellow"]
   }
 ]

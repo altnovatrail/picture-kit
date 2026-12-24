@@ -98,5 +98,20 @@
     "grade": 6,
     "why": "horse and ant round a tiny ring: meetings in a minute",
     "skills": ["meetings-overtaking-and-rivers"]
+  },
+  {
+    "grade": 3,
+    "why": "two walk apart on an open road: how far apart later",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "one runs after another on an open road: when he catches up",
+    "skills": ["lengths-gaps-and-bars"]
+  },
+  {
+    "grade": 3,
+    "why": "two walk once round a lake opposite ways: when they meet",
+    "skills": ["lengths-gaps-and-bars"]
   }
 ]

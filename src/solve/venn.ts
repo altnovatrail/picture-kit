@@ -37,7 +37,10 @@ export type VennGivens = {
  * - `count-in`: how many stand in the part named by in, the sets it is
  *   inside, and out, the sets it is outside; sets in neither may go either
  *   way, so in [1] is the whole of circle 1 and in [] with out [1, 2] the
- *   outside. With either, it is the part inside at least one set of in. A
+ *   outside. With either, it is the part inside at least one set of in; with
+ *   exactly, a number from 1 to as many as in names, the part inside just so
+ *   many of the sets of in, whichever they are — in [1, 2] with exactly 1 is
+ *   one of the two and not both —, and either is left out. A
  *   part's count is its region's count, or how many things or texts it
  *   holds; a region that asks, a part with no region and a part the givens
  *   do not tell are unknown, each a whole number from 0 to 100 that agrees
@@ -53,11 +56,18 @@ export type VennGivens = {
  *   the number.
  */
 export type VennQuestion =
-  | { ask: "count-in"; in: number[]; out?: number[]; either?: boolean; bound?: "least" | "most" }
+  | {
+      ask: "count-in";
+      in: number[];
+      out?: number[];
+      either?: boolean;
+      exactly?: number;
+      bound?: "least" | "most";
+    }
   | { ask: "misplaced" };
 
 const members = {
-  "count-in": ["in", "out", "either", "bound"],
+  "count-in": ["in", "out", "either", "exactly", "bound"],
   misplaced: [],
 } as const;
 type Ask = keyof typeof members;
@@ -111,6 +121,13 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
     if (outside.includes(s)) problems.push(`question.out: set ${s} is in question.in too`);
   if (q.either === true && inside.length === 0)
     problems.push("question.either: names at least one set of question.in");
+  if (q.exactly !== undefined) {
+    if (q.either !== undefined)
+      problems.push("question.exactly: goes without either; leave one of them out");
+    if (inside.length === 0)
+      problems.push("question.exactly: counts the sets of question.in; name at least one");
+    else int(q.exactly, "question.exactly", problems, 1, inside.length);
+  }
   const parts: Part[] = partsOf(scene).map((p) => ({ mask: maskOf(p) }));
   const at = (mask: number) => parts.findIndex((p) => p.mask === mask);
   (scene.regions ?? []).forEach((r, i) => {
@@ -162,7 +179,12 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
   const outMask = maskOf(outside);
   const asked = parts.flatMap((p, k) => {
     if ((p.mask & outMask) !== 0) return [];
-    const keeps = q.either === true ? (p.mask & inMask) !== 0 : (p.mask & inMask) === inMask;
+    const keeps =
+      q.exactly !== undefined
+        ? inside.filter((s) => (p.mask & maskOf([s])) !== 0).length === q.exactly
+        : q.either === true
+          ? (p.mask & inMask) !== 0
+          : (p.mask & inMask) === inMask;
     return keeps ? [k] : [];
   });
   return { parts, totals, asked };

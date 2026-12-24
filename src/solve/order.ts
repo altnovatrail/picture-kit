@@ -19,8 +19,10 @@ export type Who = string | Thing;
  * two anywhere in the order, right-ahead and right-behind put one next to
  * the other; next-to and not-next-to put one beside the other, or not, on
  * either side; at and not-at put one in a place counted from the front, a
- * number or "last". An order of heights or ages is an order too: its front
- * is the tallest or the oldest, so "Ana is taller than Mei" is Ana ahead of Mei.
+ * number or "last"; apart puts exactly `between` others between the two, on
+ * either side, from 1 to 4 and at most the line less two. An order of heights
+ * or ages is an order too: its front is the tallest or the oldest, so "Ana is
+ * taller than Mei" is Ana ahead of Mei.
  */
 export type OrderClue =
   | {
@@ -28,6 +30,7 @@ export type OrderClue =
       is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
       of: Who;
     }
+  | { who: Who; is: "apart"; of: Who; between: number }
   | { who: Who; is: "at" | "not-at"; place: number | "last" };
 
 /**
@@ -63,9 +66,16 @@ export type OrderGivens = {
   place?: number;
   /** place-of: the one whose place is asked. */
   child?: Who;
-  /** line-length: one child's place counted from the front and from the back. */
+  /**
+   * line-length: one child's place counted from the front and from the back; with between and
+   * ahead, the places of two children. from-other-end: one of the two.
+   */
   fromFront?: number;
   fromBack?: number;
+  /** line-length of two children: how many others stand between them, 0 to 20. */
+  between?: number;
+  /** line-length of two children: which of them stands nearer the front, by the place given. */
+  ahead?: "fromFront" | "fromBack";
   /** from-other-end and between-places: how many stand in the line. */
   length?: number;
   /** between-places: the two places. */
@@ -85,8 +95,14 @@ export type OrderGivens = {
  * - `place-of`: the place of givens.child counted from the front, or with
  *   from "right" from the back, a number.
  * - `line-length`: how many stand in a line where one child is
- *   givens.fromFront from the front and givens.fromBack from the back, a
- *   number; it reads no scene and takes no other givens.
+ *   givens.fromFront from the front and givens.fromBack from the back, each
+ *   1 to 50, a number. With givens.between and givens.ahead, both or neither,
+ *   the places are of two children with exactly `between` others between
+ *   them, and `ahead` names the one nearer the front: "fromFront" gives
+ *   fromFront + between + fromBack, "fromBack" gives fromFront + fromBack -
+ *   between - 2, and is refused where fromFront or fromBack is less than
+ *   between + 2, a place the line would not have. It reads no scene and takes
+ *   no other givens.
  * - `from-other-end`: the place from the back of a line of givens.length of
  *   one who is givens.fromFront from the front, or from the front of one
  *   givens.fromBack from the back, a number; it reads no scene.
@@ -178,9 +194,15 @@ const relations = [
   "not-at",
   "next-to",
   "not-next-to",
+  "apart",
 ] as const;
 const doings = ["passes", "swaps", "leaves", "joins"] as const;
 const swapKinds = ["neighbours", "any"] as const;
+/** The most who stand between the two of a clue apart. */
+const apartMost = 4;
+/** The most who stand between the two children of line-length. */
+const betweenMost = 20;
+const ends = ["fromFront", "fromBack"] as const;
 /** The longest line the statement counts along. */
 const lineMost = 100;
 /** The asks the statement answers alone, with no scene and none of the clues of an order. */
@@ -369,6 +391,7 @@ type ReadClue =
       is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
       of: number;
     }
+  | { who: number; is: "apart"; of: number; between: number }
   | { who: number; is: "at" | "not-at"; place: number | "last" };
 type ReadEvent =
   | { who: number; does: "passes" | "swaps"; whom: number }
@@ -402,7 +425,8 @@ function readClues(g: Obj, start: Start, problems: Problems): ReadClue[] {
     const is = oneOf(c.is, relations, `${path}.is`, problems);
     if (problems.length > before) return;
     const place = is === "at" || is === "not-at";
-    only(c, ["who", "is", place ? "place" : "of"], path, problems, `a clue ${is}`);
+    const own = place ? ["place"] : is === "apart" ? ["of", "between"] : ["of"];
+    only(c, ["who", "is", ...own], path, problems, `a clue ${is}`);
     const who = checkWho(c.who, `${path}.who`, problems)
       ? find(c.who as Who, start.people, all, `${path}.who`, problems)
       : undefined;
@@ -416,8 +440,13 @@ function readClues(g: Obj, start: Start, problems: Problems): ReadClue[] {
       ? find(c.of as Who, start.people, all, `${path}.of`, problems)
       : undefined;
     if (who !== undefined && who === of) problems.push(`${path}.of: is the same as who`);
-    if (who !== undefined && of !== undefined && problems.length === before)
-      out.push({ who, is: is as "ahead", of });
+    if (is === "apart") {
+      if (n < 3) problems.push(`${path}: no one stands between two in a line of ${n}`);
+      else int(c.between, `${path}.between`, problems, 1, Math.min(apartMost, n - 2));
+    }
+    if (who === undefined || of === undefined || problems.length > before) return;
+    if (is === "apart") out.push({ who, is, of, between: c.between as number });
+    else out.push({ who, is: is as "ahead", of });
   });
   return out;
 }
@@ -585,19 +614,33 @@ function readGivens(
 /** readTold reads the givens of a question the statement answers alone: places along a line. */
 function readTold(ask: OrderQuestion["ask"], g: Obj, problems: Problems): void {
   if (ask === "line-length") {
-    only(g, ["fromFront", "fromBack"], "givens", problems, "the givens of line-length");
-    int(g.fromFront, "givens.fromFront", problems, 1, lineMost / 2);
-    int(g.fromBack, "givens.fromBack", problems, 1, lineMost / 2);
+    const before = problems.length;
+    only(g, [...ends, "between", "ahead"], "givens", problems, "the givens of line-length");
+    for (const m of ends) int(g[m], `givens.${m}`, problems, 1, lineMost / 2);
+    if (g.between === undefined && g.ahead === undefined) return;
+    if (g.between === undefined || g.ahead === undefined) {
+      const [lone, other] = g.between === undefined ? ["ahead", "between"] : ["between", "ahead"];
+      problems.push(`givens.${lone}: two children need ${other} too; give both or neither`);
+      return;
+    }
+    const between = int(g.between, "givens.between", problems, 0, betweenMost);
+    const ahead = oneOf(g.ahead, ends, "givens.ahead", problems);
+    if (problems.length > before || ahead === "fromFront") return;
+    for (const m of ends)
+      if ((g[m] as number) < between + 2)
+        problems.push(
+          `givens.${m}: with the one counted from the back nearer the front and ${between} between them, must be ${between + 2} or more`,
+        );
     return;
   }
   const before = problems.length;
   if (ask === "from-other-end") {
     only(g, ["length", "fromFront", "fromBack"], "givens", problems, `the givens of ${ask}`);
     const length = int(g.length, "givens.length", problems, 2, lineMost);
-    const ends = (["fromFront", "fromBack"] as const).filter((m) => g[m] !== undefined);
-    if (ends.length !== 1) problems.push("givens: give exactly one place, fromFront or fromBack");
+    const given = ends.filter((m) => g[m] !== undefined);
+    if (given.length !== 1) problems.push("givens: give exactly one place, fromFront or fromBack");
     const upTo = problems.length > before ? lineMost : length;
-    for (const m of ends) int(g[m], `givens.${m}`, problems, 1, upTo);
+    for (const m of given) int(g[m], `givens.${m}`, problems, 1, upTo);
     return;
   }
   only(g, ["length", "places"], "givens", problems, `the givens of ${ask}`);
@@ -718,6 +761,7 @@ function keeps(line: readonly number[], clue: ReadClue): boolean {
     return clue.is === "at" ? at === place : at !== place;
   }
   const of = line.indexOf(clue.of);
+  if (clue.is === "apart") return Math.abs(at - of) === clue.between + 1;
   switch (clue.is) {
     case "ahead":
       return at < of;
@@ -804,10 +848,16 @@ function answerOf(q: OrderQuestion, line: readonly number[], r: Read): Value | s
   }
 }
 
+/** lineLength counts a line from one child's two places, or from the places of two children. */
+function lineLength(g: OrderGivens): number {
+  const both = g.fromFront! + g.fromBack!;
+  if (g.between === undefined) return both - 1;
+  return g.ahead === "fromFront" ? both + g.between : both - g.between - 2;
+}
+
 function solve(scene: LineScene | undefined, question: OrderQuestion, givens: OrderGivens): Proof {
   const reads = scene ? facts(scene) : [];
-  if (question.ask === "line-length")
-    return solved({ number: givens.fromFront! + givens.fromBack! - 1 }, reads);
+  if (question.ask === "line-length") return solved({ number: lineLength(givens) }, reads);
   if (question.ask === "from-other-end")
     return solved({ number: givens.length! - (givens.fromFront ?? givens.fromBack!) + 1 }, reads);
   if (question.ask === "between-places") {

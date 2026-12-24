@@ -773,5 +773,105 @@
         "speed": 2.5
       }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "open": "both",
+    "places": [
+      {
+        "at": 4,
+        "label": "T",
+        "thing": "place.tent"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "animal.turtle",
+        "label": "Bea",
+        "from": "T",
+        "way": "left",
+        "speed": 4
+      },
+      {
+        "thing": "animal.hedgehog",
+        "label": "Pip",
+        "from": "T",
+        "way": "right",
+        "speed": 5
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "open": "right",
+    "places": [
+      {
+        "at": 0,
+        "label": "B"
+      },
+      {
+        "at": 200,
+        "label": "A"
+      }
+    ],
+    "spans": [
+      {
+        "from": "B",
+        "to": "A"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "person.girl",
+        "label": "Ana",
+        "from": "A",
+        "way": "right",
+        "speed": 40
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben",
+        "from": "B",
+        "way": "right",
+        "speed": 60
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "track": "ring",
+    "length": 900,
+    "places": [
+      {
+        "at": 0,
+        "label": "T",
+        "thing": "place.tent"
+      }
+    ],
+    "movers": [
+      {
+        "thing": "person.girl",
+        "label": "Mia",
+        "from": "T",
+        "way": "clockwise",
+        "speed": 50
+      },
+      {
+        "thing": "person.boy",
+        "label": "Leo",
+        "from": "T",
+        "way": "anticlockwise",
+        "speed": 40
+      }
+    ]
   }
 ]

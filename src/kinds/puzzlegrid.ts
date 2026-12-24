@@ -40,7 +40,12 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
  *   in the picture of a solution, holds a tick, {"tick": true}, or a cross,
  *   {"cross": true}: at most one tick in a row or a column, and no row or
  *   column crossed all through. The solver answers only from a table with
- *   every place empty.
+ *   every place empty. `second`, for three or four children, is a second list
+ *   of things or words by the rules of `items`, none of them in `items`: each
+ *   child has exactly one of each list. The table is then drawn as two side
+ *   by side, the names once on the left, and a row of cells holds twice as
+ *   many places as names, the first half under `items`, the second under
+ *   `second`; ticks and crosses keep their rule in each half apart.
  *
  * A place is [row, column], counted from 1 at the top left. The cells are
  * given row by row from the top: "" for an open place, a text, an object
@@ -83,6 +88,7 @@ export type PuzzlegridScene = {
   moves?: "side" | "king";
   names?: string[];
   items?: (string | Thing)[];
+  second?: (string | Thing)[];
 };
 
 /** What stands in a place: nothing yet, no place at all, a "?", a mark, a text or a thing. */
@@ -116,12 +122,13 @@ const members = [
   "moves",
   "names",
   "items",
+  "second",
 ] as const;
 const own: Record<Rule, readonly string[]> = {
   latin: ["symbols", "regions", "cages", "signs", "seen"],
   marks: ["mark", "rowCounts", "colCounts", "window", "noTouch"],
   tour: ["moves"],
-  match: ["names", "items"],
+  match: ["names", "items", "second"],
 };
 export const sideNames = ["top", "bottom", "left", "right"] as const;
 const most = 8;
@@ -135,11 +142,16 @@ const longestWord = 7;
 /** An item of a table of rule match: a short word, or a thing. */
 export type Item = { text: string } | { thing: Thing };
 
-/** itemsOf gives the items of a table of rule match, each a word or a thing. */
-export function itemsOf(s: PuzzlegridScene): Item[] {
-  return (s.items ?? []).map((v) =>
+/** itemsOf gives the items of a list of a table of rule match, items or second, each a word or a thing. */
+export function itemsOf(s: PuzzlegridScene, of: "items" | "second" = "items"): Item[] {
+  return (s[of] ?? []).map((v) =>
     typeof v === "string" && !isObject(v) ? { text: v } : { thing: v as Thing },
   );
+}
+
+/** plainWord is the word of an item with no article: "parrot", "red". */
+export function plainWord(item: Item): string {
+  return "text" in item ? item.text : wordOf(item.thing);
 }
 
 /** itemWords names an item as the words of a picture do: a word as it is, a thing with "a". */
@@ -681,9 +693,13 @@ function checkMarks(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
 /**
  * checkTicks holds the ticks and crosses of a table of who has what to one item for each child:
  * no line ticked twice, and each line with no tick keeps an empty place whose crossing line has
- * no tick either, where its tick can still go.
+ * no tick either, where its tick can still go. table says which of two tables it reads.
  */
-function checkTicks(contents: readonly (readonly string[])[], problems: Problems): void {
+function checkTicks(
+  contents: readonly (readonly string[])[],
+  problems: Problems,
+  table = "",
+): void {
   const n_ = contents.length;
   for (const [line, at] of [
     ["row", (k: number, j: number) => contents[k]![j]!],
@@ -694,13 +710,13 @@ function checkTicks(contents: readonly (readonly string[])[], problems: Problems
     for (let k = 0; k < n_; k++) {
       const ticks = ticked(k).filter(Boolean).length;
       if (ticks > 1)
-        problems.push(`cells: ${line} ${k + 1} holds two ticks; each child has one item`);
+        problems.push(`cells: ${line} ${k + 1}${table} holds two ticks; each child has one item`);
       const room = Array.from({ length: n_ }, (_, j) => j).some(
         (j) => at(k, j) === "open" && !across(j),
       );
       if (ticks === 0 && !room)
         problems.push(
-          `cells: ${line} ${k + 1} has no place left for its tick; each child has one item`,
+          `cells: ${line} ${k + 1}${table} has no place left for its tick; each child has one item`,
         );
     }
   }
@@ -710,7 +726,13 @@ function checkTicks(contents: readonly (readonly string[])[], problems: Problems
 function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
   const rows = cells.length;
   const cols = cells[0]!.length;
-  if (rows !== cols || rows > mostMatch)
+  const two = s.second !== undefined;
+  const paired = cols === 2 * rows && rows >= 3;
+  if (two && !paired)
+    problems.push(
+      `cells: a table of rule match with second has 3 or ${mostMatch} rows, one for each child, and twice as many columns, the first half for items and the second half for second`,
+    );
+  if (!two && (rows !== cols || rows > mostMatch))
     problems.push(
       `cells: a table of rule match is square, 2 to ${mostMatch} a side, one row for each child and one column for each item`,
     );
@@ -723,7 +745,18 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
         );
     });
   });
-  if (rows === cols) checkTicks(contents, problems);
+  if (two && paired) {
+    checkTicks(
+      contents.map((row) => row.slice(0, rows)),
+      problems,
+      " of the left table",
+    );
+    checkTicks(
+      contents.map((row) => row.slice(rows)),
+      problems,
+      " of the right table",
+    );
+  } else if (!two && rows === cols) checkTicks(contents, problems);
   const names = list(s.names, "names", problems, rows, rows);
   names.forEach((v, i) => {
     const path = `names[${i}]`;
@@ -733,9 +766,26 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
     const twice = names.indexOf(v);
     if (twice < i) problems.push(`${path}: is names[${twice}] again`);
   });
+  checkItems(s, "items", two ? rows : cols, problems);
+  if (!two) return;
+  const before = problems.length;
+  checkItems(s, "second", rows, problems);
+  if (problems.length > before) return;
+  // A clue names an item by its word alone, so a word of one list stands for nothing of the other.
+  const g = s as unknown as PuzzlegridScene;
+  const [first, second] = [itemsOf(g).map(plainWord), itemsOf(g, "second").map(plainWord)];
+  second.forEach((word, i) => {
+    if (first.includes(word)) problems.push(`second[${i}]: is items[${first.indexOf(word)}] again`);
+    if (second.indexOf(word) < i)
+      problems.push(`second[${i}]: is second[${second.indexOf(word)}] again`);
+  });
+}
+
+/** checkItems reads a list of a table of who has what: things or short words, none twice. */
+function checkItems(s: Obj, of: "items" | "second", count: number, problems: Problems): void {
   const seen: string[] = [];
-  list(s.items, "items", problems, cols, cols).forEach((v, i) => {
-    const path = `items[${i}]`;
+  list(s[of], of, problems, count, count).forEach((v, i) => {
+    const path = `${of}[${i}]`;
     if (typeof v === "string" && !isObject(v)) {
       if (!/^[a-z][a-z -]*$/.test(v) || [...v].length > longestWord)
         problems.push(
@@ -750,7 +800,7 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
     }
     const k = JSON.stringify(v);
     const twice = seen.indexOf(k);
-    if (twice >= 0) problems.push(`${path}: is items[${twice}] again`);
+    if (twice >= 0) problems.push(`${path}: is ${of}[${twice}] again`);
     seen.push(k);
   });
 }
@@ -892,26 +942,70 @@ function blockWords(places: readonly At[]): string {
 const labelSize = 20;
 const wordSize = 16;
 const labelGap = 12;
+/** The room between the two tables of a scene with second. */
+const tableGap = 28;
+/** The widest a picture is. */
+const widest = 640;
 
-/** drawLabels writes a table's names left of its rows and its items above its columns, and grows box. */
-function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, box: Box): void {
+/** nameRoom is how far a table's names reach left of its rows. */
+function nameRoom(pen: Pen, g: PuzzlegridScene): number {
+  const longest = Math.max(...(g.names ?? []).map((v) => [...pen.tongue.own(v)].length));
+  return labelGap + longest * labelSize * 0.62;
+}
+
+/** widestWord is how wide the widest word of a list is drawn; 0 for a list that holds a thing. */
+function widestWord(pen: Pen, items: readonly Item[]): number {
+  const wide = items.map((v) =>
+    "text" in v ? textWidth(pen.tongue.own(v.text), wordSize) : Number.NaN,
+  );
+  return wide.some((w) => Number.isNaN(w)) ? 0 : Math.max(0, ...wide);
+}
+
+/**
+ * pairSize is the side of a place of two tables side by side: what a picture has room for, the
+ * last word above them too, which may reach past its column.
+ */
+function pairSize(pen: Pen, g: PuzzlegridScene, cols: number): number {
+  const room = widest - 2 * margin - nameRoom(pen, g) - tableGap - 3;
+  const word = widestWord(pen, itemsOf(g, "second"));
+  let s = sizeOf(cols);
+  while (cols * s + Math.max(0, (Math.min(word, 2 * s - 12) - s) / 2) > room) s--;
+  return s;
+}
+
+/**
+ * drawLabels writes a table's names left of its rows and its items above its columns, and grows
+ * box. The second list stands above the right table, shift px further on; of two tables, a list of
+ * words with one too wide for its narrow column is written in two lines, every other word lower.
+ */
+function drawLabels(pen: Pen, g: PuzzlegridScene, s: number, shift: number, box: Box): void {
   (g.names ?? []).forEach((name, r) => {
     const shown = pen.tongue.own(name);
     pen.text(-labelGap, (r + 0.5) * s, shown, { size: labelSize, anchor: "end" });
     box.x0 = Math.min(box.x0, -labelGap - [...shown].length * labelSize * 0.62);
   });
-  itemsOf(g).forEach((item, k) => {
-    const cx = (k + 0.5) * s;
-    if ("thing" in item) drawThing(pen, item.thing, cx, -s / 2, s * 0.66);
-    else {
+  const write = (items: readonly Item[], from: number) => {
+    const lines = g.second !== undefined && widestWord(pen, items) > s - 8;
+    items.forEach((item, k) => {
+      const cx = from + (k + 0.5) * s;
+      if ("thing" in item) {
+        drawThing(pen, item.thing, cx, -s / 2, s * 0.66);
+        return;
+      }
       // A word of another language may be longer than its column: it is written smaller to fit.
       const shown = pen.tongue.own(item.text);
       const wide = textWidth(shown, wordSize);
-      pen.text(cx, -s / 2, shown, {
-        size: wide > s - 4 ? Math.floor((wordSize * (s - 4)) / wide) : wordSize,
+      const most = lines ? 2 * s - 12 : s - 4;
+      const y = lines ? -s / 2 + (k % 2 === 0 ? -12 : 12) : -s / 2;
+      pen.text(cx, y, shown, {
+        size: wide > most ? Math.floor((wordSize * most) / wide) : wordSize,
       });
-    }
-  });
+      if (lines) box.x1 = Math.max(box.x1, cx + Math.min(wide, most) / 2);
+    });
+  };
+  const items = itemsOf(g);
+  write(items, 0);
+  write(itemsOf(g, "second"), items.length * s + shift);
   box.y0 = Math.min(box.y0, -s);
 }
 
@@ -978,7 +1072,11 @@ export const puzzlegrid: Kind = {
     const g = scene as unknown as PuzzlegridScene;
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;
-    const s = sizeOf(cols);
+    const s = g.second ? pairSize(pen, g, cols) : sizeOf(cols);
+    // Of two tables side by side, the right one stands tableGap further on.
+    const half = g.second ? cols / 2 : cols;
+    const shift = g.second ? tableGap : 0;
+    const left = (c: number) => c * s + (c < half ? 0 : shift);
     const sub = pen.sub();
     const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
     const inBoard = (r: number, c: number) =>
@@ -990,7 +1088,7 @@ export const puzzlegrid: Kind = {
         const count = g.rule === "marks" && content.is === "text";
         sub.el("rect", {
           class: content.is === "none" ? "none" : "place",
-          x: c * s,
+          x: left(c),
           y: r * s,
           width: s,
           height: s,
@@ -1013,16 +1111,18 @@ export const puzzlegrid: Kind = {
         ] as const) {
           const rr = r + dr;
           const cc = c + dc;
+          const x = left(c - 1);
           const a: P =
             dc === 1
-              ? { x: c * s, y: (r - 1) * s }
+              ? { x: x + s, y: (r - 1) * s }
               : dc === -1
-                ? { x: (c - 1) * s, y: (r - 1) * s }
+                ? { x, y: (r - 1) * s }
                 : dr === 1
-                  ? { x: (c - 1) * s, y: r * s }
-                  : { x: (c - 1) * s, y: (r - 1) * s };
+                  ? { x, y: r * s }
+                  : { x, y: (r - 1) * s };
           const b: P = dc !== 0 ? { x: a.x, y: a.y + s } : { x: a.x + s, y: a.y };
-          if (!inBoard(rr, cc)) thick.push(edge(a, b));
+          const across = c <= half !== cc <= half;
+          if (!inBoard(rr, cc) || across) thick.push(edge(a, b));
           else if (dr + dc > 0) {
             const apart =
               region && region[(r - 1) * cols + c - 1] !== region[(rr - 1) * cols + cc - 1];
@@ -1073,7 +1173,7 @@ export const puzzlegrid: Kind = {
     const mark = g.mark ?? defaultMark;
     contents.forEach((row, r) => {
       row.forEach((content, c) => {
-        const cx = (c + 0.5) * s;
+        const cx = left(c) + s / 2;
         const cy = (r + 0.5) * s;
         if (content.is === "ask") drawThing(sub, { ask: true }, cx, cy, s * 0.62);
         else if (content.is === "mark") drawThing(sub, mark, cx, cy, s * 0.62);
@@ -1085,7 +1185,7 @@ export const puzzlegrid: Kind = {
       });
     });
     // numbers outside the grid
-    const box: Box = { x0: -3, y0: -3, x1: cols * s + 3, y1: rows * s + 3 };
+    const box: Box = { x0: -3, y0: -3, x1: cols * s + shift + 3, y1: rows * s + 3 };
     const outside = (x: number, y: number, v: number | null) => {
       if (v === null) return;
       sub.text(x, y, String(v), { size: 20 });
@@ -1106,7 +1206,7 @@ export const puzzlegrid: Kind = {
     along(g.seen?.right, (k) => ({ x: cols * s + 22, y: (k + 0.5) * s }));
     along(g.rowCounts, (k) => ({ x: cols * s + 22, y: (k + 0.5) * s }));
     along(g.colCounts, (k) => ({ x: (k + 0.5) * s, y: rows * s + 22 }));
-    if (g.rule === "match") drawLabels(sub, g, s, box);
+    if (g.rule === "match") drawLabels(sub, g, s, shift, box);
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
@@ -1128,6 +1228,21 @@ export const puzzlegrid: Kind = {
     if (g.rule === "match") {
       const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
       const empty = contents.flat().every((c) => c.is === "open");
+      if (g.second) {
+        const words = (of: "items" | "second") => itemsOf(g, of).map(itemWords).join(", ");
+        return [
+          `Two tables side by side, each of ${rows} rows and ${rows} columns${empty ? ", every place empty" : ""}.`,
+          `The rows of both are named on the left, from the top: ${(g.names ?? []).join(", ")}.`,
+          `Above the columns of the left table, from the left: ${words("items")}.`,
+          `Above the columns of the right table, from the left: ${words("second")}.`,
+          ...(empty
+            ? []
+            : contents.map(
+                (row, r) =>
+                  `${g.names![r]}'s row, from the left: in the left table ${row.slice(0, rows).map(say).join(", ")}; in the right table ${row.slice(rows).map(say).join(", ")}.`,
+              )),
+        ].join(" ");
+      }
       return [
         `A table of ${rows} rows and ${cols} columns${empty ? ", every place empty" : ""}.`,
         `The rows are named on the left, from the top: ${(g.names ?? []).join(", ")}.`,
@@ -1235,12 +1350,27 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
   if (g.rule === "match") {
     const contents = g.cells.map((row) => row.map((v) => contentOf(v)));
     const empty = contents.flat().every((c) => c.is === "open");
+    const words = (of: "items" | "second") =>
+      itemsOf(g, of)
+        .map((v) => ("text" in v ? tongue.own(v.text) : nounOf(v.thing).one))
+        .join(", ");
+    if (g.second)
+      return [
+        `Две таблицы рядом, в каждой ${counted(rows, rowRu)} и ${counted(rows, colRu)}${empty ? ", все клетки пустые" : ""}.`,
+        `Ряды обеих таблиц подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
+        `Над столбцами левой таблицы, слева направо: ${words("items")}.`,
+        `Над столбцами правой таблицы, слева направо: ${words("second")}.`,
+        ...(empty
+          ? []
+          : contents.map(
+              (row, r) =>
+                `Ряд «${tongue.own(g.names![r]!)}», слева направо: в левой таблице ${row.slice(0, rows).map(say).join(", ")}; в правой таблице ${row.slice(rows).map(say).join(", ")}.`,
+            )),
+      ].join(" ");
     return [
       `Таблица: ${size}${empty ? ", все клетки пустые" : ""}.`,
       `Ряды подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
-      `Над столбцами, слева направо: ${itemsOf(g)
-        .map((v) => ("text" in v ? tongue.own(v.text) : nounOf(v.thing).one))
-        .join(", ")}.`,
+      `Над столбцами, слева направо: ${words("items")}.`,
       ...(empty
         ? []
         : contents.map(

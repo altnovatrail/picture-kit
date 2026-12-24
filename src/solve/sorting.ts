@@ -8,8 +8,9 @@ import { type ShapeName, shapeNames, type Thing } from "../things.ts";
 import { article, capital } from "../words.ts";
 
 /**
- * A test of a shape — its colour, or what shape it is — or of a whole number
- * up to 100: more than, less than, ends in a digit, has a digit.
+ * A test of a shape — its colour, or what shape it is — or of a whole
+ * number: more than or less than a number from 0 to 1000, that number itself
+ * not included, ends in a digit, has a digit, is even or odd.
  */
 export type SortTest =
   | { color: ColorName }
@@ -17,21 +18,33 @@ export type SortTest =
   | { "more-than": number }
   | { "less-than": number }
   | { "ends-in": number }
-  | { "has-digit": number };
+  | { "has-digit": number }
+  | { parity: Parity };
+
+/** Whether a whole number is even or odd. */
+export type Parity = "even" | "odd";
 
 /** What a test reads: a shape of the list, with its colour, or a whole number. */
 export type Sortable = { shape: ShapeName; color: ColorName } | number;
 
-const numberTests = ["more-than", "less-than", "ends-in", "has-digit"] as const;
+const numberTests = ["more-than", "less-than", "ends-in", "has-digit", "parity"] as const;
 const shapeTests = ["color", "shape"] as const;
 const testKeys = [...shapeTests, ...numberTests] as const;
 
-/** checkTest records what is wrong with a test at a path. */
-export function checkTest(value: unknown, path: string, problems: Problems): boolean {
+/**
+ * checkTest records what is wrong with a test at a path; more names what else may stand there,
+ * which the caller reads itself.
+ */
+export function checkTest(
+  value: unknown,
+  path: string,
+  problems: Problems,
+  more: readonly string[] = [],
+): boolean {
   const keys = isObj(value) ? Object.keys(value) : [];
   if (!isObj(value) || keys.length !== 1 || !testKeys.includes(keys[0] as never)) {
     problems.push(
-      `${path}: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}`,
+      `${path}: must be a test, one of ${[...testKeys, ...more].map((k) => `{"${k}"}`).join(", ")}`,
     );
     return false;
   }
@@ -40,7 +53,8 @@ export function checkTest(value: unknown, path: string, problems: Problems): boo
   const v = value[key];
   if (key === "color") oneOf(v, colorNames, `${path}.color`, problems);
   else if (key === "shape") oneOf(v, shapeNames, `${path}.shape`, problems);
-  else if (key === "more-than" || key === "less-than") int(v, `${path}.${key}`, problems, 0, 100);
+  else if (key === "more-than" || key === "less-than") int(v, `${path}.${key}`, problems, 0, 1000);
+  else if (key === "parity") oneOf(v, ["even", "odd"], `${path}.parity`, problems);
   else int(v, `${path}.${key}`, problems, 0, 9);
   return problems.length === before;
 }
@@ -55,13 +69,17 @@ function plural(shape: ShapeName): string {
   return shape === "cross" ? "crosses" : `${shape}s`;
 }
 
-/** testWords is a test as a set's label says it: "red", "circles", "more than 50", "has a 4". */
+/**
+ * testWords is a test as a set's label says it: "red", "circles", "more than 50", "has a 4",
+ * "even".
+ */
 export function testWords(test: SortTest): string {
   if ("color" in test) return colors[test.color].word;
   if ("shape" in test) return plural(test.shape);
   if ("more-than" in test) return `more than ${test["more-than"]}`;
   if ("less-than" in test) return `less than ${test["less-than"]}`;
   if ("ends-in" in test) return `ends in ${test["ends-in"]}`;
+  if ("parity" in test) return test.parity;
   return `has ${article(String(test["has-digit"]))}`;
 }
 
@@ -96,5 +114,6 @@ export function passes(test: SortTest, value: Sortable): boolean {
   if ("more-than" in test) return value > test["more-than"];
   if ("less-than" in test) return value < test["less-than"];
   if ("ends-in" in test) return value % 10 === test["ends-in"];
+  if ("parity" in test) return value % 2 === (test.parity === "even" ? 0 : 1);
   return "has-digit" in test && String(value).includes(String(test["has-digit"]));
 }

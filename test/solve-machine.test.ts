@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MachineScene } from "../src/kinds/machine.ts";
+import { everyOp, family, type MachineScene, runChain, written } from "../src/kinds/machine.ts";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { machineSolver } from "../src/solve/machine.ts";
@@ -230,4 +230,92 @@ test("the facts are every box and every tile that shows a number or a question m
     key: 2,
   });
   assert.ok(problems.some((p) => p.startsWith("scene: chains[1].ops[0] is a fact the solver")));
+});
+
+const twice = (ops: string[], a: unknown[], b: unknown[]) => ({
+  kind: "machine",
+  chains: [
+    { ops, values: a, label: "1" },
+    { ops, values: b, label: "2" },
+  ],
+});
+const seven = twice(["?"], [3, 21], [5, 35]);
+const both = (scene: unknown, question: object, givens?: unknown, options: Option[] = []) => {
+  const proof = prove("machine", scene, { both: true, ...question }, givens, { options });
+  return proof.proved ? proof.answer : proof.why;
+};
+
+test("both finds the one operation of a machine used two times, and what it makes of a third number", () => {
+  const offered = texts("×7", "+18", "+30", "×6", "×5");
+  const proof = prove("machine", seven, { ask: "op", both: true }, undefined, { options: offered });
+  assert.deepEqual(proof.proved && proof.answer, { text: "×7" });
+  assert.deepEqual(unread(machineSolver.facts(seven as MachineScene), proof.reads), []);
+  const task = { solver: "machine", scene: seven, question: { ask: "op", both: true } };
+  for (const t of turns({ ...task, options: offered, key: 0 })) assert.deepEqual(checkTask(t), []);
+  assert.deepEqual(both(seven, { ask: "output" }, { input: 8 }), { number: 56 });
+  // Doubling and ×2 are two operations and one number.
+  const two = twice(["?", "+1"], [3, null, 7], [5, null, 11]);
+  assert.deepEqual(both(two, { ask: "output" }, { input: 8 }), { number: 17 });
+  assert.deepEqual(both(two, { ask: "op" }, undefined, texts("×2", "+4")), { text: "×2" });
+  assert.match(String(both(two, { ask: "op" }, undefined, texts("×2", "double"))), /both fit/);
+});
+
+test("both proves nothing when no operation fits both chains, or those that fit differ", () => {
+  const none = twice(["?"], [3, 21], [5, 25]);
+  assert.equal(
+    both(none, { ask: "op" }, undefined, texts("×7", "+18", "nothing")),
+    "no operation offered fits both machines",
+  );
+  assert.equal(both(none, { ask: "output" }, { input: 8 }), "no operation fits both machines");
+  // Reversed, or 9 more.
+  const reversed = twice(["?"], [12, 21], [23, 32]);
+  assert.deepEqual(both(reversed, { ask: "output" }, { input: 45 }), { number: 54 });
+  assert.equal(
+    both(reversed, { ask: "output" }, { input: 46 }),
+    "64 and 55 both fit as the number that comes out",
+  );
+  // The same pair two times: +95 fits, and so does ×20, past the 12 that a search of one box tries.
+  assert.equal(
+    both(twice(["?"], [5, 100], [5, 100]), { ask: "output" }, { input: 8 }),
+    "103 and 160 both fit as the number that comes out",
+  );
+  assert.equal(
+    both(twice(["?"], [28, 4], [35, 5]), { ask: "output" }, { input: 8 }),
+    "an operation that fits both machines cannot work on 8",
+  );
+});
+
+test("both never gives another number than the hidden operation does", () => {
+  let proved = 0;
+  for (const op of everyOp()) {
+    const run = (v: number) => runChain([op, { kind: "add", by: 3 }], v)?.[2];
+    const [a, b, c] = [run(24), run(36), run(48)];
+    const fits = family().some((f) => written(f) === written(op));
+    if (a === undefined || b === undefined || c === undefined || !fits) continue;
+    const s = twice(["?", "+3"], [24, null, a], [36, null, b]);
+    const answer = both(s, { ask: "output" }, { input: 48 });
+    if (typeof answer === "string") continue;
+    proved++;
+    assert.deepEqual(answer, { number: c }, written(op));
+  }
+  assert.ok(proved > 130, String(proved));
+});
+
+test("both refuses what is not one machine used two times", () => {
+  const op = { ask: "op", both: true };
+  const some = texts("×7", "+18");
+  refuses(seven, { ...op, both: false }, "question.both: must be true", undefined, some);
+  refuses(seven, { ...op, chain: "1" }, "question.chain: both reads", undefined, some);
+  refuses(seven, { ask: "output", both: true, times: 2 }, "question.times: both reads", {
+    input: 8,
+  });
+  refuses(one(["?"], [3, 21]), op, "chains: both reads", undefined, some);
+  const other = structuredClone(seven);
+  other.chains[1] = { ops: ["?", "+1"], values: [5, null, 36], label: "2" };
+  refuses(other, op, "chains[1].ops: both reads", undefined, some);
+  refuses(twice(["×7"], [3, 21], [5, 35]), op, "chains[0].ops: no box", undefined, some);
+  refuses(twice(["?"], [3, 21], [5, null]), op, "chains[1].values[1]: both", undefined, some);
+  refuses(seven, op, "options: op of both answers among the texts");
+  refuses(seven, { ask: "output", both: true }, "givens.input: must be a whole number");
+  refuses(seven, { ask: "output", both: true }, "givens.input: must be from 0", { input: 100000 });
 });

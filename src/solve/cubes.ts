@@ -8,7 +8,7 @@ import {
   pictureOf,
   triangles,
 } from "../kinds/cubes.ts";
-import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, refOf, sceneless } from "./question.ts";
 
@@ -22,6 +22,17 @@ export type StructureRef = number | string;
  * back —, each holding at least one cube and none standing elsewhere.
  */
 export type Ground = "row" | [number, number][];
+
+/**
+ * What is taken out of a whole block of cubes, as the statement says it:
+ * "corners", its eight corner cubes; a tunnel, every cube of the line that
+ * goes straight through from the face it names to the opposite one, `at` its
+ * place on that face, counted from 0 as a cube's at is — [x, z] for front,
+ * [y, z] for right, [x, y] for top —; or one cube, [x, y, z], on the top, the
+ * front or the right face of the block, where the picture shows it gone.
+ */
+export type TakenOut =
+  "corners" | { tunnel: Face; at: [number, number] } | [number, number, number];
 
 /**
  * The questions about a building of cubes, a number each.
@@ -42,24 +53,51 @@ export type Ground = "row" | [number, number][];
  *   height, `{"length": 3, "height": 3}`, or as high and as long as the
  *   structure `to`, a wall drawn beside it, which takes no givens. The
  *   building stands in one row, as the statement says, and fits in the wall.
+ * - `cubes-left`: how many cubes are left of a whole block when some are
+ *   taken out; `of` names the structure where the scene has more than one.
+ *   The givens say the block and what is taken out, as the statement does:
+ *   `{"size": [3, 3, 3], "out": [{"tunnel": "front", "at": [1, 1]}]}`, size
+ *   as [w, d, h] — w along a row, d from the back to the front, h up —, each
+ *   2 to 6 and at most 30 cubes in all, and out one to eight items. The
+ *   structure must be exactly that block, its back left bottom corner at
+ *   [0, 0, 0], less every cube of out, a cube that two items name taken once;
+ *   its cubes are glued, so one may hang over an empty place. Refused: a
+ *   structure that is anything else, a place outside the block, one cube on
+ *   none of the three faces in sight, and out that leaves nothing.
  *
  * A structure's marks are facts no count reads, and its colours carry none.
  */
 export type CubesQuestion =
   | { ask: "how-many-cubes"; of?: StructureRef }
-  | { ask: "cubes-to-complete"; of?: StructureRef; to?: StructureRef };
+  | { ask: "cubes-to-complete"; of?: StructureRef; to?: StructureRef }
+  | { ask: "cubes-left"; of?: StructureRef };
 
-/** The givens of a question of cubes: where the cubes stand, or the size of the wall. */
-export type CubesGivens = { on?: Ground; length?: number; height?: number };
+/**
+ * The givens of a question of cubes: where the cubes stand, on; the size of
+ * the wall, length and height; or the whole block, size as [w, d, h], and
+ * what is taken out of it, out.
+ */
+export type CubesGivens = {
+  on?: Ground;
+  length?: number;
+  height?: number;
+  size?: [number, number, number];
+  out?: TakenOut[];
+};
 
 const members = {
   "how-many-cubes": ["of"],
   "cubes-to-complete": ["of", "to"],
+  "cubes-left": ["of"],
 } as const;
 
 /** The highest place a cube may have, as the kind's check allows: coordinates from 0 to 9. */
 const reach = 9;
 const most = 100_000;
+/** The sides of a whole block to take cubes out of, and its cubes: what a structure holds. */
+const side = { least: 2, most: 6 };
+const mostInBlock = 30;
+const mostOut = 8;
 
 function samePicture(a: Map<string, { face: Face }>, b: Map<string, { face: Face }>): boolean {
   if (a.size !== b.size) return false;
@@ -248,6 +286,130 @@ function checkComplete(scene: CubesScene, q: Obj, givens: Obj | undefined, probl
     problems.push(`structures[${of}]: is higher than the wall, ${size.height} cubes`);
 }
 
+type Size = [number, number, number];
+
+/** blockOf lists the cubes of a whole block, its back left bottom corner at [0, 0, 0]. */
+function blockOf([w, d, h]: Size): Place[] {
+  const out: Place[] = [];
+  for (let z = 0; z < h; z++)
+    for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) out.push({ x, y, z });
+  return out;
+}
+
+/** The places of a cube's [x, y, z] that a face's place gives, and the size's sides they run along. */
+const along: Record<Face, [number, number]> = { front: [0, 2], right: [1, 2], top: [0, 1] };
+
+/** placeIn reads a place in a block, one whole number for each of its sides that axes names. */
+function placeIn(
+  value: unknown,
+  axes: readonly number[],
+  size: Size,
+  path: string,
+  problems: Problems,
+): number[] | undefined {
+  const names = axes.map((k) => "xyz"[k]!);
+  if (!Array.isArray(value) || value.length !== axes.length) {
+    problems.push(`${path}: must be [${names.join(", ")}], places in the block from 0`);
+    return undefined;
+  }
+  const before = problems.length;
+  const at = value.map((v, i) => int(v, `${path}[${i}]`, problems, 0, size[axes[i]!]! - 1));
+  return problems.length === before ? at : undefined;
+}
+
+/** takenBy tells the cubes of a block that one item of givens.out names, or lists its problems. */
+function takenBy(
+  item: unknown,
+  size: Size,
+  path: string,
+  problems: Problems,
+): ((c: Place) => boolean) | undefined {
+  const [w, d, h] = size;
+  const ends = (v: number, n: number) => v === 0 || v === n - 1;
+  if (item === "corners") return (c) => ends(c.x, w) && ends(c.y, d) && ends(c.z, h);
+  if (isObj(item)) {
+    const before = problems.length;
+    only(item, ["tunnel", "at"], path, problems, "a tunnel");
+    const face = oneOf(item.tunnel, faces, `${path}.tunnel`, problems);
+    if (problems.length > before) return undefined;
+    const axes = along[face];
+    const at = placeIn(item.at, axes, size, `${path}.at`, problems);
+    return at && ((c) => axes.every((k, i) => [c.x, c.y, c.z][k] === at[i]));
+  }
+  if (!Array.isArray(item)) {
+    problems.push(
+      `${path}: must be "corners", a tunnel, as {"tunnel": "front", "at": [1, 1]}, or a cube, as [2, 0, 1]`,
+    );
+    return undefined;
+  }
+  const cube = placeIn(item, [0, 1, 2], size, path, problems);
+  if (!cube) return undefined;
+  const [x, y, z] = cube as Size;
+  if (x < w - 1 && y < d - 1 && z < h - 1)
+    problems.push(
+      `${path}: the cube at [${x}, ${y}, ${z}] is on none of the top, front and right faces, so the picture cannot show it gone`,
+    );
+  return (c) => c.x === x && c.y === y && c.z === z;
+}
+
+/** leftOf reads the whole block and what is taken out, and gives the block and the cubes left. */
+function leftOf(givens: Obj, problems: Problems): { whole: Place[]; left: Place[] } | undefined {
+  const before = problems.length;
+  if (!Array.isArray(givens.size) || givens.size.length !== 3)
+    problems.push("givens.size: must be [w, d, h], the cubes along, deep and high of the block");
+  else
+    givens.size.forEach((v, i) => {
+      int(v, `givens.size[${i}]`, problems, side.least, side.most);
+    });
+  const items = list(givens.out, "givens.out", problems, 1, mostOut);
+  if (problems.length > before) return undefined;
+  const size = givens.size as Size;
+  const whole = blockOf(size);
+  if (whole.length > mostInBlock) {
+    problems.push(
+      `givens.size: a block of ${whole.length} cubes; a structure holds at most ${mostInBlock}`,
+    );
+    return undefined;
+  }
+  const taken = items.map((item, i) => takenBy(item, size, `givens.out[${i}]`, problems));
+  if (problems.length > before) return undefined;
+  const left = whole.filter((c) => !taken.some((takes) => takes!(c)));
+  if (left.length === 0) problems.push("givens.out: takes the whole block out; leave some of it");
+  return { whole, left };
+}
+
+function checkLeft(scene: CubesScene | undefined, q: Obj, givens: Obj, problems: Problems): void {
+  const cut = leftOf(givens, problems);
+  if (!scene) return;
+  if (q.of === undefined && scene.structures.length > 1) {
+    problems.push("question.of: name the structure the cubes are taken out of");
+    return;
+  }
+  const read = builtOf(scene, q.of, problems)?.[0];
+  if (!cut || !read || problems.length > 0) return;
+  const has = (cubes: readonly Place[]) => {
+    const places = new Set(cubes.map(at));
+    return (c: Place) => places.has(at(c));
+  };
+  const [inBlock, inLeft, drawn] = [has(cut.whole), has(cut.left), has(read.cubes)];
+  const wrong = (c: Place | undefined, why: string) => {
+    if (c)
+      problems.push(`structures[${read.index}]: ${why.replace("#", `[${c.x}, ${c.y}, ${c.z}]`)}`);
+  };
+  wrong(
+    read.cubes.find((c) => !inBlock(c)),
+    "the cube at # is outside the block of givens.size, whose back left bottom corner is at [0, 0, 0]",
+  );
+  wrong(
+    read.cubes.find((c) => inBlock(c) && !inLeft(c)),
+    "the cube at # is there, and givens.out takes it out",
+  );
+  wrong(
+    cut.left.find((c) => !drawn(c)),
+    "no cube is at #, and givens.out leaves it",
+  );
+}
+
 function check(question: unknown, givens: unknown, scene: CubesScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -267,6 +429,11 @@ function check(question: unknown, givens: unknown, scene: CubesScene | undefined
       );
     else if (!scene) checkGround(g.on, undefined, "givens.on", problems);
     if (scene && problems.length === 0) checkHowMany(scene, q, g!, problems);
+    return problems;
+  }
+  if (ask === "cubes-left") {
+    if (g) only(g, ["size", "out"], "givens", problems, "the givens of cubes-left");
+    checkLeft(scene, q, g ?? {}, problems);
     return problems;
   }
   if (g) only(g, ["length", "height"], "givens", problems, "the givens of cubes-to-complete");
@@ -290,6 +457,10 @@ function solve(
       { number: total },
       read.map((i) => shapeOf(scene, i)),
     );
+  }
+  if (question.ask === "cubes-left") {
+    const of = question.of === undefined ? 0 : index(question.of);
+    return solved({ number: cubesOf(scene.structures[of]!).length }, [shapeOf(scene, of)]);
   }
   const to = question.to === undefined ? undefined : index(question.to);
   const of =

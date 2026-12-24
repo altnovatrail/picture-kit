@@ -1072,3 +1072,147 @@ test("every example of puzzle grids has its words in Russian, in the picture and
     assert.ok(said.width <= 640, `example ${i + 1}`);
   }
 });
+
+const empty = (rows: number, cols: number) =>
+  Array.from({ length: rows }, () => Array.from({ length: cols }, () => ""));
+const tables = (more: object = {}): Obj => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: empty(3, 6),
+  names: ["Ana", "Ben", "Kim"],
+  items: ["animal.cat", "animal.dog", "animal.fish"],
+  second: ["red", "blue", "green"],
+  ...more,
+});
+
+test("a second list draws two tables side by side, the names once at the left", () => {
+  const { svg, width, height } = drawn(tables());
+  for (const word of ["Ana", "Ben", "Kim", "red", "blue", "green"])
+    assert.equal(texts(svg, word), 1, word);
+  for (const code of ["1f408", "1f415", "1f41f"]) assert.equal(uses(svg, code), 1, code);
+  assert.equal(parts(svg, "place"), 18);
+  assert.ok(width > 6 * 68 && width <= 640 && height > 3 * 68);
+  // The places of a row stand edge to edge but for the gap between the tables.
+  const xs = [...svg.matchAll(/class="place" x="([\d.]+)" y="0" width="([\d.]+)"/g)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+  ]);
+  assert.equal(xs.length, 6);
+  const gaps = xs.slice(1).map(([x], i) => x! - xs[i]![0]! - xs[i]![1]!);
+  assert.deepEqual(gaps, [0, 0, 28, 0, 0]);
+  assert.equal(
+    puzzlegrid.describe(tables()),
+    "Two tables side by side, each of 3 rows and 3 columns, every place empty. The rows of both are named on the left, from the top: Ana, Ben, Kim. Above the columns of the left table, from the left: a cat, a dog, a fish. Above the columns of the right table, from the left: red, blue, green.",
+  );
+  // Four children with the longest names and words still fit a picture's width, in Russian too.
+  const wide = tables({
+    cells: empty(4, 8),
+    names: ["Beatrice", "Lou", "Ola", "Kai"],
+    items: ["bicycle", "sled", "kite", "skates"],
+    second: ["first", "second", "third", "fourth"],
+  });
+  assert.ok(drawn(wide).width <= 640);
+  const said = render(wide, noto, {
+    lang: "ru",
+    texts: {
+      Beatrice: "Беатриса",
+      bicycle: "велосипед",
+      sled: "санки",
+      kite: "змей",
+      skates: "коньки",
+      first: "первый",
+      second: "второй",
+      third: "третий",
+      fourth: "четвёртый",
+    },
+  });
+  assert.ok(said.width <= 640);
+  assert.deepEqual(latinWords(said.alt), []);
+  assert.deepEqual(latinWords(drawnWords(said.svg).join(" ")), []);
+  // A word wider than its column stays at its size: every other word stands on a line below.
+  const heightOf = (word: string) =>
+    new RegExp(`<text x="[^"]*" y="([^"]*)"[^>]*font-size="16"[^>]*>${word}<`).exec(said.svg)?.[1];
+  assert.equal(heightOf("первый"), heightOf("третий"));
+  assert.equal(heightOf("второй"), heightOf("четвёртый"));
+  assert.equal(Math.round(Number(heightOf("второй")) - Number(heightOf("первый"))), 24);
+});
+
+test("two tables of a solution keep the rule of ticks in each half, and say each row in both", () => {
+  const T = { tick: true };
+  const X = { cross: true };
+  const solved = tables({
+    cells: [
+      [X, T, X, T, X, X],
+      [T, X, "", X, "", ""],
+      ["", "", "", "", "", ""],
+    ],
+  });
+  assert.deepEqual(checked(solved), []);
+  const { svg } = drawn(solved);
+  assert.equal(parts(svg, "tick"), 3);
+  assert.equal(parts(svg, "cross"), 6);
+  assert.equal(
+    puzzlegrid.describe(solved),
+    "Two tables side by side, each of 3 rows and 3 columns. The rows of both are named on the left, from the top: Ana, Ben, Kim. Above the columns of the left table, from the left: a cat, a dog, a fish. Above the columns of the right table, from the left: red, blue, green. Ana's row, from the left: in the left table a cross, a tick, a cross; in the right table a tick, a cross, a cross. Ben's row, from the left: in the left table a tick, a cross, empty; in the right table a cross, empty, empty. Kim's row, from the left: in the left table empty, empty, empty; in the right table empty, empty, empty.",
+  );
+  assert.equal(
+    render(solved, noto, { lang: "ru", texts: { red: "красный", blue: "синий", green: "зелёный" } })
+      .alt,
+    "Две таблицы рядом, в каждой 3 ряда и 3 столбца. Ряды обеих таблиц подписаны слева, сверху вниз: Ана, Бен, Ким. Над столбцами левой таблицы, слева направо: кошка, собака, рыбка. Над столбцами правой таблицы, слева направо: красный, синий, зелёный. Ряд «Ана», слева направо: в левой таблице крестик, галочка, крестик; в правой таблице галочка, крестик, крестик. Ряд «Бен», слева направо: в левой таблице галочка, крестик, пусто; в правой таблице крестик, пусто, пусто. Ряд «Ким», слева направо: в левой таблице пусто, пусто, пусто; в правой таблице пусто, пусто, пусто.",
+  );
+  const row = (...cells: unknown[]) => tables({ cells: [cells, ...empty(2, 6)] });
+  const cases: [Obj, string[]][] = [
+    [
+      row(T, "", "", "", T, T),
+      ["cells: row 1 of the right table holds two ticks; each child has one item"],
+    ],
+    [
+      row(X, X, X, "", "", ""),
+      ["cells: row 1 of the left table has no place left for its tick; each child has one item"],
+    ],
+  ];
+  for (const [scene, problems] of cases) assert.deepEqual(checked(scene), problems);
+});
+
+test("a second list is refused where it does not fit the table", () => {
+  const shape =
+    "cells: a table of rule match with second has 3 or 4 rows, one for each child, and twice as many columns, the first half for items and the second half for second";
+  const cases: [Obj, string[]][] = [
+    [tables({ cells: empty(3, 3) }), [shape]],
+    [
+      tables({
+        cells: empty(2, 4),
+        names: ["Ana", "Ben"],
+        items: ["animal.cat", "animal.dog"],
+        second: ["red", "blue"],
+      }),
+      [shape],
+    ],
+    [tables({ second: ["red", "blue"] }), ["second: must hold at least 3"]],
+    [tables({ second: ["red", "blue", "animal.dog"] }), ["second[2]: is items[1] again"]],
+    [
+      tables({
+        items: ["animal.cat", "animal.dog", { shape: "circle", color: "red" }],
+        second: ["red", "blue", { color: "red", shape: "circle" }],
+      }),
+      ["second[2]: is items[2] again"],
+    ],
+    [
+      tables({
+        second: ["red", { shape: "circle", color: "red" }, { color: "red", shape: "circle" }],
+      }),
+      ["second[2]: is second[1] again"],
+    ],
+    [tables({ second: ["red", "blue", "red"] }), ["second[2]: is second[0] again"]],
+    [tables({ second: ["red", "blue", "cat"] }), ["second[2]: is items[0] again"]],
+    [
+      tables({ second: ["red", "Blue", "green"] }),
+      ['second[1]: "Blue" is no object of the list, nor a word of small letters, at most 7'],
+    ],
+    [
+      { kind: "puzzlegrid", rule: "latin", cells: empty(3, 3), second: ["red", "blue", "green"] },
+      ["second: only a grid of rule match has second"],
+    ],
+  ];
+  for (const [scene, problems] of cases) assert.deepEqual(checked(scene), problems);
+});

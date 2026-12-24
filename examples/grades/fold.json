@@ -123,5 +123,10 @@
     "grade": 2,
     "why": "folded twice, punched once: four holes when opened",
     "skills": ["mirror-and-turn"]
+  },
+  {
+    "grade": 3,
+    "why": "an open sheet, eight holes of two punches",
+    "skills": ["mirrors-and-folds"]
   }
 ]

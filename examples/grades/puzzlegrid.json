@@ -133,5 +133,15 @@
     "skills": ["who-has-what"]
   },
   { "grade": 2, "why": "four friends and their pets from three clues", "skills": ["who-has-what"] },
-  { "grade": 2, "why": "three children, three snacks from two clues", "skills": ["who-has-what"] }
+  { "grade": 2, "why": "three children, three snacks from two clues", "skills": ["who-has-what"] },
+  {
+    "grade": 3,
+    "why": "three children with a pet and a bike each: two tables",
+    "skills": ["trees-and-sets"]
+  },
+  {
+    "grade": 3,
+    "why": "the ticks of a solution carried over two tables side by side",
+    "skills": ["trees-and-sets"]
+  }
 ]

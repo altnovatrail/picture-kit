@@ -770,3 +770,92 @@ test("right-cut refuses a sheet with more than its cells, and options that are n
     ["choices[1]: looks the same as choices[0]"],
   );
 });
+
+test("fewest-steps by a thing to fetch first adds the way to it and the way on", () => {
+  const cells = (rocks: [number, number][], more: [number, number, string][]) =>
+    Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => {
+        if (rocks.some(([y, x]) => y === r + 1 && x === c + 1)) return at("nature.rock");
+        const thing = more.find(([y, x]) => y === r + 1 && x === c + 1);
+        return thing ? at(thing[2]) : "";
+      }),
+    );
+  const things: [number, number, string][] = [
+    [1, 1, "animal.rabbit"],
+    [3, 5, "place.house"],
+    [5, 1, "veg.carrot"],
+  ];
+  const rocks: [number, number][] = [
+    [2, 3],
+    [3, 3],
+    [4, 3],
+    [5, 3],
+  ];
+  const board = { kind: "grid", cells: cells(rocks, things) };
+  const fewest = { ask: "fewest-steps" };
+  const givens = { walker: "animal.rabbit", goal: "place.house" };
+  const via = { ...givens, via: "veg.carrot" };
+  assert.deepEqual(answer(board, fewest, givens), { number: 6 });
+  assert.deepEqual(answer(board, fewest, via), { number: 14 });
+  assert.deepEqual(ask(board, fewest, via).reads, ask(board, fewest, givens).reads);
+  // The goal may lie on the way to the thing: the walker passes it and comes back.
+  const past = { kind: "grid", cells: [["animal.rabbit", "place.house", "veg.carrot"].map(at)] };
+  assert.deepEqual(answer(past, fewest, via), { number: 3 });
+  const shut = { kind: "grid", cells: cells([...rocks, [1, 3]], things) };
+  assert.equal(answer(shut, fewest, via), "no way leads from carrot to house");
+  const lost = { kind: "grid", cells: cells([...rocks, [4, 1], [5, 2]], things) };
+  assert.equal(answer(lost, fewest, via), "no way leads from rabbit to carrot");
+  assert.deepEqual(refused(board, fewest, { ...givens, via: "animal.rabbit" }), [
+    "givens.via: is the walker itself",
+  ]);
+  assert.deepEqual(refused(board, fewest, { ...givens, via: "place.house" }), [
+    "givens.via: is the goal itself",
+  ]);
+  assert.deepEqual(refused(board, fewest, { ...givens, via: "fruit.pear" }), [
+    "givens.via: no cell holds pear",
+  ]);
+  assert.deepEqual(
+    refused(board, { ask: "reaches" }, { walker: "animal.rabbit", via: "veg.carrot" }),
+    ["givens.via: not a member of the givens of reaches"],
+  );
+  // Against every walk of the board, step by step, over cells and whether the thing is fetched.
+  for (let seed = 1; seed <= 40; seed++) {
+    const free = Array.from({ length: 25 }, (_, i) => i).sort(
+      (a, b) => (((a + 3) * seed * 7919) % 101) - (((b + 3) * seed * 7919) % 101) || a - b,
+    );
+    const spot = (i: number): [number, number] => [Math.floor(i / 5) + 1, (i % 5) + 1];
+    const [walker, goal, fetch, ...rest] = free;
+    const stones = rest.slice(0, 8);
+    let states = new Set([`${walker} 0`]);
+    const known = new Set(states);
+    let steps = 0;
+    while (states.size > 0 && !states.has(`${goal} 1`)) {
+      const next = new Set<string>();
+      for (const state of states) {
+        const [i, done] = state.split(" ").map(Number) as [number, number];
+        for (const [to, ok] of [
+          [i - 5, i >= 5],
+          [i + 5, i < 20],
+          [i - 1, i % 5 > 0],
+          [i + 1, i % 5 < 4],
+        ] as [number, boolean][]) {
+          const there = `${to} ${done || to === fetch ? 1 : 0}`;
+          if (ok && !stones.includes(to) && !known.has(there)) {
+            known.add(there);
+            next.add(there);
+          }
+        }
+      }
+      states = next;
+      steps++;
+    }
+    const grid = cells(stones.map(spot), [
+      [...spot(walker!), "animal.rabbit"],
+      [...spot(goal!), "place.house"],
+      [...spot(fetch!), "veg.carrot"],
+    ]);
+    const got = answer({ kind: "grid", cells: grid }, fewest, via);
+    if (states.size === 0) assert.match(String(got), /^no way leads/, `seed ${seed}`);
+    else assert.deepEqual(got, { number: steps }, `seed ${seed}`);
+  }
+});

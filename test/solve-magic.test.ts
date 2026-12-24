@@ -182,3 +182,117 @@ test("the figures of the topic number-puzzles prove their keys under every order
     for (const turned of turns({ solver: "magic", question: slot, ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.scene));
 });
+
+const ring = (shape: string, slots: unknown[], more: object = {}) => ({
+  kind: "magic",
+  shape,
+  rule: "neighbours",
+  slots,
+  ...more,
+});
+
+test("in a ring of neighbours slot finds a box or a circle, though the circles may take many numbers", () => {
+  const boxes = ring("square", [null, 130, null, 90, null, 110, null, asked]);
+  assert.deepEqual(prove("magic", boxes, slot), {
+    proved: true,
+    answer: { number: 150 },
+    reads: Array.from({ length: 8 }, (_, i) => `slots[${i}]`),
+  });
+  assert.deepEqual(answer(ring("triangle", [35, 80, null, 105, null, asked])), { number: 95 });
+  // Three boxes of a triangle give the circles too.
+  assert.deepEqual(answer(ring("triangle", [asked, 80, null, 105, null, 95])), { number: 35 });
+  assert.deepEqual(answer(ring("triangle", ["a", 10, "a", 12, asked, null])), { number: 7 });
+  assert.deepEqual(answer(ring("square", [500, 1000, 500, asked, 1, null, 0, null])), {
+    number: 501,
+  });
+  const circle = prove(
+    "magic",
+    ring("square", [asked, 130, null, 90, null, 110, null, null]),
+    slot,
+  );
+  assert.ok(!circle.proved);
+  assert.deepEqual(circle.candidates.slice(0, 2), numbers(40, 41));
+  assert.equal(circle.candidates.length, 10);
+  assert.match(circle.why, /^the figure allows for the place asked each of: 40, .* and 81 more$/);
+  for (const turned of turns({
+    solver: "magic",
+    question: slot,
+    scene: boxes,
+    options: numbers(40, 70, 90, 150, 240),
+    key: 3,
+  }))
+    assert.deepEqual(checkTask(turned), []);
+});
+
+test("a ring that no numbers fill, or only a box over 1000, has no answer", () => {
+  const none = "no numbers in the circles make every box the sum of its two";
+  // The three boxes make an odd sum, and every circle is in two of them.
+  assert.equal(answer(ring("triangle", [asked, 80, null, 105, null, 96])), none);
+  assert.equal(answer(ring("triangle", [90, 80, null, 105, null, asked])), none);
+  assert.equal(answer(ring("triangle", [1, 3, 1, 4, 3, asked])), none);
+  assert.equal(
+    answer(ring("triangle", [600, asked, 500, null, 0, null])),
+    "every way to fill the figure puts more than 1000 in a box",
+  );
+  // Only the limit of 1000 would leave 1000 for this box, so it is not proved.
+  const wide = ring("square", [null, 1000, null, null, null, 1000, null, asked]);
+  const proof = prove("magic", wide, slot);
+  assert.deepEqual(!proof.proved && proof.candidates.slice(0, 2), numbers(0, 1));
+});
+
+test("slot refuses a ring it cannot bound, or a sum", () => {
+  assert.deepEqual(refused(ring("triangle", [null, 80, null, null, null, asked])), [
+    "slots[4]: a circle with no number, beside no box that shows one; nothing bounds it",
+  ]);
+  assert.deepEqual(refused(ring("triangle", [1, asked, 2, asked, 3, null]), { sum: 9 }), [
+    'slots: slot needs exactly one {"ask": true}, the place it asks; the figure has 2',
+    "givens.sum: a figure of the rule neighbours has no line sums",
+  ]);
+  assert.deepEqual(magicSolver.facts(ring("triangle", [35, 80, null, 105, null, asked]) as never), [
+    "slots[0]",
+    "slots[1]",
+    "slots[3]",
+  ]);
+});
+
+test("a ring proves what trying every number in every circle proves", () => {
+  let seed = 7;
+  const random = (most: number) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % most;
+  };
+  let proved = 0;
+  let open = 0;
+  let empty = 0;
+  for (let round = 0; round < 400; round++) {
+    const k = 3 + random(2);
+    const circles = Array.from({ length: k }, () => random(7));
+    const full = circles.flatMap((c, i) => [c, c + circles[(i + 1) % k]!]);
+    if (random(6) === 0) full[1]! += 1;
+    const slots = full.map((v, i): unknown => (random(10) < (i % 2 ? 7 : 2) ? v : null));
+    const place = random(2 * k);
+    slots[place] = asked;
+    const bounded = circles.every(
+      (_, i) =>
+        typeof slots[2 * i] === "number" ||
+        typeof slots[2 * i + 1] === "number" ||
+        typeof slots[(2 * i + 2 * k - 1) % (2 * k)] === "number",
+    );
+    if (!bounded) continue;
+    const want = new Set<number>();
+    const most = 14;
+    for (let code = 0; code < most ** k; code++) {
+      const c = Array.from({ length: k }, (_, i) => Math.floor(code / most ** i) % most);
+      const filled = c.flatMap((v, i) => [v, v + c[(i + 1) % k]!]);
+      if (slots.every((s, i) => typeof s !== "number" || s === filled[i])) want.add(filled[place]!);
+    }
+    const proof = prove("magic", ring(k === 3 ? "triangle" : "square", slots), slot);
+    const got = proof.proved ? [proof.answer] : proof.candidates;
+    const all = [...want].sort((a, b) => a - b);
+    assert.deepEqual(got, numbers(...all.slice(0, 10)), JSON.stringify(slots));
+    if (proof.proved) proved++;
+    else if (all.length > 0) open++;
+    else empty++;
+  }
+  assert.ok(proved > 50 && open > 50 && empty > 5, `${proved}, ${open}, ${empty}`);
+});

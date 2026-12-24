@@ -125,7 +125,7 @@ test("sheets that do not agree with the count, or name another month, are refuse
   assert.deepEqual(
     refused(sheets({ day: 4 }), { ask: "weekday-after" }, { days: 0, sheet: 3, is: "now" }),
     [
-      "givens.days: must be from 1 to 31",
+      "givens.days: must be from 1 to 365",
       "givens.sheet: must be from 0 to 0",
       "givens.is: must be one of yesterday, today, tomorrow",
     ],
@@ -259,7 +259,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
     "marks[1]",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "day-of" }), [
-    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday",
+    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday, days-between, first-weekday",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "weekday-of-date" }, [3]), [
     "givens: must be an object",
@@ -268,7 +268,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
   assert.deepEqual(calendarSolver.check({ ask: "date-after" }, { days: 1 }, undefined), [
     "scene: date-after reads a scene of calendar, and the task has none",
   ]);
-  assert.equal(calendarSolver.questions.length, 7);
+  assert.equal(calendarSolver.questions.length, 9);
 });
 
 test("grade 2 counts months round the year and the dates of a weekday in a month", () => {
@@ -401,5 +401,402 @@ test("month-after and count-weekday refuse what they do not read", () => {
   );
   assert.deepEqual(refused(undefined, { ask: "count-weekday" }, { weekday: "Mon" }), [
     "scene: count-weekday reads a scene of calendar, and the task has none",
+  ]);
+});
+
+const names = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const shorts = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const wholes = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const page = (month: string | undefined, first: string, n: number, more: object = {}) => ({
+  kind: "calendar",
+  ...(month === undefined ? {} : { month }),
+  first,
+  days: n,
+  ...more,
+});
+/** The months of a run by the computer's own calendar, March of a year to a February of 28 days. */
+const runOf = (year: number) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const at = (day: number) => new Date(Date.UTC(year, 2 + i, day));
+    const n = new Date(Date.UTC(year, 3 + i, 0)).getUTCDate();
+    return {
+      month: names[(2 + i) % 12]!,
+      days: Array.from({ length: n }, (_, d) => at(d + 1).getUTCDay()),
+    };
+  });
+/** Seven runs, 1 March on each of the weekdays. */
+const runs = [2005, 2006, 2001, 2002, 2004, 2008, 2009].map(runOf);
+
+test("the weekday up to a year on or back is told by the days left after whole weeks", () => {
+  const tue = sheets({ day: 14, weekday: "Tue" });
+  assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: 100 }), { text: "Thursday" });
+  assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: 365 }), { text: "Wednesday" });
+  assert.deepEqual(answer(tue, { ask: "weekday-before" }, { days: 200, is: "yesterday" }), {
+    text: "Saturday",
+  });
+  for (let n = 1; n <= 365; n++) {
+    const on = new Date(Date.UTC(2030, 0, 1 + n)).getUTCDay();
+    const back = new Date(Date.UTC(2030, 0, 1 - n)).getUTCDay();
+    assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: n }), { text: wholes[on] });
+    assert.deepEqual(answer(tue, { ask: "weekday-before" }, { days: n }), { text: wholes[back] });
+  }
+  assert.deepEqual(refused(tue, { ask: "weekday-after" }, { days: 366 }), [
+    "givens.days: must be from 1 to 365",
+  ]);
+  assert.deepEqual(refused(tue, { ask: "date-after" }, { days: 32 }), [
+    "givens.days: must be from 1 to 31",
+  ]);
+  assert.deepEqual(
+    refused(
+      sheets({ day: 14, weekday: "Tue" }, { day: 22, ask: "weekday" }),
+      { ask: "weekday-after" },
+      { days: 100 },
+    ),
+    ["sheets[1].day: the sheet shows the 22nd, and the day counted to is past the month's end"],
+  );
+});
+
+test("another month than the page's or the sheet's is laid out from it", () => {
+  assert.deepEqual(
+    prove(
+      "calendar",
+      page("October", "Thu", 31),
+      { ask: "weekday-of-date" },
+      { month: "December", date: 9 },
+    ),
+    { proved: true, answer: { text: "Wednesday" }, reads: ["first", "days", "month"] },
+  );
+  assert.deepEqual(
+    answer(
+      page("May", "Fri", 31),
+      { ask: "date-after" },
+      { month: "June", days: 7, from: { weekday: "Sun", nth: 1 } },
+    ),
+    { number: 14 },
+  );
+  assert.deepEqual(
+    answer(page("May", "Wed", 31), { ask: "count-weekday" }, { month: "June", weekday: "Sat" }),
+    { number: 5 },
+  );
+  assert.deepEqual(
+    prove(
+      "calendar",
+      sheets({ month: "September", day: 4, weekday: "Fri" }),
+      { ask: "weekday-of-date" },
+      { month: "August", date: 4 },
+    ),
+    { proved: true, answer: { text: "Tuesday" }, reads: ["sheets[0]"] },
+  );
+  const marked = page("May", "Fri", 31, { weekStart: "Sun", marks: [{ day: 8, color: "red" }] });
+  const same = { month: "June", date: 8 };
+  assert.deepEqual(prove("calendar", marked, { ask: "weekday-of-date" }, same), {
+    proved: true,
+    answer: { text: "Monday" },
+    reads: ["first", "days", "weekStart", "month", "marks[0]"],
+  });
+  const task = {
+    solver: "calendar",
+    scene: marked,
+    question: { ask: "weekday-of-date" },
+    givens: { month: "June", date: 9 },
+    options: days("Tuesday", "Monday"),
+    key: 0,
+  };
+  assert.deepEqual(checkTask(task), [
+    "scene: marks[0] is a fact the solver did not read; the task does not need it",
+  ]);
+});
+
+test("the months of the run agree with a real calendar, each month and date", () => {
+  assert.deepEqual(new Set(runs.map((r) => r[0]!.days[0])).size, 7);
+  for (const run of runs)
+    run.forEach((from, i) => {
+      assert.ok(from.month !== "February" || from.days.length === 28);
+      const scene = page(from.month, shorts[from.days[0]!]!, from.days.length);
+      const last = from.days.length;
+      const sheet = sheets({ month: from.month, day: last, weekday: shorts[from.days[last - 1]!] });
+      run.forEach((to, j) => {
+        if (i === j || Math.abs(i - j) > 3) return;
+        const { month } = to;
+        to.days.forEach((weekday, d) => {
+          const givens = { month, date: d + 1 };
+          const want = { text: wholes[weekday] };
+          assert.deepEqual(answer(scene, { ask: "weekday-of-date" }, givens), want);
+          assert.deepEqual(answer(sheet, { ask: "weekday-of-date" }, givens), want);
+        });
+        shorts.forEach((weekday, w) => {
+          const dates = to.days.flatMap((x, d) => (x === w ? [d + 1] : []));
+          assert.deepEqual(answer(scene, { ask: "count-weekday" }, { month, weekday }), {
+            number: dates.length,
+          });
+          const last = { month, days: 21, from: { weekday, nth: 1 } };
+          assert.deepEqual(answer(scene, { ask: "date-after" }, last), { number: dates[3] });
+        });
+      });
+    });
+});
+
+test("another month is refused where its days are not known", () => {
+  const ask = { ask: "weekday-of-date" };
+  const may = page("May", "Fri", 31);
+  assert.deepEqual(refused(page(undefined, "Fri", 31), ask, { month: "June", date: 1 }), [
+    "month: name the month",
+  ]);
+  assert.deepEqual(refused(page("April", "Fri", 31), ask, { month: "June", date: 1 }), [
+    "days: April has 30 days, not 31",
+  ]);
+  assert.deepEqual(refused(page("February", "Fri", 29), ask, { month: "January", date: 1 }), [
+    "days: February has 28 days, not 29",
+  ]);
+  assert.deepEqual(refused(page("Mayday", "Fri", 31), ask, { month: "Jun", date: 1 }), [
+    'givens.month: must be the whole name of a month, as "January"',
+    'month: must be the whole name of a month, as "January"',
+  ]);
+  assert.deepEqual(refused(may, ask, { month: "June", date: 31 }), [
+    "givens.date: must be from 1 to 30",
+  ]);
+  assert.deepEqual(refused(may, ask, { month: "June" }), [
+    "givens.date: name the date of the month asked about",
+  ]);
+  assert.deepEqual(refused(may, ask, { month: "May", date: 3 }), [
+    "givens.month: May is the scene's own month; leave it out",
+  ]);
+  assert.deepEqual(answer(may, ask, { month: "August", date: 1 }), { text: "Saturday" });
+  assert.deepEqual(refused(may, ask, { month: "September", date: 1 }), [
+    "givens.month: September is more than 3 months from May in the run from March to February",
+  ]);
+  assert.deepEqual(refused(page("February", "Fri", 28), ask, { month: "March", date: 1 }), [
+    "givens.month: March is more than 3 months from February in the run from March to February",
+  ]);
+  assert.deepEqual(
+    refused(page("May", "Fri", 31, { ask: [3], blots: [4], askWeekdays: ["Mon"] }), ask, {
+      month: "June",
+      date: 3,
+    }),
+    [
+      "ask: a question about another month reads the page's days, not its ask",
+      "blots: a question about another month reads the page's days, not its blots",
+      "askWeekdays: a question about another month reads the page's days, not its askWeekdays",
+    ],
+  );
+  assert.deepEqual(refused(may, { ask: "date-after" }, { month: "June", days: 7, from: 3 }), [
+    'givens.from: in another month a count runs from a weekday and nth, as {"weekday": "Sat", "nth": 1}',
+  ]);
+  assert.deepEqual(
+    refused(
+      page("May", "Fri", 31, { marks: [{ day: 3, color: "red" }] }),
+      { ask: "count-weekday" },
+      { month: "June", weekday: "Sat" },
+    ),
+    ["marks: count-weekday in another month reads the page's days, not its marks"],
+  );
+  const strip = {
+    kind: "calendar",
+    style: "strip",
+    month: "May",
+    first: "Fri",
+    start: 1,
+    count: 7,
+  };
+  assert.deepEqual(
+    refused(
+      strip,
+      { ask: "date-after" },
+      { month: "June", days: 7, from: { weekday: "Sun", nth: 1 } },
+    ),
+    ["style: date-after in another month reads a month page, not a strip"],
+  );
+  assert.deepEqual(refused(strip, ask, { month: "June", date: 1 }), [
+    "style: weekday-of-date reads a month page, not a strip",
+  ]);
+  assert.deepEqual(
+    refused(sheets({ month: "April", day: 31 }, { day: 2 }), ask, { month: "June", date: 1 }),
+    [
+      "sheets: another month is counted from one sheet, not 2",
+      "sheets[0].weekday: the sheet shows no weekday to count from",
+      "sheets[0].day: April has 30 days, and no 31st",
+    ],
+  );
+  assert.deepEqual(
+    refused(
+      sheets({ month: "May", day: 2 }),
+      { ask: "count-weekday" },
+      { month: "June", weekday: "Mon" },
+    ),
+    ["style: count-weekday reads a month page, not torn-off sheets"],
+  );
+});
+
+test("a date counted across the ends of months, on or back", () => {
+  const across = { ask: "date-after", across: true };
+  const at = (month: string, day: number) => sheets({ month, day });
+  assert.deepEqual(prove("calendar", at("April", 26), across, { days: 10 }), {
+    proved: true,
+    answer: { text: "6 May" },
+    reads: ["sheets[0]"],
+  });
+  assert.deepEqual(answer(at("December", 10), across, { days: 30 }), { text: "9 January" });
+  assert.deepEqual(answer(at("June", 10), across, { days: 21, back: true }), { text: "20 May" });
+  assert.deepEqual(answer(at("November", 20), across, { days: 100 }), { text: "28 February" });
+  assert.deepEqual(refused(at("November", 21), across, { days: 100 }), [
+    "givens.days: the count goes over the end of February",
+  ]);
+  assert.deepEqual(answer(at("March", 11), across, { days: 10, back: true }), { text: "1 March" });
+  assert.deepEqual(refused(at("March", 10), across, { days: 10, back: true }), [
+    "givens.days: the count goes over the end of February",
+  ]);
+  const days = runs[0]!.flatMap((m) => m.days.map((_, d) => ({ month: m.month, day: d + 1 })));
+  days.forEach(({ month, day }, i) => {
+    for (const n of [1, 29, 30, 31, 61, 100]) {
+      const [on, back] = [days[i + n], days[i - n]];
+      if (on)
+        assert.deepEqual(answer(at(month, day), across, { days: n }), {
+          text: `${on.day} ${on.month}`,
+        });
+      if (back)
+        assert.deepEqual(answer(at(month, day), across, { days: n, back: true }), {
+          text: `${back.day} ${back.month}`,
+        });
+    }
+  });
+  assert.deepEqual(answer(at("May", 3), { ask: "date-after", across: false }, { days: 4 }), {
+    number: 7,
+  });
+  assert.deepEqual(
+    refused(
+      sheets({ day: 3, weekday: "Mon" }, { ask: "day" }),
+      { ask: "date-after", across: true },
+      { days: 101, back: 1, is: "today" },
+    ),
+    ["givens.is: not a member of the givens of date-after across months"],
+  );
+  assert.deepEqual(
+    refused(sheets({ day: 3, weekday: "Mon" }, { ask: "day" }), across, { days: 101, back: 1 }),
+    [
+      "givens.days: must be from 1 to 100",
+      "givens.back: must be true or false",
+      "sheets: date-after across months reads one sheet, not 2",
+      "sheets[0].weekday: date-after across months counts dates, and reads no weekday",
+      "sheets[0].month: name the month",
+    ],
+  );
+  assert.deepEqual(refused(sheets({ month: "May", ask: "day" }), across, { days: 1 }), [
+    "sheets[0].day: the sheet shows no date",
+  ]);
+  assert.deepEqual(refused(page("May", "Mon", 31), { ask: "date-after", across: 1 }, { days: 1 }), [
+    "question.across: must be true or false",
+  ]);
+  assert.deepEqual(refused(page("May", "Mon", 31), across, { days: 1 }), [
+    "style: date-after across months counts from a torn-off sheet, not a month",
+  ]);
+});
+
+test("the days between two sheets, with both ends or without", () => {
+  const ask = { ask: "days-between" };
+  const from = (a: [string, number], b: [string, number]) =>
+    sheets({ month: a[0], day: a[1] }, { month: b[0], day: b[1] });
+  const spring = from(["April", 17], ["June", 5]);
+  assert.deepEqual(prove("calendar", spring, ask), {
+    proved: true,
+    answer: { number: 49 },
+    reads: ["sheets[0]", "sheets[1]"],
+  });
+  assert.deepEqual(answer(spring, ask, { both: true }), { number: 50 });
+  assert.deepEqual(answer(from(["November", 20], ["February", 28]), ask, { both: true }), {
+    number: 101,
+  });
+  assert.deepEqual(refused(from(["November", 19], ["February", 28]), ask), [
+    "sheets[1]: is 101 days after sheets[0], more than 100",
+  ]);
+  const late = "sheets[1]: must be later than sheets[0] in the run from March to February";
+  assert.deepEqual(refused(from(["May", 5], ["May", 5]), ask), [late]);
+  assert.deepEqual(refused(from(["February", 20], ["March", 5]), ask), [late]);
+  assert.deepEqual(
+    refused(sheets({ month: "May", day: 5, weekday: "Mon" }, { month: "June", day: 31 }), ask, {
+      both: 1,
+    }),
+    [
+      "givens.both: must be true or false",
+      "sheets[0].weekday: days-between counts dates, and reads no weekday",
+      "sheets[1].day: June has 30 days, and no 31st",
+    ],
+  );
+  assert.deepEqual(refused(sheets({ month: "May", day: 5 }), ask), [
+    "sheets: days-between reads two sheets, not 1",
+  ]);
+  assert.deepEqual(refused(page("May", "Mon", 31), ask), [
+    "style: days-between reads two torn-off sheets, not a month",
+  ]);
+});
+
+test("the weekday of the 1st from how many times weekdays come", () => {
+  const ask = { ask: "first-weekday" };
+  assert.deepEqual(prove("calendar", undefined, ask, { days: 30, counts: { Sun: 5, Mon: 4 } }), {
+    proved: true,
+    answer: { text: "Saturday" },
+    reads: [],
+  });
+  const open = prove("calendar", undefined, ask, { days: 30, counts: { Sun: 5 } });
+  assert.deepEqual(open, {
+    proved: false,
+    candidates: [{ text: "Saturday" }, { text: "Sunday" }],
+    why: "the 1st may be a Saturday or a Sunday",
+    reads: [],
+  });
+  const none = prove("calendar", undefined, ask, { days: 30, counts: { Sun: 5, Tue: 5 } });
+  assert.deepEqual(!none.proved && [none.candidates, none.why], [
+    [],
+    "no month of 30 days has its weekdays so",
+  ]);
+  // Every choice of counts of three weekdays, against the pages written out day by day.
+  for (const n of [30, 31])
+    for (const [a, b, c] of [
+      [0, 1, 2],
+      [0, 3, 5],
+    ] as const)
+      for (let bits = 0; bits < 8; bits++) {
+        const want = [a, b, c].map((_, i) => 4 + ((bits >> i) & 1));
+        const fits = [1, 2, 3, 4, 5, 6, 0].filter((first) => {
+          const all = Array.from({ length: n }, (_, d) => (first + d) % 7);
+          return [a, b, c].every((w, i) => all.filter((x) => x === w).length === want[i]);
+        });
+        const counts = Object.fromEntries([a, b, c].map((w, i) => [shorts[w]!, want[i]]));
+        const proof = prove("calendar", undefined, ask, { days: n, counts });
+        const got = proof.proved ? [proof.answer] : proof.candidates;
+        assert.deepEqual(
+          got,
+          fits.map((w) => ({ text: wholes[w] })),
+        );
+        assert.equal(proof.proved, fits.length === 1);
+      }
+  assert.deepEqual(refused(page("May", "Mon", 31), ask, { days: 30, counts: { Sun: 5 } }), [
+    "scene: first-weekday reads no scene; the statement tells it all",
+  ]);
+  assert.deepEqual(refused(undefined, ask), [
+    'givens: must give the days and the counts, as {"days": 30, "counts": {"Sun": 5, "Mon": 4}}',
+  ]);
+  assert.deepEqual(refused(undefined, ask, { days: 28, counts: { Sunday: 5, Mon: 6 } }), [
+    "givens.days: must be from 30 to 31",
+    "givens.counts.Sunday: not a member of the weekdays, Mon to Sun",
+    "givens.counts.Mon: must be from 4 to 5",
+  ]);
+  assert.deepEqual(refused(undefined, ask, { days: 30, counts: {} }), [
+    "givens.counts: must name from one to four weekdays",
+  ]);
+  assert.deepEqual(refused(undefined, ask, { days: 30, counts: 5 }), [
+    'givens.counts: must give how many times weekdays come, as {"Sun": 5, "Mon": 4}',
   ]);
 });

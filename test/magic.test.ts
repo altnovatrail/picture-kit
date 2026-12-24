@@ -435,3 +435,83 @@ test("every example of magic figures has its words in Russian, in the picture an
     assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
   }
 });
+
+const ring = { kind: "magic", shape: "square", rule: "neighbours", slots: Array(8).fill(null) };
+
+test("a ring of neighbours draws its corners as circles and its middles as boxes, whatever slot says", () => {
+  for (const [shape, sides] of [
+    ["triangle", 3],
+    ["square", 4],
+  ] as const)
+    for (const more of [{}, { slot: "circle" }, { slot: "box", perSide: 3, centre: undefined }]) {
+      const slots = Array.from({ length: 2 * sides }, (_, i) => (i === 1 ? 1000 : null));
+      const { svg } = drawn({ ...ring, shape, slots, ...more });
+      assert.equal(count(svg, '<circle class="slot"'), sides);
+      assert.equal(count(svg, '<rect class="slot"'), sides);
+      assert.match(svg, />1000</);
+      const order = [...svg.matchAll(/<(circle|rect) class="slot"/g)].map((m) => m[1]);
+      assert.deepEqual(
+        order,
+        order.map((_, i) => (i % 2 ? "rect" : "circle")),
+      );
+    }
+  const square = { ...ring, slots: [null, 130, null, 90, null, 110, null, { ask: true }] };
+  assert.equal(
+    magic.describe(square),
+    "A square of 4 circles at its corners and 4 boxes in the middles of its sides; each box is the sum of the two circles beside it. The top side, from the top-left corner: empty, 130, empty. The right side, from the top-right corner: empty, 90, empty. The bottom side, from the bottom-right corner: empty, 110, empty. The left side, from the bottom-left corner: empty, ?, empty.",
+  );
+  assert.equal(
+    magic.describe(
+      { ...ring, shape: "triangle", slots: [35, 80, null, 105, null, { ask: true }] },
+      new Tongue("ru"),
+    ),
+    "Треугольник: 3 кружка в углах и 3 окошка в серединах сторон; число в каждом окошке — сумма чисел в двух кружках рядом с ним. Правая сторона, от верхнего угла: 35, 80, пусто. Нижняя сторона, от правого нижнего угла: пусто, 105, пусто. Левая сторона, от левого нижнего угла: пусто, ?, 35.",
+  );
+});
+
+test("a ring of neighbours refuses sums, cards, a middle place and other figures, and its facts keep the rule", () => {
+  const cases: [Obj, string[]][] = [
+    [{ ...ring, rule: "sums" }, ["rule: must be one of neighbours"]],
+    [
+      { ...ring, shape: "star", slots: Array(10).fill(null) },
+      ["rule: is for a triangle or a square, not a star"],
+    ],
+    [
+      { ...ring, perSide: 4, sums: [1, 2, 3, 4], pool: [1] },
+      [
+        "perSide: a figure of the rule neighbours has 3 on each side",
+        "sums: a figure of the rule neighbours has no line sums; each box is the sum of its two circles",
+        "pool: a figure of the rule neighbours takes no cards",
+      ],
+    ],
+    [
+      { ...ring, shape: "triangle", centre: true, slots: Array(7).fill(null) },
+      ["centre: a figure of the rule neighbours has no middle place"],
+    ],
+    [
+      { ...ring, slots: [null, 1001, ...Array(6).fill(null)] },
+      ["slots[1]: must be from 0 to 1000"],
+    ],
+    [
+      {
+        ...ring,
+        slots: [2, 5, ...Array(6).fill(null)],
+        facts: { values: [2, 5, 3, 4, 1, 3, 3, 4] },
+      },
+      [
+        "facts.values[5]: the box holds 3, and the two circles beside it make 4",
+        "facts.values[7]: the box holds 4, and the two circles beside it make 5",
+      ],
+    ],
+    [
+      {
+        ...ring,
+        slots: [1, 5, ...Array(6).fill(null)],
+        facts: { values: [2, 5, 3, 4, 1, 4, 3, 5] },
+      },
+      ["facts.values[0]: slots[0] shows 1, not 2"],
+    ],
+  ];
+  for (const [scene, want] of cases) assert.deepEqual(checked(scene), want, JSON.stringify(scene));
+  assert.deepEqual(checked({ ...ring, facts: { values: [2, 5, 3, 4, 1, 4, 3, 5] } }), []);
+});
