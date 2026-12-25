@@ -457,5 +457,32 @@
       { "cells": [[2, 1], [2, 2]], "sum": 6 },
       { "cells": [[4, 1], [4, 2]], "sum": 7 }
     ]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [
+      ["", "", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", "", ""]
+    ],
+    "names": ["Ema", "Ola", "Dev"],
+    "items": ["animal.cat", "animal.dog", "animal.parrot"],
+    "second": ["red", "blue", "green"],
+    "third": ["first", "second", "third"]
+  },
+  {
+    "kind": "puzzlegrid",
+    "rule": "match",
+    "cells": [
+      ["", "", "", "", "", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", "", "", "", "", ""]
+    ],
+    "names": ["Jon", "Mia", "Sol", "Zoe"],
+    "items": ["first", "second", "third", "fourth"],
+    "second": ["animal.cat", "animal.dog", "animal.duck", "animal.fish"],
+    "third": ["red", "blue", "green", "yellow"]
   }
 ]

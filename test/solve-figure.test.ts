@@ -238,7 +238,7 @@ test("the options are figure scenes that show their card, two or more of them", 
     "givens.flip: not a member of the givens of this solver, which takes none",
   ]);
   assert.deepEqual(refused(mirror, { ask: "rotated" }), [
-    "question.ask: must be one of mirror-image, turned, mirror-then-turn",
+    "question.ask: must be one of mirror-image, turned, mirror-then-turn, turn-then-mirror",
   ]);
   assert.deepEqual(refused(undefined, ask, mirrorChoices), [
     "scene: mirror-image reads a scene of figure, the card, and the task has none",
@@ -394,4 +394,139 @@ test("mirror-then-turn agrees with every card of quarters moved by hand, square 
       }
   }
   assert.ok(proved > 100);
+});
+
+/** ordered is a card turned a quarter turn, then flipped, as the statement's picture asks it. */
+const ordered = {
+  kind: "figure",
+  card: {
+    shape: "square",
+    cut: "cross",
+    colors: ["blue", "green", "yellow", "yellow"],
+    marks: [{ at: "top", dot: "red" }],
+  },
+  turn: 90,
+  flip: "horizontal",
+  first: "turn",
+  show: "ask",
+} as FigureScene;
+
+test("turn-then-mirror picks the card turned, then flipped, under every order of the options", () => {
+  /** quarters are the places of blue and green, clockwise from the top left. */
+  const cross = (blue: number, green: number, at: string) =>
+    dotted(
+      [0, 1, 2, 3].map((i) => (i === blue ? "blue" : i === green ? "green" : "yellow")),
+      "cross",
+      at,
+      "red",
+    );
+  const choices = [
+    cross(0, 3, "left"),
+    cross(2, 1, "right"), // flipped first
+    cross(1, 2, "right"), // turned alone
+    cross(3, 0, "left"),
+    cross(0, 2, "right"),
+  ];
+  const ask = { ask: "turn-then-mirror" };
+  assert.deepEqual(prove("figure", ordered, ask, undefined, pictures(choices)), {
+    proved: true,
+    answer: { letter: "A" },
+    reads: ["card", "flip", "turn", "first"],
+  });
+  const task = { solver: "figure", scene: ordered, question: ask, ...pictures(choices), key: 0 };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  assert.deepEqual(checkTask({ ...task, ...pictures([choices[1], choices[2]]) }), [
+    "options: none matches; the solver proves no answer, no picture option shows the card turned, then flipped",
+  ]);
+});
+
+test("turn-then-mirror needs both moves, the turn first and a quarter, and no other question reads it", () => {
+  const ask = { ask: "turn-then-mirror" };
+  const choices = [after(ordered), after(ordered, { turn: 90 })];
+  const { first: _, ...unordered } = ordered;
+  const needs = [
+    'first: turn-then-mirror asks of a card turned, then flipped; give it a turn, a flip and first "turn"',
+  ];
+  assert.deepEqual(refused(unordered, ask, choices), needs);
+  assert.deepEqual(refused({ ...unordered, flip: "none" }, ask, choices), needs);
+  assert.deepEqual(refused({ ...ordered, turn: 180 }, ask, choices), [
+    "turn: a half turn gives the same card before a flip and after it; give a quarter turn, 90 or 270",
+  ]);
+  assert.deepEqual(refused({ ...ordered, show: "both" }, ask, choices), [
+    'show: the statement\'s picture asks, show "ask", and draws no answer',
+  ]);
+  assert.deepEqual(refused(ordered, ask, [choices[0], choices[0]]), [
+    "choices[1]: looks the same as choices[0]",
+  ]);
+  assert.deepEqual(refused(ordered, { ask: "mirror-then-turn" }, choices), [
+    "first: only turn-then-mirror reads a card turned first; mirror-then-turn does not",
+  ]);
+  for (const one of ["mirror-image", "turned"])
+    assert.ok(refused(ordered, { ask: one }, choices).some((p) => p.startsWith("first: only")));
+});
+
+test("turn-then-mirror agrees with every card of quarters moved by hand, and is refused where the order does not matter", () => {
+  type Square = [string, string, string, string]; // top left, top right, bottom right, bottom left
+  const flipped = ([a, b, c, d]: Square, flip: string): Square =>
+    flip === "horizontal" ? [b, a, d, c] : [d, c, b, a];
+  const quarters = ([a, b, c, d]: Square, k: number): Square =>
+    k === 0 ? [a, b, c, d] : quarters([d, a, b, c], k - 1);
+  const names = ["red", "blue", "green"];
+  const tally = { proved: 0, other: 0 };
+  for (let n = 0; n < 81; n++) {
+    const colors = [0, 1, 2, 3].map((i) => names[Math.floor(n / 3 ** i) % 3]!) as Square;
+    for (const flip of ["horizontal", "vertical"])
+      for (const turn of [90, 270]) {
+        const card = { shape: "square", cut: "cross", colors };
+        const scene = { kind: "figure", card, flip, turn, first: "turn", show: "ask" };
+        const key = quarters(colors, turn / 90);
+        const right = flipped(key, flip);
+        const other = quarters(flipped(colors, flip), turn / 90);
+        const less = [colors, flipped(colors, flip), key];
+        const choices = [colors, right].map((c) => ({
+          kind: "figure",
+          card: { ...card, colors: c },
+          show: "result",
+        }));
+        const ask = { ask: "turn-then-mirror" };
+        const same = (c: Square) => String(c) === String(right);
+        if (less.some(same))
+          assert.ok(refused(scene, ask, choices).some((p) => p.startsWith("card: looks the same")));
+        else if (same(other)) {
+          tally.other++;
+          assert.deepEqual(refused(scene, ask, choices), [
+            "card: looks the same after its change, so the card flipped first and then turned would be right as well",
+          ]);
+        } else {
+          tally.proved++;
+          const proof = prove("figure", scene, ask, undefined, pictures(choices));
+          assert.deepEqual(proof.proved && proof.answer, { letter: "B" });
+        }
+      }
+  }
+  assert.ok(tally.proved > 50, JSON.stringify(tally));
+  // Quarters that show no order show no move either; a grid of nine can keep the order alone hidden.
+  assert.equal(tally.other, 0);
+  const grid = {
+    kind: "figure",
+    card: {
+      shape: "square",
+      cut: "grid",
+      colors: ["red", "green", "blue", "yellow", "white", "yellow", "blue", "green", "red"],
+    },
+    flip: "horizontal",
+    turn: 90,
+    first: "turn",
+    show: "ask",
+  } as FigureScene;
+  const { flip, turn, first } = grid;
+  const own = { flip, turn, first };
+  const same =
+    "card: looks the same after its change, so the card flipped first and then turned would be right as well";
+  const ask = { ask: "turn-then-mirror" };
+  assert.deepEqual(refused(grid, ask, [after(grid, own), after(grid)]), [same]);
+  // With a switch, the other order is right too with its colours switched.
+  const swap = [["red", "pink"]];
+  const switched = { ...grid, swap } as FigureScene;
+  assert.deepEqual(refused(switched, ask, [after(grid, { ...own, swap }), after(grid)]), [same]);
 });

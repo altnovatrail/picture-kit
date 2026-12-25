@@ -659,5 +659,18 @@
       "nature.tree",
       "nature.tree"
     ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "thing.cup-down",
+      "thing.cup-down",
+      "thing.cup-up",
+      "thing.cup-down",
+      "thing.cup-up",
+      "thing.cup-down",
+      "thing.cup-down"
+    ]
   }
 ]

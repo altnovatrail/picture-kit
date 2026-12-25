@@ -1,16 +1,23 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { type Obj, only, type Problems } from "../read.ts";
+import { colorsRu, counted as countRu, listRu, noun } from "../ru.ts";
 import { colors, faint, ink, outline, soft, textOn } from "../style.ts";
 import { n } from "../svg.ts";
+import { nounOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { label as drawLabel } from "./plane-parts.ts";
+import { ownShort } from "./spoken.ts";
 import {
   type Cell,
+  checkPlaying,
   fillings,
   goalsOf,
+  labelMost,
   labelOf,
   pointsOf,
   sayCell,
@@ -22,7 +29,8 @@ import {
 export type { TournamentScene } from "./tournament-parts.ts";
 
 /**
- * Tournament: the table of a round robin, in which every team played every other team once.
+ * Tournament: the table of a round robin, in which every team played every other team once, or,
+ * where the scene is `playing`, plays it: an empty cell is a game not played yet.
  * The teams head the rows and the columns in the same order; the cell of a row and a column shows
  * the game of the row's team against the column's — the points it got, by the rule of the
  * tournament (3, 1 and 0 for a win, a draw and a loss; or 2, 1 and 0; or 1, ½ and 0, as in
@@ -68,11 +76,22 @@ function checkTotals(t: Table, problems: Problems): void {
   problems.push("cells: no way of filling the empty cells makes the points and the goals add up");
 }
 
+/** labelsIn are the teams' labels as the picture writes them. */
+const labelsIn = (s: TournamentScene, tongue: Tongue): string[] =>
+  s.teams.map((t, i) =>
+    ownShort(
+      tongue,
+      labelOf(t),
+      labelMost,
+      typeof t === "string" ? `teams[${i}]` : `teams[${i}].label`,
+    ),
+  );
+
 type Layout = { cellW: number; headW: number; headH: number; cols: ("points" | "goals")[] };
 
-function layoutOf(s: TournamentScene): Layout {
+function layoutOf(s: TournamentScene, tongue: Tongue): Layout {
   const things = s.teams.some((t) => typeof t !== "string" && t.thing !== undefined);
-  const longest = Math.max(...s.teams.map((t) => textWidth(labelOf(t), headSize)));
+  const longest = Math.max(...labelsIn(s, tongue).map((l) => textWidth(l, headSize)));
   return {
     cellW: Math.max(narrowest, Math.ceil(longest) + 12),
     headW: Math.max(64, Math.ceil(longest) + 20 + (things ? thingSize + 6 : 0)),
@@ -82,6 +101,15 @@ function layoutOf(s: TournamentScene): Layout {
       ...(s.goals !== undefined ? (["goals"] as const) : []),
     ],
   };
+}
+
+/** tooWide is the refusal of a table wider than a picture may be, in the language of the tongue. */
+function tooWide(s: TournamentScene, tongue: Tongue): string | undefined {
+  const l = layoutOf(s, tongue);
+  const wide = l.headW + s.teams.length * l.cellW + l.cols.length * sideW + 2 * margin;
+  return wide > widest
+    ? `teams: the table is ${Math.ceil(wide)} px wide, more than ${widest}; give the teams shorter labels`
+    : undefined;
 }
 
 /** The bounds of the table, whose corners are round. */
@@ -128,7 +156,7 @@ function drawHead(
   fillCell(pen, "head", x, y, w, h, color ? colors[color].fill : soft, f);
   const thing = typeof team === "string" ? undefined : team.thing;
   const fill = color ? textOn(color) : ink;
-  const name = labelOf(team);
+  const name = labelsIn(s, pen.tongue)[i]!;
   if (!thing) {
     pen.text(x + w / 2, y + h / 2, name, { size: headSize, fill });
     return;
@@ -145,10 +173,19 @@ function drawHead(
   }
 }
 
+/** The heads of the columns after the games. */
+const heads = {
+  en: { points: "Points", goals: "Goals" },
+  ru: { points: "Очки", goals: "Голы" },
+} as const;
+
 function draw(scene: Obj, pen: Pen) {
   const s = scene as unknown as TournamentScene;
   const k = s.teams.length;
-  const l = layoutOf(s);
+  const { tongue } = pen;
+  const misfit = tooWide(s, tongue);
+  if (misfit) throw new SceneError([misfit]);
+  const l = layoutOf(s, tongue);
   const x0 = margin;
   const y0 = margin;
   const width = l.headW + k * l.cellW + l.cols.length * sideW;
@@ -164,7 +201,7 @@ function draw(scene: Obj, pen: Pen) {
   l.cols.forEach((c, m) => {
     const x = colX(k) + m * sideW;
     fillCell(pen, "head", x, y0, sideW, l.headH, soft, f);
-    pen.text(x + sideW / 2, y0 + l.headH - cellH / 2, c === "points" ? "Points" : "Goals", {
+    pen.text(x + sideW / 2, y0 + l.headH - cellH / 2, heads[tongue.lang][c], {
       size: headSize,
     });
   });
@@ -183,7 +220,7 @@ function draw(scene: Obj, pen: Pen) {
   };
   s.cells.forEach((row, i) => {
     row.forEach((cell, j) => {
-      if (cell !== null) put(colX(j) + l.cellW / 2, rowY(i) + cellH / 2, sayCell(cell));
+      if (cell !== null) put(colX(j) + l.cellW / 2, rowY(i) + cellH / 2, cellIn(cell, tongue));
     });
   });
   l.cols.forEach((c, m) => {
@@ -235,6 +272,13 @@ function draw(scene: Obj, pen: Pen) {
 
 // --- the words --------------------------------------------------------------------------------
 
+/** The letters of a win, a draw and a loss in Russian tables: выигрыш, ничья, проигрыш. */
+const lettersRu: Record<string, string> = { W: "В", D: "Н", L: "П" };
+
+/** cellIn writes a cell in the picture's language: "W" in Russian is "В". */
+const cellIn = (cell: Cell, tongue: Tongue): string =>
+  tongue.lang === "ru" && typeof cell === "string" ? (lettersRu[cell] ?? cell) : sayCell(cell);
+
 const counted = ["no", "one", "two", "three", "four", "five", "six"];
 
 function sayRule(s: TournamentScene): string {
@@ -254,11 +298,18 @@ function sayShow(s: TournamentScene): string {
 const sayValue = (v: Cell | undefined): string =>
   v === "?" ? "a question mark" : v === null || v === undefined ? "empty" : sayCell(v);
 
-function describe(scene: Obj): string {
+/** toCome tells whether the table of a tournament that still goes on leaves a game to come. */
+const toCome = (s: TournamentScene): boolean =>
+  s.playing === true && s.cells.some((row, i) => row.some((c, j) => i !== j && c === null));
+
+function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as unknown as TournamentScene;
+  if (tongue.lang === "ru") return describeRu(s, tongue);
   const labels = s.teams.map((t) => labelOf(t));
+  const open = toCome(s);
   const out: string[] = [
-    `A round-robin table of ${counted[s.teams.length]} teams, ${listOf(labels)}: each team played each other team once.`,
+    `A round-robin table of ${counted[s.teams.length]} teams, ${listOf(labels)}: each team ${open ? "plays" : "played"} each other team once.`,
+    ...(open ? ["An empty cell is a game not played yet."] : []),
   ];
   const pictures = s.teams.flatMap((t) =>
     typeof t !== "string" && t.thing !== undefined
@@ -292,21 +343,73 @@ function describe(scene: Obj): string {
   return out.map((x) => capital(x)).join(" ");
 }
 
+// The Russian words. A team's label is named in the nominative alone, between quotes.
+
+const teamRu = noun("f", "команда", "команды", "команд", "команды");
+
+const ruleRu = (s: TournamentScene): string =>
+  s.rule === "1-½-0"
+    ? "За победу дают 1 очко, за ничью пол-очка, за поражение 0."
+    : `За победу дают ${s.rule[0]} очка, за ничью 1, за поражение 0.`;
+
+const showRu: Record<TournamentScene["show"], string> = {
+  points: "В каждой клетке — очки, которые команда этого ряда получила в игре с командой столбца.",
+  results:
+    "В каждой клетке — как сыграла команда этого ряда с командой столбца: В — выиграла, Н — ничья, П — проиграла.",
+  goals:
+    "В каждой клетке — счёт игры команды этого ряда с командой столбца, сначала голы команды ряда.",
+};
+
+function describeRu(s: TournamentScene, tongue: Tongue): string {
+  const labels = s.teams.map((t) => `«${tongue.own(labelOf(t))}»`);
+  const open = toCome(s);
+  const say = (v: Cell | undefined): string => {
+    if (v === "?") return "знак вопроса";
+    return v === null || v === undefined ? "пусто" : cellIn(v, tongue);
+  };
+  const each = (values: readonly Cell[]) =>
+    listRu(values.map((v, i) => `${labels[i]} — ${say(v)}`));
+  const out = [
+    `Таблица кругового турнира, ${countRu(s.teams.length, teamRu)}: ${listRu(labels)}. Каждая команда ${open ? "играет" : "сыграла"} с каждой другой один раз.`,
+    ...(open ? ["Пустая клетка — игра, которой ещё не было."] : []),
+  ];
+  const pictures = s.teams.flatMap((t, i) =>
+    typeof t !== "string" && t.thing !== undefined
+      ? [`${labels[i]} — ${nounOf(t.thing, tongue).one}`]
+      : [],
+  );
+  if (pictures.length > 0) out.push(`Рядом с названиями картинки: ${listRu(pictures)}.`);
+  const colored = s.teams.flatMap((t, i) =>
+    typeof t !== "string" && t.color !== undefined ? [`${labels[i]} — ${colorsRu[t.color].m}`] : [],
+  );
+  if (colored.length > 0) out.push(`У названий свой цвет: ${listRu(colored)}.`);
+  if (s.sport !== undefined) out.push(`В углу таблицы нарисовано: ${nounOf(s.sport, tongue).one}.`);
+  out.push(ruleRu(s), showRu[s.show]);
+  if (s.cells.every((row) => row.every((c) => c === null))) out.push("Все клетки игр пустые.");
+  else
+    s.cells.forEach((row, i) => {
+      const parts = row.flatMap((c, j) => (i === j ? [] : [`с ${labels[j]} — ${say(c)}`]));
+      const empty = row.every((c) => c === null);
+      out.push(`Ряд ${labels[i]}: ${empty ? "все клетки пустые" : listRu(parts)}.`);
+    });
+  if (s.points !== undefined) out.push(`Столбец очков: ${each(s.points)}.`);
+  if (s.goals !== undefined) out.push(`Столбец забитых и пропущенных голов: ${each(s.goals)}.`);
+  return out.join(" ");
+}
+
 export const tournament: Kind = {
   kind: "tournament",
-  members: ["kind", "rule", "show", "teams", "cells", "points", "goals", "sport"],
+  languages: ["en", "ru"],
+  members: ["kind", "rule", "show", "teams", "cells", "points", "goals", "sport", "playing"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
     const t = tableOf(scene, problems);
     if (!t || problems.length > before) return;
     const s = scene as unknown as TournamentScene;
-    const l = layoutOf(s);
-    const wide = l.headW + s.teams.length * l.cellW + l.cols.length * sideW + 2 * margin;
-    if (wide > widest)
-      problems.push(
-        `teams: the table is ${Math.ceil(wide)} px wide, more than ${widest}; give the teams shorter labels`,
-      );
+    const misfit = tooWide(s, english);
+    if (misfit) problems.push(misfit);
+    checkPlaying(s, t, problems);
     checkTotals(t, problems);
   },
   draw,

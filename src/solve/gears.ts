@@ -19,17 +19,26 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * - `how-many-same-way`: how many other gears turn the way the gear `of`
  *   turns, as for same-way-as, a number.
  *
+ * - `how-many-turn`: how many wheels of the picture turn at all, a number, 0
+ *   where every train locks: those an arrow pushes, and every wheel joined to
+ *   one by teeth or a belt; not a wheel joined to none that is pushed, nor
+ *   any wheel of a train that locks, the pushed one too. It takes no members,
+ *   reads every wheel and belt, and is refused with no arrow or with a "?".
+ *
  * Each train shows one arrow at most, the way it is pushed, and the gear
  * asked about shows none: a second arrow would show what the question asks.
  * It takes no givens.
  */
 export type GearsQuestion =
-  { ask: "turn-of"; of?: string } | { ask: "same-way-as" | "how-many-same-way"; of?: string };
+  | { ask: "turn-of"; of?: string }
+  | { ask: "same-way-as" | "how-many-same-way"; of?: string }
+  | { ask: "how-many-turn" };
 
 const members = {
   "turn-of": ["of"],
   "same-way-as": ["of"],
   "how-many-same-way": ["of"],
+  "how-many-turn": [],
 } as const;
 
 /** Which way a wheel turns. */
@@ -81,6 +90,13 @@ function check(question: unknown, givens: unknown, scene: GearsScene | undefined
         `gears[${i}].turn: ${gears[i]!.id} shows the turn of its train again, after ${gears[first]!.id}, which is what a question asks; leave it out`,
       );
   }
+  if (ask === "how-many-turn") {
+    if (asked >= 0)
+      problems.push(
+        `gears[${asked}].ask: a question mark asks of one gear, and how-many-turn of all; leave it out`,
+      );
+    return problems;
+  }
   let of: number;
   if (q.of !== undefined) of = gears.findIndex((w) => w.id === q.of);
   else if (ask === "turn-of") of = asked;
@@ -129,6 +145,8 @@ function solve(scene: GearsScene | undefined, question: GearsQuestion): Proof {
     ...(scene.belts ?? []).map((_, k) => `belts[${k}]`),
   ];
   const turns = spins(scene, trains(scene));
+  if (question.ask === "how-many-turn")
+    return solved({ number: turns.filter((t) => t !== "not at all").length }, reads);
   const of =
     question.of !== undefined
       ? gears.findIndex((w) => w.id === question.of)

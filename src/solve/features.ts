@@ -17,7 +17,7 @@ import {
   type TreeNode,
 } from "../kinds/features.ts";
 import type { Look } from "../kinds/features-parts.ts";
-import { isObj, list, oneOf, only, type Problems, text } from "../read.ts";
+import { int, isObj, list, oneOf, only, type Problems, text } from "../read.ts";
 import { colors } from "../style.ts";
 import { alike, choicesOf } from "./choice-scenes.ts";
 import {
@@ -50,7 +50,9 @@ import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
  * Of the loose cards, with no rules drawn:
  *
  * - `how-many`: how many cards keep every condition of `with`, one to three,
- *   or with `either`, at least one of them, a number.
+ *   or with `either`, at least one of them, or with `exactly`, 1 to as many
+ *   as `with` holds, just so many of them, whichever they are, a number.
+ *   `exactly` goes without `either`, and then `with` holds no condition twice.
  * - `every`: whether every card that keeps every condition of `with`, one or
  *   two, also keeps `has`, a truth; when no card keeps `with` it has no
  *   answer.
@@ -118,7 +120,7 @@ export type FeaturesQuestion =
   | { ask: "count-fit" }
   | { ask: "odd-one-out" }
   | { ask: "which-ask" }
-  | { ask: "how-many"; with: Condition[]; either?: boolean }
+  | { ask: "how-many"; with: Condition[]; either?: boolean; exactly?: number }
   | { ask: "every"; with: Condition[]; has: Condition }
   | { ask: "rule-of"; yes: number | string; no: number | string }
   | { ask: "belongs"; yes: number | string; no: number | string; from?: number | string }
@@ -137,7 +139,7 @@ export type FeaturesGivens = { children: string[]; clues: Clue[] };
 const members = {
   "fits-rules": [],
   "count-fit": [],
-  "how-many": ["with", "either"],
+  "how-many": ["with", "either", "exactly"],
   every: ["with", "has"],
   "odd-one-out": [],
   "rule-of": ["yes", "no"],
@@ -199,6 +201,21 @@ function labelled(cards: readonly Card[], path: string, ask: string, problems: P
 function conditions(value: unknown, path: string, most: number, problems: Problems): void {
   list(value, path, problems, 1, most).forEach((c, i) => {
     checkCondition(c, `${path}[${i}]`, problems);
+  });
+}
+
+/** checkExactly reads how many of the conditions of with, each read already, a card keeps. */
+function checkExactly(q: Record<string, unknown>, problems: Problems): void {
+  const asked = (q.with as Condition[]).map((c) => conditionWords(c));
+  if (q.either !== undefined)
+    problems.push("question.exactly: goes without either; leave one of them out");
+  int(q.exactly, "question.exactly", problems, 1, asked.length);
+  asked.forEach((words, i) => {
+    const first = asked.indexOf(words);
+    if (first < i)
+      problems.push(
+        `question.with[${i}]: is question.with[${first}] again, which exactly counts once`,
+      );
   });
 }
 
@@ -279,8 +296,11 @@ function checkCards(
   const cards = scene.cards!;
   if (ask === "fits-rules" || ask === "odd-one-out") labelled(cards, "cards", ask, problems);
   if (ask === "how-many") {
+    const before = problems.length;
     conditions(q.with, "question.with", 3, problems);
+    const good = problems.length === before;
     flagOf(q.either, "question.either", problems);
+    if (q.exactly !== undefined && good) checkExactly(q, problems);
   }
   if (ask === "every") {
     conditions(q.with, "question.with", 2, problems);
@@ -655,10 +675,11 @@ function solve(
   }
   const reads = ["cards"];
   if (question.ask === "how-many") {
-    const keep = (l: Look) =>
-      question.either
-        ? question.with.some((c) => keeps(l, c))
-        : question.with.every((c) => keeps(l, c));
+    const keep = (l: Look) => {
+      const kept = question.with.filter((c) => keeps(l, c)).length;
+      if (question.exactly !== undefined) return kept === question.exactly;
+      return question.either ? kept > 0 : kept === question.with.length;
+    };
     return solved({ number: looks.filter((l) => keep(l)).length }, reads);
   }
   if (question.ask === "every") {

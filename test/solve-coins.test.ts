@@ -624,3 +624,218 @@ test("the tasks of things bought and packs prove their keys under every order of
     for (const turned of turns({ solver: "coins", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
 });
+
+const purseOf = (...items: [number, number][]) => ({ kind: "coins", ...money(...items) });
+
+test("ways-to-pay counts the ways by how often each value is used", () => {
+  const purse = purseOf([20, 4], [10, 5]);
+  assert.deepEqual(ask(purse, { ask: "ways-to-pay", price: 80 }), {
+    proved: true,
+    answer: { number: 3 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]"],
+  });
+  const tens = purseOf([10, 1], [5, 6]);
+  assert.deepEqual(answer(tens, { ask: "ways-to-pay", price: 50, any: [10] }), { number: 4 });
+  assert.equal(
+    answer(tens, { ask: "ways-to-pay", price: 50 }),
+    "no coins and notes of the money make 50",
+  );
+  // Each value as often as needed: 50 of 1, 2, 5, 10, 20 and 50.
+  const all = purseOf([1, 1], [2, 1], [5, 1], [10, 1], [20, 1], [50, 1]);
+  assert.deepEqual(answer(all, { ask: "ways-to-pay", price: 50, any: true }), { number: 451 });
+  assert.match(
+    String(answer(all, { ask: "ways-to-pay", price: 5000, any: true })),
+    /^the money makes 5000 in more than 10000 ways$/,
+  );
+  // A coin and a note of one value are one value, in two items or in one.
+  const mixed = {
+    kind: "coins",
+    goods: [{ thing: "toy.kite", price: "20", label: "A" }],
+    groups: [
+      { items: [{ coin: 10, count: 2 }, { note: 10 }], label: "Ann" },
+      { items: [{ coin: 5, count: 4 }], label: "Ben" },
+    ],
+  };
+  assert.deepEqual(ask(mixed, { ask: "ways-to-pay", good: "A" }), {
+    proved: true,
+    answer: { number: 3 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]", "groups[1].items[0]", "goods[0]"],
+  });
+  assert.deepEqual(answer(mixed, { ask: "ways-to-pay", good: 0, in: "Ann" }), { number: 1 });
+  // Every number of each of three values, tried one by one.
+  for (const [a, b, c] of [
+    [2, 5, 3],
+    [1, 1, 4],
+    [6, 2, 1],
+  ] as const)
+    for (let price = 1; price <= 40; price++) {
+      const count = (most: number) => {
+        let k = 0;
+        for (let i = 0; i <= a; i++)
+          for (let j = 0; j <= most; j++)
+            for (let m = 0; m <= c; m++) if (7 * i + 2 * j + 5 * m === price) k++;
+        return k;
+      };
+      const items: [number, number][] = [
+        [7, a],
+        [2, b],
+        [5, c],
+      ];
+      const bounded = count(b);
+      const told = (k: number) => (k > 0 ? { number: k } : /no coins and notes/);
+      const got = answer(purseOf(...items), { ask: "ways-to-pay", price });
+      const want = told(bounded);
+      if (want instanceof RegExp) assert.match(String(got), want);
+      else assert.deepEqual(got, want);
+      const free = answer(purseOf(...items), { ask: "ways-to-pay", price, any: [2] });
+      const loose = told(count(price));
+      if (loose instanceof RegExp) assert.match(String(free), loose);
+      else assert.deepEqual(free, loose);
+    }
+});
+
+test("cannot-pay counts the prices the money cannot pay, or names the largest", () => {
+  const pair = purseOf([4, 1], [9, 1]);
+  const largest = { ask: "cannot-pay", of: "largest" };
+  const many = { ask: "cannot-pay", of: "how-many" };
+  assert.deepEqual(ask(pair, { ...largest, any: true }), {
+    proved: true,
+    answer: { number: 23 },
+    reads: ["groups[0].items[0]", "groups[0].items[1]"],
+  });
+  assert.deepEqual(answer(pair, { ...many, any: true }), { number: 12 });
+  // Each piece once: 13 in all, of which 4, 9 and 13 can be paid.
+  assert.deepEqual(answer(pair, many), { number: 10 });
+  assert.deepEqual(answer(pair, largest), { number: 12 });
+  assert.deepEqual(answer(pair, { ...many, "up-to": 8 }), { number: 7 });
+  assert.deepEqual(answer(pair, { ...many, "up-to": 20 }), { number: 17 });
+  const even = purseOf([4, 1], [6, 1]);
+  assert.deepEqual(answer(even, { ...many, any: true, "up-to": 10 }), { number: 6 });
+  assert.equal(answer(purseOf([1, 1], [2, 1]), largest), "the money pays every price from 1 to 3");
+  assert.match(
+    String(answer(purseOf([1, 1], [5, 1]), { ...many, any: true })),
+    /^the money pays every price/,
+  );
+  // 101 × 102 - 101 - 102 = 10 099 is the largest price two such coins cannot pay.
+  assert.match(
+    String(answer(purseOf([101, 1], [102, 1]), { ...largest, any: true })),
+    /^the money cannot pay 10099 either, a price above 10000$/,
+  );
+  assert.deepEqual(answer(purseOf([100, 1], [101, 1]), { ...largest, any: true }), {
+    number: 9899,
+  });
+  // Money worth more than 10 000: what it cannot pay leaves what it cannot pay.
+  const notes = (...values: number[]) => ({
+    kind: "coins",
+    groups: [{ items: values.map((note) => ({ note })) }],
+  });
+  assert.match(
+    String(answer(notes(5000, 6000), largest)),
+    /^the money cannot pay 10999 either, a price above 10000$/,
+  );
+});
+
+test("cannot-pay and how-many-amounts agree with every set of the pieces", () => {
+  const purses: [number, number][][] = [
+    [
+      [1, 2],
+      [3, 1],
+      [7, 1],
+    ],
+    [
+      [2, 3],
+      [5, 2],
+    ],
+    [
+      [1, 1],
+      [2, 1],
+      [4, 1],
+      [9, 1],
+    ],
+    [
+      [5, 2],
+      [10, 1],
+      [50, 1],
+    ],
+  ];
+  for (const items of purses) {
+    const values = items.flatMap(([v, k]) => Array.from({ length: k }, () => v));
+    const paid = new Set<number>();
+    for (let set = 1; set < 1 << values.length; set++)
+      paid.add(values.reduce((sum, v, i) => sum + ((set >> i) & 1 ? v : 0), 0));
+    const worth = values.reduce((a, b) => a + b);
+    const not = Array.from({ length: worth }, (_, i) => i + 1).filter((p) => !paid.has(p));
+    const purse = purseOf(...items);
+    assert.deepEqual(answer(purse, { ask: "how-many-amounts" }), { number: paid.size });
+    assert.deepEqual(answer(purse, { ask: "cannot-pay", of: "how-many" }), { number: not.length });
+    assert.deepEqual(answer(purse, { ask: "cannot-pay", of: "largest" }), { number: not.at(-1) });
+  }
+  assert.deepEqual(answer(purseOf([1, 1], [2, 1], [5, 1], [10, 1]), { ask: "how-many-amounts" }), {
+    number: 15,
+  });
+});
+
+test("the questions of ways and amounts are refused where the money does not fit them", () => {
+  const purse = purseOf([20, 4], [10, 5]);
+  const pay = { ask: "ways-to-pay", price: 80 };
+  assert.deepEqual(refused(purse, { ask: "ways-to-pay" }), [
+    "question: must give either price or good, the price to pay",
+  ]);
+  assert.deepEqual(refused(purse, { ...pay, any: [10, 5, 10] }), [
+    "question.any[1]: the money shows no piece of 5, but 20 and 10",
+    "question.any[2]: names 10 twice",
+  ]);
+  assert.deepEqual(refused(purse, { ...pay, any: [] }), ["question.any: must hold at least 1"]);
+  assert.deepEqual(refused(purse, { ...pay, any: 1 }), ["question.any: must be true or false"]);
+  const hidden = { kind: "coins", groups: [{ items: [{ coin: "?" }, { coin: 5 }] }] };
+  for (const q of [pay, { ask: "cannot-pay", of: "largest" }, { ask: "how-many-amounts" }])
+    assert.deepEqual(refused(hidden, q), [
+      `groups[0].items[0]: shows ? for its value, which ${q.ask} has to read`,
+    ]);
+  const half = { ...purse, goods: [{ thing: "toy.kite", price: "1.50" }] };
+  assert.deepEqual(refused(half, { ask: "ways-to-pay", good: 0 }), [
+    "question.good: goods[0] has the price 1.50, not a whole number from 1 to 100000",
+  ]);
+  for (const ask of ["cannot-pay", "how-many-amounts"])
+    assert.deepEqual(refused(half, { ask, ...(ask === "cannot-pay" ? { of: "largest" } : {}) }), [
+      `goods: ${ask} reads the money alone, and the scene shows goods`,
+    ]);
+  assert.deepEqual(refused(purse, { ask: "cannot-pay", of: "least", any: [10], "up-to": 1001 }), [
+    "question.any: must be true or false",
+    "question.of: must be one of how-many, largest",
+    "question.up-to: must be from 1 to 1000",
+  ]);
+  assert.deepEqual(refused(purse, { ask: "cannot-pay", of: "largest", any: true }), [
+    "question.any: every value is in the times table of 10, so no price is the largest they cannot pay; give up-to",
+  ]);
+  assert.deepEqual(refused(purseOf([1, 15]), { ask: "how-many-amounts" }), [
+    "question.ask: how-many-amounts adds up at most 14 pieces, and the money has 15",
+  ]);
+  assert.deepEqual(answer(purseOf([1, 14]), { ask: "how-many-amounts" }), { number: 14 });
+});
+
+test("the tasks of ways and amounts prove their keys under every order of the options", () => {
+  const tasks = [
+    {
+      scene: purseOf([20, 4], [10, 5]),
+      question: { ask: "ways-to-pay", price: 80 },
+      options: numbers(2, 3, 4, 5, 9),
+      key: 1,
+    },
+    {
+      scene: purseOf([4, 1], [9, 1]),
+      question: { ask: "cannot-pay", of: "largest", any: true },
+      options: numbers(12, 19, 23, 27, 35),
+      key: 2,
+    },
+    {
+      scene: purseOf([5, 2], [10, 1], [50, 1]),
+      question: { ask: "how-many-amounts" },
+      options: numbers(4, 7, 8, 9, 15),
+      key: 3,
+    },
+  ];
+  for (const task of tasks)
+    for (const turned of turns({ solver: "coins", ...task }))
+      assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});

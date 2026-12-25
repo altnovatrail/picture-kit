@@ -36,6 +36,7 @@ export {
   type Question,
   solve as solveBalance,
 } from "./solve/balance.ts";
+export type { OddGivens, OddQuestion } from "./solve/balance-odd.ts";
 export {
   type CalendarGivens,
   type CalendarQuestion,
@@ -60,7 +61,13 @@ export {
   type StructureRef,
   type TakenOut,
 } from "./solve/cubes.ts";
-export { type DieQuestion, type DieRef, dieSolver, type HiddenFace } from "./solve/die.ts";
+export {
+  type DieFace,
+  type DieQuestion,
+  type DieRef,
+  dieSolver,
+  type HiddenFace,
+} from "./solve/die.ts";
 export { type DominoGivens, type DominoQuestion, dominoSolver } from "./solve/domino.ts";
 export {
   type EnumerateGivens,
@@ -88,6 +95,8 @@ export {
   type Selection,
   type Things,
 } from "./solve/groups.ts";
+export type { KindFact, KindRef } from "./solve/groups-facts.ts";
+export type { Gift } from "./solve/groups-gifts.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
 export { type LayersGivens, type LayersQuestion, layersSolver } from "./solve/layers.ts";
 export { type MagicGivens, type MagicQuestion, magicSolver } from "./solve/magic.ts";

@@ -236,7 +236,7 @@ test("a question that is wrong, or names what the scene does not hold, is refuse
     'question: must be an object with ask, as {"ask": "how-many"}',
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-much" }), [
-    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds, which-holder-fits, parts-to-reach, which-holder-most-parts, things-from-parts, heads-and-legs, total-in-groups, in-each, how-many-groups, double, half, quarter, even-out, shared-left, times-as-many, two-kinds",
+    "question.ask: must be one of how-many, difference, which-holder-most, which-holder-fewest, which-thing-most, which-thing-fewest, to-equal, to-reach, how-many-kinds, how-many-parts, which-holder-holds, which-holder-fits, parts-to-reach, which-holder-most-parts, things-from-parts, heads-and-legs, total-in-groups, in-each, how-many-groups, double, half, quarter, even-out, shared-left, times-as-many, two-kinds, worth-of, before-moves, kinds-by-fact",
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "how-many", of: "fruit.kiwi", in: "C", by: 2 }), [
     "question.by: not a member of a question how-many",
@@ -649,7 +649,7 @@ test("the examples of the topics count-objects and compare-groups prove their ke
 });
 
 test("the solver lists its questions and reads no missing scene", () => {
-  assert.equal(groupsSolver.questions.length, 26);
+  assert.equal(groupsSolver.questions.length, 29);
   assert.deepEqual(groupsSolver.solve(undefined, { ask: "how-many" }, {}).proved, false);
   assert.deepEqual(groupsSolver.facts(gallery[1] as never), [
     "groups[0].items[0]",

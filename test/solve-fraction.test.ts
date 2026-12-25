@@ -77,7 +77,7 @@ test("parts-to-colour counts the equal parts still to colour for a half or a qua
 
 test("each wrong question or scene is refused with its path", () => {
   assert.deepEqual(refused(flags, { ask: "which-figure-share", share: "1/5" }), [
-    "question.share: must be one of 1/2, 1/3, 1/4",
+    'question.share: must be one of 1/2, 1/3, 1/4, or parts as {"parts": 3, "of": 8}',
   ]);
   assert.deepEqual(refused(flags, { ask: "which-figure-share", share: "1/2", color: "teal" }), [
     "question.color: must be a colour of the scene",
@@ -263,7 +263,7 @@ test("a story that takes no whole number, or all of it, is refused with its step
       [
         'givens.takes[0]: must be a step, as {"share": "1/3"} or {"share": "1/4", "of": "whole"}',
         "givens.takes[1].by: not a member of a step",
-        "givens.takes[1].share: must be one of 1/2, 1/3, 1/4",
+        'givens.takes[1].share: must be one of 1/2, 1/3, 1/4, or parts as {"parts": 3, "of": 8}',
         "givens.takes[1].of: must be one of whole, rest",
       ],
     ],
@@ -447,4 +447,90 @@ test("largest-share compares a grid with a cut rectangle that sameSize draws as 
   );
   const proof = prove("fraction", { ...scene, sameSize: true }, question);
   assert.ok(proof.proved);
+});
+
+const parts = (p: number, of: number) => ({ parts: p, of });
+
+test("a share is so many parts of a figure too, of a tenth to nine tenths", () => {
+  const blue = (n: number) =>
+    Array.from({ length: 4 }, (_, r) =>
+      Array.from({ length: 8 }, (_, c) => (r * 8 + c < n ? "blue" : "white")),
+    );
+  const colour = { ask: "parts-to-colour", share: parts(3, 8), color: "blue" };
+  assert.deepEqual(answer(scene({ shape: "rectangle", grid: blue(5) }), colour), { number: 7 });
+  assert.deepEqual(answer(scene({ shape: "rectangle", grid: blue(12) }), colour), { number: 0 });
+  assert.deepEqual(refused(scene({ shape: "rectangle", grid: blue(13) }), colour), [
+    "figures[0]: 13 parts are coloured already, more than 3/8",
+  ]);
+  assert.deepEqual(refused(scene(barOf(12, 1)), { ask: "parts-to-colour", share: parts(3, 8) }), [
+    "figures[0]: 12 parts make no 3/8 in whole parts",
+  ]);
+  const three = scene(barOf(8, 2, "A"), barOf(8, 6, "B"), barOf(9, 6, "C"));
+  const which = (share: unknown) => ({ ask: "which-figure-share", share });
+  assert.deepEqual(answer(three, which(parts(3, 4))), { text: "B" });
+  assert.deepEqual(answer(three, which(parts(2, 3))), { text: "C" });
+  assert.deepEqual(answer(three, which(parts(1, 4))), answer(three, which("1/4")));
+  assert.deepEqual(refused(three, which(parts(2, 5))), [
+    "question.share: no figure are coloured 2/5; exactly one must be",
+  ]);
+});
+
+test("steps take several parts of the whole or of the rest", () => {
+  const green = scene({ shape: "rectangle", grid: Array(6).fill(Array(8).fill("green")) });
+  const takes = [third, { share: parts(3, 8) }];
+  assert.deepEqual(answer(green, { ask: "left-after" }, { takes }), { number: 20 });
+  assert.deepEqual(answer(green, { ask: "left-after", taken: 2 }, { takes }), { number: 12 });
+  const nine = { whole: 3600, takes: [{ share: parts(5, 9) }] };
+  assert.deepEqual(answer(uncut, { ask: "left-after" }, nine), { number: 1600 });
+  const back = { ask: "whole-from-part" };
+  const two = [{ share: parts(3, 5) }, { share: parts(2, 3) }];
+  assert.deepEqual(answer(uncut, back, { takes: two, left: 8 }), { number: 60 });
+  assert.deepEqual(answer(uncut, back, { takes: [...two, quarter], left: 12 }), { number: 120 });
+  assert.deepEqual(answer(uncut, back, { takes: two, taken: { step: 2, count: 16 } }), {
+    number: 60,
+  });
+  assert.deepEqual(refused(uncut, { ask: "left-after" }, { ...nine, whole: 100 }), [
+    "givens.takes[0]: of a whole of 100, 5/9 of 100 is no whole number",
+  ]);
+  const most = [{ share: parts(2, 3) }, { share: parts(1, 2), of: "whole" }];
+  assert.deepEqual(refused(uncut, back, { takes: most, left: 1 }), [
+    "givens.takes[1]: takes all that is left or more; something must stay",
+  ]);
+});
+
+test("steps of several parts lead back to the whole they were told of", () => {
+  const all = Array.from({ length: 9 }, (_, i) => i + 2).flatMap((of) =>
+    Array.from({ length: of - 1 }, (_, i) => parts(i + 1, of)).filter(({ parts: p }) =>
+      [2, 3, 5, 7].every((k) => p % k !== 0 || of % k !== 0),
+    ),
+  );
+  assert.equal(all.length, 31);
+  const whole = 2520;
+  for (const a of all)
+    for (const b of all.slice(0, 12)) {
+      const first = (whole / a.of) * a.parts;
+      const second = ((whole - first) * b.parts) / b.of;
+      const takes = [{ share: a }, { share: b }];
+      if (!Number.isInteger(second)) {
+        refused(uncut, { ask: "left-after" }, { whole, takes });
+        continue;
+      }
+      const left = whole - first - second;
+      assert.deepEqual(answer(uncut, { ask: "left-after" }, { whole, takes }), { number: left });
+      assert.deepEqual(answer(uncut, { ask: "whole-from-part" }, { takes, left }), {
+        number: whole,
+      });
+    }
+});
+
+test("a share of parts is refused outside its limits, or when it is a simpler one", () => {
+  const why = (share: unknown) => refused(bar, { ask: "parts-to-colour", share });
+  assert.deepEqual(why(parts(1, 11)), ["question.share.of: must be from 2 to 10"]);
+  assert.deepEqual(why(parts(4, 4)), ["question.share.parts: must be from 1 to 3"]);
+  assert.deepEqual(why(parts(0, 5)), ["question.share.parts: must be from 1 to 4"]);
+  assert.deepEqual(why(parts(4, 10)), ["question.share: 4 parts of 10 are 2 of 5; write that"]);
+  assert.deepEqual(why({ parts: 1.5, of: 4, color: "red" }), [
+    "question.share.color: not a member of a share",
+    "question.share.parts: must be a whole number",
+  ]);
 });

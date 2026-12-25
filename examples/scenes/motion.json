@@ -888,5 +888,43 @@
       { "thing": "animal.hedgehog", "label": "Dot", "from": "A", "way": "right", "speed": 5 },
       { "thing": "animal.turtle", "label": "Pip", "from": "B", "way": "left", "speed": 3 }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 440, "label": "B" }],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      { "thing": "transport.locomotive", "from": "A", "way": "right", "speed": 20, "length": 160 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 400, "label": "B" }],
+    "movers": [
+      {
+        "thing": "transport.locomotive",
+        "label": "Tom",
+        "from": "A",
+        "way": "right",
+        "speed": 15,
+        "length": 160
+      },
+      {
+        "thing": "transport.locomotive",
+        "label": "Max",
+        "from": "B",
+        "way": "left",
+        "speed": 25,
+        "length": 200
+      }
+    ]
   }
 ]

@@ -1,5 +1,5 @@
 import { type Board, type Score, sumOf, type TargetScene } from "../kinds/target.ts";
-import { int, isObj, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, only, type Problems } from "../read.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, refOf, sceneless } from "./question.ts";
 
@@ -21,28 +21,44 @@ export type BoardRef = number | string;
  *   together on a board of rings or zones, every dart hitting it: a number.
  *   Every way the darts can land is tried, at most 4 darts. A board with a
  *   dart drawn shows what the task does not need.
+ * - `ways-to-score`: in how many ways so many darts, givens.darts, 1 to 4,
+ *   score givens.total, 1 to 10 000, all together on a board of rings or
+ *   zones, every dart hitting it: a number. Two ways differ when some score is
+ *   hit a different number of times, so the order of the darts does not count,
+ *   and parts with one score, the bull's-eye too, are one. A board of pegs,
+ *   with a dart drawn or with a score asked is refused. No way at all has no
+ *   answer.
  * - `which-holder-most`, `which-holder-fewest`: the board whose darts or
  *   hoops score the most or the fewest, named by its label as a text; there
  *   are two boards or more, each with a label of its own. A tie has no answer.
  *
- * Only impossible-total takes givens.
+ * Only impossible-total and ways-to-score take givens.
  */
 export type TargetQuestion =
   | { ask: "score"; board?: BoardRef }
-  | { ask: "impossible-total"; board?: BoardRef }
+  | { ask: "impossible-total" | "ways-to-score"; board?: BoardRef }
   | { ask: "which-holder-most" | "which-holder-fewest" };
 
 export type TargetGivens = {
-  /** How many darts the statement says hit the board, for impossible-total. */
+  /** How many darts the statement says hit the board, for impossible-total and ways-to-score. */
   darts?: number;
+  /** What the darts score together, for ways-to-score. */
+  total?: number;
 };
 
 const members = {
   score: ["board"],
   "impossible-total": ["board"],
+  "ways-to-score": ["board"],
   "which-holder-most": [],
   "which-holder-fewest": [],
 } as const;
+
+/** The givens of the questions that take some. */
+const givensOf: Partial<Record<keyof typeof members, readonly string[]>> = {
+  "impossible-total": ["darts"],
+  "ways-to-score": ["darts", "total"],
+};
 
 const mostDarts = 4;
 
@@ -111,7 +127,7 @@ function check(
     else {
       only(
         givens,
-        ask === "impossible-total" ? ["darts"] : [],
+        (ask && givensOf[ask]) ?? [],
         "givens",
         problems,
         `the givens of ${ask ?? "targets"}`,
@@ -119,9 +135,15 @@ function check(
       if (givens.darts !== undefined) int(givens.darts, "givens.darts", problems, 1, mostDarts);
     }
   }
+  const counts = ask === "impossible-total" || ask === "ways-to-score";
+  if (counts && (!isObj(givens) || givens.darts === undefined))
+    problems.push(`givens.darts: ${ask} needs the number of darts the statement names`);
+  if (ask === "ways-to-score") {
+    if (!isObj(givens) || givens.total === undefined)
+      problems.push("givens.total: ways-to-score needs the total the statement names");
+    else int(givens.total, "givens.total", problems, 1, largestNumber);
+  }
   if (ask === "impossible-total") {
-    if (!isObj(givens) || givens.darts === undefined)
-      problems.push("givens.darts: impossible-total needs the number of darts the statement names");
     (offered?.options ?? []).forEach((o, i) => {
       if (!("number" in o) || !Number.isInteger(o.number) || o.number < 0)
         problems.push(`options[${i}]: impossible-total offers totals, each a whole number`);
@@ -147,16 +169,18 @@ function check(
     if (things === 0) problems.push(`${at}: has no ${b.pegs ? "hoops" : "darts"} to score`);
     problems.push(...unreadable(b, at));
   }
-  if (ask === "impossible-total") {
+  if (counts) {
     const i = boardOf(q, scene, ask, problems);
     if (i === undefined) return problems;
     const b = scene.targets[i]!;
     const at = `targets[${i}]`;
-    if (b.pegs) problems.push(`${at}: impossible-total counts darts on rings or zones, not hoops`);
+    if (b.pegs) problems.push(`${at}: ${ask} counts darts on rings or zones, not hoops`);
     else {
       const scores = [...(b.rings ?? b.zones ?? []), ...(b.bull !== undefined ? [b.bull] : [])];
       if (scores.some((s) => shown(s) === undefined))
-        problems.push(`${at}: a score is asked, and impossible-total adds every score`);
+        problems.push(`${at}: a score is asked, and ${ask} adds every score`);
+      if (ask === "ways-to-score" && (b.hits?.length ?? 0) > 0)
+        problems.push(`${at}.hits: ways-to-score reads a board with no dart on it`);
     }
   }
   if (ask === "which-holder-most" || ask === "which-holder-fewest") {
@@ -176,15 +200,25 @@ function check(
   return problems;
 }
 
+/** scoresOf lists the different scores of a round board. */
+const scoresOf = (b: Board): number[] => [
+  ...new Set(
+    [...(b.rings ?? b.zones ?? []), ...(b.bull !== undefined ? [b.bull] : [])].map(
+      (s) => shown(s)!,
+    ),
+  ),
+];
+
+/** waysTo counts the ways so many darts score a total, by how many of them hit each score. */
+function waysTo(scores: readonly number[], darts: number, total: number): number {
+  if (darts === 0) return total === 0 ? 1 : 0;
+  // The next dart hits one of these scores, and the rest none before it: no way is counted twice.
+  return scores.reduce((ways, s, i) => ways + waysTo(scores.slice(i), darts - 1, total - s), 0);
+}
+
 /** totals lists every total so many darts score on a board, each landing anywhere on it. */
 function totals(b: Board, darts: number): Set<number> {
-  const scores = [
-    ...new Set(
-      [...(b.rings ?? b.zones ?? []), ...(b.bull !== undefined ? [b.bull] : [])].map(
-        (s) => shown(s)!,
-      ),
-    ),
-  ];
+  const scores = scoresOf(b);
   let sums = new Set([0]);
   for (let d = 0; d < darts; d++)
     sums = new Set([...sums].flatMap((t) => scores.map((s) => t + s)));
@@ -220,6 +254,15 @@ function solve(
           ? `the darts can score every one of ${offers.join(", ")}`
           : `the darts can score none of ${cannot.join(", ")}`;
       return unsolved(why, reads);
+    }
+    case "ways-to-score": {
+      const i = index(question.board);
+      const b = scene.targets[i]!;
+      const reads = regionsOf(b, `targets[${i}]`);
+      const { darts, total } = givens as Required<TargetGivens>;
+      const ways = waysTo(scoresOf(b), darts, total);
+      if (ways === 0) return unsolved(`${darts} darts cannot score ${total}`, reads);
+      return solved({ number: ways }, reads);
     }
     case "which-holder-most":
     case "which-holder-fewest": {

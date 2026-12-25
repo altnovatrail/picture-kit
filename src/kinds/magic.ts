@@ -57,7 +57,9 @@ import {
  *   from the top-left corner and from the top-right one.
  *
  * sums, one for each line in that order, puts a number (or "?") in a tag at
- * the line's end; null shows none. pool shows number cards below the figure.
+ * the line's end; null shows none. pool shows number cards below the figure,
+ * in one row, or in two when there are more than 9, on a narrow sheet, or more than 6 of numbers of
+ * four digits or more, on any.
  * facts may give every slot's value: the check then proves that the shown
  * numbers agree, that the lines add up to their tags — or, with no sums, all
  * to one sum — and that the open slots take cards of the pool.
@@ -867,10 +869,12 @@ export const magic: Kind = {
       grow(at.x, at.y, w / 2, tagHeight / 2);
     });
     if (s.pool) {
-      // Numbers of four digits or more take wider cards, and many of them two rows.
+      // Numbers of four digits or more take wider cards, and many of them two rows; on a narrow
+      // sheet so do more short cards than a figure is wide, or its numbers would shrink with them.
       const long = s.pool.some((card) => plainText(card).length > 3);
       const w = long ? cardWidthLong : cardWidth;
-      const perRow = long && s.pool.length > 6 ? Math.ceil(s.pool.length / 2) : s.pool.length;
+      const inRow = long ? 6 : pen.tongue.narrow ? 9 : s.pool.length;
+      const perRow = s.pool.length > inRow ? Math.ceil(s.pool.length / 2) : s.pool.length;
       const step = w + 10;
       const mid = (box.x0 + box.x1) / 2;
       const top = box.y1 + 24 + cardHeight / 2;

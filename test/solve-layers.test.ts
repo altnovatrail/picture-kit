@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Layer, type LayersScene, overlaps } from "../src/kinds/layers.ts";
+import {
+  fromBehind,
+  type Layer,
+  type LayersScene,
+  overlaps,
+  wordKey,
+} from "../src/kinds/layers.ts";
 import { check, describe, SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { layersSolver } from "../src/solve/layers.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("layers") as LayersScene[];
 const texts = (words: string[]) => words.map((text) => ({ text }));
@@ -148,4 +154,142 @@ test("the place is the givens', and unlabelled sheets each need a colour of thei
     "scene: layer-order reads a scene of layers, the pile, and the task has none",
   ]);
   assert.equal(layersSolver.solve(undefined, { ask: "layer-order" }, { place: 1 }).proved, false);
+});
+
+const window = {
+  kind: "layers",
+  sheets: [
+    sheet("pink", 0, 2, 9, 6),
+    sheet("blue", 6, 0, 7, 6),
+    sheet("yellow", 4, 5, 8, 7),
+    sheet("green", 10, 4, 8, 5),
+  ],
+} as LayersScene;
+const pile = (...sheets: Layer[]) => ({ kind: "layers", sheets });
+const behindOf = (scene: unknown, choices: unknown[]) =>
+  prove("layers", scene, { ask: "seen-from-behind" }, undefined, pictures(choices));
+const refusedBehind = (scene: unknown, choices: unknown[], givens?: unknown) => {
+  try {
+    prove("layers", scene, { ask: "seen-from-behind" }, givens, pictures(choices));
+  } catch (error) {
+    assert.ok(error instanceof SceneError);
+    return [...error.problems];
+  }
+  assert.fail("the question was not refused");
+};
+const [greenBack, yellowBack, blueBack, pinkBack] = [
+  sheet("green", 0, 4, 8, 5),
+  sheet("yellow", 6, 5, 8, 7),
+  sheet("blue", 5, 0, 7, 6),
+  sheet("pink", 9, 2, 9, 6),
+];
+const [pink, blue, yellow, green] = window.sheets as [Layer, Layer, Layer, Layer];
+const backs = [
+  pile(pinkBack, blueBack, yellowBack, greenBack), // left and right alone
+  pile(green, yellow, blue, pink), // the order alone
+  pile(
+    sheet("green", 0, 3, 8, 5),
+    sheet("yellow", 6, 0, 8, 7),
+    sheet("blue", 5, 6, 7, 6),
+    sheet("pink", 9, 4, 9, 6),
+  ), // top and bottom changed too
+  pile(greenBack, yellowBack, blueBack, pinkBack),
+  pile(yellowBack, greenBack, blueBack, pinkBack),
+];
+
+test("seen-from-behind mirrors every sheet and turns the pile over, under every order of the options", () => {
+  assert.deepEqual(fromBehind(window.sheets), [greenBack, yellowBack, blueBack, pinkBack]);
+  assert.deepEqual(behindOf(window, backs), {
+    proved: true,
+    answer: { letter: "D" },
+    reads: ["sheets[0]", "sheets[1]", "sheets[2]", "sheets[3]"],
+  });
+  const question = { ask: "seen-from-behind" };
+  const task = { solver: "layers", scene: window, question, ...pictures(backs), key: 3 };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  assert.deepEqual(checkTask({ ...task, ...pictures(backs.slice(0, 3)), key: 0 }), [
+    "options: none matches; the solver proves no answer, no picture option shows the pile seen from behind",
+  ]);
+});
+
+test("a pile seen from behind twice is the pile, and its triangles point the other way", () => {
+  for (const scene of [...gallery, window])
+    assert.deepEqual(fromBehind(fromBehind(scene.sheets)), scene.sheets);
+  const triangle = (turn: number) =>
+    ({ shape: "triangle", color: "red", at: [0, 0], size: [6, 6], turn }) as Layer;
+  const other = sheet("blue", 4, 2, 8, 8);
+  assert.deepEqual(
+    [0, 90, 180, 270].map((t) => fromBehind([triangle(t), other])[1]!.turn),
+    [0, 270, 180, 90],
+  );
+});
+
+test("piles are alike when the picture's words for them are, whatever the sizes", () => {
+  // A little narrower and shifted: the same shapes, colours, places and order.
+  const near = pile(greenBack, yellowBack, blueBack, sheet("pink", 10, 2, 8, 6));
+  assert.deepEqual(check(near), []);
+  assert.equal(wordKey(near.sheets), wordKey(backs[3]!.sheets));
+  const proof = behindOf(window, [backs[0], near]);
+  assert.deepEqual(proof.proved && proof.answer, { letter: "B" });
+  assert.deepEqual(refusedBehind(window, [...backs, near]), [
+    "choices[5]: looks the same as choices[3]",
+  ]);
+  // Two piles have one key just when the kind says them alike, the order of its sentences aside.
+  const sentences = (sheets: readonly Layer[]) =>
+    describe(pile(...sheets))
+      .split(/(?<=\.) /)
+      .map((s) =>
+        s
+          .split(/, | and |(?<= lies on )/)
+          .sort()
+          .join("+"),
+      )
+      .sort()
+      .join(" ");
+  const piles = [window, near, ...backs, ...gallery.filter((g) => !g.sheets[0]!.label)].map(
+    (g) => g.sheets as Layer[],
+  );
+  for (const a of piles)
+    for (const b of piles)
+      assert.equal(
+        wordKey(a) === wordKey(b),
+        sentences(a) === sentences(b),
+        JSON.stringify([a, b]),
+      );
+});
+
+test("seen-from-behind is refused for labels, one colour twice, and a pile that shows nothing new", () => {
+  const labelled = pile(...window.sheets.map((s, i) => ({ ...s, label: "ABCD"[i]! })));
+  assert.deepEqual(
+    refusedBehind(labelled, backs),
+    [0, 1, 2, 3].map((i) => `sheets[${i}].label: seen-from-behind reads a pile with no labels`),
+  );
+  assert.equal(refusedBehind(window, [backs[3], labelled]).length, 4);
+  const circle = { ...sheet("pink", 14, 6, 6, 6), shape: "circle" } as Layer;
+  assert.deepEqual(refusedBehind(pile(...window.sheets, circle), backs), [
+    "sheets[4]: is pink as sheets[0] is; give each sheet its own colour",
+  ]);
+  assert.deepEqual(refusedBehind(window, [backs[3], pile(...window.sheets, circle)]), [
+    "choices[1].sheets[4]: is pink as sheets[0] is; give each sheet its own colour",
+  ]);
+  // Two sheets that touch nowhere, one over the other: a mirror and a turned order change nothing.
+  const apart = pile(sheet("red", 0, 0, 6, 4), sheet("blue", 0, 6, 6, 4));
+  assert.deepEqual(refusedBehind(apart, backs), [
+    "sheets: the pile looks the same from behind, so an unchanged one would be right",
+  ]);
+  // From behind the big sheet, put down first, lies on the small one and hides it.
+  const covered = pile(sheet("red", 0, 0, 12, 8), sheet("blue", 8, 2, 3, 3));
+  assert.deepEqual(refusedBehind(covered, backs), [
+    "sheets: from behind, a sheet hides too much of another for a picture to show it; move them",
+  ]);
+  assert.deepEqual(refusedBehind(window, backs, { place: 1 }), [
+    "givens.place: not a member of the givens of seen-from-behind",
+  ]);
+  assert.deepEqual(refusedBehind(window, backs, 3), ["givens: must be an object"]);
+  assert.deepEqual(refusedBehind(undefined, backs), [
+    "scene: seen-from-behind reads a scene of layers, the pile, and the task has none",
+  ]);
+  assert.deepEqual(refused(window, undefined, { ask: "seen-from-behind" }), [
+    "choices: seen-from-behind answers by the letter of a picture option, and the task has none; give two or more",
+  ]);
 });

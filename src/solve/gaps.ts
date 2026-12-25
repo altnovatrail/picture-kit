@@ -17,7 +17,10 @@ import { askOf, sceneless } from "./question.ts";
  *   each gap stands for, in metres or minutes. The amount is `per` of the
  *   givens, or the one the picture writes on the gaps it labels, every one the
  *   same; with both, they agree. A whole length the picture shows is "?",
- *   what the question asks. A fence, a row or a strip whose middle is not
+ *   what the question asks. With `rows` of the givens the line is one of that
+ *   many equal rows, every other given is of one row, and the answer is one
+ *   row's times `rows`: seven firs, per 3 and rows 2, make 36. A fence, a row or
+ *   a strip whose middle is not
  *   shown has as many points as `points` of the givens tells, or as the label
  *   of its last point says when its labels number the points from the first.
  * - `points`: how many points stand on a line, a number. On a number line,
@@ -26,9 +29,15 @@ import { askOf, sceneless } from "./question.ts";
  *   fence, a row or a strip, the points between the places `between` names,
  *   counted from the left, the two not counted; or every point — the line's
  *   own, or, where its middle is not shown, one more than `gaps` of the givens.
+ *   With `rows`, but not with `between`, the line, a number line too, is one of
+ *   that many equal rows, `to` and `gaps` are of one row, and the answer is one
+ *   row's times `rows`: marks at 0 and 20, to 120 and rows 2 make 14.
  * - `cuts`: how many cuts a log's cut lines make, a number, or that count
  *   times `per` of the givens, the minutes a cut takes; `pieces` of the
- *   givens, where the statement tells them, are one more than the cuts.
+ *   givens, where the statement tells them, are one more than the cuts. With
+ *   `logs` of the givens the log is one of that many sawn alike: the cuts are
+ *   those of all of them, and `pieces` the pieces of all of them, `logs` times
+ *   one more than the cut lines: 3 cut lines, logs 3, pieces 12, per 4 make 36.
  * - `pieces`: how many pieces a log's cut lines make, a number; `cuts` of the
  *   givens, where the statement tells them, are the log's cut lines. Pieces
  *   that each show "?" are the ones the question counts.
@@ -42,7 +51,17 @@ import { askOf, sceneless } from "./question.ts";
  *   `to` may be "round", every gap of the ring. On a log the places are its
  *   pieces, one more than its cut lines, and the gaps between them its cuts,
  *   so that [1, 4] is a log of 4 pieces. No answer where `worth` is no whole
- *   number of times the gaps of `from`.
+ *   number of times the gaps of `from`. With `logs` of the givens, on a log,
+ *   `from` is of one log and the worth of `to` is taken that many times: from
+ *   [1, 4] worth 18, to [1, 3] and logs 5 make 60. With `rows` and `points`,
+ *   always the two together, the line is one of that many equal rows and
+ *   `points` counts the points of them all: a row has `points` ÷ `rows`, and one
+ *   of `from` and `to` may be "row", the whole of one row, with one gap fewer:
+ *   rows 2, points 42, "row" worth 1000, to [3, 8] make 250. Refused: points
+ *   that `rows` does not share evenly or that leave a row fewer than 2, a line
+ *   shown whole with another count, or drawn with as many as a row has or more
+ *   where its middle is not shown, a label past the middle that tells another
+ *   count, and a place past the row's last.
  * - `reaches`: the place, a number, that lies `far` on from the first place
  *   of `from`, with `from` and `worth` as in gap-worth; on a log, the number
  *   of pieces, and `from` begins at 1. No answer where a gap's worth or the
@@ -56,6 +75,10 @@ import { askOf, sceneless } from "./question.ts";
  * thing's own label shows is its point's place, or the question is refused;
  * so are labels on the gaps, lengths and a whole length.
  *
+ * `rows` reads a fence, a row, a strip and, for points, a number line; a
+ * necklace and a log with it are refused, and so is `logs` with any scene but a
+ * log. They never stand together.
+ *
  * A length that is no whole number of steps has no answer.
  */
 export type GapsQuestion =
@@ -68,20 +91,25 @@ export type GapsQuestion =
 
 /**
  * What the statement tells besides the picture; which a question takes is in
- * GapsQuestion: gaps takes per and points, from 2; points takes gaps, and to, a
- * number of the line; cuts takes per, and pieces, 2 to 13; pieces takes cuts, 1
- * to 12; gap-worth takes from, worth, and to, two places or "round", all three
- * told; reaches takes from, worth and far, all three told. A number with no
- * bound of its own here is a whole one up to 10 000.
+ * GapsQuestion: gaps takes per, rows, and points, from 2; points takes gaps,
+ * rows, and to, a number of the line; cuts takes per, logs, and pieces, 2 to 13,
+ * or to 130 with logs; pieces takes cuts, 1 to 12; gap-worth takes from, worth,
+ * and to, two places or "round", all three told, and logs, or rows with points,
+ * the points of all rows, from 4, and then "row" for one of from and to;
+ * reaches takes from, worth and far, all three told. rows and logs are whole
+ * numbers from 2 to 10. A number with no bound of its own here is a whole one up
+ * to 10 000.
  */
 export type GapsGivens = {
   per?: number;
   points?: number;
   gaps?: number;
-  to?: number | [number, number] | "round";
+  to?: number | [number, number] | "round" | "row";
   pieces?: number;
   cuts?: number;
-  from?: [number, number];
+  from?: [number, number] | "row";
+  rows?: number;
+  logs?: number;
   worth?: number;
   far?: number;
 };
@@ -99,16 +127,19 @@ const members = {
 type Ask = keyof typeof members;
 
 const takes: Record<Ask, readonly (keyof GapsGivens)[]> = {
-  gaps: ["per", "points"],
-  points: ["gaps", "to"],
-  cuts: ["per", "pieces"],
+  gaps: ["per", "points", "rows"],
+  points: ["gaps", "to", "rows"],
+  cuts: ["per", "pieces", "logs"],
   pieces: ["cuts"],
-  "gap-worth": ["from", "worth", "to"],
+  "gap-worth": ["from", "worth", "to", "rows", "points", "logs"],
   reaches: ["from", "worth", "far"],
 };
 
 /** The furthest place gap-worth and reaches name on a line whose middle is not shown. */
 const farthest = largestNumber;
+
+/** The most equal rows, or logs sawn alike, that a statement tells of. */
+const mostAlike = 10;
 
 /** The styles of line whose points have gaps between them. */
 const pointed = ["fence", "row", "belt"] as const;
@@ -186,6 +217,8 @@ function numbered(s: LineScene): number | undefined {
   return fits ? last : undefined;
 }
 
+const noRows = "givens.rows: a row is a line of points; leave rows out";
+
 function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
   if (givens === undefined) return {};
   if (!isObj(givens)) {
@@ -193,10 +226,15 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
     return {};
   }
   only(givens, takes[ask], "givens", problems, `the givens of ${ask}`);
+  for (const key of ["rows", "logs"] as const)
+    if (givens[key] !== undefined && takes[ask].includes(key))
+      int(givens[key], `givens.${key}`, problems, 2, mostAlike);
   if (ask === "gap-worth" || ask === "reaches") {
     // The pairs of places are read against the scene, which has the places.
     int(givens.worth, "givens.worth", problems, 1, largestNumber);
     if (ask === "reaches") int(givens.far, "givens.far", problems, 1, largestNumber);
+    else if (givens.points !== undefined)
+      int(givens.points, "givens.points", problems, 4, largestNumber);
     return givens;
   }
   const limits: Record<string, [number, number]> = {
@@ -204,11 +242,12 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
     points: [2, largestNumber],
     gaps: [1, largestNumber],
     to: [0, largestNumber],
-    pieces: [2, 13],
+    pieces: [2, givens.logs === undefined ? 13 : 13 * mostAlike],
     cuts: [1, 12],
   };
   for (const key of takes[ask])
-    if (givens[key] !== undefined) int(givens[key], `givens.${key}`, problems, ...limits[key]!);
+    if (givens[key] !== undefined && limits[key])
+      int(givens[key], `givens.${key}`, problems, ...limits[key]);
   return givens;
 }
 
@@ -216,6 +255,7 @@ function checkGaps(s: GapsScene, g: Obj, problems: Problems): void {
   if (s.kind === "necklace") {
     if (g.points !== undefined)
       problems.push("givens.points: a necklace shows every bead; leave points out");
+    if (g.rows !== undefined) problems.push(noRows);
     return;
   }
   if (!isPointed(s)) {
@@ -303,6 +343,8 @@ function checkPoints(s: GapsScene, q: Obj, g: Obj, problems: Problems): void {
       problems.push("unseen: points between two places counts them, so the line shows its middle");
     if (g.gaps !== undefined)
       problems.push("givens.gaps: points between two places reads the places, not gaps");
+    if (g.rows !== undefined)
+      problems.push("givens.rows: points between two places are of one row; leave rows out");
     return;
   }
   if (s.unseen === undefined && g.gaps !== undefined)
@@ -322,9 +364,11 @@ function checkLog(s: GapsScene, ask: "cuts" | "pieces", g: Obj, problems: Proble
     problems.push(`style: ${ask} reads a log, style log`);
     return;
   }
-  if (g.pieces !== undefined && g.pieces !== s.count! + 1)
+  const logs = (g.logs as number | undefined) ?? 1;
+  const made = logs * (s.count! + 1);
+  if (g.pieces !== undefined && g.pieces !== made)
     problems.push(
-      `givens.pieces: ${g.pieces}, and the log's ${s.count} cut lines make ${s.count! + 1}`,
+      `givens.pieces: ${g.pieces}, and the ${logs === 1 ? "log's" : `${logs} logs'`} ${s.count} cut lines ${logs === 1 ? "" : "each "}make ${made}`,
     );
   if (g.cuts !== undefined && g.cuts !== s.count)
     problems.push(`givens.cuts: ${g.cuts}, and the log has ${s.count} cut lines`);
@@ -351,10 +395,11 @@ function numbersAt(s: GapsScene, i: number): { value: number; path: string }[] {
 
 /**
  * lastPlace is the last place that a pair may name: the last point, a log's pieces, or, on a line
- * whose middle is not shown, the last point as a number past the middle tells it, the furthest one
- * where none does. It records each number a point shows that is not its place.
+ * whose middle is not shown, the last point as a number past the middle tells it, or as `row` does,
+ * the points of one of equal rows, the furthest one where neither does. It records each number a
+ * point shows that is not its place.
  */
-function lastPlace(s: GapsScene, problems: Problems): number {
+function lastPlace(s: GapsScene, problems: Problems, row?: number): number {
   if (s.kind === "line" && s.style === "log") return s.count! + 1;
   const shown = s.kind === "line" ? drawn(s) : s.necklaces[0]!.beads.length;
   const middle = s.kind === "line" ? s.unseen : undefined;
@@ -371,7 +416,46 @@ function lastPlace(s: GapsScene, problems: Problems): number {
       if (tells <= shown || tells !== last)
         problems.push(`${path}: ${value} is no place counted on past the middle not shown`);
     }
-  return middle === undefined ? shown : Math.min(last ?? farthest, farthest);
+  return middle === undefined ? shown : Math.min(last ?? row ?? farthest, farthest);
+}
+
+/** rowOf is how many points one row has, when the statement tells the points of all equal rows. */
+const rowOf = (g: Obj | GapsGivens): number | undefined =>
+  g.rows === undefined ? undefined : (g.points as number) / (g.rows as number);
+
+/** checkRows reads the rows, with their points, and the logs of gap-worth against the scene. */
+function checkRows(s: GapsScene, g: Obj, problems: Problems): void {
+  const log = s.kind === "line" && s.style === "log";
+  if (g.logs !== undefined && !log)
+    problems.push("givens.logs: only a log is sawn; leave logs out");
+  if (g.rows !== undefined && (log || s.kind === "necklace")) {
+    problems.push(noRows);
+    return;
+  }
+  if ((g.rows === undefined) !== (g.points === undefined)) {
+    problems.push(
+      g.rows === undefined
+        ? "givens.points: are the points of all rows together; give rows, or leave points out"
+        : `givens.points: tell the points of all ${g.rows} rows together`,
+    );
+    return;
+  }
+  if (g.rows === undefined || problems.length > 0) return;
+  const row = rowOf(g)!;
+  const shown = drawn(s as LineScene);
+  if (!Number.isInteger(row))
+    problems.push(`givens.points: ${g.rows} equal rows do not share ${g.points} points evenly`);
+  else if (row < 2)
+    problems.push(`givens.points: ${g.points} leave a row ${row} point; a row has 2 at least`);
+  else if ((s as LineScene).unseen === undefined) {
+    if (row !== shown)
+      problems.push(
+        `givens.points: ${g.points} make rows of ${row}, and the line shown whole has ${shown}`,
+      );
+  } else if (row <= shown)
+    problems.push(
+      `givens.points: ${g.points} make rows of ${row}; the line draws ${shown}, and its middle not shown holds more`,
+    );
 }
 
 /** closed tells whether a scene goes round: its one necklace is no string. */
@@ -424,13 +508,26 @@ function checkWorth(s: GapsScene, ask: "gap-worth" | "reaches", g: Obj, problems
     if (s.total !== undefined)
       problems.push(`total: ${ask} is told what gaps are worth by givens.worth; leave total out`);
   }
-  const last = lastPlace(s, problems);
+  if (ask === "gap-worth") {
+    const before = problems.length;
+    checkRows(s, g, problems);
+    if (problems.length > before || (g.rows !== undefined && before > 0)) return;
+  }
+  const row = ask === "gap-worth" ? rowOf(g) : undefined;
+  const last = lastPlace(s, problems, row);
+  if (row !== undefined && last !== row)
+    problems.push(
+      `givens.points: make rows of ${row}, and the label past the middle tells ${last}`,
+    );
   const ring = closed(s);
-  checkPair(g.from, "givens.from", last, ring, problems);
+  if (row !== undefined && g.from === "row") {
+    if (g.to === "row") problems.push('givens.to: is "row", as from is; one of them is, at most');
+  } else checkPair(g.from, "givens.from", last, ring, problems);
   if (ask === "reaches") {
     if (s.kind === "line" && s.style === "log" && Array.isArray(g.from) && g.from[0] !== 1)
       problems.push("givens.from: on a log reaches counts its pieces, so from begins at 1");
-  } else if (g.to !== "round") checkPair(g.to, "givens.to", last, ring, problems);
+  } else if (g.to === "row" && row !== undefined) return;
+  else if (g.to !== "round") checkPair(g.to, "givens.to", last, ring, problems);
   else if (!ring)
     problems.push('givens.to: "round" is every gap of a closed necklace; name two places');
 }
@@ -473,7 +570,7 @@ function solveGaps(scene: GapsScene, g: GapsGivens): Proof {
   const amount = labelled(scene);
   if (amount !== undefined) reads.push("gaps");
   if (scene.total !== undefined) reads.push("total");
-  return solved({ number: (points - 1) * (g.per ?? amount ?? 1) }, reads);
+  return solved({ number: (points - 1) * (g.per ?? amount ?? 1) * (g.rows ?? 1) }, reads);
 }
 
 function solvePoints(scene: LineScene, q: GapsQuestion & { ask: "points" }, g: GapsGivens): Proof {
@@ -484,15 +581,17 @@ function solvePoints(scene: LineScene, q: GapsQuestion & { ask: "points" }, g: G
     const span = (g.to as number) - first!.at;
     if (span % step !== 0)
       return unsolved(`from ${first!.at} to ${g.to} is no whole number of steps of ${step}`, reads);
-    return solved({ number: span / step + 1 }, reads);
+    return solved({ number: (span / step + 1) * (g.rows ?? 1) }, reads);
   }
+  const rows = g.rows ?? 1;
   const reads = pointReads(scene);
   if (q.between) {
     if (scene.labels?.some((l) => l !== "")) reads.push("labels");
     return solved({ number: q.between[1] - q.between[0] - 1 }, reads);
   }
-  if (scene.unseen !== undefined) return solved({ number: g.gaps! + 1 }, [...reads, "unseen"]);
-  return solved({ number: drawn(scene) }, reads);
+  if (scene.unseen !== undefined)
+    return solved({ number: (g.gaps! + 1) * rows }, [...reads, "unseen"]);
+  return solved({ number: drawn(scene) * rows }, reads);
 }
 
 /** solveWorth finds what one gap is worth, and what the gaps asked are worth or the place reached. */
@@ -505,19 +604,20 @@ function solveWorth(scene: GapsScene, ask: "gap-worth" | "reaches", g: GapsGiven
     if (scene.unseen !== undefined) reads.push("unseen");
     if (scene.labels?.some((l) => l !== "")) reads.push("labels");
   }
-  const last = lastPlace(scene, []);
+  const last = lastPlace(scene, [], rowOf(g));
   // Only on a ring is the second place before the first: the way goes on past the top.
   const between = ([a, b]: [number, number]) => (b > a ? b - a : b - a + last);
-  const shared = between(g.from!);
+  const shared = g.from === "row" ? last - 1 : between(g.from!);
   if (g.worth! % shared !== 0)
     return unsolved(`${g.worth} shared by ${shared} gaps is no whole number`, reads);
   const one = g.worth! / shared;
   if (ask === "gap-worth") {
-    const asked = g.to === "round" ? last : between(g.to as [number, number]);
-    return solved({ number: one * asked }, reads);
+    const whole = { round: last, row: last - 1 };
+    const asked = typeof g.to === "string" ? whole[g.to] : between(g.to as [number, number]);
+    return solved({ number: one * asked * (g.logs ?? 1) }, reads);
   }
   if (g.far! % one !== 0) return unsolved(`${g.far} is no whole number of gaps of ${one}`, reads);
-  const place = g.from![0] + g.far! / one;
+  const place = (g.from![0] as number) + g.far! / one;
   if (place > last)
     return unsolved(`the places end at ${last}, and ${g.far} on would be place ${place}`, reads);
   return solved({ number: place }, reads);
@@ -531,7 +631,8 @@ function solve(scene: GapsScene | undefined, question: GapsQuestion, givens?: Ga
     return solveWorth(scene, question.ask, g);
   const line = scene as LineScene;
   if (question.ask === "points") return solvePoints(line, question, g);
-  if (question.ask === "cuts") return solved({ number: line.count! * (g.per ?? 1) }, ["count"]);
+  if (question.ask === "cuts")
+    return solved({ number: line.count! * (g.logs ?? 1) * (g.per ?? 1) }, ["count"]);
   // Pieces each marked "?" ask for what the question counts.
   const asked = (line.gaps ?? []).length > 0 && line.gaps!.every((l) => l === "?");
   return solved({ number: line.count! + 1 }, asked ? ["count", "gaps"] : ["count"]);

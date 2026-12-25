@@ -623,3 +623,192 @@ test("a gap stands for up to 10000, and the tasks of a gap's worth prove their k
   for (const task of tasks)
     for (const turn of turns({ solver: "gaps", ...task })) assert.deepEqual(checkTask(turn), []);
 });
+
+const firs = (n: number, more: object = {}) => row(n, "nature.fir", more);
+const track = {
+  kind: "line",
+  style: "numbers",
+  count: 13,
+  start: 0,
+  by: 10,
+  marks: [
+    { at: 0, thing: "thing.flag" },
+    { at: 20, thing: "thing.flag" },
+  ],
+};
+
+test("equal rows: one row's points or gaps, as many times as there are rows", () => {
+  assert.deepEqual(answer(track, { ask: "points" }, { to: 120, rows: 2 }), { number: 14 });
+  assert.deepEqual(answer(firs(7), { ask: "gaps" }, { per: 3, rows: 2 }), { number: 36 });
+  assert.deepEqual(answer(firs(7), { ask: "points" }, { rows: 10 }), { number: 70 });
+  const long = firs(5, { unseen: 3 });
+  assert.deepEqual(answer(long, { ask: "points" }, { gaps: 20, rows: 3 }), { number: 63 });
+  assert.deepEqual(answer(long, { ask: "gaps" }, { points: 21, rows: 3 }), { number: 60 });
+});
+
+test("gap-worth of equal rows, told by the points of all rows together", () => {
+  const ask = { ask: "gap-worth" };
+  const road = firs(10, { unseen: 9 });
+  const told = { rows: 2, points: 42, from: "row", worth: 1000, to: [3, 8] };
+  const proof = prove("gaps", road, ask, told);
+  assert.deepEqual(proof.proved && proof.answer, { number: 250 });
+  assert.ok(proof.reads.includes("unseen"));
+  assert.deepEqual(
+    answer(firs(7), ask, { rows: 2, points: 14, from: [1, 2], worth: 20, to: "row" }),
+    { number: 120 },
+  );
+  assert.deepEqual(
+    answer(road, ask, { rows: 2, points: 42, from: [1, 21], worth: 1000, to: [3, 8] }),
+    { number: 250 },
+  );
+  // The last label tells the place that the points of a row do.
+  const numbered = {
+    kind: "line",
+    style: "fence",
+    count: 4,
+    unseen: 2,
+    labels: ["1", "", "", "11"],
+  };
+  assert.deepEqual(
+    answer(numbered, ask, { rows: 3, points: 33, from: "row", worth: 50, to: [1, 5] }),
+    { number: 20 },
+  );
+  // As many posts as walking the row, one by one, gives.
+  for (let rows = 2; rows <= 10; rows++)
+    for (let n = 2; n <= 8; n++)
+      for (let to = 2; to <= n; to++) {
+        let walked = 0;
+        for (let place = 1; place < to; place++) walked += 7;
+        const g = { rows, points: rows * n, from: "row", worth: 7 * (n - 1), to: [1, to] };
+        assert.deepEqual(answer(firs(n), ask, g), { number: walked });
+      }
+});
+
+test("logs sawn alike: the cuts of all of them, and the time they take", () => {
+  assert.deepEqual(answer(log(3), { ask: "cuts" }, { logs: 3, pieces: 12, per: 4 }), {
+    number: 36,
+  });
+  assert.deepEqual(answer(log(3), { ask: "cuts" }, { logs: 3 }), { number: 9 });
+  assert.deepEqual(answer(log(12), { ask: "cuts" }, { logs: 10, pieces: 130 }), { number: 120 });
+  assert.deepEqual(
+    answer(log(3), { ask: "gap-worth" }, { from: [1, 4], worth: 18, to: [1, 3], logs: 5 }),
+    { number: 60 },
+  );
+});
+
+test("rows and logs are refused where the scene or the points do not fit", () => {
+  const ask = { ask: "gap-worth" };
+  const road = firs(10, { unseen: 9 });
+  const whole = { rows: 2, points: 42, from: "row", worth: 1000, to: [3, 8] };
+  const cases: [unknown, unknown, unknown, string[]][] = [
+    [firs(7), { ask: "gaps" }, { rows: 1 }, ["givens.rows: must be from 2 to 10"]],
+    [firs(7), { ask: "gaps" }, { rows: 11 }, ["givens.rows: must be from 2 to 10"]],
+    [
+      necklaces[11],
+      { ask: "gaps" },
+      { rows: 2 },
+      ["givens.rows: a row is a line of points; leave rows out"],
+    ],
+    [
+      firs(7),
+      { ask: "points", between: [1, 4] },
+      { rows: 2 },
+      ["givens.rows: points between two places are of one row; leave rows out"],
+    ],
+    [log(3), { ask: "pieces" }, { logs: 2 }, ["givens.logs: not a member of the givens of pieces"]],
+    [
+      log(3),
+      { ask: "cuts" },
+      { logs: 3, pieces: 11 },
+      ["givens.pieces: 11, and the 3 logs' 3 cut lines each make 12"],
+    ],
+    [
+      log(3),
+      { ask: "cuts" },
+      { logs: 3, pieces: 131 },
+      [
+        "givens.pieces: must be from 2 to 130",
+        "givens.pieces: 131, and the 3 logs' 3 cut lines each make 12",
+      ],
+    ],
+    [log(3), { ask: "cuts" }, { rows: 2 }, ["givens.rows: not a member of the givens of cuts"]],
+    [
+      road,
+      ask,
+      { ...whole, points: 43 },
+      ["givens.points: 2 equal rows do not share 43 points evenly"],
+    ],
+    [
+      firs(7),
+      ask,
+      { ...whole, rows: 4, points: 4 },
+      ["givens.points: 4 leave a row 1 point; a row has 2 at least"],
+    ],
+    [
+      firs(7),
+      ask,
+      { ...whole, points: 16 },
+      ["givens.points: 16 make rows of 8, and the line shown whole has 7"],
+    ],
+    [
+      road,
+      ask,
+      { ...whole, points: 20 },
+      ["givens.points: 20 make rows of 10; the line draws 10, and its middle not shown holds more"],
+    ],
+    [
+      { kind: "line", style: "fence", count: 4, unseen: 2, labels: ["1", "", "", "11"] },
+      ask,
+      { ...whole, points: 24 },
+      ["givens.points: make rows of 12, and the label past the middle tells 11"],
+    ],
+    [road, ask, { ...whole, to: [3, 22] }, ["givens.to[1]: must be from 1 to 21"]],
+    [
+      road,
+      ask,
+      { ...whole, to: "row" },
+      ['givens.to: is "row", as from is; one of them is, at most'],
+    ],
+    [
+      road,
+      ask,
+      { ...whole, points: undefined },
+      ["givens.points: tell the points of all 2 rows together"],
+    ],
+    [
+      road,
+      ask,
+      { ...whole, rows: undefined },
+      ["givens.points: are the points of all rows together; give rows, or leave points out"],
+    ],
+    [
+      road,
+      ask,
+      { from: "row", worth: 1000, to: [3, 8] },
+      ["givens.from: must be two places, as [1, 5]"],
+    ],
+    [road, ask, { ...whole, rows: 1 }, ["givens.rows: must be from 2 to 10"]],
+    [log(3), ask, { ...whole }, ["givens.rows: a row is a line of points; leave rows out"]],
+    [necklaces[11], ask, { ...whole }, ["givens.rows: a row is a line of points; leave rows out"]],
+    [
+      firs(7),
+      ask,
+      { from: [1, 2], worth: 5, to: [1, 3], logs: 2 },
+      ["givens.logs: only a log is sawn; leave logs out"],
+    ],
+    [
+      log(3),
+      ask,
+      { ...whole, logs: 2 },
+      ["givens.rows: a row is a line of points; leave rows out"],
+    ],
+    [
+      firs(7),
+      { ask: "reaches" },
+      { from: [1, 2], worth: 5, far: 10, rows: 2 },
+      ["givens.rows: not a member of the givens of reaches"],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of cases)
+    assert.deepEqual(refused(scene, question, givens), problems, JSON.stringify(givens));
+});

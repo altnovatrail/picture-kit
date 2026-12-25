@@ -77,5 +77,10 @@
     "grade": 3,
     "why": "a card in a mirror, then a quarter turn",
     "skills": ["mirror-and-turn"]
+  },
+  {
+    "grade": 4,
+    "why": "a card turned first and flipped then: the order matters",
+    "skills": ["turns-and-discs"]
   }
 ]

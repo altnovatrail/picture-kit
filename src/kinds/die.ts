@@ -2,10 +2,10 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, nameOf, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { plural } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
-import { n, type P } from "../svg.ts";
+import { n, type P, poly } from "../svg.ts";
 import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
 
 /**
@@ -20,6 +20,14 @@ import { box, cornersOf, type Face, onFace, projector } from "./cubes.ts";
  * and the check proves that one die can show them all.
  * The pips of 2, 3 and 6 lie one way or the other: a face turned 90 is the
  * same face a quarter turn clockwise, so a die can be drawn as it lies.
+ *
+ * With track, one die in view, standard and with no "?" and no label, stands
+ * on the first of a row of white squares on the table, each as large as its
+ * face, and rolls over its edges along them: a list of 1 to 8 ways, "right",
+ * "left", "front" — toward the reader — and "back", each to the next square,
+ * with a small arrow from each square to the next. The die is drawn at the
+ * start alone. No square comes twice, and none is the one behind and to the
+ * left of the first, which the die hides whole.
  */
 export type Value = number | "?";
 export type Turn = (typeof turnings)[number];
@@ -32,9 +40,13 @@ export type View = {
 };
 export type Flat = { face: Value; label?: string; turn?: Turn };
 export type Die = View | Flat;
+/** The ways a die rolls along its track, "front" toward the reader. */
+export const ways = ["right", "left", "front", "back"] as const;
+export type Way = (typeof ways)[number];
 export type DieScene = {
   kind: "die";
   dice: Die[];
+  track?: Way[];
   standard?: boolean;
   same?: boolean;
   arrows?: boolean;
@@ -266,6 +278,140 @@ function sizeOf(dice: readonly Die[], arrows: boolean): number {
   return Math.min(biggest, (room - gap * (dice.length - 1)) / units);
 }
 
+// The track.
+
+const steps: Record<Way, [number, number]> = {
+  right: [1, 0],
+  left: [-1, 0],
+  front: [0, 1],
+  back: [0, -1],
+};
+
+/** squaresOf lists the squares of a track, the die's own first, by their place: x to the right, y to the front. */
+function squaresOf(track: readonly Way[]): [number, number][] {
+  const out: [number, number][] = [[0, 0]];
+  for (const way of track) {
+    const [x, y] = out.at(-1)!;
+    out.push([x + steps[way][0], y + steps[way][1]]);
+  }
+  return out;
+}
+
+/** checkTrack holds a track to one standard die in view, and to squares that each come once, in sight. */
+function checkTrack(scene: Obj, dice: readonly unknown[], problems: Problems): void {
+  const before = problems.length;
+  const track = list(scene.track, "track", problems, 1, 8).map((way, i) =>
+    oneOf(way, ways, `track[${i}]`, problems),
+  );
+  if (scene.standard !== true)
+    problems.push("standard: a die that rolls shows faces out of sight; make it standard");
+  for (const flag of ["same", "arrows"])
+    if (scene[flag] !== undefined)
+      problems.push(`${flag}: is for dice in a row, and one die rolls along a track; leave it out`);
+  const [d] = dice;
+  if (dice.length > 1) problems.push("dice: one die rolls along a track; give one alone");
+  if (isObj(d)) {
+    if ("face" in d) problems.push("dice[0]: is a face laid flat; a die in view rolls");
+    for (const f of shown)
+      if (d[f] === "?") problems.push(`dice[0].${f}: a die that rolls shows its dots, never "?"`);
+    if (d.label !== undefined)
+      problems.push("dice[0].label: would lie over the track; leave it out");
+  }
+  if (problems.length > before) return;
+  const seen = new Set<string>();
+  squaresOf(track).forEach(([x, y], i) => {
+    const key = `${x},${y}`;
+    if (seen.has(key))
+      problems.push(`track[${i - 1}]: comes back to a square the die stood on already`);
+    seen.add(key);
+    if (x === -1 && y === -1)
+      problems.push(
+        `track[${i - 1}]: comes to the square behind and to the left of the first, which the die hides`,
+      );
+  });
+}
+
+/** How long and how wide an arrow of a track is, in squares, and its head. */
+const arrowSize = { half: 0.2, body: 0.028, head: 0.17, wide: 0.1 };
+
+/**
+ * arrowOf is the middle of the arrow to a square of the track, i from 1: on the side the two
+ * squares share, but the first, which the die stands before, wholly on the next square, where the
+ * die does not hide it: the squares behind and to the left show half, and there the arrow keeps
+ * clear of the one that follows.
+ */
+function arrowOf(track: readonly Way[], squares: readonly [number, number][], i: number): P {
+  const [x, y] = squares[i]!;
+  const [dx, dy] = steps[track[i - 1]!];
+  if (i > 1) return { x: x + 0.5 - dx / 2, y: y + 0.5 - dy / 2 };
+  if (dx + dy > 0) return { x: 0.5 + 0.78 * dx, y: 0.5 + 0.78 * dy };
+  const next = track[1];
+  // The half in sight lies off the diagonal of the square: along and side add up to a fixed sum.
+  const along = next === undefined ? 0.615 : next === track[0] ? 0.495 : 0.735;
+  const side = 1.23 - along;
+  return dx < 0 ? { x: -along, y: side } : { x: side, y: -along };
+}
+
+/** drawTrack draws the squares of a track on the table, and the die on the first. */
+function drawTrack(
+  pen: Pen,
+  view: View,
+  track: readonly Way[],
+  s: number,
+): { width: number; height: number } {
+  const squares = squaresOf(track);
+  const flat = projector(1, 0, 0);
+  const corners_ = squares.flatMap(([x, y]) => cornersOf({ x, y, z: -1 }, "top", flat));
+  // The die reaches a square's half width to each side of its nearest corner and one edge up.
+  const [x0, x1] = [-across, across].map((v, k) =>
+    (k === 0 ? Math.min : Math.max)(v, ...corners_.map((p) => p.x)),
+  ) as [number, number];
+  const y0 = Math.min(-1, ...corners_.map((p) => p.y));
+  const y1 = Math.max(...corners_.map((p) => p.y));
+  const [ox, oy] = [margin - x0 * s, margin - y0 * s];
+  const at = projector(s, ox, oy);
+  for (const [x, y] of squares)
+    pen.el("path", {
+      class: "square",
+      d: poly(cornersOf({ x, y, z: -1 }, "top", at)),
+      fill: "#ffffff",
+      stroke: ink,
+      "stroke-width": outline * 0.8,
+      "stroke-linejoin": "round",
+    });
+  drawView(pen, view, ox - across * s, oy - s, s);
+  const { half, body, head, wide } = arrowSize;
+  track.forEach((way, k) => {
+    const c = arrowOf(track, squares, k + 1);
+    const [dx, dy] = steps[way];
+    const mid = at(c.x, c.y, 0);
+    // One step along the table, as the picture shows it, and the same turned square on it: an
+    // arrow laid flat would have a crooked head.
+    const [ux, uy] = [(dx - dy) * across * s, ((dx + dy) * s) / 2];
+    const to = (along: number, side: number) => ({
+      x: mid.x + ux * along - uy * side,
+      y: mid.y + uy * along + ux * side,
+    });
+    pen.el("path", {
+      class: "roll",
+      d: poly([
+        to(-half, -body),
+        to(half - head, -body),
+        to(half - head, -wide),
+        to(half, 0),
+        to(half - head, wide),
+        to(half - head, body),
+        to(-half, body),
+      ]),
+      fill: ink,
+      stroke: ink,
+      "stroke-width": 1,
+      "stroke-linejoin": "round",
+    });
+  });
+  return { width: (x1 - x0) * s + 2 * margin, height: (y1 - y0) * s + 2 * margin };
+}
+
 function checkTurn(turn: unknown, value: unknown, path: string, problems: Problems): void {
   if (!(turnings as readonly unknown[]).includes(turn))
     problems.push(`${path}: must be 0 or 90, a quarter turn clockwise`);
@@ -361,6 +507,13 @@ function headRu(d: Die, i: number, tongue: Tongue): string {
   return `Кубик ${label}`;
 }
 
+const waysRu: Record<Way, string> = {
+  right: "вправо",
+  left: "влево",
+  front: "к нам",
+  back: "от нас",
+};
+
 function describeRu(typed: DieScene, tongue: Tongue): string {
   const one = (d: Die) =>
     isView(d)
@@ -372,6 +525,9 @@ function describeRu(typed: DieScene, tongue: Tongue): string {
       ? `${k === 1 ? "Кубик обычный" : "Все кубики обычные"}: на противоположных гранях вместе 7 точек.`
       : "",
     typed.same && k > 1 ? "На всех картинках один и тот же кубик." : "",
+    typed.track
+      ? `Кубик перекатывается через рёбра с клетки на клетку: ${typed.track.map((w) => waysRu[w]).join(", ")}.`
+      : "",
   ].filter(Boolean);
   const tail = notes.length ? ` ${notes.join(" ")}` : "";
   if (k === 1) return `Кубик: ${one(typed.dice[0]!)}.${tail}`;
@@ -382,7 +538,7 @@ function describeRu(typed: DieScene, tongue: Tongue): string {
 
 export const die: Kind = {
   kind: "die",
-  members: ["kind", "dice", "standard", "same", "arrows"],
+  members: ["kind", "dice", "track", "standard", "same", "arrows"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -414,6 +570,7 @@ export const die: Kind = {
       for (const f of shown)
         if (d.turns[f] !== undefined) checkTurn(d.turns[f], d[f], `${path}.turns.${f}`, problems);
     });
+    if (scene.track !== undefined) checkTrack(scene, dice, problems);
     if (problems.length > 0) return;
     const typed = scene as unknown as DieScene;
     const views = typed.dice.map((d, i) => ({ d, i })).filter((v) => isView(v.d)) as {
@@ -464,6 +621,7 @@ export const die: Kind = {
     const gap = arrows ? 52 : 26;
     const s = sizeOf(typed.dice, arrows);
     const high = 2 * s;
+    if (typed.track) return drawTrack(pen, typed.dice[0] as View, typed.track, s);
     const labelled = typed.dice.some((d) => d.label);
     let x = margin;
     typed.dice.forEach((d, i) => {
@@ -504,6 +662,9 @@ export const die: Kind = {
     const notes = [
       typed.standard ? "Every die is a standard die: opposite faces add up to 7." : "",
       typed.same && typed.dice.length > 1 ? "All the pictures show one and the same die." : "",
+      typed.track
+        ? `The die rolls over its edges from square to square: ${typed.track.map((w) => `to the ${w}`).join(", ")}.`
+        : "",
     ].filter(Boolean);
     const tail = notes.length ? ` ${notes.join(" ")}` : "";
     if (typed.dice.length === 1) return `A die showing ${one(typed.dice[0]!)}.${tail}`;

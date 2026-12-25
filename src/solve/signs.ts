@@ -10,10 +10,13 @@ type Side = "knights" | "liars";
  * The questions about speakers and signs. The knights are those whose words
  * are true — a knight, a true sign, a box or a chest with gold —, the liars
  * the rest. Every question is answered over every world the statements and
- * the rule allow: every place of the prize with every way of telling truth
- * from lies, at most 12 × 4096 to try for twelve items.
+ * the rule allow: every place of the prize, or every order of the racers, with
+ * every way of telling truth from lies, at most 120 × 4096 to try for five
+ * racers and twelve items.
  *
  * - `where`: the label of the item that holds the prize, a text.
+ * - `at-place`: the racer who had the place numbered `place`, from 1, a
+ *   text; the scene has racers.
  * - `which`: the labels of the knights, or of the liars (`are`), in the
  *   order of the items, as words list them — "A", "A and C", "A, B and D" —
  *   or "none", a text.
@@ -22,12 +25,16 @@ type Side = "knights" | "liars";
  * - `most`, `fewest`: the most, or the fewest, knights or liars any world
  *   allows, a number.
  *
+ * Under the rule half-true, where each says one true sentence and one false,
+ * only `where` and `at-place` can be asked, with no givens.
+ *
  * A question that several worlds answer differently is not proved, and
  * names what they answer. givens.liars or givens.knights is a count the
  * statement tells, and keeps only the worlds with it.
  */
 export type SignsQuestion =
   | { ask: "where" }
+  | { ask: "at-place"; place: number }
   | { ask: "which" | "how-many" | "most" | "fewest"; are: Side }
   | { ask: "truthful"; of: string };
 
@@ -41,6 +48,7 @@ const members = {
   most: ["are"],
   fewest: ["are"],
   truthful: ["of"],
+  "at-place": ["place"],
 } as const;
 const sides = ["knights", "liars"] as const;
 
@@ -62,8 +70,22 @@ function check(question: unknown, givens: unknown, scene: SignsScene | undefined
   }
   for (const m of ["liars", "knights"] as const)
     if (g[m] !== undefined) int(g[m], `givens.${m}`, problems, 0, scene.items.length);
+  if (scene.rule === "half-true") {
+    if (ask !== "where" && ask !== "at-place")
+      problems.push(
+        `question.ask: ${ask} asks who tells the truth, and under half-true each does with one sentence of two; ask where or at-place`,
+      );
+    for (const m of ["liars", "knights"] as const)
+      if (g[m] !== undefined)
+        problems.push(`givens.${m}: under half-true no one only lies or only tells the truth`);
+  }
   if (ask === "where" && scene.prize === undefined)
     problems.push("question.ask: where asks for the prize, and the scene has none");
+  if (ask === "at-place") {
+    if (!scene.racers)
+      problems.push("question.ask: at-place asks who had a place, and the scene has no racers");
+    else int(q.place, "question.place", problems, 1, scene.racers.length);
+  }
   if (ask === "truthful" && !scene.items.some((it) => it.label === q.of))
     problems.push(
       `question.of: must be the label of an item: ${scene.items.map((it) => it.label).join(", ")}`,
@@ -71,11 +93,12 @@ function check(question: unknown, givens: unknown, scene: SignsScene | undefined
   return problems;
 }
 
-/** The facts of a scene of signs: its rule, its prize, and what every item and everyone says. */
+/** The facts of a scene of signs: its rule, its prize or its racers, and what every item and everyone says. */
 function facts(s: SignsScene): string[] {
   return [
     "rule",
     ...(s.prize !== undefined ? ["prize"] : []),
+    ...(s.racers !== undefined ? ["racers"] : []),
     ...(s.all !== undefined ? ["all"] : []),
     ...s.items.map((_, i) => `items[${i}]`),
   ];
@@ -90,6 +113,8 @@ function answerIn(s: SignsScene, question: SignsQuestion, w: World): Value {
   switch (question.ask) {
     case "where":
       return { text: s.items[w.prize!]!.label };
+    case "at-place":
+      return { text: s.racers![w.order![question.place - 1]!]! };
     case "truthful":
       return { truth: w.truth[s.items.findIndex((it) => it.label === question.of)]! };
     case "which": {
@@ -130,8 +155,11 @@ function solve(
   }
   const found = [...values.values()];
   if (found.length === 1) return solved(found[0]!, reads);
+  const ways = s.racers
+    ? "orders and ways of telling truth from lies"
+    : "ways of telling truth from lies";
   return unsolved(
-    `${fitting.length} ways of telling truth from lies fit, and they answer ${found.map((v) => say(v)).join(" or ")}`,
+    `${fitting.length} ${ways} fit, and they answer ${found.map((v) => say(v)).join(" or ")}`,
     reads,
     found,
   );

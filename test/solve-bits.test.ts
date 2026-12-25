@@ -355,3 +355,144 @@ test("form and forms are refused cards that are no digits, or that make no such 
   const zeros = { kind: "bits", look: "cards", places: [{ value: 0 }, { value: 0 }] };
   refuses(zeros, { ask: "forms", digits: 2 }, "question.digits: the cards make no such number");
 });
+
+const digits = (...values: number[]) => ({
+  kind: "bits",
+  look: "cards",
+  places: values.map((value) => ({ value })),
+});
+const sharedBy = (by: number, left = 0) => ({ leaves: { by, left } });
+
+test("form keeps the numbers that pass one or two tests of the whole number", () => {
+  const form = (to: string, k: number, ...keep: object[]) => ({ ask: "form", to, digits: k, keep });
+  assert.deepEqual(answer(digits(5, 0, 7, 2), form("smallest", 4, sharedBy(5))), number(2075));
+  assert.deepEqual(answer(digits(7, 2, 9, 6), form("largest", 3, sharedBy(9))), number(972));
+  // 972 and 279 are the ends of the numbers that 9 shares.
+  assert.deepEqual(answer(digits(7, 2, 9, 6), form("difference", 3, sharedBy(9))), number(693));
+  assert.deepEqual(
+    answer(digits(7, 2, 9, 6), form("largest", 3, sharedBy(9), { parity: "odd" })),
+    number(927),
+  );
+  assert.deepEqual(
+    answer(digits(5, 0, 7, 2), form("largest", 2, { "less-than": 70 }, { "has-digit": 5 })),
+    number(57),
+  );
+  refuses(
+    digits(5, 0, 7, 2),
+    { ...form("largest", 2, sharedBy(5)), parity: "odd" },
+    'question.parity: stands among the tests of keep, as {"parity": "even"}',
+  );
+  refuses(
+    digits(5, 0, 7, 2),
+    form("largest", 2, { color: "red" }),
+    "question.keep[0]: a number is kept by a test of a number",
+  );
+  refuses(
+    digits(5, 0, 7, 2),
+    form("largest", 2, sharedBy(5, 5)),
+    "question.keep[0].leaves.left: must be from 0 to 4",
+  );
+  refuses(digits(5, 0, 7, 2), form("largest", 2), "question.keep: must hold at least 1");
+  refuses(
+    digits(1, 4, 7),
+    form("largest", 3, sharedBy(9)),
+    "question.digits: the cards make no such number",
+  );
+  refuses(
+    digits(1, 4, 7),
+    { ask: "forms", digits: 2, keep: [sharedBy(2)] },
+    "question.keep: not a member of a question forms",
+  );
+});
+
+test("largest-left and smallest-left take cards out of the row and keep the order of the rest", () => {
+  const row = digits(3, 8, 2, 9, 1, 5);
+  assert.deepEqual(answer(row, { ask: "largest-left", strike: 2 }), number(8915));
+  assert.deepEqual(answer(row, { ask: "smallest-left", strike: 2 }), number(2915));
+  assert.deepEqual(
+    answer(row, { ask: "largest-left", strike: 3, keep: [{ parity: "even" }] }),
+    number(382),
+  );
+  assert.deepEqual(answer(digits(4, 0, 2), { ask: "smallest-left", strike: 1 }), number(40));
+  assert.deepEqual(answer(digits(1, 0, 0, 2), { ask: "smallest-left", strike: 1 }), number(100));
+  assert.deepEqual(
+    ask(row, { ask: "largest-left", strike: 2 }).reads,
+    row.places.map((_, i) => `places[${i}]`),
+  );
+  for (const t of turns({
+    solver: "bits",
+    scene: row,
+    question: { ask: "largest-left", strike: 2 },
+    options: numbers(8915, 9815, 3895, 9851, 8295),
+    key: 0,
+  }))
+    assert.deepEqual(checkTask(t), []);
+});
+
+test("a number left agrees with every choice of the cards that stay", () => {
+  for (const values of [
+    [2, 7, 0, 4, 7],
+    [9, 0, 5, 1, 3, 3],
+    [6, 1, 8, 0, 2, 7, 5, 4],
+  ])
+    for (let strike = 1; strike <= 5; strike++) {
+      const stay = values.length - strike;
+      if (stay < 2 || stay > 4) continue;
+      for (const keep of [undefined, [sharedBy(3)], [{ parity: "odd" }, sharedBy(4, 3)]]) {
+        const found: number[] = [];
+        for (let mask = 0; mask < 2 ** values.length; mask++) {
+          const kept = values.filter((_, i) => (mask >> i) & 1);
+          if (kept.length !== stay || kept[0] === 0) continue;
+          const k = kept.reduce((n, d) => n * 10 + d, 0);
+          if (keep?.length === 1 && k % 3 !== 0) continue;
+          if (keep?.length === 2 && k % 4 !== 3) continue;
+          found.push(k);
+        }
+        const more = { strike, ...(keep ? { keep } : {}) };
+        const name = JSON.stringify({ values, ...more });
+        if (found.length === 0) {
+          refuses(digits(...values), { ask: "largest-left", ...more }, "question.strike: no such");
+          continue;
+        }
+        const get = (which: string) => answer(digits(...values), { ask: which, ...more });
+        assert.deepEqual(get("largest-left"), number(Math.max(...found)), name);
+        assert.deepEqual(get("smallest-left"), number(Math.min(...found)), name);
+      }
+    }
+});
+
+test("largest-left is refused cards that are no digits, and a strike that leaves no number", () => {
+  const left = (strike: unknown, more: object = {}) => ({ ask: "largest-left", strike, ...more });
+  refuses(digits(3, 8, 2), left(0), "question.strike: must be from 1 to 5");
+  refuses(digits(3, 8, 2), left(undefined), "question.strike: must be a whole number");
+  refuses(
+    digits(3, 8, 2),
+    left(2),
+    "question.strike: 2 of 3 cards taken out leaves 1; a number of two to four is left",
+  );
+  refuses(digits(3, 8), left(4), "question.strike: 4 of 2 cards taken out leaves 0;");
+  refuses(digits(3, 8, 2, 1, 1, 6), left(1), "question.strike: 1 of 6 cards taken out leaves 5;");
+  refuses(digits(0, 0, 2), left(1), "question.strike: no such number is left");
+  refuses(
+    digits(3, 8, 1),
+    left(1, { keep: [{ parity: "even" }, { "more-than": 40 }] }),
+    "question.strike: no such number is left",
+  );
+  refuses(
+    digits(3, 8, 1),
+    left(1, { keep: [{ shape: "circle" }] }),
+    "question.keep[0]: a number is kept by a test of a number",
+  );
+  refuses(digits(3, 12, 1), left(1), "places[1].value: largest-left reads digit cards, 0 to 9");
+  refuses(
+    { ...digits(3, 8, 1), dots: true },
+    left(1),
+    "question.ask: largest-left reads digit cards, every one face up with no total and no dots",
+  );
+  refuses(
+    { kind: "bits", look: "lamps", places: [{ value: 3 }, { value: 2 }, { value: 1 }] },
+    left(1),
+    "question.ask: largest-left reads digit cards, and the scene shows lamps",
+  );
+  refuses(digits(3, 8, 1), left(1), "givens.keep: not a member", { keep: [] });
+});

@@ -10,6 +10,7 @@ import {
   placeOf,
   type SignsScene,
   signs,
+  statementsOf,
   wordsOf,
   wordsRu,
   worlds,
@@ -412,8 +413,10 @@ test("the words give every item, colour, rule and statement, and never who lies 
       );
     }
     if (s.all === undefined)
-      for (const it of s.items)
-        assert.ok(words.includes(`"${wordsOf(s, it.says!)}"`), `example ${i + 1}`);
+      s.items.forEach((_, j) => {
+        const said = statementsOf(s, j).map((x) => wordsOf(s, x, j));
+        assert.ok(words.includes(`"${said.join(" ")}"`), `example ${i + 1}`);
+      });
   }
   // Each statement in each of its words, by the rule and the look.
   const say = (scene: Obj, s: unknown) => wordsOf(scene as unknown as SignsScene, s as never);

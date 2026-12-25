@@ -100,6 +100,7 @@ import { trihexSolver } from "./trihex.ts";
 import { tubesSolver } from "./tubes.ts";
 import { vennSolver } from "./venn.ts";
 import { viewsSolver } from "./views.ts";
+import { workSolver } from "./work.ts";
 
 /** The closed list of the topics' solvers, each by its name. */
 export const solvers: readonly Solver[] = [
@@ -192,6 +193,7 @@ export const solvers: readonly Solver[] = [
   fractionSolver,
   agesSolver,
   netSolver,
+  workSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

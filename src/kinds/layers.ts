@@ -5,7 +5,7 @@ import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colorsRu, counted, listRu, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
-import { type P, poly } from "../svg.ts";
+import { byCodeUnit, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
 
 /**
@@ -345,6 +345,41 @@ function placeWords(sheet: Layer, box: Box): string {
 function joinNames(names: string[]): string {
   if (names.length === 1) return names[0]!;
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * fromBehind is the pile as its back shows it: every sheet mirrored from left to right within the
+ * box of the pile, a triangle that points right pointing left, and the last sheet put down at the
+ * bottom.
+ */
+export function fromBehind(sheets: readonly Layer[]): Layer[] {
+  const box = boxOf(sheets);
+  return sheets
+    .map((sheet): Layer => {
+      const turn = sheet.turn ?? 0;
+      return {
+        ...sheet,
+        at: [box.x0 + box.x1 - sheet.at[0] - sheet.size[0], sheet.at[1]],
+        ...(turn % 180 === 0 ? {} : { turn: 360 - turn }),
+      };
+    })
+    .reverse();
+}
+
+/**
+ * wordKey names what the words tell of a pile with no labels, one name for piles whose words are
+ * the same: each sheet's shape, colour, way and place, and which of two that overlap lies on the
+ * other. The words tell no size and no measure, so two piles that differ in these alone have one
+ * name.
+ */
+export function wordKey(sheets: readonly Layer[]): string {
+  const box = boxOf(sheets);
+  const touch = overlaps(sheets);
+  const said = sheets.map((s) => `${s.color} ${shapeWord(s)} ${placeWords(s, box)}`);
+  const lying = sheets.flatMap((_, i) =>
+    said.slice(0, i).flatMap((under, j) => (touch[i]![j] ? [`${said[i]} on ${under}`] : [])),
+  );
+  return [...said, ...lying].sort(byCodeUnit).join("; ");
 }
 
 export const layers: Kind = {

@@ -126,21 +126,13 @@ test("a figure slot cannot answer is refused with its path", () => {
     refused({ ...(gallery[1] as object), pool: [1, 2, "A", 4, 5], facts: undefined }),
     ["pool[2]: A is no number to place"],
   );
-  assert.deepEqual(refused(gallery[6]), [
-    "slots[2]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[3]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[5]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[6]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[7]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[8]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-  ]);
   assert.deepEqual(refused(gallery[1], 9), ["givens: must be an object"]);
   assert.deepEqual(refused(gallery[1], { sum: -1, sums: 2 }), [
     "givens.sums: not a member of the givens of a magic figure",
     "givens.sum: must be from 0 to 99999",
   ]);
   assert.deepEqual(refused(gallery[1], undefined, { ask: "sum" }), [
-    "question.ask: must be one of slot",
+    "question.ask: must be one of slot, line-sum, largest-sum",
   ]);
 });
 

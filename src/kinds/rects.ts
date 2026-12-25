@@ -56,7 +56,9 @@ import {
  * - With a frame and no overlap, the parts tile the frame, a rectangle cut into rectangles.
  * - With no frame, the parts touch along their sides into one figure, its outline drawn bold.
  * - With overlap, the parts may lie over one another, see-through, as carpets on a floor (the
- *   frame, if any) or panes of glass.
+ *   frame, if any) or panes of glass. On a floor one part is enough — a carpet in a room, a pool
+ *   with a path round it, a window in a wall — and it leaves some of the floor bare; with no
+ *   floor there are two at least.
  * - With folds, the frame is a sheet, white on its front and back-coloured on its back, folded
  *   over along lines across it in stages drawn left to right, each stage's perimeter beneath it.
  *
@@ -65,7 +67,12 @@ import {
  * rectangles, drawn alike. A mark is a bracket along the outline with a length. whole gives,
  * written beneath the picture, the area or perimeter of the whole — the frame, or with no frame the
  * figure the parts make together — and, of parts that overlap, the area they cover, the area of
- * their overlaps, covered twice or more, and the bare area of the floor.
+ * their overlaps, covered twice or more, and the bare area of the floor. One part on a floor
+ * overlaps nothing, so it takes no whole.overlap. whole.square, true or left out, says that the
+ * frame — the whole rectangle, or the floor of overlap — is a square: the frame is drawn as many
+ * squares across as down and the facts make it one. Each side of the outline has a tick, two ticks
+ * where a part is a square too, so that the two are never taken for equal, and beneath stands "The
+ * whole is a square." or "The floor is a square.". The prover then knows its width is its height.
  */
 export type Label = number | "?";
 export type RectPart = {
@@ -92,7 +99,14 @@ export type RectsScene = {
   back?: ColorName;
   perimeters?: (Label | null)[];
   marks?: Mark[];
-  whole?: { area?: Label; perimeter?: Label; covered?: Label; overlap?: Label; bare?: Label };
+  whole?: {
+    area?: Label;
+    perimeter?: Label;
+    covered?: Label;
+    overlap?: Label;
+    bare?: Label;
+    square?: true;
+  };
   unit?: Unit;
   facts: { widths: number[]; heights: number[] };
 };
@@ -411,9 +425,14 @@ export function rectsOf(s: RectsScene): Rects {
     width: { length: widthOf(all.xs) },
     height: { length: heightOf(model, all.ys) },
   };
+  if (s.whole?.square)
+    model.equations.push({
+      form: plus(whole.width.length, whole.height.length, Frac.of(-1)),
+      c: Frac.of(0),
+    });
   show("whole.area", s.whole?.area, whole.area);
   show("whole.perimeter", s.whole?.perimeter, whole.perimeter);
-  const keeps: [keyof NonNullable<RectsScene["whole"]>, (k: number) => boolean][] = [
+  const keeps: ["covered" | "overlap" | "bare", (k: number) => boolean][] = [
     ["covered", (k) => k > 0],
     ["overlap", (k) => k > 1],
     ["bare", (k) => k === 0],
@@ -569,6 +588,8 @@ function checkCover(s: RectsScene, mode: Mode, problems: Problems): void {
       const own = squaresOf(p).some(([x, y]) => cover[y]![x] === 1);
       if (!own) problems.push(`parts[${i}]: lies wholly under other parts; none of it shows alone`);
     });
+    if (parts.length === 1 && !cover.some((row) => row.includes(0)))
+      problems.push("parts[0].at: covers the whole floor; one part leaves some of the floor bare");
     return;
   }
   const owner = Array.from({ length: h }, () => Array.from({ length: w }, () => -1));
@@ -810,11 +831,15 @@ function sizeWords(r: Rects, i: number): string {
 }
 
 /**
- * checkTruth holds the picture to the facts — each label, each square, each twin like the first
- * of its twins, turned as drawn — and the "?" to what the other labels fix.
+ * checkTruth holds the picture to the facts — each label, each square, the whole too, each twin
+ * like the first of its twins, turned as drawn — and the "?" to what the other labels fix.
  */
 function checkTruth(s: RectsScene, problems: Problems): void {
   const r = rectsOf(s);
+  if (s.whole?.square) {
+    const [w, h] = [r.whole.width, r.whole.height].map((q) => truthOf(r.model, q));
+    if (!w!.eq(h!)) problems.push(`whole.square: the facts make it ${w} by ${h}, no square`);
+  }
   (s.parts ?? []).forEach((p, i) => {
     const size = () => sizeWords(r, i);
     if (p.square && !truthOf(r.model, r.parts[i]!.width).eq(truthOf(r.model, r.parts[i]!.height)))
@@ -849,6 +874,36 @@ function checkTruth(s: RectsScene, problems: Problems): void {
     problems.push(`${ask.path}: the labels shown do not fix the "?"; show one more length or area`);
 }
 
+/** checkWhole reads the labels of the whole, and whether it is a square, for parts of a mode. */
+function checkWhole(s: Obj, mode: Mode, problems: Problems): void {
+  if (!isObj(s.whole)) {
+    problems.push('whole: must be the labels of the whole, as {"perimeter": 40}');
+    return;
+  }
+  const labels = ["area", "perimeter", "covered", "overlap", "bare"];
+  only(s.whole, [...labels, "square"], "whole", problems, "the labels of the whole");
+  for (const m of labels)
+    if (s.whole[m] !== undefined) checkLabel(s.whole[m], `whole.${m}`, problems);
+  for (const m of ["covered", "overlap", "bare"])
+    if (s.whole[m] !== undefined && mode !== "overlap")
+      problems.push(`whole.${m}: belongs to parts that overlap; give overlap: true`);
+  if (s.whole.bare !== undefined && !s.frame)
+    problems.push("whole.bare: is the floor no part covers, and there is no floor; give a frame");
+  if (mode === "overlap" && s.whole.overlap !== undefined && (s.parts as unknown[]).length === 1)
+    problems.push("whole.overlap: is where parts lie over one another, and there is one part");
+  if (s.whole.square === undefined) return;
+  if (s.whole.square !== true) problems.push("whole.square: must be true, or left out");
+  else if (!s.frame)
+    problems.push("whole.square: is said of the frame, a rectangle or a floor; give a frame");
+  else {
+    const [w, h] = s.frame as [number, number];
+    if (w !== h)
+      problems.push(
+        `whole.square: is drawn ${w} by ${h} squares of the grid; a square is drawn as many across as down`,
+      );
+  }
+}
+
 function checkParts(s: Obj, problems: Problems): void {
   const before = problems.length;
   if (s.frame !== undefined) {
@@ -863,7 +918,9 @@ function checkParts(s: Obj, problems: Problems): void {
     if (s[m] !== undefined) problems.push(`${m}: belongs to folds; parts are not folded`);
   if (s.overlap !== undefined && s.overlap !== true)
     problems.push("overlap: must be true, or left out");
-  const least = s.overlap === true || s.frame !== undefined ? 2 : 1;
+  // A frame is cut into two parts at least, and with no floor two lie over each other; one part
+  // makes a figure, or lies on a floor.
+  const least = (s.overlap === true) === (s.frame !== undefined) ? 1 : 2;
   const parts = list(s.parts, "parts", problems, least, mostParts).map((p, i) =>
     checkPart(p, `parts[${i}]`, problems),
   );
@@ -880,23 +937,7 @@ function checkParts(s: Obj, problems: Problems): void {
   checkTwins(scene, problems);
   checkCover(scene, mode, problems);
   if (problems.length > before) return;
-  if (s.whole !== undefined) {
-    if (!isObj(s.whole))
-      problems.push('whole: must be the labels of the whole, as {"perimeter": 40}');
-    else {
-      const labels = ["area", "perimeter", "covered", "overlap", "bare"];
-      only(s.whole, labels, "whole", problems, "the labels of the whole");
-      for (const m of labels)
-        if (s.whole[m] !== undefined) checkLabel(s.whole[m], `whole.${m}`, problems);
-      for (const m of ["covered", "overlap", "bare"])
-        if (s.whole[m] !== undefined && mode !== "overlap")
-          problems.push(`whole.${m}: belongs to parts that overlap; give overlap: true`);
-      if (s.whole.bare !== undefined && !s.frame)
-        problems.push(
-          "whole.bare: is the floor no part covers, and there is no floor; give a frame",
-        );
-    }
-  }
+  if (s.whole !== undefined) checkWhole(s, mode, problems);
   const size = sizeOf(scene);
   checkMarks(scene, size, shapeOf(scene), problems);
   if (problems.length > before) return;
@@ -1220,6 +1261,12 @@ function wholeRu(s: RectsScene): string {
   return s.overlap ? "пола" : "всего прямоугольника";
 }
 
+/** squareLine writes that the whole is a square, as it stands beneath the picture. */
+function squareLine(s: RectsScene, lang: Lang): string {
+  if (lang === "ru") return s.overlap ? "Пол — квадрат." : "Весь прямоугольник — квадрат.";
+  return `${capital(wholeOf(s))} is a square.`;
+}
+
 /** overlapsRu names what the parts cover twice or more in Russian, in the genitive. */
 const overlapsRu = (s: RectsScene) =>
   (s.parts ?? []).length === 2 ? "общей части" : "общих частей";
@@ -1249,6 +1296,7 @@ function twinWordsRu(s: RectsScene, at: readonly number[]): string {
 function wholeLinesRu(s: RectsScene): string[] {
   const w = s.whole ?? {};
   const out = twinGroups(s.parts ?? []).map((at) => `${capital(twinWordsRu(s, at))}.`);
+  if (w.square) out.push(squareLine(s, "ru"));
   const area = (v: Label) => labelIn(areaText(s, v), "ru");
   if (w.area !== undefined) out.push(`Площадь ${wholeRu(s)}: ${area(w.area)}`);
   if (w.perimeter !== undefined)
@@ -1267,6 +1315,7 @@ function wholeLines(s: RectsScene, lang: Lang): string[] {
     const words = twinWords(s, at);
     if (words) out.push(`${capital(words)}.`);
   }
+  if (w.square) out.push(squareLine(s, "en"));
   if (w.area !== undefined) out.push(`Area of ${wholeOf(s)}: ${areaText(s, w.area)}`);
   if (w.perimeter !== undefined)
     out.push(`Perimeter of ${wholeOf(s)}: ${lengthText(s, w.perimeter)}`);
@@ -1449,6 +1498,53 @@ function drawTicks(pen: Pen, x: number, y: number, side: number): void {
   pen.el("path", { d, stroke: ink, "stroke-width": 2, "stroke-linecap": "round", class: "tick" });
 }
 
+/** wholeTicks is how many ticks each side of a square whole has: more than a square part's one. */
+const wholeTicks = (s: RectsScene) => ((s.parts ?? []).some((p) => p.square) ? 2 : 1);
+
+/**
+ * tickAt is where the ticks of a square whole stand along its top and bottom, axis 0, or its left
+ * and right, axis 1, in squares of the grid: at the middle, or beside it where a cut meets one of
+ * the two sides there or a square part has a tick of its own, so that no tick is taken for the end
+ * of a cut or for a part's. Cuts and the parts' ticks stand at halves of a square, so a quarter is
+ * always free.
+ */
+function tickAt(s: RectsScene, axis: 0 | 1): number {
+  const [size] = sizeOf(s);
+  const taken = (s.parts ?? []).flatMap(({ at, square }) => {
+    const [near, low] = [at[axis], at[1 - axis]!];
+    if (low > 0 && low + at[3 - axis]! < size) return [];
+    const far = near + at[axis + 2]!;
+    return square ? [near, far, (near + far) / 2] : [near, far];
+  });
+  const middle = size / 2;
+  const free = [middle, middle - 0.5, middle + 0.5].find((x) => !taken.includes(x));
+  return free ?? middle - 0.25;
+}
+
+/** drawWholeTicks draws the ticks across the sides of a whole that is a square. */
+function drawWholeTicks(pen: Pen, s: RectsScene, u: number, dx: number, dy: number): void {
+  const places = [tickAt(s, 0) * u, tickAt(s, 1) * u];
+  const count = wholeTicks(s);
+  const side = sizeOf(s)[0] * u;
+  const t = 6;
+  const d: string[] = [];
+  for (let k = 0; k < count; k++) {
+    const off = (k - (count - 1) / 2) * 5;
+    const [x, y] = [dx + places[0]! + off, dy + places[1]! + off];
+    for (const at of [0, side]) {
+      d.push(`M${n(x)} ${n(dy + at - t)}L${n(x)} ${n(dy + at + t)}`);
+      d.push(`M${n(dx + at - t)} ${n(y)}L${n(dx + at + t)} ${n(y)}`);
+    }
+  }
+  pen.el("path", {
+    d: d.join(""),
+    stroke: ink,
+    "stroke-width": 2,
+    "stroke-linecap": "round",
+    class: "tick",
+  });
+}
+
 /** outlinePath is the bold edge of the squares a picture covers, piece by piece. */
 function outlinePath(shape: boolean[][], u: number, dx: number, dy: number): string {
   const at = (x: number, y: number) => shape[y]?.[x] === true;
@@ -1521,6 +1617,7 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
       "stroke-linecap": "round",
       class: "outline",
     });
+  if (s.whole?.square) drawWholeTicks(pen, s, u, dx, dy);
   drawInk(pen, layout, dx, dy);
   return { width: layout.bounds.w + 2 * margin, height: layout.bounds.h + 2 * margin };
 }
@@ -1680,11 +1777,14 @@ function sayWhole(s: RectsScene): string[] {
   const of = wholeOf(s) === "the whole" ? "the whole rectangle" : wholeOf(s);
   const w = s.whole ?? {};
   const out = twinGroups(s.parts ?? []).flatMap((at) => twinWords(s, at) ?? []);
+  if (w.square) out.push(`${of} is a square`);
   if (w.area !== undefined) out.push(`the area of ${of} is ${areaWords(s, w.area)}`);
   if (w.perimeter !== undefined)
     out.push(`the perimeter of ${of} is ${lengthWords(s, w.perimeter)}`);
   if (w.covered !== undefined)
-    out.push(`the area the rectangles cover is ${areaWords(s, w.covered)}`);
+    out.push(
+      `the area the ${s.parts!.length === 1 ? "rectangle covers" : "rectangles cover"} is ${areaWords(s, w.covered)}`,
+    );
   if (w.overlap !== undefined)
     out.push(`the area of ${overlapsOf(s)}, covered twice or more, is ${areaWords(s, w.overlap)}`);
   if (w.bare !== undefined) out.push(`the bare area of the floor is ${areaWords(s, w.bare)}`);
@@ -1700,18 +1800,25 @@ function describeParts(s: RectsScene): string {
   const grid = `${cols} ${cols === 1 ? "column" : "columns"} and ${rows} ${rows === 1 ? "row" : "rows"}`;
   const keeps =
     "which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top";
+  const lone = `A floor with 1 rectangle on it, not drawn to scale. The sides of the rectangle and of the floor make a grid of ${grid}, ${keeps}; the floor covers the whole grid.`;
   const opening =
     mode === "split"
       ? `A rectangle, not drawn to scale, cut into ${parts.length} parts. Its cuts make a grid of ${grid}, ${keeps}.`
       : mode === "figure"
         ? `A figure of ${parts.length === 1 ? "1 part" : `${parts.length} parts`} that touch along their sides, not drawn to scale, its outline bold. Their sides make a grid of ${grid}, ${keeps}.`
-        : `${s.frame ? "A floor with " : ""}${parts.length} see-through rectangles that may lie over one another, not drawn to scale${s.frame ? ", on the floor" : ""}. Their sides${s.frame ? " and the floor's" : ""} make a grid of ${grid}, ${keeps}${s.frame ? "; the floor covers the whole grid" : ""}.`;
+        : parts.length === 1
+          ? lone
+          : `${s.frame ? "A floor with " : ""}${parts.length} see-through rectangles that may lie over one another, not drawn to scale${s.frame ? ", on the floor" : ""}. Their sides${s.frame ? " and the floor's" : ""} make a grid of ${grid}, ${keeps}${s.frame ? "; the floor covers the whole grid" : ""}.`;
   const out = [opening];
   out.push(`${capital(parts.map((p, i) => sayPart(s, c, p, i)).join("; "))}.`);
   const squares = parts.filter((p) => p.square).length;
   if (squares > 0)
     out.push(
       `${squares === 1 ? "The square has" : "Each square has"} a tick on each side, to show its sides are equal.`,
+    );
+  if (s.whole?.square)
+    out.push(
+      `${s.overlap ? "The floor" : "The whole rectangle"} has ${wholeTicks(s) === 1 ? "a tick" : "two ticks"} on each side, to show its sides are equal.`,
     );
   if (s.marks) {
     const shape = shapeOf(s);
@@ -1834,10 +1941,13 @@ function sayMarksRu(s: RectsScene, c: Cuts, stage: string): string[] {
 function sayWholeRu(s: RectsScene): string[] {
   const w = s.whole ?? {};
   const out = twinGroups(s.parts ?? []).map((at) => twinWordsRu(s, at));
+  if (w.square) out.push(s.overlap ? "пол — квадрат" : "весь прямоугольник — квадрат");
   if (w.area !== undefined) out.push(`площадь ${wholeRu(s)} — ${areaRu(s, w.area)}`);
   if (w.perimeter !== undefined) out.push(`периметр ${wholeRu(s)} — ${lengthRu(s, w.perimeter)}`);
   if (w.covered !== undefined)
-    out.push(`площадь, покрытая прямоугольниками, — ${areaRu(s, w.covered)}`);
+    out.push(
+      `площадь, покрытая ${s.parts!.length === 1 ? "прямоугольником" : "прямоугольниками"}, — ${areaRu(s, w.covered)}`,
+    );
   if (w.overlap !== undefined)
     out.push(
       `площадь ${overlapsRu(s)}, где прямоугольники лежат друг на друге, — ${areaRu(s, w.overlap)}`,
@@ -1859,7 +1969,9 @@ function describePartsRu(s: RectsScene): string {
     split: `Прямоугольник, нарисованный не в масштабе, разрезан на ${counted(k, partRu)}. Линии разрезов образуют сетку из ${grid}; ${keeps}.`,
     figure: `Фигура из ${ofRu(k, partRu)}${k === 1 ? "" : ", которые касаются сторонами"}, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из ${grid}; ${keeps}.`,
     overlap: s.frame
-      ? `Пол, на нём ${carpets}, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
+      ? k === 1
+        ? `Пол, на нём 1 прямоугольник; рисунок не в масштабе. Стороны прямоугольника и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
+        : `Пол, на нём ${carpets}, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
       : `${capital(carpets)}, которые могут лежать друг на друге; рисунок не в масштабе. Их стороны образуют сетку из ${grid}; ${keeps}.`,
   }[modeOf(s) as "split" | "figure" | "overlap"];
   const squares = parts.filter((p) => p.square).length;
@@ -1871,6 +1983,11 @@ function describePartsRu(s: RectsScene): string {
       : [
           `${squares === 1 ? "У квадрата" : "У каждого квадрата"} на каждой стороне чёрточка: его стороны равны.`,
         ]),
+    ...(s.whole?.square
+      ? [
+          `${s.overlap ? "У пола" : "У всего прямоугольника"} на каждой стороне ${wholeTicks(s) === 1 ? "чёрточка" : "две чёрточки"}: его стороны равны.`,
+        ]
+      : []),
     ...sayMarksRu(s, c, ""),
     ...sayWholeRu(s),
   ].join(" ");

@@ -445,5 +445,104 @@
       { "label": "Max", "thing": "person.boy" }
     ],
     "all": { "neighbours": "liars" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "half-true",
+    "prize": "thing.key",
+    "items": [
+      {
+        "label": "Ada",
+        "thing": "person.girl",
+        "says": [{ "prize": "not-here" }, { "prize": "not-in", "at": "Bo" }]
+      },
+      {
+        "label": "Bo",
+        "thing": "person.boy",
+        "says": [{ "prize": "in", "at": "Ada" }, { "prize": "in", "at": "Cy" }]
+      },
+      {
+        "label": "Cy",
+        "thing": "person.girl",
+        "says": [{ "prize": "not-here" }, { "prize": "in", "at": "Di" }]
+      },
+      {
+        "label": "Di",
+        "thing": "person.boy",
+        "says": [{ "prize": "in", "at": "Ada" }, { "prize": "here" }]
+      }
+    ],
+    "facts": { "prize": "Ada" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "half-true",
+    "racers": ["Dot", "Pip", "Kit", "Mo"],
+    "items": [
+      {
+        "label": "Ada",
+        "thing": "person.girl",
+        "says": [{ "place": 4, "of": "Kit" }, { "place": 2, "of": "Pip" }]
+      },
+      {
+        "label": "Leo",
+        "thing": "person.boy",
+        "says": [{ "place": 3, "of": "Kit" }, { "place": 1, "of": "Mo" }]
+      },
+      {
+        "label": "Mia",
+        "thing": "person.girl",
+        "says": [{ "place": 3, "of": "Dot" }, { "place": 4, "of": "Mo" }]
+      }
+    ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      {
+        "label": "Ned",
+        "thing": "person.boy",
+        "says": { "and": [{ "is": "liar", "of": "Ola" }, { "is": "liar", "of": "Pia" }] }
+      },
+      {
+        "label": "Ola",
+        "thing": "person.girl",
+        "says": { "or": [{ "is": "liar", "of": "Ned" }, { "is": "liar", "of": "Pia" }] }
+      },
+      { "label": "Pia", "thing": "person.girl", "says": { "is": "liar", "of": "Ola" } }
+    ],
+    "facts": { "liars": ["Ned", "Pia"] }
+  },
+  {
+    "kind": "signs",
+    "rule": "one-true",
+    "prize": "thing.key",
+    "items": [
+      {
+        "label": "1",
+        "says": { "or": [{ "prize": "in", "at": "2" }, { "prize": "in", "at": "3" }] }
+      },
+      { "label": "2", "says": { "prize": "not-here" } },
+      { "label": "3", "says": { "prize": "in", "at": "1" } }
+    ],
+    "facts": { "prize": "2" }
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "Ada", "thing": "person.girl", "says": { "liars": 1, "least": true } },
+      { "label": "Bo", "thing": "person.boy", "says": { "liars": 2, "least": true } },
+      { "label": "Cy", "thing": "person.girl", "says": { "liars": 3, "least": true } },
+      { "label": "Di", "thing": "person.boy", "says": { "liars": 4, "least": true } },
+      { "label": "Eva", "thing": "person.girl", "says": { "liars": 5, "least": true } },
+      { "label": "Fin", "thing": "person.boy", "says": { "liars": 6, "least": true } }
+    ],
+    "facts": { "liars": ["Di", "Eva", "Fin"] }
   }
 ]

@@ -726,5 +726,152 @@
         "unless": 0
       }
     ]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.girl",
+        "label": "Ann"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Ben"
+      },
+      {
+        "thing": "person.girl",
+        "label": "Kim"
+      },
+      {
+        "thing": "person.boy",
+        "label": "Leo"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.bear",
+        "weight": 60
+      },
+      {
+        "thing": "animal.bear",
+        "weight": 60
+      },
+      {
+        "thing": "animal.beaver",
+        "weight": 30
+      },
+      {
+        "thing": "animal.beaver",
+        "weight": 30
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "limit": 60
+    }
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "animal.bear",
+        "weight": 60
+      },
+      {
+        "thing": "animal.bear",
+        "weight": 60
+      },
+      {
+        "thing": "animal.beaver",
+        "weight": 30
+      },
+      {
+        "thing": "animal.beaver",
+        "weight": 30
+      }
+    ],
+    "boat": {
+      "seats": 2,
+      "limit": 60
+    },
+    "log": [[2, 3], [2], [0]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tomas",
+        "rows": true
+      },
+      {
+        "thing": "animal.dog",
+        "label": "Bop"
+      },
+      {
+        "thing": "animal.cat",
+        "label": "Fip"
+      },
+      {
+        "thing": "animal.hen",
+        "label": "Mip"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ],
+    "log": [[0, 2], [0], [0, 1], [0], [0, 3]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      {
+        "thing": "person.boy",
+        "label": "Tomas",
+        "rows": true
+      },
+      {
+        "thing": "animal.dog",
+        "label": "Bop"
+      },
+      {
+        "thing": "animal.cat",
+        "label": "Fip"
+      },
+      {
+        "thing": "animal.hen",
+        "label": "Mip"
+      }
+    ],
+    "boat": {
+      "seats": 2
+    },
+    "rules": [
+      {
+        "apart": [1, 2],
+        "unless": 0
+      },
+      {
+        "apart": [2, 3],
+        "unless": 0
+      }
+    ],
+    "log": [[0, 2], [0], [0, 1], [0, 2]]
   }
 ]

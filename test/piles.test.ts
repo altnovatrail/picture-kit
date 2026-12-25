@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   cellName,
   heapOf,
@@ -15,10 +16,12 @@ import {
   startOf,
   wins,
 } from "../src/kinds/piles.ts";
+import { type Say, tongueOf } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
-import { Pen } from "../src/pen.ts";
+import { Pen, textWidth } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -342,5 +345,113 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
         p.piles!.reduce((all, x) => all + x.count, 0),
         `example ${i}`,
       );
+  }
+});
+
+// The Russian words and the narrow sheet.
+
+const ru: Say = { lang: "ru", texts: { Ian: "Иан", Oli: "Оли", Heap: "Куча" } };
+const narrow: Say = { sheet: "narrow" };
+
+test("the Russian words give the game, its position and its rule, and the card says the rule too", () => {
+  const words: [number, string][] = [
+    [
+      0,
+      "Кучка, в ней 5 ракушек. Один ход: 1 или 2 ракушки из кучки. Кому достанется последняя ракушка, тот выигрывает. Мия и Том ходят по очереди; начинает Мия.",
+    ],
+    [
+      25,
+      "3 кучки, в них зелёные шарики; слева направо: в кучке X — 2, в кучке Y — 3 и в кучке Z — 4. Один ход: любое число зелёных шариков из одной кучки. Кому достанется последний зелёный шарик, тот проигрывает. Два игрока ходят по очереди.",
+    ],
+    [
+      28,
+      "Полоска из 12 клеток, пронумерованных слева направо от 1 до 12. На клетке 2 — кролик, а на последней клетке, 12, — звезда. Один ход: кролик сдвигается вправо на 1, 2 или 3 клетки. Выигрывает тот, кто попадёт на звезду. Кофи и Лена ходят по очереди; начинает Кофи.",
+    ],
+    [
+      30,
+      "Доска, 6 рядов и 6 столбцов: столбцы слева направо от a до f, ряды снизу вверх от 1 до 6. На f4 стоит ладья, а на a1, в левом нижнем углу, — звезда. Один ход: ладья идёт на любое число клеток влево или вниз. Выигрывает тот, кто попадёт на звезду. Ада и Хьюго ходят по очереди; начинает Ада.",
+    ],
+    [
+      31,
+      "Целая плитка шоколада: 3 ряда по 7 долек, между дольками бороздки. Один ход: разломить один кусок по бороздке на два. Кто не может сделать ход, тот проигрывает. Мила и Омар ходят по очереди; начинает Мила.",
+    ],
+  ];
+  for (const [i, want] of words) assert.equal(describe(gallery[i], ru), want, `example ${i}`);
+  assert.equal(
+    describe(scene({ game: "piles", piles: [{ count: 1, label: "Heap" }], take: [1] }), ru).split(
+      ".",
+    )[1],
+    " Один ход: 1 камень из кучки",
+  );
+  assert.match(describe(scene({ game: "bar", bar: { rows: 1, columns: 6 } }), ru), /6 долек/);
+  for (const piece of ["king", "queen"])
+    assert.match(
+      describe(scene({ game: "board", board: { rows: 5, columns: 4, piece, at: [4, 5] } }), ru),
+      piece === "king" ? /на d5 стоит король/i : /на d5 стоит ферзь/i,
+    );
+  const two = drawnWords(render(gallery[29], noto, ru).svg);
+  for (const line of [
+    "Один ход: любое число пуговиц из одной кучки.",
+    "Кому достанется последняя пуговица, тот выигрывает.",
+    "Амир и София ходят по очереди; начинает Амир.",
+    "кучка A",
+    "кучка B",
+  ])
+    assert.ok(two.includes(line), `${line}: ${JSON.stringify(two)}`);
+});
+
+test("every example speaks Russian on both sheets, with no word left in English", () => {
+  for (const [i, s] of gallery.entries())
+    for (const say of [ru, { ...ru, ...narrow }]) {
+      assert.deepEqual(check(s, say), [], `example ${i}`);
+      const r = render(s, noto, say);
+      assert.deepEqual(latin(r.alt), [], `example ${i}`);
+      assert.deepEqual(latin(drawnWords(r.svg).join(" ")), [], `example ${i}`);
+    }
+});
+
+test("a pile's own label too long in Russian is refused with its path, and one just as long is not", () => {
+  const labelled = scene({ game: "piles", piles: [{ count: 3, label: "Heap" }] });
+  assert.deepEqual(check(labelled, { lang: "ru", texts: { Heap: "Кучкаа" } }), []);
+  assert.deepEqual(check(labelled, { lang: "ru", texts: { Heap: "Кучищаа" } }), [
+    'piles[0].label: "Кучищаа" has more than 6 characters in ru; give a shorter one',
+  ]);
+});
+
+test("a narrow sheet holds every game within a phone, and the words tell of piles in several rows", () => {
+  for (const [i, s] of gallery.entries())
+    for (const say of [narrow, { ...ru, ...narrow }])
+      assert.ok(render(s, noto, say).width <= 424, `example ${i}`);
+  assert.match(
+    describe(gallery[17], narrow),
+    /^4 piles of coins, in 2 rows, read row by row, left to right: pile A has 4, pile B has 1,/,
+  );
+  assert.match(describe(gallery[17], { ...ru, ...narrow }), /2 ряда, в каждом слева направо/);
+  // Two small piles stand side by side, and the words are those of a wide sheet.
+  assert.equal(describe(gallery[8], narrow), describe(gallery[8]));
+});
+
+test("a strip of up to 20 cells keeps its numbers and its counter readable on a phone", () => {
+  for (let cells = 3; cells <= 20; cells++) {
+    const strip = scene({ game: "strip", strip: { cells, at: cells - 1 }, take: [1] });
+    assert.deepEqual(check(strip, narrow), []);
+    const pen = new Pen(new Set(), tongueOf(narrow));
+    const { width } = piles.draw(strip, pen);
+    assert.ok(width <= 424, `${cells} cells: ${width} wide`);
+    const svg = pen.markup();
+    const k = Math.min(1, 358 / width);
+    assert.ok(pen.least * k >= 9, `${cells} cells: ${pen.least * k} px`);
+    assert.equal(parts(svg, "cell"), cells);
+    // The numbers stand a gap apart, every one of them.
+    const at = [...svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>(\d+)<\/text>/g)];
+    assert.deepEqual(
+      at.map((m) => Number(m[3])),
+      Array.from({ length: cells }, (_, i) => i + 1),
+    );
+    for (let i = 1; i < at.length; i++) {
+      const half = (m: RegExpMatchArray) => textWidth(m[3]!, Number(m[2])) / 2;
+      const gap = Number(at[i]![1]) - Number(at[i - 1]![1]) - half(at[i]!) - half(at[i - 1]!);
+      assert.ok(gap >= 3, `${cells} cells: ${gap} px before ${i + 1}`);
+    }
   }
 });

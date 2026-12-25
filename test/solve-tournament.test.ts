@@ -49,6 +49,9 @@ const tasks: [number, object, Value, Option[]][] = [
   [9, { ask: "most", of: "Ned" }, number(2), numbers(1, 1.5, 2.5, 3)],
   [10, result, number(0.5), [...numbers(0, 1, 1.5), undecided]],
   [11, result, text("1:1"), [...texts("0:0", "1:2", "2:1"), undecided]],
+  [12, { ask: "games" }, number(10), numbers(5, 15, 20, 25)],
+  [13, { ask: "games-left" }, number(9), numbers(6, 15, 18, 24)],
+  [14, { ask: "games-left" }, number(2), numbers(1, 3, 4, 6)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
@@ -191,4 +194,70 @@ test("the reads cover every fact: the teams, each cell written, and the points a
     "goals[3]",
   ]);
   assert.deepEqual(ask(gallery[4], { ask: "games" }).reads, ["teams"]);
+});
+
+/** round is a table of results of teams A, B, … with the games shown a win of the first named. */
+const round = (teams: number, games: [number, number][], both = true): TournamentScene => {
+  const cells: (string | null)[][] = Array.from({ length: teams }, () => Array(teams).fill(null));
+  for (const [i, j] of games) {
+    cells[i]![j] = "W";
+    if (both) cells[j]![i] = "L";
+  }
+  return {
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "results",
+    teams: [..."ABCDEF"].slice(0, teams),
+    cells,
+  } as TournamentScene;
+};
+const left = { ask: "games-left" };
+
+test("the games left are the pairs of teams no cell shows, by a count of its own over every size", () => {
+  for (let teams = 3; teams <= 6; teams++) {
+    const pairs: [number, number][] = [];
+    for (let i = 0; i < teams; i++) for (let j = i + 1; j < teams; j++) pairs.push([i, j]);
+    for (let shown = 1; shown < pairs.length; shown++) {
+      // The games shown are taken from the end and by both sides in turn, so no corner is favoured.
+      const games = pairs
+        .slice(-shown)
+        .map(([i, j], k): [number, number] => (k % 2 ? [i, j] : [j, i]));
+      for (const both of [true, false])
+        assert.deepEqual(
+          answer(round(teams, games, both), left),
+          number(pairs.length - shown),
+          `${teams} teams, ${shown} shown`,
+        );
+      assert.deepEqual(
+        answer({ ...round(teams, games), playing: true }, left),
+        number(pairs.length - shown),
+      );
+    }
+  }
+  // More empty games than the other questions can try are no hindrance to a count.
+  const one = round(6, [[0, 1]]);
+  assert.deepEqual(answer(one, left), number(14));
+  refuses(one, { ask: "total" }, undefined, "question.ask: total tries every way");
+});
+
+test("games-left refuses a table that shows every game, none, a question mark or totals", () => {
+  const all: [number, number][] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ];
+  refuses(round(3, all), left, undefined, "cells: games-left counts the games not shown");
+  refuses(round(3, []), left, undefined, "cells: games-left needs some games shown");
+  refuses(round(3, [[0, 1]]), { ...left, of: "A" }, undefined, "question.of: not a member");
+  refuses(round(3, [[0, 1]]), left, { teams: 3 }, "givens.teams: not a member");
+  const asked = round(3, [[0, 1]]);
+  asked.cells[0]![2] = "?";
+  refuses(asked, left, undefined, "question.ask: games-left counts the games not shown");
+  refuses(
+    { ...round(3, [[0, 1]]), points: [3, null, null] },
+    left,
+    undefined,
+    "points: games-left reads the games alone",
+  );
+  refuses(gallery[5], left, undefined, "points: games-left reads the games alone");
 });

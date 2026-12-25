@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { graph, nodeNames } from "../src/kinds/graph.ts";
 import {
   bezier,
@@ -12,9 +13,11 @@ import {
   tangent,
   toCurve,
 } from "../src/kinds/graph-parts.ts";
+import { tongueOf } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -376,4 +379,109 @@ test("the layout refuses what it cannot draw well: crowded nodes, edges through 
   assert.deepEqual(refuse(variant(towns, (s) => ((s.edges as Obj[])[0]!.to = "Z"))), [
     "edges[0].to: must name a node by its id: A, B, C, D",
   ]);
+});
+
+test("labels: false leaves out the names beside dots, and the words keep them", () => {
+  // Four slanting lines at a dot leave no room for its name.
+  const across: Obj = {
+    kind: "graph",
+    nodes: [
+      { id: "1", at: [0, 0], look: "dot" },
+      { id: "2", at: [3, 0], look: "dot" },
+      { id: "3", at: [1.5, 1.5], look: "dot" },
+      { id: "4", at: [0, 3], look: "dot" },
+      { id: "5", at: [3, 3], color: "red" },
+    ],
+    edges: ["1-3", "2-3", "3-4", "3-5", "1-2", "4-5"].map((e) => ({ from: e[0], to: e[2] })),
+  };
+  const bare = { ...across, labels: false };
+  const { svg } = paint(bare);
+  assert.equal(drawn(svg, "name"), 0);
+  assert.equal(drawn(svg, "node"), 5);
+  // The circle keeps its own.
+  assert.deepEqual(drawnWords(svg), ["5"]);
+  assert.equal(graph.describe(bare), graph.describe(across));
+  assert.match(graph.describe(bare), /^5 points: 1, 2, 3, 4 and 5 \(red\)\. 6 lines: /);
+  assert.equal(paint({ ...plain, labels: true }).svg, paint(plain).svg);
+  assert.deepEqual(refuse({ ...plain, labels: "no" }), ["labels: must be true or false"]);
+});
+
+const ru = { lang: "ru", texts: { Isle: "Остров", Hut: "Избушка" } } as const;
+
+test("the words say every node, edge, mark, way and highlight in Russian", () => {
+  assert.equal(
+    describe(towns, ru),
+    "4 точки на воде: дом A, остров Остров, C и D (красная). 5 соединений: мост A – Остров, с подписью 3; синяя линия Остров → C, только в одну сторону; пунктирная линия C – D; линия D – C, со знаком вопроса; линия A – D, с подписью 4. Выделено: A – Остров и A – D.",
+  );
+  assert.equal(
+    describe(plain, ru),
+    "3 точки: P, Q (зелёная) и знак вопроса. 3 линии: P – Q; Q – знак вопроса; знак вопроса – P.",
+  );
+  assert.equal(
+    describe(
+      {
+        kind: "graph",
+        nodes: [
+          { id: "A", at: [0, 0], look: "nature.tree" },
+          { id: "B", at: [5, 0], look: "nature.tree", label: "?" },
+        ],
+      },
+      ru,
+    ),
+    "2 места: дерево A и дерево со знаком вопроса. Линий между ними нет.",
+  );
+  const pair = (edge: object) => ({
+    kind: "graph",
+    nodes: [
+      { id: "A", at: [0, 0], look: "dot" },
+      { id: "B", at: [5, 0], look: "dot" },
+    ],
+    edges: [{ from: "A", to: "B", ...edge }],
+  });
+  assert.match(describe(pair({ style: "bridge" }), ru), /^2 точки: A и B\. 1 мост: A – B\.$/);
+  assert.match(
+    describe(pair({ style: "dashed", color: "red", label: "25 m" }), ru),
+    / 1 пунктирная линия: красная A – B, с подписью 25 м\.$/,
+  );
+});
+
+test("every example draws and says itself in Russian, on a phone's sheet too, its words legible", () => {
+  for (const [i, scene] of examples("graph").entries())
+    for (const sheet of ["wide", "narrow"] as const) {
+      const at = `example ${i}, ${sheet}`;
+      assert.deepEqual(check(scene, { ...ru, sheet }), [], at);
+      const said = render(scene, noto, { ...ru, sheet });
+      assert.deepEqual(latin(said.alt), [], at);
+      assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], at);
+      const pen = new Pen(new Set(), tongueOf({ ...ru, sheet }));
+      const { width } = graph.draw(scene as Obj, pen);
+      if (pen.least < Number.POSITIVE_INFINITY)
+        assert.ok((pen.least * 358) / Math.max(358, width) >= 9, at);
+    }
+});
+
+test("the names and labels a scene writes are drawn in Russian, and refused where they do not fit", () => {
+  const drawnRu = render(towns, noto, ru).svg;
+  assert.deepEqual(drawnWords(drawnRu).sort(), ["3", "4", "?", "A", "C", "D", "Остров"].sort());
+  const hut = {
+    ...plain,
+    nodes: [{ id: "P", at: [0, 0], label: "Hut" }, ...(plain.nodes as Obj[]).slice(1)],
+  };
+  assert.deepEqual(check(hut), []);
+  assert.deepEqual(check(hut, ru), ["nodes[0].label: at most 3 characters, with its labels in ru"]);
+  const row = {
+    kind: "graph",
+    nodes: ["X", "Y", "Z"].map((id, i) => ({ id, at: [2 * i, 0], look: "dot" })),
+    edges: [
+      { from: "X", to: "Y", label: "Hut" },
+      { from: "Y", to: "Z" },
+    ],
+  };
+  assert.deepEqual(check(row), []);
+  assert.deepEqual(check(row, { lang: "ru", texts: { Hut: "Большая избушка" } }), [
+    "edges[0]: X and Y stand too close for an edge with a label, with its labels in ru",
+    "edges[0].label: its tag covers X, with its labels in ru",
+    "edges[0].label: its tag covers Y, with its labels in ru",
+  ]);
+  assert.match(check(towns, { lang: "ru" })[0]!, /"Isle": no words in ru/);
 });

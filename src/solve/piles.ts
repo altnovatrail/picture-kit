@@ -9,9 +9,19 @@ import {
   startOf,
   wins,
 } from "../kinds/piles.ts";
-import type { Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
-import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
+import {
+  noScene,
+  nothing,
+  type Offered,
+  type Proof,
+  type Solver,
+  say,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
@@ -38,10 +48,33 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * - `how-many-losing`: how many such positions there are, a number.
  * - `moves`: how many moves the game lasts, however it is played, a number;
  *   not proved when the players can make it last more or fewer moves.
+ * - `losing-number`: which of the heaps the task offers is bad for the player
+ *   who starts, who loses from it however well they play, a number; with
+ *   `not`, true, which is the only one that is good for that player. It reads
+ *   no scene, and refuses one: its givens tell the game. It answers among
+ *   the number options, two different ones or more, each a heap of 1 to
+ *   10 000; any other option it passes by. Not proved when no heap offered
+ *   fits, or two or more do.
+ *
+ * With no scene `move` takes the same givens and a `heap`, of any size a
+ * picture has no room for: how many to take from it, a number, or "none", a
+ * text; not proved when two moves or more win. A question about a scene
+ * takes no givens. The texts are in English whatever the language of the
+ * task: a translation words "2 from B" and "none" itself.
  */
-export type PilesQuestion = {
-  ask: "winner" | "move" | "losing" | "how-many-losing" | "moves";
-};
+export type PilesQuestion =
+  | { ask: "winner" | "move" | "losing" | "how-many-losing" | "moves" }
+  | { ask: "losing-number"; not?: true };
+
+/**
+ * The givens of a game of one heap that no scene draws, for `losing-number`
+ * and for `move`: `take`, what one move may take, one to ten different
+ * amounts from the smallest up, the first of them 1, none above 100;
+ * `last`, whether whoever takes the last one "wins", as when it is left
+ * out, or "loses"; and `heap`, for `move` alone and always there, how many
+ * the heap holds, 1 to 10 000.
+ */
+export type PilesGivens = { take: number[]; last?: "wins" | "loses"; heap?: number };
 
 const members = {
   winner: [],
@@ -49,13 +82,73 @@ const members = {
   losing: [],
   "how-many-losing": [],
   moves: [],
+  "losing-number": ["not"],
 } as const;
 
-function check(question: unknown, givens: unknown, scene: PilesScene | undefined): string[] {
+const mostAmounts = 10;
+const mostAmount = 100;
+
+/** checkTold refuses givens that do not tell a game of one heap; with heap they tell the heap too. */
+function checkTold(givens: Obj, heap: boolean, problems: Problems): void {
+  const ask = heap ? "move, with no scene" : "losing-number";
+  const known = heap ? ["heap", "take", "last"] : ["take", "last"];
+  only(givens, known, "givens", problems, `the givens of ${ask}`);
+  if (heap) int(givens.heap, "givens.heap", problems, 1, largestNumber);
+  if (givens.last !== undefined) oneOf(givens.last, ["wins", "loses"], "givens.last", problems);
+  const before = problems.length;
+  const take = list(givens.take, "givens.take", problems, 1, mostAmounts);
+  take.forEach((k, i) => {
+    int(k, `givens.take[${i}]`, problems, 1, mostAmount);
+  });
+  if (problems.length > before) return;
+  const ks = take as number[];
+  if (ks[0] !== 1)
+    problems.push("givens.take: must start at 1, so that a move is left until the end");
+  else if (ks.some((k, i) => i > 0 && k <= ks[i - 1]!))
+    problems.push("givens.take: list the amounts from the smallest up, each once");
+}
+
+/** heapsOf lists the different heaps a task offers: its number options. */
+const heapsOf = (offered: Offered): number[] => [
+  ...new Set(offered.options.flatMap((o) => ("number" in o ? [o.number] : []))),
+];
+
+function checkLosingNumber(
+  not: unknown,
+  givens: unknown,
+  scene: PilesScene | undefined,
+  offered: Offered,
+  problems: Problems,
+): void {
+  if (not !== undefined && not !== true) problems.push("question.not: must be true, or left out");
+  if (scene) problems.push("scene: losing-number reads no scene; the givens tell the game");
+  if (isObj(givens)) checkTold(givens, false, problems);
+  else problems.push('givens: must be an object with take, as {"take": [1, 2, 3]}');
+  offered.options.forEach((o, i) => {
+    if ("number" in o) int(o.number, `options[${i}].number`, problems, 1, largestNumber);
+  });
+  if (heapsOf(offered).length < 2)
+    problems.push("options: losing-number answers among the numbers offered; offer two or more");
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: PilesScene | undefined,
+  offered: Offered = nothing,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
-  const { ask } = read;
+  const { q, ask } = read;
+  if (ask === "losing-number") {
+    checkLosingNumber(q.not, givens, scene, offered, problems);
+    return problems;
+  }
+  if (ask === "move" && !scene && isObj(givens)) {
+    checkTold(givens, true, problems);
+    return problems;
+  }
   noGivens(givens, problems);
   if (!scene) {
     sceneless(ask, "a scene of piles, the game and its first position", problems);
@@ -122,8 +215,56 @@ function positionsOf(s: PilesScene): { at: Position; name: string }[] {
   }
 }
 
-function solve(scene: PilesScene | undefined, question: PilesQuestion, _givens: unknown): Proof {
-  if (!scene) return noScene;
+/**
+ * lossesOf tells for every heap from 0 to most whether the player to move loses from it: they do
+ * when every amount they may take leaves a heap from which the other wins. An empty heap loses,
+ * the other having taken the last one, or wins when the last one loses.
+ */
+function lossesOf(g: PilesGivens, most: number): boolean[] {
+  const loses = [g.last !== "loses"];
+  for (let heap = 1; heap <= most; heap++)
+    loses.push(g.take.every((k) => k > heap || !loses[heap - k]));
+  return loses;
+}
+
+/** takeFrom is the one amount that wins from the heap the givens tell. */
+function takeFrom(g: PilesGivens): Proof {
+  const heap = g.heap!;
+  const loses = lossesOf(g, heap);
+  const winning = g.take.filter((k) => k <= heap && loses[heap - k]);
+  if (winning.length === 0) return solved({ text: "none" }, []);
+  if (winning.length === 1) return solved({ number: winning[0]! }, []);
+  return unsolved(
+    `${winning.length} first moves win: ${listOf(winning.map(String))}`,
+    [],
+    winning.map((number) => ({ number })),
+  );
+}
+
+/** losingNumber is the one heap offered from which the player who starts loses, or with not wins. */
+function losingNumber(not: boolean, g: PilesGivens, offered: Offered): Proof {
+  const heaps = heapsOf(offered);
+  const loses = lossesOf(g, Math.max(...heaps));
+  const fit = heaps.filter((heap) => loses[heap] !== not);
+  if (fit.length === 1) return solved({ number: fit[0]! }, []);
+  const what = not ? "good" : "bad";
+  return unsolved(
+    fit.length === 0
+      ? `no heap offered is ${what} for the player who starts`
+      : `${listOf(fit.map(String))} are ${what} for the player who starts`,
+    [],
+  );
+}
+
+function solve(
+  scene: PilesScene | undefined,
+  question: PilesQuestion,
+  givens: PilesGivens | undefined,
+  offered: Offered = nothing,
+): Proof {
+  if (question.ask === "losing-number")
+    return givens ? losingNumber(question.not === true, givens, offered) : noScene;
+  if (!scene) return question.ask === "move" && givens ? takeFrom(givens) : noScene;
   const s = scene;
   const reads = facts(s);
   const memo = new Map<string, boolean>();
@@ -167,9 +308,9 @@ function solve(scene: PilesScene | undefined, question: PilesQuestion, _givens: 
 
 /**
  * pilesSolver answers the questions of PilesQuestion about a game of two
- * players.
+ * players, drawn or told by PilesGivens.
  */
-export const pilesSolver: Solver<PilesScene, PilesQuestion, unknown> = {
+export const pilesSolver: Solver<PilesScene, PilesQuestion, PilesGivens | undefined> = {
   name: "piles",
   kinds: ["piles"],
   questions: Object.keys(members),

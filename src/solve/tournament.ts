@@ -15,7 +15,8 @@ import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } f
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
- * The questions about a round robin. Every question is answered over every way of filling the
+ * The questions about a round robin; none takes givens. Every question but `games` and
+ * `games-left` is answered over every way of filling the
  * empty cells that keeps the points and goals the table shows: at most three outcomes to each of
  * ten games left out, 59 049 tables, or a hundred scores, up to nine goals a side, to each of two.
  *
@@ -26,7 +27,13 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   out when the points of one team show "?".
  * - `most`, `fewest`: the most, or the fewest, points the team `of` can have, a number.
  * - `games`: how many games the round robin has, each team against each other team once, a
- *   number; it reads the teams alone.
+ *   number; it reads the teams alone, so a task that asks it leaves every cell empty.
+ * - `games-left`: how many games of the round robin the table does not show yet, a number: the
+ *   pairs of teams both of whose cells are empty, whatever the number of them. It reads the teams
+ *   and every cell that shows a game. Refused: a "?" anywhere, `points` or `goals`, a table that
+ *   shows every game or none. The scene is best `playing`, for its words then say that each team
+ *   plays each other team once and an empty cell is a game not played yet; without it they say
+ *   "played", and the empty cells are games left out.
  * - `total`: the points of all the teams together, a number.
  * - `winner`: the label of the team with the most points, a text; the labels of all those that
  *   share the most, as words list them, "A and C".
@@ -35,7 +42,7 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * answer.
  */
 export type TournamentQuestion =
-  | { ask: "result" | "games" | "total" | "winner" }
+  | { ask: "result" | "games" | "games-left" | "total" | "winner" }
   | { ask: "points" | "most" | "fewest"; of?: number | string };
 
 const members = {
@@ -44,6 +51,7 @@ const members = {
   most: ["of"],
   fewest: ["of"],
   games: [],
+  "games-left": [],
   total: [],
   winner: [],
 } as const;
@@ -57,6 +65,18 @@ function teamOf(t: Table, of: unknown): number | undefined {
   return t.labels.indexOf(of as string);
 }
 
+/** checkLeft refuses a table that shows more than which games were played, or all of them, or none. */
+function checkLeft(s: TournamentScene, t: Table, problems: Problems): void {
+  if (t.asked)
+    problems.push('question.ask: games-left counts the games not shown, and the table holds a "?"');
+  for (const m of ["points", "goals"] as const)
+    if (s[m] !== undefined) problems.push(`${m}: games-left reads the games alone; leave them out`);
+  if (t.erased.length === 0)
+    problems.push("cells: games-left counts the games not shown, and the table shows them all");
+  if (t.erased.length === (t.n * (t.n - 1)) / 2)
+    problems.push("cells: games-left needs some games shown, and every cell is empty; ask games");
+}
+
 function check(question: unknown, givens: unknown, scene: TournamentScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -68,7 +88,8 @@ function check(question: unknown, givens: unknown, scene: TournamentScene | unde
     return problems;
   }
   const t = tableIn(scene);
-  if (ask !== "games" && t.erased.length > erasedMost(t.show))
+  if (ask === "games-left") checkLeft(scene, t, problems);
+  else if (ask !== "games" && t.erased.length > erasedMost(t.show))
     problems.push(
       `question.ask: ${ask} tries every way of filling the empty cells, and the table leaves ${t.erased.length} games out; at most ${erasedMost(t.show)}`,
     );
@@ -137,6 +158,7 @@ function solve(scene: TournamentScene | undefined, question: TournamentQuestion)
         ? `cells[${t.asked.cell[0]}][${t.asked.cell[1]}]`
         : `points[${t.asked.points}]`;
   if (question.ask === "games") return solved({ number: (t.n * (t.n - 1)) / 2 }, ["teams"]);
+  if (question.ask === "games-left") return solved({ number: t.erased.length }, all);
   // Only the question that answers it reads the question mark: the result reads its cell, and a
   // question of a team's points reads that team's.
   const team =

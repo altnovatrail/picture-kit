@@ -959,7 +959,7 @@ test("a table of who has what is refused where it does not fit its rule", () => 
     [{ names: ["Ana", "Ben", "Abcdefghi"] }, "names[2]: at most 8 characters"],
     [
       { items: ["animal.cat", "fruit.plum", "animal.fish"] },
-      'items[1]: "fruit.plum" is no object of the list, nor a word of small letters, at most 7',
+      'items[1]: "fruit.plum" is no object of the list, nor a word of small letters, at most 8',
     ],
     [{ items: ["animal.cat", "animal.cat", "animal.fish"] }, "items[1]: is items[0] again"],
     [
@@ -1096,6 +1096,10 @@ test("every example of puzzle grids has its words in Russian, in the picture and
     green: "зелёный",
     yellow: "жёлтый",
     white: "белый",
+    first: "первый",
+    second: "второй",
+    third: "третий",
+    fourth: "четвёртый",
   };
   for (const [i, scene] of gallery.entries()) {
     const said = render(scene, noto, { lang: "ru", texts });
@@ -1239,7 +1243,7 @@ test("a second list is refused where it does not fit the table", () => {
     [tables({ second: ["red", "blue", "cat"] }), ["second[2]: is items[0] again"]],
     [
       tables({ second: ["red", "Blue", "green"] }),
-      ['second[1]: "Blue" is no object of the list, nor a word of small letters, at most 7'],
+      ['second[1]: "Blue" is no object of the list, nor a word of small letters, at most 8'],
     ],
     [
       { kind: "puzzlegrid", rule: "latin", cells: empty(3, 3), second: ["red", "blue", "green"] },
@@ -1247,4 +1251,159 @@ test("a second list is refused where it does not fit the table", () => {
     ],
   ];
   for (const [scene, problems] of cases) assert.deepEqual(checked(scene), problems);
+});
+
+const threeTables = (more: object = {}): Obj =>
+  tables({ cells: empty(3, 9), third: ["first", "second", "third"], ...more });
+const fourTables = (more: object = {}): Obj => ({
+  ...threeTables({
+    cells: empty(4, 12),
+    names: ["Beatrice", "Ola", "Dev", "Kai"],
+    items: ["animal.cat", "animal.dog", "animal.fish", "animal.duck"],
+    second: ["shortest", "youngest", "painting", "scooters"],
+    third: ["first", "second", "third", "fourth"],
+  }),
+  ...more,
+});
+/** Where each table of a picture starts: the corners of its first places, row by row. */
+const corners = (svg: string, n_: number) =>
+  [...svg.matchAll(/class="place" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g)]
+    .slice(0, 3 * n_)
+    .filter((_, c) => c % n_ === 0)
+    .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])] as const);
+
+test("a third list draws three tables, in one row where their places keep a size to read", () => {
+  const wide = render(threeTables(), noto);
+  assert.equal(parts(wide.svg, "place"), 27);
+  for (const word of ["Ana", "Ben", "Kim", "red", "first", "third"])
+    assert.equal(texts(wide.svg, word), 1, word);
+  const inRow = corners(wide.svg, 3);
+  assert.deepEqual(new Set(inRow.map(([, y]) => y)).size, 1);
+  assert.ok(wide.width <= 640 && inRow[0]![2] >= 40);
+  assert.equal(
+    wide.alt,
+    "Three tables, each of 3 rows and 3 columns, every place empty. The rows of each are named on the left, from the top: Ana, Ben, Kim. Above the columns of the first table, from the left: a cat, a dog, a fish. Above the columns of the second table, from the left: red, blue, green. Above the columns of the third table, from the left: first, second, third.",
+  );
+  // On a phone the third stands below the first, the names again beside it, and the words are the same.
+  const narrow = render(threeTables(), noto, { sheet: "narrow" });
+  const [a, b, c] = corners(narrow.svg, 3);
+  assert.ok(a![1] === b![1] && c![1] > a![1] + 3 * a![2] && c![0] === a![0]);
+  assert.equal(texts(narrow.svg, "Ana"), 2);
+  assert.ok(narrow.width <= 424);
+  assert.equal(narrow.alt, wide.alt);
+});
+
+test("three tables of four children stand under one another on a phone, their words whole", () => {
+  assert.deepEqual(checked(fourTables()), []);
+  const wide = render(fourTables(), noto);
+  const [a, b, c] = corners(wide.svg, 4);
+  assert.ok(wide.width <= 640 && a![1] === b![1] && c![1] > a![1]);
+  const narrow = render(fourTables(), noto, { sheet: "narrow" });
+  const under = corners(narrow.svg, 4);
+  assert.equal(new Set(under.map(([x]) => x)).size, 1);
+  assert.equal(texts(narrow.svg, "Beatrice"), 3);
+  for (const { svg, width } of [wide, narrow])
+    for (const word of ["shortest", "youngest", "painting", "scooters", "fourth"]) {
+      const size = Number(new RegExp(`font-size="(\\d+)"[^>]*>${word}<`).exec(svg)?.[1]);
+      assert.equal(size, 16, word);
+      if (width < 424) assert.ok((size * 358) / width > 9);
+    }
+  // Words too long for narrow places send the tables under one another, not into small letters.
+  const long = render(threeTables({ second: ["shortest", "medium", "tallest"] }), noto, {
+    sheet: "narrow",
+    lang: "ru",
+    texts: {
+      shortest: "самый низкий",
+      medium: "средний",
+      tallest: "самый высокий",
+      first: "первый",
+      second: "второй",
+      third: "третий",
+    },
+  });
+  assert.equal(new Set(corners(long.svg, 3).map(([x]) => x)).size, 1);
+});
+
+test("three tables of a solution keep the rule of ticks in each, and say each row in all", () => {
+  const T = { tick: true };
+  const X = { cross: true };
+  const solved = threeTables({
+    cells: [[X, T, X, T, X, X, "", "", X], ...empty(2, 9)],
+  });
+  assert.deepEqual(checked(solved), []);
+  assert.equal(parts(drawn(solved).svg, "tick"), 2);
+  assert.match(
+    puzzlegrid.describe(solved),
+    /^Three tables, each of 3 rows and 3 columns\. .* Ana's row, from the left: in the first table a cross, a tick, a cross; in the second table a tick, a cross, a cross; in the third table empty, empty, a cross\. /,
+  );
+  const said = render(solved, noto, {
+    lang: "ru",
+    texts: {
+      red: "красный",
+      blue: "синий",
+      green: "зелёный",
+      first: "первый",
+      second: "второй",
+      third: "третий",
+    },
+  }).alt;
+  assert.equal(
+    said.slice(0, said.indexOf(" Строка «Бен»")),
+    "Три таблицы, в каждой 3 строки и 3 столбца. Строки каждой таблицы подписаны слева, сверху вниз: Ана, Бен, Ким. Над столбцами первой таблицы, слева направо: кошка, собака, рыбка. Над столбцами второй таблицы, слева направо: красный, синий, зелёный. Над столбцами третьей таблицы, слева направо: первый, второй, третий. Строка «Ана», слева направо: в первой таблице крестик, галочка, крестик; во второй таблице галочка, крестик, крестик; в третьей таблице пусто, пусто, крестик.",
+  );
+  assert.deepEqual(
+    checked(threeTables({ cells: [["", "", "", "", "", "", T, "", T], ...empty(2, 9)] })),
+    ["cells: row 1 of the third table holds two ticks; each child has one item"],
+  );
+});
+
+test("a third list is refused where it does not fit the table", () => {
+  const shape =
+    "cells: a table of rule match with third has 3 or 4 rows, one for each child, and three times as many columns, a third for each of items, second and third";
+  const cases: [Obj, string[]][] = [
+    [
+      threeTables({ second: undefined }),
+      ["third: a third list stands beside a second one; give second"],
+    ],
+    [threeTables({ cells: empty(3, 6) }), [shape]],
+    [
+      threeTables({ cells: empty(4, 12) }),
+      ["names", "items", "second", "third"].map((m) => `${m}: must hold at least 4`),
+    ],
+    [
+      threeTables({ cells: empty(3, 13) }),
+      [0, 1, 2].map((r) => `cells[${r}]: must hold at most 12`),
+    ],
+    [
+      threeTables({ third: ["first", "blue", "cat"] }),
+      ["third[1]: is second[1] again", "third[2]: is items[0] again"],
+    ],
+    [
+      threeTables({ third: ["first", "second", "seventeen"] }),
+      ['third[2]: "seventeen" is no object of the list, nor a word of small letters, at most 8'],
+    ],
+    [
+      { kind: "puzzlegrid", rule: "latin", cells: empty(3, 3), third: ["red", "blue", "green"] },
+      ["third: only a grid of rule match has third"],
+    ],
+  ];
+  for (const [scene, problems] of cases) assert.deepEqual(checked(scene), problems);
+});
+
+test("words of 8 letters stand above one table and two, and read on a phone", () => {
+  const items = ["shortest", "youngest", "painting", "scooters"];
+  const names = ["Beatrice", "Ola", "Dev", "Kai"];
+  const one: Obj = { kind: "puzzlegrid", rule: "match", cells: empty(4, 4), names, items };
+  assert.deepEqual(checked(one), []);
+  const { svg, width } = render(one, noto, { sheet: "narrow" });
+  const size = Number(/font-size="(\d+)"[^>]*>shortest</.exec(svg)?.[1]);
+  assert.ok((size * 358) / width > 9);
+  const two = tables({
+    cells: empty(4, 8),
+    names,
+    items,
+    second: ["red", "blue", "green", "pink"],
+  });
+  assert.deepEqual(checked(two), []);
+  assert.match(drawn(two).svg, /font-size="16"[^>]*>youngest</);
 });

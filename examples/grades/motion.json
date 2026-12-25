@@ -114,5 +114,15 @@
     "why": "two walk once round a lake opposite ways: when they meet",
     "skills": ["motion"]
   },
-  { "grade": 3, "why": "two walk towards each other: when they meet", "skills": ["motion"] }
+  { "grade": 3, "why": "two walk towards each other: when they meet", "skills": ["motion"] },
+  {
+    "grade": 4,
+    "why": "a train goes right over a bridge: how many seconds",
+    "skills": ["jumps-and-meetings"]
+  },
+  {
+    "grade": 4,
+    "why": "two trains pass each other: how many seconds",
+    "skills": ["jumps-and-meetings"]
+  }
 ]

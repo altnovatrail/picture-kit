@@ -430,5 +430,12 @@
     "rule": "neighbours",
     "slots": [35, 80, null, 105, null, { "ask": true }],
     "facts": { "values": [35, 80, 45, 105, 60, 95] }
+  },
+  {
+    "kind": "magic",
+    "shape": "star",
+    "points": 6,
+    "slots": [null, null, null, null, null, null, null, null, null, null, null, null],
+    "pool": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
   }
 ]

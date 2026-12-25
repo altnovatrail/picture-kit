@@ -106,5 +106,30 @@
     "grade": 6,
     "why": "two rowers, each guarding a different pair",
     "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 4,
+    "why": "four friends and a boat for two",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "two bears and two beavers, a boat up to 60 kg",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "two bears and two beavers: who crosses next",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "three pets: the crossing that breaks a rule",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "three pets: who crosses next",
+    "skills": ["towers-jumps-and-crossings"]
   }
 ]

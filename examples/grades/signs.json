@@ -145,5 +145,30 @@
     "why": "four friends, one tells the truth: who has the ball",
     "skills": ["true-and-false"]
   },
-  { "grade": 3, "why": "a ring of six who all say one thing", "skills": ["true-and-false"] }
+  { "grade": 3, "why": "a ring of six who all say one thing", "skills": ["true-and-false"] },
+  {
+    "grade": 4,
+    "why": "four children, each with one true sentence: who has the key",
+    "skills": ["liars-and-chests"]
+  },
+  {
+    "grade": 4,
+    "why": "a race told by three, each right once: who came first",
+    "skills": ["liars-and-chests"]
+  },
+  {
+    "grade": 4,
+    "why": "three children, both lie, or one of two does",
+    "skills": ["liars-and-chests"]
+  },
+  {
+    "grade": 4,
+    "why": "three boxes, one true sign, one with two places",
+    "skills": ["liars-and-chests"]
+  },
+  {
+    "grade": 4,
+    "why": "six children count the liars: at least 1 to 6",
+    "skills": ["liars-and-chests"]
+  }
 ]

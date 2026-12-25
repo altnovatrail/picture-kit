@@ -60,6 +60,14 @@ import {
  * at an open end, and may stand at it and go off that way. A road has two places or more, an open
  * one, as a ring, one or more.
  *
+ * length, of a mover on a road alone, makes the locomotive a train: a whole number from 1 to 10000
+ * of the scene's unit, how long it is from its front to the end of its last carriage. Its front
+ * stands at its place and its body lies behind it, past an end of the road only where the road is
+ * open there. The picture draws carriages behind the engine and writes "160 m" over the train,
+ * "?" where ask is movers[i].length, and the words say it. The train is drawn to the scale of the
+ * places, but never shorter than its engine and one carriage, so a short train on a long road
+ * looks longer than it is.
+ *
  * A question that reads a value off the picture — a distance on a span, a speed on an arrow, a
  * time on a mark — has it in the words too, which say every value the picture writes.
  */
@@ -86,6 +94,7 @@ export type Mover = {
   way: Way;
   speed: number;
   start?: number;
+  length?: number;
 };
 export type MotionMark = { mover: number; at: string };
 export type MotionScene = {
@@ -109,6 +118,7 @@ export type MotionScene = {
 export type Asked =
   | { what: "speed"; mover: number }
   | { what: "start"; mover: number }
+  | { what: "train"; mover: number }
   | { what: "span"; index: number }
   | { what: "mark"; index: number }
   | { what: "current" }
@@ -123,6 +133,9 @@ const fastest = largestNumber;
 const latest = largestNumber;
 const labelMost = 7;
 const nameMost = 6;
+const moverMembers = ["thing", "label", "from", "way", "speed", "start", "length"] as const;
+/** The one mover that has a length: it pulls carriages. */
+const engine = "transport.locomotive";
 
 /** Seconds in a unit of time, and metres in a unit of distance. */
 export const seconds: Record<TimeUnit, number> = { h: 3600, min: 60, s: 1 };
@@ -146,8 +159,11 @@ export function placeIndex(s: MotionScene, label: string): number {
 export function askedOf(s: MotionScene): Asked | undefined {
   if (s.ask === undefined) return undefined;
   if (s.ask === "current" || s.ask === "length") return { what: s.ask };
-  const mover = /^movers\[(\d)\]\.(speed|start)$/.exec(s.ask);
-  if (mover) return { what: mover[2] === "speed" ? "speed" : "start", mover: Number(mover[1]) };
+  const mover = /^movers\[(\d)\]\.(speed|start|length)$/.exec(s.ask);
+  if (mover) {
+    const what = mover[2] === "length" ? "train" : mover[2] === "speed" ? "speed" : "start";
+    return { what, mover: Number(mover[1]) };
+  }
   const item = /^(spans|marks)\[(\d)\]$/.exec(s.ask);
   if (item) return { what: item[1] === "spans" ? "span" : "mark", index: Number(item[2]) };
   return undefined;
@@ -304,6 +320,12 @@ function spanLabel(s: MotionScene, k: number, tongue: Tongue): string {
   return `${write(spanLength(s, k))} ${unitWord(unitOf(s), tongue)}`;
 }
 
+/** trainLabel writes how long a train is, "?" where it is asked. */
+function trainLabel(s: MotionScene, i: number, tongue: Tongue): string {
+  if (isAsked(s, "train", i)) return "?";
+  return `${s.movers[i]!.length} ${unitWord(unitOf(s), tongue)}`;
+}
+
 function currentLabel(s: MotionScene, tongue: Tongue): string {
   const word = inRu(tongue) ? "течение" : "current";
   if (s.ask === "current") return s.rate ? `${word} ${speedText(s, "?", tongue)}` : `${word} ?`;
@@ -409,7 +431,7 @@ function checkMovers(scene: Obj, track: Track, problems: Problems): void {
       problems.push(`${path}: must be a mover, as {"thing": "transport.car", "from": "A", ...}`);
       return;
     }
-    only(m, ["thing", "label", "from", "way", "speed", "start"], path, problems, "a mover");
+    only(m, moverMembers, path, problems, "a mover");
     const before = problems.length;
     if (typeof m.thing !== "string" || !isObject(m.thing))
       problems.push(`${path}.thing: must be an object of the list, as "transport.car"`);
@@ -446,6 +468,30 @@ function checkMovers(scene: Obj, track: Track, problems: Problems): void {
   const named = (movers as Obj[]).filter((m) => isObj(m) && m.label !== undefined).length;
   if (named > 0 && named < movers.length && problems.length === 0)
     problems.push("movers: give every mover a label, or none");
+}
+
+/** checkTrains reads the lengths of movers: of a locomotive on a road, that lies on the road. */
+function checkTrains(scene: Obj, track: Track, problems: Problems): void {
+  const places = scene.places as MotionPlace[];
+  const [first, last] = [places[0]!, places[places.length - 1]!];
+  (scene.movers as Mover[]).forEach((m, i) => {
+    if (m.length === undefined) return;
+    const path = `movers[${i}].length`;
+    const before = problems.length;
+    if (track !== "road") problems.push(`${path}: only a mover on a road has a length`);
+    if (m.thing !== engine)
+      problems.push(`${path}: only a train has a length, a mover whose thing is ${engine}`);
+    int(m.length, path, problems, 1, farthest);
+    if (problems.length > before) return;
+    const right = m.way === "right";
+    const end = right ? first : last;
+    const behind = right ? "left" : "right";
+    const tail = places.find((p) => p.label === m.from)!.at - wayOf(m.way) * m.length;
+    if ((right ? tail < first.at : tail > last.at) && !isOpen(scene as MotionScene, behind))
+      problems.push(
+        `${path}: its last carriage would stand past ${end.label}, where the road ends; a road open ${behind} runs on`,
+      );
+  });
 }
 
 function checkCurrent(scene: Obj, track: Track, problems: Problems): void {
@@ -520,7 +566,7 @@ function checkAsk(s: MotionScene, problems: Problems): void {
   const a = askedOf(s);
   if (!a) {
     problems.push(
-      "ask: must be one value shown as ?: movers[i].speed, movers[i].start, spans[i], marks[i], current or length",
+      "ask: must be one value shown as ?: movers[i].speed, movers[i].start, movers[i].length, spans[i], marks[i], current or length",
     );
     return;
   }
@@ -529,6 +575,8 @@ function checkAsk(s: MotionScene, problems: Problems): void {
     if (!m) problems.push(`ask: there is no movers[${a.mover}]`);
     else if (a.what === "speed" && m.speed === 0)
       problems.push("ask: a raft has no speed of its own to ask");
+    else if (a.what === "train" && m.length === undefined)
+      problems.push(`ask: movers[${a.mover}] has no length to ask`);
   }
   if (a.what === "span" && !s.spans?.[a.index]) problems.push(`ask: there is no spans[${a.index}]`);
   if (a.what === "mark" && !s.marks?.[a.index]) problems.push(`ask: there is no marks[${a.index}]`);
@@ -570,6 +618,14 @@ const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 540, 590].map(
   label: 19,
   pill: 17,
 }));
+/**
+ * A train: how short it is drawn at the least, how long about a carriage is with the gap behind it,
+ * that gap, and the room over a row for the line that shows its length and the words on it.
+ */
+const trainLeast = 78;
+const carriage = 38;
+const coupling = 5;
+const trainRoom = 28;
 /** The room of a line of a mover's words on a ring with rate. */
 const rateLine = 20;
 /** An open end: the road past its place, then the steps it fades out in, each a dash of its line. */
@@ -652,7 +708,14 @@ function arrowOf(s: MotionScene, tongue: Tongue, setting: Setting): number {
 }
 
 /** glyphReach is how far a mover's drawing reaches behind it and ahead of it on a road. */
-function glyphReach(g: Glyph, arrow: number, setting: Setting): { back: number; ahead: number } {
+function glyphReach(
+  g: Glyph,
+  arrow: number,
+  setting: Setting,
+  train: boolean,
+): { back: number; ahead: number } {
+  // A train ends where its front is, not in the middle of its engine, and its end is its own item.
+  if (train) return { back: 0, ahead: 6 + Math.max(arrow, textWidth(g.speed, setting.speed) + 4) };
   const half = emojiSize / 2;
   const name = g.name ? textWidth(g.name, setting.small) / 2 + 2 : 0;
   const back = Math.max(half, name) + (g.start ? 6 + textWidth(g.start, setting.small) : 0);
@@ -661,12 +724,20 @@ function glyphReach(g: Glyph, arrow: number, setting: Setting): { back: number; 
   return { back, ahead: Math.max(ahead, name) };
 }
 
+/** ghostBack is how far right of its place a mark stands, so that a train's front is at it. */
+function ghostBack(s: MotionScene, j: number): number {
+  const m = s.movers[s.marks![j]!.mover]!;
+  return m.length === undefined ? 0 : (-wayOf(m.way) * ghostSize) / 2;
+}
+
 function markReach(s: MotionScene, j: number, tongue: Tongue, setting: Setting): number {
   return Math.max(ghostSize / 2, textWidth(markLabel(s, j, tongue), setting.small) / 2 + 2);
 }
 
 type RoadLayout = {
   setting: Setting;
+  /** How long each train is drawn, by the index of its mover. */
+  trains: Map<number, number>;
   /** Where the road is drawn from and to, past its first and its last place. */
   from: number;
   to: number;
@@ -700,6 +771,54 @@ function fit(items: readonly Reach[], widest: number): { x0: number; length: num
   return { x0, length };
 }
 
+/** share is how long a train is as a part of the road between its first and its last place. */
+function share(s: MotionScene, i: number): number {
+  return s.movers[i]!.length! / (s.places[s.places.length - 1]!.at - s.places[0]!.at);
+}
+
+/** tailReach is how far the time a train sets off at reaches past the train's end. */
+function tailReach(s: MotionScene, i: number, tongue: Tongue, setting: Setting): number {
+  const g = glyphOf(s, i, tongue);
+  return g.start ? 6 + textWidth(g.start, setting.small) : 2;
+}
+
+/**
+ * fitTrains fits the road with its trains: each to the scale of the places, but for one that would
+ * be drawn too short, or where one place gives no scale, which is as long as a drawing of a train
+ * needs, by one place each as long beside the shortest as it is, up to three times.
+ */
+function fitTrains(
+  s: MotionScene,
+  items: readonly Reach[],
+  tongue: Tongue,
+  setting: Setting,
+): { x0: number; length: number; trains: Map<number, number> } {
+  const at = s.movers.flatMap((m, i) => (m.length === undefined ? [] : [i]));
+  const shortest = Math.min(...at.map((i) => s.movers[i]!.length!));
+  const drawn = new Map<number, number>();
+  if (s.places.length === 1)
+    for (const i of at) drawn.set(i, trainLeast * Math.min(3, s.movers[i]!.length! / shortest));
+  for (;;) {
+    const tails = at.map((i): Reach => {
+      const m = s.movers[i]!;
+      const f = fractionOf(s, s.places[placeIndex(s, m.from)]!.at);
+      const way = wayOf(m.way);
+      const reach = tailReach(s, i, tongue, setting);
+      const own = drawn.get(i);
+      const out = own === undefined ? reach : own + reach;
+      const end = own === undefined ? f - way * share(s, i) : f;
+      return way > 0 ? { f: end, left: out, right: 0 } : { f: end, left: 0, right: out };
+    });
+    const { x0, length } = fit([...items, ...tails], setting.widest);
+    const short = at.filter((i) => !drawn.has(i) && share(s, i) * length < trainLeast);
+    if (short.length === 0) {
+      const trains = new Map(at.map((i) => [i, drawn.get(i) ?? share(s, i) * length]));
+      return { x0, length, trains };
+    }
+    for (const i of short) drawn.set(i, trainLeast);
+  }
+}
+
 function boxesMeet(a: { l: number; r: number }, b: { l: number; r: number }): boolean {
   return a.l < b.r && b.l < a.r;
 }
@@ -725,7 +844,7 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
   items.push({ f: 0, left: past("left"), right: 0 }, { f: last, left: 0, right: past("right") });
   const arrow = arrowOf(s, tongue, setting);
   const movers = s.movers.map((m, i) => {
-    const r = glyphReach(glyphOf(s, i, tongue), arrow, setting);
+    const r = glyphReach(glyphOf(s, i, tongue), arrow, setting, m.length !== undefined);
     const f = fractionOf(s, s.places[placeIndex(s, m.from)]!.at);
     return wayOf(m.way) > 0
       ? { f, left: r.back, right: r.ahead }
@@ -733,10 +852,17 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
   });
   const marks = (s.marks ?? []).map((k, j) => {
     const w = markReach(s, j, tongue, setting);
-    return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w, right: w };
+    const back = ghostBack(s, j);
+    return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w - back, right: w + back };
   });
   items.push(...movers, ...marks);
-  const { x0, length } = fit(items, setting.widest);
+  const { x0, length, trains } = fitTrains(s, items, tongue, setting);
+  // From here on a train reaches back as far as it is drawn, with the time it sets off at.
+  for (const [i, drawn] of trains) {
+    const back = drawn + tailReach(s, i, tongue, setting);
+    if (wayOf(s.movers[i]!.way) > 0) movers[i]!.left = back;
+    else movers[i]!.right = back;
+  }
   const xs = s.places.map((p) => x0 + fractionOf(s, p.at) * length);
   // The names of a narrow sheet are larger and its road shorter: where two would touch, it widens.
   if (setting !== wideSetting) {
@@ -796,13 +922,14 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
     problems.push(`places: the picture would be ${Math.round(width)} px wide; use shorter labels`);
   return {
     setting,
+    trains,
     from: isOpen(s, "left") ? margin : x0 - 20,
     to: isOpen(s, "right") ? width - margin : x0 + length * last + 20,
     xs,
     rows,
     markRows,
     rowCount: spans.length,
-    rowHeight: tall ? 70 : 54,
+    rowHeight: (tall ? 70 : 54) + (trains.size > 0 ? trainRoom : 0),
     width,
     problems,
   };
@@ -896,6 +1023,73 @@ function pill(
   pen.add("</g>");
 }
 
+/** drawTrain draws a train that ends its way at x: its engine, its carriages and its length over them. */
+function drawTrain(
+  pen: Pen,
+  s: MotionScene,
+  i: number,
+  x: number,
+  cy: number,
+  long: number,
+  setting: Setting,
+): void {
+  const way = wayOf(s.movers[i]!.way);
+  const color = colors[moverColors[i]!];
+  const count = Math.max(1, Math.round((long - emojiSize) / carriage));
+  const step = (long - emojiSize) / count;
+  const low = cy + 14;
+  for (let k = 0; k < count; k++) {
+    // The gap is in front of each carriage, its coupling across it: the last ends the train.
+    const front = x - way * (emojiSize + k * step);
+    const end = front - way * step;
+    const left = Math.min(front - way * coupling, end);
+    const wide = step - coupling;
+    pen.el("path", {
+      d: `M${n(front + way * 3)} ${n(low - 3)}H${n(front - way * coupling)}`,
+      stroke: ink,
+      "stroke-width": 3,
+    });
+    pen.add('<g class="carriage">');
+    pen.el("rect", {
+      x: left,
+      y: cy - 10,
+      width: wide,
+      height: low - cy + 10,
+      rx: 4,
+      fill: color.fill,
+      stroke: ink,
+      "stroke-width": 2,
+    });
+    for (const side of [0.27, 0.73]) {
+      pen.el("rect", {
+        x: left + wide * side - 4,
+        y: cy - 5,
+        width: 8,
+        height: 8,
+        rx: 1.5,
+        fill: "#ffffff",
+        stroke: ink,
+        "stroke-width": 1.5,
+      });
+      pen.el("circle", { cx: left + wide * side, cy: low + 1, r: 4, fill: ink });
+    }
+    pen.add("</g>");
+  }
+  pen.add('<g class="mover">');
+  drawFacing(pen, engine, x - (way * emojiSize) / 2, cy, emojiSize, way);
+  pen.add("</g>");
+  const y = cy - emojiSize / 2 - 6;
+  const tail = x - way * long;
+  pen.el("path", {
+    d: `M${n(tail)} ${n(y)}H${n(x)}M${n(tail)} ${n(y - 5)}V${n(y + 5)}M${n(x)} ${n(y - 5)}V${n(y + 5)}`,
+    stroke: color.dark,
+    "stroke-width": 2.5,
+    "stroke-linecap": "round",
+    class: "train",
+  });
+  pen.text((x + tail) / 2, y - 12, trainLabel(s, i, pen.tongue), { size: setting.speed });
+}
+
 function drawGlyph(
   pen: Pen,
   s: MotionScene,
@@ -904,27 +1098,35 @@ function drawGlyph(
   cy: number,
   arrow: number,
   setting: Setting,
+  train: number | undefined,
 ): void {
   const m = s.movers[i]!;
   const g = glyphOf(s, i, pen.tongue);
   const way = wayOf(m.way);
   const color = colors[moverColors[i]!];
-  pen.add('<g class="mover">');
-  drawFacing(pen, m.thing, x, cy, emojiSize, way);
-  pen.add("</g>");
-  const a0 = x + way * (emojiSize / 2 + 6);
+  // How far the mover's drawing goes ahead of its place and behind it: a train's front is at it.
+  const [ahead, behind] = train === undefined ? [emojiSize / 2, emojiSize / 2] : [0, train];
+  if (train === undefined) {
+    pen.add('<g class="mover">');
+    drawFacing(pen, m.thing, x, cy, emojiSize, way);
+    pen.add("</g>");
+  } else drawTrain(pen, s, i, x, cy, train, setting);
+  const a0 = x + way * (ahead + 6);
   const a1 = a0 + way * arrow;
   stroke(pen, `M${n(a0)} ${n(cy + 6)}H${n(a1 - way * 10)}`, color.fill, 4, "way");
   arrowHead(pen, { x: a1, y: cy + 6 }, { x: way, y: 0 }, color.fill, 13);
   pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: setting.speed });
   if (g.start) {
-    const back = x - way * (emojiSize / 2 + 6);
+    const back = x - way * (behind + 6);
     pen.text(back, cy + 2, g.start, {
       size: setting.small,
       anchor: way > 0 ? "end" : "start",
     });
   }
-  if (g.name) pen.text(x, cy + emojiSize / 2 + 12, g.name, { size: setting.small });
+  if (g.name)
+    pen.text(x + (way * (ahead - behind)) / 2, cy + emojiSize / 2 + 12, g.name, {
+      size: setting.small,
+    });
 }
 
 function drawGhost(
@@ -1047,13 +1249,16 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
   const lay = roadLayout(s, pen.tongue);
   const { xs, rowHeight, setting } = lay;
   const top = margin + 4;
-  const rowY = (row: number) => top + (lay.rowCount - 1 - row) * rowHeight + 26;
+  const room = lay.trains.size > 0 ? trainRoom : 0;
+  const rowY = (row: number) => top + (lay.rowCount - 1 - row) * rowHeight + room + 26;
   const arrow = arrowOf(s, pen.tongue, setting);
   s.movers.forEach((m, i) => {
-    drawGlyph(pen, s, i, xs[placeIndex(s, m.from)]!, rowY(lay.rows[i]!), arrow, setting);
+    const x = xs[placeIndex(s, m.from)]!;
+    drawGlyph(pen, s, i, x, rowY(lay.rows[i]!), arrow, setting, lay.trains.get(i));
   });
   (s.marks ?? []).forEach((k, j) => {
-    drawGhost(pen, s, j, xs[placeIndex(s, k.at)]!, rowY(lay.markRows[j]!), setting);
+    const x = xs[placeIndex(s, k.at)]! + ghostBack(s, j);
+    drawGhost(pen, s, j, x, rowY(lay.markRows[j]!), setting);
   });
   const roadTop = top + lay.rowCount * rowHeight + 6;
   const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop, setting);
@@ -1615,6 +1820,14 @@ function sayMover(s: MotionScene, i: number): string {
         : s.clock !== undefined
           ? `, setting off at ${st}`
           : `, setting off ${st}`;
+  if (m.length !== undefined) {
+    const long = isAsked(s, "train", i)
+      ? "its length shown as a question mark"
+      : `${trainLabel(s, i, english)} long`;
+    const name = capital(m.label ?? article(word));
+    const kind = m.label === undefined ? "" : `, ${article(word)}`;
+    return `${name}${kind} with carriages, ${long}, its front at ${m.from}, goes ${m.way}${s.rate ? "," : ""} ${speed}${start}.`;
+  }
   return `${who} at ${m.from} ${goes} ${speed}${start}.`;
 }
 
@@ -1745,6 +1958,13 @@ function sayMoverRu(s: MotionScene, i: number, tongue: Tongue): string {
       : isAsked(s, "start", i)
         ? ", время отправления показано знаком вопроса"
         : `, отправление ${s.clock === undefined ? st : `в ${st}`}`;
+  if (m.length !== undefined) {
+    const long = isAsked(s, "train", i)
+      ? ", длина показана знаком вопроса"
+      : ` длиной ${trainLabel(s, i, tongue)}`;
+    const name = m.label === undefined ? capital(word) : `${tongue.own(m.label)}, ${word}`;
+    return `${name} с вагонами${long}, начало поезда в точке ${tongue.own(m.from)}, движется ${waysRu[m.way]}, ${sayGoesRu(s, i, tongue)}${start}.`;
+  }
   return `${who} движется из точки ${tongue.own(m.from)} ${waysRu[m.way]}${flow}, ${sayGoesRu(s, i, tongue)}${start}.`;
 }
 
@@ -1825,6 +2045,8 @@ export const motion: Kind = {
     checkSpans(scene, problems);
     checkCurrent(scene, track, problems);
     checkMovers(scene, track, problems);
+    if (problems.length > before) return;
+    checkTrains(scene, track, problems);
     if (problems.length > before) return;
     const s = scene as unknown as MotionScene;
     checkRiver(s, problems);

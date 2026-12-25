@@ -1,10 +1,11 @@
 import { partsOf, type Region, type VennScene } from "../kinds/venn.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import type { Thing } from "../things.ts";
+import { type Extremes, extremes } from "./extremes.ts";
 import { type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
 import {
-  checkTest,
+  checkSaidTest,
   fits,
   passes,
   type Sortable,
@@ -17,16 +18,35 @@ import {
 export type ToldPart = { in: number[]; count: number };
 
 /**
+ * A total the statement tells over some parts of a diagram, named as count-in
+ * names them — by in and out, and by either or exactly —, and how many stand
+ * in them together, 0 to 10 000: in [1, 2] is all who are in both circles,
+ * the middle of three circles too, in [1, 2, 3] with exactly 2 those in just
+ * two of them, in [] with out [1] those outside circle 1.
+ */
+export type ToldTotal = {
+  in: number[];
+  out?: number[];
+  either?: boolean;
+  exactly?: number;
+  count: number;
+};
+
+/**
  * The givens of a diagram. For count-in, all optional: sets, the total of
  * each set in order, or null where the statement tells none; all, how many
  * stand in the box in all; parts, the counts of parts the statement tells and
- * the picture does not show. For misplaced, tests, the test of each set in
- * order.
+ * the picture does not show; totals, 1 to 6 totals over several parts. A total
+ * is refused that names no part of the picture — with no box nothing stands
+ * outside the circles —, that names the very parts of another one, a total of
+ * sets or all too, or whose parts are all told already. For misplaced, tests,
+ * the test of each set in order, `leaves` with `left` 0 alone.
  */
 export type VennGivens = {
   sets?: (number | null)[];
   all?: number;
   parts?: ToldPart[];
+  totals?: ToldTotal[];
   tests?: SortTest[];
 };
 
@@ -45,8 +65,10 @@ export type VennGivens = {
  *   holds; a region that asks, a part with no region and a part the givens
  *   do not tell are unknown, each a whole number from 0 to 10 000 that agrees
  *   with every total the givens tell — a set's total is the sum of the parts
- *   inside it, all the sum of every part —, and with no box the outside is
- *   none. It answers a number: the count when every way gives the same, or
+ *   inside it, all the sum of every part, one of totals that of the parts it
+ *   names —, and with no box the outside is none; totals that no whole numbers
+ *   agree with are refused. It answers a number, found by solving for the
+ *   parts whatever their size: the count when every way gives the same, or
  *   with bound "least" or "most" the least or the most of the counts; ways
  *   that differ with no bound are its candidates, so "it cannot be told"
  *   matches.
@@ -73,14 +95,13 @@ const members = {
 type Ask = keyof typeof members;
 
 const takes: Record<Ask, readonly string[]> = {
-  "count-in": ["sets", "all", "parts"],
+  "count-in": ["sets", "all", "parts", "totals"],
   misplaced: ["tests"],
 };
 
 /** The largest count of an unknown part. */
 const partMost = largestNumber;
-/** The most ways the search of count-in tries before it gives up. */
-const waysMost = 1_000_000;
+const totalsMost = 6;
 const bounds = ["least", "most"] as const;
 
 const maskOf = (sets: readonly number[]) => sets.reduce((m, s) => m | (1 << (s - 1)), 0);
@@ -107,27 +128,45 @@ function setList(value: unknown, path: string, n: number, problems: Problems): n
   return out;
 }
 
-type Count = { parts: Part[]; totals: { mask: number; total: number }[]; asked: number[] };
+/** A total told, the parts it adds by their places among the parts. */
+type Total = { of: number[]; total: number };
+type Count = { parts: Part[]; totals: Total[]; asked: number[] };
+
+/**
+ * readNamed reads the members that name parts, in and out, and either or exactly, and tells
+ * whether a part, its sets as a mask, is one of them.
+ */
+function readNamed(q: Obj, path: string, n: number, problems: Problems): (mask: number) => boolean {
+  const inside = setList(q.in, `${path}.in`, n, problems);
+  const outside = q.out === undefined ? [] : setList(q.out, `${path}.out`, n, problems);
+  flagOf(q.either, `${path}.either`, problems);
+  for (const s of inside)
+    if (outside.includes(s)) problems.push(`${path}.out: set ${s} is in ${path}.in too`);
+  if (q.either === true && inside.length === 0)
+    problems.push(`${path}.either: names at least one set of ${path}.in`);
+  if (q.exactly !== undefined) {
+    if (q.either !== undefined)
+      problems.push(`${path}.exactly: goes without either; leave one of them out`);
+    if (inside.length === 0)
+      problems.push(`${path}.exactly: counts the sets of ${path}.in; name at least one`);
+    else int(q.exactly, `${path}.exactly`, problems, 1, inside.length);
+  }
+  const inMask = maskOf(inside);
+  const outMask = maskOf(outside);
+  return (mask) => {
+    if ((mask & outMask) !== 0) return false;
+    if (q.exactly !== undefined)
+      return inside.filter((s) => (mask & maskOf([s])) !== 0).length === q.exactly;
+    return q.either === true ? (mask & inMask) !== 0 : (mask & inMask) === inMask;
+  };
+}
 
 /** readCount reads count-in: the parts and what is known of them, the totals, the parts asked. */
 function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count | undefined {
   const n = scene.sets.length;
   const before = problems.length;
-  const inside = setList(q.in, "question.in", n, problems);
-  const outside = q.out === undefined ? [] : setList(q.out, "question.out", n, problems);
-  flagOf(q.either, "question.either", problems);
+  const isAsked = readNamed(q, "question", n, problems);
   if (q.bound !== undefined) oneOf(q.bound, bounds, "question.bound", problems);
-  for (const s of inside)
-    if (outside.includes(s)) problems.push(`question.out: set ${s} is in question.in too`);
-  if (q.either === true && inside.length === 0)
-    problems.push("question.either: names at least one set of question.in");
-  if (q.exactly !== undefined) {
-    if (q.either !== undefined)
-      problems.push("question.exactly: goes without either; leave one of them out");
-    if (inside.length === 0)
-      problems.push("question.exactly: counts the sets of question.in; name at least one");
-    else int(q.exactly, "question.exactly", problems, 1, inside.length);
-  }
   const parts: Part[] = partsOf(scene).map((p) => ({ mask: maskOf(p) }));
   const at = (mask: number) => parts.findIndex((p) => p.mask === mask);
   (scene.regions ?? []).forEach((r, i) => {
@@ -159,87 +198,74 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
       else if (parts[k]!.count !== undefined) problems.push(`${path}: tells a part told already`);
       else parts[k]!.count = count;
     });
-  const totals: Count["totals"] = [];
+  const totals: (Total & { path: string })[] = [];
+  const named = (is: (mask: number) => boolean) => parts.flatMap((p, k) => (is(p.mask) ? [k] : []));
   if (g.sets !== undefined) {
     const told = list(g.sets, "givens.sets", problems, n, n);
     told.forEach((t, i) => {
       if (t === null) return;
-      totals.push({ mask: 1 << i, total: int(t, `givens.sets[${i}]`, problems, 0, largestNumber) });
+      const path = `givens.sets[${i}]`;
+      totals.push({
+        path,
+        of: named((mask) => (mask & (1 << i)) !== 0),
+        total: int(t, path, problems, 0, largestNumber),
+      });
     });
   }
   if (g.all !== undefined) {
     if (scene.box === undefined)
       problems.push("givens.all: how many in all are in the box; give box");
-    totals.push({ mask: -1, total: int(g.all, "givens.all", problems, 0, largestNumber) });
+    totals.push({
+      path: "givens.all",
+      of: named(() => true),
+      total: int(g.all, "givens.all", problems, 0, largestNumber),
+    });
   }
-  if ((scene.regions ?? []).length === 0 && totals.length === 0 && g.parts === undefined)
+  if (g.totals !== undefined)
+    list(g.totals, "givens.totals", problems, 1, totalsMost).forEach((t, i) => {
+      const path = `givens.totals[${i}]`;
+      if (!isObj(t)) {
+        problems.push(`${path}: must be a total, as {"in": [1, 2], "count": 12}`);
+        return;
+      }
+      only(t, ["in", "out", "either", "exactly", "count"], path, problems, "a total");
+      const b = problems.length;
+      const is = readNamed(t, path, n, problems);
+      const total = int(t.count, `${path}.count`, problems, 0, largestNumber);
+      if (problems.length > b) return;
+      // With no box the outside is no part: a total with it and one without are the same.
+      const of = named((mask) => is(mask) && (mask !== 0 || scene.box !== undefined));
+      const same = totals.find((o) => o.of.join() === of.join());
+      if (of.length === 0) problems.push(`${path}: names no part of the picture`);
+      else if (same) problems.push(`${path}: adds the very parts of ${same.path}`);
+      else if (of.every((k) => parts[k]!.count !== undefined))
+        problems.push(`${path}: adds parts told already, one by one`);
+      totals.push({ path, of, total });
+    });
+  const told = totals.length > 0 || g.parts !== undefined || g.totals !== undefined;
+  if ((scene.regions ?? []).length === 0 && !told)
     problems.push("regions: the diagram shows no part and the givens tell none");
   if (problems.length > before) return undefined;
-  const inMask = maskOf(inside);
-  const outMask = maskOf(outside);
-  const asked = parts.flatMap((p, k) => {
-    if ((p.mask & outMask) !== 0) return [];
-    const keeps =
-      q.exactly !== undefined
-        ? inside.filter((s) => (p.mask & maskOf([s])) !== 0).length === q.exactly
-        : q.either === true
-          ? (p.mask & inMask) !== 0
-          : (p.mask & inMask) === inMask;
-    return keeps ? [k] : [];
-  });
-  return { parts, totals, asked };
+  return { parts, totals, asked: named(isAsked) };
 }
 
 /**
- * counts finds every count of the asked parts that a way of filling the unknown parts gives,
- * each unknown a whole number up to 10 000 that keeps every total; undefined when the search passes
- * its bound. An unknown part no total holds is free: it gives the asked count any value it adds.
+ * extremesOf finds the least and the most of the counts of the asked parts, over every way of
+ * filling the unknown parts, each with a whole number up to 10 000, that keeps every total.
  */
-function counts(c: Count): Set<number> | undefined {
-  const inTotal = (mask: number, t: { mask: number }) => t.mask === -1 || (mask & t.mask) !== 0;
-  const unknown = c.parts.flatMap((p, k) => (p.count === undefined ? [k] : []));
-  const bound = unknown.filter((k) => c.totals.some((t) => inTotal(c.parts[k]!.mask, t)));
-  const free = unknown.filter((k) => !bound.includes(k) && c.asked.includes(k));
-  const left = c.totals.map(
-    (t) =>
-      t.total -
-      c.parts.reduce((s, p) => s + (p.count !== undefined && inTotal(p.mask, t) ? p.count : 0), 0),
+function extremesOf({ parts, totals, asked }: Count): Extremes | undefined {
+  const unknown = parts.flatMap((p, k) => (p.count === undefined ? [k] : []));
+  const known = (of: readonly number[]) => of.reduce((sum, k) => sum + (parts[k]!.count ?? 0), 0);
+  const placesIn = (of: readonly number[]) =>
+    unknown.flatMap((k, i) => (of.includes(k) ? [i] : []));
+  const found = extremes(
+    unknown.length,
+    totals.map(({ of, total }) => ({ of: placesIn(of), total: total - known(of) })),
+    placesIn(asked),
+    partMost,
   );
-  const known = c.asked.reduce((s, k) => s + (c.parts[k]!.count ?? 0), 0);
-  const found = new Set<number>();
-  const value = new Map<number, number>();
-  let steps = 0;
-  const walk = (i: number): boolean => {
-    if (++steps > waysMost) return false;
-    if (i === bound.length) {
-      if (left.some((l) => l !== 0)) return true;
-      let sum = known;
-      for (const k of bound) if (c.asked.includes(k)) sum += value.get(k)!;
-      found.add(sum);
-      if (free.length > 0) found.add(sum + free.length * partMost);
-      return true;
-    }
-    const k = bound[i]!;
-    const mask = c.parts[k]!.mask;
-    const holds = c.totals.flatMap((t, j) => (inTotal(mask, t) ? [j] : []));
-    let most = partMost;
-    for (const j of holds) most = Math.min(most, left[j]!);
-    // The last unknown a total holds is the rest of that total.
-    const last = holds.find(
-      (j) => !bound.slice(i + 1).some((o) => inTotal(c.parts[o]!.mask, c.totals[j]!)),
-    );
-    const least = last === undefined ? 0 : left[last]!;
-    if (last !== undefined) most = Math.min(most, least);
-    for (let x = least; x <= most; x++) {
-      value.set(k, x);
-      for (const j of holds) left[j]! -= x;
-      const on = walk(i + 1);
-      for (const j of holds) left[j]! += x;
-      if (!on) return false;
-    }
-    return true;
-  };
-  return walk(0) ? found : undefined;
+  if (found === undefined || found === "none") return found;
+  return { least: found.least + known(asked), most: found.most + known(asked) };
 }
 
 /** readMisplaced reads misplaced: a test for each set whose words are its label, and the items. */
@@ -248,7 +274,7 @@ function readMisplaced(g: Obj, scene: VennScene, problems: Problems): SortTest[]
   const tests = list(g.tests, "givens.tests", problems, scene.sets.length, scene.sets.length);
   tests.forEach((t, i) => {
     const path = `givens.tests[${i}]`;
-    if (!checkTest(t, path, problems)) return;
+    if (!checkSaidTest(t, path, problems)) return;
     const words = testWords(t as SortTest);
     if (scene.sets[i] && scene.sets[i]!.label !== words)
       problems.push(`sets[${i}].label: must be the words of its test, "${words}"`);
@@ -292,9 +318,9 @@ function check(question: unknown, givens: unknown, scene: VennScene | undefined)
   }
   const c = readCount(q, g, scene, problems);
   if (!c) return problems;
-  const found = counts(c);
-  if (!found) problems.push(`givens: the parts unknown leave more than ${waysMost} ways to try`);
-  else if (found.size === 0)
+  const found = extremesOf(c);
+  if (found === undefined) problems.push("givens: the parts unknown leave too many ways to try");
+  else if (found === "none")
     problems.push("givens: no way of filling the unknown parts agrees with them");
   return problems;
 }
@@ -325,14 +351,14 @@ function solve(scene: VennScene | undefined, question: VennQuestion, givens?: Ve
     );
   }
   const c = readCount(question as unknown as Obj, g, scene, [])!;
-  const found = [...counts(c)!].sort((a, b) => a - b);
-  if (question.bound === "least") return solved({ number: found[0]! }, reads);
-  if (question.bound === "most") return solved({ number: found[found.length - 1]! }, reads);
-  if (found.length === 1) return solved({ number: found[0]! }, reads);
+  const { least, most } = extremesOf(c) as { least: number; most: number };
+  if (question.bound === "least") return solved({ number: least }, reads);
+  if (question.bound === "most") return solved({ number: most }, reads);
+  if (least === most) return solved({ number: least }, reads);
   return unsolved(
-    `the parts unknown can be filled in more than one way, giving ${found[0]} or ${found[found.length - 1]}`,
+    `the parts unknown can be filled in more than one way, giving ${least} or ${most}`,
     reads,
-    [{ number: found[0]! }, { number: found[found.length - 1]! }],
+    [{ number: least }, { number: most }],
   );
 }
 

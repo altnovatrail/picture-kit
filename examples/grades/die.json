@@ -124,5 +124,10 @@
     "grade": 6,
     "why": "four views of one special die: which two numbers are opposite",
     "skills": ["dice-and-handedness"]
+  },
+  {
+    "grade": 4,
+    "why": "a die rolls along a track: what it prints on the squares",
+    "skills": ["dice-and-nets"]
   }
 ]

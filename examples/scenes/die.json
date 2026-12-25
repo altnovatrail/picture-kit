@@ -236,5 +236,17 @@
       { "top": 4, "front": 6, "right": 3 },
       { "top": 5, "front": 1, "right": 2 }
     ]
+  },
+  {
+    "kind": "die",
+    "standard": true,
+    "dice": [
+      {
+        "top": 4,
+        "front": 1,
+        "right": 5
+      }
+    ],
+    "track": ["right", "front", "front", "right", "right"]
   }
 ]

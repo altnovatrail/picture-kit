@@ -869,7 +869,7 @@ test("a table of two lists refuses a question or a clue that does not fit it", (
         `givens.clues[0].who: ${names}, or an item of either list`,
         "givens.clues[1].has: is of the same list as who; a clue joins one of each list",
         "givens.clues[2].not: is of the same list as who; a clue joins one of each list",
-        "givens.clues[3].one-of[1]: is of the other list; one-of names items of one",
+        "givens.clues[3].one-of[1]: is of another list; one-of names items of one",
         "givens.clues[4].one-of: must hold at most 2",
         "givens.clues[5].one-of[0]: is of the same list as who; a clue joins one of each list",
         "givens.clues[5].one-of[1]: is of the same list as who; a clue joins one of each list",
@@ -997,5 +997,227 @@ test("asked-sum adds two or three places that may differ while their sum does no
   assert.deepEqual(fits(square, { marks: 3 }), ["givens.marks: only a grid of marks holds marks"]);
   assert.deepEqual(refused(square, { ask: "in-cell" }), [
     'question.ask: in-cell asks about one place with a "?", and the grid has 2',
+  ]);
+});
+
+const triple = (more: object = {}) => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: grid(3, 9),
+  names: ["Ema", "Ola", "Dev"],
+  items: ["animal.cat", "animal.dog", "animal.parrot"],
+  second: ["red", "blue", "green"],
+  third: ["first", "second", "third"],
+  ...more,
+});
+const across = {
+  clues: [
+    { who: "Ema", has: "first" },
+    { who: "Dev", has: "green" },
+    { who: "animal.parrot", has: "red" },
+    { who: "red", has: "second" },
+    { who: "animal.cat", not: "third" },
+  ],
+};
+
+test("a table of three lists joins any two of them", () => {
+  const told = (question: object) => answer(triple(), question, across);
+  assert.deepEqual(told({ ask: "whose", of: "animal.dog" }), { text: "Dev" });
+  assert.deepEqual(told({ ask: "whose", of: "second" }), { text: "Ola" });
+  assert.deepEqual(told({ ask: "what-of", of: "animal.cat", list: 3 }), { text: "first" });
+  assert.deepEqual(told({ ask: "what-of", of: "third", list: 1 }), { thing: "animal.dog" });
+  assert.deepEqual(told({ ask: "what-of", of: "third", list: 2 }), { text: "green" });
+  assert.deepEqual(told({ ask: "what-of", of: "Ola", list: 1 }), { thing: "animal.parrot" });
+  assert.deepEqual(told({ ask: "what-of", of: "Ola", list: 3 }), { text: "second" });
+  const reads = ["names", "items", "second", "third"];
+  assert.deepEqual(puzzlegridSolver.facts(triple() as PuzzlegridScene), reads);
+  const task = {
+    solver: "puzzlegrid",
+    scene: triple(),
+    question: { ask: "whose", of: "animal.dog" },
+    givens: across,
+    options: ["Ema", "Ola", "Dev"].map((text) => ({ text })),
+    key: 2,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const loose = { clues: across.clues.slice(0, 4) };
+  assert.deepEqual(answer(triple(), { ask: "what-of", of: "animal.cat", list: 3 }, loose), {
+    why: "2 ways keep the clues, and they answer differently",
+    candidates: [{ text: "first" }, { text: "third" }],
+  });
+});
+
+test("a table of three lists refuses a question or a clue that does not fit it", () => {
+  const why = (question: object, clues: object[] = across.clues) =>
+    refused(triple(), question, { clues });
+  const lists = "question.list: must be 1 for items, 2 for second or 3 for third";
+  assert.deepEqual(why({ ask: "what-of", of: "animal.cat" }), [
+    `${lists}, which of the child's three is asked`,
+  ]);
+  assert.deepEqual(why({ ask: "what-of", of: "Ema", list: 4 }), [
+    `${lists}, which of the child's three is asked`,
+  ]);
+  assert.deepEqual(why({ ask: "what-of", of: "red", list: 2 }), [
+    "question.list: is the list of question.of itself; name one of the two others",
+  ]);
+  assert.deepEqual(why({ ask: "what-of", of: "pink", list: 2 }), [
+    "question.of: must be a name of the table, one of Ema, Ola, Dev, or an item of any list",
+  ]);
+  assert.deepEqual(why({ ask: "pair-of", of: "Ema" }), [
+    "question.ask: pair-of asks for both items of a child, and with third each has three",
+  ]);
+  const whose = { ask: "whose", of: "red" };
+  assert.deepEqual(why(whose, Array(9).fill({ who: "Ema", not: "red" })), [
+    "givens.clues: must hold at most 8",
+  ]);
+  assert.deepEqual(why(whose, [{ who: "first", has: "third" }]), [
+    "givens.clues[0].has: is of the same list as who; a clue joins one of each list",
+  ]);
+  assert.deepEqual(why({ ask: "solvable" }), [
+    "givens.clues: not a member of the givens of a puzzle grid",
+    "question.ask: solvable fills a grid of rule latin, marks or tour; a table of rule match answers whose and what-of",
+  ]);
+});
+
+const row = (more: object = {}) => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: grid(4, 8),
+  names: ["Jon", "Mia", "Sol", "Zoe"],
+  items: ["first", "second", "third", "fourth"],
+  second: ["animal.cat", "animal.dog", "animal.duck", "animal.fish"],
+  ...more,
+});
+
+test("a clue of places compares where two children stand in an order", () => {
+  const houses = {
+    clues: [
+      { who: "Jon", is: "right-before", of: "animal.dog", by: 1 },
+      { who: "Mia", is: "right-before", of: "animal.cat", by: 1 },
+      { who: "Mia", is: "next-to", of: "animal.dog", by: 1 },
+      { who: "Zoe", is: "next-to", of: "animal.duck", by: 1 },
+      { who: "Zoe", not: "animal.dog" },
+    ],
+  };
+  assert.deepEqual(answer(row(), { ask: "whose", of: "animal.fish" }, houses), { text: "Jon" });
+  // Two orders of the same children, by height and by age, joined by one who is at an end of both.
+  const orders = {
+    ...triple({
+      items: ["tallest", "middle", "shortest"],
+      second: ["oldest", "between", "youngest"],
+    }),
+    cells: grid(3, 6),
+    third: undefined,
+  };
+  const twice = {
+    clues: [
+      { who: "Ema", is: "before", of: "Ola", by: 1 },
+      { who: "Dev", is: "before", of: "Ema", by: 2 },
+      { who: "tallest", has: "youngest" },
+      { who: "Dev", not: "middle" },
+    ],
+  };
+  assert.deepEqual(answer(orders, { ask: "what-of", of: "Ola", list: 2 }, twice), {
+    why: "2 ways keep the clues, and they answer differently",
+    candidates: [{ text: "oldest" }, { text: "between" }],
+  });
+  assert.deepEqual(answer(orders, { ask: "whose", of: "shortest" }, twice), { text: "Dev" });
+  assert.deepEqual(answer(orders, { ask: "what-of", of: "Ema", list: 1 }, twice), {
+    text: "tallest",
+  });
+  // One list alone, places in a race: the names compare.
+  const race = { ...orders, cells: grid(3, 3), items: ["first", "second", "third"] };
+  const run = { ...race, second: undefined };
+  const clues = [
+    { who: "Ola", is: "before", of: "Dev", by: 1 },
+    { who: "Ema", is: "right-before", of: "Ola", by: 1 },
+  ];
+  assert.deepEqual(answer(run, { ask: "whose", of: "third" }, { clues }), { text: "Dev" });
+  // The owner of the dog is one of the children: no one stands before themselves.
+  const self = {
+    clues: [
+      { who: "Jon", has: "animal.dog" },
+      { who: "Jon", is: "before", of: "animal.dog", by: 1 },
+    ],
+  };
+  assert.match(
+    (answer(row(), { ask: "whose", of: "first" }, self) as { why: string }).why,
+    /^no way/,
+  );
+});
+
+test("clues of places keep just the ways that every way tried one by one keeps", () => {
+  const names = ["Jon", "Mia", "Sol", "Zoe"];
+  const pets = ["animal.cat", "animal.dog", "animal.duck", "animal.fish"];
+  const lines = names.flatMap((a) =>
+    names.flatMap((b) =>
+      names.flatMap((c) =>
+        names.flatMap((d) => (new Set([a, b, c, d]).size === 4 ? [[a, b, c, d]] : [])),
+      ),
+    ),
+  );
+  const keeps = { before: [1, 2, 3], "right-before": [1], "next-to": [1, -1] };
+  const asked: { who: string; is: keyof typeof keeps; of: string }[][] = [
+    [{ who: "Jon", is: "before", of: "animal.dog" }],
+    [
+      { who: "animal.cat", is: "right-before", of: "Mia" },
+      { who: "Zoe", is: "next-to", of: "animal.cat" },
+    ],
+    [
+      { who: "animal.fish", is: "next-to", of: "animal.duck" },
+      { who: "Sol", is: "before", of: "Mia" },
+      { who: "Jon", is: "right-before", of: "animal.fish" },
+    ],
+  ];
+  for (const clues of asked)
+    for (const pet of pets) {
+      // A way is who lives in each house, and who has each pet.
+      const found = new Set<string>();
+      for (const houses of lines)
+        for (const owners of lines) {
+          const place = (who: string) =>
+            houses.indexOf(pets.includes(who) ? owners[pets.indexOf(who)]! : who);
+          if (clues.every((c) => keeps[c.is].includes(place(c.of) - place(c.who))))
+            found.add(owners[pets.indexOf(pet)]!);
+        }
+      const given = { clues: clues.map((c) => ({ ...c, by: 1 })) };
+      const proof = prove("puzzlegrid", row(), { ask: "whose", of: pet }, given);
+      const got = proof.proved ? [proof.answer] : proof.candidates;
+      assert.deepEqual(
+        got.map((v) => ("text" in v ? v.text : "")).sort(),
+        [...found].sort(),
+        JSON.stringify(clues),
+      );
+    }
+});
+
+test("a clue of places is refused where it names no two children or no list of places", () => {
+  const whose = { ask: "whose", of: "first" };
+  const why = (scene: unknown, ...clues: object[]) => refused(scene, whose, { clues });
+  const good = { who: "Jon", is: "before", of: "Mia", by: 1 };
+  assert.deepEqual(
+    why(
+      row(),
+      { ...good, by: 3 },
+      { ...good, is: "after", has: "animal.cat" },
+      { ...good, who: "second" },
+      { ...good, of: "Jon" },
+      { ...good, who: "animal.dog", of: "animal.dog" },
+      { ...good, of: "Ann" },
+    ),
+    [
+      "givens.clues[0].by: must be 1 for items or 2 for second, the list whose items are the places",
+      "givens.clues[1].has: not a member of a clue of places",
+      "givens.clues[1].is: must be one of before, right-before, next-to",
+      "givens.clues[2].who: is a place of the list by itself; name whose place it is",
+      "givens.clues[3].of: is the same as who; a clue of places compares two children",
+      "givens.clues[4].of: is the same as who; a clue of places compares two children",
+      "givens.clues[5].of: must be a name of the table, one of Jon, Mia, Sol, Zoe, or an item of either list",
+    ],
+  );
+  const alone = { ...row(), cells: grid(4, 4), second: undefined };
+  assert.deepEqual(why(alone, { ...good, by: 2 }, { ...good, of: "second" }), [
+    "givens.clues[0].by: must be 1 for items, the list whose items are the places",
+    "givens.clues[1].of: must be a name of the table, one of Jon, Mia, Sol, Zoe",
   ]);
 });

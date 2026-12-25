@@ -154,5 +154,15 @@
     "grade": 3,
     "why": "rows and columns once, and three sums in frames",
     "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 4,
+    "why": "a pet, a hat and a place in the queue: three tables",
+    "skills": ["grid-logic-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "four children, their houses in a row, pets and doors: three tables",
+    "skills": ["grid-logic-puzzles"]
   }
 ]

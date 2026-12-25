@@ -8,10 +8,11 @@ import {
   totalOf,
   waysOf,
 } from "../kinds/bits.ts";
-import { int, oneOf, type Problems } from "../read.ts";
+import { int, list, oneOf, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
+import { checkNumberTest, passes, type SortTest } from "./sorting.ts";
 
 /**
  * The questions about places worth values. A way of the places counts each
@@ -44,9 +45,20 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * - `form`: of digit cards, every one face up, the `largest` or `smallest`
  *   number of `digits` digits laid from the cards, each card at most once in
  *   it, one of two digits or more never starting with 0, or the `difference`
- *   of the two, each formed on its own; `parity` keeps only the even or the odd numbers; a number.
+ *   of the two, each formed on its own; a number. `parity` keeps only the even
+ *   or the odd numbers; in its place `keep` holds one or two tests of the
+ *   whole number — more-than, less-than, ends-in, has-digit, parity, leaves —,
+ *   and every number formed, both of the difference too, passes each. Refused
+ *   when the cards make no such number.
  * - `forms`: how many different such numbers the cards make, a number made
  *   with two alike cards counted once.
+ * - `largest-left`, `smallest-left`: of three to eight digit cards, every one
+ *   face up, the largest or the smallest number left when `strike` of them, 1
+ *   to 5, are taken out of the row and the rest, two to four, keep their
+ *   order from left to right, never a 0 first; with `keep`, as `form` takes
+ *   it, only the numbers left that pass each test; a number. Of 3, 8, 2, 9,
+ *   1, 5 with `strike` 2 they are 8915 and 2915. Refused when no such number
+ *   is left.
  *
  * A total the scene does not show the question gives, as `total`, when the
  * places show no state: "how few cards make 23".
@@ -62,8 +74,10 @@ export type BitsQuestion =
       to: "largest" | "smallest" | "difference";
       digits: number;
       parity?: "even" | "odd";
+      keep?: SortTest[];
     }
-  | { ask: "forms"; digits: number; parity?: "even" | "odd" };
+  | { ask: "forms"; digits: number; parity?: "even" | "odd" }
+  | { ask: "largest-left" | "smallest-left"; strike: number; keep?: SortTest[] };
 
 const members = {
   shown: [],
@@ -73,8 +87,10 @@ const members = {
   totals: ["on", "beads", "pans"],
   pan: ["of"],
   move: ["to"],
-  form: ["to", "digits", "parity"],
+  form: ["to", "digits", "parity", "keep"],
   forms: ["digits", "parity"],
+  "largest-left": ["strike", "keep"],
+  "smallest-left": ["strike", "keep"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -133,16 +149,24 @@ function checkTotals(q: Record<string, unknown>, s: BitsScene, problems: Problem
   if (q.pans !== undefined && !isWeights(s)) problems.push("question.pans: only weights have pans");
 }
 
+/** testsOf are the tests a question keeps its numbers by: those of keep, or its parity. */
+function testsOf(q: { keep?: unknown; parity?: unknown }): readonly SortTest[] {
+  if (q.keep !== undefined) return q.keep as SortTest[];
+  return q.parity === undefined ? [] : [{ parity: q.parity as "even" | "odd" }];
+}
+
+const sorted = (numbers: Iterable<number>) => [...new Set(numbers)].sort((a, b) => a - b);
+
 /**
  * formsOf lists the numbers of so many digits the cards lay, each card once, none of two digits or
- * more starting with 0.
+ * more starting with 0, that pass every test.
  */
-function formsOf(s: BitsScene, digits: number, parity: unknown): number[] {
+function formsOf(s: BitsScene, digits: number, tests: readonly SortTest[]): number[] {
   const out = new Set<number>();
   const lay = (used: readonly number[], text: string) => {
     if (used.length === digits) {
       const k = Number(text);
-      if (parity === undefined || (k % 2 === 0) === (parity === "even")) out.add(k);
+      if (tests.every((t) => passes(t, k))) out.add(k);
       return;
     }
     s.places.forEach((p, i) => {
@@ -151,29 +175,72 @@ function formsOf(s: BitsScene, digits: number, parity: unknown): number[] {
     });
   };
   lay([], "");
-  return [...out].sort((a, b) => a - b);
+  return sorted(out);
+}
+
+/** leftOf lists the numbers left when so many cards are taken out of the row, none starting with 0, that pass every test. */
+function leftOf(s: BitsScene, strike: number, tests: readonly SortTest[]): number[] {
+  let rows = [""];
+  for (const { value } of s.places) rows = rows.flatMap((row) => [row, `${row}${value}`]);
+  return sorted(
+    rows
+      .filter((row) => row.length === s.places.length - strike && !row.startsWith("0"))
+      .map(Number)
+      .filter((k) => tests.every((t) => passes(t, k))),
+  );
+}
+
+/** checkKeep reads the one or two tests of the whole number that a question keeps. */
+function checkKeep(value: unknown, problems: Problems): void {
+  if (value === undefined) return;
+  list(value, "question.keep", problems, 1, 2).forEach((t, i) => {
+    checkNumberTest(t, `question.keep[${i}]`, problems);
+  });
+}
+
+/** checkDigitCards refuses a scene that is not digit cards, every one face up. */
+function checkDigitCards(ask: Ask, does: string, s: BitsScene, problems: Problems): void {
+  if (s.look !== "cards") {
+    problems.push(`question.ask: ${ask} ${does} digit cards, and the scene shows ${s.look}`);
+    return;
+  }
+  if (stated(s) || s.total !== undefined || s.dots)
+    problems.push(
+      `question.ask: ${ask} ${does} digit cards, every one face up with no total and no dots`,
+    );
+  s.places.forEach((p, i) => {
+    if (p.value > 9) problems.push(`places[${i}].value: ${ask} ${does} digit cards, 0 to 9`);
+  });
+}
+
+function checkLeft(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: Problems): void {
+  const before = problems.length;
+  const strike = int(q.strike, "question.strike", problems, 1, 5);
+  checkKeep(q.keep, problems);
+  checkDigitCards(ask, "reads", s, problems);
+  if (problems.length > before) return;
+  const left = s.places.length - strike;
+  if (left < 2 || left > 4)
+    problems.push(
+      `question.strike: ${strike} of ${s.places.length} cards taken out leaves ${Math.max(left, 0)}; a number of two to four is left`,
+    );
+  else if (leftOf(s, strike, testsOf(q)).length === 0)
+    problems.push("question.strike: no such number is left");
 }
 
 function checkForm(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: Problems): void {
   if (ask === "form") oneOf(q.to, ["largest", "smallest", "difference"], "question.to", problems);
   if (q.parity !== undefined) oneOf(q.parity, ["even", "odd"], "question.parity", problems);
+  if (q.keep !== undefined && q.parity !== undefined)
+    problems.push('question.parity: stands among the tests of keep, as {"parity": "even"}');
   const before = problems.length;
+  checkKeep(q.keep, problems);
   int(q.digits, "question.digits", problems, 1, 4);
-  if (s.look !== "cards") {
-    problems.push(`question.ask: ${ask} lays digit cards, and the scene shows ${s.look}`);
-    return;
-  }
-  if (stated(s) || s.total !== undefined || s.dots)
-    problems.push(
-      `question.ask: ${ask} lays digit cards, every one face up with no total and no dots`,
-    );
-  s.places.forEach((p, i) => {
-    if (p.value > 9) problems.push(`places[${i}].value: ${ask} lays digit cards, 0 to 9`);
-  });
+  checkDigitCards(ask, "lays", s, problems);
   if (problems.length > before) return;
   if ((q.digits as number) > s.places.length)
     problems.push(`question.digits: there are only ${s.places.length} cards`);
-  else if (formsOf(s, q.digits as number, q.parity).length === 0)
+  else if (formsOf(s, q.digits as number, testsOf(q)).length === 0)
     problems.push("question.digits: the cards make no such number");
 }
 
@@ -182,6 +249,10 @@ function checkAsk(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: 
     case "form":
     case "forms":
       checkForm(ask, q, s, problems);
+      return;
+    case "largest-left":
+    case "smallest-left":
+      checkLeft(ask, q, s, problems);
       return;
     case "shown":
       if (isWeights(s) ? s.mass !== "?" : s.total !== "?")
@@ -325,14 +396,18 @@ function solve(scene: BitsScene | undefined, question: BitsQuestion, _givens: un
     case "totals":
       return solved({ number: totals(s, question) }, reads);
     case "form": {
-      const all = formsOf(s, question.digits, question.parity);
+      const all = formsOf(s, question.digits, testsOf(question));
       const most = all[all.length - 1]!;
       const least = all[0]!;
       const to = { largest: most, smallest: least, difference: most - least }[question.to];
       return solved({ number: to }, reads);
     }
     case "forms":
-      return solved({ number: formsOf(s, question.digits, question.parity).length }, reads);
+      return solved({ number: formsOf(s, question.digits, testsOf(question)).length }, reads);
+    case "largest-left":
+      return solved({ number: leftOf(s, question.strike, testsOf(question)).at(-1)! }, reads);
+    case "smallest-left":
+      return solved({ number: leftOf(s, question.strike, testsOf(question))[0]! }, reads);
     case "pan": {
       const at = weightOf(s, question.of);
       const side = (k: number) => (k < 0 ? "left" : k > 0 ? "right" : "neither");

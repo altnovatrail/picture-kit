@@ -1,8 +1,9 @@
 import {
   contentOf,
   type Item,
-  itemsOf,
   latinOf,
+  listNames,
+  listsOf,
   marksOf,
   type PuzzlegridScene,
   plainWord,
@@ -12,7 +13,7 @@ import {
   valuesOf,
 } from "../kinds/puzzlegrid.ts";
 import { budget, searchLatin, searchMarks, searchTour } from "../kinds/puzzlegrid-parts.ts";
-import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
+import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing } from "../things.ts";
 import { permutations } from "./order.ts";
 import {
@@ -57,26 +58,40 @@ import { askOf, sceneless } from "./question.ts";
  *   matches; where none keeps the clues, there is no answer. The table is
  *   empty: the kind draws it ticked and crossed for a solution's picture,
  *   which no question reads. With `second`, each child has one of each list,
- *   and `whose` takes `of` from either. There `what-of` takes a name with
- *   `list`, 1 for the child's one of `items` and 2 for that of `second`; or
- *   an item of either list, with no `list`, and answers the one of the other
- *   list that goes with it. `list` stands nowhere else.
- * - `pair-of`: on a table with `second`, both items of the child `of`, a
- *   name: a text of the word of the first, "and" and the word of the second,
- *   with no article, "parrot and red"; ways that differ are the candidates.
- *   Two of `items` named by the same word are refused.
+ *   and with `third` one of each of three; `whose` takes `of` from any list.
+ *   There `what-of` takes a name with `list`, 1 for the child's one of
+ *   `items`, 2 for that of `second` and 3 for that of `third`; or an item of
+ *   any list, and answers the one of another list that goes with it: with
+ *   `second` alone that is the other list, and `list` is left out, with
+ *   `third` `list` names it, never the item's own. `list` stands nowhere else.
+ * - `pair-of`: on a table with `second` and no `third`, both items of the
+ *   child `of`, a name: a text of the word of the first, "and" and the word of
+ *   the second, with no article, "parrot and red"; ways that differ are the
+ *   candidates. Two of `items` named by the same word are refused.
  *
  * Givens: for a grid of marks, `marks`, how many the whole grid holds, as a
- * statement may say; for a table of rule match, `clues`, one to four, or
- * one to six with `second`, each
- * `{"who": <name>, "has": <item>}`, `{"who": <name>, "not": <item>}` or
- * `{"who": <name>, "one-of": [<item>, …]}`, the child's item one of two or
- * more of one list but not every one, an item a thing of the table or its
- * word; no other. With `second`, `who` may be an item too, the child who has
- * it, and what it has, has not or has one of is then of the other list:
- * `{"who": "animal.dog", "has": "red"}`. Every answer reads every given of
- * the grid — each place that holds something, the regions, cages, signs and
- * numbers outside, a table's names and lists —, for a filling keeps them all.
+ * statement may say; for a table of rule match, `clues`, one to four, one to
+ * six with `second`, or one to eight with `third`, each of one of these forms:
+ *
+ * - `{"who": <name>, "has": <item>}`, `{"who": <name>, "not": <item>}` or
+ *   `{"who": <name>, "one-of": [<item>, …]}`, the child's item one of two or
+ *   more of one list but not every one, an item a thing of the table or its
+ *   word; no other. With `second`, `who` may be an item too, the child who has
+ *   it, and what it has, has not or has one of is then of another list:
+ *   `{"who": "animal.dog", "has": "red"}`.
+ * - `{"who", "is", "of", "by"}`, a clue of places: `by`, 1 to 3, is a list
+ *   whose items are places in the order the table writes them, first to last —
+ *   the houses of a row, the places of a race, tallest to shortest —, and `is`
+ *   compares the place of the child of `who` with that of the child of `of`:
+ *   `before`, anywhere earlier; `right-before`, the place just before;
+ *   `next-to`, one place off on either side. `who` and `of` are each a name or
+ *   an item of any list but `by`, not the same one, and they are two different
+ *   children. Two clues may go by two lists, as an order by age and one by
+ *   height.
+ *
+ * Every answer reads every given of the grid — each place that holds
+ * something, the regions, cages, signs and numbers outside, a table's names
+ * and lists —, for a filling keeps them all.
  */
 export type PuzzlegridQuestion = {
   ask:
@@ -91,18 +106,22 @@ export type PuzzlegridQuestion = {
     | "what-of"
     | "pair-of";
   of?: string | Thing;
-  list?: 1 | 2;
+  list?: 1 | 2 | 3;
 };
 
 /**
  * A clue of a table of rule match: a child, by the name or, with second, by an item, has an item,
- * has not, or has one of some.
+ * has not, or has one of some; or the child's place, by the list by, is before the place of the
+ * child of, right before it or next to it.
  */
 export type MatchClue = {
   who: string | Thing;
   has?: string | Thing;
   not?: string | Thing;
   "one-of"?: (string | Thing)[];
+  is?: "before" | "right-before" | "next-to";
+  of?: string | Thing;
+  by?: 1 | 2 | 3;
 };
 
 /** The givens of a grid of marks, how many marks it holds in all; of a table, its clues. */
@@ -128,23 +147,26 @@ const mostFound = 1000;
 const mostPlaces = 36;
 const markAsks: readonly Ask[] = ["how-many-marks", "most-marks", "fewest-marks"];
 const matchAsks: readonly Ask[] = ["whose", "what-of", "pair-of"];
-/** The most clues of a table of one list, and of one with second. */
-const mostClues = 4;
-const mostPairClues = 6;
+/** The most clues of a table of one list, of two and of three. */
+const mostClues = [4, 6, 8] as const;
 /** The places with "?" that asked-sum adds. */
 const [leastAdded, mostAdded] = [2, 3];
 
-/** Where an item stands: in the first list or the second, 0 or 1, and at which place of it. */
-type ItemAt = { list: 0 | 1; at: number };
+/** Whether the place a is, of the place b, what a clue of places says. */
+const placings = {
+  before: (a: number, b: number) => a < b,
+  "right-before": (a: number, b: number) => a === b - 1,
+  "next-to": (a: number, b: number) => Math.abs(a - b) === 1,
+} as const;
+const placingNames = Object.keys(placings) as (keyof typeof placings)[];
 
-/** listsOf gives the lists of a table: its items, and its second where it has one. */
-const listsOf = (scene: PuzzlegridScene): Item[][] =>
-  scene.second ? [itemsOf(scene), itemsOf(scene, "second")] : [itemsOf(scene)];
+/** Where an item stands: in which list, from 0, and at which place of it. */
+type ItemAt = { list: number; at: number };
 
 /** itemAt finds the item a clue or a question names, by its word or its thing, if there is one. */
 function itemAt(lists: readonly (readonly Item[])[], value: unknown): ItemAt | undefined {
-  for (const list of [0, 1] as const) {
-    const at = (lists[list] ?? []).findIndex((item) => {
+  for (const [list, items] of lists.entries()) {
+    const at = items.findIndex((item) => {
       if ("text" in item) return value === item.text;
       const problems: Problems = [];
       checkThing(value, "", problems);
@@ -157,7 +179,17 @@ function itemAt(lists: readonly (readonly Item[])[], value: unknown): ItemAt | u
 
 const noItem = "must be an item above a column of the table";
 
-/** checkOf reads what a question of a table asks about: of, and list where the table has two. */
+/** anyList says where a name or an item may come from, on a table of several lists. */
+const anyList = (lists: readonly unknown[]) =>
+  lists.length > 2 ? ", or an item of any list" : ", or an item of either list";
+
+/** listWords names the lists of a table by their numbers: "1 for items or 2 for second". */
+const listWords = (lists: readonly unknown[]) => {
+  const all = lists.map((_, i) => `${i + 1} for ${listNames[i]}`);
+  return `${all.slice(0, -1).join(", ")} or ${all.at(-1)}`;
+};
+
+/** checkOf reads what a question of a table asks about: of, and list where the table has several. */
 function checkOf(ask: Ask, q: Obj, scene: PuzzlegridScene, problems: Problems): void {
   const names = scene.names ?? [];
   const lists = listsOf(scene);
@@ -172,6 +204,10 @@ function checkOf(ask: Ask, q: Obj, scene: PuzzlegridScene, problems: Problems): 
       problems.push(
         "question.ask: pair-of asks for two items of a child, and the table has no second",
       );
+    if (scene.third)
+      problems.push(
+        "question.ask: pair-of asks for both items of a child, and with third each has three",
+      );
     if (!named) problems.push(`question.of: ${oneOfNames}`);
     // The kind keeps the words of second apart; items may name one thing by an object and a word.
     const words = lists[0]!.map(plainWord);
@@ -182,19 +218,54 @@ function checkOf(ask: Ask, q: Obj, scene: PuzzlegridScene, problems: Problems): 
       );
     return;
   }
-  if (!named && !(scene.second && itemAt(lists, q.of)))
-    problems.push(`question.of: ${oneOfNames}${scene.second ? ", or an item of either list" : ""}`);
-  if (scene.second && named) {
-    if (q.list !== 1 && q.list !== 2)
+  const from = scene.second && !named ? itemAt(lists, q.of) : undefined;
+  if (!named && !from)
+    problems.push(`question.of: ${oneOfNames}${scene.second ? anyList(lists) : ""}`);
+  if (scene.second && (named || (scene.third && from))) {
+    if (!lists.some((_, i) => q.list === i + 1))
       problems.push(
-        "question.list: must be 1 for items or 2 for second, which of the child's two is asked",
+        `question.list: must be ${listWords(lists)}, which of the child's ${lists.length === 2 ? "two" : "three"} is asked`,
       );
-  } else if (q.list !== undefined)
+    else if (from && q.list === from.list + 1)
+      problems.push(`question.list: is the list of question.of itself; name one of the two others`);
+  } else if (scene.third) return;
+  else if (q.list !== undefined)
     problems.push(
       scene.second
         ? "question.list: an item asks for the one of the other list; leave list out"
         : "question.list: the table has one list; leave list out",
     );
+}
+
+/** checkPlaces reads a clue of places: who and of, two owners named by no item of the list by. */
+function checkPlaces(
+  clue: Obj,
+  path: string,
+  names: readonly string[],
+  lists: readonly (readonly Item[])[],
+  problems: Problems,
+): void {
+  only(clue, ["who", "is", "of", "by"], path, problems, "a clue of places");
+  oneOf(clue.is, placingNames, `${path}.is`, problems);
+  const by = lists.findIndex((_, i) => clue.by === i + 1);
+  if (by < 0)
+    problems.push(
+      `${path}.by: must be ${lists.length === 1 ? "1 for items" : listWords(lists)}, the list whose items are the places`,
+    );
+  const [who, of] = (["who", "of"] as const).map((m) => {
+    const name = names.indexOf(clue[m] as string);
+    if (name >= 0) return `name ${name}`;
+    const at = lists.length > 1 ? itemAt(lists, clue[m]) : undefined;
+    if (!at)
+      problems.push(
+        `${path}.${m}: must be a name of the table, one of ${names.join(", ")}${lists.length > 1 ? anyList(lists) : ""}`,
+      );
+    else if (at.list === by)
+      problems.push(`${path}.${m}: is a place of the list by itself; name whose place it is`);
+    return at && `item ${at.list} ${at.at}`;
+  });
+  if (who !== undefined && who === of)
+    problems.push(`${path}.of: is the same as who; a clue of places compares two children`);
 }
 
 /** checkMatch reads a question of a table of rule match and its clues against the table. */
@@ -213,11 +284,15 @@ function checkMatch(
     );
   checkOf(ask, q, scene, problems);
   if (!isObj(givens)) return;
-  list(givens.clues, "givens.clues", problems, 1, scene.second ? mostPairClues : mostClues).forEach(
+  list(givens.clues, "givens.clues", problems, 1, mostClues[lists.length - 1]).forEach(
     (clue, i) => {
       const path = `givens.clues[${i}]`;
       if (!isObj(clue)) {
         problems.push(`${path}: must be {"who", "has"}, {"who", "not"} or {"who", "one-of"}`);
+        return;
+      }
+      if (["is", "of", "by"].some((m) => clue[m] !== undefined)) {
+        checkPlaces(clue, path, names, lists, problems);
         return;
       }
       only(clue, ["who", "has", "not", "one-of"], path, problems, "a clue");
@@ -225,7 +300,7 @@ function checkMatch(
         scene.second && !names.includes(clue.who as string) ? itemAt(lists, clue.who) : undefined;
       if (!holder && !names.includes(clue.who as string))
         problems.push(
-          `${path}.who: must be a name of the table, one of ${names.join(", ")}${scene.second ? ", or an item of either list" : ""}`,
+          `${path}.who: must be a name of the table, one of ${names.join(", ")}${scene.second ? anyList(lists) : ""}`,
         );
       const apart = (at: ItemAt, where: string) => {
         if (holder && holder.list === at.list)
@@ -252,7 +327,7 @@ function checkMatch(
           if (seen.some((o) => o.list === at.list && o.at === at.at))
             problems.push(`${where}: names an item twice`);
           else if (seen.some((o) => o.list !== at.list))
-            problems.push(`${where}: is of the other list; one-of names items of one`);
+            problems.push(`${where}: is of another list; one-of names items of one`);
           else apart(at, where);
           seen.push(at);
         });
@@ -298,7 +373,7 @@ function check(question: unknown, givens: unknown, scene: PuzzlegridScene | unde
     problems.push(
       matching
         ? `question.ask: ${ask} reads a table of rule match, and the grid is of rule ${scene.rule}`
-        : `question.ask: ${ask} fills a grid of rule latin, marks or tour; a table of rule match answers ${scene.second ? "whose, what-of and pair-of" : "whose and what-of"}`,
+        : `question.ask: ${ask} fills a grid of rule latin, marks or tour; a table of rule match answers ${scene.second && !scene.third ? "whose, what-of and pair-of" : "whose and what-of"}`,
     );
     return problems;
   }
@@ -410,7 +485,7 @@ function facts(scene: PuzzlegridScene): string[] {
   );
   const many = (m: "cages" | "signs") => (scene[m] ?? []).map((_, i) => `${m}[${i}]`);
   const whole = (
-    ["regions", "seen", "rowCounts", "colCounts", "names", "items", "second"] as const
+    ["regions", "seen", "rowCounts", "colCounts", "names", "items", "second", "third"] as const
   ).filter((m) => scene[m] !== undefined);
   return [...cells, ...whole, ...many("cages"), ...many("signs")];
 }
@@ -431,9 +506,10 @@ function match(
   let ways = 0;
   // A way gives, for each list, the place in it of each child's item.
   const orders = [...permutations(names.map((_, i) => i))];
-  const all = scene.second
-    ? orders.flatMap((a) => orders.map((b) => [a, b]))
-    : orders.map((a) => [a]);
+  const all = lists.reduce<number[][][]>(
+    (ways, _) => ways.flatMap((way) => orders.map((order) => [...way, order])),
+    [[]],
+  );
   // Who a clue or a question speaks of: a name, or an item, whose child each way tells.
   const childOf = (who: unknown): ((way: number[][]) => number) => {
     const name = names.indexOf(who as string);
@@ -443,6 +519,12 @@ function match(
   };
   const kept = clues.map((clue) => {
     const child = childOf(clue.who);
+    if (clue.is !== undefined) {
+      const placed = placings[clue.is];
+      const other = childOf(clue.of);
+      const by = clue.by! - 1;
+      return (way: number[][]) => placed(way[by]![child(way)]!, way[by]![other(way)]!);
+    }
     const said = clue["one-of"] ?? [(clue.has ?? clue.not)!];
     const some = said.map((item) => itemAt(lists, item)!);
     return (way: number[][]) =>
@@ -460,7 +542,8 @@ function match(
     else if (question.ask === "pair-of")
       value = { text: `${plainWord(itemOf(0))} and ${plainWord(itemOf(1))}` };
     else {
-      const item = itemOf(from ? 1 - from.list : (question.list ?? 1) - 1);
+      // An item of a table of two lists asks for the other one, and any other question names it.
+      const item = itemOf(from && !question.list ? 1 - from.list : (question.list ?? 1) - 1);
       value = "text" in item ? { text: item.text } : { thing: item.thing };
     }
     if (!answers.some((v) => sameValue(v, value))) answers.push(value);

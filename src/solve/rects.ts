@@ -7,8 +7,8 @@ import {
   type RectsScene,
   rectsOf,
 } from "../kinds/rects.ts";
-import { determine, type Given, needed, type Quantity } from "../kinds/rects-parts.ts";
-import { int, type Problems } from "../read.ts";
+import { determine, type Given, needed, type Quantity, truthOf } from "../kinds/rects-parts.ts";
+import { int, isObj, largestNumber, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
@@ -29,6 +29,17 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `outline`: the perimeter of the outline of the parts together, a number.
  * - `largest`, `smallest`: the name of the part with the largest or smallest area or perimeter,
  *   `by`, a text.
+ * - `largest-by-perimeter`: the largest area of a rectangle whose sides are whole numbers and
+ *   whose perimeter is `perimeter` of the givens, a number: half the perimeter shared as evenly as
+ *   it goes, 7 by 8 and so 56 for 30. The scene is one such rectangle, a figure of one part with no
+ *   frame: its facts have that perimeter, and it shows no number — no area, perimeter, mark or
+ *   whole — and is not marked square, which would tell the shape. Refused: any other scene, facts
+ *   of another perimeter, an odd perimeter, one outside 4 to 10 000. It has no members, and is the
+ *   one question here that takes givens.
+ *
+ * `whole.square`, where the picture says it, is read by every question: the width of "whole" is its
+ * height, so three equal strips that make a square, one of them with perimeter 24, give the square's
+ * side 9.
  *
  * Reasoning is exact, in fractions: a part's area is its width times its height, a square's sides
  * are equal, identical parts have equal sides, a fold lays a square on one as wide; lengths that
@@ -43,7 +54,11 @@ export type RectsQuestion =
   | { ask: "area" | "perimeter" | "width" | "height"; of?: PartRef; stage?: number }
   | { ask: "covered"; exactly?: number; least?: number }
   | { ask: "outline" }
-  | { ask: "largest" | "smallest"; by: "area" | "perimeter" };
+  | { ask: "largest" | "smallest"; by: "area" | "perimeter" }
+  | { ask: "largest-by-perimeter" };
+
+/** The givens of largest-by-perimeter: the perimeter the statement tells, even, 4 to 10 000. */
+export type RectsGivens = { perimeter?: number };
 
 /** A part's name, its index among the parts, or "whole". */
 type PartRef = string | number;
@@ -58,6 +73,7 @@ const members = {
   outline: [],
   largest: ["by"],
   smallest: ["by"],
+  "largest-by-perimeter": [],
 } as const;
 type Measure = "area" | "perimeter" | "width" | "height";
 
@@ -97,9 +113,49 @@ function checkMeasure(
   else partRef(q.of, scene, problems);
 }
 
+/** checkPerimeter reads the givens of largest-by-perimeter: the perimeter, if it is one. */
+function checkPerimeter(givens: unknown, problems: Problems): number | undefined {
+  if (!isObj(givens)) {
+    problems.push('givens: must tell the perimeter, as {"perimeter": 30}');
+    return undefined;
+  }
+  only(givens, ["perimeter"], "givens", problems, "the givens of largest-by-perimeter");
+  const before = problems.length;
+  const perimeter = int(givens.perimeter, "givens.perimeter", problems, 4, largestNumber);
+  if (problems.length > before) return undefined;
+  if (perimeter % 2 === 0) return perimeter;
+  problems.push(`givens.perimeter: ${perimeter} is odd, and whole sides make an even perimeter`);
+  return undefined;
+}
+
+/** checkSample holds the scene of largest-by-perimeter to one bare rectangle of that perimeter. */
+function checkSample(
+  scene: RectsScene,
+  r: Rects,
+  perimeter: number | undefined,
+  problems: Problems,
+) {
+  if (modeOf(scene) !== "figure" || scene.parts!.length !== 1) {
+    problems.push("scene: largest-by-perimeter reads one rectangle, a part with no frame");
+    return;
+  }
+  for (const x of r.shown)
+    problems.push(`${x.path}: largest-by-perimeter reads a rectangle with no number; leave it out`);
+  if (scene.parts![0]!.square)
+    problems.push("parts[0].square: tells the shape the question asks for; leave it out");
+  if (perimeter === undefined) return;
+  const own = truthOf(r.model, r.parts[0]!.perimeter).toNumber();
+  if (own !== perimeter)
+    problems.push(
+      `facts: make a rectangle of perimeter ${own}, and givens.perimeter is ${perimeter}`,
+    );
+}
+
 function check(question: unknown, givens: unknown, scene: RectsScene | undefined): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  const fenced = isObj(question) && question.ask === "largest-by-perimeter";
+  const perimeter = fenced ? checkPerimeter(givens, problems) : undefined;
+  if (!fenced) noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
@@ -108,6 +164,10 @@ function check(question: unknown, givens: unknown, scene: RectsScene | undefined
     return problems;
   }
   const r = rectsOf(scene);
+  if (fenced) {
+    checkSample(scene, r, perimeter, problems);
+    return problems;
+  }
   const question_ = asked(r);
   if (ask === "value") {
     if (!question_)
@@ -144,7 +204,11 @@ function check(question: unknown, givens: unknown, scene: RectsScene | undefined
 }
 
 /** targetOf is the quantity a question asks, or every part's measure for largest and smallest. */
-function targetsOf(scene: RectsScene, r: Rects, question: RectsQuestion): Quantity[] {
+function targetsOf(
+  scene: RectsScene,
+  r: Rects,
+  question: Exclude<RectsQuestion, { ask: "largest-by-perimeter" }>,
+): Quantity[] {
   switch (question.ask) {
     case "value":
       return [asked(r)!.of];
@@ -173,9 +237,10 @@ function targetsOf(scene: RectsScene, r: Rects, question: RectsQuestion): Quanti
   }
 }
 
-/** structure is what every answer reads besides labels: the grid, the parts' places, the squares, twins and folds. */
+/** structure is what every answer reads besides labels: the grid, the parts' places, the squares, the whole too, twins and folds. */
 function structure(scene: RectsScene): string[] {
   const out = scene.frame ? ["frame"] : [];
+  if (scene.whole?.square) out.push("whole.square");
   (scene.parts ?? []).forEach((p, i) => {
     out.push(`parts[${i}].at`);
     if (p.square) out.push(`parts[${i}].square`);
@@ -185,8 +250,18 @@ function structure(scene: RectsScene): string[] {
   return out;
 }
 
-function solve(scene: RectsScene | undefined, question: RectsQuestion): Proof {
+function solve(
+  scene: RectsScene | undefined,
+  question: RectsQuestion,
+  givens_?: RectsGivens,
+): Proof {
   if (!scene) return noScene;
+  if (question.ask === "largest-by-perimeter") {
+    // Of two whole sides that add up to half the perimeter, the closest two make the most.
+    const half = givens_!.perimeter! / 2;
+    const side = Math.floor(half / 2);
+    return solved({ number: side * (half - side) }, ["parts[0].at"]);
+  }
   const r = rectsOf(scene);
   const targets = targetsOf(scene, r, question);
   const givens: Given[] = givensOf(r);
@@ -221,7 +296,7 @@ function facts(scene: RectsScene): string[] {
 }
 
 /** rectsSolver answers the questions of RectsQuestion about rectangles and folded sheets. */
-export const rectsSolver: Solver<RectsScene, RectsQuestion, Record<string, never>> = {
+export const rectsSolver: Solver<RectsScene, RectsQuestion, RectsGivens | undefined> = {
   name: "rects",
   kinds: ["rects"],
   questions: Object.keys(members),

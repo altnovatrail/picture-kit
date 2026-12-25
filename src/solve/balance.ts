@@ -3,6 +3,14 @@ import { tiltOf } from "../kinds/balance.ts";
 import { equation, fixedBy, type Rat, rat, reduce, sayRat, sign, sub } from "../kinds/exact.ts";
 import { int, isObj, largestNumber, list, oneOf, only, type Problems, wholeOf } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import {
+  checkOdd,
+  isOdd,
+  type OddGivens,
+  type OddQuestion,
+  oddAsks,
+  solveOdd,
+} from "./balance-odd.ts";
 import { noScene, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
@@ -36,6 +44,8 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   a weight written another way; an empty place or a second "?" on the pans;
  *   a thing or a weight in `of` or `than` that is on no balance, as the pan
  *   writes it: "1000 g" is not "1 kg".
+ *
+ * The solver answers the questions of OddQuestion too, of one different thing among things alike.
  */
 export type Question =
   | { ask: "heaviest" }
@@ -292,6 +302,7 @@ const asks = {
   "how-many": ["of", "balance"],
   heavier: ["a", "b"],
   "weight-of": ["of", "than", "unit"],
+  ...oddAsks,
 } as const;
 
 /** The reasons solve gives in place of candidates, when no value stands for them. */
@@ -325,6 +336,10 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
   const read = askOf(question, asks, problems);
   if (read) {
     const { q, ask } = read;
+    if (isOdd(ask)) {
+      checkOdd(ask, givens, scene, problems);
+      return problems;
+    }
     if (ask === "weighs") int(q.weight, "question.weight", problems, 1, largestNumber);
     const named: [unknown, string][] = [];
     if (ask === "how-many") {
@@ -388,16 +403,24 @@ function valueFor(question: Question, v: Thing | number | string): Value {
  * gives another reason rather than candidates — balances that contradict
  * each other, a weight nothing may have — or a number of things that is not
  * whole, the proof has no candidates, so no option matches it; nor has one of
- * weight-of, whose why says what is missing.
+ * weight-of, whose why says what is missing. The questions of one different thing are solveOdd's,
+ * and three of them need no scene.
  */
-export const balanceSolver: Solver<BalanceScene, Question, Givens> = {
+export const balanceSolver: Solver<
+  BalanceScene,
+  Question | OddQuestion,
+  Givens | OddGivens | undefined
+> = {
   name: "balance",
   kinds: ["balance"],
   questions: Object.keys(asks),
   check: checkQuestion,
   facts: (scene) => scene.scales.map((_, i) => `scales[${i}]`),
-  solve(scene, question, givens) {
+  solve(scene, asked, given) {
+    if (isOdd(asked.ask)) return solveOdd(scene, asked as OddQuestion, given as OddGivens);
     if (!scene) return noScene;
+    const question = asked as Question;
+    const givens = given as Givens | undefined;
     const reads = scene.scales.map((_, i) => `scales[${i}]`);
     const answer = solve(scene, question, givens);
     if (answer.proved) return solved(valueFor(question, answer.answer), reads);

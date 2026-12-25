@@ -3,15 +3,22 @@ import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } 
 import { checkThing, type Thing } from "../things.ts";
 import { type Offered, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
-import { checkTest, fits, passes, type Sortable, type SortTest, sortableOf } from "./sorting.ts";
+import {
+  checkSaidTest,
+  fits,
+  passes,
+  type Sortable,
+  type SortTest,
+  sortableOf,
+} from "./sorting.ts";
 
 /** What a tree sorts: a shape, a number card, or a whole number the statement names. */
 export type Sorted = Thing | number;
 
 /**
  * The givens of a tree of questions: tests, the test of each question box by
- * its label, and for which-question of each option too; for count-at, sort,
- * the things the statement sends down the tree.
+ * its label, `leaves` with `left` 0 alone, and for which-question of each option
+ * too; for count-at, sort, the things the statement sends down the tree.
  */
 export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[] };
 
@@ -130,7 +137,7 @@ function readTree(
     );
   else
     for (const [label, t] of Object.entries(g.tests))
-      if (checkTest(t, `givens.tests.${label}`, problems)) tests[label] = t as SortTest;
+      if (checkSaidTest(t, `givens.tests.${label}`, problems)) tests[label] = t as SortTest;
   if (problems.length > before || !root) return undefined;
   const boxes = boxesOf(root);
   const asking = boxes.filter((b) => b.node.ask);

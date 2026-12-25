@@ -399,7 +399,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
     "scene.kind: how-many-pairs reads a scene of groups",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many" }), [
-    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, which-is-missing, how-many-orders, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, times-written, ways-to-pay",
+    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, group-from-pairs, which-is-missing, how-many-orders, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, which-keeps, last-digit, times-written, ways-to-pay",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs" }, 3), ["givens: must be an object"]);
   assert.deepEqual(enumerateSolver.facts(snacks as never).length, 6);
@@ -408,7 +408,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   assert.deepEqual(facts.slice(0, 3), ["places[0].id", "places[0].look", "places[0].label"]);
   assert.equal(facts.length, 4 * 3 + 5);
   assert.ok(facts.every((f) => !f.endsWith(".at")));
-  assert.equal(enumerateSolver.questions.length, 12);
+  assert.equal(enumerateSolver.questions.length, 15);
 });
 
 test("a fence hides its things, so it is no group of choices", () => {
@@ -547,8 +547,8 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
     [
       "givens.keep: must hold at most 2",
       "givens.keep[0]: a number is kept by a test of a number",
-      'givens.keep[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
-      'givens.keep[2]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
+      'givens.keep[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}',
+      'givens.keep[2]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}',
       "givens.digits[1]: the digit 4 stands twice",
     ],
   );
@@ -616,10 +616,9 @@ test("a number of three or four places needs as many cards or a digit that stand
       "givens.keep[1].parity: must be one of even, odd",
     ],
   );
-  assert.deepEqual(
-    refused(undefined, ask, { digits: [2, 5], keep: [{ "digit-sum": 7 }] }).length,
-    1,
-  );
+  assert.deepEqual(answer(undefined, ask, { digits: [2, 5], keep: [{ "digit-sum": 7 }] }), {
+    number: 2,
+  });
 });
 
 const picnic = {
@@ -864,12 +863,407 @@ test("a clue that says nothing, says it twice or names no place of the number is
       "givens.keep[0].digit-sum: must be from 0 to 36",
       "givens.keep[1].different: must be true",
       "givens.keep[2]: a number is kept by a test of a number",
-      'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"digit-sum"}, {"different"}, {"place"}',
+      'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}',
       "givens.keep[4].place: must be one of ones, tens, hundreds, thousands",
     ],
   );
   assert.deepEqual(refused(snacks, { ask: "only-number" }, { places: 3, keep: locker }), [
     "scene.kind: only-number reads no scene; the statement tells it all",
+  ]);
+});
+
+/** shared is the clue that so many share a number equally with some left. */
+const shared = (by: number, left = 0) => ({ leaves: { by, left } });
+
+test("a number is told by what it leaves when it is shared", () => {
+  assert.deepEqual(
+    told("smallest-number", { places: 4, keep: [{ different: true }, shared(2), shared(9)] }),
+    { number: 1026 },
+  );
+  const clued = (clue: unknown) =>
+    refused(undefined, { ask: "smallest-number" }, { places: 2, keep: [clue] });
+  assert.deepEqual(clued(shared(3, 3)), ["givens.keep[0].leaves.left: must be from 0 to 2"]);
+  assert.deepEqual(clued(shared(1)), ["givens.keep[0].leaves.by: must be from 2 to 100"]);
+  assert.deepEqual(clued(shared(101, 99)), ["givens.keep[0].leaves.by: must be from 2 to 100"]);
+  assert.deepEqual(told("smallest-number", { places: 3, keep: [shared(100, 99)] }), {
+    number: 199,
+  });
+  assert.deepEqual(clued({ leaves: 3 }), [
+    'givens.keep[0].leaves: must be a sharing, as {"by": 3, "left": 0}',
+  ]);
+  assert.deepEqual(clued({ leaves: { by: 3, rest: 1 } }), [
+    "givens.keep[0].leaves.rest: not a member of leaves",
+    "givens.keep[0].leaves.left: must be a whole number",
+  ]);
+  assert.deepEqual(
+    refused(
+      undefined,
+      { ask: "only-number" },
+      { places: 3, keep: [{ parity: "even" }, shared(2)] },
+    ),
+    ["givens.keep[1]: keeps the same numbers as givens.keep[0]"],
+  );
+});
+
+test("the numbers tried are those of a range, both ends among them", () => {
+  const range = (from: number, to: number, ...keep: object[]) => ({ from, to, keep });
+  assert.deepEqual(told("only-number", range(21, 49, shared(5, 3), shared(6, 2))), { number: 38 });
+  assert.deepEqual(told("only-number", range(40, 60, shared(6), shared(8))), { number: 48 });
+  assert.deepEqual(
+    told("smallest-number", range(1, 1000, shared(5, 3), shared(6, 4), shared(8, 6))),
+    { number: 118 },
+  );
+  assert.deepEqual(told("smallest-number", range(1, 1000, shared(4), shared(6), shared(9))), {
+    number: 36,
+  });
+  assert.deepEqual(told("how-many-numbers", range(1, 100, shared(4, 1), shared(5, 2))), {
+    number: 5,
+  });
+  assert.deepEqual(told("smallest-number", range(30, 60, shared(6))), { number: 30 });
+  assert.deepEqual(told("largest-number", range(30, 60, shared(6))), { number: 60 });
+  assert.deepEqual(told("largest-number", range(1, 10000, shared(100), { "digit-sum": 1 })), {
+    number: 10000,
+  });
+  assert.deepEqual(told("only-number", range(1, 100, shared(6), shared(8))), {
+    proved: false,
+    candidates: numbers(24, 48, 72, 96),
+    why: "4 numbers keep every clue: 24, 48, 72, 96",
+    reads: [],
+  });
+  assert.deepEqual(told("largest-number", range(1, 20, shared(6), shared(8))), {
+    proved: false,
+    candidates: [],
+    why: "no number from 1 to 20 keeps every clue",
+    reads: [],
+  });
+  assert.deepEqual(told("how-many-numbers", range(1, 20, shared(6), shared(8))), { number: 0 });
+});
+
+test("a range agrees with a search by hand, whatever its clues leave", () => {
+  for (const [a, b] of [
+    [4, 6],
+    [5, 7],
+    [3, 9],
+    [10, 8],
+  ] as const)
+    for (let r = 0; r < a; r++)
+      for (let s = 0; s < b; s++) {
+        const given = { from: 7, to: 131, keep: [shared(a, r), shared(b, s)] };
+        const by = [0, 0, 0];
+        const all: number[] = [];
+        for (let n = 7; n <= 131; n++) {
+          let kept = 0;
+          for (const [q, left] of [
+            [a, r],
+            [b, s],
+          ] as const) {
+            let rest = n;
+            while (rest >= q) rest -= q;
+            if (rest === left) kept++;
+          }
+          by[kept]!++;
+          if (kept === 2) all.push(n);
+        }
+        const name = JSON.stringify(given);
+        const [none, one, both] = by as [number, number, number];
+        const wants = { none, one, all: both, any: one + both };
+        for (const [match, number] of Object.entries(wants))
+          assert.deepEqual(
+            told("how-many-numbers", { ...given, match }),
+            { number },
+            `${name} ${match}`,
+          );
+        if (all.length === 0) continue;
+        assert.deepEqual(told("smallest-number", given), { number: all[0] }, name);
+        assert.deepEqual(told("largest-number", given), { number: all.at(-1) }, name);
+      }
+});
+
+test("match counts the numbers that keep every clue, some, just one or none", () => {
+  const given = { from: 1, to: 60, keep: [shared(4), shared(6)] };
+  const how = (more: object) => told("how-many-numbers", { ...given, ...more });
+  assert.deepEqual(how({}), { number: 5 });
+  assert.deepEqual(how({ match: "all" }), { number: 5 });
+  assert.deepEqual(how({ match: "any" }), { number: 20 });
+  assert.deepEqual(how({ match: "one" }), { number: 15 });
+  assert.deepEqual(how({ match: "none" }), { number: 40 });
+  // Of three clues "one" is just one: 30 of the numbers to 30 keeps all three.
+  assert.deepEqual(
+    told("how-many-numbers", {
+      from: 1,
+      to: 30,
+      keep: [shared(2), shared(3), shared(5)],
+      match: "one",
+    }),
+    { number: 14 },
+  );
+  const no = (givens: object) => refused(undefined, { ask: "how-many-numbers" }, givens);
+  assert.deepEqual(no({ ...given, match: "both" }), [
+    "givens.match: must be one of all, any, one, none",
+  ]);
+  assert.deepEqual(no({ from: 1, to: 60, keep: [shared(4)], match: "all" }), [
+    "givens.match: tells how two or three clues go together, and there is one",
+  ]);
+  assert.deepEqual(no({ places: 2, keep: [shared(4), shared(6)], match: "any" }), [
+    "givens.match: goes with a range of numbers, givens.from and givens.to",
+  ]);
+  for (const t of turns({
+    solver: "enumerate",
+    question: { ask: "how-many-numbers" },
+    givens: { ...given, match: "any" },
+    options: numbers(5, 15, 20, 25, 40),
+    key: 2,
+  }))
+    assert.deepEqual(checkTask(t), []);
+});
+
+test("a range refuses what stands in its place and clues that tell nothing of it", () => {
+  const no = (givens: object, ask = "how-many-numbers", scene?: unknown) =>
+    refused(scene, { ask }, givens);
+  const keep = [shared(4)];
+  assert.deepEqual(no({ from: 1, to: 60, digits: [1, 2], places: 2, repeat: true, keep }), [
+    "givens.digits: from and to tell the numbers tried; leave it out",
+    "givens.places: from and to tell the numbers tried; leave it out",
+    "givens.repeat: from and to tell the numbers tried; leave it out",
+  ]);
+  assert.deepEqual(no({ from: 1, to: 60, places: 2, keep }, "only-number"), [
+    "givens.places: from and to tell the numbers tried; leave it out",
+  ]);
+  assert.deepEqual(no({ from: 60, to: 60, keep }), ["givens.to: must be above givens.from, 60"]);
+  assert.deepEqual(no({ from: 0, to: 10001, keep }, "largest-number"), [
+    "givens.from: must be from 1 to 10000",
+    "givens.to: must be from 1 to 10000",
+  ]);
+  assert.deepEqual(no({ from: 5, keep }), ["givens.to: must be a whole number"]);
+  assert.deepEqual(no({ to: 5, keep }, "only-number"), ["givens.from: must be a whole number"]);
+  assert.deepEqual(no({ from: 1, to: 60 }), ["givens.keep: must be a list"]);
+  assert.deepEqual(no({ from: 1, to: 60, keep: [2, 3, 5, 7].map((by) => shared(by)) }), [
+    "givens.keep: must hold at most 3",
+  ]);
+  assert.deepEqual(
+    told("smallest-number", { from: 1, to: 999, keep: [2, 3, 5, 7].map((by) => shared(by)) }),
+    { number: 210 },
+  );
+  assert.deepEqual(no({ from: 100, to: 200, keep: [{ place: "ones", is: 4 }] }, "only-number"), [
+    "givens.keep[0]: a clue of a digit's place reads numbers of so many digits, givens.places, not a range",
+  ]);
+  assert.deepEqual(
+    no({ from: 11, to: 14, keep: [{ "has-digit": 1 }, shared(4), { "ends-in": 2 }] }),
+    [
+      "givens.keep[0]: every number from 11 to 14 keeps it, so it tells nothing",
+      "givens.keep[2]: keeps the same numbers as givens.keep[1]",
+    ],
+  );
+  assert.deepEqual(no({ from: 1, to: 60, keep }, "how-many-numbers", cards("1", "4")), [
+    "scene: how-many-numbers with from and to reads no scene",
+  ]);
+});
+
+test("which-keeps finds the one option that keeps every clue", () => {
+  const ask = { ask: "which-keeps" };
+  const which = (keep: object[], options: unknown[], scene?: unknown) =>
+    prove("enumerate", scene, ask, { keep }, { options });
+  const five = numbers(215, 241, 342, 413, 529);
+  assert.deepEqual(which([shared(3)], five), {
+    proved: true,
+    answer: { number: 342 },
+    reads: [],
+  });
+  assert.deepEqual(which([{ place: "ones", is: 5 }, shared(5)], five), {
+    proved: true,
+    answer: { number: 215 },
+    reads: [],
+  });
+  assert.deepEqual(which([{ parity: "odd" }, { "more-than": 412 }], five), {
+    proved: false,
+    candidates: numbers(413, 529),
+    why: "2 options keep every clue",
+    reads: [],
+  });
+  assert.deepEqual(which([shared(100)], five), {
+    proved: false,
+    candidates: [],
+    why: "no option keeps every clue",
+    reads: [],
+  });
+  const no = (keep: unknown, options: unknown[], scene?: unknown) => {
+    try {
+      prove("enumerate", scene, ask, { keep }, { options });
+    } catch (error) {
+      assert.ok(error instanceof SceneError);
+      return [...error.problems];
+    }
+    assert.fail("the question was not refused");
+  };
+  assert.deepEqual(
+    no(
+      [shared(3)],
+      [{ number: 0 }, { number: 10000 }, { number: 10001 }, { text: "9" }, { undecided: true }],
+    ),
+    [
+      "options[0]: must be from 1 to 10000",
+      "options[2]: must be from 1 to 10000",
+      "options[3]: must be a whole number",
+      "options[4]: must be a whole number",
+    ],
+  );
+  assert.deepEqual(no([shared(3)], []), [
+    "options: which-keeps reads the task's options, two numbers or more",
+  ]);
+  assert.deepEqual(no([{ place: "hundreds", is: 2 }], numbers(215, 41)), [
+    "givens.keep[0].place: a two-digit number has no hundreds",
+  ]);
+  assert.deepEqual(which([{ place: "thousands", is: 1 }], numbers(1500, 10000)).proved, true);
+  assert.deepEqual(
+    no(
+      [2, 3, 5, 7].map((by) => shared(by)),
+      five,
+    ),
+    ["givens.keep: must hold at most 3"],
+  );
+  assert.deepEqual(no([shared(3)], five, snacks), [
+    "scene.kind: which-keeps reads no scene; the statement tells it all",
+  ]);
+  for (const t of turns({
+    solver: "enumerate",
+    question: ask,
+    givens: { keep: [shared(3)] },
+    options: five,
+    key: 2,
+  }))
+    assert.deepEqual(checkTask(t), []);
+});
+
+test("goes-into and turned tell a number by the groups it parts and by its digits read back", () => {
+  const bags = { from: 1, to: 36, keep: [{ "goes-into": 24 }, { "goes-into": 36 }] };
+  assert.deepEqual(told("largest-number", bags), { number: 12 });
+  assert.deepEqual(told("how-many-numbers", bags), { number: 6 });
+  assert.deepEqual(told("largest-number", { places: 2, keep: [{ "goes-into": 60 }] }), {
+    number: 60,
+  });
+  assert.deepEqual(
+    told("only-number", { places: 2, keep: [{ turned: { more: 27 } }, { "digit-sum": 9 }] }),
+    { number: 36 },
+  );
+  for (const places of [2, 3])
+    for (const more of [9, 18, 27, 99, 198, 792]) {
+      const want = numbersOf(places)
+        .filter((n) => !n.endsWith("0"))
+        .filter((n) => Number([...n].reverse().join("")) === Number(n) + more);
+      const got = prove(
+        "enumerate",
+        undefined,
+        { ask: "only-number" },
+        { places, keep: [{ turned: { more } }] },
+      );
+      assert.deepEqual(
+        got.proved ? [got.answer] : got.candidates,
+        numbers(...want.slice(0, 10).map(Number)),
+        `${places} places, ${more} more`,
+      );
+    }
+  const clued = (clue: object) =>
+    refused(undefined, { ask: "only-number" }, { places: 2, keep: [clue] });
+  assert.deepEqual(clued({ "goes-into": 1 }), [
+    "givens.keep[0].goes-into: must be from 2 to 10000",
+  ]);
+  assert.deepEqual(clued({ "goes-into": 6, more: 1 }), [
+    "givens.keep[0].more: not a member of a clue goes-into",
+  ]);
+  assert.deepEqual(clued({ turned: 27 }), [
+    'givens.keep[0].turned: must be a turn, as {"more": 27}',
+  ]);
+  assert.deepEqual(clued({ turned: { more: 0, less: 2 } }), [
+    "givens.keep[0].turned.less: not a member of a turn",
+    "givens.keep[0].turned.more: must be from 1 to 8999",
+  ]);
+});
+
+test("the last digit of a product of equal numbers", () => {
+  assert.deepEqual(told("last-digit", { factor: 7, count: 50 }), { number: 9 });
+  assert.deepEqual(told("last-digit", { factor: 2, count: 10000 }), { number: 6 });
+  for (let factor = 2; factor <= 9; factor++)
+    for (let count = 2; count <= 40; count++)
+      assert.deepEqual(
+        told("last-digit", { factor, count }),
+        { number: Number(String(BigInt(factor) ** BigInt(count)).at(-1)) },
+        `${count} times ${factor}`,
+      );
+  assert.deepEqual(refused(undefined, { ask: "last-digit" }, { factor: 10, count: 1 }), [
+    "givens.factor: must be from 2 to 9",
+    "givens.count: must be from 2 to 10000",
+  ]);
+  assert.deepEqual(refused(snacks, { ask: "last-digit" }, { factor: 7, count: 50 }), [
+    "scene.kind: last-digit reads no scene; the statement tells it all",
+  ]);
+});
+
+test("a group is told by its pairs, when a group makes just so many", () => {
+  assert.deepEqual(told("group-from-pairs", { pairs: 28 }), { number: 8 });
+  assert.deepEqual(told("group-from-pairs", { pairs: 30, eachWay: true }), { number: 6 });
+  for (const eachWay of [false, true])
+    for (let count = 2; count <= 100; count++) {
+      const pairs = told("how-many-pairs-within", { count, eachWay }) as { number: number };
+      assert.deepEqual(told("group-from-pairs", { pairs: pairs.number, eachWay }), {
+        number: count,
+      });
+    }
+  assert.deepEqual(told("group-from-pairs", { pairs: 30 }), {
+    proved: false,
+    candidates: [],
+    why: "no group makes just 30 pairs",
+    reads: [],
+  });
+  const no = (givens: object, scene?: unknown) =>
+    refused(scene, { ask: "group-from-pairs" }, givens);
+  assert.deepEqual(no({ pairs: 4951 }), ["givens.pairs: must be from 1 to 4950"]);
+  assert.deepEqual(no({ pairs: 9901, eachWay: true }), ["givens.pairs: must be from 1 to 9900"]);
+  assert.deepEqual(no({ pairs: 28, eachWay: 1 }), ["givens.eachWay: must be true or false"]);
+  assert.deepEqual(no({ pairs: 28 }, snacks), [
+    "scene.kind: group-from-pairs reads no scene; the statement tells it all",
+  ]);
+});
+
+test("how-many-numbers keeps clues of digits, of cards or of every number of so many places", () => {
+  const how = (givens: object) => told("how-many-numbers", givens);
+  assert.deepEqual(how({ places: 3, keep: [{ "digit-sum": 4 }] }), { number: 10 });
+  assert.deepEqual(how({ places: 3, keep: [{ place: "hundreds", times: 2, of: "ones" }] }), {
+    number: 40,
+  });
+  assert.deepEqual(how({ places: 3 }), { number: 900 });
+  for (const places of [2, 3])
+    for (const sum of [1, 5, 9, 14]) {
+      const want = numbersOf(places).filter(
+        (n) => new Set(n).size === places && [...n].reduce((a, d) => a + Number(d), 0) === sum,
+      );
+      assert.deepEqual(
+        how({ places, keep: [{ "digit-sum": sum }, { different: true }] }),
+        { number: want.length },
+        `${places} places, ${sum}`,
+      );
+    }
+  assert.deepEqual(
+    answer(
+      cards("1", "2", "4", "8"),
+      { ask: "how-many-numbers" },
+      { places: 3, keep: [{ place: "hundreds", times: 2, of: "ones" }] },
+    ),
+    { number: 6 },
+  );
+  const no = (givens: object) => refused(undefined, { ask: "how-many-numbers" }, givens);
+  assert.deepEqual(no({ digits: [1, 2, 3], keep: [{ place: "hundreds", is: 1 }] }), [
+    "givens.keep[0].place: a two-digit number has no hundreds",
+  ]);
+  assert.deepEqual(no({ places: 2, keep: [{ place: "hundreds", is: 1 }] }), [
+    "givens.keep[0].place: a two-digit number has no hundreds",
+  ]);
+  assert.deepEqual(no({ keep: [{ "digit-sum": 4 }] }), ["givens.places: must be a whole number"]);
+  assert.deepEqual(no({ places: 3, repeat: true, keep: [{ "more-than": 99 }] }), [
+    "givens.repeat: with no cards and no givens.digits a digit stands as often as it likes; leave it out",
+    "givens.keep[0]: every three-digit number keeps it, so it tells nothing",
+  ]);
+  assert.deepEqual(no({ places: 3, keep: [2, 3, 5].map((by) => shared(by)) }), [
+    "givens.keep: must hold at most 2",
   ]);
 });
 

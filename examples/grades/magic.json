@@ -130,5 +130,10 @@
     "grade": 3,
     "why": "each box adds its two circles: go round from 35",
     "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "twelve cards in a star: what each line adds up to",
+    "skills": ["equal-line-sums"]
   }
 ]

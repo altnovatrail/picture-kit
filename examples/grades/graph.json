@@ -108,5 +108,15 @@
     "grade": 6,
     "why": "an odd wheel needs a fourth colour",
     "skills": ["networks-doors-and-guards"]
+  },
+  {
+    "grade": 4,
+    "why": "a flag drawn in one stroke, its points unnamed",
+    "skills": ["bridges-and-arrows"]
+  },
+  {
+    "grade": 4,
+    "why": "the fewest wires for a window frame",
+    "skills": ["bridges-and-arrows"]
   }
 ]

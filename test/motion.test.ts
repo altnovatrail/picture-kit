@@ -632,3 +632,141 @@ test("a mark too near its mover stands in a row above it, and one further on in 
   assert.equal(Math.round(near.ys[0]! - near.ys[1]!), 70);
   assert.equal(Math.round(far.ys[0]! - far.ys[1]!), 70);
 });
+
+// --- trains ------------------------------------------------------------------------------------
+
+const train = gallery[24] as unknown as Obj;
+const widthOf = (svg: string) => {
+  const line = /<path d="M([\d.]+) [\d.]+H([\d.]+)M[^"]*"[^>]*class="train"/.exec(svg)!;
+  return Math.abs(Number(line[2]) - Number(line[1]));
+};
+
+test("a train is drawn to the scale of its places, its carriages behind it and its length over it", () => {
+  const { svg, width } = paint(train);
+  assert.ok(width <= 650);
+  assert.equal(drawn(svg, "mover"), 1);
+  assert.equal(drawn(svg, "train"), 1);
+  assert.equal(drawn(svg, "carriage"), 2);
+  assert.ok(svg.includes(">160 m</text>"));
+  const span = /<path d="M([\d.]+) [\d.]+H([\d.]+)M[^"]*"[^>]*class="span"/.exec(svg)!;
+  const px = (Number(span[2]) - Number(span[1])) / 440;
+  assert.ok(Math.abs(widthOf(svg) - 160 * px) < 0.1);
+  // A short train on a long road keeps its engine and one carriage.
+  const short = paint(variant(train, (s) => (s.movers[0]!.length = 5))).svg;
+  assert.equal(drawn(short, "carriage"), 1);
+  assert.ok(Math.abs(widthOf(short) - 78) < 0.1);
+  // By one place there is no scale: the longer of two trains is drawn longer, up to three times.
+  const post = (length: number) =>
+    paint(
+      variant(train, (s) => {
+        s.places.pop();
+        delete s.spans;
+        s.movers[0]!.label = "Tom";
+        const two = { ...s.movers[0]!, label: "Max", way: "left" as const, length };
+        s.movers = [two, s.movers[0]!];
+      }),
+    ).svg;
+  assert.ok(Math.abs(widthOf(post(240)) - 78 * 1.5) < 0.1);
+  assert.ok(Math.abs(widthOf(post(10000)) - 78 * 3) < 0.1);
+  const asked = paint(variant(train, (s) => (s.ask = "movers[0].length"))).svg;
+  assert.ok(asked.includes(">?</text>"));
+  assert.ok(!asked.includes("160"));
+});
+
+test("a mark of a train stands with its front at the place, and its time behind its end", () => {
+  const scene = variant(train, (s) => {
+    delete s.rate;
+    s.movers[0]!.start = 5;
+    s.marks = [{ mover: 0, at: "B" }];
+  });
+  const { svg } = paint(scene);
+  assert.ok(svg.includes(">5 s later</text>"));
+  const place =
+    /<g class="place"><circle cx="([\d.]+)"[\s\S]*?<g class="place"><circle cx="([\d.]+)"/;
+  const ghost = /<g class="mark"[^>]*><g transform="matrix\(-1 0 0 1 ([\d.]+) 0\)">/.exec(svg)!;
+  assert.ok(Math.abs(Number(ghost[1]) / 2 + 15 - Number(place.exec(svg)![2])) < 0.1);
+});
+
+test("the words say how long a train is and where its front stands, or a question mark", () => {
+  const road = "A straight road that runs on past A on the left and past B on the right.";
+  assert.equal(
+    motion.describe(train),
+    `${road} Places along it, from left to right: A and B. Distances: from A to B, 440 m. A locomotive with carriages, 160 m long, its front at A, goes right, 20 m each second.`,
+  );
+  assert.match(
+    motion.describe(variant(gallery[25] as unknown as Obj, (s) => delete s.rate)),
+    /Tom, a locomotive with carriages, 160 m long, its front at A, goes right at 15 m\/s\. Max, a/,
+  );
+  const asked = variant(train, (s) => (s.ask = "movers[0].length"));
+  assert.match(motion.describe(asked), /carriages, its length shown as a question mark, its front/);
+  assert.ok(!motion.describe(asked).includes("160"));
+  const ru = new Tongue("ru");
+  assert.match(
+    motion.describe(train, ru),
+    /Паровоз с вагонами длиной 160 м, начало поезда в точке A, движется вправо, 20 м в секунду\.$/,
+  );
+  assert.match(
+    motion.describe(asked, ru),
+    /Паровоз с вагонами, длина показана знаком вопроса, нач/,
+  );
+  assert.match(motion.describe(gallery[25]!, ru), /Том, паровоз с вагонами длиной 160 м, начало/);
+  for (const scene of [train, asked]) assert.deepEqual(latin(motion.describe(scene, ru)), []);
+  const drawnRu = drawnWords(render(train, noto, { lang: "ru" }).svg);
+  assert.ok(drawnRu.includes("160 м"));
+});
+
+test("trains keep to the widest picture and to a phone, however long they are", () => {
+  for (const length of [1, 160, 440, 1500]) {
+    const scene = variant(train, (s) => (s.movers[0]!.length = length));
+    assert.ok(paint(scene).width <= 650, String(length));
+    for (const lang of ["en", "ru"] as const)
+      assert.ok(render(scene, noto, { lang, sheet: "narrow" }).width <= 640, String(length));
+  }
+  assert.match(
+    refuse(variant(train, (s) => (s.movers[0]!.length = 10000)))[0]!,
+    /places\[1\]: A and B stand too close/,
+  );
+});
+
+test("a length is a train's alone, on a road that holds it", () => {
+  const cases: [Obj, string][] = [
+    [variant(train, (s) => (s.movers[0]!.length = 0)), "movers[0].length: must be from 1 to 10000"],
+    [
+      variant(train, (s) => (s.movers[0]!.length = 1.5)),
+      "movers[0].length: must be a whole number",
+    ],
+    [
+      variant(train, (s) => (s.movers[0]!.thing = "transport.bus")),
+      "movers[0].length: only a train has a length, a mover whose thing is transport.locomotive",
+    ],
+    [
+      variant(ring, (s) => (s.movers[0]!.length = 5)),
+      "movers[0].length: only a mover on a road has a length",
+    ],
+    [variant(river, (s) => (s.movers[1]!.length = 5)), "only a mover on a road has a length"],
+    [
+      variant(train, (s) => (s.open = "right")),
+      "movers[0].length: its last carriage would stand past A, where the road ends; a road open left runs on",
+    ],
+    [
+      variant(train, (s) => {
+        s.open = "left";
+        Object.assign(s.movers[0]!, { from: "B", way: "left" });
+      }),
+      "movers[0].length: its last carriage would stand past B, where the road ends; a road open right runs on",
+    ],
+    [variant(road, (s) => (s.ask = "movers[0].length")), "ask: movers[0] has no length to ask"],
+  ];
+  for (const [scene, problem] of cases)
+    assert.ok(
+      refuse(scene).some((p) => p.includes(problem)),
+      `${problem}: ${refuse(scene).join("; ")}`,
+    );
+  // On a road that ends, a train may stand with its last carriage at the very end.
+  const fits = variant(train, (s) => {
+    s.open = "right";
+    s.movers[0]!.from = "B";
+    s.movers[0]!.length = 440;
+  });
+  assert.deepEqual(refuse(fits), []);
+});

@@ -1,8 +1,8 @@
 // The things the package draws itself, where Noto Emoji has no picture that reads as the thing — its
-// button is a control of a screen, its brick a wall, its puzzle a single piece, and it has no post —:
-// each an SVG file of 128 by 128 in the palette, under the code its entry of src/objects.ts names, as
-// an emoji's file stands under an emoji's code. An outline is a width of about 2.5 at the size a
-// thing is usually drawn.
+// button is a control of a screen, its brick a wall, its puzzle a single piece, its cup steams, so
+// that it cannot stand upside down, and it has no post —: each an SVG file of 128 by 128 in the
+// palette, under the code its entry of src/objects.ts names, as an emoji's file stands under an
+// emoji's code. An outline is a width of about 2.5 at the size a thing is usually drawn.
 
 import { colors, ink } from "./style.ts";
 
@@ -56,10 +56,38 @@ const post = file(
   `<path d="M57 46V74M57 88V108M71 40V58M71 72V104" fill="none" stroke="${colors.brown.dark}" stroke-width="4" stroke-linecap="round"/>`,
 );
 
+/** The handle of a cup at its right side: an ear of the body's colour between two outlines. */
+const ear = (d: string) =>
+  `<path d="${d}" fill="none" stroke="${ink}" stroke-width="17"/><path d="${d}" fill="none" stroke="${colors.orange.fill}" stroke-width="8"/>`;
+
+/**
+ * A cup that stands on its bottom, its mouth open above, white within. It is the pair of the one
+ * upside down: the same cup, with the same white band by its mouth, so that a turn shows.
+ */
+const cupUp = file(
+  ear("M84 46C122 38 122 88 80 84"),
+  `<path d="M12 28L24 102C26 117 74 117 76 102L88 28Z" fill="${colors.orange.fill}" ${edge}/>`,
+  `<path d="M14 42C22 57 78 57 86 42L83 58C76 72 24 72 17 58Z" fill="#ffffff"/>`,
+  `<path d="M12 28L24 102C26 117 74 117 76 102L88 28Z" fill="none" ${edge}/>`,
+  `<ellipse cx="50" cy="28" rx="38" ry="14" fill="#ffffff" ${edge}/>`,
+  `<path d="M20 29C28 17 72 17 80 29C70 22 30 22 20 29Z" fill="${colors.gray.fill}"/>`,
+);
+
+/** The same cup upside down: it stands on its mouth, the band low, and its closed bottom is above. */
+const cupDown = file(
+  ear("M80 42C122 36 122 86 84 80"),
+  `<path d="M24 24L12 98C14 117 86 117 88 98L76 24Z" fill="${colors.orange.fill}" ${edge}/>`,
+  `<path d="M17 69C26 83 74 83 83 69L86 84C76 100 24 100 14 84Z" fill="#ffffff"/>`,
+  `<path d="M24 24L12 98C14 117 86 117 88 98L76 24Z" fill="none" ${edge}/>`,
+  `<ellipse cx="50" cy="24" rx="26" ry="9" fill="${colors.orange.fill}" ${edge}/>`,
+);
+
 /** The SVG file of each thing the package draws itself, by its code. */
 export const OWN: Readonly<Record<string, string>> = {
   "own-brick": brick,
   "own-button": button,
+  "own-cup-down": cupDown,
+  "own-cup-up": cupUp,
   "own-post": post,
   "own-puzzle": puzzle,
 };

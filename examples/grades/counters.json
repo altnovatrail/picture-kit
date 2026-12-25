@@ -98,5 +98,20 @@
     "grade": 6,
     "why": "three and three on a ring of eight",
     "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 4,
+    "why": "swaps of neighbours that put three and three in turn",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "swaps of neighbours that put four and four in turn",
+    "skills": ["towers-jumps-and-crossings"]
+  },
+  {
+    "grade": 4,
+    "why": "four and three in turn: both ends of one colour",
+    "skills": ["towers-jumps-and-crossings"]
   }
 ]

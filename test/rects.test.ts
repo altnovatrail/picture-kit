@@ -864,3 +864,167 @@ test("every example of rectangles has its words in Russian, in its text and in i
     assert.equal(lines(drawn.svg), lines(render(scene, noto).svg), `example ${i}`);
   }
 });
+
+/** Four strips that make a square, and a carpet on a floor. */
+const squareWhole: Obj = {
+  kind: "rects",
+  frame: [4, 4],
+  unit: "cm",
+  parts: [0, 1, 2, 3].map((y) => ({ at: [0, y, 4, 1], twin: "a", fill: "yellow" })),
+  whole: { square: true },
+  facts: { widths: [6, 6, 6, 6], heights: [6, 6, 6, 6] },
+};
+const room: Obj = {
+  kind: "rects",
+  frame: [5, 5],
+  overlap: true,
+  unit: "m",
+  parts: [{ at: [1, 1, 3, 2] }],
+  whole: { covered: 12 },
+  facts: { widths: [1, 1, 1, 1, 1], heights: [1, 2, 2, 1, 1] },
+};
+
+/** ends are where the ticks of a picture begin, one for each tick. */
+const ends = (svg: string) =>
+  [...svg.matchAll(/<path d="([^"]*)"[^>]*class="tick"/g)].map((m) =>
+    [...m[1]!.matchAll(/M([\d.-]+) ([\d.-]+)/g)].map((p) => [Number(p[1]), Number(p[2])]),
+  );
+
+test("a square whole has a tick on each side, clear of its cuts, and is said beneath", () => {
+  const { svg } = paint(squareWhole);
+  assert.equal(drawn(svg, "tick"), 1);
+  assert.ok(drawnWords(svg).includes("The whole is a square."));
+  const [left, top, side] = [
+    ...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g),
+  ][0]!
+    .slice(1)
+    .map(Number) as [number, number, number];
+  // Across the top and the bottom at the middle; beside the cut at the middle of the left and right.
+  assert.deepEqual(ends(svg)[0], [
+    [left + side / 2, top - 6],
+    [left - 6, top + (side * 3) / 8],
+    [left + side / 2, top + side - 6],
+    [left + side - 6, top + (side * 3) / 8],
+  ]);
+  assert.match(
+    rects.describe(squareWhole),
+    /Written beneath: all 4 rectangles are identical and the whole rectangle is a square\.$/,
+  );
+  assert.match(
+    rects.describe(squareWhole),
+    /The whole rectangle has a tick on each side, to show its sides are equal\./,
+  );
+  const ru = new Tongue("ru");
+  assert.match(
+    rects.describe(squareWhole, ru),
+    /У всего прямоугольника на каждой стороне чёрточка: его стороны равны\. Внизу написано: все 4 прямоугольника одинаковы; весь прямоугольник — квадрат\.$/,
+  );
+  const words = drawnWords(render(squareWhole, noto, { lang: "ru" }).svg);
+  assert.ok(words.includes("Весь прямоугольник — квадрат."));
+});
+
+test("a square whole that holds square parts has two ticks where their one stands clear", () => {
+  const nine: Obj = {
+    kind: "rects",
+    frame: [3, 3],
+    parts: [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ at: [x, y, 1, 1], square: true }))),
+    whole: { square: true },
+    facts: { widths: [2, 2, 2], heights: [2, 2, 2] },
+  };
+  const { svg } = paint(nine);
+  const all = ends(svg);
+  assert.deepEqual(
+    all.map((x) => x.length),
+    [...Array(9).fill(4), 8],
+  );
+  const top = Math.min(...all[9]!.map((p) => p[1]!));
+  const xs = (i: number) => all[i]!.filter((p) => p[1] === top).map((p) => p[0]!);
+  const near = xs(9).flatMap((x) => [0, 1, 2].flatMap((i) => xs(i).map((y) => Math.abs(x - y))));
+  assert.ok(Math.min(...near) > 6, String(Math.min(...near)));
+  assert.match(rects.describe(nine), /The whole rectangle has two ticks on each side/);
+  assert.match(
+    rects.describe(nine, new Tongue("ru")),
+    /У всего прямоугольника на каждой стороне две чёрточки: его стороны равны\./,
+  );
+});
+
+test("a floor with one part on it says so, in English and in Russian", () => {
+  assert.equal(drawn(paint(room).svg, "part"), 1);
+  assert.equal(
+    rects.describe(room),
+    "A floor with 1 rectangle on it, not drawn to scale. The sides of the rectangle and of the floor make a grid of 3 columns and 3 rows, which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top; the floor covers the whole grid. A blue rectangle at column 2, row 2. Written beneath: the area the rectangle covers is 12 square metres.",
+  );
+  assert.equal(
+    rects.describe(room, new Tongue("ru")),
+    "Пол, на нём 1 прямоугольник; рисунок не в масштабе. Стороны прямоугольника и пола образуют сетку из 3 столбцов и 3 рядов; она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху; пол занимает всю сетку. Синий прямоугольник, столбец 2, ряд 2. Внизу написано: площадь, покрытая прямоугольником, — 12 квадратных метров.",
+  );
+  const square = {
+    ...room,
+    whole: { square: true },
+    facts: { widths: [1, 1, 1, 1, 1], heights: [1, 1, 1, 1, 1] },
+  };
+  assert.ok(drawnWords(paint(square).svg).includes("The floor is a square."));
+  assert.match(
+    rects.describe(square),
+    /The floor has a tick on each side.* the floor is a square\.$/,
+  );
+  assert.match(rects.describe(square, new Tongue("ru")), /У пола на каждой.* пол — квадрат\.$/);
+  assert.ok(drawnWords(render(square, noto, { lang: "ru" }).svg).includes("Пол — квадрат."));
+});
+
+test("a square whole and one part on a floor refuse with their path", () => {
+  const cases: [Obj, (s: Obj) => void, string][] = [
+    [
+      squareWhole,
+      (s) => Object.assign(s, { whole: { square: false } }),
+      "whole.square: must be true, or left out",
+    ],
+    [
+      squareWhole,
+      (s) => Object.assign(s.facts as Obj, { widths: [6, 6, 6, 5] }),
+      "whole.square: the facts make it 23 by 24, no square",
+    ],
+    [
+      squareWhole,
+      (s) =>
+        Object.assign(s, { frame: [4, 5], parts: [...(s.parts as Obj[]), { at: [0, 4, 4, 1] }] }),
+      "whole.square: is drawn 4 by 5 squares of the grid; a square is drawn as many across as down",
+    ],
+    [
+      squareWhole,
+      (s) => {
+        s.frame = undefined;
+      },
+      "whole.square: is said of the frame, a rectangle or a floor; give a frame",
+    ],
+    [
+      room,
+      (s) => Object.assign(s, { whole: { overlap: 3 } }),
+      "whole.overlap: is where parts lie over one another, and there is one part",
+    ],
+    [
+      room,
+      (s) => Object.assign(s, { parts: [{ at: [0, 0, 5, 5] }] }),
+      "parts[0].at: covers the whole floor; one part leaves some of the floor bare",
+    ],
+    [
+      room,
+      (s) => {
+        s.frame = undefined;
+      },
+      "parts: must hold at least 2",
+    ],
+    [
+      room,
+      (s) => {
+        s.overlap = undefined;
+      },
+      "parts: must hold at least 2",
+    ],
+  ];
+  for (const [base, change, problem] of cases) {
+    const s = structuredClone(base);
+    change(s);
+    assert.equal(refuse(s)[0], problem);
+  }
+});

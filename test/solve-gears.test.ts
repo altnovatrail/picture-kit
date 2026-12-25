@@ -25,6 +25,9 @@ const refused = (scene: unknown, question: unknown, givens?: unknown) => {
 const texts = (...ts: string[]) => ts.map((text) => ({ text }));
 const numbers = (...ns: number[]) => ns.map((number) => ({ number }));
 
+/** spinOfPushed is whether the pushed wheel of a gallery picture turns: all but the locked ring's do. */
+const spinOfPushed = (scene: GearsScene) => (scene === gallery[13] ? "not at all" : "turns");
+
 /** spinOf is which way the solver says a wheel turns, with no arrow and no "?" on it. */
 function spinOf(scene: GearsScene, id: string): string {
   const bare = {
@@ -165,6 +168,59 @@ test("the topic's examples of gears prove their keys under every order of the op
   assert.deepEqual(answer(zigzag, { ask: "turn-of", of: "P" }), { text: "not at all" });
 });
 
+/** A closed ring of n gears of 8 teeth, each at its angle from the one before, with an arrow on the first. */
+const ringOf = (n: number, at: number[]) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: "ABCDEF"[i],
+    teeth: 8,
+    ...(i === 0 ? { turn: "clockwise" } : { next: "ABCDEF"[i - 1], at: at[i - 1] }),
+  }));
+
+test("how-many-turn counts every wheel that turns: not those of a ring that locks, nor a chain unpushed", () => {
+  const q = { ask: "how-many-turn" };
+  const five = ringOf(5, [36, 108, 180, 252]);
+  const chainOf = (turn?: string) => [
+    { id: "X", teeth: 8, next: "C", at: "right", gap: 20, ...(turn ? { turn } : {}) },
+    { id: "Y", teeth: 8, next: "X", at: "right" },
+    { id: "Z", teeth: 8, next: "Y", at: "right" },
+  ];
+  const locked = { kind: "gears", gears: [...five, ...chainOf("anticlockwise")] };
+  assert.deepEqual(check(locked), []);
+  const proof = ask(locked, q);
+  assert.deepEqual(proof, {
+    proved: true,
+    answer: { number: 3 },
+    reads: gearsSolver.facts(locked as GearsScene),
+  });
+  const task = { solver: "gears", scene: locked, question: q, options: numbers(0, 2, 3, 5, 8) };
+  for (const t of turns({ ...task, key: 2 })) assert.deepEqual(checkTask(t), []);
+  assert.deepEqual(answer({ kind: "gears", gears: [...five, ...chainOf()] }, q), { number: 0 });
+  const six = { kind: "gears", gears: ringOf(6, [30, 90, 150, 210, 270]) };
+  assert.deepEqual(check(six), []);
+  assert.deepEqual(answer(six, q), { number: 6 });
+  assert.deepEqual(answer(zigzag, q), { number: 4 });
+  // It counts what turn-of says of each wheel, whatever the picture.
+  for (const [n, scene] of gallery.entries()) {
+    if (!scene.gears.some((w) => w.turn) || scene.gears.some((w) => w.ask)) continue;
+    const spins = scene.gears.map((w) => (w.turn ? spinOfPushed(scene) : spinOf(scene, w.id)));
+    const turning = spins.filter((s) => s !== "not at all").length;
+    assert.deepEqual(answer(scene, q), { number: turning }, `scene ${n}`);
+  }
+  assert.deepEqual(refused(gallery[8], q), [
+    "gears: no wheel shows an arrow, so nothing tells which way the train is pushed",
+  ]);
+  assert.deepEqual(refused(gallery[1], q), [
+    "gears[2].ask: a question mark asks of one gear, and how-many-turn of all; leave it out",
+  ]);
+  assert.deepEqual(refused(zigzag, { ...q, of: "R" }, { turn: 1 }), [
+    "givens.turn: not a member of the givens of this solver, which takes none",
+    "question.of: not a member of a question how-many-turn",
+  ]);
+  assert.deepEqual(refused(undefined, q), [
+    "scene: how-many-turn reads a scene of gears, and the task has none",
+  ]);
+});
+
 test("a question the picture answers, or one that names no gear, is refused with its path", () => {
   assert.deepEqual(refused(chain, { ask: "turn-of" }), [
     "question.of: name the gear by its id, for no gear shows a question mark",
@@ -175,7 +231,7 @@ test("a question the picture answers, or one that names no gear, is refused with
   ]);
   assert.deepEqual(refused(chain, { ask: "turn-of", of: 3 }), ["question.of: must be a text"]);
   assert.deepEqual(refused(chain, { ask: "spin" }), [
-    "question.ask: must be one of turn-of, same-way-as, how-many-same-way",
+    "question.ask: must be one of turn-of, same-way-as, how-many-same-way, how-many-turn",
   ]);
   assert.deepEqual(refused(gallery[1], { ask: "turn-of", of: "A" }), [
     "question.of: A shows its arrow, so the picture answers",
@@ -213,5 +269,10 @@ test("a question the picture answers, or one that names no gear, is refused with
 
 test("the solver reads no missing scene, and lists its questions", () => {
   assert.equal(gearsSolver.solve(undefined, { ask: "turn-of" }, {}).proved, false);
-  assert.deepEqual(gearsSolver.questions, ["turn-of", "same-way-as", "how-many-same-way"]);
+  assert.deepEqual(gearsSolver.questions, [
+    "turn-of",
+    "same-way-as",
+    "how-many-same-way",
+    "how-many-turn",
+  ]);
 });

@@ -406,7 +406,7 @@ test("a row that is not one, or a question it cannot ask, is refused with its pa
     "choices: next-in-row answers by the letter of a picture option, and the task has none; give two or more",
   ]);
   assert.deepEqual(refused(lines[23], { ask: "skip" }), [
-    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on, place-of, place-of-number",
+    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on, place-of, place-of-number, first-past, row-sum, member-from-sum",
   ]);
 });
 
@@ -605,6 +605,9 @@ test("the solver reads no missing scene, and lists its questions", () => {
     "lands-on",
     "place-of",
     "place-of-number",
+    "first-past",
+    "row-sum",
+    "member-from-sum",
   ]);
   assert.deepEqual(patternSolver.facts(tiles[2] as never).at(-1), "centre");
   assert.deepEqual(patternSolver.facts(necklaces[5] as never).slice(6, 8), [
@@ -922,4 +925,447 @@ test("place-of-number goes back from a number to its place", () => {
     key: 2,
   };
   for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("a row that multiplies is found from four cards side by side, or told by times from one", () => {
+  const q = { ask: "at-place" };
+  assert.deepEqual(ask(cards(5, 10, 20, 40), q, { place: 8 }), {
+    proved: true,
+    answer: { number: 640 },
+    reads: ["things[0]", "things[1]", "things[2]", "things[3]"],
+  });
+  assert.deepEqual(answer(cards(5, 10, 20, 40), q, { place: 8, times: 2 }), { number: 640 });
+  assert.deepEqual(answer(cards(4, Q), q, { place: 6, times: 3 }), { number: 972 });
+  assert.deepEqual(answer(cards(1, 10, 100, 1000), q, { place: 5 }), { number: 10000 });
+  // Three such cards tell nothing, nor do four with a place between, 11 times, or no whole times.
+  for (const scene of [
+    cards(5, 10, 20),
+    cards(5, 10, 20, E, 80),
+    cards(1, 11, 121, 1331),
+    cards(8, 12, 18, 27),
+    cards(80, 40, 20, 10),
+  ])
+    assert.match(none(scene, q, { place: 8 }).why, /tells it/);
+  assert.equal(
+    none(cards(5, 10, 20, 40), q, { place: 12 }).why,
+    "the row would run past 10000 or below none",
+  );
+  assert.equal(ask(cards(5, 10, 20, 40), q, { place: 10000 }).proved, false);
+  // Back from the first card, as long as the numbers stay whole.
+  assert.deepEqual(answer(cards(E, E, 12, 24), q, { place: 1, times: 2 }), { number: 3 });
+  assert.match(none(cards(E, E, 6, 12), q, { place: 1, times: 2 }).why, /tells it/);
+  // Told, times is the only rule: 1, 2 alone tells no step.
+  assert.deepEqual(answer(cards(1, 2), q, { place: 5, times: 2 }), { number: 16 });
+  const back = { ask: "place-of-number" };
+  assert.deepEqual(answer(cards(3, 6, 12, 24), back, { number: 192 }), { number: 7 });
+  assert.deepEqual(answer(cards(3, 6), back, { number: 192, times: 2 }), { number: 7 });
+  assert.match(none(cards(3, 6, 12, 24), back, { number: 190 }).why, /does not come to 190/);
+  const wrong: [unknown, unknown, unknown, string[]][] = [
+    [
+      cards(5, 10, 21),
+      q,
+      { place: 8, times: 2 },
+      ["givens.times: things[2] shows 21, and 5 at place 1, 2 times each place, gives 20 there"],
+    ],
+    [
+      cards(3, 6),
+      back,
+      { number: 192, times: 3 },
+      ["givens.times: things[1] shows 6, and 3 at place 1, 3 times each place, gives 9 there"],
+    ],
+    [
+      cards(0, 0, Q),
+      q,
+      { place: 8, times: 2 },
+      ["givens.times: things[0] shows 0, and 0 times 2 stays 0"],
+    ],
+    [
+      cards(E, Q),
+      q,
+      { place: 8, times: 2 },
+      ["givens.times: a row that multiplies needs a card to start from"],
+    ],
+    [cards(5, 10), q, { place: 8, times: 11 }, ["givens.times: must be from 2 to 10"]],
+    [
+      row(...balls("red", "blue", "red")),
+      q,
+      { place: 8, times: 2 },
+      ["givens.times: tells the rule of a row of number cards"],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of wrong)
+    assert.deepEqual(refused(scene, question, givens), problems);
+});
+
+test("turns reads two rows in one, the odd places and the even ones, each by its own cards", () => {
+  const q = { ask: "at-place", turns: 2 };
+  const jumping = cards(3, 50, 7, 46, 11, 42);
+  assert.deepEqual(ask(jumping, q, { place: 15 }), {
+    proved: true,
+    answer: { number: 31 },
+    reads: Array.from({ length: 6 }, (_, i) => `things[${i}]`),
+  });
+  assert.deepEqual(answer(jumping, q, { place: 14 }), { number: 26 });
+  assert.deepEqual(answer(cards(3, 50, 7, 46, 11, 42, Q), q, { place: 15 }), { number: 31 });
+  // Without turns the row tells nothing.
+  assert.match(none(jumping, { ask: "at-place" }, { place: 15 }).why, /tells it/);
+  // One row multiplies, the other's step grows: four cards of each.
+  const wild = cards(1, 2, 3, 4, 9, 7, 27, 11);
+  assert.deepEqual(answer(wild, q, { place: 9 }), { number: 81 });
+  assert.deepEqual(answer(wild, q, { place: 10 }), { number: 16 });
+  assert.match(none(jumping, q, { place: 40 }).why, /below none/);
+  const told = (r: string) =>
+    `question.turns: the cards at the ${r} places tell no rule; show three for a steady step, four side by side among them for a growing one or for one that multiplies`;
+  const wrong: [unknown, unknown, string[]][] = [
+    [cards(3, 50, 7, 46, 11), { place: 15 }, [told("even")]],
+    [cards(1, 9, 3, 9, 9, 9), { place: 15 }, [told("odd"), told("even")]],
+    [
+      cards(2, 4, 6, 8, 10, 12),
+      { place: 15 },
+      ["question.turns: one rule tells the whole row; leave turns out"],
+    ],
+    [
+      cards(1, 5, 1, 5, 1, 5),
+      { place: 15 },
+      ["question.turns: one rule tells the whole row; leave turns out"],
+    ],
+    [
+      jumping,
+      { place: 15, times: 2 },
+      ["question.turns: givens.times tells one rule for the whole row; leave one of the two out"],
+    ],
+    [
+      row(...balls("red", "blue", "red")),
+      { place: 15 },
+      ["question.turns: tells the rule of a row of number cards"],
+    ],
+  ];
+  for (const [scene, givens, problems] of wrong)
+    assert.deepEqual(refused(scene, q, givens), problems);
+  assert.deepEqual(refused(jumping, { ask: "at-place", turns: 3 }, { place: 15 }), [
+    "question.turns: must be 2, for two rows in one, or left out",
+  ]);
+});
+
+test("first-past finds the first number, or the first sum, above a bound", () => {
+  const place = { ask: "first-past", tell: "place" };
+  const number = { ask: "first-past", tell: "number" };
+  const doubled = cards(3, 6, 12, 24);
+  assert.deepEqual(ask(doubled, place, { past: 1000 }), {
+    proved: true,
+    answer: { number: 10 },
+    reads: ["things[0]", "things[1]", "things[2]", "things[3]"],
+  });
+  assert.deepEqual(answer(doubled, number, { past: 1000 }), { number: 1536 });
+  const sum = { of: "sum" };
+  assert.deepEqual(answer(cards(3, 9, 27, 81), { ...place, ...sum }, { past: 1000 }), {
+    number: 6,
+  });
+  assert.deepEqual(answer(cards(3, 9, 27, 81), { ...number, ...sum }, { past: 1000 }), {
+    number: 1092,
+  });
+  // Above is more than the bound: 24 itself does not pass 24, nor does a sum of 45.
+  assert.deepEqual(answer(doubled, number, { past: 24 }), { number: 48 });
+  assert.deepEqual(answer(doubled, { ...number, ...sum }, { past: 45 }), { number: 93 });
+  assert.deepEqual(answer(cards(4, 7, 10), place, { past: 100 }), { number: 34 });
+  assert.deepEqual(answer(cards(2, 4, 7, 11), number, { past: 50 }), { number: 56 });
+  assert.deepEqual(answer(cards(5, E), number, { past: 100, times: 5 }), { number: 125 });
+  assert.deepEqual(answer(cards(E, 4, 7, 10), { ...place, ...sum }, { past: 22 }), { number: 5 });
+  // Past 10 000 there is no number, whichever is told; nor where the step runs out before.
+  for (const q of [place, number])
+    assert.equal(
+      none(doubled, q, { past: 9000 }).why,
+      "the first number above 9000 is above 10000",
+    );
+  assert.equal(
+    none(cards(3, 9, 27, 81), { ...place, ...sum }, { past: 9900 }).why,
+    "the first sum above 9900 is above 10000",
+  );
+  assert.equal(
+    none(cards(10, 15, 19, 22), place, { past: 26 }).why,
+    "the row puts no number at place 8, before one is above 26",
+  );
+  assert.deepEqual(answer(cards(10, 15, 19, 22), number, { past: 24 }), { number: 25 });
+  assert.match(none(cards(E, E, 1, 4, 7), place, { past: 26 }).why, /no number at place 1/);
+  assert.equal(
+    none(cards(0, 1, 2), place, { past: 9999 }).why,
+    "no number up to place 10000 is above 9999",
+  );
+  assert.match(none(cards(3, 6, 12), place, { past: 1000 }).why, /no steady or growing step/);
+  const wrong: [unknown, unknown, unknown, string[]][] = [
+    [
+      doubled,
+      place,
+      { past: 20 },
+      ["givens.past: things[3] shows 24, above 20, so the picture answers"],
+    ],
+    [
+      doubled,
+      { ...place, ...sum },
+      { past: 44 },
+      ["givens.past: the cards add up to 45, above 44 already"],
+    ],
+    [
+      cards(50, 40, 30),
+      place,
+      { past: 60 },
+      ["things: the row shrinks, and first-past reads a row that grows"],
+    ],
+    [
+      cards(3, 5, 3, 5),
+      place,
+      { past: 60 },
+      ["things: the row repeats a part of 2, and first-past reads a row that grows"],
+    ],
+    [
+      doubled,
+      place,
+      { past: 60, times: 3 },
+      ["givens.times: things[1] shows 6, and 3 at place 1, 3 times each place, gives 9 there"],
+    ],
+    [
+      cards(3, 6, 9, Q),
+      place,
+      { past: 60 },
+      ['things[3]: first-past asks of no one place; leave out the "?"'],
+    ],
+    [
+      row("animal.cat", "animal.dog"),
+      place,
+      { past: 60 },
+      ["things: first-past reads number cards"],
+    ],
+    [cards(E, E), place, { past: 60 }, ["things: first-past reads number cards"]],
+    [
+      open({ card: "1" }, { card: "2" }, { card: "3" }),
+      place,
+      { past: 60 },
+      ["scene.kind: first-past reads a row of number cards, a line of style row"],
+    ],
+    [
+      lines[0],
+      place,
+      { past: 60 },
+      ["style: the pattern solver reads things in a row, style row, not fence"],
+    ],
+    [
+      doubled,
+      { ask: "first-past", of: "all" },
+      { past: 0 },
+      [
+        "question.tell: must be one of place, number",
+        'question.of: must be "sum", or left out for the numbers themselves',
+        "givens.past: must be from 1 to 10000",
+      ],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of wrong)
+    assert.deepEqual(refused(scene, question, givens), problems);
+});
+
+test("row-sum adds up a row from one place to another", () => {
+  const q = { ask: "row-sum" };
+  assert.deepEqual(ask(cards(4, 7, 10), q, { upto: 20 }), {
+    proved: true,
+    answer: { number: 650 },
+    reads: ["things[0]", "things[1]", "things[2]"],
+  });
+  assert.deepEqual(answer(cards(2, 4, 6), q, { upto: 9 }), { number: 90 });
+  assert.deepEqual(answer(cards(4, 7, 10), q, { from: 2, upto: 4 }), { number: 30 });
+  assert.deepEqual(answer(cards(4, 7, 10), q, { from: 11, upto: 20 }), { number: 475 });
+  assert.deepEqual(answer(cards(4, E, 10, 13), q, { upto: 3 }), { number: 21 });
+  assert.deepEqual(answer(cards(5, E), q, { upto: 4, times: 2 }), { number: 75 });
+  assert.deepEqual(answer(cards(2, 4, 7, 11), q, { upto: 6 }), { number: 62 });
+  // Two rows in one, and a part that repeats, as at-place goes on by them.
+  const jumping = cards(3, 50, 7, 46, 11, 42);
+  assert.deepEqual(answer(jumping, { ...q, turns: 2 }, { upto: 8 }), { number: 212 });
+  assert.deepEqual(answer(cards(3, 5, 3, 5), q, { upto: 7 }), { number: 27 });
+  assert.match(none(jumping, q, { upto: 8 }).why, /tells every number/);
+  const past = "the sum would run past 10000, or the row below none";
+  assert.equal(none(cards(4, 7, 10), q, { upto: 1000 }).why, past);
+  assert.equal(none(cards(20, 10, 0), q, { upto: 4 }).why, past);
+  const wrong: [unknown, unknown, unknown, string[]][] = [
+    [
+      cards(4, 7, 10),
+      q,
+      { upto: 3 },
+      ["givens.upto: the row shows every number from place 1 to place 3, so the picture answers"],
+    ],
+    [
+      cards(4, E, 10, 13),
+      q,
+      { from: 3, upto: 4 },
+      ["givens.upto: the row shows every number from place 3 to place 4, so the picture answers"],
+    ],
+    [cards(4, 7, 10), q, { from: 5, upto: 5 }, ["givens.from: must be below givens.upto"]],
+    [cards(4, 7, 10), q, {}, ["givens.upto: must be a whole number"]],
+    [cards(4, 7, 10), q, { upto: 1001 }, ["givens.upto: must be from 1 to 1000"]],
+    [
+      cards(4, 7, 10, Q),
+      q,
+      { upto: 20 },
+      ['things[3]: row-sum asks of no one place; leave out the "?"'],
+    ],
+    [
+      cards(4, 7, 10),
+      { ...q, turns: 2 },
+      { upto: 20 },
+      ["question.turns: one rule tells the whole row; leave turns out"],
+    ],
+  ];
+  for (const [scene, question, givens, problems] of wrong)
+    assert.deepEqual(refused(scene, question, givens), problems);
+});
+
+test("the far questions of a row agree with writing it out", () => {
+  const steps: [number[], ((v: number, i: number) => number) | undefined][] = [
+    [[1, 5, 9], (v) => v + 4],
+    [[2, 4, 7, 11], (v, i) => v + i + 1],
+    [[2, 6, 18, 54], (v) => v * 3],
+    [[7, 14, 28, 56], (v) => v * 2],
+  ];
+  for (const [shown, next] of steps) {
+    const long = [shown[0]!];
+    for (let i = 1; i < 40; i++) long.push(next!(long[i - 1]!, i));
+    const scene = cards(...shown);
+    let sum = 0;
+    const sums = long.map((v) => (sum += v));
+    for (let place = shown.length + 1; place <= 40; place++) {
+      const v = long[place - 1]!;
+      const at = ask(scene, { ask: "at-place" }, { place });
+      assert.deepEqual(at.proved && at.answer, v <= 10000 && { number: v });
+      const added = ask(scene, { ask: "row-sum" }, { from: 2, upto: place });
+      const want = sums[place - 1]! - long[0]!;
+      assert.deepEqual(added.proved && added.answer, want <= 10000 && { number: want });
+    }
+    for (const [of, row] of [
+      [undefined, long],
+      ["sum", sums],
+    ] as const)
+      for (const past of [sums[shown.length - 1]!, 100, 137]) {
+        if (past < sums[shown.length - 1]!) continue;
+        const i = row.findIndex((v) => v > past);
+        const q = { ask: "first-past", ...(of && { of }) };
+        assert.deepEqual(answer(scene, { ...q, tell: "place" }, { past }), { number: i + 1 });
+        assert.deepEqual(answer(scene, { ...q, tell: "number" }, { past }), { number: row[i] });
+      }
+  }
+});
+
+test("member-from-sum finds a number of a steady row from the sum of all, with no scene", () => {
+  const q = { ask: "member-from-sum" };
+  assert.deepEqual(ask(undefined, q, { count: 9, sum: 333, step: 4, place: 9 }), {
+    proved: true,
+    answer: { number: 53 },
+    reads: [],
+  });
+  const known = { place: 2, number: 20 };
+  assert.deepEqual(answer(undefined, q, { count: 7, sum: 238, known, place: 7 }), { number: 55 });
+  const why = (givens: unknown) => none(undefined, q, givens).why;
+  assert.match(why({ count: 9, sum: 334, step: 4, place: 9 }), /no whole one/);
+  assert.match(why({ count: 7, sum: 238, known: { place: 1, number: 20 }, place: 7 }), /no whole/);
+  assert.match(why({ count: 9, sum: 36, step: 4, place: 9 }), /below 0/);
+  assert.match(why({ count: 5, sum: 50, known: { place: 1, number: 10 }, place: 2 }), /the same/);
+  assert.deepEqual(answer(undefined, q, { count: 9, sum: 144, step: 4, place: 1 }), { number: 0 });
+  const wrong: [unknown, string[]][] = [
+    [
+      { count: 9, sum: 333, place: 9 },
+      ["givens: member-from-sum takes either step or known, {place, number}, one of the two"],
+    ],
+    [
+      { count: 9, sum: 333, place: 9, step: 4, known },
+      ["givens: member-from-sum takes either step or known, {place, number}, one of the two"],
+    ],
+    [
+      { count: 9, sum: 333, place: 2, known },
+      ["givens.known.place: the statement tells the number at the place asked"],
+    ],
+    [
+      { count: 3, sum: 60, place: 1, known },
+      ["givens.known.place: the middle number follows from the sum alone, so no step is told"],
+    ],
+    [
+      { count: 101, sum: 10001 },
+      ["givens.count: must be from 3 to 100", "givens.sum: must be from 1 to 10000"],
+    ],
+    [
+      { count: 5, sum: 60, place: 6, step: 0 },
+      ["givens.place: must be from 1 to 5", "givens.step: must be from 1 to 10000"],
+    ],
+    [
+      { count: 5, sum: 60, place: 1, known: 20 },
+      ['givens.known: must be an object, as {"place": 2, "number": 20}'],
+    ],
+    [
+      { count: 5, sum: 60, place: 1, known: { place: 6, number: -1, step: 1 } },
+      [
+        "givens.known.step: not a member of a known number of a row",
+        "givens.known.place: must be from 1 to 5",
+        "givens.known.number: must be from 0 to 10000",
+      ],
+    ],
+  ];
+  for (const [givens, problems] of wrong) assert.deepEqual(refused(undefined, q, givens), problems);
+  assert.deepEqual(refused(cards(1, 2, 3), q, { count: 9, sum: 333, step: 4, place: 9 }), [
+    "scene: member-from-sum reads no scene; the statement tells the row",
+  ]);
+});
+
+test("member-from-sum agrees with trying every steady row", () => {
+  const q = { ask: "member-from-sum" };
+  for (const count of [3, 4, 5, 6]) {
+    for (let sum = 1; sum <= 60; sum += 7) {
+      const rows: number[][] = [];
+      for (let first = 0; first <= sum; first++)
+        for (let step = -sum; step <= sum; step++) {
+          const all = Array.from({ length: count }, (_, i) => first + i * step);
+          if (step !== 0 && all.every((v) => v >= 0) && all.reduce((a, b) => a + b) === sum)
+            rows.push(all);
+        }
+      const holds = (givens: object, fit: number[][]) => {
+        const proof = ask(undefined, q, { count, sum, ...givens });
+        assert.ok(fit.length <= 1, JSON.stringify(givens));
+        assert.deepEqual(
+          proof.proved && proof.answer,
+          fit.length === 1 && { number: fit[0]![count - 1] },
+          JSON.stringify([count, sum, givens]),
+        );
+      };
+      for (let step = 1; step <= 8; step++)
+        holds(
+          { step, place: count },
+          rows.filter((r) => r[1]! - r[0]! === step),
+        );
+      for (let place = 1; place < count; place++) {
+        if (2 * place === count + 1) continue;
+        for (let number = 0; number <= 20; number++)
+          holds(
+            { known: { place, number }, place: count },
+            rows.filter((r) => r[place - 1] === number),
+          );
+      }
+    }
+  }
+});
+
+test("the topic's rows of grade 4 prove their keys under every order of the options", () => {
+  const tasks = [
+    [cards(5, 10, 20, 40), { ask: "at-place" }, { place: 8, times: 2 }, [80, 120, 320, 640, 1280]],
+    [
+      cards(3, 50, 7, 46, 11, 42),
+      { ask: "at-place", turns: 2 },
+      { place: 15 },
+      [22, 27, 59, 31, 78],
+    ],
+  ] as const;
+  for (const [scene, question, givens, offers] of tasks)
+    for (const t of turns({
+      solver: "pattern",
+      scene,
+      question,
+      givens,
+      options: numbers(...offers),
+      key: 3,
+    }))
+      assert.deepEqual(checkTask(t), []);
 });

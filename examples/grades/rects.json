@@ -85,5 +85,20 @@
     "skills": ["rectangles-built-from-pieces"]
   },
   { "grade": 3, "why": "five tiles make a plus: the way round it", "skills": ["lengths"] },
-  { "grade": 3, "why": "two square mats side by side: the way round both", "skills": ["lengths"] }
+  { "grade": 3, "why": "two square mats side by side: the way round both", "skills": ["lengths"] },
+  {
+    "grade": 4,
+    "why": "four equal strips make a square: from one strip's perimeter to it",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 4,
+    "why": "a carpet in a room: the floor it leaves bare",
+    "skills": ["area-perimeter-and-shading"]
+  },
+  {
+    "grade": 4,
+    "why": "two mats on a square floor: what they leave bare",
+    "skills": ["area-perimeter-and-shading"]
+  }
 ]

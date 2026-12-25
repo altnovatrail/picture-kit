@@ -73,7 +73,7 @@ test("a sheet the package does not know is refused, and a wide one is the defaul
 /** The kinds that draw their pictures otherwise on a narrow sheet. */
 const drawnNarrow = [
   ...["balance", "choices", "clock", "commands", "containers", "cut", "growth", "line"],
-  ...["machine", "motion", "numberline", "signs", "timeline", "views"],
+  ...["machine", "magic", "motion", "numberline", "signs", "timeline", "views"],
 ];
 
 test("every example is drawn on a narrow sheet, its words no smaller there than on a wide one", () => {
@@ -137,6 +137,24 @@ test("more signs than three in a row stand over and under it in turn, on a narro
   // Three stand as on a wide sheet, each sign over its own thing.
   const three = narrowOf(row(3)).svg;
   assert.ok(says(three).every((l) => l.y < numbers(three)[0]!.y));
+});
+
+test("more than nine cards of a magic figure stand in two rows on a narrow sheet, and in one on a wide one", () => {
+  const star = (count: number) => ({
+    kind: "magic",
+    shape: "star",
+    slots: Array(10).fill(null),
+    pool: Array.from({ length: count }, (_, i) => i + 1),
+  });
+  const rows = (svg: string) => {
+    const at = labels(svg);
+    return [...new Set(at.map((l) => l.y))].map((y) => at.filter((l) => l.y === y).length);
+  };
+  assert.deepEqual(rows(wideOf(star(12)).svg), [12]);
+  assert.deepEqual(rows(narrowOf(star(12)).svg), [6, 6]);
+  assert.deepEqual(rows(narrowOf(star(11)).svg), [6, 5]);
+  assert.ok(narrowOf(star(12)).width < 400);
+  assert.deepEqual(narrowOf(star(9)), wideOf(star(9)));
 });
 
 const scale = (label: string) => ({

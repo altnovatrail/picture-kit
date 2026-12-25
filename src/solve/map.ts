@@ -13,7 +13,12 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   scene's highlighted route, a number.
  * - `shortest-length`: the length of the shortest way along the roads from
  *   the place `from` to the place `to`, no place passed twice, a number; it
- *   tries every way, and more than 12 are refused.
+ *   tries every way, and more than 12 are refused. With `via`, one to three
+ *   places to call at in any order, the length of the shortest walk from `from`
+ *   to `to` that comes to each of them, a number: a road and a place may be used
+ *   more than once, `to` may be `from`, a round trip, and however many ways lead
+ *   there, all are weighed. A place in `via` twice, or one that is `from` or
+ *   `to`, is refused, and so is one no road leads to.
  * - `road-length`: the length of the one road labelled "?" of the route
  *   `through`, or the highlighted one, when the route is `total` long, a
  *   number.
@@ -25,16 +30,17 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  */
 export type MapQuestion =
   | { ask: "route-length"; through?: string[] }
-  | { ask: "shortest-length"; from: string; to: string }
+  | { ask: "shortest-length"; from: string; to: string; via?: string[] }
   | { ask: "road-length"; through?: string[]; total: number };
 
 const members = {
   "route-length": ["through"],
-  "shortest-length": ["from", "to"],
+  "shortest-length": ["from", "to", "via"],
   "road-length": ["through", "total"],
 } as const;
 
 const mostWays = 12;
+const mostCalls = 3;
 
 const joins = (r: Road, a: string, b: string) =>
   (r.from === a && r.to === b) || (r.from === b && r.to === a);
@@ -63,6 +69,65 @@ function waysOf(scene: MapScene, from: string, to: string, most: number): number
   };
   walk(from, new Set([from]), []);
   return out;
+}
+
+/** farFrom is the length of the shortest way from a place to each place that roads lead to from it. */
+function farFrom(scene: MapScene, from: string): Map<string, number> {
+  const far = new Map([[from, 0]]);
+  for (let shorter = true; shorter; ) {
+    shorter = false;
+    for (const r of scene.roads)
+      for (const [a, b] of [
+        [r.from, r.to],
+        [r.to, r.from],
+      ] as const) {
+        const way = (far.get(a) ?? Number.POSITIVE_INFINITY) + (lengthOfRoad(r)?.value ?? 0);
+        if (way >= (far.get(b) ?? Number.POSITIVE_INFINITY)) continue;
+        far.set(b, way);
+        shorter = true;
+      }
+  }
+  return far;
+}
+
+/** shortestWalk is the length of the shortest walk that calls at each place of via, in the best order. */
+function shortestWalk(scene: MapScene, from: string, to: string, via: readonly string[]): number {
+  const far = farFrom(scene, from);
+  if (via.length === 0) return far.get(to)!;
+  return Math.min(
+    ...via.map(
+      (first) =>
+        far.get(first)! +
+        shortestWalk(
+          scene,
+          first,
+          to,
+          via.filter((p) => p !== first),
+        ),
+    ),
+  );
+}
+
+/** checkCalls checks the places a walk calls at, and that roads lead to each and to its end. */
+function checkCalls(
+  scene: MapScene,
+  q: Record<string, unknown>,
+  ids: Set<string>,
+  problems: Problems,
+): void {
+  const { from, to } = q as { from: string; to: string };
+  const via = list(q.via, "question.via", problems, 1, mostCalls);
+  const far = farFrom(scene, from);
+  via.forEach((id, k) => {
+    const path = `question.via[${k}]`;
+    if (typeof id !== "string" || !ids.has(id))
+      problems.push(`${path}: must name a place by its id`);
+    else if (via.indexOf(id) < k) problems.push(`${path}: names ${id} twice`);
+    else if (id === from || id === to)
+      problems.push(`${path}: the walk ${id === from ? "starts" : "ends"} at ${id} already`);
+    else if (!far.has(id)) problems.push(`${path}: no way leads from ${from} to ${id}`);
+  });
+  if (!far.has(to)) problems.push(`question.to: no way leads from ${from} to ${to}`);
 }
 
 function checkRoads(
@@ -125,7 +190,9 @@ function check(question: unknown, givens: unknown, scene: MapScene | undefined):
       if (typeof q[end] !== "string" || !ids.has(q[end] as string))
         problems.push(`question.${end}: must name a place by its id`);
     if (problems.length > 0) return problems;
-    if (q.from === q.to) problems.push("question.to: is the place from; a way joins two places");
+    if (q.via !== undefined) checkCalls(scene, q, ids, problems);
+    else if (q.from === q.to)
+      problems.push("question.to: is the place from; a way joins two places");
     checkRoads(
       scene,
       scene.roads.map((_, i) => i),
@@ -133,6 +200,7 @@ function check(question: unknown, givens: unknown, scene: MapScene | undefined):
       false,
       problems,
     );
+    if (q.via !== undefined) return problems;
     const ways = waysOf(scene, q.from as string, q.to as string, mostWays);
     if (ways.length === 0) problems.push(`question.to: no way leads from ${q.from} to ${q.to}`);
     if (ways.length > mostWays)
@@ -170,8 +238,10 @@ function facts(scene: MapScene): string[] {
 function solve(scene: MapScene | undefined, question: MapQuestion): Proof {
   if (!scene) return noScene;
   if (question.ask === "shortest-length") {
-    const ways = waysOf(scene, question.from, question.to, mostWays);
-    const best = Math.min(...ways.map((w) => known(scene, w)));
+    const { from, to, via } = question;
+    const best = via
+      ? shortestWalk(scene, from, to, via)
+      : Math.min(...waysOf(scene, from, to, mostWays).map((w) => known(scene, w)));
     return solved(
       { number: best },
       scene.roads.map((_, i) => `roads[${i}]`),

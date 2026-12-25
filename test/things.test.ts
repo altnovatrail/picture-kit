@@ -24,12 +24,23 @@ test("a white ball has a darker lower face, so that it never reads as an empty r
 });
 
 test("a thing the package draws itself stands in a picture as an emoji does, from its own file", () => {
-  const things = ["thing.button", "thing.post", "toy.blocks", "toy.jigsaw"];
+  const things = [
+    "thing.button",
+    "thing.post",
+    "thing.cup-up",
+    "thing.cup-down",
+    "toy.blocks",
+    "toy.jigsaw",
+  ];
   const scene = { kind: "line", style: "row", things };
   const none = (code: string) => assert.fail(`asked the source of emoji for ${code}`);
   const { svg, alt } = render(scene, none);
   for (const thing of things) assert.equal(uses(svg, objects[thing]!.code), 1, thing);
-  assert.match(alt, /a button, a post, .*, a puzzle\./);
+  assert.match(alt, /a button, a post, an upright cup, an upside-down cup, .*, a puzzle\./);
+  assert.match(
+    render(scene, none, { lang: "ru" }).alt,
+    /столб, чашка дном вниз, чашка дном вверх, /,
+  );
   for (const file of Object.values(OWN)) {
     assert.match(file, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 128 128">/);
     assert.doesNotMatch(file, /NaN|undefined/);

@@ -1,5 +1,5 @@
 import type { CoinsScene } from "../kinds/coins.ts";
-import { int, isObj, largestNumber, list, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { sameThing, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import type { HolderRef } from "./groups.ts";
@@ -32,6 +32,25 @@ export type Bought = { good: GoodRef; count: number };
  *   exactly: from the money itself, each piece once; with any, from the
  *   values the money shows, as many of each as needed. A price they cannot
  *   make has no answer.
+ * - `ways-to-pay`: in how many ways the money makes the price, price or good,
+ *   exactly, a number: two ways differ when some value is used a different
+ *   number of times, so equal pieces, a coin and a note of one value too, are
+ *   never told apart. Each piece is used at most once, the money its own
+ *   stock; with any true, every value shown as many times as needed; with any
+ *   a list of values the money shows, those as many times as needed and the
+ *   others as often as the money shows them. No way at all, or more than
+ *   10 000 of them, has no answer.
+ * - `cannot-pay`: of the whole prices from 1 on that the money cannot pay
+ *   exactly, how many there are, of "how-many", or the largest, of "largest",
+ *   a number. Each piece is used at most once, or with any the values shown
+ *   as many times as needed. The last price looked at is up-to, 1 to 1000;
+ *   left out, it is all the money together, and with any there is none: then
+ *   values all in the times table of one number above 1 are refused, for they
+ *   leave prices without end. No such price, or with up-to left out one above
+ *   10 000, has no answer. A scene that shows goods is refused.
+ * - `how-many-amounts`: how many different amounts the money can pay exactly
+ *   with one piece or more, each at most once, a number. More than 14 pieces,
+ *   or a scene that shows goods, is refused.
  * - `impossible-price`: which of the prices the task's options offer the
  *   money cannot pay exactly, a number; the money as fewest-coins takes it,
  *   each piece once, or with any the values it shows, as many of each as
@@ -73,6 +92,21 @@ export type CoinsQuestion =
       in?: HolderRef;
       any?: boolean;
     }
+  | {
+      ask: "ways-to-pay";
+      price?: number;
+      good?: GoodRef;
+      in?: HolderRef;
+      any?: boolean | number[];
+    }
+  | {
+      ask: "cannot-pay";
+      of: "how-many" | "largest";
+      in?: HolderRef;
+      any?: boolean;
+      "up-to"?: number;
+    }
+  | { ask: "how-many-amounts"; in?: HolderRef }
   | { ask: "impossible-price"; in?: HolderRef; any?: boolean }
   | {
       ask: "change";
@@ -92,6 +126,9 @@ const members = {
   total: ["in"],
   "can-pay": ["price", "good", "in", "exact"],
   "fewest-coins": ["price", "good", "buy", "in", "any"],
+  "ways-to-pay": ["price", "good", "in", "any"],
+  "cannot-pay": ["of", "in", "any", "up-to"],
+  "how-many-amounts": ["in"],
   "impossible-price": ["in", "any"],
   change: ["price", "good", "buy", "paid", "in"],
   cost: ["buy"],
@@ -107,6 +144,18 @@ const top = 100000;
 /** The largest cost of the things bought, and the largest price impossible-price is offered. */
 const topBought = largestNumber;
 const whole = /^[0-9]+$/;
+/** The last price cannot-pay is given to look at, and the most pieces how-many-amounts adds up. */
+const topUpTo = 1000;
+const mostPieces = 14;
+/** The asks that name a price to pay, and those that read the money alone, with no goods beside it. */
+const priced: readonly unknown[] = [
+  "can-pay",
+  "fewest-coins",
+  "ways-to-pay",
+  "change",
+  "missing-coin",
+];
+const moneyAlone: readonly unknown[] = ["cannot-pay", "how-many-amounts"];
 
 const groupsOf = (scene: CoinsScene) => scene.groups ?? [];
 const goodsOf = (scene: CoinsScene) => scene.goods ?? [];
@@ -234,6 +283,34 @@ function checkPrices(offered: Offered | undefined, problems: Problems): void {
     problems.push("options: impossible-price asks which of the prices offered; offer two or more");
 }
 
+/** checkPieces reads the pieces of ways-to-pay, cannot-pay and how-many-amounts, whose values all show. */
+function checkPieces(ask: string, q: Obj, scene: CoinsScene, problems: Problems): void {
+  const pieces = piecesOf(scene, q.in as HolderRef | undefined);
+  const values = [...new Set(pieces.map((p) => p.value))];
+  if (ask === "ways-to-pay" && Array.isArray(q.any))
+    q.any.forEach((v, i, all) => {
+      const path = `question.any[${i}]`;
+      if (!values.includes(v as number))
+        problems.push(
+          `${path}: the money shows no piece of ${v}, but ${listOf(values.map(String))}`,
+        );
+      else if (all.indexOf(v) < i) problems.push(`${path}: names ${v} twice`);
+    });
+  if (ask === "how-many-amounts" && pieces.length > mostPieces)
+    problems.push(
+      `question.ask: how-many-amounts adds up at most ${mostPieces} pieces, and the money has ${pieces.length}`,
+    );
+  if (ask === "cannot-pay" && q.any === true && q["up-to"] === undefined) {
+    const table = values.reduce(divisor, 0);
+    if (table > 1)
+      problems.push(
+        `question.any: every value is in the times table of ${table}, so no price is the largest they cannot pay; give up-to`,
+      );
+  }
+}
+
+const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
+
 function check(
   question: unknown,
   givens: unknown,
@@ -254,12 +331,16 @@ function check(
   const tagsAlone = ask === "cost" || ask === "least-cost";
   if (tagsAlone && groups.length > 0)
     problems.push(`groups: ${ask} reads the prices alone, and the scene shows money`);
+  if (moneyAlone.includes(ask) && goodsOf(scene).length > 0)
+    problems.push(`goods: ${ask} reads the money alone, and the scene shows goods`);
   if (!tagsAlone && groups.length === 0 && !(ask === "change" && q.paid !== undefined))
     problems.push(`question.ask: ${ask} counts money, and the scene shows none`);
   if (q.in !== undefined) refOf(q.in, labels, "groups", "question.in", problems);
   const amount = ask === "missing-coin" ? "total" : "price";
-  if (ask === "can-pay" || ask === "fewest-coins" || ask === "change" || ask === "missing-coin") {
-    const ways = members[ask].filter((m) => m === amount || m === "good" || m === "buy");
+  if (priced.includes(ask)) {
+    const ways = (members[ask] as readonly string[]).filter(
+      (m) => m === amount || m === "good" || m === "buy",
+    );
     if (ways.filter((m) => q[m] !== undefined).length !== 1)
       problems.push(
         `question: must give ${ways.length === 2 ? "either" : "one of"} ${ways.slice(0, -1).join(", ")} or ${ways.at(-1)}, ${ask === "missing-coin" ? "what the money is worth" : "the price to pay"}`,
@@ -279,7 +360,12 @@ function check(
   if (ask === "impossible-price") checkPrices(offered, problems);
   if (ask === "change" && q.paid !== undefined) int(q.paid, "question.paid", problems, 1, top);
   flagOf(q.exact, "question.exact", problems);
-  flagOf(q.any, "question.any", problems);
+  if (ask === "ways-to-pay" && Array.isArray(q.any)) list(q.any, "question.any", problems);
+  else flagOf(q.any, "question.any", problems);
+  if (ask === "cannot-pay") {
+    oneOf(q.of, ["how-many", "largest"], "question.of", problems);
+    if (q["up-to"] !== undefined) int(q["up-to"], "question.up-to", problems, 1, topUpTo);
+  }
   if (ask === "which-holder-most" || ask === "which-holder-fewest")
     namedGroups(labels, ask, problems);
   if (ask === "difference") {
@@ -309,6 +395,7 @@ function check(
         ? "question.ask: missing-coin finds the value shown with ?, and the money shows none"
         : `question.ask: missing-coin finds one value shown with ?, and ${listOf(asked)} show ? each`,
     );
+  if (problems.length === 0) checkPieces(ask, q, scene, problems);
   return problems;
 }
 
@@ -325,6 +412,62 @@ function fewestOf(values: readonly number[], amount: number, reuse: boolean): nu
     else for (let s = amount; s >= v; s--) best[s] = Math.min(best[s]!, best[s - v]! + 1);
   }
   return best[amount] === none ? undefined : best[amount];
+}
+
+/** stockOf is how often each value of the money may be used: as often as it shows, or without end. */
+function stockOf(pieces: readonly Piece[], any: boolean | readonly number[] = false) {
+  const stock = new Map<number, number>();
+  for (const { value } of pieces) {
+    const endless = typeof any === "boolean" ? any : any.includes(value);
+    stock.set(value, endless ? Number.POSITIVE_INFINITY : (stock.get(value) ?? 0) + 1);
+  }
+  return stock;
+}
+
+/**
+ * waysUpTo counts, for each amount from 0 to most, the ways to make it exactly, a way how often
+ * each value of the stock is used; past largestNumber the count stands one above it.
+ */
+function waysUpTo(stock: ReadonlyMap<number, number>, most: number): number[] {
+  let ways: number[] = Array.from({ length: most + 1 }, (_, amount) => (amount === 0 ? 1 : 0));
+  for (const [value, times] of stock) {
+    const before = ways;
+    ways = [];
+    for (let amount = 0; amount <= most; amount++) {
+      let k = before[amount]!;
+      if (times === Number.POSITIVE_INFINITY) k += amount < value ? 0 : ways[amount - value]!;
+      else
+        for (let i = 1; i <= times && i * value <= amount && k <= largestNumber; i++)
+          k += before[amount - i * value]!;
+      ways.push(Math.min(k, largestNumber + 1));
+    }
+  }
+  return ways;
+}
+
+/** cannotPay answers cannot-pay. */
+function cannotPay(
+  pieces: readonly Piece[],
+  { of, any, "up-to": upTo }: Extract<CoinsQuestion, { ask: "cannot-pay" }>,
+): Proof {
+  const reads = readsOf(pieces);
+  const worth = sum(pieces);
+  // With any, once as many prices in a row as the smallest value are paid, every later one is too.
+  const past = largestNumber + Math.min(...pieces.map((p) => p.value));
+  const last = upTo ?? (any ? past : Math.min(worth, largestNumber));
+  const unpaid = waysUpTo(stockOf(pieces, any), last).flatMap((k, price) =>
+    k === 0 ? [price] : [],
+  );
+  if (unpaid.length === 0) return unsolved(`the money pays every price from 1 to ${last}`, reads);
+  // The pieces left when some price is paid pay the rest of the money: so where all of it is worth
+  // more than was looked at, the largest price it cannot pay leaves the smallest.
+  const largest = upTo === undefined && !any ? worth - unpaid[0]! : unpaid.at(-1)!;
+  if (largest > largestNumber)
+    return unsolved(
+      `the money cannot pay ${largest} either, a price above ${largestNumber}`,
+      reads,
+    );
+  return solved({ number: of === "largest" ? largest : unpaid.length }, reads);
 }
 
 /**
@@ -398,6 +541,24 @@ function solve(
       const k = fewestOf(values, price, question.any === true);
       if (k === undefined) return unsolved(`no coins and notes of the money make ${price}`, all);
       return solved({ number: k }, all);
+    }
+    case "ways-to-pay": {
+      const pieces = piecesOf(scene, question.in);
+      const { price, reads } = priceOf(scene, question);
+      const all = [...readsOf(pieces), ...reads];
+      const ways = waysUpTo(stockOf(pieces, question.any), price)[price]!;
+      if (ways === 0) return unsolved(`no coins and notes of the money make ${price}`, all);
+      if (ways > largestNumber)
+        return unsolved(`the money makes ${price} in more than ${largestNumber} ways`, all);
+      return solved({ number: ways }, all);
+    }
+    case "cannot-pay":
+      return cannotPay(piecesOf(scene, question.in), question);
+    case "how-many-amounts": {
+      const pieces = piecesOf(scene, question.in);
+      const amounts = new Set([0]);
+      for (const { value } of pieces) for (const a of [...amounts]) amounts.add(a + value);
+      return solved({ number: amounts.size - 1 }, readsOf(pieces));
     }
     case "impossible-price": {
       const pieces = piecesOf(scene, question.in);

@@ -45,6 +45,9 @@ const asked: [number, CountersQuestion, number | boolean][] = [
   [17, { ask: "fewest-moves", to: "sorted" }, 10],
   [18, { ask: "fewest-moves" }, 5],
   [19, { ask: "fewest-moves" }, 10],
+  [20, { ask: "fewest-moves" }, 3],
+  [21, { ask: "fewest-moves" }, 6],
+  [22, { ask: "fewest-moves" }, 6],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

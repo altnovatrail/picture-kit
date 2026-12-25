@@ -86,6 +86,16 @@ const tasks: [number, object, Value, Option[]][] = [
   [21, next, text("2 lions"), [...texts("lion", "goat and lion", "2 goats"), undecided]],
   [22, quickest, number(14), numbers(10, 12, 15, 17)],
   [23, fewest, number(7), numbers(5, 6, 8, 9)],
+  [24, fewest, number(5), numbers(3, 4, 6, 7)],
+  [25, fewest, number(9), numbers(5, 7, 11, 13)],
+  [26, next, text("beaver"), [...texts("bear", "2 beavers", "bear and beaver"), undecided]],
+  [27, { ask: "wrong" }, number(4), [...numbers(2, 3, 5), text("none")]],
+  [
+    28,
+    next,
+    text("Tomas and Mip"),
+    [...texts("Tomas and Fip", "Tomas and Bop", "Tomas"), undecided],
+  ],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among its options in every order", () => {

@@ -326,3 +326,110 @@ test("every example of dice has its words in Russian, its labels drawn in Russia
   assert.deepEqual(drawnWords(labelled.svg), ["?", "сзади"]);
   assert.match(labelled.alt, / Сзади: одна грань отдельно, на ней знак вопроса\.$/);
 });
+
+const rolling = (...track: string[]) => ({
+  kind: "die",
+  standard: true,
+  dice: [{ top: 4, front: 1, right: 5 }],
+  track,
+});
+
+test("a track is drawn as squares joined on the table, an arrow to each, the die on the first", () => {
+  const scene = rolling("right", "front", "front", "right", "right");
+  const svg = draw(scene);
+  assert.equal(svg.split('class="square"').length - 1, 6);
+  assert.equal(svg.split('class="roll"').length - 1, 5);
+  assert.equal(pips(svg), 10);
+  assert.equal(
+    die.describe(scene),
+    "A die showing 4 dots on top, 1 dot on the front and 5 dots on the right. Every die is a standard die: opposite faces add up to 7. The die rolls over its edges from square to square: to the right, to the front, to the front, to the right, to the right.",
+  );
+  assert.equal(
+    die.describe(rolling("left", "front", "front", "right", "back"), new Tongue("ru")),
+    "Кубик: сверху 4 точки, спереди 1 точка, справа 5 точек. Кубик обычный: на противоположных гранях вместе 7 точек. Кубик перекатывается через рёбра с клетки на клетку: влево, к нам, к нам, вправо, от нас.",
+  );
+});
+
+test("every track shows its squares' arrows clear of the die, within the picture, large on a phone too", () => {
+  const ways = ["right", "left", "front", "back"];
+  const tracks: string[][] = [];
+  const grow = (track: string[]) => {
+    if (track.length > 0) tracks.push(track);
+    if (track.length < 4) for (const w of ways) grow([...track, w]);
+  };
+  grow([]);
+  for (const w of ways) tracks.push(Array(8).fill(w));
+  const points = (d: string) =>
+    [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  let drawn = 0;
+  for (const track of tracks) {
+    const scene = rolling(...track);
+    if (check(scene).length > 0) continue;
+    drawn++;
+    const pen = new Pen();
+    const { width, height } = die.draw(scene, pen);
+    const paths = (name: string) =>
+      [...pen.markup().matchAll(/<path [^>]*>/g)]
+        .map((m) => m[0])
+        .filter((p) => p.includes(`class="${name}"`))
+        .map((p) => points(/ d="([^"]*)"/.exec(p)![1]!));
+    const squares = paths("square");
+    const arrows = paths("roll");
+    const at = track.join(" ");
+    for (const [x, y] of [...squares, ...arrows].flat())
+      assert.ok(x >= 12 - 0.1 && y >= 12 - 0.1 && x <= width - 11.9 && y <= height - 11.9, at);
+    // The die is a hexagon about the back corner of its square, the first one's first point.
+    const [cx, cy] = [squares[0]![0]![0], squares[0]![0]![1]];
+    const edge = Math.hypot(squares[0]![1]![0] - cx, squares[0]![1]![1] - cy);
+    const inDie = ([x, y]: readonly [number, number]) => {
+      const [u, v] = [Math.abs(x - cx), Math.abs(y - cy)];
+      return u < edge * Math.cos(Math.PI / 6) - 0.5 && v < edge - u / Math.sqrt(3) - 0.5;
+    };
+    for (const p of arrows.flat()) assert.ok(!inDie(p), `${at}: ${p}`);
+    // No arrow comes near another one.
+    arrows.forEach((a, i) => {
+      for (const b of arrows.slice(0, i))
+        for (const p of a)
+          for (const q of b) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 4, at);
+    });
+    assert.ok(edge * Math.min(1, 358 / width) >= 28, at);
+  }
+  assert.ok(drawn > 80, String(drawn));
+});
+
+test("a track is refused for dice that do not roll, and for a square come to twice or hidden", () => {
+  const right = rolling("right");
+  assert.deepEqual(check({ ...right, track: [] }), ["track: must hold at least 1"]);
+  assert.deepEqual(check(rolling(...Array(9).fill("right"))), ["track: must hold at most 8"]);
+  assert.deepEqual(check(rolling("up")), ["track[0]: must be one of right, left, front, back"]);
+  assert.deepEqual(check(rolling("right", "left")), [
+    "track[1]: comes back to a square the die stood on already",
+  ]);
+  assert.deepEqual(check(rolling("front", "right", "back", "left")), [
+    "track[3]: comes back to a square the die stood on already",
+  ]);
+  assert.deepEqual(check(rolling("back", "left")), [
+    "track[1]: comes to the square behind and to the left of the first, which the die hides",
+  ]);
+  const { standard: _, ...plain } = right;
+  assert.deepEqual(check(plain), [
+    "standard: a die that rolls shows faces out of sight; make it standard",
+  ]);
+  assert.deepEqual(check({ ...right, same: true, arrows: true }), [
+    "same: is for dice in a row, and one die rolls along a track; leave it out",
+    "arrows: is for dice in a row, and one die rolls along a track; leave it out",
+  ]);
+  assert.deepEqual(check({ ...right, dice: [right.dice[0]!, { face: 1 }] }), [
+    "dice: one die rolls along a track; give one alone",
+  ]);
+  assert.deepEqual(check({ ...right, dice: [{ face: 1 }] }), [
+    "dice[0]: is a face laid flat; a die in view rolls",
+  ]);
+  assert.deepEqual(check({ ...right, dice: [{ top: 4, front: "?", right: 5, label: "A" }] }), [
+    'dice[0].front: a die that rolls shows its dots, never "?"',
+    "dice[0].label: would lie over the track; leave it out",
+  ]);
+  assert.deepEqual(check({ ...right, dice: [3] }), [
+    "dice[0]: must be a die: top, front and right, or one face",
+  ]);
+});

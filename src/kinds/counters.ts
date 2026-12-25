@@ -1,10 +1,20 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { counted, noun } from "../ru.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import {
+  checkThing,
+  drawThing,
+  nounOf,
+  sameThing,
+  type Thing,
+  thingKey,
+  wordOf,
+} from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 
 /**
@@ -32,7 +42,8 @@ import { article, capital, listOf } from "../words.ts";
  * the last is next to the first. A cell of the row is a counter, null for an
  * empty cell, or, in the game of piles, a pile of two. The words hold every
  * cell, so a question that counts counters reads its count in them; never how
- * many moves the goal takes.
+ * many moves the goal takes. On a narrow sheet the cells are smaller and the
+ * diagrams of the moves stand in more lines.
  */
 export const moveNames = ["slide", "jump", "swap", "swap-any", "pair", "pile", "capture"] as const;
 export type MoveName = (typeof moveNames)[number];
@@ -229,16 +240,21 @@ function sayCell(cell: Cell): string {
   return `holds ${article(wordOf(cell))}`;
 }
 
-/** sayCells words a row by runs of cells alike: "cells 1 to 3 hold a frog each, cell 4 is empty". */
-export function sayCells(cells: readonly Cell[]): string {
+/** runsOf parts a row into runs of cells alike, each from its first cell to its last, from 0. */
+function runsOf(cells: readonly Cell[]): { from: number; to: number; cell: Cell }[] {
   const runs: { from: number; to: number; cell: Cell }[] = [];
   cells.forEach((cell, i) => {
     const last = runs[runs.length - 1];
     if (last && thingKey(last.cell) === thingKey(cell)) last.to = i;
     else runs.push({ from: i, to: i, cell });
   });
+  return runs;
+}
+
+/** sayCells words a row by runs of cells alike: "cells 1 to 3 hold a frog each, cell 4 is empty". */
+export function sayCells(cells: readonly Cell[]): string {
   return listOf(
-    runs.map((r) => {
+    runsOf(cells).map((r) => {
       if (r.from === r.to) return `cell ${r.from + 1} ${sayCell(r.cell)}`;
       const many = `cells ${r.from + 1} ${r.to === r.from + 1 ? "and" : "to"} ${r.to + 1}`;
       if (r.cell === null) return `${many} are empty`;
@@ -284,7 +300,8 @@ export function ruleOf(s: CountersScene): string[] {
   return out;
 }
 
-function describe(s: CountersScene): string {
+function describe(s: CountersScene, tongue: Tongue): string {
+  if (tongue.lang === "ru") return describeRu(s, tongue);
   const size = s.cells.length;
   const out = [
     s.ring
@@ -292,10 +309,83 @@ function describe(s: CountersScene): string {
       : `A row of ${size} cells, numbered 1 to ${size} from the left.`,
     `${capital(sayCells(s.cells))}.`,
   ];
-  const beside = s.ring === true && layoutOf(s).sideBySide;
+  const beside = s.ring === true && layoutOf(s, tongue).sideBySide;
   if (s.goal)
     out.push(`The goal, drawn ${beside ? "on the right" : "below"}: ${sayCells(s.goal)}.`);
   out.push(...ruleOf(s));
+  return out.join(" ");
+}
+
+// The Russian words. A counter of any kind is a фишка; what stands in a cell is named in the
+// nominative, so that its noun needs no other form.
+
+const counterRu = noun("f", "фишка", "фишки", "фишек", "фишки");
+
+const sayWayRu: Record<Way["way"], string> = {
+  right: "вправо",
+  left: "влево",
+  clockwise: "по часовой стрелке",
+  anticlockwise: "против часовой стрелки",
+};
+
+/** sayCellsRu words a row by runs: "в каждой из клеток с 1 по 3 — лягушка; клетка 4 пустая". */
+function sayCellsRu(cells: readonly Cell[], tongue: Tongue): string {
+  return runsOf(cells)
+    .map(({ from, to, cell }) => {
+      const several = to === from + 1 ? `${from + 1} и ${to + 1}` : `с ${from + 1} по ${to + 1}`;
+      if (cell === null)
+        return from === to ? `клетка ${from + 1} пустая` : `клетки ${several} пустые`;
+      const what = isPile(cell)
+        ? `стопка из 2 ${nounOf(cell[0], tongue).many}`
+        : nounOf(cell, tongue).one;
+      return from === to
+        ? `в клетке ${from + 1} — ${what}`
+        : `в каждой из клеток ${several} — ${what}`;
+    })
+    .join("; ");
+}
+
+function ruleRu(s: CountersScene, tongue: Tongue): string[] {
+  const out: string[] = [];
+  const kinds = new Set(s.moves);
+  const may: string[] = [];
+  if (kinds.has("slide")) may.push("перейти на соседнюю пустую клетку");
+  if (kinds.has("jump"))
+    may.push("перепрыгнуть через одну соседнюю фишку на пустую клетку сразу за ней");
+  if (may.length > 0) out.push(`Ход: фишка может ${may.join(" или ")}.`);
+  if (kinds.has("swap")) out.push("Ход: две соседние фишки меняются местами.");
+  if (kinds.has("swap-any")) out.push("Ход: любые две фишки меняются местами.");
+  if (kinds.has("pair"))
+    out.push(
+      "Ход: две соседние фишки вместе, в том же порядке, переходят на две пустые клетки, которые стоят рядом.",
+    );
+  if (kinds.has("pile"))
+    out.push(
+      `Ход: одиночная фишка прыгает влево или вправо ровно через ${s.over === 1 ? "1 фишку" : counted(s.over!, counterRu)} на одиночную фишку, и получается стопка из двух; стопка считается за две фишки, пустые клетки не считаются, а стопка больше не ходит.`,
+    );
+  if (kinds.has("capture"))
+    out.push(
+      "Ход: фишка перепрыгивает через соседнюю фишку на пустую клетку сразу за ней, и фишку, через которую перепрыгнули, снимают.",
+    );
+  if (s.ways)
+    out.push(
+      `${capital(s.ways.map((w) => `${nounOf(w.thing, tongue).pl} ходят только ${sayWayRu[w.way]}`).join(", "))}.`,
+    );
+  return out;
+}
+
+function describeRu(s: CountersScene, tongue: Tongue): string {
+  const size = s.cells.length;
+  const out = [
+    s.ring
+      ? `Кольцо из ${size} клеток, пронумерованных по часовой стрелке от 1 до ${size}, клетка 1 наверху; клетка ${size} — соседняя с клеткой 1.`
+      : `Ряд из ${size} клеток, пронумерованных слева направо от 1 до ${size}.`,
+    `${capital(sayCellsRu(s.cells, tongue))}.`,
+  ];
+  const beside = s.ring === true && layoutOf(s, tongue).sideBySide;
+  if (s.goal)
+    out.push(`Цель нарисована ${beside ? "справа" : "ниже"}: ${sayCellsRu(s.goal, tongue)}.`);
+  out.push(...ruleRu(s, tongue));
   return out.join(" ");
 }
 
@@ -449,9 +539,12 @@ type Layout = {
 
 const hasPiles = (s: CountersScene) => s.moves.includes("pile");
 
-function layoutOf(s: CountersScene): Layout {
+/** roomOf is how wide the diagrams of the moves may stand on the sheet the picture is drawn for. */
+const roomOf = (tongue: Tongue): number => (tongue.narrow ? narrowWide : wide);
+
+function layoutOf(s: CountersScene, tongue: Tongue): Layout {
   const size = s.cells.length;
-  const cell = Math.min(54, Math.floor(600 / size));
+  const cell = Math.min(54, Math.floor((tongue.narrow ? narrowWide : 600) / size));
   const height = hasPiles(s) ? Math.round(cell * 1.45) : cell;
   const ringCell = Math.min(24, Math.round(560 / (size * 2.2)));
   const ringR = Math.max(70, (ringCell + 6) / Math.sin(Math.PI / size));
@@ -462,7 +555,7 @@ function layoutOf(s: CountersScene): Layout {
     ringR,
     ringCell,
     rowsDrawn: s.goal ? 2 : 1,
-    sideBySide: ringWide * 2 + 24 <= wide,
+    sideBySide: ringWide * 2 + 24 <= roomOf(tongue),
   };
 }
 
@@ -644,7 +737,28 @@ function hop(pen: Pen, x: number, y: number, a: number, b: number, both = false)
   if (both) head(pen, p0, p1);
 }
 
-function tilesOf(s: CountersScene): Tile[] {
+/** The words under the diagrams and over the rows, in each language. */
+const drawnRu: Record<string, string> = {
+  Start: "Начало",
+  Goal: "Цель",
+  slide: "сдвиг",
+  "jump over one": "прыжок через одну",
+  "swap neighbours": "обмен соседей",
+  "swap any two": "обмен любых двух",
+  "move two together": "две соседние вместе",
+  "over 1 onto one": "через 1 на одну",
+  "over 2 onto one": "через 2 на одну",
+  "over 3 onto one": "через 3 на одну",
+  "jump and take": "прыгнуть и снять",
+  "only right": "только вправо",
+  "only left": "только влево",
+  "only clockwise": "только по часовой",
+  "only anticlockwise": "только против часовой",
+};
+const drawnIn = (tongue: Tongue, words: string): string =>
+  tongue.lang === "ru" ? drawnRu[words]! : words;
+
+function tilesOf(s: CountersScene, tongue: Tongue): Tile[] {
   const out: Tile[] = [];
   for (const m of s.moves) {
     if (m === "slide")
@@ -766,7 +880,7 @@ function tilesOf(s: CountersScene): Tile[] {
       },
     });
   }
-  return out;
+  return out.map((t) => ({ ...t, caption: drawnIn(tongue, t.caption) }));
 }
 
 const tilePad = 10;
@@ -829,18 +943,20 @@ function rowsWidth(s: CountersScene, l: Layout): number {
 }
 
 function drawScene(s: CountersScene, pen: Pen): { width: number; height: number } {
-  const l = layoutOf(s);
-  const tiles = tilesOf(s);
+  const l = layoutOf(s, pen.tongue);
+  const tiles = tilesOf(s, pen.tongue);
+  const room = roomOf(pen.tongue);
+  const [start, goal] = [drawnIn(pen.tongue, "Start"), drawnIn(pen.tongue, "Goal")];
   const tilesWide = Math.max(
-    ...tileLines(tiles, wide).map((line) => line.reduce((a, t) => a + tileWidth(t) + 10, -10)),
+    ...tileLines(tiles, room).map((line) => line.reduce((a, t) => a + tileWidth(t) + 10, -10)),
   );
   const width = Math.max(rowsWidth(s, l), tilesWide, 240);
   const titled = s.goal !== undefined;
   let y = margin;
   if (!s.ring) {
     const x = margin + (width - s.cells.length * l.cell) / 2;
-    const rows: [string, readonly Cell[]][] = [["Start", s.cells]];
-    if (s.goal) rows.push(["Goal", s.goal]);
+    const rows: [string, readonly Cell[]][] = [[start, s.cells]];
+    if (s.goal) rows.push([goal, s.goal]);
     for (const [title, cells] of rows) {
       if (titled) {
         caption(pen, x, y + 9, title);
@@ -851,8 +967,8 @@ function drawScene(s: CountersScene, pen: Pen): { width: number; height: number 
     }
   } else {
     const one = 2 * (l.ringR + l.ringCell + 22);
-    const rings: [string, readonly Cell[]][] = [["Start", s.cells]];
-    if (s.goal) rings.push(["Goal", s.goal]);
+    const rings: [string, readonly Cell[]][] = [[start, s.cells]];
+    if (s.goal) rings.push([goal, s.goal]);
     const x0 = margin + (width - rowsWidth(s, l)) / 2;
     rings.forEach(([title, cells], k) => {
       const side = l.sideBySide;
@@ -864,7 +980,7 @@ function drawScene(s: CountersScene, pen: Pen): { width: number; height: number 
     const count = s.goal && !l.sideBySide ? 2 : 1;
     y += count * (one + (titled ? 24 : 0)) + (count - 1) * 10 + 14;
   }
-  const tilesHigh = drawTiles(pen, tiles, margin + (width - tilesWide) / 2, y, wide);
+  const tilesHigh = drawTiles(pen, tiles, margin + (width - tilesWide) / 2, y, room);
   return { width: width + 2 * margin, height: y + tilesHigh + margin };
 }
 
@@ -872,6 +988,7 @@ function drawScene(s: CountersScene, pen: Pen): { width: number; height: number 
 
 export const counters: Kind = {
   kind: "counters",
+  languages: ["en", "ru"],
   members: ["kind", "cells", "goal", "moves", "over", "ways", "ring"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -900,7 +1017,7 @@ export const counters: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as CountersScene, pen);
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as CountersScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    return describe(scene as unknown as CountersScene, tongue);
   },
 };

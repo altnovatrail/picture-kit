@@ -750,3 +750,36 @@ test("a task with no scene is refused, and the facts are every card, title, rule
     "rules: odd-one-out reads no rules; leave them out",
   ]);
 });
+
+test("how-many with exactly counts the cards that keep just so many conditions", () => {
+  const card = (horns: number, spots: boolean, hat: boolean) => ({
+    ...gallery[1]!.cards![0]!,
+    label: undefined,
+    horns,
+    pattern: spots ? "spots" : "plain",
+    hat,
+  });
+  const scene = {
+    kind: "features",
+    cards: [card(2, true, false), card(2, false, true), card(0, true, false), card(2, true, true)],
+  };
+  const signs = [has("horns", 2), has("pattern", "spots"), has("hat", true)];
+  const count = (exactly: number) =>
+    answer(scene, { ask: "how-many", with: signs, exactly }) as { number: number };
+  assert.deepEqual(
+    [1, 2, 3].map((k) => count(k).number),
+    [1, 2, 1],
+  );
+  assert.deepEqual(count(3), answer(scene, { ask: "how-many", with: signs }));
+  const why = (more: object) => refused(scene, { ask: "how-many", with: signs, ...more });
+  assert.deepEqual(why({ exactly: 4 }), ["question.exactly: must be from 1 to 3"]);
+  assert.deepEqual(why({ exactly: 0, either: true }), [
+    "question.exactly: goes without either; leave one of them out",
+    "question.exactly: must be from 1 to 3",
+  ]);
+  const twice = [has("hat", true), has("hat", false, true)];
+  assert.deepEqual(why({ with: twice, exactly: 1 }), [
+    "question.with[1]: is question.with[0] again, which exactly counts once",
+  ]);
+  assert.deepEqual(why({ with: [has("horns", 9)], exactly: 1 }).length, 1);
+});

@@ -5,12 +5,12 @@ import { SceneError } from "../src/render.ts";
 import { type GraphQuestion, graphSolver } from "../src/solve/graph.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { type Proof, unread } from "../src/solve/proof.ts";
-import { examples, turns } from "./uses.ts";
+import { examples, pictures, turns } from "./uses.ts";
 
 const gallery = examples("graph") as GraphScene[];
-const refused = (scene: unknown, question: unknown, givens?: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown, choices?: unknown[]) => {
   try {
-    prove("graph", scene, question, givens);
+    prove("graph", scene, question, givens, choices && pictures(choices));
   } catch (error) {
     assert.ok(error instanceof SceneError, String(error));
     return [...error.problems];
@@ -70,6 +70,8 @@ const asked: [number, GraphQuestion, unknown][] = [
   [19, { ask: "marked-total" }, { number: 20 }],
   [20, { ask: "least-network" }, { number: 27 }],
   [21, { ask: "fewest-colours" }, { number: 4 }],
+  [22, { ask: "one-stroke" }, { truth: true }],
+  [23, { ask: "fewest-strokes" }, { number: 3 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -431,7 +433,7 @@ test("a question that the scene does not fit is refused, saying why", () => {
       square,
       { ask: "walk" },
       [
-        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total",
+        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, which-one-stroke, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total",
       ],
     ],
     [square, { ask: "degree", of: "Z" }, ["question.of: no node has the id or the name Z"]],
@@ -585,4 +587,204 @@ test("a task with no scene is refused, and the facts are every node, edge and th
   assert.deepEqual(answer(ring("ABC", ["A-B", "B-C"]), { ask: "reach-count", from: "A" }), {
     number: 2,
   });
+});
+
+/** A figure of dots without names, "1 0 0, 2 2.5 1" their places and "1-2 2-3" its lines. */
+function dots(places: string, lines: string, more: object = {}): GraphScene {
+  return {
+    kind: "graph",
+    labels: false,
+    nodes: places.split(", ").map((p) => {
+      const [id, x, y] = p.split(" ");
+      return { id: id!, at: [Number(x), Number(y)] as [number, number], look: "dot" as const };
+    }),
+    edges: lines.split(" ").map((l) => {
+      const [from, to] = l.split("-");
+      return { from: from!, to: to! };
+    }),
+    ...more,
+  };
+}
+
+const flag = dots("1 0 0, 2 2.5 1, 3 0 2, 4 0 4", "1-2 2-3 1-3 3-4");
+const corners = "1 0 0, 2 2.5 0, 3 2.5 2.5, 4 0 2.5";
+const houseAt = "1 1.5 0, 2 0 1.5, 3 3 1.5, 4 0 4, 5 3 4";
+const five = [
+  dots(corners, "1-2 2-3 3-4 4-1 1-3"),
+  dots("1 0 0, 2 3 0, 3 1.5 1.5, 4 0 3, 5 3 3", "1-2 2-3 3-1 3-4 4-5 5-3"),
+  dots(houseAt, "2-3 3-5 5-4 4-2 2-5 3-4 1-2 1-3"),
+  dots(corners, "1-2 2-3 3-4 4-1 1-3 2-4"),
+  dots("1 0 0, 2 3 0, 3 0 2, 4 3 2, 5 1.5 4", "1-2 2-4 4-3 3-1 3-5 4-5"),
+];
+
+test("which option can, or cannot, be drawn in one stroke, the scene the example", () => {
+  const cannot = {
+    solver: "graph",
+    scene: flag,
+    question: { ask: "which-one-stroke", can: false },
+    ...pictures(five),
+    key: 3,
+  };
+  for (const turned of turns(cannot)) assert.deepEqual(checkTask(turned), []);
+  const proof = prove("graph", flag, cannot.question, undefined, pictures(five));
+  assert.deepEqual(proof.proved && proof.answer, { letter: "D" });
+  assert.deepEqual(unread(graphSolver.facts(flag), proof.reads), []);
+  // The square with both lines across cannot be drawn; with one line rubbed out one option can.
+  const three = [five[2]!, dots(corners, "1-2 2-3 3-4 4-1 1-3 2-4"), five[3]!];
+  const open = prove("graph", flag, cannot.question, undefined, pictures(five.slice(0, 3)));
+  assert.deepEqual(open.proved ? [] : [open.why, open.candidates], [
+    "no picture option shows a figure that cannot be drawn in one stroke",
+    [],
+  ]);
+  assert.deepEqual(refused(flag, cannot.question, undefined, three), [
+    "choices[2]: looks the same as choices[1]",
+  ]);
+  const can = { ask: "which-one-stroke", can: true };
+  const crossed = five[3]!;
+  const spokes = dots("1 0 0, 2 2.5 0, 3 2.5 2.5, 4 0 2.5, 5 5 1", "1-2 1-3 1-4 2-5");
+  const star = dots("1 0 0, 2 4 0, 3 2 2, 4 0 4, 5 4 4", "1-3 2-3 4-3 5-3");
+  const one = prove("graph", crossed, can, undefined, pictures([spokes, star, flag]));
+  assert.deepEqual(one.proved && one.answer, { letter: "C" });
+  const two = prove("graph", crossed, can, undefined, pictures([five[0]!, star, flag]));
+  assert.deepEqual(two.proved ? [] : [two.why, two.candidates], [
+    "options alike all show a figure that can be drawn in one stroke",
+    [{ letter: "A" }, { letter: "C" }],
+  ]);
+});
+
+test("which-one-stroke refuses a scene as can asks, and options that are no whole figures of lines", () => {
+  const ask = { ask: "which-one-stroke", can: false };
+  assert.deepEqual(refused(five[3], ask, undefined, five), [
+    "question.can: the scene cannot be drawn in one stroke itself; the option asked for differs from it",
+  ]);
+  assert.deepEqual(refused(flag, { ...ask, can: true }, undefined, five), [
+    "question.can: the scene can be drawn in one stroke itself; the option asked for differs from it",
+  ]);
+  assert.deepEqual(refused(flag, { ask: "which-one-stroke" }, undefined, five), [
+    "question.can: must be true, which can be drawn in one stroke, or false",
+  ]);
+  assert.deepEqual(refused(flag, { ...ask, can: "no" }, undefined, five), [
+    "question.can: must be true or false",
+  ]);
+  assert.deepEqual(refused(flag, ask), [
+    "choices: which-one-stroke answers by the letter of a picture option, and the task has none; give two or more",
+  ]);
+  assert.deepEqual(refused(flag, ask, undefined, five.slice(2, 4)), [
+    "choices: which-one-stroke reads three picture options or more",
+  ]);
+  const apart = dots("1 0 0, 2 3 0, 3 0 3, 4 3 3", "1-2 3-4");
+  assert.deepEqual(refused(apart, ask, undefined, five), [
+    "edges: which-one-stroke reads figures in one piece, and this one is in more",
+  ]);
+  const wrong = [
+    apart,
+    dots(corners, "1-2 2-3 3-1"),
+    { ...flag, highlight: [0] },
+    { ...flag, edges: flag.edges!.map((e, i) => (i === 0 ? { ...e, arrow: true } : e)) },
+    { ...flag, edges: flag.edges!.map((e, i) => (i === 3 ? { ...e, label: "5" } : e)) },
+    {
+      kind: "map",
+      places: [
+        { id: "A", at: [0, 0] },
+        { id: "B", at: [3, 0] },
+      ],
+      roads: [{ from: "A", to: "B" }],
+    },
+  ];
+  assert.deepEqual(refused(flag, ask, undefined, wrong), [
+    "choices[0].edges: which-one-stroke reads figures in one piece, and this one is in more",
+    "choices[1].nodes[3]: no edge meets it; a figure drawn in one stroke has none apart",
+    "choices[2].highlight: which-one-stroke reads no highlight; leave it out",
+    "choices[3].edges[0].arrow: which-one-stroke reads edges both ways; leave it out",
+    "choices[4].edges[3].label: which-one-stroke reads no lengths; leave the labels out",
+    "choices[5]: must be a scene of graph",
+  ]);
+  // The same figure elsewhere on the sheet, its nodes named and drawn otherwise, looks the same.
+  const moved: GraphScene = {
+    kind: "graph",
+    nodes: ["P 6 4", "Q 3.5 4", "R 6 1.5", "S 3.5 1.5"].map((p) => {
+      const [id, x, y] = p.split(" ");
+      return { id: id!, at: [Number(x), Number(y)] };
+    }),
+    edges: ["P-S", "P-Q", "S-Q", "R-S", "P-R"].map((e) => ({ from: e[0]!, to: e[2]! })),
+  };
+  assert.deepEqual(refused(flag, ask, undefined, [five[0]!, moved, five[3]!]), [
+    "choices[1]: looks the same as choices[0]",
+  ]);
+  // A line bent to a side is another line; bent the same way from its other end, the same one.
+  const bent = (from: string, to: string, bend: number) =>
+    dots("1 0 0, 2 4 0, 3 2 3", "1-3 2-3", {
+      edges: [
+        { from: "1", to: "3" },
+        { from: "2", to: "3" },
+        { from, to, bend },
+      ],
+    });
+  assert.deepEqual(
+    refused(flag, ask, undefined, [five[3]!, bent("1", "2", 1), bent("2", "1", -1)]),
+    ["choices[2]: looks the same as choices[1]"],
+  );
+  const other = prove(
+    "graph",
+    flag,
+    ask,
+    undefined,
+    pictures([five[3]!, bent("1", "2", 1), bent("1", "2", -1)]),
+  );
+  assert.deepEqual(other.proved && other.answer, { letter: "A" });
+});
+
+test("which-one-stroke agrees with drawing every stroke, over figures of random lines", () => {
+  const next = random(62);
+  const at = "1 0 0, 2 3 0, 3 4.5 2.5, 4 1.5 5, 5 0 3";
+  const pairs = ["1-2", "1-3", "1-4", "1-5", "2-3", "2-4", "2-5", "3-4", "3-5", "4-5"];
+  const figure = (): GraphScene | undefined => {
+    const lines = pairs.filter(() => next() < 0.55);
+    const scene = lines.length > 0 ? dots(at, lines.join(" ")) : undefined;
+    const met = new Set(lines.flatMap((l) => l.split("-")));
+    const seen = new Set(["1"]);
+    for (let k = 0; k < 5; k++)
+      for (const l of lines) {
+        const [a, b] = l.split("-") as [string, string];
+        if (seen.has(a) || seen.has(b)) seen.add(a).add(b);
+      }
+    return met.size === 5 && seen.size === 5 ? scene : undefined;
+  };
+  const drawable = (s: GraphScene) =>
+    trails({
+      size: 5,
+      edges: s.edges!.map((e) => ({
+        a: Number(e.from) - 1,
+        b: Number(e.to) - 1,
+        length: 1,
+        oneWay: false,
+      })),
+    }).length > 0;
+  let proved = 0;
+  for (let round = 0; round < 120; round++) {
+    const figures = Array.from({ length: 4 }, figure).filter((f) => f !== undefined);
+    if (new Set(figures.map((f) => JSON.stringify(f.edges))).size < 4) continue;
+    const [scene, ...options] = figures as [GraphScene, ...GraphScene[]];
+    const can = !drawable(scene);
+    const proof = prove(
+      "graph",
+      scene,
+      { ask: "which-one-stroke", can },
+      undefined,
+      pictures(options),
+    );
+    const right = options.flatMap((o, i) => (drawable(o) === can ? [{ letter: "ABC"[i]! }] : []));
+    assert.deepEqual(proof.proved ? [proof.answer] : proof.candidates, right, `round ${round}`);
+    assert.equal(proof.proved, right.length === 1);
+    if (proof.proved) proved++;
+  }
+  assert.ok(proved >= 10, `${proved} proved`);
+});
+
+test("stroke-ends is refused where the names are not drawn", () => {
+  assert.deepEqual(refused(flag, { ask: "stroke-ends" }), [
+    "labels: stroke-ends answers with the names of nodes; draw them",
+  ]);
+  const { labels: _, ...named } = flag;
+  assert.deepEqual(answer(named, { ask: "stroke-ends" }), { text: "3 and 4" });
 });

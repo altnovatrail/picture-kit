@@ -957,3 +957,81 @@ test("part-shape and makes-target are refused for a scene or options that are no
     ],
   );
 });
+
+test("fewest-cuts is what trying every line of every piece gives", () => {
+  const full = (rows: number, cols: number) => figure(Array(rows).fill("#".repeat(cols)));
+  const ask = (rows: number, cols: number, stack?: true) => {
+    const proof = prove("cut", full(rows, cols), {
+      ask: "fewest-cuts",
+      ...(stack ? { stack } : {}),
+    });
+    assert.deepEqual(proof.reads, ["cells"]);
+    return proof.proved && proof.answer;
+  };
+  const named: [number, number, number, number][] = [
+    [4, 6, 23, 5],
+    [1, 8, 7, 3],
+    [3, 5, 14, 5],
+    [1, 2, 1, 1],
+    [10, 12, 119, 8],
+  ];
+  for (const [rows, cols, one, stacked] of named) {
+    assert.deepEqual(ask(rows, cols), { number: one });
+    assert.deepEqual(ask(rows, cols, true), { number: stacked });
+  }
+  // One piece a cut, and every piece at once: the least over every line along which the first cut
+  // may go, the two pieces it makes cut one after the other, or together.
+  const known = new Map<string, number>();
+  const least = (r: number, c: number, together: boolean): number => {
+    if (r * c === 1) return 0;
+    const key = `${r},${c},${together}`;
+    const had = known.get(key);
+    if (had !== undefined) return had;
+    const both = together ? Math.max : (a: number, b: number) => a + b;
+    let best = Number.POSITIVE_INFINITY;
+    for (let k = 1; k < r; k++)
+      best = Math.min(best, 1 + both(least(k, c, together), least(r - k, c, together)));
+    for (let k = 1; k < c; k++)
+      best = Math.min(best, 1 + both(least(r, k, together), least(r, c - k, together)));
+    known.set(key, best);
+    return best;
+  };
+  for (let rows = 1; rows <= 10; rows++)
+    for (let cols = rows === 1 ? 2 : 1; cols <= 12; cols++) {
+      assert.deepEqual(ask(rows, cols), { number: least(rows, cols, false) }, `${rows} ${cols}`);
+      assert.deepEqual(ask(rows, cols, true), { number: least(rows, cols, true) });
+    }
+  const scene = full(4, 6);
+  for (const turned of turns({
+    solver: "cut",
+    scene,
+    question: { ask: "fewest-cuts", stack: true },
+    options: numbers(5, 23, 24, 8, 10),
+    key: 0,
+  }))
+    assert.deepEqual(checkTask(turned), []);
+});
+
+test("fewest-cuts is refused for anything but an uncut rectangle of whole squares", () => {
+  const ask = { ask: "fewest-cuts" };
+  const uncut = "fewest-cuts reads the uncut rectangle alone";
+  const cases: [CutScene, unknown, string][] = [
+    [figure(["###", "##."]), ask, "cells: fewest-cuts reads a full rectangle of whole squares"],
+    [figure(["##", "##/."]), ask, "cells: fewest-cuts reads a full rectangle of whole squares"],
+    [figure(["#"]), ask, "cells: is a single square, and there is no cut"],
+    [
+      figure(["####"], { lines: "diagonals" }),
+      ask,
+      "lines: fewest-cuts cuts along the grid lines alone",
+    ],
+    [figure(["####"], { parts: ["AABB"] }), ask, `parts: ${uncut}`],
+    [figure(["####"], { piece: ["##"] }), ask, `piece: ${uncut}`],
+    [figure(["####"], { target: ["##", "##"] }), ask, `target: ${uncut}`],
+    [figure(["####"], { shaded: [[0, 0]] }), ask, `shaded: ${uncut}`],
+    [figure(["####"], { marks: [{ at: [0, 0], thing: "food.cherries" }] }), ask, `marks: ${uncut}`],
+    [figure(["####"]), { ...ask, stack: 1 }, "question.stack: must be true or false"],
+    [figure(["####"]), { ...ask, k: 2 }, "question.k: not a member of a question fewest-cuts"],
+  ];
+  for (const [scene, question, problem] of cases)
+    assert.deepEqual(cutSolver.check(question, undefined, scene), [problem]);
+});
