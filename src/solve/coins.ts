@@ -1,5 +1,5 @@
 import type { CoinsScene } from "../kinds/coins.ts";
-import { int, isObj, list, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, only, type Problems } from "../read.ts";
 import { sameThing, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import type { HolderRef } from "./groups.ts";
@@ -16,7 +16,7 @@ export type Bought = { good: GoodRef; count: number };
  * The questions about a scene of coins. A price is the question's own,
  * price, or the tag of a good on the shelf, good — the tag is the price of
  * all the copies it stands under —, or what the things of buy cost together:
- * 1 to 3 goods, none named twice, each its tag × its count, at most 1000 in
+ * 1 to 3 goods, none named twice, each its tag × its count, at most 10 000 in
  * all. A question gives exactly one of those its type names; can-pay takes
  * no buy, and cost buy alone. A good with a count over 1 on the shelf has a
  * pack's tag, so buy refuses it.
@@ -35,7 +35,7 @@ export type Bought = { good: GoodRef; count: number };
  * - `impossible-price`: which of the prices the task's options offer the
  *   money cannot pay exactly, a number; the money as fewest-coins takes it,
  *   each piece once, or with any the values it shows, as many of each as
- *   needed. The options are two different whole numbers or more, 1 to 1000,
+ *   needed. The options are two different whole numbers or more, 1 to 10 000,
  *   and nothing else. Where the money pays every one, or two or more cannot
  *   be paid, there is no answer.
  * - `change`: the change from paying the price with paid, or with all the
@@ -43,7 +43,7 @@ export type Bought = { good: GoodRef; count: number };
  *   answer.
  * - `cost`: what the things of buy cost together, a number. It reads tags
  *   alone: a scene that shows money is refused.
- * - `least-cost`: the least money for exactly so many things, 2 to 20, of
+ * - `least-cost`: the least money for exactly so many things, 2 to 100, of
  *   one thing sold in two or three ways, a number. The goods of the shelf
  *   are those ways: all the same thing, each with a count of its own — 1,
  *   left out, is a single one — and a tag for all its copies, and each is
@@ -105,7 +105,7 @@ const members = {
 /** The largest price or sum a question names: the searches below run up to it. */
 const top = 100000;
 /** The largest cost of the things bought, and the largest price impossible-price is offered. */
-const topBought = 1000;
+const topBought = largestNumber;
 const whole = /^[0-9]+$/;
 
 const groupsOf = (scene: CoinsScene) => scene.groups ?? [];
@@ -273,7 +273,7 @@ function check(
   }
   if (ask === "cost" || q.buy !== undefined) checkBuy(q.buy, scene, problems);
   if (ask === "least-cost") {
-    int(q.things, "question.things", problems, 2, 20);
+    int(q.things, "question.things", problems, 2, 100);
     checkPacks(scene, problems);
   }
   if (ask === "impossible-price") checkPrices(offered, problems);

@@ -1,5 +1,5 @@
 import { lengthOf, type PlaneScene, type PlaneShape } from "../kinds/plane.ts";
-import { int, isObj, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, refOf, sceneless } from "./question.ts";
 
@@ -159,7 +159,7 @@ function check(question: unknown, givens: unknown, scene: PlaneScene | undefined
       );
       if (givens.perimeter !== undefined && ask === "side-length") {
         const before = problems.length;
-        int(givens.perimeter, "givens.perimeter", problems, 1, 1000);
+        int(givens.perimeter, "givens.perimeter", problems, 1, largestNumber);
         if (problems.length === before) perimeter = givens.perimeter as number;
       }
     }

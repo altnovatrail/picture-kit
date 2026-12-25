@@ -264,7 +264,7 @@ test("each limit refuses with its path", () => {
       { kind: "target", targets: [{ rings: [5, 4, 3, 2, 1] }, rings, rings] },
       "targets[0].rings: 5 rings are too thin when 3 boards stand together; at most 4",
     ],
-    [one({ rings: [10, 1000] }), "targets[0].rings[1]: must be from 0 to 999"],
+    [one({ rings: [10, 10001] }), "targets[0].rings[1]: must be from 0 to 10000"],
     [one({ rings: [10, 2.5] }), "targets[0].rings[1]: must be a whole number"],
     [
       one({ rings: ["ten", 5] as never }),
@@ -289,7 +289,7 @@ test("each limit refuses with its path", () => {
     [one({ zones: [5] }), "targets[0].zones: must hold at least 2"],
     [one({ zones: [1, 2, 3, 4, 5, 6, 7, 8, 9] }), "targets[0].zones: must hold at most 8"],
     [one({ ...rings, bull: 10 }), "targets[0].bull: only a board of zones has a bull's-eye"],
-    [one({ zones: [1, 2], bull: -1 }), "targets[0].bull: must be from 0 to 999"],
+    [one({ zones: [1, 2], bull: -1 }), "targets[0].bull: must be from 0 to 10000"],
     [one({ ...rings, hits: [] }), "targets[0].hits: must hold at least 1"],
     [one({ ...rings, hits: Array(13).fill(3) }), "targets[0].hits: must hold at most 12"],
     [one({ ...rings, hits: [4] }), "targets[0].hits[0]: must be from 1 to 3"],
@@ -326,7 +326,7 @@ test("each limit refuses with its path", () => {
     ],
     [one({ ...rings, color: "teal" as never }), "targets[0].color: must be a colour"],
     [one({ ...rings, label: "Alexandra" }), "targets[0].label: at most 8 characters"],
-    [one({ ...rings, total: 10000 }), "targets[0].total: must be from 0 to 9999"],
+    [one({ ...rings, total: 100000 }), "targets[0].total: must be from 0 to 99999"],
     [one({ ...rings, total: "seven" as never }), "targets[0].total: must be a whole number"],
   ];
   for (const [scene, problem] of cases) {

@@ -271,7 +271,7 @@ test("a question that is wrong, or names what the scene does not hold, is refuse
     "question.b: is the same group as question.a",
   ]);
   assert.deepEqual(refused(twoTrees, { ask: "to-reach", target: 0 }), [
-    "question.target: must be from 1 to 100",
+    "question.target: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(baskets, { ask: "which-holder-holds", count: -1 }), [
     "question.count: must be from 0 to 24",
@@ -381,7 +381,7 @@ test("givens are moves and parts, and are refused when the holders cannot make t
     [
       'givens.parts[0]: must be a thing and its parts, as {"thing": "animal.duck", "count": 2}',
       "givens.parts[1].legs: not a member of the parts of a thing",
-      "givens.parts[1].count: must be from 1 to 100",
+      "givens.parts[1].count: must be from 1 to 10000",
     ],
   );
   assert.deepEqual(
@@ -762,7 +762,7 @@ test("parts-to-reach counts the things of one kind that bring the parts to a tar
   );
   assert.deepEqual(refused(wheels, { ask: "parts-to-reach", of: "x", target: 0 }, wheeled), [
     'question.of: "x" is not an object of the list',
-    "question.target: must be from 1 to 100",
+    "question.target: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(wheels, q(18)), [
     "givens.parts: parts-to-reach needs how many parts each thing has",
@@ -864,7 +864,7 @@ test("things-from-parts counts the things behind the fence from the parts in all
   );
   assert.deepEqual(
     refused(fence, { ask: "things-from-parts", of: "animal.hen", "parts-in-all": 0 }, parts(hen())),
-    ["question.parts-in-all: must be from 1 to 100"],
+    ["question.parts-in-all: must be from 1 to 10000"],
   );
   assert.deepEqual(
     refused(fence, hens(10), { ...parts(hen()), moves: [{ from: 0, to: 0, count: 1 }] }),
@@ -908,7 +908,7 @@ test("heads-and-legs tells two kinds behind a fence apart by their heads and the
     "givens.parts: does not say how many parts dogs have",
   ]);
   assert.deepEqual(refused(fence, { ...rabbits(1, 14), heads: 1 }, legs), [
-    "question.heads: must be from 2 to 100",
+    "question.heads: must be from 2 to 10000",
   ]);
 });
 
@@ -928,14 +928,15 @@ const quiz = (yes: number, no: number) => ({
 const wheeled = parts(["transport.bus", 6], ["transport.car", 4], ["transport.bicycle", 2]);
 const buses = scene(group(undefined, [["transport.bus", 3]]), behind);
 
-test("heads-and-legs takes 100 heads and 1000 parts, and a thing that takes parts away", () => {
+test("heads-and-legs takes 10000 heads and parts, and a thing that takes parts away", () => {
   const tickets = parts(["thing.crayon", 4], ["thing.pencil", 10]);
   assert.deepEqual(answer(fence, heads("thing.pencil", 30, 180), tickets), { number: 10 });
   const most = parts(["thing.crayon", 9], ["thing.pencil", 11]);
   assert.deepEqual(answer(fence, heads("thing.pencil", 100, 1000), most), { number: 50 });
-  assert.deepEqual(refused(fence, heads("thing.pencil", 101, 1001), most), [
-    "question.parts-in-all: must be from 1 to 1000",
-    "question.heads: must be from 2 to 100",
+  assert.deepEqual(answer(fence, heads({ card: "no" }, 1500, 9500), quiz(5, 10)), { number: 400 });
+  assert.deepEqual(refused(fence, heads("thing.pencil", 10001, 10001), most), [
+    "question.parts-in-all: must be from 1 to 10000",
+    "question.heads: must be from 2 to 10000",
   ]);
   assert.deepEqual(answer(fence, heads({ card: "no" }, 20, 24), quiz(3, -1)), { number: 9 });
   assert.deepEqual(answer(fence, heads({ card: "yes" }, 20, 24), quiz(3, -1)), { number: 11 });
@@ -944,11 +945,11 @@ test("heads-and-legs takes 100 heads and 1000 parts, and a thing that takes part
     "no 20 things, some of each, have 25 parts",
   );
   assert.deepEqual(answer(fence, heads({ card: "no" }, 10, 70), quiz(10, -20)), { number: 1 });
-  assert.deepEqual(refused(fence, heads({ card: "no" }, 20, 24), quiz(3, -21)), [
-    "givens.parts[1].count: must be from -20 to -1",
+  assert.deepEqual(refused(fence, heads({ card: "no" }, 20, 24), quiz(3, -1001)), [
+    "givens.parts[1].count: must be from -1000 to -1",
   ]);
   assert.deepEqual(refused(fence, heads({ card: "no" }, 20, 24), quiz(3, 0)), [
-    "givens.parts[1].count: must be from 1 to 100",
+    "givens.parts[1].count: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(fence, heads({ card: "no" }, 20, 24), quiz(-2, -1)), [
     "givens.parts: only one of the two things behind the fence takes parts away",
@@ -959,7 +960,7 @@ test("heads-and-legs takes 100 heads and 1000 parts, and a thing that takes part
       { ask: "things-from-parts", of: "animal.hen", "parts-in-all": 10 },
       parts(hen(-2)),
     ),
-    ["givens.parts[0].count: must be from 1 to 100"],
+    ["givens.parts[0].count: must be from 1 to 10000"],
   );
 });
 
@@ -1119,10 +1120,10 @@ test("two-kinds refuses a scene that does not show one holder of each size", () 
   assert.deepEqual(refused(scene(plateOf(5, "A"), { ...behind, label: "B" }), q), [
     "groups[1].holder: a fence hides what stands behind it, and two-kinds counts what the picture shows",
   ]);
-  assert.deepEqual(refused(bigSmall, kinds("huge", 1, 1001)), [
+  assert.deepEqual(refused(bigSmall, kinds("huge", 1, 10001)), [
     "question.of: none of groups is labelled huge",
-    "question.groups: must be from 2 to 100",
-    "question.things-in-all: must be from 3 to 1000",
+    "question.groups: must be from 2 to 10000",
+    "question.things-in-all: must be from 3 to 10000",
   ]);
   assert.deepEqual(refused(bigSmall, q, { moves: [{ from: 0, to: 1, count: 1 }] }), [
     "givens.moves: two-kinds takes no moves",
@@ -1179,8 +1180,8 @@ test("shared-left is what stays over when all are shared, or what the last bag m
     assert.deepEqual(refused(lemons, { ask: "shared-left", among: 7, ...missing }), [
       "question.among: 42 things share equally among 7; none are left over",
     ]);
-  assert.deepEqual(refused(lemons, { ask: "shared-left", among: 31, missing: false }), [
-    "question.among: must be from 2 to 30",
+  assert.deepEqual(refused(lemons, { ask: "shared-left", among: 101, missing: false }), [
+    "question.among: must be from 2 to 100",
     "question.missing: must be true, or left out",
   ]);
   assert.deepEqual(refused(dogAndFence, { ask: "shared-left", among: 3 }), [
@@ -1425,26 +1426,25 @@ test("even-out moves the fewest things for every group to hold the same, reading
   );
 });
 
-test("a share that leaves some over, or a count past 100, is refused with its path", () => {
+test("a share that leaves some over, or a count past 10000, is refused with its path", () => {
   const plate = scene(group("plate", [["fruit.apple", 7]]));
   const two = scene(
     { items: [{ thing: "fruit.apple", count: 60, packs: true }] },
     group("plate", [["fruit.pear", 6]]),
   );
-  assert.deepEqual(refused(plate, { ask: "total-in-groups", groups: 11 }), [
-    "question.groups: must be from 2 to 10",
+  assert.deepEqual(refused(plate, { ask: "total-in-groups", groups: 1 }), [
+    "question.groups: must be from 2 to 10000",
   ]);
   assert.deepEqual(refused(two, { ask: "total-in-groups", groups: 2 }), [
     "question.in: total-in-groups reads one holder; name it",
   ]);
-  assert.deepEqual(refused(two, { ask: "total-in-groups", in: 0, groups: 3 }), [
-    "question.groups: 3 groups of 60 make more than 100",
+  assert.deepEqual(refused(two, { ask: "total-in-groups", in: 0, groups: 167 }), [
+    "question.groups: 167 groups of 60 make more than 10000",
   ]);
-  assert.deepEqual(refused(two, { ask: "double", in: 0 }), [
-    "question.ask: the double of 60 is more than 100",
-  ]);
+  assert.deepEqual(answer(two, { ask: "double", in: 0 }), { number: 120 });
+  assert.deepEqual(answer(two, { ask: "total-in-groups", in: 0, groups: 166 }), { number: 9960 });
   assert.deepEqual(refused(plate, { ask: "in-each", into: 1 }), [
-    "question.into: must be from 2 to 10",
+    "question.into: must be from 2 to 100",
   ]);
   assert.deepEqual(refused(plate, { ask: "in-each", into: 2 }), [
     "question.ask: 7 things do not share equally by 2; some are left over",
@@ -1452,8 +1452,8 @@ test("a share that leaves some over, or a count past 100, is refused with its pa
   assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 3, round: "near" }), [
     "question.round: must be one of up, down",
   ]);
-  assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 11 }), [
-    "question.size: must be from 2 to 10",
+  assert.deepEqual(refused(plate, { ask: "how-many-groups", size: 101 }), [
+    "question.size: must be from 2 to 100",
   ]);
   assert.deepEqual(refused(plate, { ask: "quarter" }), [
     "question.ask: 7 things do not share equally by 4; some are left over",

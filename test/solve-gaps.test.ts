@@ -196,7 +196,7 @@ test("a fact the question does not read refuses the task: the picture distracts"
 test("a question the scene cannot answer is refused with its path", () => {
   assert.deepEqual(refused(lines[4], { ask: "gaps" }, { per: 0, ticks: 2 }), [
     "givens.ticks: not a member of the givens of gaps",
-    "givens.per: must be from 1 to 100",
+    "givens.per: must be from 1 to 10000",
     "style: gaps reads a fence, a row or a strip; a log is read by cuts and pieces",
   ]);
   assert.deepEqual(refused(lines[9], { ask: "gaps" }, 3), [
@@ -414,8 +414,8 @@ test("reaches finds the place so far along, on a line, a string or a log", () =>
     "the places end at 6, and 30 on would be place 7",
   );
   assert.match(
-    why(fence(4, { unseen: 2 }), reaches, { from: [1, 2], worth: 1, far: 100 }),
-    /the places end at 100/,
+    why(fence(4, { unseen: 2 }), reaches, { from: [1, 2], worth: 1, far: 10000 }),
+    /the places end at 10000/,
   );
   assert.equal(
     why(fence(9), reaches, { from: [1, 4], worth: 30, far: 25 }),
@@ -428,8 +428,8 @@ test("reaches finds the place so far along, on a line, a string or a log", () =>
   assert.deepEqual(refused(ring(8), reaches, { from: [1, 2], worth: 5, far: 35 }), [
     "necklaces[0]: reaches reads a line, a string or a log; a closed necklace comes round again",
   ]);
-  assert.deepEqual(refused(log(6), reaches, { from: [2, 4], worth: 10, far: 1001 }), [
-    "givens.far: must be from 1 to 1000",
+  assert.deepEqual(refused(log(6), reaches, { from: [2, 4], worth: 10, far: 10001 }), [
+    "givens.far: must be from 1 to 10000",
     "givens.from: on a log reaches counts its pieces, so from begins at 1",
   ]);
 });
@@ -478,10 +478,10 @@ test("gap-worth is refused where the places, the labels or the scene do not fit"
     ],
     [
       fence(6),
-      { ...good, worth: 1001, per: 2 },
+      { ...good, worth: 10001, per: 2 },
       [
         "givens.per: not a member of the givens of gap-worth",
-        "givens.worth: must be from 1 to 1000",
+        "givens.worth: must be from 1 to 10000",
       ],
     ],
     [fence(6), { ...good, to: [1, 7] }, ["givens.to[1]: must be from 1 to 6"]],
@@ -593,9 +593,17 @@ test("gap-worth is refused where the places, the labels or the scene do not fit"
   ]);
 });
 
-test("a gap stands for up to 100, and the tasks of a gap's worth prove their keys", () => {
+test("a gap stands for up to 10000, and the tasks of a gap's worth prove their keys", () => {
   assert.deepEqual(answer(ring(12), { ask: "gaps" }, { per: 30 }), { number: 360 });
   assert.deepEqual(answer(log(4), { ask: "cuts" }, { per: 100 }), { number: 400 });
+  assert.deepEqual(answer(fence(5, { gaps: ["2500 m", "", "", ""] }), { ask: "gaps" }), {
+    number: 10000,
+  });
+  const long = fence(5, { unseen: 3, labels: ["1", "2", "", "", "501"] });
+  assert.deepEqual(answer(long, { ask: "gaps" }, { per: 20 }), { number: 10000 });
+  assert.deepEqual(answer(fence(5, { unseen: 3 }), { ask: "points" }, { gaps: 400 }), {
+    number: 401,
+  });
   const tasks = [
     {
       scene: row(8, "nature.tree"),

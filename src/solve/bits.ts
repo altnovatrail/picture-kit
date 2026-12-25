@@ -268,10 +268,12 @@ function makeOf(s: BitsScene, way: readonly number[]): Value {
 
 function totals(s: BitsScene, q: { on?: number; beads?: number; pans?: string }): number {
   if (isWeights(s)) {
-    const sum = s.places.reduce((all, p) => all + p.value, 0);
-    let count = 0;
-    for (let m = 1; m <= sum; m++) if (sidesOf(s, m, q.pans !== "one").length > 0) count++;
-    return count;
+    let masses = new Set([0]);
+    for (const { value } of s.places) {
+      const sides = q.pans === "one" ? [0, value] : [-value, 0, value];
+      masses = new Set([...masses].flatMap((m) => sides.map((side) => m + side)));
+    }
+    return [...masses].filter((m) => m > 0).length;
   }
   const want = s.look === "rods" ? q.beads : q.on;
   const sums = new Set<number>();

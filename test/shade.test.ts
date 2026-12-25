@@ -336,7 +336,7 @@ test("every limit refuses with its path", () => {
   refuses(square({ frame: { square: 0 } }), "frame.square: must be a number above 0");
   refuses(square({ frame: { square: 1.234 } }), "frame.square: at most 2 decimal places");
   refuses(square({ frame: { square: "8/0" } }), 'frame.square: a fraction is written "p/q"');
-  refuses(square({ frame: { square: "2001/2" } }), "frame.square: must be above 0, at most 1000");
+  refuses(square({ frame: { square: "20001/2" } }), "frame.square: must be above 0, at most 10000");
   refuses(square({ frame: { rectangle: 4 } }), "frame.rectangle: must be [width, height]");
   refuses(square({ frame: { triangle: [6, 4], apex: "3/2" } }), "frame.apex: must be from 0");
   const pts = (points: unknown[], more: Obj = {}) => square({ points, ...more });

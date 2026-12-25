@@ -1,5 +1,5 @@
 import { partsOf, type Region, type VennScene } from "../kinds/venn.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import type { Thing } from "../things.ts";
 import { type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
@@ -43,7 +43,7 @@ export type VennGivens = {
  *   one of the two and not both —, and either is left out. A
  *   part's count is its region's count, or how many things or texts it
  *   holds; a region that asks, a part with no region and a part the givens
- *   do not tell are unknown, each a whole number from 0 to 100 that agrees
+ *   do not tell are unknown, each a whole number from 0 to 10 000 that agrees
  *   with every total the givens tell — a set's total is the sum of the parts
  *   inside it, all the sum of every part —, and with no box the outside is
  *   none. It answers a number: the count when every way gives the same, or
@@ -78,9 +78,9 @@ const takes: Record<Ask, readonly string[]> = {
 };
 
 /** The largest count of an unknown part. */
-const partMost = 100;
+const partMost = largestNumber;
 /** The most ways the search of count-in tries before it gives up. */
-const waysMost = 200_000;
+const waysMost = 1_000_000;
 const bounds = ["least", "most"] as const;
 
 const maskOf = (sets: readonly number[]) => sets.reduce((m, s) => m | (1 << (s - 1)), 0);
@@ -164,13 +164,13 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
     const told = list(g.sets, "givens.sets", problems, n, n);
     told.forEach((t, i) => {
       if (t === null) return;
-      totals.push({ mask: 1 << i, total: int(t, `givens.sets[${i}]`, problems, 0, 999) });
+      totals.push({ mask: 1 << i, total: int(t, `givens.sets[${i}]`, problems, 0, largestNumber) });
     });
   }
   if (g.all !== undefined) {
     if (scene.box === undefined)
       problems.push("givens.all: how many in all are in the box; give box");
-    totals.push({ mask: -1, total: int(g.all, "givens.all", problems, 0, 999) });
+    totals.push({ mask: -1, total: int(g.all, "givens.all", problems, 0, largestNumber) });
   }
   if ((scene.regions ?? []).length === 0 && totals.length === 0 && g.parts === undefined)
     problems.push("regions: the diagram shows no part and the givens tell none");
@@ -192,7 +192,7 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
 
 /**
  * counts finds every count of the asked parts that a way of filling the unknown parts gives,
- * each unknown a whole number up to 100 that keeps every total; undefined when the search passes
+ * each unknown a whole number up to 10 000 that keeps every total; undefined when the search passes
  * its bound. An unknown part no total holds is free: it gives the asked count any value it adds.
  */
 function counts(c: Count): Set<number> | undefined {

@@ -160,8 +160,8 @@ test("every limit refuses with its path", () => {
     [coin({ coin: 1000 }), 'groups[0].items[0].coin: must be a whole number from 1 to 999, or "?"'],
     [coin({ coin: 2.5 }), 'groups[0].items[0].coin: must be a whole number from 1 to 999, or "?"'],
     [
-      group("none", [{ note: 10000 }]),
-      'groups[0].items[0].note: must be a whole number from 1 to 9999, or "?"',
+      group("none", [{ note: 10001 }]),
+      'groups[0].items[0].note: must be a whole number from 1 to 10000, or "?"',
     ],
     [coin({ count: 0 }), "groups[0].items[0].count: must be from 1 to 20"],
     [coin({ count: 21 }), "groups[0].items[0].count: must be from 1 to 20"],

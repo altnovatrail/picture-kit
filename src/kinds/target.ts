@@ -2,7 +2,7 @@ import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { colorsRu, coloured, counted, listRu, noun, ordinalRu, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { el, n, type P, poly } from "../svg.ts";
@@ -51,7 +51,9 @@ const mostHits = 12;
 const mostHoops = 4;
 const leastBand = 21;
 const labelMost = 8;
-const scoreMost = 999;
+const scoreMost = largestNumber;
+/** The largest score that every ring, part and peg has room for. */
+const scoreSure = 999;
 /** The way a dart leans where it fits so, from its tip to its flights. */
 const lean: P = { x: Math.sin((40 * Math.PI) / 180), y: -Math.cos((40 * Math.PI) / 180) };
 /** How far a dart's outline keeps from the lines of its ring or part. */
@@ -365,6 +367,54 @@ function layAt(b: Board, R: number, k_: number): Round {
   return { R, band: 0, bullR, labels, darts, regions };
 }
 
+/** holdsLabel tells whether a region of a round board holds the box of a label within its lines. */
+function holdsLabel({ box }: Label, { r0, r1, from, to }: Region): boolean {
+  const corners = [box.x0, box.x1].flatMap((x) => [box.y0, box.y1].map((y) => ({ x, y })));
+  if (corners.some((p) => Math.hypot(p.x, p.y) > r1 - 1)) return false;
+  const near = {
+    x: Math.max(box.x0, Math.min(0, box.x1)),
+    y: Math.max(box.y0, Math.min(0, box.y1)),
+  };
+  if (r0 > 0 && Math.hypot(near.x, near.y) < r0 + 1) return false;
+  if (from === undefined || to === undefined) return true;
+  const a = polar(1, from);
+  const b = polar(1, to);
+  return corners.every((p) => a.x * p.y - a.y * p.x > 1 && b.x * p.y - b.y * p.x < -1);
+}
+
+/** checkScores records a long score with no room in its ring, its part or on its peg. */
+function checkScores(b: Board, t: number, path: string, problems: Problems): void {
+  const tell = (at: string, score: number) =>
+    problems.push(`${path}.${at}: has no room for ${score}; draw fewer, or a shorter score`);
+  if (b.pegs) {
+    const { pitch } = tossOf(b, roomOf(t));
+    b.pegs.forEach((p, j) => {
+      if ((p.score ?? 0) > scoreSure && pegTag(p.score!) > pitch - 4)
+        tell(`pegs[${j}].score`, p.score!);
+    });
+    return;
+  }
+  const R = radiusOf(t);
+  const { labels, band, bullR } = roundOf(b, R);
+  const scores = b.rings ?? [...b.zones!, ...(b.bull !== undefined ? [b.bull] : [])];
+  const span = 360 / (b.zones?.length ?? 1);
+  scores.forEach((s, j) => {
+    const { score = 0 } = scoreOf(s);
+    if (score <= scoreSure) return;
+    const bull = b.zones !== undefined && j === b.zones.length;
+    const region: Region = b.rings
+      ? { r0: j * band, r1: (j + 1) * band }
+      : bull
+        ? { r0: 0, r1: bullR }
+        : { r0: bullR, r1: R, from: -90 + j * span, to: -90 + (j + 1) * span };
+    if (!holdsLabel(labels[j]!, region))
+      tell(b.rings ? `rings[${j}]` : bull ? "bull" : `zones[${j}]`, score);
+  });
+}
+
+/** pegTag is how wide the tag of a peg's score is. */
+const pegTag = (score: number) => Math.max(28, textWidth(String(score), 17) + 12);
+
 /** The layout of a ring toss board. */
 type Toss = { pitch: number; width: number };
 
@@ -557,7 +607,7 @@ function drawToss(pen: Pen, b: Board, toss: Toss): Rect {
     const tag = { y: (board.y0 + board.y1) / 2 + 22 };
     if (peg.ask) drawThing(pen, { ask: true }, cx, tag.y, 30);
     else {
-      const w = Math.max(28, textWidth(String(peg.score), 17) + 12);
+      const w = pegTag(peg.score!);
       pen.el("rect", {
         x: cx - w / 2,
         y: tag.y - 13,
@@ -702,9 +752,10 @@ function checkBoard(b: unknown, path: string, t: number, problems: Problems): vo
   if (b.color !== undefined && !isColor(b.color))
     problems.push(`${path}.color: must be a colour: ${colorNames.join(", ")}`);
   if (b.label !== undefined) text(b.label, `${path}.label`, problems, labelMost);
-  if (b.total !== undefined && b.total !== "ask") int(b.total, `${path}.total`, problems, 0, 9999);
+  if (b.total !== undefined && b.total !== "ask") int(b.total, `${path}.total`, problems, 0, 99999);
   if (problems.length > before) return;
   const board = b as unknown as Board;
+  checkScores(board, t, path, problems);
   if (board.pegs === undefined && (board.hits?.length ?? 0) > 0) {
     const region = roundOf(board, R).short;
     if (region !== undefined) {

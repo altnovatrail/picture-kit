@@ -213,7 +213,7 @@ test("a figure the marks do not fix, or a question it does not fit, is refused",
   ]);
   assert.deepEqual(refused(asked, { ask: "side-length" }, 20), ["givens: must be an object"]);
   assert.deepEqual(refused(asked, { ask: "side-length" }, { perimeter: 0 }), [
-    "givens.perimeter: must be from 1 to 1000",
+    "givens.perimeter: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(undefined, { ask: "perimeter" }), [
     "scene: perimeter reads a scene of plane, the figure, and the task has none",

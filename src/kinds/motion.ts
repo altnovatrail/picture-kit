@@ -4,7 +4,17 @@ import { margin } from "../kind.ts";
 import { english, narrowWide, type Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { listRu } from "../ru.ts";
 import { type ColorName, colors, ink, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
@@ -108,9 +118,9 @@ const mostPlaces = 8;
 const mostMovers = 4;
 const mostSpans = 6;
 const mostMarks = 6;
-const farthest = 9999;
-const fastest = 999;
-const latest = 999;
+const farthest = largestNumber;
+const fastest = largestNumber;
+const latest = largestNumber;
 const labelMost = 7;
 const nameMost = 6;
 

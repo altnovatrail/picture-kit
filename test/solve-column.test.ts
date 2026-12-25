@@ -100,12 +100,11 @@ test("each wrong question, scene or givens is refused with its path", () => {
   const product = gallery.find(
     (s) => (s as { partials?: unknown }).partials !== undefined,
   ) as object;
-  assert.deepEqual(refused(product, { ask: "fillings" }).slice(0, 2), [
-    "operator: the solver reads a sum or a difference, not a product",
+  assert.deepEqual(refused(product, { ask: "fillings" }).slice(0, 1), [
     "partials: the solver reads no partials",
   ]);
   assert.deepEqual(refused(sum(["ABCD", "EFG"], "_"), { ask: "fillings" }), [
-    "scene: holds 8 letters and hidden cells, more than 6",
+    "operands: hold 7 letters and hidden cells, more than 6",
   ]);
   assert.deepEqual(refused(undefined, { ask: "digit" }), [
     "scene: digit reads a scene of a column, and the task has none",

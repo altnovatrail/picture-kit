@@ -621,8 +621,8 @@ test("every limit refuses with its path", () => {
       "facts.depths: not a member of the facts of rectangles",
     ],
     [
-      variant(split, (s) => Object.assign(s.facts as unknown as Obj, { heights: [3, 1000] })),
-      "facts.heights[1]: must be from 1 to 999",
+      variant(split, (s) => Object.assign(s.facts as unknown as Obj, { heights: [3, 10001] })),
+      "facts.heights[1]: must be from 1 to 10000",
     ],
     [part(0, { area: 7 }), "parts[0].area: shows 7, and the facts make it 6"],
     [

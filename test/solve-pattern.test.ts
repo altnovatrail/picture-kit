@@ -108,7 +108,7 @@ test("at-place reads a place past the row: a far tile, a bead after the string, 
   assert.deepEqual(answer(string, { ask: "at-place" }, { place: 12 }), { thing: ball("blue") });
 });
 
-test("number cards grow by a step, and a row past 99, or one no rule tells, has no answer", () => {
+test("number cards grow by a step, and a row past 10000, or one no rule tells, has no answer", () => {
   const cards = (...cs: unknown[]) =>
     row(...cs.map((c) => (typeof c === "string" ? { card: c } : c)));
   assert.deepEqual(answer(cards("2", "4", "6", Q), { ask: "next-in-row" }), { number: 8 });
@@ -117,11 +117,15 @@ test("number cards grow by a step, and a row past 99, or one no rule tells, has 
     number: 2,
   });
   assert.deepEqual(answer(cards("19", "26", "33", Q), { ask: "next-in-row" }), { number: 40 });
-  const past = ask(cards("84", "91", "98", Q), { ask: "next-in-row" });
+  assert.deepEqual(answer(cards("84", "91", "98", Q), { ask: "next-in-row" }), { number: 105 });
+  assert.deepEqual(answer(cards("9100", Q, "9500", "9700"), { ask: "missing-in-row" }), {
+    number: 9300,
+  });
+  const past = ask(cards("9800", "9900", "10000", Q), { ask: "next-in-row" });
   assert.deepEqual(past, {
     proved: false,
     candidates: [],
-    why: "the row would run past 99 or below none",
+    why: "the row would run past 10000 or below none",
     reads: ["things[0]", "things[1]", "things[2]", "things[3]"],
   });
   const word = ask(necklaces[6], { ask: "missing-in-row" });
@@ -408,8 +412,8 @@ test("a row that is not one, or a question it cannot ask, is refused with its pa
 
 test("at-place and how-many-of refuse a place the picture shows, and a row they cannot run on", () => {
   const cats = row("animal.cat", "animal.dog", "animal.cat", "animal.dog");
-  assert.deepEqual(refused(necklaces[0], { ask: "at-place" }, { place: 1001 }), [
-    "givens.place: must be from 1 to 1000",
+  assert.deepEqual(refused(necklaces[0], { ask: "at-place" }, { place: 10001 }), [
+    "givens.place: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(necklaces[0], { ask: "at-place" }), [
     "question.ask: at-place counts from the start of a row; a ring has none",
@@ -442,9 +446,10 @@ test("at-place and how-many-of refuse a place the picture shows, and a row they 
   assert.deepEqual(refused(shifted, { ask: "at-place" }, { place: 20 }, parts), [
     "tiles[0].label: names place 2, and the tile stands for place 1",
   ]);
-  assert.deepEqual(refused(tiles[3], { ask: "how-many-of", of: "fruit.apple" }, { length: 1001 }), [
-    "givens.length: must be from 2 to 1000",
-  ]);
+  assert.deepEqual(
+    refused(tiles[3], { ask: "how-many-of", of: "fruit.apple" }, { length: 10001 }),
+    ["givens.length: must be from 2 to 10000"],
+  );
   assert.deepEqual(refused(tiles[3], { ask: "how-many-of" }), [
     'question.of: must be the thing counted, as {"ball": "blue"}',
   ]);
@@ -650,11 +655,11 @@ test("grade 2 jumps far along a row: a place up to 100, a count to 100, the plac
     {
       ask: "place-of",
       of: "animal.dog",
-      nth: 334,
+      nth: 3334,
     },
   );
   assert.equal(past.proved, false);
-  assert.match(!past.proved ? past.why : "", /copy 334 of dogs stands past place 1000/);
+  assert.match(!past.proved ? past.why : "", /copy 3334 of dogs stands past place 10000/);
   const grows = ask(cards("2", "4", "6", "8"), { ask: "place-of", of: { card: "4" }, nth: 2 });
   assert.equal(grows.proved, false);
   assert.match(!grows.proved ? grows.why : "", /no part of up to 6 that repeats/);
@@ -670,7 +675,7 @@ test("place-of refuses a ring, tiles, a gap in the row and a row that already an
   ]);
   assert.deepEqual(refused(cats, { ask: "place-of", nth: 1 }), [
     'question.of: must be the thing sought, as {"ball": "blue"}',
-    "question.nth: must be from 2 to 500",
+    "question.nth: must be from 2 to 5000",
   ]);
   assert.deepEqual(
     refused(row("animal.cat", "animal.dog", Q), { ask: "place-of", of: "animal.cat", nth: 4 }),
@@ -759,21 +764,23 @@ test("far places of every part of up to six agree with laying the row out", () =
   }
 });
 
-test("at-place takes cards of three digits and a step that grows, up to 1000", () => {
+test("at-place takes cards of four digits and a step that grows, up to 10000", () => {
   const at = (scene: unknown, place: number) => answer(scene, { ask: "at-place" }, { place });
   assert.deepEqual(at(cards(5, 14, 23), 40), { number: 356 });
   assert.deepEqual(at(cards(100, 200, 300), 10), { number: 1000 });
+  assert.deepEqual(at(cards(1000, 2000, 3000), 10), { number: 10000 });
+  assert.deepEqual(at(cards(1007, 1032, 1057, 1082), 301), { number: 8507 });
   assert.deepEqual(at(cards(120, 115, 110, Q), 25), { number: 0 });
   assert.deepEqual(at(cards(2, 4, 7, 11), 10), { number: 56 });
   assert.deepEqual(at(cards(2, 4, 7, 11, Q), 10), { number: 56 });
   assert.deepEqual(at(cards(50, 47, 43, 38), 8), { number: 8 });
-  assert.deepEqual(none(cards(100, 200, 300), { ask: "at-place" }, { place: 11 }), {
-    why: "the row would run past 1000 or below none",
+  assert.deepEqual(none(cards(1000, 2000, 3000), { ask: "at-place" }, { place: 11 }), {
+    why: "the row would run past 10000 or below none",
     candidates: [],
   });
   assert.equal(
     none(cards(50, 47, 43, 38), { ask: "at-place" }, { place: 9 }).why,
-    "the row would run past 1000 or below none",
+    "the row would run past 10000 or below none",
   );
   // Three numbers tell no growing step, nor do four with a place between them or no one change.
   for (const scene of [cards(2, 3, 5), cards(2, 3, 5, E, 12), cards(2, 3, 5, 9)])
@@ -797,7 +804,7 @@ test("at-place takes cards of three digits and a step that grows, up to 1000", (
       candidates: [],
     });
   assert.deepEqual(at(cards(2, 3, 5, 8, 12), 10), { number: 47 });
-  // next-in-row reads cards of two digits and a steady step alone.
+  // next-in-row reads a steady step alone.
   assert.match(none(cards(2, 3, 5, 8, Q), { ask: "next-in-row" }).why, /nor a steady step/);
   // A far tile's label names its place too.
   const far = {
@@ -831,7 +838,7 @@ test("a growing step agrees with adding it on, one place at a time", () => {
       for (let place = 5; place <= 30; place++) {
         const proof = ask(cards(...long.slice(0, 4)), { ask: "at-place" }, { place });
         const value = long[place - 1]!;
-        const told = place <= turnsAt.place && value >= 0 && value <= 1000;
+        const told = place <= turnsAt.place && value >= 0 && value <= 10000;
         assert.equal(proof.proved, told, `${long.slice(0, 4)} at ${place}: ${value}`);
         if (proof.proved) assert.deepEqual(proof.answer, { number: value });
       }
@@ -850,9 +857,10 @@ test("place-of-number goes back from a number to its place", () => {
   assert.match(none(cards(2, 3, 5, 8), q, { number: 47 }).why, /no steady or growing step/);
   assert.deepEqual(answer(cards(90, 80, 70), q, { number: 10 }), { number: 9 });
   assert.deepEqual(answer(cards(1, 2, 3), q, { number: 100 }), { number: 100 });
-  const over = { why: "the row does not come to 65 by place 100", candidates: [] };
+  assert.deepEqual(answer(cards(7, 32, 57), q, { number: 9982 }), { number: 400 });
+  const over = { why: "the row does not come to 65 by place 10000", candidates: [] };
   assert.deepEqual(none(cards(3, 10, 17), q, { number: 65 }), over);
-  assert.match(none(cards(1, 2, 3), q, { number: 101 }).why, /does not come to 101/);
+  assert.match(none(cards(3, 5, 7), q, { number: 1000 }).why, /does not come to 1000/);
   assert.match(none(cards(2, 3, 5), q, { number: 8 }).why, /no steady or growing step/);
   // 11, 7, 4, 2, 1, 1: the number stands at two places.
   assert.deepEqual(none(cards(11, 7, 4, 2), q, { number: 1 }), {
@@ -866,7 +874,7 @@ test("place-of-number goes back from a number to its place", () => {
       ["givens.number: the row shows 10 at place 2, so the picture answers"],
     ],
     [cards(3, 10, 17), undefined, ["givens.number: must be a whole number"]],
-    [cards(3, 10, 17), { number: 1001 }, ["givens.number: must be from 1 to 1000"]],
+    [cards(3, 10, 17), { number: 10001 }, ["givens.number: must be from 1 to 10000"]],
     [
       cards(3, 10, 17),
       { number: 24, place: 4 },

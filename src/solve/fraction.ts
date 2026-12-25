@@ -1,5 +1,5 @@
 import { type FractionScene, partsOf, shownSize } from "../kinds/fraction.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, isColor } from "../style.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
@@ -18,13 +18,13 @@ export type FractionTake = { share: FractionShare; of?: "whole" | "rest" };
 export type FractionGivens = {
   /** left-after and whole-from-part: the shares taken one after another, 1 to 3 steps. */
   takes?: FractionTake[];
-  /** left-after: how many the whole holds, 2 to 1000, when the figure is drawn uncut. */
+  /** left-after: how many the whole holds, 2 to 10 000, when the figure is drawn uncut. */
   whole?: number;
-  /** whole-from-part: how many stay after all the steps, 1 to 1000. */
+  /** whole-from-part: how many stay after all the steps, 1 to 10 000. */
   left?: number;
-  /** whole-from-part: how many one step takes, its count from 1 to 1000; the first step is 1. */
+  /** whole-from-part: how many one step takes, its count from 1 to 10 000; the first step is 1. */
   taken?: { step: number; count: number };
-  /** largest-share: how many the whole of each figure holds, 2 to 1000, in the figures' order. */
+  /** largest-share: how many the whole of each figure holds, 2 to 10 000, in the figures' order. */
   wholes?: number[];
 };
 
@@ -50,7 +50,7 @@ export type FractionGivens = {
  *   from 1, how many that step takes; a number. The whole is the count of the figure's parts, all
  *   equal and of one colour, or givens.whole when the figure is uncut: one of the two, never both.
  * - `whole-from-part`: how many there were at first, a number, from exactly one of givens.left
- *   and givens.taken. The figure is uncut. A story that fits no whole number up to 1000 is refused.
+ *   and givens.taken. The figure is uncut. A story that fits no whole number up to 10 000 is refused.
  */
 export type FractionQuestion =
   | { ask: "which-figure-share"; share: FractionShare; color?: ColorName }
@@ -73,7 +73,7 @@ const shares = ["1/2", "1/3", "1/4"] as const;
 const partsOfShare = { "1/2": 2, "1/3": 3, "1/4": 4 } as const;
 /** The most steps of a story, and the most its whole holds. */
 const stepMost = 3;
-const wholeMost = 1000;
+const wholeMost = largestNumber;
 
 const labelsOf = (s: FractionScene) => s.figures.map((f) => f.label);
 

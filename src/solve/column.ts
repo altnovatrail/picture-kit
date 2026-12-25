@@ -4,13 +4,15 @@ import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
 /**
- * The questions about a sum or a difference in columns whose digits are hidden. A digit cell
+ * The questions about a sum, a difference or a product in columns whose digits are hidden. A digit cell
  * gives its digit; "_" and "*" are each any digit on their own; a letter is one digit wherever it
  * stands and different letters are different digits, though a letter may equal a digit shown;
  * "?" is the digit asked; a row of two cells or more never starts with 0. A filling gives every
- * hidden cell and letter a digit, and holds when the operands add up to the result, or the first
- * less the second is the result. Every filling is tried, at most a million, as a scene holds at
- * most six letters and hidden cells together.
+ * hidden cell and letter a digit, and holds when the operands add up to the result, the first less
+ * the second is the result, or the two multiply to it. Every filling of the operands is tried, at
+ * most a million, as they hold at most six letters and hidden cells together; the operands then
+ * give the result, whose own hidden cells and letters are read off it. A product that shows its
+ * partials is refused.
  *
  * - `digit`: the digit of the one "?", the same in every filling that holds, a number.
  * - `letter`: the digit the letter `letter` stands for, a number.
@@ -36,7 +38,7 @@ const members = {
   fillings: [],
 } as const;
 
-/** The most letters and hidden cells together a scene holds. */
+/** The most letters and hidden cells together the operands of a scene hold. */
 const mostUnknowns = 6;
 
 const cellsOf = (row: Row): string[] => [...String(row)];
@@ -70,43 +72,90 @@ function unknownsOf(s: ColumnScene): Unknown[] {
   return out;
 }
 
-/** numbersOf is each row's number in a filling: digits by their row and place. */
-const numbersOf = (digits: readonly number[][]): number[] =>
-  digits.map((row) => row.reduce((all, d) => all * 10 + d, 0));
+/** triedOf are the unknowns whose digits are tried: those of the operands. The result's own follow. */
+const triedOf = (s: ColumnScene, unknowns: readonly Unknown[]) =>
+  unknowns.filter((u) => u.cells.some(([r]) => r < s.operands.length));
 
-function holds(s: ColumnScene, values: readonly number[]): boolean {
-  const ops = values.slice(0, -1);
-  const result = values[values.length - 1]!;
-  if (s.operator === "+") return ops.reduce((a, b) => a + b, 0) === result;
-  return ops[0]! - ops[1]! === result;
+const numberOf = (digits: readonly number[]) => digits.reduce((all, d) => all * 10 + d, 0);
+
+/** resultOf is what the operands give under the line. */
+function resultOf(s: ColumnScene, ops: readonly number[]): number {
+  if (s.operator === "+") return ops.reduce((a, b) => a + b, 0);
+  return s.operator === "×" ? ops[0]! * ops[1]! : ops[0]! - ops[1]!;
 }
 
-/**
- * fillingsOf lists every filling that holds, each the digit of every unknown in order, with the
- * number of every row.
- */
-function fillingsOf(s: ColumnScene): { digits: number[]; rows: number[] }[] {
+/** A filling is the digit of every unknown, in order, and the number of every row. */
+type Filling = { digits: readonly number[]; rows: readonly number[] };
+
+/** eachFilling gives every filling that holds to visit, until visit tells it to stop. */
+function eachFilling(s: ColumnScene, visit: (f: Filling) => boolean): void {
   const unknowns = unknownsOf(s);
-  const digits = rowsOf(s).map((row) => cellsOf(row).map((c) => (/[0-9]/.test(c) ? Number(c) : 0)));
-  const out: { digits: number[]; rows: number[] }[] = [];
-  const chosen: number[] = [];
+  const tried = triedOf(s, unknowns);
+  const under = unknowns.filter((u) => !tried.includes(u));
+  const operands = s.operands.map((row) =>
+    cellsOf(row).map((c) => (/[0-9]/.test(c) ? Number(c) : 0)),
+  );
+  /** Each cell of the result is a digit shown, or the unknown it holds. */
+  const cells = cellsOf(s.result).map((c, k) =>
+    /[0-9]/.test(c)
+      ? Number(c)
+      : unknowns.find((u) => u.cells.some(([r, j]) => r === operands.length && j === k))!,
+  );
+  const chosen = new Map<Unknown, number>();
+  const letters = new Set<number>();
+  /** put gives an unknown a digit, unless another letter holds it. */
+  const put = (u: Unknown, d: number): boolean => {
+    if (isLetter(u.name)) {
+      if (letters.has(d)) return false;
+      letters.add(d);
+    }
+    chosen.set(u, d);
+    return true;
+  };
+  const drop = (u: Unknown) => {
+    if (isLetter(u.name) && chosen.has(u)) letters.delete(chosen.get(u)!);
+    chosen.delete(u);
+  };
+  /** read gives the unknowns of the result alone their digits from it, if its cells allow it. */
+  const read = (result: number): boolean => {
+    const shown = String(result);
+    if (result < 0 || shown.length !== cells.length) return false;
+    return cells.every((cell, k) => {
+      const d = Number(shown[k]);
+      if (typeof cell === "number") return cell === d;
+      const has = chosen.get(cell);
+      return has === undefined ? put(cell, d) : has === d;
+    });
+  };
+  let stopped = false;
   const fill = (i: number) => {
-    if (i === unknowns.length) {
-      const rows = numbersOf(digits);
-      if (holds(s, rows)) out.push({ digits: [...chosen], rows });
+    if (i === tried.length) {
+      const rows = operands.map(numberOf);
+      rows.push(resultOf(s, rows));
+      if (read(rows[operands.length]!))
+        stopped = visit({ digits: unknowns.map((u) => chosen.get(u)!), rows });
+      under.forEach(drop);
       return;
     }
-    const u = unknowns[i]!;
-    const letter = isLetter(u.name);
-    for (let d = u.lead ? 1 : 0; d <= 9; d++) {
-      if (letter && unknowns.some((o, j) => j < i && isLetter(o.name) && chosen[j] === d)) continue;
-      for (const [r, k] of u.cells) digits[r]![k] = d;
-      chosen[i] = d;
+    const u = tried[i]!;
+    for (let d = u.lead ? 1 : 0; d <= 9 && !stopped; d++) {
+      if (!put(u, d)) continue;
+      for (const [r, k] of u.cells) if (r < operands.length) operands[r]![k] = d;
       fill(i + 1);
+      drop(u);
     }
   };
   fill(0);
-  return out;
+}
+
+/** some tells whether any filling holds. */
+function some(s: ColumnScene): boolean {
+  let found = false;
+  eachFilling(s, () => {
+    found = true;
+    return true;
+  });
+  return found;
 }
 
 function check(question: unknown, givens: unknown, scene: ColumnScene | undefined): string[] {
@@ -119,16 +168,13 @@ function check(question: unknown, givens: unknown, scene: ColumnScene | undefine
     sceneless(ask, "a scene of a column", problems);
     return problems;
   }
-  if (scene.operator === "×")
-    problems.push("operator: the solver reads a sum or a difference, not a product");
   if (scene.partials !== undefined) problems.push("partials: the solver reads no partials");
   if (scene.carries !== undefined)
     problems.push("carries: the solver reads no carries; the carry is the step asked");
   const unknowns = unknownsOf(scene);
-  if (unknowns.length > mostUnknowns)
-    problems.push(
-      `scene: holds ${unknowns.length} letters and hidden cells, more than ${mostUnknowns}`,
-    );
+  const tried = triedOf(scene, unknowns).length;
+  if (tried > mostUnknowns)
+    problems.push(`operands: hold ${tried} letters and hidden cells, more than ${mostUnknowns}`);
   const asks = unknowns.filter((u) => u.name === "?").length;
   if (ask === "digit" && asks !== 1)
     problems.push(`question.ask: digit reads one "?", and the scene holds ${asks}`);
@@ -149,7 +195,7 @@ function check(question: unknown, givens: unknown, scene: ColumnScene | undefine
     if (unknowns.some((u) => isLetter(u.name)))
       problems.push("question.ask: hidden-sum reads no letters");
   }
-  if (ask === "fillings" && problems.length === 0 && fillingsOf(scene).length === 0)
+  if (ask === "fillings" && problems.length === 0 && !some(scene))
     problems.push("scene: no filling makes it hold, so there is nothing to count");
   return problems;
 }
@@ -176,8 +222,15 @@ function facts(s: ColumnScene): string[] {
   return [...s.operands.map((_, i) => `operands[${i}]`), "result"];
 }
 
-function one(found: number[], reads: string[], what: string): Proof {
-  const distinct = [...new Set(found)].sort((a, b) => a - b);
+/** one is the proof that every filling answers alike, or names each answer they give. */
+function one(s: ColumnScene, what: string, answerOf: (f: Filling) => number): Proof {
+  const reads = facts(s);
+  const found = new Set<number>();
+  eachFilling(s, (f) => {
+    found.add(answerOf(f));
+    return false;
+  });
+  const distinct = [...found].sort((a, b) => a - b);
   if (distinct.length === 1) return solved({ number: distinct[0]! }, reads);
   if (distinct.length === 0) return unsolved("no filling makes the column hold", reads);
   return unsolved(
@@ -189,46 +242,36 @@ function one(found: number[], reads: string[], what: string): Proof {
 
 function solve(scene: ColumnScene | undefined, question: ColumnQuestion): Proof {
   if (!scene) return noScene;
-  const reads = facts(scene);
   const unknowns = unknownsOf(scene);
-  const found = fillingsOf(scene);
   switch (question.ask) {
     case "digit": {
       const at = unknowns.findIndex((u) => u.name === "?");
-      return one(
-        found.map((f) => f.digits[at]!),
-        reads,
-        'the "?"',
-      );
+      return one(scene, 'the "?"', (f) => f.digits[at]!);
     }
     case "letter": {
       const at = unknowns.findIndex((u) => u.name === question.letter);
-      return one(
-        found.map((f) => f.digits[at]!),
-        reads,
-        `the letter ${question.letter}`,
-      );
+      return one(scene, `the letter ${question.letter}`, (f) => f.digits[at]!);
     }
     case "number": {
       const at = question.row === "result" ? scene.operands.length : question.row;
-      return one(
-        found.map((f) => f.rows[at]!),
-        reads,
-        "the row",
-      );
+      return one(scene, "the row", (f) => f.rows[at]!);
     }
     case "hidden-sum":
-      return one(
-        found.map((f) => f.digits.reduce((all, d) => all + d, 0)),
-        reads,
-        "the hidden digits add up to",
+      return one(scene, "the hidden digits add up to", (f) =>
+        f.digits.reduce((all, d) => all + d, 0),
       );
-    default:
-      return solved({ number: found.length }, reads);
+    default: {
+      let number = 0;
+      eachFilling(scene, () => {
+        number++;
+        return false;
+      });
+      return solved({ number }, facts(scene));
+    }
   }
 }
 
-/** columnSolver answers the questions of ColumnQuestion about sums and differences in columns. */
+/** columnSolver answers the questions of ColumnQuestion about sums, differences and products in columns. */
 export const columnSolver: Solver<ColumnScene, ColumnQuestion, unknown> = {
   name: "column",
   kinds: ["column"],

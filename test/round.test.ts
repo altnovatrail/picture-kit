@@ -235,7 +235,7 @@ test("each limit refuses with its path", () => {
     [{ ...base, size: 2 }, "scene.size: not a member of this kind"],
     [{ kind: "round", count: 2 }, "count: must be from 3 to 24"],
     [{ kind: "round", count: 25 }, "count: must be from 3 to 24"],
-    [{ ...unseen, count: 101 }, "count: must be from 3 to 100"],
+    [{ ...unseen, count: 1001 }, "count: must be from 3 to 1000"],
     [{ ...base, unseen: "yes" }, "unseen: must be true or false"],
     [{ ...base, look: "pond" }, "look: must be one of seats, table, lake, wheel, plate"],
     [{ ...base, numbers: 1 }, "numbers: must be true or false"],
@@ -304,7 +304,7 @@ test("each limit refuses with its path", () => {
     [arc({ length: 3, ask: true }), "arcs[0]: holds a length or ask, one of the two"],
     [arc({}), "arcs[0]: holds a length or ask, one of the two"],
     [arc({ ask: 1 }), "arcs[0].ask: must be true"],
-    [arc({ length: 1000 }), "arcs[0].length: must be from 1 to 999"],
+    [arc({ length: 10001 }), "arcs[0].length: must be from 1 to 10000"],
     [
       {
         ...base,
@@ -344,7 +344,7 @@ test("each limit refuses with its path", () => {
       },
       "arcs[2]: the other lengths make it 0, and an arc is longer than 0",
     ],
-    [{ ...base, around: 0 }, "around: must be from 1 to 999"],
+    [{ ...base, around: 0 }, "around: must be from 1 to 10000"],
     [{ ...base, unit: "km" }, "unit: is the unit of the lengths of arcs; there are none"],
     [{ ...arc({ length: 3 }), unit: "kmkm" }, "unit: at most 3 characters"],
     [{ ...arc({ length: 3 }), facts: 3 }, "facts: must hold gaps"],

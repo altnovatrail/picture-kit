@@ -15,13 +15,14 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *
  * A brick that shows a number gives it; an empty brick, a text or a thing
  * is a number to find, and bricks with the same text or the same thing hold
- * the same number. The whole wall comes from its bottom row, so the solver
- * tries every whole number for each bottom brick that shows none — from 0,
- * or from 1 for a product — up to the largest number the wall shows, and
- * builds the wall up from it: no brick is less than one it rests under, so
- * a bottom brick under a number is never larger than it, and one under none
- * is one the wall does not decide. Each wall it finds passes the kind's own
- * check of facts; the search stops after 1000000 tries. The answer is proved
+ * the same number. The solver first works out every brick that the shown
+ * numbers fix. The whole wall comes from its bottom row, so it then tries
+ * every whole number for each bottom brick still open — from 0, or from 1
+ * for a product — up to the largest number the wall shows, and works on from
+ * it: no brick is less than one it rests under, so a bottom brick under a
+ * number is never larger than it, and one under none is one the wall does
+ * not decide. Each wall it finds passes the kind's own check of facts; the
+ * search stops after 1000000 tries. The answer is proved
  * when every wall that agrees with the picture gives the asked brick one
  * number; when they give it more, those are the candidates. A product wall
  * that shows 0 is refused: any number may stand under a 0. It reads every
@@ -79,80 +80,86 @@ function check(question: unknown, givens: unknown, scene: PyramidScene | undefin
 type Found = { answers: Map<number, number[][]>; stopped: boolean };
 
 /**
- * walls tries the bottom row brick by brick from the left: once a bottom
- * brick has its number, every brick whose last support it is gets its own,
- * and the wall is pruned where a brick differs from its shown number or from
- * a brick tied to it. It gives each number of the asked brick with a wall.
+ * walls puts the shown numbers in and works out every brick they fix: two bricks of a brick and
+ * the two under it give the third, and tied bricks give each other. Where that leaves a bottom
+ * brick open it tries each number for the first such brick from the left and works on from it. It
+ * gives each number of the asked brick with a wall that holds it.
  */
 function walls(scene: PyramidScene, asked: [number, number]): Found {
   const rows = scene.rows;
-  const k = rows.length;
-  const n = rows[k - 1]!.length;
+  const cells = rows.flat();
+  const starts = rows.map((_, i) => rows.slice(0, i).reduce((all, row) => all + row.length, 0));
+  const bottom = starts[rows.length - 1]!;
   const product = scene.rule === "product";
-  const shown = rows.map((row) => row.map(numberOf));
-  const ties = rows.map((row) => row.map(tieOf));
-  const top = Math.max(...shown.flat().map((v) => v ?? 0));
-  const value: number[][] = rows.map((row) => row.map(() => 0));
-  const tied = new Map<string, number[]>();
+  const least = product ? 1 : 0;
+  const shown = cells.map(numberOf);
+  const top = Math.max(...shown.map((v) => v ?? 0));
+  const ties = cells.map(tieOf);
+  const mates = ties.map((tie, c) =>
+    tie === undefined ? [] : ties.flatMap((other, o) => (other === tie && o !== c ? [o] : [])),
+  );
+  /** triples are each brick with the two it rests on; near are the triples a brick stands in. */
+  const triples = rows.slice(0, -1).flatMap((row, i) =>
+    row.map((_, j) => {
+      const under = starts[i + 1]! + j;
+      return { up: starts[i]! + j, a: under, b: under + 1 };
+    }),
+  );
+  const near = cells.map((_, c) => triples.filter((t) => t.up === c || t.a === c || t.b === c));
+  const value: (number | undefined)[] = cells.map(() => undefined);
+  const trail: number[] = [];
+  /** rest is the other of two bricks under one, no whole number told apart as one below 0. */
+  const rest = (up: number, one: number) => {
+    if (!product) return up - one;
+    return up % one === 0 ? up / one : -1;
+  };
+  /** put gives a brick its number and every brick that follows from it theirs, or tells they clash. */
+  const put = (cell: number, number: number): boolean => {
+    const next: [number, number][] = [[cell, number]];
+    for (let step = next.pop(); step; step = next.pop()) {
+      const [c, v] = step;
+      if (value[c] === v) continue;
+      if (value[c] !== undefined || v < least || (c >= bottom && v > top)) return false;
+      value[c] = v;
+      trail.push(c);
+      for (const m of mates[c]!) next.push([m, v]);
+      for (const { up, a, b } of near[c]!) {
+        const [u, x, y] = [value[up], value[a], value[b]];
+        if (x !== undefined && y !== undefined) next.push([up, product ? x * y : x + y]);
+        else if (u !== undefined && x !== undefined) next.push([b, rest(u, x)]);
+        else if (u !== undefined && y !== undefined) next.push([a, rest(u, y)]);
+      }
+    }
+    return true;
+  };
+  const back = (to: number) => {
+    while (trail.length > to) value[trail.pop()!] = undefined;
+  };
+  const at = starts[asked[0]]! + asked[1];
   const out: Found = { answers: new Map(), stopped: false };
   let left = tries;
-  // The brick j of row i rests, at last, on bottom brick j + (k - 1 - i).
-  const settle = (p: number): string[] | undefined => {
-    const set: string[] = [];
-    for (let i = k - 1; i >= 0; i--) {
-      const j = p - (k - 1 - i);
-      if (j < 0 || j >= rows[i]!.length) continue;
-      if (i < k - 1) {
-        const a = value[i + 1]![j]!;
-        const b = value[i + 1]![j + 1]!;
-        value[i]![j] = product ? a * b : a + b;
-      }
-      const v = value[i]![j]!;
-      const s = shown[i]![j];
-      if (s !== undefined && s !== v) return unset(set);
-      const tie = ties[i]![j];
-      if (tie === undefined) continue;
-      const held = tied.get(tie);
-      if (held && held[0] !== v) return unset(set);
-      if (held) held[1]!++;
-      else tied.set(tie, [v, 1]);
-      set.push(tie);
-    }
-    return set;
-  };
-  const unset = (set: string[]): undefined => {
-    for (const tie of set) {
-      const held = tied.get(tie)!;
-      if (--held[1]! === 0) tied.delete(tie);
-    }
-    return undefined;
-  };
-  const go = (p: number): void => {
-    if (p === n) {
-      const answer = value[asked[0]]![asked[1]]!;
-      if (!out.answers.has(answer))
-        out.answers.set(
-          answer,
-          value.map((row) => [...row]),
-        );
+  const go = (): void => {
+    const answer = value[at];
+    if (answer !== undefined && out.answers.has(answer)) return;
+    const open = value.indexOf(undefined, bottom);
+    if (open < 0) {
+      out.answers.set(
+        answer!,
+        rows.map((row, i) => row.map((_, j) => value[starts[i]! + j]!)),
+      );
       return;
     }
-    const s = shown[k - 1]![p];
-    const from = s ?? (product ? 1 : 0);
-    const to = s ?? top;
-    for (let v = from; v <= to && !out.stopped; v++) {
+    const from = trail.length;
+    for (let v = least; v <= top && !out.stopped; v++) {
       if (--left < 0) {
         out.stopped = true;
         return;
       }
-      value[k - 1]![p] = v;
-      const set = settle(p);
-      if (!set) continue;
-      go(p + 1);
-      unset(set);
+      if (put(open, v)) go();
+      back(from);
     }
   };
-  go(0);
+  if (shown.every((v, c) => v === undefined || put(c, v))) go();
   return out;
 }
 

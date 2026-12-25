@@ -336,7 +336,7 @@ test("each limit refuses with its path", () => {
       scene({ ...weights, thing: "food.cheese" }),
       'mass: give the thing\'s mass, or "?" for the one the weights balance',
     ],
-    [scene({ ...weights, thing: "food.cheese", mass: 0 }), "mass: must be from 1 to 9999"],
+    [scene({ ...weights, thing: "food.cheese", mass: 0 }), "mass: must be from 1 to 10000"],
     [
       scene({
         look: "weights",

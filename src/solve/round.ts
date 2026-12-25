@@ -1,6 +1,7 @@
 import {
   arcValue,
   drawnPlaces,
+  mostCount,
   opposite,
   placeAt,
   type RoundPlace,
@@ -11,7 +12,17 @@ import {
   wrap,
 } from "../kinds/round.ts";
 import { isObject } from "../objects.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey } from "../things.ts";
 import { permutations } from "./order.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
@@ -68,7 +79,7 @@ export type RoundClue = {
  *
  * An unseen ring does not show its count: a question that needs it takes
  * givens.count, which must be the scene's. The searches are bounded: a
- * count of at most 100 places, at most 1000 jumps, and at most seven names
+ * count of at most 1000 places, at most 10 000 jumps, and at most seven names
  * to seat (5040 orders) with at most eight clues.
  */
 export type RoundQuestion =
@@ -127,7 +138,7 @@ const takes: Record<Ask, readonly string[]> = {
   "who-at": ["fill", "clues"],
 };
 
-const mostJumps = 1000;
+const mostJumps = largestNumber;
 const mostFill = 7;
 const mostClues = 8;
 const relations = [
@@ -207,7 +218,7 @@ function countOf(s: RoundScene, g: Obj, problems: Problems): void {
     return;
   }
   const before = problems.length;
-  int(g.count, "givens.count", problems, 3, 100);
+  int(g.count, "givens.count", problems, 3, mostCount);
   if (problems.length === before && g.count !== s.count)
     problems.push(`givens.count: is ${g.count}, and the scene's ring has ${s.count}`);
 }

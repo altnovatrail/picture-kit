@@ -4,7 +4,17 @@ import { margin } from "../kind.ts";
 import { english, narrowWide, Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { counted, listRu, noun, plural } from "../ru.ts";
 import { type ColorName, colors, faint, ink, outline, soft, textOn } from "../style.ts";
 import { n } from "../svg.ts";
@@ -275,7 +285,7 @@ function checkRow(
   }
   if (periodic) {
     const first = timeValue(s, row.first, `${path}.first`, problems);
-    int(row.every, `${path}.every`, problems, 1, 999);
+    int(row.every, `${path}.every`, problems, 1, largestNumber);
     if (first !== undefined && (first < axis.from || first > axis.to))
       problems.push(`${path}.first: must lie on the line of time, from its start to its end`);
     if (row.last !== undefined) {
@@ -370,7 +380,7 @@ function checkJobs(scene: Obj, problems: Problems): void {
     labels.add(label);
     if (job.thing !== undefined && (typeof job.thing !== "string" || !isObject(job.thing)))
       problems.push(`${path}.thing: must be an object of the list, as "thing.bucket"`);
-    if (job.length !== undefined) int(job.length, `${path}.length`, problems, 1, 999);
+    if (job.length !== undefined) int(job.length, `${path}.length`, problems, 1, largestNumber);
   });
   const jobs = Array.isArray(scene.jobs) ? scene.jobs.filter((j) => isObj(j)) : [];
   const timed = jobs.filter((j) => j.length !== undefined).length;

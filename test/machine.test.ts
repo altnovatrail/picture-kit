@@ -147,9 +147,9 @@ test("each operation runs on whole numbers, and stops where it would leave them"
   assert.equal(at("digit sum", 4096), 19);
   assert.equal(at("square", 12), 144);
   assert.equal(at("square", 1000), undefined, "never past 999 999");
-  for (const w of ["+0", "×1", "÷1", "-1001", "×101", "+03", "+", "half", "x2", "*2", "/2"])
+  for (const w of ["+0", "×1", "÷1", "-10001", "×101", "+03", "+", "half", "x2", "*2", "/2"])
     assert.equal(opOf(w), undefined, w);
-  for (const w of ["+1000", "-7", "×100", "÷12", "halve", "square"])
+  for (const w of ["+1000", "-10000", "-7", "×100", "÷12", "halve", "square"])
     assert.equal(written(opOf(w)!), w);
   assert.deepEqual(runChain([opOf("+3")!, opOf("×2")!], 4), [4, 7, 14]);
   assert.equal(runChain([opOf("-9")!, opOf("×2")!], 4), undefined);

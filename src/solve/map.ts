@@ -1,6 +1,6 @@
 import type { MapScene, Road } from "../kinds/map.ts";
 import { lengthOf } from "../kinds/plane.ts";
-import { int, list, type Problems } from "../read.ts";
+import { int, largestNumber, list, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 
@@ -139,7 +139,7 @@ function check(question: unknown, givens: unknown, scene: MapScene | undefined):
       problems.push(`roads: more than ${mostWays} ways lead from ${q.from} to ${q.to}`);
     return problems;
   }
-  if (ask === "road-length") int(q.total, "question.total", problems, 1, 1000);
+  if (ask === "road-length") int(q.total, "question.total", problems, 1, largestNumber);
   const route = routeOf(scene, q.through, problems);
   if (!route || problems.length > 0) return problems;
   const roads = roadsOf(scene, route);

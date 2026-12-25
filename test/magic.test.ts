@@ -234,8 +234,8 @@ test("each limit refuses with its path and what to write instead", () => {
       { ...triangle, slots: [1, "?", 2, null, 3, null] },
       ['slots[1]: write {"ask": true} for the place the question asks'],
     ],
-    [{ ...triangle, slots: [1, 1000, 2, null, 3, null] }, ["slots[1]: must be from 0 to 999"]],
-    [{ ...triangle, slots: [1, "ABCD", 2, null, 3, null] }, ["slots[1]: at most 3 characters"]],
+    [{ ...triangle, slots: [1, 10001, 2, null, 3, null] }, ["slots[1]: must be from 0 to 10000"]],
+    [{ ...triangle, slots: [1, "ABCDEF", 2, null, 3, null] }, ["slots[1]: at most 5 characters"]],
     [
       { ...triangle, slots: [1, " A", 2, null, 3, null] },
       ["slots[1]: no spaces before or after the text"],
@@ -243,7 +243,7 @@ test("each limit refuses with its path and what to write instead", () => {
     [
       { ...triangle, slots: [1, true, 2, null, 3, null] },
       [
-        'slots[1]: must be a whole number from 0 to 999, a text of at most 3 characters, null for an empty place, {"ask": true}, or an object with a fill and one of value, thing and ask',
+        'slots[1]: must be a whole number from 0 to 10000, a text of at most 5 characters, null for an empty place, {"ask": true}, or an object with a fill and one of value, thing and ask',
       ],
     ],
     [
@@ -277,12 +277,12 @@ test("each limit refuses with its path and what to write instead", () => {
       { ...triangle, sums: [9, { ask: true, value: 9 }, 9] },
       ['sums[1]: must be a whole number, null or {"ask": true}'],
     ],
-    [{ ...triangle, sums: [9, 10000, 9] }, ["sums[1]: must be from 0 to 9999"]],
+    [{ ...triangle, sums: [9, 100000, 9] }, ["sums[1]: must be from 0 to 99999"]],
     [{ ...triangle, pool: [] }, ["pool: must hold at least 1"]],
     [{ ...triangle, pool: Array(13).fill(1) }, ["pool: must hold at most 12"]],
-    [{ ...triangle, pool: [1000] }, ["pool[0]: must be from 0 to 999"]],
+    [{ ...triangle, pool: [10001] }, ["pool[0]: must be from 0 to 10000"]],
     [{ ...triangle, pool: ["?"] }, ["pool[0]: must be a whole number or a short text"]],
-    [{ ...triangle, pool: ["ABCD"] }, ["pool[0]: at most 3 characters"]],
+    [{ ...triangle, pool: ["ABCDEF"] }, ["pool[0]: at most 5 characters"]],
   ];
   for (const [scene, want] of cases) assert.deepEqual(checked(scene), want, JSON.stringify(scene));
 });
@@ -299,7 +299,7 @@ test("the facts prove the shown numbers, the sums, the equal lines and the cards
     ],
     [
       { ...base, facts: { values: [1, 6, 2, 4, 3, -5] } },
-      ["facts.values[5]: must be from 0 to 9999"],
+      ["facts.values[5]: must be from 0 to 99999"],
     ],
     [
       { ...triangle, sums: [9, 9, 9], facts: { values: [1, 5, 3, 3, 3, 5] } },
@@ -489,8 +489,8 @@ test("a ring of neighbours refuses sums, cards, a middle place and other figures
       ["centre: a figure of the rule neighbours has no middle place"],
     ],
     [
-      { ...ring, slots: [null, 1001, ...Array(6).fill(null)] },
-      ["slots[1]: must be from 0 to 1000"],
+      { ...ring, slots: [null, 10001, ...Array(6).fill(null)] },
+      ["slots[1]: must be from 0 to 10000"],
     ],
     [
       {

@@ -1,5 +1,5 @@
 import type { BranchesScene, TreeNode } from "../kinds/branches.ts";
-import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { checkThing, type Thing } from "../things.ts";
 import { type Offered, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
@@ -59,7 +59,7 @@ type Box = {
 function sortOf(value: unknown, path: string, problems: Problems): Sortable | undefined {
   const before = problems.length;
   if (typeof value === "number") {
-    int(value, path, problems, 0, 100);
+    int(value, path, problems, 0, largestNumber);
     return problems.length > before ? undefined : value;
   }
   checkThing(value, path, problems);

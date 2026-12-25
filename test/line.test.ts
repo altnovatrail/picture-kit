@@ -160,15 +160,15 @@ test("every limit refuses with its path", () => {
       scene("log", { count: 2, gaps: ["1", "2"] }),
       'gaps: must hold exactly 3, one for each, "" for none',
     ],
-    [scene("fence", { count: 3, gaps: ["1 m", "1234567"] }), "gaps[1]: at most 6 characters"],
+    [scene("fence", { count: 3, gaps: ["1 m", "123456789"] }), "gaps[1]: at most 8 characters"],
     [
       scene("fence", { count: 3, labels: ["A", "B"] }),
       'labels: must hold exactly 3, one for each, "" for none',
     ],
-    [scene("numbers", { count: 3, labels: ["0", "1", "1000"] }), "labels[2]: at most 3 characters"],
+    [scene("numbers", { count: 3, labels: ["0", "1", "ABCD"] }), "labels[2]: at most 3 characters"],
     [scene("fence", { count: 3, total: "123456789" }), "total: at most 8 characters"],
     [scene("fence", { count: 3, lengths: [1] }), "lengths: must hold exactly 2, one for each gap"],
-    [scene("fence", { count: 3, lengths: [1, 0] }), "lengths[1]: must be from 1 to 100"],
+    [scene("fence", { count: 3, lengths: [1, 0] }), "lengths[1]: must be from 1 to 10000"],
     [
       scene("row", { things: ["nature.tree", "nature.tree", "nature.tree"], lengths: [1, 30] }),
       "lengths: too uneven to draw; the shortest gap would be under 50 px beside the others, so make them closer or fewer",
@@ -193,19 +193,19 @@ test("every limit refuses with its path", () => {
     [
       scene("row", {
         things: ["nature.tree", "nature.tree"],
-        jumps: [{ from: 1, to: 2, label: "+1000" }],
+        jumps: [{ from: 1, to: 2, label: "+100000" }],
       }),
-      "jumps[0].label: at most 4 characters",
+      "jumps[0].label: at most 6 characters",
     ],
     [
       scene("numbers", { count: 11, start: 0, by: 2, jumps: [{ from: 0, to: 3 }] }),
       "jumps[0].to: 3 is not on the line; its ticks are 0 to 20 by 2",
     ],
     [
-      scene("numbers", { count: 11, start: 995 }),
-      "count: the last tick would be 1005; numbers go up to 999",
+      scene("numbers", { count: 11, start: 9995 }),
+      "count: the last tick would be 10005; numbers go up to 10000",
     ],
-    [scene("numbers", { count: 11, by: 0 }), "by: must be from 1 to 100"],
+    [scene("numbers", { count: 11, by: 0 }), "by: must be from 1 to 10000"],
     [
       scene("numbers", {
         count: 11,

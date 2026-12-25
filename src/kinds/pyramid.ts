@@ -2,7 +2,7 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { colorsRu, counted, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
 import {
@@ -37,7 +37,7 @@ export type PyramidScene = {
   facts?: { values: number[][] };
 };
 
-const limits = { biggest: 9999, chars: 4 };
+const limits = { biggest: largestNumber, chars: 5 };
 const most = 8;
 const brickHeight = 46;
 const room = 640 - 2 * margin;

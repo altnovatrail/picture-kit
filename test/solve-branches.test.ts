@@ -48,6 +48,7 @@ test("goes-to and count-at send shapes and numbers down a tree of questions", ()
     text: "B",
   });
   assert.deepEqual(answer(numbers, { ask: "goes-to", thing: 45 }, { tests }), { text: "C" });
+  assert.deepEqual(answer(numbers, { ask: "goes-to", thing: 9995 }, { tests }), { text: "A" });
   assert.deepEqual(
     answer(numbers, { ask: "count-at", box: "B" }, { tests, sort: [52, 65, 81, 99, 30, 70] }),
     { number: 4 },
@@ -153,13 +154,13 @@ test("a tree that is not one of questions, and givens that do not fit, are refus
     "question.thing: a test reads a shape or a number",
   ]);
   assert.deepEqual(
-    refused(numbers, { ask: "goes-to", thing: 120 }, { tests: { ...tests, bad: { odd: 1 } } }),
+    refused(numbers, { ask: "goes-to", thing: 10001 }, { tests: { ...tests, bad: { odd: 1 } } }),
     [
       'givens.tests.bad: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
     ],
   );
-  assert.deepEqual(refused(numbers, { ask: "goes-to", thing: 120 }, { tests }), [
-    "question.thing: must be from 0 to 100",
+  assert.deepEqual(refused(numbers, { ask: "goes-to", thing: 10001 }, { tests }), [
+    "question.thing: must be from 0 to 10000",
   ]);
   assert.deepEqual(refused(numbers, { ask: "count-at", box: "D" }, { tests, sort: [3] }), [
     "question.box: must be the label of an end box",

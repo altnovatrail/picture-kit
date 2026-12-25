@@ -239,8 +239,8 @@ test("each limit refuses with its path", () => {
     [{ kind: "venn", sets: [...two, ...two] }, "sets: must hold at most 3"],
     [{ kind: "venn", sets: ["a", "b"] }, "sets[0]: must be a set"],
     [
-      { kind: "venn", sets: [{ label: "abcdefghijklm" }, two[1]] },
-      "sets[0].label: at most 12 characters",
+      { kind: "venn", sets: [{ label: "abcdefghijklmnopq" }, two[1]] },
+      "sets[0].label: at most 16 characters",
     ],
     [
       { kind: "venn", sets: [{ label: "a", thing: "fruit.durian" }, two[1]] },
@@ -312,16 +312,16 @@ test("each limit refuses with its path", () => {
       "regions[1].in: names the same part as an earlier one",
     ],
     [
-      { kind: "venn", sets: two, regions: [{ in: [1], count: 10000 }] },
-      "regions[0].count: must be from 0 to 9999",
+      { kind: "venn", sets: two, regions: [{ in: [1], count: 10001 }] },
+      "regions[0].count: must be from 0 to 10000",
     ],
     [
       { kind: "venn", sets: two, regions: [{ in: [1], ask: false }] },
       "regions[0].ask: must be true",
     ],
     [
-      { kind: "venn", sets: two, regions: [{ in: [1], texts: ["12345"] }] },
-      "regions[0].texts[0]: at most 4 characters",
+      { kind: "venn", sets: two, regions: [{ in: [1], texts: ["123456"] }] },
+      "regions[0].texts[0]: at most 5 characters",
     ],
     [
       { kind: "venn", sets: two, regions: [{ in: [1], texts: ["?"] }] },

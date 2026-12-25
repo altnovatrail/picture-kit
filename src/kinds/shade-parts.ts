@@ -1,4 +1,4 @@
-import { isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { colorNames, isColor } from "../style.ts";
 import type { P } from "../svg.ts";
 import {
@@ -419,7 +419,7 @@ export const mostPoints = 16;
 export const mostCurves = 10;
 export const mostRegions = 10;
 export const mostLengths = 8;
-const largestSize = 1000;
+const largestSize = largestNumber;
 export const pointName = /^[A-Z][0-9]?$/;
 
 /** The figure a scene builds: the points by name, every boundary, every area and length exact. */

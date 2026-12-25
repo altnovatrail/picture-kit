@@ -1,7 +1,7 @@
 import type { BalanceScene } from "../kinds/balance.ts";
 import { tiltOf } from "../kinds/balance.ts";
 import { equation, fixedBy, type Rat, rat, reduce, sayRat, sign, sub } from "../kinds/exact.ts";
-import { int, isObj, list, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, oneOf, only, type Problems, wholeOf } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { noScene, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
@@ -27,7 +27,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   they weigh than those; a number, in whole grams, or in whole kilograms
  *   where unit is "kg". It searches no weights and takes no givens: it reads
  *   the weights on the pans, each written "200 g" or "1 kg" — a whole number
- *   from 1 to 1000, a space, and g or kg —, takes every level balance as an
+ *   from 1 to 10 000, a space, and g or kg —, takes every level balance as an
  *   equation, things alike weighing the same, and solves them exactly, for
  *   any number of different things. The other weights need not be whole.
  *   Nothing is proved when no weights above 0 agree with every balance, when
@@ -126,8 +126,9 @@ function same<T>(values: T[], key: (v: T) => string): Answer {
 
 /** gramsOf reads a weight as a pan writes it, "200 g" or "1 kg", in grams. */
 function gramsOf(written: string): number | undefined {
-  const m = /^([1-9]\d{0,2}|1000) (k?g)$/.exec(written);
-  return m ? Number(m[1]) * (m[2] === "kg" ? 1000 : 1) : undefined;
+  const m = /^([1-9]\d*) (k?g)$/.exec(written);
+  const grams = m ? wholeOf(m[1]!) : undefined;
+  return grams === undefined ? undefined : grams * (m![2] === "kg" ? 1000 : 1);
 }
 
 /** Sum is what things weigh together: the weights among them in grams, and the others by name. */
@@ -310,7 +311,7 @@ function checkPans(scene: BalanceScene, problems: Problems): void {
         const path = `scales[${i}].${side}[${j}]`;
         if ("weight" in t && gramsOf(t.weight) === undefined)
           problems.push(
-            `${path}.weight: weight-of reads a whole number from 1 to 1000, a space, and g or kg, as "200 g"`,
+            `${path}.weight: weight-of reads a whole number from 1 to ${largestNumber}, a space, and g or kg, as "200 g"`,
           );
         if ("empty" in t) problems.push(`${path}: weight-of reads no empty place on a pan`);
         if ("ask" in t && ++asked === 2)
@@ -324,7 +325,7 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
   const read = askOf(question, asks, problems);
   if (read) {
     const { q, ask } = read;
-    if (ask === "weighs") int(q.weight, "question.weight", problems, 1, 1000);
+    if (ask === "weighs") int(q.weight, "question.weight", problems, 1, largestNumber);
     const named: [unknown, string][] = [];
     if (ask === "how-many") {
       named.push([q.of, "question.of"]);
@@ -359,7 +360,7 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
       only(givens, ["weights"], "givens", problems, "the givens of balances");
       if (givens.weights !== undefined)
         list(givens.weights, "givens.weights", problems, 1, 12).forEach((w, i) => {
-          int(w, `givens.weights[${i}]`, problems, 1, 1000);
+          int(w, `givens.weights[${i}]`, problems, 1, largestNumber);
         });
     }
   }

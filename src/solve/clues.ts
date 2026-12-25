@@ -4,13 +4,13 @@
 import { int, isObj, list, oneOf, only, type Problems } from "../read.ts";
 import { checkTest, onShapes, passes, type SortTest } from "./sorting.ts";
 
-/** A place of a digit in a number of up to three digits. */
-export type DigitPlace = "hundreds" | "tens" | "ones";
+/** A place of a digit in a number of up to four digits. */
+export type DigitPlace = "thousands" | "hundreds" | "tens" | "ones";
 
 /**
  * A clue of a number: a test of the whole number, as `{"more-than": 500}`,
  * `{"parity": "even"}` or `{"has-digit": 4}` (a test of a shape is refused);
- * what its digits add up to, 0 to 27; different, no two digits alike; or
+ * what its digits add up to, 0 to 36; different, no two digits alike; or
  * its digit at a place — is, the digit 0 to 9; times, so many times the
  * digit at the place of, 2 to 9, neither of the two 0; more, so much more
  * than the digit at the place of, 0 to 9.
@@ -24,13 +24,13 @@ export type NumberClue =
   | { place: DigitPlace; more: number; of: DigitPlace };
 
 /** The places of a number, the ones first. */
-const places = ["ones", "tens", "hundreds"] as const;
-const told = ["one", "two", "three"] as const;
+const places = ["ones", "tens", "hundreds", "thousands"] as const;
+const told = ["one", "two", "three", "four"] as const;
 
 /** sized names the numbers of so many digits: "three-digit number". */
 export const sized = (digits: number) => `${told[digits - 1]}-digit number`;
 
-/** numbersWith lists every number of so many digits, none with a 0 first: 1 to 9, 10 to 99 or 100 to 999. */
+/** numbersWith lists every number of so many digits, none with a 0 first: 1 to 9, 10 to 99, up to 1000 to 9999. */
 function numbersWith(digits: number): number[] {
   const first = 10 ** (digits - 1);
   return Array.from({ length: 9 * first }, (_, i) => first + i);
@@ -61,7 +61,7 @@ export function numbersKept(digits: number, clues: readonly NumberClue[]): numbe
 function checkClue(value: unknown, digits: number, path: string, problems: Problems): void {
   if (isObj(value) && "digit-sum" in value) {
     only(value, ["digit-sum"], path, problems, "a clue digit-sum");
-    int(value["digit-sum"], `${path}.digit-sum`, problems, 0, 27);
+    int(value["digit-sum"], `${path}.digit-sum`, problems, 0, 36);
     return;
   }
   if (isObj(value) && "different" in value) {

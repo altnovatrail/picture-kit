@@ -107,7 +107,7 @@ test("count-in finds an unknown part from the totals, or says it cannot be told"
   };
   assert.deepEqual(answer(told, { ask: "count-in", in: [1], out: [2] }, parts), { number: 7 });
   const free = ask(told, { ask: "count-in", in: [], out: [1, 2] }, parts);
-  assert.deepEqual(!free.proved && free.candidates, numbers(0, 100));
+  assert.deepEqual(!free.proved && free.candidates, numbers(0, 10000));
   const task = {
     solver: "venn",
     scene: club,
@@ -207,7 +207,7 @@ test("count-in refuses parts, sets and totals that do not fit the diagram", () =
   };
   assert.deepEqual(
     refused(wide, { ask: "count-in", in: [1, 2, 3] }, { sets: [90, 90, 90], all: 100 }),
-    ["givens: the parts unknown leave more than 200000 ways to try"],
+    ["givens: the parts unknown leave more than 1000000 ways to try"],
   );
   assert.deepEqual(refused(undefined, { ask: "count-in", in: [1] }), [
     "scene: count-in reads a scene of venn, and the task has none",

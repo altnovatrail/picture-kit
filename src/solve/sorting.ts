@@ -2,14 +2,14 @@
 // numbers a count keeps: each read the same way, and worded the same way as a set's label and as a
 // question box of a tree say it.
 
-import { int, isObj, oneOf, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, oneOf, type Problems, wholeOf } from "../read.ts";
 import { type ColorName, colorNames, colors } from "../style.ts";
 import { type ShapeName, shapeNames, type Thing } from "../things.ts";
 import { article, capital } from "../words.ts";
 
 /**
  * A test of a shape — its colour, or what shape it is — or of a whole
- * number: more than or less than a number from 0 to 1000, that number itself
+ * number: more than or less than a number from 0 to 10 000, that number itself
  * not included, ends in a digit, has a digit, is even or odd.
  */
 export type SortTest =
@@ -53,7 +53,8 @@ export function checkTest(
   const v = value[key];
   if (key === "color") oneOf(v, colorNames, `${path}.color`, problems);
   else if (key === "shape") oneOf(v, shapeNames, `${path}.shape`, problems);
-  else if (key === "more-than" || key === "less-than") int(v, `${path}.${key}`, problems, 0, 1000);
+  else if (key === "more-than" || key === "less-than")
+    int(v, `${path}.${key}`, problems, 0, largestNumber);
   else if (key === "parity") oneOf(v, ["even", "odd"], `${path}.parity`, problems);
   else int(v, `${path}.${key}`, problems, 0, 9);
   return problems.length === before;
@@ -94,9 +95,9 @@ export function testQuestion(test: SortTest): string {
  * of digits —, or undefined: an object of the list has signs no program reads.
  */
 export function sortableOf(value: Thing | string): Sortable | undefined {
-  if (typeof value === "string") return /^\d{1,3}$/.test(value) ? Number(value) : undefined;
+  if (typeof value === "string") return wholeOf(value);
   if ("shape" in value) return { shape: value.shape, color: value.color };
-  if ("card" in value && /^\d{1,3}$/.test(value.card)) return Number(value.card);
+  if ("card" in value) return wholeOf(value.card);
   return undefined;
 }
 

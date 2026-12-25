@@ -173,9 +173,9 @@ test("whole-from-part goes back to the one whole that makes the story true", () 
   assert.deepEqual(answer(uncut, ask, { takes: [third], taken: { step: 1, count: 6 } }), {
     number: 18,
   });
-  assert.deepEqual(answer(uncut, ask, { takes: [half], left: 500 }), { number: 1000 });
-  assert.deepEqual(refused(uncut, ask, { takes: [half], left: 501 }), [
-    "givens.left: the whole would be 1002, more than 1000",
+  assert.deepEqual(answer(uncut, ask, { takes: [half], left: 5000 }), { number: 10000 });
+  assert.deepEqual(refused(uncut, ask, { takes: [half], left: 5001 }), [
+    "givens.left: the whole would be 10002, more than 10000",
   ]);
 });
 
@@ -203,7 +203,7 @@ test("left-after and whole-from-part agree with every whole told step by step", 
     return { taken, left };
   };
   for (const takes of stories) {
-    const all = Array.from({ length: 999 }, (_, i) => ({
+    const all = Array.from({ length: 9999 }, (_, i) => ({
       whole: i + 2,
       story: told(i + 2, takes),
     }));
@@ -296,8 +296,8 @@ test("a story that takes no whole number, or all of it, is refused with its step
     [
       uncut,
       { ask: "left-after" },
-      { takes: [third], whole: 1001 },
-      ["givens.whole: must be from 2 to 1000"],
+      { takes: [third], whole: 10001 },
+      ["givens.whole: must be from 2 to 10000"],
     ],
     [
       scene(barOf(6, 1)),
@@ -336,7 +336,7 @@ test("a story that takes no whole number, or all of it, is refused with its step
       uncut,
       { ask: "whole-from-part" },
       { takes: [half], taken: { step: 2, count: 0 } },
-      ["givens.taken.step: must be from 1 to 1", "givens.taken.count: must be from 1 to 1000"],
+      ["givens.taken.step: must be from 1 to 1", "givens.taken.count: must be from 1 to 10000"],
     ],
     [
       brown,
@@ -365,8 +365,8 @@ test("a story that takes no whole number, or all of it, is refused with its step
     [
       uncut,
       { ask: "whole-from-part" },
-      { takes: [half], taken: { step: 1, count: 501 } },
-      ["givens.taken.count: the whole would be 1002, more than 1000"],
+      { takes: [half], taken: { step: 1, count: 5001 } },
+      ["givens.taken.count: the whole would be 10002, more than 10000"],
     ],
     [
       undefined,

@@ -189,9 +189,9 @@ test("roads must name known places, and every limit refuses with its path", () =
     ],
     [
       with_((s) => {
-        roads(s)[0]!.label = "1234 km";
+        roads(s)[0]!.label = "123456 km";
       }),
-      "roads[0].label: at most 6 characters",
+      "roads[0].label: at most 8 characters",
     ],
     [
       with_((s) => {

@@ -1,5 +1,5 @@
 import type { GroupsScene } from "../kinds/groups.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
@@ -32,8 +32,8 @@ export type Move = { from: HolderRef; to: HolderRef; count: number; thing?: Thin
 
 /**
  * How many parts each thing has, as the statement says: legs, wheels, the two cherries of a pair —
- * 1 to 100, and for one of the two things heads-and-legs tells apart also -20 to -1, the points it
- * takes away.
+ * 1 to 10 000, and for one of the two things heads-and-legs tells apart also -1000 to -1, the
+ * points it takes away.
  */
 export type Parts = { thing: Thing; count: number }[];
 
@@ -83,8 +83,8 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   number; none, or parts that no whole number of them makes, has no answer.
  * - `heads-and-legs`: of two things behind the scene's one fence, some of
  *   each, how many are of, a number. The two are the things whose parts the
- *   givens name and that do not stand in sight; heads, 2 to 100, and
- *   parts-in-all, 1 to 1000, count everything, the things in sight and those
+ *   givens name and that do not stand in sight; heads, 2 to 10 000, and
+ *   parts-in-all, 1 to 10 000, count everything, the things in sight and those
  *   behind the fence. One of the two may have parts below 0, points it takes
  *   away: 20 heads, 3 and -1 parts and 24 in all are 9 of the -1. Refused:
  *   any other number of things out of sight, two with as many parts each or
@@ -92,19 +92,19 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   an of in sight, and fewer than 2 things left behind the fence; totals
  *   that no whole numbers of both make have no answer.
  * - `two-kinds`: the scene shows two holders, one of each size, and there
- *   are groups holders like them, 2 to 100, some of each, with things-in-all
- *   things, 3 to 1000: how many of them are like the holder of, a number.
+ *   are groups holders like them, 2 to 10 000, some of each, with things-in-all
+ *   things, 3 to 10 000: how many of them are like the holder of, a number.
  *   Every thing of a holder counts, whatever it is. Refused: any other
  *   number of holders, a holder with no label or two with the same, and two
  *   that hold as many; totals that no whole numbers of both make have no
  *   answer.
  * - `total-in-groups`: how many things there are in groups groups, each
  *   holding as many of the selection as its one holder shows, a number up to
- *   100; the holder is in, left out when the scene has one group.
+ *   10 000; the holder is in, left out when the scene has one group.
  * - `in-each`: how many things of the selection each of `into` groups gets when all
  *   of them are shared equally, a number; things left over have no answer.
  * - `shared-left`: how many things of the selection are left over when all
- *   of them are shared equally among so many, 2 to 30, or packed into full
+ *   of them are shared equally among so many, 2 to 100, or packed into full
  *   bags of among, a number from 1; with missing true, how many more would
  *   fill the last bag, among less those left over, a number from 1. So 42
  *   things among 8 leave 2, and 6 are missing. Refused: things that share
@@ -115,8 +115,8 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   boxes needed for all; with "down" only full groups count; left out,
  *   things left over have no answer.
  * - `double`, `half`, `quarter`: twice, half or a quarter of the things of
- *   the selection, a number; a double above 100, or a count that two or four
- *   does not share equally, has no answer.
+ *   the selection, a number; a count that two or four does not share equally
+ *   has no answer.
  * - `even-out`: the fewest things of the selection that move from holder to
  *   holder so that every holder holds the same, a number: what the holders
  *   above the share hold above it; every group needs a label, and a total
@@ -190,7 +190,7 @@ const partAsks: readonly Ask[] = [
   "heads-and-legs",
 ];
 const fenceAsks: readonly Ask[] = ["things-from-parts", "heads-and-legs"];
-/** The asks that share or gather the things of a selection, and the most a count of theirs reaches. */
+/** The asks that share or gather the things of a selection, and the most groups they share among. */
 const shareAsks: readonly Ask[] = [
   "total-in-groups",
   "in-each",
@@ -201,19 +201,15 @@ const shareAsks: readonly Ask[] = [
   "even-out",
   "shared-left",
 ];
-const mostShared = 100;
+const mostAmong = 100;
 /** The most things of fits. */
 const mostFits = 4;
 
-/** The most things a group holds, as the kind allows; the most moves; the most parts of a thing. */
+/** The most things a group holds, as the kind allows; the most moves. */
 const most = 24;
 const mostMoves = 6;
-const mostParts = 100;
 /** The most points a thing of heads-and-legs takes away. */
-const mostTaken = 20;
-/** The most things, and the most parts or things in all, of the questions that tell two kinds apart. */
-const mostHeads = 100;
-const mostInAll = 1000;
+const mostTaken = 1000;
 
 const labelsOf = (scene: GroupsScene) => scene.groups.map((g) => g.label);
 
@@ -408,7 +404,7 @@ function checkGivens(givens: unknown, ask: Ask | undefined, problems: Problems):
       checkThing(p.thing, `${path}.thing`, problems);
       if (ask === "heads-and-legs" && typeof p.count === "number" && p.count < 0)
         int(p.count, `${path}.count`, problems, -mostTaken, -1);
-      else int(p.count, `${path}.count`, problems, 1, mostParts);
+      else int(p.count, `${path}.count`, problems, 1, largestNumber);
     });
   return moves;
 }
@@ -608,18 +604,18 @@ function checkLeft(count: number, q: Obj, problems: Problems): void {
 function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems: Problems): void {
   const before = problems.length;
   if (ask === "total-in-groups") {
-    int(q.groups, "question.groups", problems, 2, 10);
+    int(q.groups, "question.groups", problems, 2, largestNumber);
     if (q.in === undefined && scene.groups.length > 1)
       problems.push("question.in: total-in-groups reads one holder; name it");
   }
-  if (ask === "in-each") int(q.into, "question.into", problems, 2, 10);
+  if (ask === "in-each") int(q.into, "question.into", problems, 2, mostAmong);
   if (ask === "shared-left") {
-    int(q.among, "question.among", problems, 2, 30);
+    int(q.among, "question.among", problems, 2, mostAmong);
     if (q.missing !== undefined && q.missing !== true)
       problems.push("question.missing: must be true, or left out");
   }
   if (ask === "how-many-groups") {
-    int(q.size, "question.size", problems, 2, 10);
+    int(q.size, "question.size", problems, 2, mostAmong);
     if (q.round !== undefined) oneOf(q.round, ["up", "down"], "question.round", problems);
   }
   if (ask === "even-out") {
@@ -647,10 +643,10 @@ function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems
   const by = { "in-each": q.into, "how-many-groups": q.size, half: 2, quarter: 4 }[
     ask as "in-each" | "how-many-groups" | "half" | "quarter"
   ] as number | undefined;
-  if (ask === "total-in-groups" && count * (q.groups as number) > mostShared)
-    problems.push(`question.groups: ${q.groups} groups of ${count} make more than ${mostShared}`);
-  if (ask === "double" && 2 * count > mostShared)
-    problems.push(`question.ask: the double of ${count} is more than ${mostShared}`);
+  if (ask === "total-in-groups" && count * (q.groups as number) > largestNumber)
+    problems.push(
+      `question.groups: ${q.groups} groups of ${count} make more than ${largestNumber}`,
+    );
   if (by !== undefined && count % by !== 0 && !(ask === "how-many-groups" && q.round !== undefined))
     problems.push(
       `question.ask: ${count} things do not share equally by ${by}; some are left over`,
@@ -706,18 +702,18 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
     default:
       checkSelection(q, "question", scene, problems);
   }
-  if (ask === "parts-to-reach") int(q.target, "question.target", problems, 1, mostParts);
+  if (ask === "parts-to-reach") int(q.target, "question.target", problems, 1, largestNumber);
   if (ask === "things-from-parts")
-    int(q["parts-in-all"], "question.parts-in-all", problems, 1, mostParts);
+    int(q["parts-in-all"], "question.parts-in-all", problems, 1, largestNumber);
   if (ask === "heads-and-legs") {
-    int(q["parts-in-all"], "question.parts-in-all", problems, 1, mostInAll);
-    int(q.heads, "question.heads", problems, 2, mostHeads);
+    int(q["parts-in-all"], "question.parts-in-all", problems, 1, largestNumber);
+    int(q.heads, "question.heads", problems, 2, largestNumber);
   }
   if (ask === "two-kinds") {
-    int(q.groups, "question.groups", problems, 2, mostHeads);
-    int(q["things-in-all"], "question.things-in-all", problems, 3, mostInAll);
+    int(q.groups, "question.groups", problems, 2, largestNumber);
+    int(q["things-in-all"], "question.things-in-all", problems, 3, largestNumber);
   }
-  if (ask === "to-reach") int(q.target, "question.target", problems, 1, 100);
+  if (ask === "to-reach") int(q.target, "question.target", problems, 1, largestNumber);
   if (ask === "which-holder-holds") int(q.count, "question.count", problems, 0, most);
   if (
     scene &&

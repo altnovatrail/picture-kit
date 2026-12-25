@@ -51,6 +51,7 @@ A new kind, thing, member, value or export gives the next minor version, a redra
 
 A task's statement leans on these meanings; the words say what a model needs of them.
 
+- A number to 10 000 stands on a card, a weight, a tick, a road, a brick, a slot, a part of a diagram or a ring of a target. Four digits or five, `wholeOf` of `src/read.ts` reads them without a space, take a wider card or smaller letters, on a phone no smaller than those of a card of three; where the picture leaves no room — ticks too close, a short road, a thin ring, a long row of such cards — `check` refuses the scene and says what to change.
 - `balance`: `perLine`, 1 or 2, stands the balances on lines of that many, for labels that one row would shrink too far to read on a phone; without it they stand in one row.
 - `bars`, `containers`, `motion`: a mark that would touch another moves by itself, and no scene asks for it: a brace starts under the letters of the points, the arrows of a vessel that one pour fills and the next empties stand apart at its mouth, a place's mark too near a mover takes a row above. A vessel without marks and amounts, full, is filled to its rim.
 - `bars`: the words name a bar's colour when every part of it is drawn in that colour; in a bar of more colours, or one whose parts alone give the colour, each part tells its own and the bar none.

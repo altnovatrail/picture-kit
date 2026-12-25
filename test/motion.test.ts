@@ -267,7 +267,10 @@ test("the check refuses what cannot be drawn or would not move", () => {
     [variant(road, (s) => (s.movers[1]!.from = "Z")), "movers[1].from"],
     [variant(road, (s) => (s.movers[1]!.way = "clockwise")), "movers[1].way"],
     [variant(road, (s) => (s.movers[1]!.speed = 1.234)), "at most two decimals"],
-    [variant(road, (s) => (s.movers[1]!.speed = 1000)), "movers[1].speed: must be from 0 to 999"],
+    [
+      variant(road, (s) => (s.movers[1]!.speed = 10001)),
+      "movers[1].speed: must be from 0 to 10000",
+    ],
     [variant(road, (s) => (s.movers[1]!.start = -1)), "movers[1].start"],
     [
       variant(road, (s) => (s.movers[1]!.thing = "transport.car")),

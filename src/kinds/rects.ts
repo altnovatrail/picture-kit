@@ -2,7 +2,17 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import {
   adjective,
   agree,
@@ -93,7 +103,7 @@ const mostParts = 12;
 const mostMarks = 8;
 const mostFolds = 3;
 const biggest = 99999;
-const largestFact = 999;
+const largestFact = largestNumber;
 const labelSize = 18;
 const nameSize = 16;
 const lineGap = 22;

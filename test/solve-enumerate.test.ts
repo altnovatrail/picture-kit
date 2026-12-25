@@ -168,7 +168,7 @@ test("pairs from two groups: each thing of one with each of the other", () => {
   ]);
   assert.deepEqual(enumerateSolver.check({ ask: "how-many-pairs" }, { counts: [0] }, undefined), [
     "givens.counts: must hold at least 2",
-    "givens.counts[0]: must be from 1 to 12",
+    "givens.counts[0]: must be from 1 to 100",
   ]);
 });
 
@@ -231,7 +231,7 @@ test("pairs within one group, once in all or once from each side", () => {
   assert.deepEqual(told("how-many-pairs-within", { count: 3, eachWay: true }), { number: 6 });
   assert.deepEqual(
     enumerateSolver.check({ ask: "how-many-pairs-within" }, { count: 1, eachWay: 1 }, undefined),
-    ["givens.count: must be from 2 to 12", "givens.eachWay: must be true or false"],
+    ["givens.count: must be from 2 to 100", "givens.eachWay: must be true or false"],
   );
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs-within" }, { count: 4 }), [
     "scene.kind: how-many-pairs-within reads no scene; the statement tells it all",
@@ -494,12 +494,13 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
     refused({ kind: "groups", groups: [once("none", ["thing.scarf"])] }, { ask: "how-many-picks" }),
     ["groups: how-many-picks reads two or three groups"],
   );
-  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [6, 6, 2] }), [
-    "question.ask: 72 ways; how-many-picks counts at most 36",
+  assert.deepEqual(told("how-many-picks", { counts: [20, 10, 2] }), { number: 400 });
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [20, 7, 3] }), [
+    "question.ask: 420 ways; how-many-picks counts at most 400",
   ]);
-  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [7] }), [
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [21] }), [
     "givens.counts: must hold at least 2",
-    "givens.counts[0]: must be from 1 to 6",
+    "givens.counts[0]: must be from 1 to 20",
   ]);
   assert.deepEqual(
     refused(cards("1", "1", "12"), { ask: "how-many-numbers" }, { digits: [1, 2], repeat: 1 }),
@@ -535,7 +536,7 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
     ],
   );
   assert.deepEqual(refused(cards("5"), { ask: "how-many-numbers" }), [
-    "groups[0].items: how-many-numbers reads two to four cards",
+    "groups[0].items: how-many-numbers reads two to five cards",
   ]);
   assert.deepEqual(
     refused(
@@ -599,19 +600,19 @@ test("grade 3 counts the numbers of three places the cards make", () => {
       }
 });
 
-test("three places need three cards or a digit that stands again", () => {
+test("a number of three or four places needs as many cards or a digit that stands again", () => {
   const ask = { ask: "how-many-numbers" };
   const short =
     "givens.places: two cards make no number of three digits; givens.repeat lets a digit stand again";
   assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 3 }), [short]);
   assert.deepEqual(refused(cards("2", "5"), ask, { places: 3, repeat: false }), [short]);
-  assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 4 }), [
-    "givens.places: must be from 2 to 3",
+  assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 5 }), [
+    "givens.places: must be from 2 to 4",
   ]);
   assert.deepEqual(
-    refused(undefined, ask, { digits: [2, 5], keep: [{ "more-than": 1001 }, { parity: "both" }] }),
+    refused(undefined, ask, { digits: [2, 5], keep: [{ "more-than": 10001 }, { parity: "both" }] }),
     [
-      "givens.keep[0].more-than: must be from 0 to 1000",
+      "givens.keep[0].more-than: must be from 0 to 10000",
       "givens.keep[1].parity: must be one of even, odd",
     ],
   );
@@ -690,7 +691,6 @@ test("how-many-picks refuses pairs it cannot keep apart", () => {
     }),
     ["givens.never: leaves no way to take one thing from each group"],
   );
-  // The limit of 36 holds before the rule.
   const things = ["fruit.apple", "fruit.pear", "fruit.banana", "fruit.grapes"];
   const big = {
     kind: "groups",
@@ -700,9 +700,7 @@ test("how-many-picks refuses pairs it cannot keep apart", () => {
       once("none", ["thing.hat", "thing.scarf", "thing.cap"]),
     ],
   };
-  assert.deepEqual(refused(big, picks, { never: [["fruit.apple", "food.milk"]] }), [
-    "question.ask: 48 ways; how-many-picks counts at most 36",
-  ]);
+  assert.deepEqual(answer(big, picks, { never: [["fruit.apple", "food.milk"]] }), { number: 45 });
 });
 
 const locker = [
@@ -817,7 +815,7 @@ test("each clue keeps the numbers a list by hand keeps", () => {
 test("a clue that says nothing, says it twice or names no place of the number is refused", () => {
   const clued = (places: unknown, keep: unknown, ask = "largest-number") =>
     refused(undefined, { ask }, { places, keep });
-  assert.deepEqual(clued(4, [{ different: true }]), ["givens.places: must be from 1 to 3"]);
+  assert.deepEqual(clued(5, [{ different: true }]), ["givens.places: must be from 1 to 4"]);
   assert.deepEqual(clued(3, []), ["givens.keep: must hold at least 1"]);
   assert.deepEqual(clued(2, Array(6).fill({ different: true })), [
     "givens.keep: must hold at most 5",
@@ -856,18 +854,18 @@ test("a clue that says nothing, says it twice or names no place of the number is
   );
   assert.deepEqual(
     clued(3, [
-      { "digit-sum": 28 },
+      { "digit-sum": 37 },
       { different: false },
       { color: "red" },
       { odd: true },
       { place: "units", is: 3 },
     ]),
     [
-      "givens.keep[0].digit-sum: must be from 0 to 27",
+      "givens.keep[0].digit-sum: must be from 0 to 36",
       "givens.keep[1].different: must be true",
       "givens.keep[2]: a number is kept by a test of a number",
       'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"digit-sum"}, {"different"}, {"place"}',
-      "givens.keep[4].place: must be one of ones, tens, hundreds",
+      "givens.keep[4].place: must be one of ones, tens, hundreds, thousands",
     ],
   );
   assert.deepEqual(refused(snacks, { ask: "only-number" }, { places: 3, keep: locker }), [
@@ -898,9 +896,9 @@ test("how many times a digit, or every digit, is written from one number to anot
   assert.deepEqual(refused(undefined, ask, { from: 9, to: 8 }), [
     "givens.to: 8 is below givens.from, 9",
   ]);
-  assert.deepEqual(refused(undefined, ask, { from: 0, to: 1001, digit: 10 }), [
-    "givens.from: must be from 1 to 1000",
-    "givens.to: must be from 1 to 1000",
+  assert.deepEqual(refused(undefined, ask, { from: 0, to: 10001, digit: 10 }), [
+    "givens.from: must be from 1 to 10000",
+    "givens.to: must be from 1 to 10000",
     "givens.digit: must be from 0 to 9",
   ]);
   assert.deepEqual(refused(undefined, ask, { from: "A" }), [
@@ -937,11 +935,11 @@ test("in how many ways coins make an amount", () => {
         ]);
     }
   assert.deepEqual(
-    refused(undefined, { ask: "ways-to-pay" }, { coins: [5, 5, 101], amount: 201 }),
+    refused(undefined, { ask: "ways-to-pay" }, { coins: [5, 5, 10001], amount: 10001 }),
     [
-      "givens.coins[2]: must be from 1 to 100",
+      "givens.coins[2]: must be from 1 to 10000",
       "givens.coins[1]: the coin 5 is named twice",
-      "givens.amount: must be from 1 to 200",
+      "givens.amount: must be from 1 to 10000",
     ],
   );
   assert.deepEqual(refused(snacks, { ask: "ways-to-pay" }, { coins: [1, 2], amount: 3 }), [

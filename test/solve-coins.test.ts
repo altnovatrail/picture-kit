@@ -410,8 +410,8 @@ test("buy: a good twice, a pack, a tag of no number, too much and a wrong member
   assert.deepEqual(refused(tags("?", 5), cost(good(0), good(1))), [
     "question.buy[0].good: goods[0] has the price ?, not a whole number from 1 to 100000",
   ]);
-  assert.deepEqual(refused(tags(500, 1), cost(good(0, 2), good(1))), [
-    "question.buy: costs 1001, more than 1000",
+  assert.deepEqual(refused(tags(5000, 1), cost(good(0, 2), good(1))), [
+    "question.buy: costs 10001, more than 10000",
   ]);
   const pack = { kind: "coins", goods: [{ thing: "toy.baseball", count: 3, price: "12" }] };
   assert.deepEqual(refused(pack, cost(good(0))), [
@@ -451,8 +451,8 @@ test("impossible-price: the one price offered that the money does not pay exactl
     "the money pays none of 10, 17",
   ]);
   assert.deepEqual(refusedOffers(two, any, [{ number: 0 }, { undecided: true }, { number: 9 }]), [
-    "options[0]: impossible-price offers prices, each a whole number from 1 to 1000",
-    "options[1]: impossible-price offers prices, each a whole number from 1 to 1000",
+    "options[0]: impossible-price offers prices, each a whole number from 1 to 10000",
+    "options[1]: impossible-price offers prices, each a whole number from 1 to 10000",
   ]);
   assert.deepEqual(refused(undefined, any), [
     "scene: impossible-price reads a scene of coins, and the task has none",
@@ -529,11 +529,11 @@ test("least-cost: the least money for exactly so many things, singly and in pack
 test("least-cost: two things, one size twice, a tag of no number and money are refused", () => {
   const least = (things: unknown) => ({ ask: "least-cost", things });
   assert.deepEqual(refused(packs([1, 12]), least(1)), [
-    "question.things: must be from 2 to 20",
+    "question.things: must be from 2 to 100",
     "goods: least-cost compares two or three ways to buy one thing",
   ]);
-  assert.deepEqual(refused(packs([1, 2], [2, 3], [3, 4], [4, 5]), least(21)), [
-    "question.things: must be from 2 to 20",
+  assert.deepEqual(refused(packs([1, 2], [2, 3], [3, 4], [4, 5]), least(101)), [
+    "question.things: must be from 2 to 100",
     "goods: least-cost compares two or three ways to buy one thing",
   ]);
   assert.deepEqual(refused(packs([2, 12], [2, 11]), least(4)), [

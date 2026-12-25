@@ -58,7 +58,7 @@ export type ChainRef = number | string;
  *   writes; two that do, as "×2" and "double", are not told apart.
  * - `output` with `both: true`: what comes out of that same machine when
  *   givens.input, 0 to 99 999, goes in. Every operation a box can write —
- *   adding and taking away 1 to 1000, multiplying and dividing by 2 to 100
+ *   adding and taking away 1 to 10 000, multiplying and dividing by 2 to 100
  *   and the words — that fits both chains is run on it, and all must give
  *   the same number; one that cannot run on it leaves the answer open.
  *   `both` takes no chain and no times.

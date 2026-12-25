@@ -154,7 +154,7 @@ test("candidates that solve names become values; reasons leave a proof with none
 test("a question about balances that is wrong, or names a thing on no balance, is refused", () => {
   const s = scene({ left: [A], right: [B], tilt: "left" });
   assert.deepEqual(refused(s, { ask: "weighs", weight: 0 }), [
-    "question.weight: must be from 1 to 1000",
+    "question.weight: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(s, { ask: "heavier", a: C, b: "fruit.nothing" }), [
     "question.a: green ball C is on no balance",
@@ -168,7 +168,7 @@ test("a question about balances that is wrong, or names a thing on no balance, i
     "givens.weights: 1 weights for 2 different things",
   ]);
   assert.deepEqual(refused(s, { ask: "heaviest" }, { weights: [0, 2] }), [
-    "givens.weights[0]: must be from 1 to 1000",
+    "givens.weights[0]: must be from 1 to 10000",
   ]);
   assert.deepEqual(refused(s, { ask: "heaviest" }, []), ["givens: must be an object"]);
   const crowd = scene({
@@ -288,9 +288,9 @@ test("weight-of asked with no check before it says which weight it cannot read",
 
 test("weight-of refuses a weight written another way and what is on no balance", () => {
   const q = { ask: "weight-of", of: [A] };
-  for (const weight of ["200g", "0 g", "1001 g", "1.5 kg", "5", "200 ml"])
+  for (const weight of ["200g", "0 g", "10001 g", "1.5 kg", "5", "200 ml"])
     assert.deepEqual(refused(scene({ left: [A], right: [g(weight)], tilt: "level" }), q), [
-      'scales[0].right[0].weight: weight-of reads a whole number from 1 to 1000, a space, and g or kg, as "200 g"',
+      'scales[0].right[0].weight: weight-of reads a whole number from 1 to 10000, a space, and g or kg, as "200 g"',
     ]);
   assert.deepEqual(
     refused(

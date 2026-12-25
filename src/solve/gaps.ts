@@ -1,6 +1,6 @@
 import type { LineScene } from "../kinds/line.ts";
 import type { NecklaceScene } from "../kinds/necklace.ts";
-import { int, isObj, type Obj, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, type Obj, only, type Problems, wholeOf } from "../read.ts";
 import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
@@ -51,7 +51,7 @@ import { askOf, sceneless } from "./question.ts";
  *
  * gap-worth and reaches read a fence, a row or a strip, one necklace or
  * string — reaches no closed necklace —, or a log. On a line whose middle is
- * not shown a place goes up to 100, or up to the last point where a number
+ * not shown a place goes up to 10 000, or up to the last point where a number
  * past the middle tells its place. A number that a label, a card or a
  * thing's own label shows is its point's place, or the question is refused;
  * so are labels on the gaps, lengths and a whole length.
@@ -68,11 +68,11 @@ export type GapsQuestion =
 
 /**
  * What the statement tells besides the picture; which a question takes is in
- * GapsQuestion: gaps takes per, 1 to 100, and points, 2 to 20; points takes
- * gaps, 1 to 20, and to, a number of the line; cuts takes per, 1 to 100, and
- * pieces, 2 to 13; pieces takes cuts, 1 to 12; gap-worth takes from, worth, 1
- * to 1000, and to, two places or "round", all three told; reaches takes from,
- * worth and far, 1 to 1000, all three told.
+ * GapsQuestion: gaps takes per and points, from 2; points takes gaps, and to, a
+ * number of the line; cuts takes per, and pieces, 2 to 13; pieces takes cuts, 1
+ * to 12; gap-worth takes from, worth, and to, two places or "round", all three
+ * told; reaches takes from, worth and far, all three told. A number with no
+ * bound of its own here is a whole one up to 10 000.
  */
 export type GapsGivens = {
   per?: number;
@@ -108,7 +108,7 @@ const takes: Record<Ask, readonly (keyof GapsGivens)[]> = {
 };
 
 /** The furthest place gap-worth and reaches name on a line whose middle is not shown. */
-const farthest = 100;
+const farthest = largestNumber;
 
 /** The styles of line whose points have gaps between them. */
 const pointed = ["fence", "row", "belt"] as const;
@@ -158,8 +158,8 @@ export function necklaceFacts(s: NecklaceScene): string[] {
 
 /** amountOf reads a gap's label as the amount it stands for: "2 m", "3 min", "4". */
 function amountOf(label: string): number | undefined {
-  const m = /^(\d{1,3})(?: ?[A-Za-z]+)?$/.exec(label);
-  return m ? Number(m[1]) : undefined;
+  const m = /^(\d+)(?: ?[A-Za-z]+)?$/.exec(label);
+  return m ? wholeOf(m[1]!) : undefined;
 }
 
 /** labelled is the amount the labelled gaps of a line stand for, if any are labelled. */
@@ -178,8 +178,8 @@ function numbered(s: LineScene): number | undefined {
   const labels = s.labels;
   if (!labels || s.unseen === undefined) return undefined;
   const shown = drawn(s);
-  const last = Number(labels[shown - 1]);
-  if (!/^\d{1,2}$/.test(labels[shown - 1] ?? "") || last <= shown) return undefined;
+  const last = wholeOf(labels[shown - 1] ?? "");
+  if (last === undefined || last <= shown) return undefined;
   const fits = labels.every(
     (l, i) => l === "" || l === String(i < s.unseen! ? i + 1 : last - (shown - 1 - i)),
   );
@@ -195,15 +195,15 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
   only(givens, takes[ask], "givens", problems, `the givens of ${ask}`);
   if (ask === "gap-worth" || ask === "reaches") {
     // The pairs of places are read against the scene, which has the places.
-    int(givens.worth, "givens.worth", problems, 1, 1000);
-    if (ask === "reaches") int(givens.far, "givens.far", problems, 1, 1000);
+    int(givens.worth, "givens.worth", problems, 1, largestNumber);
+    if (ask === "reaches") int(givens.far, "givens.far", problems, 1, largestNumber);
     return givens;
   }
   const limits: Record<string, [number, number]> = {
-    per: [1, 100],
-    points: [2, 20],
-    gaps: [1, 20],
-    to: [0, 999],
+    per: [1, largestNumber],
+    points: [2, largestNumber],
+    gaps: [1, largestNumber],
+    to: [0, largestNumber],
     pieces: [2, 13],
     cuts: [1, 12],
   };
@@ -351,8 +351,8 @@ function numbersAt(s: GapsScene, i: number): { value: number; path: string }[] {
 
 /**
  * lastPlace is the last place that a pair may name: the last point, a log's pieces, or, on a line
- * whose middle is not shown, the last point as a number past the middle tells it, 100 where none
- * does. It records each number a point shows that is not its place.
+ * whose middle is not shown, the last point as a number past the middle tells it, the furthest one
+ * where none does. It records each number a point shows that is not its place.
  */
 function lastPlace(s: GapsScene, problems: Problems): number {
   if (s.kind === "line" && s.style === "log") return s.count! + 1;

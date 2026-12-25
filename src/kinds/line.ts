@@ -2,11 +2,22 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+  wholeOf,
+} from "../read.ts";
 import { colorsRu, counted, type Noun, noun } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, isLong, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, capital } from "../words.ts";
 
 /**
@@ -95,7 +106,16 @@ const narrowTag = 17;
 const thingSize = 46;
 /** How far left of its middle a flag's pole meets the ground, as a share of its size. */
 const flagPole = 0.33;
+/** The most characters of a point's label, and of what a gap or the whole is worth. */
 const labelMost = 6;
+const gapMost = 8;
+/** The most things of a row with a card of four digits or more: a longer one shrinks them too far. */
+const rowOfLong = 8;
+/** The most characters of a jump's label, and of a label under a tick or a step that is no number. */
+const jumpMost = 6;
+const tickMost = 3;
+/** The room of a number line between two ticks, in pixels: what it is drawn at, and the longest line. */
+const tickRoom = { prefer: 56, most: 560 };
 
 /** points is how many points the line has: posts, things, cuts, ticks, steps or holes. */
 function points(scene: LineScene): number {
@@ -196,14 +216,46 @@ function checkLabels(
   how: number,
   most: number,
   problems: Problems,
+  numbers = false,
 ): void {
   const items = list(value, path, problems, how, how);
   if (Array.isArray(value) && value.length !== how)
     problems.push(`${path}: must hold exactly ${how}, one for each, "" for none`);
   items.forEach((l, i) => {
-    if (l === "") return;
+    if (l === "" || (numbers && typeof l === "string" && wholeOf(l) !== undefined)) return;
     text(l, `${path}[${i}]`, problems, most);
   });
+}
+
+/** tickLabels are the labels under the ticks of a number line: the scene's own, or the numbers. */
+function tickLabels(scene: LineScene): string[] {
+  return Array.from(
+    { length: points(scene) },
+    (_, i) => scene.labels?.[i] ?? String(valueAt(scene, i)),
+  );
+}
+
+const tickStep = (p: number) => Math.min(tickRoom.prefer, tickRoom.most / (p - 1));
+
+/** ems is the width two neighbouring labels take between their ticks, half of each, in letters' sizes. */
+const ems = (a: string, b: string) => (textWidth(a, 1) + textWidth(b, 1)) / 2;
+
+/**
+ * checkTicks refuses numbers of four digits or more whose ticks stand so close that the numbers
+ * would touch in the size a narrow sheet writes them.
+ */
+function checkTicks(scene: LineScene, problems: Problems): void {
+  const labels = tickLabels(scene);
+  const step = tickStep(labels.length);
+  const near = labels.findIndex((l, i) => {
+    const next = labels[i + 1];
+    if (!l || !next || Math.max(l.length, next.length) <= tickMost) return false;
+    return ems(l, next) * narrowTag + 5 > step;
+  });
+  if (near >= 0)
+    problems.push(
+      `count: "${labels[near]}" and "${labels[near + 1]}" would touch under ${labels.length} ticks; draw fewer, or label fewer`,
+    );
 }
 
 // --- drawing helpers ---------------------------------------------------------
@@ -593,12 +645,9 @@ function drawBelt(scene: LineScene, pen: Pen): Drawn {
 
 function drawNumbers(scene: LineScene, pen: Pen): Drawn {
   const p = points(scene);
-  const labels = Array.from(
-    { length: p },
-    (_, i) => scene.labels?.[i] ?? String(valueAt(scene, i)),
-  );
+  const labels = tickLabels(scene);
   const widest = Math.max(...labels.map((l) => [...l].length));
-  const wide = Math.min(56, 560 / (p - 1));
+  const wide = tickStep(p);
   // A narrow sheet takes the marks as close as labels of the size of a point's keep apart.
   const jumps = scene.jumps ?? [];
   const marks = scene.marks ?? [];
@@ -629,7 +678,12 @@ function drawNumbers(scene: LineScene, pen: Pen): Drawn {
   const rise = (dx: number) => Math.max(arcHeight(dx), markRoom + 10);
   const lift = Math.max(markRoom, ...ahead.map((j) => rise(at(j.to) - at(j.from))));
   const y = margin + (ahead.length > 0 ? lift + 30 : markRoom) + 8;
-  const size = Math.max(14, Math.min(18, (step - 6) / (widest * 0.6)));
+  // Of numbers of four digits or more one alone may be the widest, as 10000 ends a line of thousands.
+  const letters =
+    widest > tickMost
+      ? Math.max(...labels.map((l, i) => (l && labels[i + 1] ? ems(l, labels[i + 1]!) : 1)))
+      : widest * 0.6;
+  const size = Math.max(14, Math.min(18, (step - 6) / letters));
   pen.el("path", {
     d: `M${n(xs[0]! - 18)} ${n(y)}H${n(xs.at(-1)! + 24)}`,
     stroke: ink,
@@ -916,7 +970,7 @@ function describeRu(s: LineScene, tongue: Tongue): string {
           )}.`
         : "";
       const shown = changed.length
-        ? ` Написано: ${Array.from({ length: p }, (_, i) => s.labels?.[i] ?? String(valueAt(s, i)))
+        ? ` Написано: ${tickLabels(s)
             .map((l) => (l ? own(l) : "пусто"))
             .join(", ")}.`
         : "";
@@ -991,6 +1045,10 @@ export const line: Kind = {
       things.forEach((t, i) => {
         checkThing(t, `things[${i}]`, problems);
       });
+      if (things.length > rowOfLong && things.some((t) => isObj(t) && isLong(t.card)))
+        problems.push(
+          `things: a row with a card of four digits or more holds at most ${rowOfLong}, to be read on a phone`,
+        );
       p = things.length;
       if (p < 2 || p > rowMost) return;
     } else {
@@ -1005,11 +1063,12 @@ export const line: Kind = {
         scene.labels,
         "labels",
         p,
-        style === "stairs" || style === "numbers" ? 3 : labelMost,
+        style === "stairs" || style === "numbers" ? tickMost : labelMost,
         problems,
+        style === "numbers",
       );
     if (scene.gaps !== undefined && takes.includes("gaps"))
-      checkLabels(scene.gaps, "gaps", g, labelMost, problems);
+      checkLabels(scene.gaps, "gaps", g, gapMost, problems);
     if (scene.total !== undefined && takes.includes("total"))
       text(scene.total, "total", problems, 8);
     if (scene.color !== undefined && takes.includes("color") && !isColor(scene.color))
@@ -1022,7 +1081,7 @@ export const line: Kind = {
       if (Array.isArray(scene.lengths) && scene.lengths.length !== g)
         problems.push(`lengths: must hold exactly ${g}, one for each gap`);
       lengths.forEach((l, i) => {
-        int(l, `lengths[${i}]`, problems, 1, 100);
+        int(l, `lengths[${i}]`, problems, 1, largestNumber);
       });
       if (
         problems.length === before &&
@@ -1063,12 +1122,14 @@ export const line: Kind = {
       }
     }
     if (style === "numbers") {
-      const start = scene.start === undefined ? 0 : int(scene.start, "start", problems, 0, 999);
-      const by = scene.by === undefined ? 1 : int(scene.by, "by", problems, 1, 100);
-      if (start + (p - 1) * by > 999)
+      const start =
+        scene.start === undefined ? 0 : int(scene.start, "start", problems, 0, largestNumber);
+      const by = scene.by === undefined ? 1 : int(scene.by, "by", problems, 1, largestNumber);
+      if (start + (p - 1) * by > largestNumber)
         problems.push(
-          `count: the last tick would be ${start + (p - 1) * by}; numbers go up to 999`,
+          `count: the last tick would be ${start + (p - 1) * by}; numbers go up to ${largestNumber}`,
         );
+      if (problems.length === 0) checkTicks(typed, problems);
     }
     const isTick = (v: unknown, path: string): boolean => {
       if (style === "numbers") {
@@ -1099,7 +1160,16 @@ export const line: Kind = {
         only(j, ["from", "to", "label"], path, problems);
         const ok = isTick(j.from, `${path}.from`) && isTick(j.to, `${path}.to`);
         if (ok && j.from === j.to) problems.push(`${path}.to: must differ from from`);
-        if (j.label !== undefined) text(j.label, `${path}.label`, problems, 4);
+        if (j.label === undefined) return;
+        const label = text(j.label, `${path}.label`, problems, jumpMost);
+        // Two jumps side by side keep their labels apart: a long one is no wider than its jump.
+        if (!ok || label.length <= 4) return;
+        const step = style === "numbers" ? tickStep(p) : room.row.least;
+        const ticks =
+          Math.abs((j.to as number) - (j.from as number)) /
+          (style === "numbers" ? (typed.by ?? 1) : 1);
+        if (textWidth(label, narrowTag) > step * ticks)
+          problems.push(`${path}.label: "${label}" is wider than its jump; write it shorter`);
       });
     }
     if (scene.marks !== undefined && takes.includes("marks")) {
@@ -1179,7 +1249,7 @@ export const line: Kind = {
             )}.`
           : "";
         const shown = changed.length
-          ? ` Written: ${Array.from({ length: p }, (_, i) => s.labels?.[i] ?? String(valueAt(s, i)))
+          ? ` Written: ${tickLabels(s)
               .map((l) => l || "blank")
               .join(", ")}.`
           : "";

@@ -1,6 +1,6 @@
 import { type MagicScene, magicLines } from "../kinds/magic.ts";
 import { contentOf, type Entry, numberOf } from "../kinds/magic-parts.ts";
-import { int, isObj, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, only, type Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
 import { thingKey } from "../things.ts";
 import { noScene, type Proof, type Solver, several, solved, unsolved } from "./proof.ts";
@@ -21,7 +21,8 @@ import { askOf, sceneless } from "./question.ts";
  * whole number from 0, so every open place must lie on a line whose sum is
  * known — given, or shown by a line of numbers alone — and is never larger
  * than it. The solver tries every way to fill the open places, place by
- * place, pruning a line that passes its sum, and keeps each filling under
+ * place, one that ends a line by the number the line lacks and first,
+ * pruning a line that passes its sum, and keeps each filling under
  * which every line adds up, which passes the kind's own check of facts too;
  * the search stops after 1000000 tries. The answer is proved when every
  * filling gives the asked place one number; when they give it more, those
@@ -31,11 +32,12 @@ import { askOf, sceneless } from "./question.ts";
  * sum of the two circles beside it, the corners, and slot asks a circle or a
  * box, with no givens. The circles take whole numbers from 0, every number
  * the boxes shown allow, places with the same text or thing one number; the
- * boxes that show none follow, and a figure that only a box over 1000 fills
- * has no answer. An empty circle beside no box that shows a number is
+ * boxes that show none follow, and a figure that only a box over 10 000
+ * fills has no answer. An empty circle beside no box that shows a number is
  * refused. The answer is proved when every filling gives the asked place one
  * number, though the circles may take many; when fillings give it more, at
- * most the ten smallest are the candidates.
+ * most the ten smallest are the candidates. This search stops after
+ * 2000000 tries.
  */
 export type MagicQuestion = { ask: "slot" };
 
@@ -86,7 +88,7 @@ function check(question: unknown, givens: unknown, scene: MagicScene | undefined
     if (!isObj(givens)) problems.push("givens: must be an object");
     else {
       only(givens, ["sum"], "givens", problems, "the givens of a magic figure");
-      if (givens.sum !== undefined) int(givens.sum, "givens.sum", problems, 0, 9999);
+      if (givens.sum !== undefined) int(givens.sum, "givens.sum", problems, 0, 99999);
     }
   }
   const read = askOf(question, members, problems);
@@ -146,8 +148,11 @@ const ringOf = (scene: MagicScene): Side[] =>
     return { a, box, b, shown: numberOf(scene.slots[box]!) };
   });
 
-/** The most a box of a ring of neighbours holds. */
-const boxMost = 1000;
+type Found = { answers: Map<number, number[]>; stopped: boolean };
+
+/** The most a box of a ring of neighbours holds, and how many tries its search stops after. */
+const boxMost = largestNumber;
+const ringTries = 2000000;
 
 /**
  * ringFillings finds every filling of a ring of neighbours and gives each number of the asked place
@@ -155,7 +160,7 @@ const boxMost = 1000;
  * the one before it through a box that shows its number, so only one circle of each run of such
  * boxes is tried; as every empty circle stands beside one, a square has at most two runs.
  */
-function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
+function ringFillings(scene: MagicScene, asked: number): Found {
   const sides = ringOf(scene);
   const circles = scene.slots.flatMap((_, i) => (i % 2 === 0 ? [i] : []));
   const value: (number | undefined)[] = scene.slots.map((e, i) =>
@@ -163,7 +168,9 @@ function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
   );
   const ties = scene.slots.map(tieOf);
   const tied = ties.flatMap((t, i) => (t !== undefined && ties.indexOf(t) < i ? [i] : []));
-  const out = new Map<number, number[]>();
+  const answers = new Map<number, number[]>();
+  const out: Found = { answers, stopped: false };
+  let left = ringTries;
   const keep = () => {
     const filled = value.map((v) => v ?? 0);
     for (const s of sides) {
@@ -172,7 +179,7 @@ function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
     }
     if (tied.some((i) => filled[i] !== filled[ties.indexOf(ties[i])])) return;
     const answer = filled[asked]!;
-    if (!out.has(answer) || !inBounds(out.get(answer)!)) out.set(answer, filled);
+    if (!answers.has(answer) || !inBounds(answers.get(answer)!)) answers.set(answer, filled);
   };
   const go = (): void => {
     const open = circles.filter((i) => value[i] === undefined);
@@ -194,7 +201,11 @@ function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
     const i = open[0]!;
     const beside = sides.filter((s) => (s.a === i || s.b === i) && s.shown !== undefined);
     const most = Math.min(...beside.map((s) => s.shown!));
-    for (let v = 0; v <= most; v++) {
+    for (let v = 0; v <= most && !out.stopped; v++) {
+      if (--left < 0) {
+        out.stopped = true;
+        break;
+      }
       value[i] = v;
       go();
     }
@@ -207,7 +218,8 @@ function ringFillings(scene: MagicScene, asked: number): Map<number, number[]> {
 const inBounds = (values: readonly number[]) => values.every((v) => v <= boxMost);
 
 function solveRing(scene: MagicScene, reads: string[]): Proof {
-  const found = ringFillings(scene, asksOf(scene)[0]!);
+  const { answers: found, stopped } = ringFillings(scene, asksOf(scene)[0]!);
+  if (stopped) return unsolved(`the search stopped after ${ringTries} tries`, reads);
   // Every filling found holds by the kind's own check of facts, as a check of the solver itself.
   const told = [...found.keys()]
     .filter((a) => checkScene({ ...scene, facts: { values: found.get(a) } }).length === 0)
@@ -219,8 +231,6 @@ function solveRing(scene: MagicScene, reads: string[]): Proof {
   if (told.length > 1) return several(told, "the figure allows for the place asked each of", reads);
   return solved({ number: told[0]! }, reads);
 }
-
-type Found = { answers: Map<number, number[]>; stopped: boolean };
 
 /** fillings tries every way to fill the open places and gives each number of the asked place with a filling. */
 function fillings(scene: MagicScene, givens: MagicGivens, asked: number): Found {
@@ -254,25 +264,32 @@ function fillings(scene: MagicScene, givens: MagicGivens, asked: number): Found 
       empty[l]! -= sign;
     }
   };
-  const go = (p: number): void => {
-    if (p === open.length) {
+  /** lacks is what the one open place of a line of known sum must hold, a place's on any such line. */
+  const lacks = (i: number): number | undefined => {
+    const l = on[i]!.find((k) => empty[k] === 1 && (sums[k] ?? one) !== undefined);
+    return l === undefined ? undefined : (sums[l] ?? one)! - total[l]!;
+  };
+  const go = (places: readonly number[]): void => {
+    if (places.length === 0) {
       const answer = value[asked]!;
       if (!out.answers.has(answer)) out.answers.set(answer, [...value]);
       return;
     }
-    const i = open[p]!;
+    const i = places.find((k) => lacks(k) !== undefined) ?? places[0]!;
+    const only = lacks(i);
+    const rest = places.filter((k) => k !== i);
     const tie = ties[i];
     const held = tie === undefined ? undefined : tied.get(tie);
     const choices: [number, number | undefined][] = pool
       ? pool.flatMap((card, c): [number, number | undefined][] =>
           used![c] || pool.slice(0, c).some((d, b) => !used![b] && d === card) ? [] : [[card, c]],
         )
-      : Array.from({ length: bound(i) + 1 }, (_, v): [number, number | undefined] => [
-          v,
+      : Array.from({ length: only === undefined ? bound(i) + 1 : 1 }, (_, v) => [
+          only ?? v,
           undefined,
         ]);
     for (const [v, c] of choices) {
-      if (held && held[0] !== v) continue;
+      if ((held && held[0] !== v) || (only !== undefined && only !== v) || v < 0) continue;
       if (--left < 0) {
         out.stopped = true;
         return;
@@ -289,7 +306,7 @@ function fillings(scene: MagicScene, givens: MagicGivens, asked: number): Found 
         const full = on[i]!.find((l) => empty[l] === 0);
         if (full !== undefined) one = total[full];
       }
-      if (fits(i)) go(p + 1);
+      if (fits(i)) go(rest);
       one = before;
       if (tie !== undefined) {
         const h = tied.get(tie)!;
@@ -300,7 +317,7 @@ function fillings(scene: MagicScene, givens: MagicGivens, asked: number): Found 
       if (out.stopped) return;
     }
   };
-  go(0);
+  go(open);
   return out;
 }
 
