@@ -827,3 +827,37 @@ test("a length is a train's alone, on a road that holds it", () => {
   });
   assert.deepEqual(refuse(fits), []);
 });
+
+test("the words of two who go one way from one place stand one just over the other, off the place", () => {
+  const two = (more: Obj = {}): Obj => ({
+    kind: "motion",
+    track: "ring",
+    unit: "m",
+    rate: "each",
+    per: "min",
+    length: 900,
+    places: [{ at: 0, label: "S", thing: "nature.fir" }],
+    movers: [
+      { thing: "animal.horse", from: "S", way: "clockwise", speed: 110 },
+      { thing: "animal.sheep", from: "S", way: "clockwise", speed: 60 },
+    ],
+    ...more,
+  });
+  const rows = (scene: Obj) =>
+    [...paint(scene).svg.matchAll(/<text x="[-\d.]+" y="([-\d.]+)"[^>]*>\d+ m each minute</g)].map(
+      (m) => Number(m[1]),
+    );
+  for (const scene of [
+    two(),
+    two({
+      places: [
+        { at: 0, label: "S" },
+        { at: 180, label: "M" },
+      ],
+      spans: [{ from: "S", to: "M" }],
+    }),
+  ]) {
+    const [inner, outer] = rows(scene) as [number, number];
+    assert.ok(inner - outer >= 20 && inner - outer < 24, `${inner - outer}`);
+  }
+});

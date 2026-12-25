@@ -803,3 +803,29 @@ test('a Russian "не" lets go of a run that is wider than its sign, and the sig
   assert.deepEqual(check(scene, { lang: "ru" }), []);
   assert.match(render(scene, noto, { lang: "ru" }).svg, />в сундуке 1\.</);
 });
+
+test("a sign another sign speaks of says from which box it is above or below, in the words alone", () => {
+  const four = (of: string): SignsScene => ({
+    kind: "signs",
+    look: "boxes",
+    layout: "grid",
+    columns: 2,
+    rule: "one-true",
+    prize: "thing.teapot",
+    items: [
+      { label: "1", says: { prize: "below" } },
+      { label: "2", says: { or: [{ is: "liar", of }, { prize: "here" }] } },
+      { label: "3", says: { and: [{ prize: "not-here" }, { prize: "not-in", at: "4" }] } },
+      { label: "4", says: { prize: "in", at: "3" } },
+    ],
+  });
+  const about = four("1") as unknown as Obj;
+  assert.match(
+    signs.describe(about),
+    /The sign on box 1 says: "The teapot is in the box below this one\." The sign on box 2 says: "The sign on box 1 is false,/,
+  );
+  const drawnOn = drawnWords(drawn(about).svg).join(" ");
+  assert.match(drawnOn, /below\./);
+  assert.doesNotMatch(drawnOn, /this one/);
+  assert.match(signs.describe(four("4") as unknown as Obj), /The teapot is in the box below\."/);
+});

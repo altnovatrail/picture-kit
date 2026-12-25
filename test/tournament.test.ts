@@ -542,3 +542,37 @@ test("a team's label longer in Russian is refused with its path, and so is a tab
     /^teams: the table is \d+ px wide, more than 640; give the teams shorter labels$/,
   );
 });
+
+test("a table of people still playing calls them no teams, and tells of a draw only where one shows", () => {
+  const three = (last: "W" | "D" | null, more: Obj = {}): Obj => ({
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "results",
+    teams: ["Ravi", "Noor", "Kian"],
+    cells: [
+      [null, "W", null],
+      ["L", null, last],
+      [null, last === "W" ? "L" : last, null],
+    ],
+    playing: true,
+    ...more,
+  });
+  assert.deepEqual(refuse(three(null)), []);
+  assert.equal(
+    describe(three(null)),
+    "A round-robin table of three: Ravi, Noor and Kian; each plays each of the others once. An empty cell is a game not played yet. Each cell shows how the one named in its row did against the one named in its column: W for a win and L for a loss. Row Ravi: W against Noor and empty against Kian. Row Noor: L against Ravi and empty against Kian. Row Kian: every cell empty.",
+  );
+  assert.match(describe(three("D")), /: W for a win, D for a draw, L for a loss\. /);
+  const ru: Say = { lang: "ru" };
+  assert.match(
+    describe(three(null), ru),
+    /, 3 участника: «Рави», «Нура» и «Киан»\. Каждый участник играет с каждым другим один раз\. .* В — выиграл, П — проиграл\. /,
+  );
+  assert.match(describe(three("D"), ru), / В — выиграл, Н — ничья, П — проиграл\. /);
+  // Teams, and a table that shows points or is over, keep the whole rule.
+  for (const scene of [
+    three(null, { teams: ["Owls", "Foxes", "Seals"] }),
+    { ...three("W"), playing: undefined },
+  ])
+    assert.match(describe(scene), /A win gives 3 points, a draw 1 and a loss 0\./);
+});

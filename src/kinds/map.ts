@@ -6,7 +6,7 @@ import { int, isObj, list, type Obj, only, type Problems, text } from "../read.t
 import { counted, noun } from "../ru.ts";
 import { type ColorName, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, lettersWidth, type Thing, wordOf } from "../things.ts";
 
 /**
  * A map: places at the crossings of a grid, each a dot, a labelled circle or
@@ -71,6 +71,19 @@ function labelOutside(place: Place): boolean {
   return (place.look ?? "circle") !== "circle";
 }
 
+const tagSize = 16;
+const tagHigh = 24;
+
+/**
+ * tagWide is how wide the box of a label is: as wide as a guess of the label's width asks, and
+ * wider for a name of wide letters, as "snowman", that would run over the box's frame.
+ */
+function tagWide(label: string): number {
+  const width = Math.max(label === "?" ? 26 : 0, textWidth(label, tagSize) + 10);
+  const letters = lettersWidth(label) * tagSize;
+  return letters + 2 > width ? letters + 10 : width;
+}
+
 type Spot = { x: number; y: number; w: number };
 
 /**
@@ -85,7 +98,7 @@ function labelSpot(
   name: string,
 ): Spot | undefined {
   if (!labelOutside(place)) return undefined;
-  const w = textWidth(name, 16) + 10;
+  const w = tagWide(name);
   const r = radius(place);
   const here = grid(place);
   const ways = roads
@@ -142,9 +155,6 @@ function same(a: Road, from: string, to: string): boolean {
 /** The longest label of a road, and the longest that any road with a label has room for. */
 const roadLabelMost = 8;
 const roadLabelSure = 6;
-const tagSize = 16;
-const tagHigh = 24;
-const tagWide = (label: string) => Math.max(label === "?" ? 26 : 0, textWidth(label, tagSize) + 10);
 
 /**
  * tagFits tells whether the tag of a long label leaves some of its road in sight, whose places

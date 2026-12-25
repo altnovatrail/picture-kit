@@ -1512,14 +1512,47 @@ function drawInk(pen: Pen, i: Ink, dx: number, dy: number): void {
   for (const t of i.texts) drawText(pen, t, dx, dy);
 }
 
-/** drawTicks draws a tick across the middle of each side of a square part. */
-function drawTicks(pen: Pen, x: number, y: number, side: number): void {
+/** The most of the side of a square part its area may take with the ticks of its sides beside it. */
+const besideTicks = 2 / 3;
+
+/** Full is the area of a square part that fills it from side to side, and the part's place down. */
+type Full = { label: Box; top: number; side: number };
+
+/** fullOf lists the areas that leave the ticks of their parts' sides no room beside them. */
+function fullOf(s: RectsScene, layout: Layout): Full[] {
+  return (s.parts ?? []).flatMap((p, i) => {
+    if (!p.square || p.area === undefined) return [];
+    const side = p.at[2] * layout.unit;
+    const wide = textWidth(areaText(s, p.area), labelSize);
+    if (wide <= besideTicks * side) return [];
+    const label = layout.boxes.find(
+      (b) => b.path === `parts[${i}]` && Math.abs(b.box.w - wide - 6) < 0.01,
+    );
+    return label ? [{ label: label.box, top: p.at[1] * layout.unit, side }] : [];
+  });
+}
+
+const beside = (y: number, { label }: Full) => y > label.y && y < label.y + label.h;
+
+/**
+ * lowOf is how far down the left and the right side of each square part its tick stands, 1 for the
+ * whole side: in the middle, but where an area fills its part there, off that line in every part,
+ * so that no tick beside the number is read as its minus.
+ */
+const lowOf = (full: readonly Full[]): number =>
+  [1 / 2, 3 / 4, 1 / 4].find((low) => full.every((f) => !beside(f.top + low * f.side, f))) ?? 1 / 2;
+
+/**
+ * drawTicks draws a tick across each side of a square part: in the middle of the top and the
+ * bottom, and low of the way down the left and the right.
+ */
+function drawTicks(pen: Pen, x: number, y: number, side: number, low: number): void {
   const t = 6;
   const d = [
     [x + side / 2, y - t, x + side / 2, y + t],
     [x + side / 2, y + side - t, x + side / 2, y + side + t],
-    [x - t, y + side / 2, x + t, y + side / 2],
-    [x + side - t, y + side / 2, x + side + t, y + side / 2],
+    [x - t, y + side * low, x + t, y + side * low],
+    [x + side - t, y + side * low, x + side + t, y + side * low],
   ]
     .map(([a, b, c, e]) => `M${n(a!)} ${n(b!)}L${n(c!)} ${n(e!)}`)
     .join("");
@@ -1533,25 +1566,36 @@ const wholeTicks = (s: RectsScene) => ((s.parts ?? []).some((p) => p.square) ? 2
  * tickAt is where the ticks of a square whole stand along its top and bottom, axis 0, or its left
  * and right, axis 1, in squares of the grid: at the middle, or beside it where a cut meets one of
  * the two sides there or a square part has a tick of its own, so that no tick is taken for the end
- * of a cut or for a part's. Cuts and the parts' ticks stand at halves of a square, so a quarter is
- * always free.
+ * of a cut or for a part's, which stands low of the way along a part's side. Cuts and the parts'
+ * ticks in the middle of a side stand at halves of a square, so a quarter is then free; where they
+ * stand lower, a half or a quarter beside the middle is. No tick stands where clear says a label does.
  */
-function tickAt(s: RectsScene, axis: 0 | 1): number {
+function tickAt(
+  s: RectsScene,
+  axis: 0 | 1,
+  low = 1 / 2,
+  clear: (x: number) => boolean = () => true,
+): number {
   const [size] = sizeOf(s);
   const taken = (s.parts ?? []).flatMap(({ at, square }) => {
-    const [near, low] = [at[axis], at[1 - axis]!];
-    if (low > 0 && low + at[3 - axis]! < size) return [];
+    const [near, edge] = [at[axis], at[1 - axis]!];
+    if (edge > 0 && edge + at[3 - axis]! < size) return [];
     const far = near + at[axis + 2]!;
-    return square ? [near, far, (near + far) / 2] : [near, far];
+    return square ? [near, far, near + (far - near) * low] : [near, far];
   });
   const middle = size / 2;
-  const free = [middle, middle - 0.5, middle + 0.5].find((x) => !taken.includes(x));
-  return free ?? middle - 0.25;
+  const free = [0, -0.5, 0.5, -0.25, 0.25]
+    .map((off) => middle + off)
+    .find((x) => !taken.includes(x) && clear(x));
+  return free ?? middle;
 }
 
 /** drawWholeTicks draws the ticks across the sides of a whole that is a square. */
-function drawWholeTicks(pen: Pen, s: RectsScene, u: number, dx: number, dy: number): void {
-  const places = [tickAt(s, 0) * u, tickAt(s, 1) * u];
+function drawWholeTicks(pen: Pen, s: RectsScene, layout: Layout, dx: number, dy: number): void {
+  const u = layout.unit;
+  const full = fullOf(s, layout);
+  const clear = (y: number) => !full.some((f) => beside(y * u, f));
+  const places = [tickAt(s, 0) * u, tickAt(s, 1, lowOf(full), clear) * u];
   const count = wholeTicks(s);
   const side = sizeOf(s)[0] * u;
   const t = 6;
@@ -1634,8 +1678,9 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
   if (overlap)
     for (const p of s.parts ?? [])
       pen.el("rect", { ...rect(p), fill: "none", stroke: ink, "stroke-width": outline });
+  const low = lowOf(fullOf(s, layout));
   for (const p of s.parts ?? [])
-    if (p.square) drawTicks(pen, dx + p.at[0] * u, dy + p.at[1] * u, p.at[2] * u);
+    if (p.square) drawTicks(pen, dx + p.at[0] * u, dy + p.at[1] * u, p.at[2] * u, low);
   if (!(overlap && s.frame))
     pen.el("path", {
       d: outlinePath(shapeOf(s), u, dx, dy),
@@ -1645,7 +1690,7 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
       "stroke-linecap": "round",
       class: "outline",
     });
-  if (s.whole?.square) drawWholeTicks(pen, s, u, dx, dy);
+  if (s.whole?.square) drawWholeTicks(pen, s, layout, dx, dy);
   drawInk(pen, layout, dx, dy);
   return { width: layout.bounds.w + 2 * margin, height: layout.bounds.h + 2 * margin };
 }

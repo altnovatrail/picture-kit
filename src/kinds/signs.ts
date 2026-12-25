@@ -1469,6 +1469,24 @@ function sayLayout(s: SignsScene): string {
   return `${head} in ${rows} rows of ${c}. ${lines.join(" ")}`;
 }
 
+/** spokenOf tells whether a sentence of another sign speaks of the sign of an item by its label. */
+function spokenOf(s: SignsScene, label: string): boolean {
+  return sentencesOf(s).some((x) => "is" in x && x.of === label);
+}
+
+/**
+ * fromThisOne words a sign that says "the box below" as "the box below this one". Where another sign
+ * speaks of it, whoever hears the words takes "below" from that other sign, as nobody who sees the
+ * signs does.
+ */
+function fromThisOne(s: SignsScene, item: SignsItem, said: string): string {
+  if (!spokenOf(s, item.label)) return said;
+  return said.replaceAll(
+    new RegExp(`\\b(${nounOf(s)}|sign) (above|below)\\b`, "g"),
+    "$1 $2 this one",
+  );
+}
+
 function sayStatements(s: SignsScene): string[] {
   if (s.all) return [`Each one says: "${wordsOf(s, s.all)}"`];
   return s.items.map((item, i) => {
@@ -1477,7 +1495,7 @@ function sayStatements(s: SignsScene): string[] {
       .join(" ");
     return lookOf(s) === "people"
       ? `${item.label} says: "${said}"`
-      : `The sign on ${itemName(s, item.label)} says: "${said}"`;
+      : `The sign on ${itemName(s, item.label)} says: "${fromThisOne(s, item, said)}"`;
   });
 }
 

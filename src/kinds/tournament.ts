@@ -2,6 +2,7 @@ import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
+import { names } from "../names.ts";
 import { objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { type Obj, only, type Problems } from "../read.ts";
@@ -302,13 +303,27 @@ const sayValue = (v: Cell | undefined): string =>
 const toCome = (s: TournamentScene): boolean =>
   s.playing === true && s.cells.some((row, i) => row.some((c, j) => i !== j && c === null));
 
+/**
+ * ofPeople tells whether the table of a tournament that still goes on names people, not teams: they
+ * may play chess, row or lead a team, so the words call them nothing. What such a table shows is
+ * who won, and the words tell no more: not the points of its rule, and a draw only where one shows.
+ */
+const ofPeople = (s: TournamentScene): boolean =>
+  s.playing === true &&
+  s.show === "results" &&
+  s.teams.every((t) => Object.hasOwn(names, labelOf(t)));
+
+const hasDraw = (s: TournamentScene): boolean => s.cells.some((row) => row.includes("D"));
+
 function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as unknown as TournamentScene;
   if (tongue.lang === "ru") return describeRu(s, tongue);
   const labels = s.teams.map((t) => labelOf(t));
   const open = toCome(s);
+  const people = ofPeople(s);
+  const [team, other] = people ? ["", "of the others"] : [" team", "other team"];
   const out: string[] = [
-    `A round-robin table of ${counted[s.teams.length]} teams, ${listOf(labels)}: each team ${open ? "plays" : "played"} each other team once.`,
+    `A round-robin table of ${counted[s.teams.length]}${people ? ":" : " teams,"} ${listOf(labels)}${people ? ";" : ":"} each${team} ${open ? "plays" : "played"} each ${other} once.`,
     ...(open ? ["An empty cell is a game not played yet."] : []),
   ];
   const pictures = s.teams.flatMap((t) =>
@@ -323,7 +338,11 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   if (colored.length > 0) out.push(`The name is coloured: ${listOf(colored)}.`);
   if (s.sport !== undefined)
     out.push(`The corner of the table shows ${article(objects[s.sport]!.word)}.`);
-  out.push(sayRule(s), sayShow(s));
+  if (people)
+    out.push(
+      `Each cell shows how the one named in its row did against the one named in its column: W for a win${hasDraw(s) ? ", D for a draw," : " and"} L for a loss.`,
+    );
+  else out.push(sayRule(s), sayShow(s));
   const shown = s.cells.some((row) => row.some((c) => c !== null));
   if (!shown) out.push("Every cell of the games is empty.");
   else
@@ -346,6 +365,7 @@ function describe(scene: Obj, tongue: Tongue = english): string {
 // The Russian words. A team's label is named in the nominative alone, between quotes.
 
 const teamRu = noun("f", "команда", "команды", "команд", "команды");
+const entrantRu = noun("m", "участник", "участника", "участников", "участники");
 
 const ruleRu = (s: TournamentScene): string =>
   s.rule === "1-½-0"
@@ -363,6 +383,9 @@ const showRu: Record<TournamentScene["show"], string> = {
 function describeRu(s: TournamentScene, tongue: Tongue): string {
   const labels = s.teams.map((t) => `«${tongue.own(labelOf(t))}»`);
   const open = toCome(s);
+  const people = ofPeople(s);
+  const everyone = people ? "Каждый участник" : "Каждая команда";
+  const played = people ? "сыграл" : "сыграла";
   const say = (v: Cell | undefined): string => {
     if (v === "?") return "знак вопроса";
     return v === null || v === undefined ? "пусто" : cellIn(v, tongue);
@@ -370,7 +393,7 @@ function describeRu(s: TournamentScene, tongue: Tongue): string {
   const each = (values: readonly Cell[]) =>
     listRu(values.map((v, i) => `${labels[i]} — ${say(v)}`));
   const out = [
-    `Таблица кругового турнира, ${countRu(s.teams.length, teamRu)}: ${listRu(labels)}. Каждая команда ${open ? "играет" : "сыграла"} с каждой другой один раз.`,
+    `Таблица кругового турнира, ${countRu(s.teams.length, people ? entrantRu : teamRu)}: ${listRu(labels)}. ${everyone} ${open ? "играет" : played} с ${people ? "каждым другим" : "каждой другой"} один раз.`,
     ...(open ? ["Пустая клетка — игра, которой ещё не было."] : []),
   ];
   const pictures = s.teams.flatMap((t, i) =>
@@ -384,7 +407,11 @@ function describeRu(s: TournamentScene, tongue: Tongue): string {
   );
   if (colored.length > 0) out.push(`У названий свой цвет: ${listRu(colored)}.`);
   if (s.sport !== undefined) out.push(`В углу таблицы нарисовано: ${nounOf(s.sport, tongue).one}.`);
-  out.push(ruleRu(s), showRu[s.show]);
+  if (people)
+    out.push(
+      `В каждой клетке — как сыграл участник этого ряда с участником столбца: В — выиграл,${hasDraw(s) ? " Н — ничья," : ""} П — проиграл.`,
+    );
+  else out.push(ruleRu(s), showRu[s.show]);
   if (s.cells.every((row) => row.every((c) => c === null))) out.push("Все клетки игр пустые.");
   else
     s.cells.forEach((row, i) => {

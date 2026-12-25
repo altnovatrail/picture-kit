@@ -1089,3 +1089,36 @@ test("a square whole and one part on a floor refuse with their path", () => {
     assert.equal(refuse(s)[0], problem);
   }
 });
+
+test("the ticks beside an area that fills its square stand lower, in every square, and off the whole's", () => {
+  const four = (area: number, more: Obj = {}): Obj => ({
+    kind: "rects",
+    unit: "cm",
+    frame: [2, 2],
+    parts: [0, 1].flatMap((y) =>
+      [0, 1].map((x) => ({ at: [x, y, 1, 1], square: true, ...(x + y === 0 ? { area } : {}) })),
+    ),
+    facts: { widths: Array(2).fill(Math.sqrt(area)), heights: Array(2).fill(Math.sqrt(area)) },
+    ...more,
+  });
+  // Where each tick of the sides stands down the picture, in sides of a square.
+  const down = (scene: Obj) => {
+    const { svg } = paint(scene);
+    const frame = /class="outline"/.test(svg)
+      ? /<rect x="[\d.]+" y="([\d.]+)" width="([\d.]+)"/.exec(svg)!
+      : [];
+    const [top, side] = [Number(frame[1]), Number(frame[2])];
+    const flat = [...svg.matchAll(/<path d="([^"]*)"[^>]*class="tick"/g)].map((m) =>
+      [...m[1]!.matchAll(/M[\d.-]+ ([\d.-]+)L[\d.-]+ ([\d.-]+)/g)].flatMap((p) =>
+        p[1] === p[2] ? [Math.round(((Number(p[1]) - top) / side) * 100) / 100] : [],
+      ),
+    );
+    return flat.map((ys) => [...new Set(ys)]);
+  };
+  assert.deepEqual(down(four(4)), [[0.5], [0.5], [1.5], [1.5]]);
+  assert.deepEqual(down(four(36)), [[0.75], [0.75], [1.75], [1.75]]);
+  // The two ticks of a square whole keep clear of the number too, and of the parts' own.
+  const whole = down(four(36, { whole: { square: true } }));
+  assert.deepEqual(whole.slice(0, 4), [[0.75], [0.75], [1.75], [1.75]]);
+  assert.deepEqual(whole[4], [1.47, 1.53]);
+});

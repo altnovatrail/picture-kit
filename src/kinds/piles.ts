@@ -387,10 +387,15 @@ function slotOf(count: number): number {
   return Math.max(heapOf(count)[0]! * pitch + 24, 96);
 }
 
+/** unbroken are the words of a sentence, a list of amounts one of them, so that no line breaks it. */
+function unbroken(words: string): string[] {
+  return words.match(/\d+(?:, \d+)* (?:or|или) \d+|[^ ]+/g) ?? [];
+}
+
 function wrap(words: string, width: number): string[] {
   const out: string[] = [];
   let line = "";
-  for (const w of words.split(" ")) {
+  for (const w of unbroken(words)) {
     const next = line ? `${line} ${w}` : w;
     if (line && textWidth(next, cardSize) > width) {
       out.push(line);

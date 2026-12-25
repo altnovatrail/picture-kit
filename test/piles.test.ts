@@ -455,3 +455,18 @@ test("a strip of up to 20 cells keeps its numbers and its counter readable on a 
     }
   }
 });
+
+test("no line of the rule's card breaks a list of amounts", () => {
+  const strip = scene({
+    game: "strip",
+    thing: "animal.frog",
+    strip: { cells: 10, at: 1 },
+    take: [1, 2, 3],
+    players: ["Omar", "Tala"],
+  });
+  assert.deepEqual(check(strip, narrow), []);
+  assert.deepEqual(drawnWords(render(strip, noto, narrow).svg).slice(0, 2), [
+    "A move takes the frog",
+    "1, 2 or 3 cells to the right.",
+  ]);
+});

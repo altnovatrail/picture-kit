@@ -1444,12 +1444,7 @@ function ringMovers(s: MotionScene, r: number): RingMover[] {
  * rateWords puts a mover's name and start over its "4 m each minute", too long to stand inside the
  * ring beside another's, outside its arrow, from the radius given on.
  */
-function rateWords(
-  rm: RingMover,
-  from: number,
-  name: string,
-  speed: string,
-): { part: Part; reach: number } {
+function rateWords(rm: RingMover, from: number, name: string, speed: string): Part {
   const lines = [
     ...(name ? [{ words: name, size: smallSize, fill: ink }] : []),
     { words: speed, size: speedSize, fill: colors[moverColors[rm.i]!].dark },
@@ -1458,7 +1453,7 @@ function rateWords(
   const h = lines.length * rateLine;
   const angle = (rm.a0 + rm.a1) / 2;
   const c = outside(from, angle, w, h);
-  const part: Part = {
+  return {
     box: boxAt(c, w, h),
     owner: `movers[${rm.i}]`,
     draw: (pen) => {
@@ -1467,7 +1462,6 @@ function rateWords(
       });
     },
   };
-  return { part, reach: beyond(c, angle, w, h) + 4 };
 }
 
 /** ringParts lays out a ring centred on 0, 0: what stands outside it, inside it and round it. */
@@ -1524,17 +1518,22 @@ function ringParts(s: MotionScene, r: number, tongue: Tongue): RingParts {
     }
   });
   const movers = ringMovers(s, r);
-  const rated = new Map<string, number>();
+  const rated = new Set<string>();
   for (const rm of movers) {
     const g = glyphOf(s, rm.i, tongue);
     const color = colors[moverColors[rm.i]!].dark;
     const below = [g.name, g.start].filter((t): t is string => t !== undefined).join(", ");
     if (s.rate) {
-      // Two that go one way from one place have their words one further out than the other.
+      // Two that go one way from one place have their words one just further out than the other.
       const m = s.movers[rm.i]!;
       const key = `${m.from}|${m.way}`;
-      const { part, reach } = rateWords(rm, rated.get(key) ?? base, below, g.speed);
-      rated.set(key, reach);
+      let from = base;
+      let part = rateWords(rm, from, below, g.speed);
+      while (rated.has(key) && parts.some((p) => overlap(part.box, p.box))) {
+        from += 2;
+        part = rateWords(rm, from, below, g.speed);
+      }
+      rated.add(key);
       parts.push(part);
       continue;
     }
