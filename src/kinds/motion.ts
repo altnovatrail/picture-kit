@@ -32,6 +32,7 @@ import {
   type Q,
   q,
   type Run,
+  same,
   sign,
   sub,
   write,
@@ -48,7 +49,8 @@ import {
  * on a road one stops at its end. A river flows one way with its current, which carries what is
  * on it: a boat's speed is its speed in still water, and a raft has none of its own. A mark shows
  * a mover, faded, at a place it comes to, with the time it first gets there, worked out from the
- * scene. The scene has its units: of distance, km or m; of time, h, min or s; and a clock may give
+ * scene; on a ring, together joins it to the mark before it, of another mover there at that same
+ * time, and the two stand side by side over one time. The scene has its units: of distance, km or m; of time, h, min or s; and a clock may give
  * the time it starts at, so that the picture writes times as a clock does. ask shows one value
  * as "?" — a mover's speed or start, a span, a mark's time, the current or the ring's length —
  * and the words say the "?" in its place, never the value.
@@ -96,7 +98,7 @@ export type Mover = {
   start?: number;
   length?: number;
 };
-export type MotionMark = { mover: number; at: string };
+export type MotionMark = { mover: number; at: string; together?: true };
 export type MotionScene = {
   kind: "motion";
   track?: Track;
@@ -535,13 +537,14 @@ function checkMarks(s: MotionScene, problems: Problems): void {
   if ((s as Obj).marks === undefined) return;
   const labels = s.places.map((p) => p.label);
   const seen = new Set<string>();
+  const start = problems.length;
   list((s as Obj).marks, "marks", problems, 1, mostMarks).forEach((k, j) => {
     const path = `marks[${j}]`;
     if (!isObj(k)) {
       problems.push(`${path}: must be a mark, as {"mover": 0, "at": "B"}`);
       return;
     }
-    only(k, ["mover", "at"], path, problems, "a mark");
+    only(k, ["mover", "at", "together"], path, problems, "a mark");
     const before = problems.length;
     int(k.mover, `${path}.mover`, problems, 0, s.movers.length - 1);
     if (!labels.includes(k.at as string))
@@ -559,6 +562,26 @@ function checkMarks(s: MotionScene, problems: Problems): void {
         `${path}: ${who} gets to ${k.at} after ${write(t)} ${perOf(s)}, which the picture cannot write${s.clock ? " as a whole minute" : " with two decimals"}; move the place or change a speed`,
       );
   });
+  if (problems.length > start) return;
+  s.marks!.forEach((k, j) => {
+    if (k.together !== undefined) checkTogether(s, j, problems);
+  });
+}
+
+/** checkTogether holds a mark drawn with the one before it to one meeting of two movers. */
+function checkTogether(s: MotionScene, j: number, problems: Problems): void {
+  const path = `marks[${j}].together`;
+  const k = s.marks![j]!;
+  const before = s.marks![j - 1];
+  if (k.together !== true) problems.push(`${path}: must be true, or left out`);
+  else if (!isRing(s))
+    problems.push(`${path}: belongs to a ring; the marks of a road stand in rows by themselves`);
+  else if (before?.at !== k.at || before.together)
+    problems.push(`${path}: joins the mark before it, of one other mover at the same place`);
+  else if (isAsked(s, "mark", j) || isAsked(s, "mark", j - 1))
+    problems.push(`${path}: writes one time for two marks, and one of them is asked`);
+  else if (!same(markTime(s, j - 1)!, markTime(s, j)!))
+    problems.push(`${path}: the two movers get to ${k.at} at different times`);
 }
 
 function checkAsk(s: MotionScene, problems: Problems): void {
@@ -589,6 +612,8 @@ function checkAsk(s: MotionScene, problems: Problems): void {
 
 const emojiSize = 40;
 const ghostSize = 30;
+/** How far apart the two marks of a meeting stand, side by side. */
+const ghostStep = 34;
 const arrowLength = 46;
 const speedSize = 15;
 const smallSize = 14;
@@ -1129,6 +1154,24 @@ function drawGlyph(
     });
 }
 
+function drawGhostThing(pen: Pen, m: Mover, x: number, cy: number): void {
+  pen.add('<g class="mark" opacity="0.5">');
+  drawFacing(pen, m.thing, x, cy, ghostSize, wayOf(m.way));
+  pen.add("</g>");
+}
+
+/**
+ * drawMeeting draws mark j and the one after it, of one place and time, side by side, the time once
+ * beneath them; the one that faces right stands on the left, so that two who meet face each other.
+ */
+function drawMeeting(pen: Pen, s: MotionScene, j: number, x: number, cy: number): void {
+  const met = [j, j + 1].map((k) => s.movers[s.marks![k]!.mover]!);
+  met.sort((a, b) => wayOf(b.way) - wayOf(a.way));
+  drawGhostThing(pen, met[0]!, x - ghostStep / 2, cy);
+  drawGhostThing(pen, met[1]!, x + ghostStep / 2, cy);
+  pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j, pen.tongue), { size: smallSize });
+}
+
 function drawGhost(
   pen: Pen,
   s: MotionScene,
@@ -1138,10 +1181,7 @@ function drawGhost(
   setting: Setting,
 ): void {
   const k = s.marks![j]!;
-  const m = s.movers[k.mover]!;
-  pen.add('<g class="mark" opacity="0.5">');
-  drawFacing(pen, m.thing, x, cy, ghostSize, wayOf(m.way));
-  pen.add("</g>");
+  drawGhostThing(pen, s.movers[k.mover]!, x, cy);
   pen.text(x, cy + ghostSize / 2 + 12, markLabel(s, j, pen.tongue), {
     size: setting.small,
     fill: colors[moverColors[k.mover]!].dark,
@@ -1466,15 +1506,20 @@ function ringParts(s: MotionScene, r: number, tongue: Tongue): RingParts {
     }
     const marks = (s.marks ?? []).flatMap((k, j) => (k.at === p.label ? [j] : []));
     for (const j of marks) {
+      if (s.marks![j]!.together) continue;
       const label = markLabel(s, j, tongue);
-      const w = Math.max(ghostSize, textWidth(label, smallSize) + 4);
+      const met = s.marks![j + 1]?.together === true;
+      const w = Math.max(ghostSize + (met ? ghostStep : 0), textWidth(label, smallSize) + 4);
       const h = ghostSize + 20;
       const c = outside(reach[i]!, a, w, h);
       reach[i] = beyond(c, a, w, h) + 4;
       parts.push({
         box: boxAt(c, w, h),
         owner: `marks[${j}]`,
-        draw: (pen) => drawGhost(pen, s, j, c.x, c.y - 10, wideSetting),
+        draw: (pen) =>
+          met
+            ? drawMeeting(pen, s, j, c.x, c.y - 10)
+            : drawGhost(pen, s, j, c.x, c.y - 10, wideSetting),
       });
     }
   });

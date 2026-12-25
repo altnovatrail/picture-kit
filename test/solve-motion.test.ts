@@ -65,6 +65,7 @@ const asked: [number, unknown, unknown][] = [
   [25, { ask: "pass-time", of: "Tom", by: "Max" }, { number: 9 }],
   [26, { ask: "pass-time", of: 0, past: "A" }, { number: 12 }],
   [27, { ask: "pass-time", of: "Sam", by: "Kim" }, { number: 18 }],
+  [28, { ask: "meet-time", of: [0, 1] }, { number: 15 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

@@ -100,5 +100,6 @@
     "grade": 4,
     "why": "two mats on a square floor: what they leave bare",
     "skills": ["area"]
-  }
+  },
+  { "grade": 4, "why": "a wall with a window: what is left of the wall", "skills": ["area"] }
 ]

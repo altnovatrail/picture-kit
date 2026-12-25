@@ -698,5 +698,19 @@
     ],
     "whole": { "square": true, "overlap": 4, "bare": "?" },
     "facts": { "widths": [2, 2, 2, 2, 2, 2], "heights": [2, 2, 2, 2, 2, 2] }
+  },
+  {
+    "kind": "rects",
+    "frame": [10, 6],
+    "overlap": true,
+    "base": "wall",
+    "unit": "m",
+    "parts": [{ "at": [3, 2, 3, 2], "fill": "blue", "area": 6 }],
+    "marks": [
+      { "from": [0, 6], "to": [10, 6], "length": 10 },
+      { "from": [0, 0], "to": [0, 6], "length": 6 }
+    ],
+    "whole": { "bare": "?" },
+    "facts": { "widths": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "heights": [1, 1, 1, 1, 1, 1] }
   }
 ]

@@ -999,5 +999,17 @@
       { "fill": "green", "dots": { "count": 3 } },
       { "ask": true }
     ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      { "fill": "yellow", "label": "2597" },
+      { "fill": "green", "label": "2598" },
+      { "fill": "yellow", "label": "2599" },
+      { "fill": "green", "label": "2600" }
+    ]
   }
 ]

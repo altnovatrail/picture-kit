@@ -6,7 +6,7 @@ import { noto, symbolOf } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { tiles } from "../src/kinds/tiles.ts";
 import { Tongue } from "../src/lang.ts";
-import { Pen } from "../src/pen.ts";
+import { Pen, textWidth } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { render } from "../src/render.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
@@ -134,6 +134,24 @@ test("the words say every tile, as it is seen", () => {
   assert.match(words, /Tile A: white, with a red arc joining the right and top edges\./);
   assert.match(words, /Tile B: white, with 3 red dots\./);
   assert.match(words, /Tile C: a question mark\./);
+});
+
+test("a label of four digits stands clear of its neighbours and reads on a phone", () => {
+  const numbers = Array.from({ length: 8 }, (_, i) => ({ label: String(2593 + i) }));
+  for (const shape of ["square", "hexagon"])
+    for (const apart of [false, true])
+      for (const sheet of ["wide", "narrow"] as const) {
+        const scene = { kind: "tiles", shape, layout: "row", apart, tiles: numbers };
+        const { svg, width } = render(scene, noto, { sheet });
+        const at = [...svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>(\d{4})</g)];
+        assert.equal(at.length, 8);
+        const size = Number(at[0]![2]);
+        assert.ok(size * Math.min(1, 358 / width) >= 9, `${shape} ${width}`);
+        for (const [i, label] of at.slice(1).entries())
+          assert.ok(Number(label[1]) - Number(at[i]![1]) >= textWidth(label[3]!, size) + 8);
+      }
+  const five = { kind: "tiles", shape: "square", layout: "row", tiles: [{ label: "10000" }] };
+  assert.deepEqual(refuse(five), ["tiles[0].label: at most 4 characters"]);
 });
 
 test("one tile alone is one tile in its words", () => {

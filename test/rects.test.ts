@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
 import {
+  bases,
   cellsWhere,
   cutsOf,
   fixes,
@@ -808,6 +809,66 @@ test("a picture in Russian writes its units and the lines beneath it in Russian,
   });
   assert.deepEqual(beneath(three), ["Площадь общих частей: 4 м²"]);
   assert.match(inRussian(three), /площадь общих частей, где прямоугольники лежат друг на друге/);
+});
+
+test("base says what the parts lie on, in the picture and in the words", () => {
+  const forms = {
+    floor: ["on", "Пол, на нём", "пола", "его"],
+    wall: ["on", "Стена, на ней", "стены", "её"],
+    garden: ["in", "Сад, в нём", "сада", "его"],
+    yard: ["in", "Двор, в нём", "двора", "его"],
+    field: ["on", "Поле, на нём", "поля", "его"],
+    board: ["on", "Доска, на ней", "доски", "её"],
+    sheet: ["on", "Лист, на нём", "листа", "его"],
+    stage: ["on", "Сцена, на ней", "сцены", "её"],
+  } as const;
+  assert.deepEqual(Object.keys(forms), [...bases]);
+  const two: Obj = {
+    kind: "rects",
+    frame: [6, 6],
+    overlap: true,
+    parts: [{ at: [0, 1, 6, 1] }, { at: [2, 0, 1, 6] }],
+    marks: [
+      { from: [0, 6], to: [2, 6], length: 2 },
+      { from: [2, 6], to: [3, 6], length: 1 },
+      { from: [3, 6], to: [6, 6], length: 3 },
+      { from: [0, 1], to: [0, 2], length: 1 },
+    ],
+    whole: { square: true, area: 36, bare: "?" },
+    facts: { widths: [1, 1, 1, 1, 1, 1], heights: [1, 1, 1, 1, 1, 1] },
+  };
+  const one = variant(two, (s) => (s.parts as unknown as Obj[]).pop());
+  for (const [base, [where, opens, of, its]] of Object.entries(forms)) {
+    const scene = { ...two, base };
+    assert.deepEqual(drawnWords(render(scene, noto).svg).slice(-3), [
+      `The ${base} is a square.`,
+      `Area of the ${base}: 36`,
+      `Bare area of the ${base}: ?`,
+    ]);
+    assert.deepEqual(beneath(scene), [
+      `${opens.split(",")[0]} — квадрат.`,
+      `Площадь ${of}: 36`,
+      `Непокрытая площадь ${of}: ?`,
+    ]);
+    const said = rects.describe(scene);
+    assert.ok(said.startsWith(`A ${base} with 2 see-through rectangles`), said);
+    assert.ok(said.includes(`, ${where} the ${base}. Their sides and the ${base}'s make`), said);
+    assert.ok(said.includes(`the bare area of the ${base} is "?"`), said);
+    assert.ok(
+      rects.describe({ ...one, base }).startsWith(`A ${base} with 1 rectangle ${where} it,`),
+    );
+    assert.ok(base === "floor" || !said.includes("floor"), said);
+    const ru = inRussian(scene);
+    assert.ok(ru.startsWith(`${opens} 2 полупрозрачных прямоугольника`), ru);
+    assert.ok(ru.includes(`У ${of} на каждой стороне чёрточка: ${its} стороны равны.`), ru);
+    assert.ok(ru.includes(`непокрытая площадь ${of} — «?»`), ru);
+    assert.ok(inRussian({ ...one, base }).startsWith(`${opens} 1 прямоугольник;`));
+  }
+  // Left out, it is a floor, to the byte.
+  assert.deepEqual(render({ ...two, base: "floor" }, noto), render(two, noto));
+  assert.match(refuse({ ...two, base: "sky" })[0]!, /^base: must be one of floor, wall, garden/);
+  const lies = "base: names what parts lie on; give overlap: true and a frame";
+  assert.deepEqual(refuse({ ...split, base: "wall" }), [lies]);
 });
 
 test("identical parts are said in Russian by name, as all of them, or by their fill", () => {

@@ -126,5 +126,10 @@
     "skills": ["motion"]
   },
   { "grade": 4, "why": "a train goes past a post: how many seconds", "skills": ["motion"] },
-  { "grade": 4, "why": "a fast train goes after a slow one", "skills": ["motion"] }
+  { "grade": 4, "why": "a fast train goes after a slow one", "skills": ["motion"] },
+  {
+    "grade": 4,
+    "why": "two machines go both ways round: one mark where they meet",
+    "skills": ["motion"]
+  }
 ]

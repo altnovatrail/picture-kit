@@ -963,5 +963,19 @@
         "length": 150
       }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "track": "ring",
+    "length": 1200,
+    "places": [{ "at": 0, "label": "S", "thing": "place.castle" }, { "at": 750, "label": "M" }],
+    "movers": [
+      { "thing": "transport.tractor", "from": "S", "way": "anticlockwise", "speed": 30 },
+      { "thing": "transport.truck", "from": "S", "way": "clockwise", "speed": 50 }
+    ],
+    "marks": [{ "mover": 0, "at": "M" }, { "mover": 1, "at": "M", "together": true }]
   }
 ]

@@ -69,5 +69,10 @@
     "grade": 4,
     "why": "fill and dots repeat on their own: the last tile",
     "skills": ["remainders"]
+  },
+  {
+    "grade": 4,
+    "why": "the last tiles of a long row, numbered in the thousands",
+    "skills": ["remainders"]
   }
 ]

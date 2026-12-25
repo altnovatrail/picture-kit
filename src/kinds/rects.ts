@@ -58,7 +58,8 @@ import {
  * - With overlap, the parts may lie over one another, see-through, as carpets on a floor (the
  *   frame, if any) or panes of glass. On a floor one part is enough — a carpet in a room, a pool
  *   with a path round it, a window in a wall — and it leaves some of the floor bare; with no
- *   floor there are two at least.
+ *   floor there are two at least. base says what the floor is — a wall, a garden, a board —, for
+ *   the picture's words alone; left out, it is a floor.
  * - With folds, the frame is a sheet, white on its front and back-coloured on its back, folded
  *   over along lines across it in stages drawn left to right, each stage's perimeter beneath it.
  *
@@ -90,11 +91,26 @@ export type Edge = (typeof edges)[number];
 export type Fold = { edge: Edge; depth: number };
 export const units = ["mm", "cm", "dm", "m"] as const;
 export type Unit = (typeof units)[number];
+/** What the frame of overlap may be: the thing its parts lie on, or in, in both languages. */
+const baseWords = {
+  floor: { where: "on", ru: "пол", of: "пола", lies: "на нём", its: "его" },
+  wall: { where: "on", ru: "стена", of: "стены", lies: "на ней", its: "её" },
+  garden: { where: "in", ru: "сад", of: "сада", lies: "в нём", its: "его" },
+  yard: { where: "in", ru: "двор", of: "двора", lies: "в нём", its: "его" },
+  field: { where: "on", ru: "поле", of: "поля", lies: "на нём", its: "его" },
+  board: { where: "on", ru: "доска", of: "доски", lies: "на ней", its: "её" },
+  sheet: { where: "on", ru: "лист", of: "листа", lies: "на нём", its: "его" },
+  stage: { where: "on", ru: "сцена", of: "сцены", lies: "на ней", its: "её" },
+} as const;
+export type Base = keyof typeof baseWords;
+export const bases = Object.keys(baseWords) as readonly Base[];
+
 export type RectsScene = {
   kind: "rects";
   frame?: [number, number];
   parts?: RectPart[];
   overlap?: boolean;
+  base?: Base;
   folds?: Fold[];
   back?: ColorName;
   perimeters?: (Label | null)[];
@@ -918,6 +934,11 @@ function checkParts(s: Obj, problems: Problems): void {
     if (s[m] !== undefined) problems.push(`${m}: belongs to folds; parts are not folded`);
   if (s.overlap !== undefined && s.overlap !== true)
     problems.push("overlap: must be true, or left out");
+  if (s.base !== undefined) {
+    oneOf(s.base, bases, "base", problems);
+    if (s.overlap !== true || s.frame === undefined)
+      problems.push("base: names what parts lie on; give overlap: true and a frame");
+  }
   // A frame is cut into two parts at least, and with no floor two lie over each other; one part
   // makes a figure, or lies on a floor.
   const least = (s.overlap === true) === (s.frame !== undefined) ? 1 : 2;
@@ -1219,10 +1240,13 @@ function clashes(
   return out;
 }
 
+/** baseOf names what the parts of overlap lie on: a floor, unless the scene says otherwise. */
+const baseOf = (s: RectsScene): Base => s.base ?? "floor";
+
 /** wholeOf names the whole: the frame, the floor, or the figure the parts make together. */
 function wholeOf(s: RectsScene): string {
   if (!s.frame) return "the figure";
-  return s.overlap ? "the floor" : "the whole";
+  return s.overlap ? `the ${baseOf(s)}` : "the whole";
 }
 
 /** overlapsOf names the area parts cover twice or more: one overlap of two parts, or overlaps. */
@@ -1258,12 +1282,16 @@ function twinWords(s: RectsScene, at: readonly number[]): string | undefined {
 /** wholeRu names the whole in Russian, in the genitive. */
 function wholeRu(s: RectsScene): string {
   if (!s.frame) return "фигуры";
-  return s.overlap ? "пола" : "всего прямоугольника";
+  return s.overlap ? baseWords[baseOf(s)].of : "всего прямоугольника";
 }
+
+/** squareRuOf says in Russian that the whole is a square. */
+const squareRuOf = (s: RectsScene): string =>
+  `${s.overlap ? baseWords[baseOf(s)].ru : "весь прямоугольник"} — квадрат`;
 
 /** squareLine writes that the whole is a square, as it stands beneath the picture. */
 function squareLine(s: RectsScene, lang: Lang): string {
-  if (lang === "ru") return s.overlap ? "Пол — квадрат." : "Весь прямоугольник — квадрат.";
+  if (lang === "ru") return `${capital(squareRuOf(s))}.`;
   return `${capital(wholeOf(s))} is a square.`;
 }
 
@@ -1303,7 +1331,7 @@ function wholeLinesRu(s: RectsScene): string[] {
     out.push(`Периметр ${wholeRu(s)}: ${labelIn(lengthText(s, w.perimeter), "ru")}`);
   if (w.covered !== undefined) out.push(`Покрытая площадь: ${area(w.covered)}`);
   if (w.overlap !== undefined) out.push(`Площадь ${overlapsRu(s)}: ${area(w.overlap)}`);
-  if (w.bare !== undefined) out.push(`Непокрытая площадь пола: ${area(w.bare)}`);
+  if (w.bare !== undefined) out.push(`Непокрытая площадь ${wholeRu(s)}: ${area(w.bare)}`);
   return out;
 }
 
@@ -1321,7 +1349,7 @@ function wholeLines(s: RectsScene, lang: Lang): string[] {
     out.push(`Perimeter of ${wholeOf(s)}: ${lengthText(s, w.perimeter)}`);
   if (w.covered !== undefined) out.push(`Area covered: ${areaText(s, w.covered)}`);
   if (w.overlap !== undefined) out.push(`Area of ${overlapsOf(s)}: ${areaText(s, w.overlap)}`);
-  if (w.bare !== undefined) out.push(`Bare area of the floor: ${areaText(s, w.bare)}`);
+  if (w.bare !== undefined) out.push(`Bare area of ${wholeOf(s)}: ${areaText(s, w.bare)}`);
   return out;
 }
 
@@ -1787,7 +1815,7 @@ function sayWhole(s: RectsScene): string[] {
     );
   if (w.overlap !== undefined)
     out.push(`the area of ${overlapsOf(s)}, covered twice or more, is ${areaWords(s, w.overlap)}`);
-  if (w.bare !== undefined) out.push(`the bare area of the floor is ${areaWords(s, w.bare)}`);
+  if (w.bare !== undefined) out.push(`the bare area of ${of} is ${areaWords(s, w.bare)}`);
   return out.length > 0 ? [`Written beneath: ${listOf(out)}.`] : [];
 }
 
@@ -1800,7 +1828,9 @@ function describeParts(s: RectsScene): string {
   const grid = `${cols} ${cols === 1 ? "column" : "columns"} and ${rows} ${rows === 1 ? "row" : "rows"}`;
   const keeps =
     "which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top";
-  const lone = `A floor with 1 rectangle on it, not drawn to scale. The sides of the rectangle and of the floor make a grid of ${grid}, ${keeps}; the floor covers the whole grid.`;
+  const base = baseOf(s);
+  const { where } = baseWords[base];
+  const lone = `A ${base} with 1 rectangle ${where} it, not drawn to scale. The sides of the rectangle and of the ${base} make a grid of ${grid}, ${keeps}; the ${base} covers the whole grid.`;
   const opening =
     mode === "split"
       ? `A rectangle, not drawn to scale, cut into ${parts.length} parts. Its cuts make a grid of ${grid}, ${keeps}.`
@@ -1808,7 +1838,7 @@ function describeParts(s: RectsScene): string {
         ? `A figure of ${parts.length === 1 ? "1 part" : `${parts.length} parts`} that touch along their sides, not drawn to scale, its outline bold. Their sides make a grid of ${grid}, ${keeps}.`
         : parts.length === 1
           ? lone
-          : `${s.frame ? "A floor with " : ""}${parts.length} see-through rectangles that may lie over one another, not drawn to scale${s.frame ? ", on the floor" : ""}. Their sides${s.frame ? " and the floor's" : ""} make a grid of ${grid}, ${keeps}${s.frame ? "; the floor covers the whole grid" : ""}.`;
+          : `${s.frame ? `A ${base} with ` : ""}${parts.length} see-through rectangles that may lie over one another, not drawn to scale${s.frame ? `, ${where} the ${base}` : ""}. Their sides${s.frame ? ` and the ${base}'s` : ""} make a grid of ${grid}, ${keeps}${s.frame ? `; the ${base} covers the whole grid` : ""}.`;
   const out = [opening];
   out.push(`${capital(parts.map((p, i) => sayPart(s, c, p, i)).join("; "))}.`);
   const squares = parts.filter((p) => p.square).length;
@@ -1818,7 +1848,7 @@ function describeParts(s: RectsScene): string {
     );
   if (s.whole?.square)
     out.push(
-      `${s.overlap ? "The floor" : "The whole rectangle"} has ${wholeTicks(s) === 1 ? "a tick" : "two ticks"} on each side, to show its sides are equal.`,
+      `${s.overlap ? `The ${base}` : "The whole rectangle"} has ${wholeTicks(s) === 1 ? "a tick" : "two ticks"} on each side, to show its sides are equal.`,
     );
   if (s.marks) {
     const shape = shapeOf(s);
@@ -1941,7 +1971,7 @@ function sayMarksRu(s: RectsScene, c: Cuts, stage: string): string[] {
 function sayWholeRu(s: RectsScene): string[] {
   const w = s.whole ?? {};
   const out = twinGroups(s.parts ?? []).map((at) => twinWordsRu(s, at));
-  if (w.square) out.push(s.overlap ? "пол — квадрат" : "весь прямоугольник — квадрат");
+  if (w.square) out.push(squareRuOf(s));
   if (w.area !== undefined) out.push(`площадь ${wholeRu(s)} — ${areaRu(s, w.area)}`);
   if (w.perimeter !== undefined) out.push(`периметр ${wholeRu(s)} — ${lengthRu(s, w.perimeter)}`);
   if (w.covered !== undefined)
@@ -1952,7 +1982,7 @@ function sayWholeRu(s: RectsScene): string[] {
     out.push(
       `площадь ${overlapsRu(s)}, где прямоугольники лежат друг на друге, — ${areaRu(s, w.overlap)}`,
     );
-  if (w.bare !== undefined) out.push(`непокрытая площадь пола — ${areaRu(s, w.bare)}`);
+  if (w.bare !== undefined) out.push(`непокрытая площадь ${wholeRu(s)} — ${areaRu(s, w.bare)}`);
   return out.length > 0 ? [`Внизу написано: ${out.join("; ")}.`] : [];
 }
 
@@ -1964,14 +1994,15 @@ function describePartsRu(s: RectsScene): string {
   const keeps =
     "она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху";
   const partRu = noun("f", "часть", "части", "частей", "части");
+  const base = baseWords[baseOf(s)];
   const carpets = `${k} полупрозрачных ${formRu(rectangleRu, k)}`;
   const opening = {
     split: `Прямоугольник, нарисованный не в масштабе, разрезан на ${counted(k, partRu)}. Линии разрезов образуют сетку из ${grid}; ${keeps}.`,
     figure: `Фигура из ${ofRu(k, partRu)}${k === 1 ? "" : ", которые касаются сторонами"}, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из ${grid}; ${keeps}.`,
     overlap: s.frame
       ? k === 1
-        ? `Пол, на нём 1 прямоугольник; рисунок не в масштабе. Стороны прямоугольника и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
-        : `Пол, на нём ${carpets}, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и пола образуют сетку из ${grid}; ${keeps}; пол занимает всю сетку.`
+        ? `${capital(base.ru)}, ${base.lies} 1 прямоугольник; рисунок не в масштабе. Стороны прямоугольника и ${base.of} образуют сетку из ${grid}; ${keeps}; ${base.ru} занимает всю сетку.`
+        : `${capital(base.ru)}, ${base.lies} ${carpets}, которые могут лежать друг на друге; рисунок не в масштабе. Стороны прямоугольников и ${base.of} образуют сетку из ${grid}; ${keeps}; ${base.ru} занимает всю сетку.`
       : `${capital(carpets)}, которые могут лежать друг на друге; рисунок не в масштабе. Их стороны образуют сетку из ${grid}; ${keeps}.`,
   }[modeOf(s) as "split" | "figure" | "overlap"];
   const squares = parts.filter((p) => p.square).length;
@@ -1985,7 +2016,7 @@ function describePartsRu(s: RectsScene): string {
         ]),
     ...(s.whole?.square
       ? [
-          `${s.overlap ? "У пола" : "У всего прямоугольника"} на каждой стороне ${wholeTicks(s) === 1 ? "чёрточка" : "две чёрточки"}: его стороны равны.`,
+          `${s.overlap ? `У ${base.of}` : "У всего прямоугольника"} на каждой стороне ${wholeTicks(s) === 1 ? "чёрточка" : "две чёрточки"}: ${s.overlap ? base.its : "его"} стороны равны.`,
         ]
       : []),
     ...sayMarksRu(s, c, ""),
@@ -2035,6 +2066,7 @@ export const rects: Kind = {
     "frame",
     "parts",
     "overlap",
+    "base",
     "folds",
     "back",
     "perimeters",

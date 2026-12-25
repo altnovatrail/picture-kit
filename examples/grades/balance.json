@@ -200,5 +200,6 @@
     "grade": 4,
     "why": "two weighings of lettered balls: which one is light",
     "skills": ["weighings"]
-  }
+  },
+  { "grade": 4, "why": "three weighings of lettered balls on two lines", "skills": ["weighings"] }
 ]

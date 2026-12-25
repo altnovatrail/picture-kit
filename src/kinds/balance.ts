@@ -151,8 +151,11 @@ export function frameOf(scales: readonly Scale[]): Frame {
 /** How wide the foot of a balance is. */
 const foot = 104;
 
-/** Label is how large a balance's name is written, and whether beside its foot or under it. */
-type Label = { size: number; beside: boolean };
+/**
+ * Label is how large a balance's name is written, whether beside its foot or under it, and, beside
+ * it, whether the name keeps clear of a lower right pan, on the foot's other side.
+ */
+type Label = { size: number; beside: boolean; clear?: boolean };
 const wideLabel: Label = { size: 18, beside: false };
 /** On a narrow sheet the names stand beside the feet, so that balances under one another stay low. */
 const narrowLabel: Label = { size: 20, beside: true };
@@ -264,8 +267,12 @@ function drawScale(
   }
   if (scale.label) {
     const words = pen.tongue.own(scale.label);
+    const left = label.clear === true && scale.tilt === "right";
     if (label.beside)
-      pen.text(cx + foot / 2 + 10, baseY - 4, words, { size: label.size, anchor: "start" });
+      pen.text(cx + (left ? -1 : 1) * (foot / 2 + 10), baseY - 4, words, {
+        size: label.size,
+        anchor: left ? "end" : "start",
+      });
     else pen.text(cx, baseY + 22, words, { size: label.size });
   }
   const under = frame.labelled && !label.beside ? 26 : 0;
@@ -333,7 +340,8 @@ export const balance: Kind = {
     const typed = scene as unknown as BalanceScene;
     const frame = frameOf(typed.scales);
     const stacked = pen.tongue.narrow && typed.scales.length > 1;
-    const label = stacked ? narrowLabel : wideLabel;
+    // Only by perLine: without it the pictures of released modules keep their names where they are.
+    const label = stacked ? { ...narrowLabel, clear: typed.perLine !== undefined } : wideLabel;
     const drawn = typed.scales.map((s) => {
       const sub = pen.sub();
       return { sub, ...drawScale(sub, s, frame, label) };

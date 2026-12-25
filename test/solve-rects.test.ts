@@ -104,6 +104,7 @@ const asked: [number, RectsQuestion, number][] = [
   [19, { ask: "perimeter", of: "whole" }, 96],
   [20, { ask: "covered", exactly: 0 }, 28],
   [21, { ask: "value" }, 88],
+  [22, { ask: "value" }, 54],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

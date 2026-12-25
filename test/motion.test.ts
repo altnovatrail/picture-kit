@@ -180,6 +180,63 @@ test("a ring draws its track, each mover on a disc in its lane, its places, mark
   assert.equal(drawn(outer.svg, "mover"), 2);
 });
 
+test("two marks of one meeting on a ring stand side by side over one time", () => {
+  const met = gallery.at(-1)!;
+  const apart = structuredClone(met);
+  delete apart.marks![1]!.together;
+  const [one, two] = [paint(met), paint(apart)];
+  assert.equal(drawn(one.svg, "mark"), 2);
+  assert.equal(one.svg.split(">after 15 min</text>").length - 1, 1);
+  assert.equal(two.svg.split(">after 15 min</text>").length - 1, 2);
+  assert.ok(one.height < two.height && one.width <= two.width);
+  assert.equal(motion.describe(met), motion.describe(apart));
+  // The two face each other, whichever mark comes first.
+  const turned = structuredClone(met);
+  turned.marks = [
+    { mover: 1, at: "M" },
+    { mover: 0, at: "M", together: true },
+  ];
+  assert.equal(paint(turned).svg, one.svg);
+  const refused = (change: (s: MotionScene) => void) => {
+    const s = structuredClone(met);
+    change(s);
+    return refuse(s as unknown as Obj);
+  };
+  const path = "marks[1].together";
+  assert.deepEqual(
+    refused((s) => Object.assign(s.marks![1]!, { together: false })),
+    [`${path}: must be true, or left out`],
+  );
+  const joins = "joins the mark before it, of one other mover at the same place";
+  assert.deepEqual(
+    refused((s) => (s.marks = [{ mover: 0, at: "M", together: true }])),
+    [`marks[0].together: ${joins}`],
+  );
+  assert.deepEqual(
+    refused((s) => (s.marks![1]!.at = "S")),
+    [`${path}: ${joins}`],
+  );
+  assert.deepEqual(
+    refused((s) => {
+      s.movers.push({ thing: "transport.car", from: "M", way: "clockwise", speed: 80 });
+      s.marks!.push({ mover: 2, at: "M", together: true });
+    }),
+    [`marks[2].together: ${joins}`],
+  );
+  assert.deepEqual(
+    refused((s) => (s.ask = "marks[0]")),
+    [`${path}: writes one time for two marks, and one of them is asked`],
+  );
+  assert.deepEqual(
+    refused((s) => (s.movers[1]!.speed = 25)),
+    [`${path}: the two movers get to M at different times`],
+  );
+  assert.deepEqual(
+    refuse(variant(road, (s) => (s.marks = [{ mover: 0, at: "B", together: true }]))),
+    ["marks[0].together: belongs to a ring; the marks of a road stand in rows by themselves"],
+  );
+});
+
 test("the words say every value the picture writes, and a question mark for the one asked", () => {
   assert.equal(
     motion.describe(road),

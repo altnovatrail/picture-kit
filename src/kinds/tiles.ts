@@ -103,7 +103,7 @@ function checkTile(t: unknown, path: string, scene: Obj, problems: Problems): vo
   }
   only(t, tileMembers, path, problems);
   if (t.label !== undefined) {
-    text(t.label, `${path}.label`, problems, 3);
+    text(t.label, `${path}.label`, problems, 4);
     if (scene.layout !== "row") problems.push(`${path}.label: a label goes only under a row`);
   }
   if (t.ask !== undefined || t.empty !== undefined) {
