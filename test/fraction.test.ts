@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { type Figure, fraction, shareOf } from "../src/kinds/fraction.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 
@@ -341,6 +342,22 @@ test("every limit refuses with its path", () => {
   for (const [scene, problems] of cases) assert.deepEqual(refuse(scene), problems);
   // Four cuts, one inside another, are drawn.
   paint(figures({ shape: "rectangle", cut: "columns", parts: [deep(3), "white"] }));
+});
+
+test("the words say how a rectangle's grid stands as it is drawn", () => {
+  const grid = (rows: number, columns: number) => ({
+    shape: "rectangle",
+    grid: white(rows, columns),
+  });
+  for (const [rows, columns, en, ru] of [
+    [2, 5, "A rectangle, wider than it is tall", "Прямоугольник, вытянутый в ширину"],
+    [8, 5, "A rectangle, taller than it is wide", "Прямоугольник, вытянутый в высоту"],
+    [6, 6, "A square", "Квадрат"],
+  ] as const) {
+    const scene = figures(grid(rows, columns));
+    assert.ok(fraction.describe(scene).startsWith(`${en}, cut into a grid`), en);
+    assert.ok(fraction.describe(scene, new Tongue("ru")).startsWith(`${ru}, `), ru);
+  }
 });
 
 test("sameSize draws a rectangle's grid as large as a cut rectangle", () => {

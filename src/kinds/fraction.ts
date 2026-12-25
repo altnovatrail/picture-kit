@@ -434,7 +434,21 @@ function sayPart(p: Part, pieces = "columns"): string {
   return `${how}${size}; ${from}: ${items}`;
 }
 
-function sayFigure(f: Figure): string {
+/** How a rectangle is drawn: a grid's cells are square, so more rows than columns stand taller than wide. */
+function stands(f: Figure, sameSize?: boolean): "wide" | "tall" | "square" {
+  if (!f.grid || sameSize) return "wide";
+  const rows = f.grid.length;
+  const columns = f.grid[0]!.length;
+  return columns > rows ? "wide" : columns < rows ? "tall" : "square";
+}
+
+const standsEn = {
+  wide: "a rectangle, wider than it is tall",
+  tall: "a rectangle, taller than it is wide",
+  square: "a square",
+};
+
+function sayFigure(f: Figure, sameSize?: boolean): string {
   if (f.shape === "circle") {
     if (!f.parts) return `a circle, all ${word(f.color ?? "white")}`;
     const k = f.parts.length;
@@ -442,11 +456,7 @@ function sayFigure(f: Figure): string {
     return `a circle cut from its centre into ${k} ${sizes ? `sectors whose sizes are in the ratio ${f.sizes!.join(" : ")}` : "equal sectors"}, the first starting at the top; going clockwise: ${runs(f.parts.map((c) => word(c as ColorName)))}`;
   }
   const name =
-    f.shape === "bar"
-      ? "a bar"
-      : f.shape === "square"
-        ? "a square"
-        : "a rectangle, wider than it is tall";
+    f.shape === "bar" ? "a bar" : f.shape === "square" ? "a square" : standsEn[stands(f, sameSize)];
   const root = rootOf(f);
   if (typeof root === "string") return `${name}, all ${word(root)}`;
   return `${name}, ${sayPart(root, f.shape === "bar" ? "pieces" : "columns")}`;
@@ -519,7 +529,13 @@ function sayPartRu(p: Part, g: Gender, pieces: Noun = stripRu): string {
   return `${cutRu[g]} ${lines} линиями на ${into}; ${from}: ${items}`;
 }
 
-function sayFigureRu(f: Figure): string {
+const standsRu = {
+  wide: "прямоугольник, вытянутый в ширину",
+  tall: "прямоугольник, вытянутый в высоту",
+  square: "квадрат",
+};
+
+function sayFigureRu(f: Figure, sameSize?: boolean): string {
   if (f.shape === "circle") {
     if (!f.parts) return `круг, весь ${colorsRu[f.color ?? "white"].m}`;
     const k = f.parts.length;
@@ -534,7 +550,7 @@ function sayFigureRu(f: Figure): string {
       ? ["полоска", "f"]
       : f.shape === "square"
         ? ["квадрат", "m"]
-        : ["прямоугольник, вытянутый в ширину", "m"];
+        : [standsRu[stands(f, sameSize)], "m"];
   const root = rootOf(f);
   if (typeof root === "string") return `${name}, ${wholeRu[g]} ${colorsRu[root][g]}`;
   return `${name}, ${sayPartRu(root, g, f.shape === "bar" ? partRu : stripRu)}`;
@@ -543,12 +559,12 @@ function sayFigureRu(f: Figure): string {
 function describeRu(s: FractionScene, tongue: Tongue): string {
   if (s.figures.length === 1) {
     const f = s.figures[0]!;
-    return `${capital(sayFigureRu(f))}${f.label ? `, подпись ${tongue.own(f.label)}` : ""}.`;
+    return `${capital(sayFigureRu(f, s.sameSize))}${f.label ? `, подпись ${tongue.own(f.label)}` : ""}.`;
   }
   const column = (s.layout ?? "row") === "column";
   const intro = `${counted(s.figures.length, pictureRu)} ${column ? "один под другим, сверху вниз" : "в ряд, слева направо"}.`;
   const each = s.figures.map(
-    (f, i) => `Рисунок ${f.label ? tongue.own(f.label) : i + 1}: ${sayFigureRu(f)}.`,
+    (f, i) => `Рисунок ${f.label ? tongue.own(f.label) : i + 1}: ${sayFigureRu(f, s.sameSize)}.`,
   );
   return [intro, ...each].join(" ");
 }
@@ -771,12 +787,13 @@ export const fraction: Kind = {
     if (tongue.lang === "ru") return describeRu(s, tongue);
     if (s.figures.length === 1) {
       const f = s.figures[0]!;
-      return `${capital(sayFigure(f))}${f.label ? `, labelled ${f.label}` : ""}.`;
+      return `${capital(sayFigure(f, s.sameSize))}${f.label ? `, labelled ${f.label}` : ""}.`;
     }
     const column = (s.layout ?? "row") === "column";
     const intro = `${s.figures.length} pictures, ${column ? "one under another, from the top" : "in a row, from the left"}.`;
     const each = s.figures.map(
-      (f, i) => `${f.label ? `Picture ${f.label}` : `Picture ${i + 1}`}: ${sayFigure(f)}.`,
+      (f, i) =>
+        `${f.label ? `Picture ${f.label}` : `Picture ${i + 1}`}: ${sayFigure(f, s.sameSize)}.`,
     );
     return [intro, ...each].join(" ");
   },
