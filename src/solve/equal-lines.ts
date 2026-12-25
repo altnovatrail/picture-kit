@@ -26,7 +26,7 @@ function less(e: Equation, by: Equation, lead: number): Equation {
   if (q === 0) return e;
   const terms = e.terms.map((t, i) => t * p - by.terms[i]! * q);
   const rest = e.rest * p - by.rest * q;
-  const factor = terms.reduce(gcd, Math.abs(rest)) || 1;
+  const factor = terms.reduce((a, b) => gcd(a, b), Math.abs(rest)) || 1;
   return { terms: terms.map((t) => t / factor), rest: rest / factor };
 }
 

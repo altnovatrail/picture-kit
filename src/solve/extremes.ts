@@ -124,7 +124,7 @@ function rangeOf(
 ): Range | undefined {
   const add = (x: readonly number[]) => of.reduce((s, i) => s + x[i]!, 0);
   const base = add(at);
-  const step = steps.map(add).reduce(divisor, 0);
+  const step = steps.map(add).reduce((a, b) => divisor(a, b), 0);
   if (step === 0) return { first: base, last: base, step };
   const count = (round: (v: number) => number) =>
     corners.map(({ x, over }) => round((add(x) - base * over) / (over * step)));

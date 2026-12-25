@@ -389,7 +389,20 @@ function slotOf(count: number): number {
 
 /** unbroken are the words of a sentence, a list of amounts one of them, so that no line breaks it. */
 function unbroken(words: string): string[] {
-  return words.match(/\d+(?:, \d+)* (?:or|или) \d+|[^ ]+/g) ?? [];
+  const all = words.split(" ").filter((w) => w !== "");
+  const out: string[] = [];
+  for (let i = 0; i < all.length; ) {
+    let last = i;
+    while (/^\d+,$/.test(all[last]!)) last += 1;
+    const list =
+      /^\d+$/.test(all[last] ?? "") &&
+      /^(?:or|или)$/.test(all[last + 1] ?? "") &&
+      /^\d/.test(all[last + 2] ?? "");
+    const next = list ? last + 3 : i + 1;
+    out.push(all.slice(i, next).join(" "));
+    i = next;
+  }
+  return out;
 }
 
 function wrap(words: string, width: number): string[] {

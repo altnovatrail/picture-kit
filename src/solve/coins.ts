@@ -301,7 +301,7 @@ function checkPieces(ask: string, q: Obj, scene: CoinsScene, problems: Problems)
       `question.ask: how-many-amounts adds up at most ${mostPieces} pieces, and the money has ${pieces.length}`,
     );
   if (ask === "cannot-pay" && q.any === true && q["up-to"] === undefined) {
-    const table = values.reduce(divisor, 0);
+    const table = values.reduce((a, b) => divisor(a, b), 0);
     if (table > 1)
       problems.push(
         `question.any: every value is in the times table of ${table}, so no price is the largest they cannot pay; give up-to`,
