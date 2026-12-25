@@ -1,33 +1,33 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "half a square: the diagonal cuts it in two",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a triangle on the whole base: half the rectangle",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a square on the midpoints: the corners fold in",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "an L-shape: the whole less the corner cut away",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a triangle in a rectangle: half, wherever its top",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "strips of a third: half of one strip",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
     "grade": 5,

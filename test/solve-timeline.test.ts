@@ -52,6 +52,7 @@ const asked: [number, unknown, unknown][] = [
   [17, { ask: "most-without-overlap" }, { number: 5 }],
   [18, { ask: "count-departures", of: 0 }, { number: 38 }],
   [19, { ask: "first-after", of: "Bus", at: "8:40" }, { text: "9:05" }],
+  [20, { ask: "next-together", after: 0 }, { number: 24 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

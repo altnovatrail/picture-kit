@@ -7,7 +7,7 @@
   {
     "grade": 4,
     "why": "area inside a band with slanted sides on a geoboard",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   { "grade": 2, "why": "count the unit squares of a T-shaped figure", "skills": ["cutting"] },
   {
@@ -23,7 +23,7 @@
   {
     "grade": 4,
     "why": "areas counted in small triangles of triangle dot paper",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   {
     "grade": 2,
@@ -65,22 +65,22 @@
   {
     "grade": 4,
     "why": "two shapes of nine squares: which has the longer outline",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   {
     "grade": 4,
     "why": "a slanted triangle band: its area from the box round it",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three corners of a tilted square: the peg for the fourth",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
     "grade": 4,
     "why": "three shapes on triangle paper: which two have equal areas",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   {
     "grade": 5,

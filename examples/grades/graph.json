@@ -2,32 +2,32 @@
   {
     "grade": 4,
     "why": "count the lines that meet at one friend",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "add the lengths along a few roads and take the least",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "walk over every bridge once: count bridges at each island",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "follow one-way arrows to find where a walk can go",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "count the routes along the arrows, place by place",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 4,
     "why": "count every game line between six children, crossings too",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 5,
@@ -97,7 +97,7 @@
   {
     "grade": 4,
     "why": "add the lengths of the highlighted roads",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
@@ -112,11 +112,12 @@
   {
     "grade": 4,
     "why": "a flag drawn in one stroke, its points unnamed",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "the fewest wires for a window frame",
-    "skills": ["bridges-and-arrows"]
-  }
+    "skills": ["paths"]
+  },
+  { "grade": 4, "why": "two squares that share a corner, no point named", "skills": ["paths"] }
 ]

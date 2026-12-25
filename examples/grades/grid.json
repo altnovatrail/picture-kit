@@ -10,9 +10,9 @@
     "skills": ["alternation", "patterns"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "magic square, every line adds to fifteen",
-    "skills": ["equal-line-sums"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   { "grade": 1, "why": "a winding maze from mouse to cheese", "skills": ["paths"] },
   {
@@ -21,14 +21,14 @@
     "skills": ["paths"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "twelve numbers up to twelve, sums along rows or paths",
-    "skills": ["equal-line-sums"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "chessboard coordinates, moves between named squares",
-    "skills": ["chess-moves"]
+    "skills": ["chess-placements"]
   },
   {
     "grade": 1,
@@ -39,9 +39,9 @@
   { "grade": 2, "why": "count steps along a path with six turns", "skills": ["paths"] },
   { "grade": 1, "why": "twelve fruits of three kinds to count", "skills": ["count-objects"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "each shape once per row and column, with gaps",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["sudoku-cages-and-hidden-stars"]
   },
   { "grade": 2, "why": "area of a heart, sixteen cells to count", "skills": ["cutting"] },
   { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["patterns"] },
@@ -60,19 +60,19 @@
   { "grade": 1, "why": "vehicles in two rows of parking places", "skills": ["count-objects"] },
   { "grade": 1, "why": "four numbered squares, two black, two white", "skills": ["alternation"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "best path right or down, adding two-digit numbers",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["counted-routes"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "dates of a month from one known weekday",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks-and-dates"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "numbers spiral out from the centre, find a far cell",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
     "grade": 5,
@@ -111,29 +111,29 @@
     "skills": ["shape-sums"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "any three neighbours add to fifteen, two numbers given, one asked",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "fewest coins to move so each line holds two",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["sudoku-cages-and-hidden-stars"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a snail visits every cell once, can it end at the flag",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["networks-and-colours"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a path of tiles round the pool, corners counted once",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["jumps-gaps-and-motion"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "numbers snake along rows of five, where does 47 go",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
     "grade": 5,

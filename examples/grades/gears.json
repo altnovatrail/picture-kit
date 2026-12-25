@@ -14,17 +14,17 @@
   {
     "grade": 4,
     "why": "a crossed belt reverses the turn, an open one keeps it",
-    "skills": ["commands-and-machines"]
+    "skills": ["alternation"]
   },
   {
     "grade": 4,
     "why": "a branching gear train with one gear standing apart",
-    "skills": ["commands-and-machines"]
+    "skills": ["alternation"]
   },
   {
     "grade": 4,
     "why": "a chain of three belts, two of them crossed",
-    "skills": ["commands-and-machines"]
+    "skills": ["alternation"]
   },
   {
     "grade": 5,
@@ -39,7 +39,7 @@
   {
     "grade": 4,
     "why": "a ring of four gears and a fifth: which way it turns",
-    "skills": ["commands-and-machines"]
+    "skills": ["alternation"]
   },
   {
     "grade": 5,

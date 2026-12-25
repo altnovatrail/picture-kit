@@ -752,7 +752,7 @@ function checkNumber(scene: PatternScene, g: Obj, problems: Problems): void {
     return;
   }
   if (!cards(row)) {
-    problems.push("things: place-of-number reads cards of one to three digits");
+    problems.push("things: place-of-number reads number cards");
     return;
   }
   const known = numbersOf(row);
@@ -977,7 +977,7 @@ function solveRow(
   const found = features.map((f) => rules(f, length, row.ring, targets));
   if (found.some((f) => f.length === 0))
     return unsolved(
-      `the row shows no part of up to ${far ? longestFar : longest} that repeats, nor a ${far && mode === "number" ? "steady or growing" : "steady"} step, that tells it`,
+      `the row shows no part of up to ${far ? longestFar : longest} that repeats, nor a ${far && mode === "number" ? "steady, growing or multiplying" : "steady"} step, that tells it`,
       reads,
     );
   const keys = choices.length > 0 ? choiceKeys(choices, row) : [];
@@ -1054,7 +1054,7 @@ function solvePlace(scene: PatternScene, question: { of: Thing; nth: number }): 
   );
 }
 
-const noStep = "the row shows no steady or growing step, which tells it";
+const noStep = "the row shows no steady, growing or multiplying step, which tells it";
 
 /** solveNumber runs a row of number cards on by its step and finds the place of a number. */
 function solveNumber(scene: PatternScene, g: PatternGivens): Proof {

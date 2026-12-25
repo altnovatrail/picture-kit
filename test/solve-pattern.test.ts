@@ -789,7 +789,7 @@ test("at-place takes cards of four digits and a step that grows, up to 10000", (
   for (const scene of [cards(2, 3, 5), cards(2, 3, 5, E, 12), cards(2, 3, 5, 9)])
     assert.match(
       none(scene, { ask: "at-place" }, { place: 10 }).why,
-      /nor a steady or growing step/,
+      /nor a steady, growing or multiplying step/,
     );
   // The step runs out: 11, 7, 4, 2 goes on 1, 1 and would turn back up.
   assert.deepEqual(at(cards(11, 7, 4, 2), 5), { number: 1 });
@@ -803,7 +803,7 @@ test("at-place takes cards of four digits and a step that grows, up to 10000", (
   // 2 or 1 after 8, 5, 3, 2.
   for (const sums of [cards(2, 3, 5, 8), cards(4, 6, 10, 16, Q), cards(8, 5, 3, 2)])
     assert.deepEqual(none(sums, { ask: "at-place" }, { place: 6 }), {
-      why: "the row shows no part of up to 6 that repeats, nor a steady or growing step, that tells it",
+      why: "the row shows no part of up to 6 that repeats, nor a steady, growing or multiplying step, that tells it",
       candidates: [],
     });
   assert.deepEqual(at(cards(2, 3, 5, 8, 12), 10), { number: 47 });
@@ -857,14 +857,20 @@ test("place-of-number goes back from a number to its place", () => {
   });
   assert.deepEqual(answer(cards(2, 4, 7, 11), q, { number: 56 }), { number: 10 });
   assert.deepEqual(answer(cards(2, 3, 5, 8, 12), q, { number: 47 }), { number: 10 });
-  assert.match(none(cards(2, 3, 5, 8), q, { number: 47 }).why, /no steady or growing step/);
+  assert.match(
+    none(cards(2, 3, 5, 8), q, { number: 47 }).why,
+    /no steady, growing or multiplying step/,
+  );
   assert.deepEqual(answer(cards(90, 80, 70), q, { number: 10 }), { number: 9 });
   assert.deepEqual(answer(cards(1, 2, 3), q, { number: 100 }), { number: 100 });
   assert.deepEqual(answer(cards(7, 32, 57), q, { number: 9982 }), { number: 400 });
   const over = { why: "the row does not come to 65 by place 10000", candidates: [] };
   assert.deepEqual(none(cards(3, 10, 17), q, { number: 65 }), over);
   assert.match(none(cards(3, 5, 7), q, { number: 1000 }).why, /does not come to 1000/);
-  assert.match(none(cards(2, 3, 5), q, { number: 8 }).why, /no steady or growing step/);
+  assert.match(
+    none(cards(2, 3, 5), q, { number: 8 }).why,
+    /no steady, growing or multiplying step/,
+  );
   // 11, 7, 4, 2, 1, 1: the number stands at two places.
   assert.deepEqual(none(cards(11, 7, 4, 2), q, { number: 1 }), {
     why: "1 stands at more than one place",
@@ -901,7 +907,7 @@ test("place-of-number goes back from a number to its place", () => {
     [
       row("animal.cat", "animal.dog"),
       { number: 66 },
-      ["things: place-of-number reads cards of one to three digits"],
+      ["things: place-of-number reads number cards"],
     ],
     [
       open(...balls("red", "blue")),
@@ -1091,7 +1097,10 @@ test("first-past finds the first number, or the first sum, above a bound", () =>
     none(cards(0, 1, 2), place, { past: 9999 }).why,
     "no number up to place 10000 is above 9999",
   );
-  assert.match(none(cards(3, 6, 12), place, { past: 1000 }).why, /no steady or growing step/);
+  assert.match(
+    none(cards(3, 6, 12), place, { past: 1000 }).why,
+    /no steady, growing or multiplying step/,
+  );
   const wrong: [unknown, unknown, unknown, string[]][] = [
     [
       doubled,

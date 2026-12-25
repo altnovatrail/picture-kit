@@ -264,6 +264,32 @@ test("count-in solves three circles of any total, by the least and the most", ()
   assert.deepEqual(answer(boxed, { ...none, bound: "least" }, told), { number: 0 });
 });
 
+test("the most of a part that no total holds is refused, and its least is none", () => {
+  const boxed = three({ box: true });
+  const q = (more: object) => ({ ask: "count-in", ...more });
+  const why = (place: string) => [
+    `question.bound: no total holds the part ${place}, so nothing tells the most that stand there`,
+  ];
+  const sets = [9, 8, null];
+  const most = (more: object, givens: object = { sets }) =>
+    refused(boxed, q({ ...more, bound: "most" }), givens);
+  assert.deepEqual(most({ in: [], out: [1, 2, 3] }), why("outside every circle"));
+  assert.deepEqual(most({ in: [3], out: [1, 2] }), why("inside set 3 alone"));
+  assert.deepEqual(most({ in: [] }), why("inside set 3 alone"));
+  assert.deepEqual(
+    most({ in: [1, 2], out: [3] }, { sets: [null, null, 5] }),
+    why("inside sets 1 and 2 alone"),
+  );
+  // The least is still told, the most of parts that totals hold too, and all in the box holds each.
+  assert.deepEqual(answer(boxed, q({ in: [3], out: [1, 2], bound: "least" }), { sets }), {
+    number: 0,
+  });
+  assert.deepEqual(answer(boxed, q({ in: [1, 2, 3], bound: "most" }), { sets }), { number: 8 });
+  assert.deepEqual(answer(boxed, q({ in: [3], out: [1, 2], bound: "most" }), { sets, all: 20 }), {
+    number: 11,
+  });
+});
+
 test("a total that tells nothing new, or fits no whole numbers, is refused", () => {
   const boxed = three({ box: true });
   const q = { ask: "count-in", in: [1] };

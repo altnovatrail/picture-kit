@@ -8,7 +8,7 @@
   {
     "grade": 4,
     "why": "hexagon tiles turned step by step round a ring",
-    "skills": ["tiling-with-pieces"]
+    "skills": ["remainders"]
   },
   { "grade": 1, "why": "dots growing by two, the next count", "skills": ["patterns"] },
   { "grade": 1, "why": "three fruits once in each row and column", "skills": ["patterns"] },
@@ -24,19 +24,19 @@
     "skills": ["count-objects"]
   },
   { "grade": 2, "why": "three colours repeating round a ring", "skills": ["patterns"] },
-  { "grade": 4, "why": "hexagon parts growing by a sixth", "skills": ["fractions-and-charts"] },
+  { "grade": 4, "why": "hexagon parts growing by a sixth", "skills": ["fractions"] },
   { "grade": 2, "why": "even dot counts up and down round a ring", "skills": ["patterns"] },
   { "grade": 2, "why": "quarter circles on tiles join into circles", "skills": ["pieces"] },
   { "grade": 2, "why": "the right piece for a hole in a chequered floor", "skills": ["pieces"] },
   {
     "grade": 4,
     "why": "one tile fits both gaps so every line closes into rings",
-    "skills": ["tiling-with-pieces"]
+    "skills": ["cutting"]
   },
   {
     "grade": 4,
     "why": "a pattern repeating every three tiles, find tile twenty",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
@@ -64,5 +64,10 @@
     "grade": 2,
     "why": "tile B is tile A turned: how many quarter turns",
     "skills": ["mirror-and-turn"]
+  },
+  {
+    "grade": 4,
+    "why": "fill and dots repeat on their own: the last tile",
+    "skills": ["remainders"]
   }
 ]

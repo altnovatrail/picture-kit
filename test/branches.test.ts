@@ -332,7 +332,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/branches.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(scenes.length, 13);
+  assert.equal(scenes.length, 14);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const a = drawn(scene);
@@ -514,6 +514,9 @@ test("every example of branches has its words in Russian, in the picture and in 
     start: "начало",
     "More than 50?": "Больше 50?",
     "Ends in 5?": "Кончается на 5?",
+    "Shared by 3?": "Делится на 3?",
+    "Shared by 4?": "Делится на 4?",
+    "Shared by 10?": "Делится на 10?",
   };
   const all = examples("branches");
   for (const [i, scene] of all.entries()) {

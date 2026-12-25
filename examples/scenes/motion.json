@@ -926,5 +926,42 @@
         "length": 200
       }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }],
+    "movers": [
+      { "thing": "transport.locomotive", "from": "A", "way": "right", "speed": 15, "length": 180 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 300, "label": "B" }],
+    "movers": [
+      {
+        "thing": "transport.locomotive",
+        "label": "Kim",
+        "from": "B",
+        "way": "right",
+        "speed": 10,
+        "length": 120
+      },
+      {
+        "thing": "transport.locomotive",
+        "label": "Sam",
+        "from": "A",
+        "way": "right",
+        "speed": 25,
+        "length": 150
+      }
+    ]
   }
 ]

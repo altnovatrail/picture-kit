@@ -42,8 +42,9 @@ type When = { in?: number; ago?: number };
  * - `years-ago`: how many years ago who was age, or the ages of sum added up to is, or who was times
  *   times as old as of, a number from 1, everyone it names at least 1 year old then.
  *
- * Nobody of a sum is over 100 at the time asked: a world where someone would be is left out, and
- * with no other world there is no answer.
+ * Nobody of a sum is over 100 at the time asked: when someone would be in every world, there is no
+ * answer. Where someone would be in some of the worlds alone, their answers count too, for no
+ * statement tells of that limit: an answer that only the limit singles out is not proved.
  */
 export type AgesQuestion =
   | ({ ask: "age"; who: string } & When)
@@ -295,10 +296,10 @@ function tooOld(w: World, names: readonly string[], years: number): string | und
   return `${name} would be ${w.get(name)! + years} then, more than ${oldest}`;
 }
 
-/** What a world where someone of a sum would be over 100 says in place of an answer. */
-type Old = { old: string };
+/** The answer of a world where someone of a sum would be over 100, with who. */
+type Old = { old: string; number: number };
 
-/** answerIn is a world's answer to a question, or why the world gives none. */
+/** answerIn is a world's answer to a question, with who would be too old for it, or why the world gives none. */
 function answerIn(w: World, q: AgesQuestion): number | string | Old {
   const at = (name: string, shift: number) => w.get(name)! + shift;
   if (q.ask === "years-until" || q.ask === "years-ago") {
@@ -313,7 +314,7 @@ function answerIn(w: World, q: AgesQuestion): number | string | Old {
     if (q.ask === "years-ago" && names.some((name) => at(name, -years) < 1))
       return "someone it names was not yet 1 year old then";
     const old = q.ask === "years-until" ? tooOld(w, names, years) : undefined;
-    return old === undefined ? years : { old };
+    return old === undefined ? years : { old, number: years };
   }
   const shift = shiftOf(q);
   if (namesOf(q as unknown as Obj).some((name) => at(name, shift) < 1))
@@ -324,7 +325,8 @@ function answerIn(w: World, q: AgesQuestion): number | string | Old {
     return gap > 0 ? gap : `${q.a} is no older than ${q.b}`;
   }
   const old = tooOld(w, q.of, shift);
-  return old === undefined ? q.of.reduce((all, name) => all + at(name, shift), 0) : { old };
+  const sum = q.of.reduce((all, name) => all + at(name, shift), 0);
+  return old === undefined ? sum : { old, number: sum };
 }
 
 function prove(givens: AgesGivens, question: AgesQuestion): Proof {
@@ -332,11 +334,11 @@ function prove(givens: AgesGivens, question: AgesQuestion): Proof {
   if (stopped) return unsolved(`the search stopped after ${tries} tries`, []);
   if (worlds.length === 0) return unsolved("no ages keep every clue", []);
   const all = worlds.map((w) => answerIn(w, question));
-  const found = all.filter((a) => typeof a !== "object");
-  if (found.length === 0) return unsolved((all[0] as Old).old, []);
-  const why = found.find((a) => typeof a === "string");
-  if (why !== undefined) return unsolved(why as string, []);
-  const distinct = [...new Set(found as number[])].sort((a, b) => a - b);
+  if (all.every((a) => typeof a === "object")) return unsolved(all[0]!.old, []);
+  const why = all.find((a) => typeof a === "string");
+  if (why !== undefined) return unsolved(why, []);
+  const found = (all as (number | Old)[]).map((a) => (typeof a === "object" ? a.number : a));
+  const distinct = [...new Set(found)].sort((a, b) => a - b);
   if (distinct.length === 1) return solved({ number: distinct[0]! }, []);
   return unsolved(
     `the ages that keep every clue answer ${distinct.slice(0, 3).join(", ")}${distinct.length > 3 ? " and more" : ""}`,

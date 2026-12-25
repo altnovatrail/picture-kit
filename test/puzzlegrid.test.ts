@@ -1100,6 +1100,9 @@ test("every example of puzzle grids has its words in Russian, in the picture and
     second: "второй",
     third: "третий",
     fourth: "четвёртый",
+    chess: "шахматы",
+    judo: "дзюдо",
+    drama: "театр",
   };
   for (const [i, scene] of gallery.entries()) {
     const said = render(scene, noto, { lang: "ru", texts });

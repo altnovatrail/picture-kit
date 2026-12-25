@@ -1105,5 +1105,95 @@
       { "from": [1, 0], "to": [1, 1], "label": "?", "below": true }
     ],
     "facts": { "values": [[35], [56]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Mia", "parts": [{ "units": 1 }] },
+      { "label": "Omar", "parts": [{ "units": 3 }, { "label": 14 }] }
+    ],
+    "total": { "bars": [0, 1], "label": 118 },
+    "facts": { "values": [[26], [78, 14]] }
+  },
+  {
+    "kind": "bars",
+    "unit": "cm",
+    "bars": [
+      { "label": "Red", "color": "red", "parts": [{ "units": 4 }] },
+      { "label": "Blue", "color": "blue", "parts": [{ "units": 7 }] }
+    ],
+    "braces": [
+      { "from": [0, 0], "to": [0, 1], "label": 52 },
+      { "from": [1, 0], "to": [1, 1], "label": "?", "below": true }
+    ],
+    "facts": { "values": [[52], [91]] }
+  },
+  {
+    "kind": "bars",
+    "unit": "g",
+    "bars": [
+      { "label": "Nuts", "parts": [{ "units": 2 }] },
+      { "label": "Oats", "parts": [{ "units": 4 }] },
+      { "label": "Raisins", "parts": [{ "units": 3 }] }
+    ],
+    "braces": [{ "from": [0, 0], "to": [0, 1], "label": 90 }],
+    "total": { "bars": [0, 1, 2], "label": "?" },
+    "facts": { "values": [[90], [180], [135]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Leo", "parts": [{ "units": 1 }] },
+      { "label": "Mum", "parts": [{ "units": 4 }] }
+    ],
+    "total": { "bars": [0, 1], "label": 45 },
+    "braces": [{ "from": [0, 0], "to": [0, 1], "label": "?" }],
+    "facts": { "values": [[9], [36]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Ida", "parts": [{ "units": 1 }] },
+      { "label": "Granny", "parts": [{ "units": 7 }] }
+    ],
+    "braces": [
+      { "from": [0, 1], "to": [1, 1], "label": 54, "below": true },
+      { "from": [1, 0], "to": [1, 1], "label": "?" }
+    ],
+    "facts": { "values": [[9], [63]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Dad", "parts": [{ "units": 3 }] },
+      { "label": "Son", "offset": 28, "parts": [{ "units": 1 }] }
+    ],
+    "braces": [{ "from": [0, 0], "to": [1, 0], "label": 28 }],
+    "lines": [[[0, 1], [1, 1]]],
+    "facts": { "values": [[42], [14]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Dad", "parts": [{ "units": 5 }] },
+      { "label": "Eva", "parts": [{ "units": 1 }] }
+    ],
+    "moves": [{ "to": "Dad", "label": 6 }, { "to": "Eva", "label": 6 }],
+    "after": {
+      "bars": [
+        { "label": "Dad", "parts": [{ "units": 3 }] },
+        { "label": "Eva", "parts": [{ "units": 1 }] }
+      ]
+    },
+    "facts": { "values": [[30], [6]], "after": [[36], [12]], "moves": [6, 6] }
+  },
+  {
+    "kind": "bars",
+    "unit": "l",
+    "bars": [
+      { "label": "Pump A", "parts": [{ "label": 60 }] },
+      { "label": "Pump B", "parts": [{ "label": 90 }] }
+    ],
+    "facts": { "values": [[60], [90]] }
   }
 ]

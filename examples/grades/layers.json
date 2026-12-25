@@ -18,7 +18,7 @@
     "why": "strips laid in a lattice: their order",
     "skills": ["folds-cuts-and-layers"]
   },
-  { "grade": 4, "why": "six labelled sheets: the whole order", "skills": ["folds-and-layers"] },
+  { "grade": 4, "why": "six labelled sheets: the whole order", "skills": ["mirror-and-turn"] },
   {
     "grade": 5,
     "why": "seven sheets: the order from the overlaps",
@@ -29,7 +29,7 @@
     "why": "eight circles: the whole order, step by step",
     "skills": ["folds-strips-and-stacks"]
   },
-  { "grade": 4, "why": "eight shapes: which lies at the bottom", "skills": ["folds-and-layers"] },
+  { "grade": 4, "why": "eight shapes: which lies at the bottom", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "two sheets, which lies on top", "skills": ["mirror-and-turn"] },
   {
     "grade": 1,
@@ -49,17 +49,17 @@
   {
     "grade": 4,
     "why": "a row of five discs: the one put down last",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "six labelled sheets in a zigzag, five shapes: the order",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "six shapes: how many were put down before the purple one",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 5,

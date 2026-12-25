@@ -984,5 +984,20 @@
         "label": "B"
       }
     ]
+  },
+  {
+    "kind": "tiles",
+    "shape": "square",
+    "layout": "row",
+    "apart": true,
+    "tiles": [
+      { "fill": "yellow", "dots": { "count": 1 } },
+      { "fill": "green", "dots": { "count": 2 } },
+      { "fill": "yellow", "dots": { "count": 3 } },
+      { "fill": "green", "dots": { "count": 1 } },
+      { "fill": "yellow", "dots": { "count": 2 } },
+      { "fill": "green", "dots": { "count": 3 } },
+      { "ask": true }
+    ]
   }
 ]

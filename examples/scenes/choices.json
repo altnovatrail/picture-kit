@@ -1032,5 +1032,117 @@
         "nets": [{ "rows": ["###.", ".###"], "maybe": true, "faces": [{}, {}, {}, {}, {}, {}] }]
       }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "1", "at": [0, 0], "look": "dot" },
+          { "id": "2", "at": [3, 0], "look": "dot" },
+          { "id": "3", "at": [3, 3], "look": "dot" },
+          { "id": "4", "at": [0, 3], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "1", "to": "2" },
+          { "from": "2", "to": "3" },
+          { "from": "3", "to": "4" },
+          { "from": "4", "to": "1" },
+          { "from": "1", "to": "3" },
+          { "from": "2", "to": "4" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "1", "at": [0, 1.5], "look": "dot" },
+          { "id": "2", "at": [3, 1.5], "look": "dot" },
+          { "id": "3", "at": [3, 4], "look": "dot" },
+          { "id": "4", "at": [0, 4], "look": "dot" },
+          { "id": "5", "at": [1.5, 0], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "1", "to": "2" },
+          { "from": "2", "to": "3" },
+          { "from": "3", "to": "4" },
+          { "from": "4", "to": "1" },
+          { "from": "1", "to": "5" },
+          { "from": "2", "to": "5" },
+          { "from": "1", "to": "3" },
+          { "from": "2", "to": "4" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "1", "at": [0, 0], "look": "dot" },
+          { "id": "2", "at": [2, 0], "look": "dot" },
+          { "id": "3", "at": [4, 0], "look": "dot" },
+          { "id": "4", "at": [0, 2.5], "look": "dot" },
+          { "id": "5", "at": [2, 2.5], "look": "dot" },
+          { "id": "6", "at": [4, 2.5], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "1", "to": "2" },
+          { "from": "2", "to": "3" },
+          { "from": "4", "to": "5" },
+          { "from": "5", "to": "6" },
+          { "from": "1", "to": "4" },
+          { "from": "2", "to": "5" },
+          { "from": "3", "to": "6" },
+          { "from": "1", "to": "5" },
+          { "from": "3", "to": "5" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "1", "at": [2, 0], "look": "dot" },
+          { "id": "2", "at": [2, 2], "look": "dot" },
+          { "id": "3", "at": [0, 3.5], "look": "dot" },
+          { "id": "4", "at": [4, 3.5], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "1", "to": "2" },
+          { "from": "2", "to": "3" },
+          { "from": "2", "to": "4" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "1", "at": [0, 0], "look": "dot" },
+          { "id": "2", "at": [4, 0], "look": "dot" },
+          { "id": "3", "at": [2, 2], "look": "dot" },
+          { "id": "4", "at": [0, 4], "look": "dot" },
+          { "id": "5", "at": [4, 4], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "1", "to": "2" },
+          { "from": "1", "to": "3" },
+          { "from": "2", "to": "3" },
+          { "from": "3", "to": "4" },
+          { "from": "3", "to": "5" },
+          { "from": "1", "to": "4" },
+          { "from": "2", "to": "5" },
+          { "from": "4", "to": "5" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      { "kind": "views", "heights": [[3, 2], [1, 1]] },
+      { "kind": "views", "heights": [[2, 3], [1, 1]] },
+      { "kind": "views", "heights": [[3, 3], [2, 1]] },
+      { "kind": "views", "heights": [[3, 2], [2, 1]] }
+    ]
   }
 ]

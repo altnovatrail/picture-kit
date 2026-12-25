@@ -229,8 +229,23 @@ test("piles are alike when the picture's words for them are, whatever the sizes"
   const near = pile(greenBack, yellowBack, blueBack, sheet("pink", 10, 2, 8, 6));
   assert.deepEqual(check(near), []);
   assert.equal(wordKey(near.sheets), wordKey(backs[3]!.sheets));
+  // Alike in words is not enough to be the right one: its sheets are not those of the back.
   const proof = behindOf(window, [backs[0], near]);
-  assert.deepEqual(proof.proved && proof.answer, { letter: "B" });
+  assert.deepEqual(proof, {
+    proved: false,
+    candidates: [],
+    why: "picture option B has the words of the pile seen from behind, but sheets of other sizes or places",
+    reads: ["sheets[0]", "sheets[1]", "sheets[2]", "sheets[3]"],
+  });
+  // The back moved whole on the table is the back still.
+  const moved = pile(
+    ...((backs[3]!.sheets as Layer[]).map((s) => ({
+      ...s,
+      at: [s.at[0] + 3, s.at[1] + 2],
+    })) as Layer[]),
+  );
+  const right = behindOf(window, [backs[0], moved]);
+  assert.deepEqual(right.proved && right.answer, { letter: "B" });
   assert.deepEqual(refusedBehind(window, [...backs, near]), [
     "choices[5]: looks the same as choices[3]",
   ]);

@@ -18,7 +18,6 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   gear needs a label of its own.
  * - `how-many-same-way`: how many other gears turn the way the gear `of`
  *   turns, as for same-way-as, a number.
- *
  * - `how-many-turn`: how many wheels of the picture turn at all, a number, 0
  *   where every train locks: those an arrow pushes, and every wheel joined to
  *   one by teeth or a belt; not a wheel joined to none that is pushed, nor

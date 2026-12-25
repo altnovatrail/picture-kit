@@ -89,16 +89,16 @@
   {
     "grade": 4,
     "why": "four equal strips make a square: from one strip's perimeter to it",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["lengths"]
   },
   {
     "grade": 4,
     "why": "a carpet in a room: the floor it leaves bare",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   },
   {
     "grade": 4,
     "why": "two mats on a square floor: what they leave bare",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["area"]
   }
 ]

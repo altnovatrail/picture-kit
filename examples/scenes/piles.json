@@ -229,5 +229,24 @@
       "columns": 7
     },
     "players": ["Mila", "Omar"]
+  },
+  {
+    "kind": "piles",
+    "game": "strip",
+    "thing": "animal.frog",
+    "strip": { "cells": 16, "at": 3 },
+    "take": [1, 2, 3, 4],
+    "players": ["Nia", "Taro"]
+  },
+  {
+    "kind": "piles",
+    "game": "piles",
+    "thing": "nature.rock",
+    "piles": [
+      { "count": 8, "label": "A" },
+      { "count": 3, "label": "B" },
+      { "count": 8, "label": "C" }
+    ],
+    "players": ["Ivo", "Rosa"]
   }
 ]

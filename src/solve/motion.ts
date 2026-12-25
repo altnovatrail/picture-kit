@@ -315,10 +315,6 @@ function lengthOf(s: MotionScene, k: Known, times: (Q | undefined)[]): Q | undef
   return undefined;
 }
 
-/**
- * knownOf works out what the picture tells: the places its spans and marks tie, and the one value
- * it shows as "?" from them.
- */
 /** tieSpans ties the two places of every span but the one that shows "?". */
 function tieSpans(s: MotionScene, ties: Ties): void {
   const asked = askedOf(s);
@@ -330,6 +326,10 @@ function tieSpans(s: MotionScene, ties: Ties): void {
   });
 }
 
+/**
+ * knownOf works out what the picture tells: the places its spans and marks tie, and the one value
+ * it shows as "?" from them.
+ */
 function knownOf(s: MotionScene): Known {
   const asked = askedOf(s);
   const isAsk = (what: string, i?: number) =>

@@ -2,68 +2,68 @@
   {
     "grade": 4,
     "why": "five shells, take one or two: the move that wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a short strip, steps of one or two: who wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "two equal piles: the second player copies the first",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a small bar: count the breaks to see who wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "ten coins, take up to three: the winning first move",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a strip of ten, steps up to three: who wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a rook near the corner: the move that wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a bar of twelve squares: how many breaks in all",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
-  { "grade": 4, "why": "two unequal piles: the move that wins", "skills": ["winning-positions"] },
+  { "grade": 4, "why": "two unequal piles: the move that wins", "skills": ["games"] },
   {
     "grade": 4,
     "why": "thirteen rocks, take up to four: the winning first move",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "working back along a strip: which cells lose",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a king worked back from the corner: the winning move",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "three small piles, any number taken: who wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "whoever takes the last loses: the positions that lose",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 5,
@@ -128,31 +128,33 @@
   {
     "grade": 4,
     "why": "22 shells, take up to four: the first move that wins",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "36 leaves, where the last one loses: the first move",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a rabbit on twelve cells: the cell to move to",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "two piles of buttons: make them equal",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a rook on a board of six by six",
-    "skills": ["winning-positions"]
+    "skills": ["games"]
   },
   {
     "grade": 4,
     "why": "a bar of 21 squares: how many breaks in all",
-    "skills": ["winning-positions"]
-  }
+    "skills": ["games"]
+  },
+  { "grade": 4, "why": "a frog on sixteen cells: a long strip on a phone", "skills": ["games"] },
+  { "grade": 4, "why": "three piles, two of them alike: any number from one", "skills": ["games"] }
 ]

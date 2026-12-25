@@ -84,6 +84,8 @@ const asked: [number, unknown, unknown][] = [
   [23, { ask: "view-count", from: "top" }, { number: 10 }],
   [24, { ask: "fill-count" }, { number: 22 }],
   [25, { ask: "fill-count" }, { number: 10 }],
+  [26, { ask: "count-painted", faces: 0 }, { number: 4 }],
+  [27, { ask: "count-painted", faces: 2 }, { number: 5 }],
 ];
 const optionsOf = (i: number) => (i === 12 ? frontViews : i === 19 ? rightViews : undefined);
 

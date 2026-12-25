@@ -13,7 +13,7 @@
   {
     "grade": 4,
     "why": "match given gram weights, two balls on one pan",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
@@ -26,7 +26,7 @@
   {
     "grade": 4,
     "why": "two balloons against one, the comparison stays undecided",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 2,
@@ -55,7 +55,7 @@
   {
     "grade": 4,
     "why": "three balances, level and tipped, several of a kind",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["shape-sums"]
   },
   { "grade": 1, "why": "number cards, three and four balance seven", "skills": ["balance"] },
   {
@@ -104,12 +104,12 @@
   {
     "grade": 4,
     "why": "three level balances in a chain, multiply down to grams",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,
     "why": "two weighings find the one lighter ball of five",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["weighings"]
   },
   {
     "grade": 5,
@@ -195,5 +195,10 @@
     "grade": 3,
     "why": "three balances one under another, weights in grams",
     "skills": ["shape-sums"]
+  },
+  {
+    "grade": 4,
+    "why": "two weighings of lettered balls: which one is light",
+    "skills": ["weighings"]
   }
 ]

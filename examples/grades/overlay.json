@@ -19,12 +19,12 @@
   {
     "grade": 4,
     "why": "a card turned a quarter turn before laying",
-    "skills": ["turns-and-discs"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "three cards, one flipped from top to bottom",
-    "skills": ["turns-and-discs"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 2, "why": "opaque colours: the upper card's colour is seen", "skills": ["layers"] },
   {

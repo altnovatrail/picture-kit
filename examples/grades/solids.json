@@ -3,21 +3,25 @@
   { "grade": 2, "why": "shadows of a cylinder from above and the side", "skills": ["views"] },
   { "grade": 2, "why": "which solid casts a rectangular shadow", "skills": ["views"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "matching a tower to its view from above",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["painted-cubes-and-views"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "counting edges and vertices of a hexagonal prism",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["painted-cubes-and-views"]
   },
   {
     "grade": 5,
     "why": "comparing faces and edges of a pyramid and a prism",
     "skills": ["painted-cubes-and-views"]
   },
-  { "grade": 4, "why": "front, top and side views of a cuboid", "skills": ["cubes-in-buildings"] },
+  {
+    "grade": 5,
+    "why": "front, top and side views of a cuboid",
+    "skills": ["painted-cubes-and-views"]
+  },
   { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["views"] },
   {
     "grade": 5,
@@ -25,9 +29,9 @@
     "skills": ["painted-cubes-and-views"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "views of a house, finding the one that is not",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["painted-cubes-and-views"]
   },
   {
     "grade": 6,

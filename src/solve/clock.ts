@@ -172,7 +172,10 @@ function between(from: number, to: number): number {
   return (((to - from) % round) + round) % round;
 }
 
-/** checkStretch reads a stretch of hours and minutes, more than none; none says what one of none is. */
+/**
+ * checkStretch reads a stretch of hours, minutes and seconds, more than none, and how many times it
+ * comes; none says what one of none is.
+ */
 function checkStretch(
   step: unknown,
   path: string,

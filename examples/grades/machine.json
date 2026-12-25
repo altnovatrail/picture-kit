@@ -27,27 +27,27 @@
   {
     "grade": 4,
     "why": "three steps, the last one reverses the digits",
-    "skills": ["commands-and-machines"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 4,
     "why": "three steps undone in reverse order",
-    "skills": ["commands-and-machines"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 4,
     "why": "one number into two machines, the same out",
-    "skills": ["commands-and-machines"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 4,
     "why": "the output goes in again, three runs",
-    "skills": ["commands-and-machines"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 4,
     "why": "reverse the digits first, then two steps",
-    "skills": ["commands-and-machines"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 5,

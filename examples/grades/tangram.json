@@ -16,13 +16,13 @@
   {
     "grade": 4,
     "why": "free pieces: which turned piece makes the roof",
-    "skills": ["tiling-with-pieces"]
+    "skills": ["cutting"]
   },
   { "grade": 2, "why": "count the triangles, small and big", "skills": ["figure-counting"] },
   {
     "grade": 4,
     "why": "which parallelogram fits without flipping it over",
-    "skills": ["tiling-with-pieces"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,

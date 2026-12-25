@@ -416,3 +416,17 @@ test("a family's ages add up to more than 100, but nobody in it is older than th
   const old = given(["A", "B"], age("A", 100), age("B", 99));
   assert.deepEqual(answer({ ask: "years-ago", sum: ["A", "B"], is: 101 }, old), { number: 49 });
 });
+
+test("an answer that only the limit of 100 years singles out is not proved", () => {
+  // Nia may be 1 to 51 now. Only at 1 is Dad no more than 100 in 50 years, but the statement tells
+  // of no such limit.
+  const people = ["Dad", "Nia"];
+  const older = given(people, { who: "Dad", older: "Nia", by: 49 });
+  const proof = prove("ages", undefined, { ask: "sum-of-ages", of: people, in: 50 }, older);
+  assert.ok(!proof.proved);
+  assert.equal(proof.candidates.length, 51);
+  assert.deepEqual(proof.candidates.slice(0, 2), [{ number: 151 }, { number: 153 }]);
+  // Where everyone who would be too old gives the same answer, the limit decides nothing.
+  const sum = given(people, { sum: people, is: 110 });
+  assert.deepEqual(answer({ ask: "sum-of-ages", of: people, in: 10 }, sum), { number: 130 });
+});

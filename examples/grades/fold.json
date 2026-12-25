@@ -13,12 +13,12 @@
   {
     "grade": 4,
     "why": "a diagonal fold mirrors holes across the diagonal",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "two folds turn the triangle hole's images",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   { "grade": 3, "why": "a corner cut of a twice folded square", "skills": ["mirror-and-turn"] },
   { "grade": 2, "why": "a strip folded twice: count the holes", "skills": ["mirror-and-turn"] },
@@ -62,17 +62,17 @@
   {
     "grade": 4,
     "why": "three folds of a long strip: how many stars",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "the unfolded sheet: along which line was it folded",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 4,
     "why": "folded on both diagonals, the middle corner cut off",
-    "skills": ["folds-and-layers"]
+    "skills": ["mirror-and-turn"]
   },
   {
     "grade": 5,

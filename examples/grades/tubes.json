@@ -1,68 +1,68 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "one tube, four cards: take and put in turn",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "sort two colours with a spare tube, fewest moves",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a pile of books: who took which, from the top",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "move a tower of two discs, never big on small",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "tower of three discs: seven moves, the halves twice",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "five moves between two tubes of fruit, follow each",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a pile of boxes with undo cards, track the top",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "two colours mixed in two tubes, sort them with a spare",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "four discs: fifteen moves, by doubling and one more",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "which disc moves sixth on the fewest way",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "rearrange two piles of boxes to the goal",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a lift of toys: children take, undo, who took which",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "ball onto its own colour only, fewest moves",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,

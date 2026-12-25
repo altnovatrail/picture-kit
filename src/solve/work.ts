@@ -166,8 +166,10 @@ function check(question: unknown, givens: unknown, scene: BarsScene | undefined)
   else checkList(givens[named], way, ask, problems);
   for (const key of own)
     if (key !== "late") int(givens[key], `givens.${key}`, problems, 1, largestNumber);
-  if (givens.late !== undefined && own.includes("late"))
-    checkLate(givens.late, (scene ? scene.bars : (givens[way] as unknown[])).length, problems);
+  if (givens.late !== undefined && own.includes("late")) {
+    const workers = scene ? scene.bars : givens[way];
+    if (Array.isArray(workers)) checkLate(givens.late, workers.length, problems);
+  }
   return problems;
 }
 

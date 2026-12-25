@@ -59,7 +59,8 @@ export function reduce(equations: readonly Equation[], width: number): Reduced |
 export function decided(system: Reduced, unknown: number): number | undefined {
   const row = system.rows.find((r) => r.lead === unknown);
   if (!row || row.terms.some((t, i) => i !== unknown && t !== 0)) return undefined;
-  return row.rest / row.terms[unknown]!;
+  // A rest of 0 may carry a minus from the reduction; + 0 takes it off.
+  return row.rest / row.terms[unknown]! + 0;
 }
 
 /** More than any line of a figure can add up to. */

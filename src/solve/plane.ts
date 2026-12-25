@@ -7,10 +7,10 @@ import { askOf, refOf, sceneless } from "./question.ts";
  * The questions about the lengths of a figure's sides and the area inside
  * them, read off the marks of its sides. A side's length is its label,
  * "9 cm"; a side with ticks and no label is as long as a labelled side of the
- * figure with the same ticks; and in a figure whose every side runs across or up and down, the sides
- * going right add up to the sides going left, and those going down to those
- * going up, so a pair whose one way is all known is fixed, though the sides
- * of its other way are not.
+ * figure with the same ticks; and in a figure whose every side runs across or
+ * up and down, the sides going right add up to the sides going left, and those
+ * going down to those going up, so a pair whose one way is all known is fixed,
+ * though the sides of its other way are not.
  *
  * - `perimeter`: the length all the way round the figure `shape`, a number:
  *   the sum of its sides, or twice the two totals of a figure of sides across

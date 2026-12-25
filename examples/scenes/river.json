@@ -873,5 +873,16 @@
       }
     ],
     "log": [[0, 2], [0], [0, 1], [0, 2]]
+  },
+  {
+    "kind": "river",
+    "characters": [
+      { "thing": "animal.horse", "weight": 90 },
+      { "thing": "animal.goat", "weight": 45 },
+      { "thing": "animal.goat", "weight": 45 },
+      { "thing": "animal.goat", "weight": 45 }
+    ],
+    "boat": { "seats": 2, "limit": 90 },
+    "log": [[1, 2], [1], [0], [2]]
   }
 ]

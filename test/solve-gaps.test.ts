@@ -710,6 +710,12 @@ test("rows and logs are refused where the scene or the points do not fit", () =>
       ["givens.rows: a row is a line of points; leave rows out"],
     ],
     [
+      firs(7, { total: "?" }),
+      { ask: "gaps" },
+      { per: 3, rows: 2 },
+      ["total: is the length of one row, and with rows the question asks all; leave it out"],
+    ],
+    [
       firs(7),
       { ask: "points", between: [1, 4] },
       { rows: 2 },

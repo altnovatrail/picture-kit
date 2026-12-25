@@ -19,9 +19,9 @@ import { askOf, sceneless } from "./question.ts";
  *   same; with both, they agree. A whole length the picture shows is "?",
  *   what the question asks. With `rows` of the givens the line is one of that
  *   many equal rows, every other given is of one row, and the answer is one
- *   row's times `rows`: seven firs, per 3 and rows 2, make 36. A fence, a row or
- *   a strip whose middle is not
- *   shown has as many points as `points` of the givens tells, or as the label
+ *   row's times `rows`: seven firs, per 3 and rows 2, make 36; a whole length
+ *   shown would be one row's, so it is refused. A fence, a row or a strip whose
+ *   middle is not shown has as many points as `points` of the givens tells, or as the label
  *   of its last point says when its labels number the points from the first.
  * - `points`: how many points stand on a line, a number. On a number line,
  *   the first two points stand at its two marks of one thing, and the others
@@ -276,7 +276,11 @@ function checkGaps(s: GapsScene, g: Obj, problems: Problems): void {
   const amount = labelled(s);
   if (amount !== undefined && g.per !== undefined && g.per !== amount)
     problems.push(`givens.per: ${g.per}, and the picture labels a gap ${amount}`);
-  if (s.total !== undefined && s.total !== "?")
+  if (s.total !== undefined && g.rows !== undefined)
+    problems.push(
+      "total: is the length of one row, and with rows the question asks all; leave it out",
+    );
+  else if (s.total !== undefined && s.total !== "?")
     problems.push('total: shows the whole length the question asks; write "?" or leave it out');
   if (s.unseen === undefined) {
     if (g.points !== undefined)

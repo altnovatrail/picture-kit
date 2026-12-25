@@ -2,37 +2,37 @@
   {
     "grade": 4,
     "why": "a cube of three ruled and painted all over",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "three dice in a row, the pips in sight",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["nets"]
   },
   {
     "grade": 4,
     "why": "a box partly filled with two blocks of cubes",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "a stair of three ruled blocks",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "one ruled block, four wide, two deep, three high",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "a wall of towers seen from the front",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "four blocks in the corner of a ruled room",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
@@ -124,5 +124,7 @@
     "why": "a glass box, one layer full and two cubes more",
     "skills": ["views"]
   },
-  { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] }
+  { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] },
+  { "grade": 4, "why": "a block painted on all sides but the bottom, sawn", "skills": ["views"] },
+  { "grade": 4, "why": "only the top and the front painted: cubes with paint", "skills": ["views"] }
 ]

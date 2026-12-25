@@ -16,24 +16,24 @@
     "skills": ["patterns"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "count fruit charms in order round a bracelet",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["rings-beads-and-counting-out"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "cut a necklace open: which string do you get",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["rings-beads-and-counting-out"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "read a word clockwise from the clasp, find the letter",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["rings-beads-and-counting-out"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "tell a turned necklace from one turned over",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["rings-beads-and-counting-out"]
   },
   {
     "grade": 5,
@@ -69,17 +69,17 @@
   {
     "grade": 4,
     "why": "three neighbouring digits read clockwise: the largest number",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["digits"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "two blue beads split the ring: most reds, none touching",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["rings-beads-and-counting-out"]
   },
   {
     "grade": 4,
     "why": "patterns of two and three: where both strings have red",
-    "skills": ["rings-and-bracelets"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
@@ -156,5 +156,11 @@
     "why": "posts round a lake: the short way known, the long asked",
     "skills": ["posts-and-gaps"]
   },
-  { "grade": 3, "why": "six bells on a string, one at each end", "skills": ["posts-and-gaps"] }
+  { "grade": 3, "why": "six bells on a string, one at each end", "skills": ["posts-and-gaps"] },
+  { "grade": 4, "why": "a ring of two colours by turns closes", "skills": ["alternation"] },
+  {
+    "grade": 4,
+    "why": "twelve posts round a pond, as many gaps as posts",
+    "skills": ["posts-and-gaps"]
+  }
 ]

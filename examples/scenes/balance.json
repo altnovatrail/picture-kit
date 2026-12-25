@@ -1091,5 +1091,38 @@
       },
       { "left": ["toy.robot"], "right": [{ "weight": "500 g" }], "tilt": "level", "label": "3" }
     ]
+  },
+  {
+    "kind": "balance",
+    "scales": [
+      {
+        "left": [
+          { "ball": "yellow", "label": "A" },
+          { "ball": "yellow", "label": "B" },
+          { "ball": "yellow", "label": "C" }
+        ],
+        "right": [
+          { "ball": "yellow", "label": "D" },
+          { "ball": "yellow", "label": "E" },
+          { "ball": "yellow", "label": "F" }
+        ],
+        "tilt": "right",
+        "label": "1"
+      },
+      {
+        "left": [
+          { "ball": "yellow", "label": "A" },
+          { "ball": "yellow", "label": "D" },
+          { "ball": "yellow", "label": "G" }
+        ],
+        "right": [
+          { "ball": "yellow", "label": "B" },
+          { "ball": "yellow", "label": "E" },
+          { "ball": "yellow", "label": "H" }
+        ],
+        "tilt": "level",
+        "label": "2"
+      }
+    ]
   }
 ]

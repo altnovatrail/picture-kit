@@ -93,6 +93,20 @@ const tasks: [number, object, Value, Option[]][] = [
     numbers(305, 350, 380, 530),
   ],
   [32, { ask: "form", to: "difference", digits: 3 }, number(446), numbers(396, 536, 401, 495)],
+  [
+    33,
+    { ask: "form", to: "largest", digits: 4, parity: "even" },
+    number(9742),
+    numbers(9724, 9472, 7942, 2479),
+  ],
+  [34, { ask: "largest-left", strike: 2 }, number(8947), numbers(9847, 3897, 8194, 3947)],
+  [35, { ask: "move", to: "largest" }, number(4904), numbers(4805, 3914, 31004, 4895)],
+  [
+    36,
+    { ask: "form", to: "largest", digits: 4, keep: [{ leaves: { by: 5, left: 0 } }] },
+    number(8650),
+    numbers(8653, 8635, 8530, 6850),
+  ],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

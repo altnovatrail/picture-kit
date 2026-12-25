@@ -1,6 +1,7 @@
 import { partsOf, type Region, type VennScene } from "../kinds/venn.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import type { Thing } from "../things.ts";
+import { listOf } from "../words.ts";
 import { type Extremes, extremes } from "./extremes.ts";
 import { type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
@@ -71,7 +72,8 @@ export type VennGivens = {
  *   parts whatever their size: the count when every way gives the same, or
  *   with bound "least" or "most" the least or the most of the counts; ways
  *   that differ with no bound are its candidates, so "it cannot be told"
- *   matches.
+ *   matches. bound "most" is refused where a part asked is unknown and no
+ *   total holds it, for nothing tells the most that stand there.
  * - `misplaced`: the one shape or number that stands in a part its signs do
  *   not put it in — a thing belongs inside exactly the sets whose tests it
  *   passes, each set's label the words of its test —, a thing, or a text of
@@ -105,6 +107,13 @@ const totalsMost = 6;
 const bounds = ["least", "most"] as const;
 
 const maskOf = (sets: readonly number[]) => sets.reduce((m, s) => m | (1 << (s - 1)), 0);
+
+/** placeOf names a part, its sets as a mask, by where it stands: "inside sets 1 and 2 alone". */
+function placeOf(mask: number): string {
+  const sets = [1, 2, 3].filter((s) => (mask & maskOf([s])) !== 0).map(String);
+  if (sets.length === 0) return "outside every circle";
+  return `inside set${sets.length === 1 ? "" : "s"} ${listOf(sets)} alone`;
+}
 
 /** A part of the diagram: its sets as a mask, and its count where the scene or givens tell it. */
 type Part = { mask: number; count?: number; region?: number };
@@ -318,6 +327,14 @@ function check(question: unknown, givens: unknown, scene: VennScene | undefined)
   }
   const c = readCount(q, g, scene, problems);
   if (!c) return problems;
+  // The most an unknown part may hold is a limit of the search, never an answer.
+  const loose = c.asked.find(
+    (k) => c.parts[k]!.count === undefined && !c.totals.some((t) => t.of.includes(k)),
+  );
+  if (q.bound === "most" && loose !== undefined)
+    problems.push(
+      `question.bound: no total holds the part ${placeOf(c.parts[loose]!.mask)}, so nothing tells the most that stand there`,
+    );
   const found = extremesOf(c);
   if (found === undefined) problems.push("givens: the parts unknown leave too many ways to try");
   else if (found === "none")

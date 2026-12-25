@@ -755,5 +755,25 @@
       }
     ],
     "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "animal.hen",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick"
+    ],
+    "goal": [
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.hen"
+    ],
+    "moves": ["swap"]
   }
 ]

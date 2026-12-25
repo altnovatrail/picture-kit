@@ -43,11 +43,11 @@ import { article, capital, listOf } from "../words.ts";
  * proves the signs and the rule allow them and nothing else.
  *
  * In place of a prize a scene may have racers, 3 to 5 names of at most 8
- * letters: each took one of as many places, no two the same one, and the
- * picture names them and gives no order. A sentence then says that a racer had
- * a place or had it not. The racers need not be among those who speak; one who
- * is, by the same label, says "I". A race goes with every rule but gold, and
- * not with all.
+ * letters, each one word that starts with a capital, and none of them "I":
+ * each took one of as many places, no two the same one, and the picture names
+ * them and gives no order. A sentence then says that a racer had a place or
+ * had it not. The racers need not be among those who speak; one who is, by the
+ * same label, says "I". A race goes with every rule but gold, and not with all.
  *
  * Left and right are as the picture shows them; "the one left of me" is the
  * next one in the row, "somewhere to the left" and "someone to the left of me"
@@ -859,7 +859,13 @@ function checkSentence(value: unknown, path: string, problems: Problems, ctx: Ct
 function checkRacers(scene: Obj, problems: Problems): void {
   const names: unknown[] = [];
   list(scene.racers, "racers", problems, 3, 5).forEach((name, j) => {
+    const before = problems.length;
     text(name, `racers[${j}]`, problems, racerMost);
+    // A sentence opens with the name, and "I was first" is what a speaker who races says.
+    if (problems.length === before && (name === "I" || !/^[A-Z][a-z]*$/.test(name as string)))
+      problems.push(
+        `racers[${j}]: a name is one word that starts with a capital, as "Zip", and not "I"`,
+      );
     if (names.includes(name)) problems.push(`racers[${j}]: ${String(name)} races already`);
     names.push(name);
   });

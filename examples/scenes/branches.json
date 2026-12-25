@@ -302,5 +302,29 @@
         }
       ]
     }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "Shared by 3?",
+      "children": [
+        {
+          "branch": "yes",
+          "label": "Shared by 10?",
+          "children": [
+            { "branch": "yes", "label": "A", "color": "yellow" },
+            { "branch": "no", "label": "B", "color": "green" }
+          ]
+        },
+        {
+          "branch": "no",
+          "label": "Shared by 4?",
+          "children": [
+            { "branch": "yes", "label": "C", "color": "blue" },
+            { "branch": "no", "label": "D", "color": "purple" }
+          ]
+        }
+      ]
+    }
   }
 ]

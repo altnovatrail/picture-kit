@@ -8,8 +8,9 @@ import {
 } from "../kinds/layers.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
 import { colors } from "../style.ts";
-import { alike, choicesOf, pick } from "./choice-scenes.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
 import {
+  letters,
   noScene,
   type Offered,
   type Proof,
@@ -39,7 +40,9 @@ import { askOf, sceneless } from "./question.ts";
  *   shape, colour, way and place, one of nine, as "at the top left", and
  *   which of two that overlap lies on the other. The words tell no size and
  *   no exact place, so an option that differs from another in these alone is
- *   refused as alike. Refused too are labels, in the pile or an option, two
+ *   refused as alike, and there is no proof when the option with the words of
+ *   the back has a sheet of another size or place in the pile than the back
+ *   has. Refused too are labels, in the pile or an option, two
  *   sheets of one colour, a pile that is alike from behind, and one whose
  *   back the kind cannot draw, for a sheet hides too much of another there.
  *
@@ -166,6 +169,38 @@ function check(
   return problems;
 }
 
+/** laid names the size and the place in the pile of every sheet, each of a colour of its own. */
+function laid(sheets: readonly Layer[]): string {
+  const [left, top] = [0, 1].map((k) => Math.min(...sheets.map((s) => s.at[k]!))) as [
+    number,
+    number,
+  ];
+  return sheets
+    .map((s) => `${s.color} ${s.at[0] - left} ${s.at[1] - top} ${s.size.join(" ")}`)
+    .sort(byCodeUnits)
+    .join("; ");
+}
+
+/** solveBehind picks the option that is the back of the pile, by its words and then to the unit. */
+function solveBehind(scene: LayersScene, offered: Offered | undefined, reads: string[]): Proof {
+  const choices = (offered?.choices ?? []) as LayersScene[];
+  const back = fromBehind(scene.sheets);
+  const proof = pick(
+    choices,
+    wordKey(back),
+    (o) => wordKey(o.sheets),
+    reads,
+    "the pile seen from behind",
+  );
+  if (!proof.proved) return proof;
+  const { letter } = proof.answer as { letter: string };
+  if (laid(choices[letters.indexOf(letter)]!.sheets) === laid(back)) return proof;
+  return unsolved(
+    `picture option ${letter} has the words of the pile seen from behind, but sheets of other sizes or places`,
+    reads,
+  );
+}
+
 function solve(
   scene: LayersScene | undefined,
   question: LayersQuestion,
@@ -175,14 +210,7 @@ function solve(
   if (!scene) return noScene;
   const n = scene.sheets.length;
   const reads = scene.sheets.map((_, i) => `sheets[${i}]`);
-  if (question.ask === "seen-from-behind")
-    return pick(
-      (offered?.choices ?? []) as LayersScene[],
-      wordKey(fromBehind(scene.sheets)),
-      (o) => wordKey(o.sheets),
-      reads,
-      "the pile seen from behind",
-    );
+  if (question.ask === "seen-from-behind") return solveBehind(scene, offered, reads);
   const place = givens.place === "first" ? 1 : givens.place === "last" ? n : givens.place!;
   const can = spans(scene.sheets).flatMap(([a, b], i) => (a <= place && place <= b ? [i] : []));
   if (can.length === 1) return solved(nameOf(scene.sheets[can[0]!]!), reads);

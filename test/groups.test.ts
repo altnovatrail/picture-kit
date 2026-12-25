@@ -451,6 +451,8 @@ test("every example of groups has its words in Russian, in the picture and in it
     Fri: "Пт",
     red: "красные",
     blue: "синие",
+    Right: "Верно",
+    Back: "Назад",
   };
   for (const [i, scene] of examples("groups").entries()) {
     const ru = render(scene, emoji, { lang: "ru", texts });

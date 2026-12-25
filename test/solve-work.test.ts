@@ -155,6 +155,7 @@ test("work refuses workers named twice, not at all, by a wrong number or without
     [time, { times: [4, -5] }, undefined, /givens.times\[1\]: must be from 1 to 1000/],
     [time, { times: [4, 5], job: 3 }, undefined, /givens.job: not a member of the givens of work-/],
     [time, { times: [4, 5], late: [0, 3] }, undefined, /givens.late: not a member/],
+    [time, { rates: null, job: 9, late: [0, 3] }, undefined, /givens.rates: must be a list/],
     [time, { rates: [4, 5], job: 9, late: [0] }, undefined, /givens.late: must hold at least 2/],
     [time, { rates: [4, 5], job: 9, late: [1, 2] }, undefined, /one worker at least begins at/],
     [

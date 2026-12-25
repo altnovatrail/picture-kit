@@ -15,9 +15,9 @@
     "skills": ["figure-counting"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "segments between four points on one line",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["figures-and-matches"]
   },
   {
     "grade": 3,
@@ -32,12 +32,12 @@
   {
     "grade": 4,
     "why": "squares of three sizes in a three-by-three grid",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "triangles in a house: the roof and a crossed square",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 5,
@@ -69,17 +69,17 @@
   {
     "grade": 4,
     "why": "lines from the top corner and one across, count the triangles",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "rectangles in a strip of five squares, by pairs of lines",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "squares of two sizes in a staircase of six cells",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 5,

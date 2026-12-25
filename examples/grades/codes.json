@@ -2,7 +2,7 @@
   {
     "grade": 4,
     "why": "read three dot and dash codes from a key",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   { "grade": 3, "why": "bead codes stand for whole words", "skills": ["missing-digits"] },
   {
@@ -14,33 +14,33 @@
   {
     "grade": 4,
     "why": "count the tall bars a word's code needs",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "a smudged arrow: which number could it be",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "three-digit binary codes for letters",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "find each shape's letter inside known words",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "a square of letters marked by shapes",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
-  { "grade": 4, "why": "undo a two-row transposition grid", "skills": ["codes-and-binary-cards"] },
+  { "grade": 4, "why": "undo a two-row transposition grid", "skills": ["missing-digits"] },
   {
     "grade": 4,
     "why": "one code has a wrong glyph: mend it",
-    "skills": ["codes-and-binary-cards"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,

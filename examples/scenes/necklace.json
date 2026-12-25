@@ -1414,5 +1414,47 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "yellow" },
+          { "ball": "blue" },
+          { "ball": "yellow" }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "necklace",
+    "necklaces": [
+      {
+        "beads": [
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post",
+          "thing.post"
+        ]
+      }
+    ]
   }
 ]

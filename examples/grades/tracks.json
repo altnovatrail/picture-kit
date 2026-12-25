@@ -1,28 +1,28 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "two lanes take turns: which car follows car 7",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three lanes of vehicles in turn: when the tractor leaves",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "swap two wagons with a short siding",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "the engine runs round its wagons by a loop",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "one lane lets out two cars a turn: the whole order",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,

@@ -672,5 +672,51 @@
       "thing.cup-down",
       "thing.cup-down"
     ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [{ "card": "15" }, { "card": "30" }, { "card": "60" }, { "card": "120" }]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "8" },
+      { "card": "90" },
+      { "card": "14" },
+      { "card": "83" },
+      { "card": "20" },
+      { "card": "76" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "1000" },
+      { "card": "96" },
+      { "card": "1250" },
+      { "card": "48" },
+      { "card": "1500" },
+      { "card": "24" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["thing.cup-up", "thing.cup-up", "thing.cup-up", "thing.cup-up", "thing.cup-up"]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "thing.cup-up",
+      "thing.cup-down",
+      "thing.cup-up",
+      "thing.cup-down",
+      "thing.cup-up",
+      "thing.cup-down"
+    ]
   }
 ]

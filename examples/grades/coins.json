@@ -20,14 +20,14 @@
   {
     "grade": 4,
     "why": "three-digit prices against a purse of 230",
-    "skills": ["darts-and-prices"]
+    "skills": ["coins"]
   },
   { "grade": 2, "why": "a missing coin from a known total", "skills": ["coins"] },
   { "grade": 2, "why": "changing a note of 50 into coins", "skills": ["coins"] },
   {
     "grade": 4,
     "why": "comparing three purses of mixed coins up to 100",
-    "skills": ["darts-and-prices"]
+    "skills": ["coins"]
   },
   {
     "grade": 5,
@@ -43,5 +43,11 @@
   { "grade": 2, "why": "a purse of coins up to 51", "skills": ["coins"] },
   { "grade": 2, "why": "four piggy banks, which holds the most", "skills": ["coins"] },
   { "grade": 2, "why": "a drum for 36 paid with a coin of 50", "skills": ["coins"] },
-  { "grade": 2, "why": "a kite for 47, which coin is hidden", "skills": ["coins"] }
+  { "grade": 2, "why": "a kite for 47, which coin is hidden", "skills": ["coins"] },
+  {
+    "grade": 4,
+    "why": "a pack of four balls and a racket, their prices",
+    "skills": ["equal-groups"]
+  },
+  { "grade": 4, "why": "plenty of each coin: the ways to pay 30", "skills": ["coins"] }
 ]

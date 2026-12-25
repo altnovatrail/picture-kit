@@ -27,37 +27,37 @@
   {
     "grade": 4,
     "why": "units: 3 units of difference give one unit",
-    "skills": ["fractions-and-charts"]
+    "skills": ["ratio-sharing"]
   },
   {
     "grade": 4,
     "why": "before and after: a part goes from one to the other",
-    "skills": ["fractions-and-charts"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 4,
     "why": "sum and difference: take the difference away first",
-    "skills": ["fractions-and-charts"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 4,
     "why": "three bars of units sharing one total",
-    "skills": ["fractions-and-charts"]
+    "skills": ["ratio-sharing"]
   },
   {
     "grade": 4,
     "why": "before and after: two moves, then the total",
-    "skills": ["fractions-and-charts"]
+    "skills": ["working-backwards"]
   },
   {
     "grade": 4,
     "why": "a fraction as units: 3 units of 5 are left",
-    "skills": ["fractions-and-charts"]
+    "skills": ["fractions"]
   },
   {
     "grade": 4,
     "why": "two strips overlap: the overlap counted once",
-    "skills": ["fractions-and-charts"]
+    "skills": ["lengths"]
   },
   {
     "grade": 5,
@@ -125,5 +125,37 @@
     "skills": ["fractions-and-percents"]
   },
   { "grade": 3, "why": "a third of a ribbon is red, the rest is known", "skills": ["fractions"] },
-  { "grade": 3, "why": "five boxes hold 35: how many eight boxes hold", "skills": ["equal-groups"] }
+  {
+    "grade": 3,
+    "why": "five boxes hold 35: how many eight boxes hold",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 4,
+    "why": "three times as much and 14 more, the total told",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 4,
+    "why": "two ribbons of equal pieces: four of them, then seven",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 4,
+    "why": "shares of two, three and four: the least one known",
+    "skills": ["ratio-sharing"]
+  },
+  { "grade": 4, "why": "four times as old, and 45 years together", "skills": ["ages"] },
+  { "grade": 4, "why": "a grandmother's years: the gap of 54 is six parts", "skills": ["ages"] },
+  {
+    "grade": 4,
+    "why": "two lives that end this year, the births 28 years apart",
+    "skills": ["ages"]
+  },
+  { "grade": 4, "why": "the same six years added to both ages", "skills": ["ages"] },
+  {
+    "grade": 4,
+    "why": "two pumps fill a pool together, the litres each gives",
+    "skills": ["motion"]
+  }
 ]

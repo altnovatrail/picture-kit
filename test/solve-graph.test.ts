@@ -72,6 +72,7 @@ const asked: [number, GraphQuestion, unknown][] = [
   [21, { ask: "fewest-colours" }, { number: 4 }],
   [22, { ask: "one-stroke" }, { truth: true }],
   [23, { ask: "fewest-strokes" }, { number: 3 }],
+  [24, { ask: "fewest-strokes" }, { number: 1 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -710,6 +711,22 @@ test("which-one-stroke refuses a scene as can asks, and options that are no whol
   };
   assert.deepEqual(refused(flag, ask, undefined, [five[0]!, moved, five[3]!]), [
     "choices[1]: looks the same as choices[0]",
+  ]);
+  // So does one whose larger nodes shift it by a part of a pixel, its places on halves of one.
+  const wide = (look: "dot" | "circle") =>
+    dots("1 0 0, 2 8 2.5, 3 1 5, 4 0 3", "1-2 2-3 3-4", {
+      nodes: dots("1 0 0, 2 8 2.5, 3 1 5, 4 0 3", "1-2").nodes.map((nd, i) =>
+        i < 2 ? { ...nd, look } : { ...nd, look: look === "dot" ? look : "animal.frog" },
+      ),
+      edges: [
+        { from: "1", to: "4", bend: -2 },
+        { from: "1", to: "2" },
+        { from: "2", to: "3" },
+        { from: "3", to: "4" },
+      ],
+    });
+  assert.deepEqual(refused(flag, ask, undefined, [five[3]!, wide("dot"), wide("circle")]), [
+    "choices[2]: looks the same as choices[1]",
   ]);
   // A line bent to a side is another line; bent the same way from its other end, the same one.
   const bent = (from: string, to: string, bend: number) =>

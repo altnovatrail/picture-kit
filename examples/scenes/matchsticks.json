@@ -350,5 +350,6 @@
     ]
   },
   { "kind": "matchsticks", "text": "9−7+9=7" },
-  { "kind": "matchsticks", "text": "31+9=46", "wide": true }
+  { "kind": "matchsticks", "text": "31+9=46", "wide": true },
+  { "kind": "matchsticks", "text": "11-9=12", "wide": true }
 ]

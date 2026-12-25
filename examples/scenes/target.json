@@ -292,5 +292,6 @@
     ]
   },
   { "kind": "target", "targets": [{ "rings": [10, 5, 2], "hits": [1, 2, 2, 3] }] },
-  { "kind": "target", "targets": [{ "rings": [10, 5, 1] }] }
+  { "kind": "target", "targets": [{ "rings": [10, 5, 1] }] },
+  { "kind": "target", "targets": [{ "zones": [2, 3, 5, 8, 10, 12], "color": "purple" }] }
 ]

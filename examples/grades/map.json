@@ -8,7 +8,7 @@
   {
     "grade": 4,
     "why": "count one-way routes through two forks",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["enumeration"]
   },
   { "grade": 2, "why": "add the lengths along a highlighted way", "skills": ["lengths"] },
   {
@@ -18,24 +18,24 @@
   },
   { "grade": 5, "why": "count paths that never visit a point twice", "skills": ["counted-routes"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "colour four points so joined ones differ",
-    "skills": ["bridges-and-arrows"]
+    "skills": ["networks-and-colours"]
   },
   {
     "grade": 4,
     "why": "one-way sea routes with hours, find the fastest",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "shortest way among ten roads, the nearest turn misleads",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "minutes along a marked way, arrival time past the hour",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
@@ -60,7 +60,7 @@
   {
     "grade": 4,
     "why": "the upper way is three kilometres longer, find the hidden road",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,

@@ -42,24 +42,24 @@
   {
     "grade": 4,
     "why": "four animals each count the liars: who is truthful",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "four chests with gold, their signs about each other",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "burrows with signs of left, right and next to",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "a row where each speaks of the one to the left",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
-  { "grade": 4, "why": "a sign that says another sign is false", "skills": ["liars-and-chests"] },
+  { "grade": 4, "why": "a sign that says another sign is false", "skills": ["true-and-false"] },
   {
     "grade": 5,
     "why": "a square of chests with above, below and next to",
@@ -149,26 +149,26 @@
   {
     "grade": 4,
     "why": "four children, each with one true sentence: who has the key",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "a race told by three, each right once: who came first",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "three children, both lie, or one of two does",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "three boxes, one true sign, one with two places",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 4,
     "why": "six children count the liars: at least 1 to 6",
-    "skills": ["liars-and-chests"]
+    "skills": ["true-and-false"]
   }
 ]

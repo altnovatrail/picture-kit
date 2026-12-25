@@ -293,8 +293,10 @@ function figureOf(scene: GraphScene): string {
   const spots = scene.nodes.map((nd) => at.get(nd.id)!);
   const left = Math.min(...spots.map((p) => p.x));
   const top = Math.min(...spots.map((p) => p.y));
-  const place = (p: { x: number; y: number }) =>
-    `${Math.round(p.x - left)},${Math.round(p.y - top)}`;
+  // A picture is shifted by what its nodes and curves reach, so that a place on a half of a pixel
+  // comes out a hair over it in one figure and a hair under in the other: the nudge rounds both up.
+  const pixel = (v: number) => Math.round(v + 1e-6);
+  const place = (p: { x: number; y: number }) => `${pixel(p.x - left)},${pixel(p.y - top)}`;
   const drawn = curves.map(({ a, b, c }) =>
     [...[place(a), place(b)].sort(byCodeUnits), place(c)].join(" "),
   );

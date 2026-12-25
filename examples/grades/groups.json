@@ -76,7 +76,7 @@
   {
     "grade": 4,
     "why": "square numbers in jars, predict the tenth jar",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["patterns"]
   },
   {
     "grade": 5,
@@ -229,5 +229,43 @@
     "grade": 3,
     "why": "one thing from each of three boxes, some never together",
     "skills": ["enumeration"]
-  }
+  },
+  {
+    "grade": 4,
+    "why": "three baskets to make even: how many pass over",
+    "skills": ["compare-groups"]
+  },
+  { "grade": 4, "why": "a tray of 24 eggs, one of many like it", "skills": ["equal-groups"] },
+  {
+    "grade": 4,
+    "why": "three plates of eight cookies: how many plates of six",
+    "skills": ["equal-groups"]
+  },
+  {
+    "grade": 4,
+    "why": "one basket of three kinds, twelve baskets like it",
+    "skills": ["ratio-sharing"]
+  },
+  { "grade": 4, "why": "boxes of six and of four: how many are big", "skills": ["legs-and-ears"] },
+  {
+    "grade": 4,
+    "why": "five tractors in sight, scooters behind the fence",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 4,
+    "why": "right answers and wrong ones that take points away",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 4,
+    "why": "hens and goats of one yard, their legs counted",
+    "skills": ["legs-and-ears"]
+  },
+  {
+    "grade": 4,
+    "why": "three boxes as they are now, after two moves",
+    "skills": ["working-backwards"]
+  },
+  { "grade": 4, "why": "four digit cards: the numbers of three digits", "skills": ["enumeration"] }
 ]

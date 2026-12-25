@@ -342,6 +342,8 @@ test("a system is reduced in whole numbers, and its search counts its steps", ()
   assert.equal(decided(known, 1), 2.5);
   assert.equal(fill(known, { left: 100 }, 5), undefined);
   assert.equal(reduce([...two, { terms: [-1, 0, 2], rest: 7 }], 3), undefined);
+  // A place that is 0 is 0, not -0, whatever signs the reduction meets.
+  assert.ok(Object.is(decided(reduce([{ terms: [0, -2], rest: 0 }], 2)!, 1), 0));
   const steps = { left: 0 };
   assert.equal(fill(system, steps, 5), undefined);
   assert.ok(steps.left < 0);
