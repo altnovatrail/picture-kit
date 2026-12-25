@@ -1647,7 +1647,9 @@ const knightRu = noun("m", "рыцарь", "рыцаря", "рыцарей", "р
 const personRu = noun("m", "человек", "человека", "человек", "люди");
 const animalRu = noun("n", "животное", "животных", "животных", "животные");
 const heroRu = noun("m", "герой", "героя", "героев", "герои");
-const hiddenRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
+const hiddenOneRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
+/** hiddenRu agrees with the thing hidden: a noun of the plural alone, as "песочные часы", takes the plural. */
+const hiddenRu = (p: Noun) => (p.one === p.pl && p.one !== p.few ? "спрятаны" : hiddenOneRu[p.g]);
 
 const spotOf = (s: SignsScene) => spotsRu[lookOf(s) as Exclude<Look, "people">];
 const goldOf = (s: SignsScene) => goldRu[lookOf(s) as "boxes" | "chests"];
@@ -1979,7 +1981,7 @@ function ruleRu(s: SignsScene, tongue: Tongue): string {
       ? ""
       : people
         ? `У кого-то из них ${p.one}. `
-        : `${spotOf(s).one} ${hiddenRu[p.g]} ${p.one}. `;
+        : `${spotOf(s).one} ${hiddenRu(p)} ${p.one}. `;
   switch (s.rule) {
     case "one-true":
       return `${hide}${people ? "Ровно один из них говорит правду." : "Ровно одна надпись верна."}`;

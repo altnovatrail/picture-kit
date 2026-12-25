@@ -703,6 +703,10 @@ test("a picture of signs in Russian: its alt, its banner, its signs and its labe
     ).alt.split(". ")[1];
   assert.equal(hidden("doors", "one-true", "food.cookie"), "За одной из дверей спрятано печенье");
   assert.equal(hidden("burrows", "one-false", "animal.mouse"), "В одной из нор спрятана мышка");
+  assert.equal(
+    hidden("chests", "one-false", "thing.hourglass"),
+    "В одном из сундуков спрятаны песочные часы",
+  );
   // A label in words that is no name of the table needs its words in the language.
   const unnamed = {
     ...grid,
