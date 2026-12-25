@@ -34,7 +34,10 @@ function latticeOf(n: number, sums: readonly ToldSum[]): Lattice | undefined {
   for (const [row, { total }] of sums.entries()) {
     let live = columns.filter((c) => c[row] !== 0);
     while (live.length > 1) {
-      const pivot = live.reduce((a, b) => (Math.abs(b[row]!) < Math.abs(a[row]!) ? b : a));
+      const pivot = live.reduce(
+        (a, b) => (Math.abs(b[row]!) < Math.abs(a[row]!) ? b : a),
+        live[0]!,
+      );
       for (const c of live) if (c !== pivot) add(c, pivot, -Math.trunc(c[row]! / pivot[row]!));
       live = live.filter((c) => c[row] !== 0);
     }

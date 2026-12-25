@@ -105,7 +105,7 @@ function checkSizes(ask: Ask, scene: BlocksScene, problems: Problems): void {
 
 /** topOf is the highest block of a tower. */
 const topOf = (scene: BlocksScene): Block =>
-  scene.blocks.reduce((high, b) => (b.at[2] > high.at[2] ? b : high));
+  scene.blocks.reduce((high, b) => (b.at[2] > high.at[2] ? b : high), scene.blocks[0]!);
 
 /** checkTower holds stack-hidden to one tower of dice whose top a standard die shows. */
 function checkTower(scene: BlocksScene, problems: Problems): void {
