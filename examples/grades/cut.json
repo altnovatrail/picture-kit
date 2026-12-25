@@ -2,32 +2,32 @@
   {
     "grade": 4,
     "why": "four equal parts of a square, a star in each",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["cutting"]
   },
   {
     "grade": 4,
     "why": "read the area of a lettered part along the cut",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["area"]
   },
   {
     "grade": 4,
     "why": "check whether the three parts of a cut are equal",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["cutting"]
   },
   {
     "grade": 4,
     "why": "count the ways to cut a rectangle into two L pieces",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["cutting"]
   },
   {
     "grade": 4,
     "why": "area of a figure, each half square counting a half",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["area"]
   },
   {
     "grade": 4,
     "why": "whether the two parts of a figure make a long rectangle",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,

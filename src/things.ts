@@ -1,7 +1,7 @@
 import { type Lang, Tongue } from "./lang.ts";
 import { isObject, objects } from "./objects.ts";
 import { type Pen, textWidth } from "./pen.ts";
-import { isObj, type Problems, text } from "./read.ts";
+import { isObj, type Problems, text, wholeOf } from "./read.ts";
 import { coloured, formOf, type Noun, noun, shapesRu, tail } from "./ru.ts";
 import { objectsRu } from "./ru-objects.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "./style.ts";
@@ -37,7 +37,15 @@ export const shapeNames = [
 ] as const;
 export type ShapeName = (typeof shapeNames)[number];
 
-/** checkThing records what is wrong with a thing at a path. */
+/** isLong tells whether a card holds a number of four or five digits, which takes a wider card. */
+export function isLong(card: unknown): boolean {
+  return typeof card === "string" && card.length > 3 && wholeOf(card) !== undefined;
+}
+
+/**
+ * checkThing records what is wrong with a thing at a path. A card holds up to three characters, or
+ * a whole number up to 10 000.
+ */
 export function checkThing(value: unknown, path: string, problems: Problems): void {
   if (typeof value === "string") {
     if (!isObject(value)) problems.push(`${path}: "${value}" is not an object of the list`);
@@ -61,13 +69,13 @@ export function checkThing(value: unknown, path: string, problems: Problems): vo
     return;
   }
   if ("card" in value) {
-    text(value.card, `${path}.card`, problems, 3);
+    if (!isLong(value.card)) text(value.card, `${path}.card`, problems, 3);
     if (value.color !== undefined && !isColor(value.color))
       problems.push(`${path}.color: must be a colour`);
     return;
   }
   if ("weight" in value) {
-    text(value.weight, `${path}.weight`, problems, 6);
+    text(value.weight, `${path}.weight`, problems, 8);
     return;
   }
   if (value.ask === true || value.empty === true) return;
@@ -263,7 +271,8 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
   }
   if ("card" in thing) {
     const color = thing.color ?? "white";
-    const w = size * 0.74;
+    const long = isLong(thing.card);
+    const w = size * (long ? 1 : 0.74);
     const h = size * 0.92;
     pen.el("rect", {
       x: cx - w / 2,
@@ -281,7 +290,9 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       // never under the 14 px a picture's text keeps to.
       size: Math.min(
         size * (words.length > 2 ? 0.32 : 0.46),
-        Math.max(14, (size * 0.62) / lettersWidth(words)),
+        long
+          ? (size * 0.84) / lettersWidth(words)
+          : Math.max(14, (size * 0.62) / lettersWidth(words)),
       ),
       fill: textOn(color),
     });
@@ -291,7 +302,8 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
     const words = pen.tongue.own(thing.weight);
     // "600 g" is as wide as the body of "5 kg": a longer label takes a wider body, near upright.
     const long = words.length > 4;
-    const w = size * (long ? 1 : 0.86);
+    const longer = words.length > 6 || /^\d{4,}$/.test(words);
+    const w = size * (longer ? 1.08 : long ? 1 : 0.86);
     const top = cy - size * 0.18;
     const bottom = cy + size * 0.42;
     pen.el("circle", {
@@ -315,7 +327,10 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       "stroke-linejoin": "round",
     });
     pen.text(cx, (top + bottom) / 2 + 1, words, {
-      size: Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
+      // "10000 g", or "1000" with no unit, is measured: its letters fill the widest body.
+      size: longer
+        ? Math.min(size * 0.38, size / textWidth(words, 1))
+        : Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
       fill: "#ffffff",
     });
     return;

@@ -32,12 +32,12 @@
   {
     "grade": 4,
     "why": "three properties, two pairs that overlap and one that cannot",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "three overlapping clubs, a missing count from a total",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 3,
@@ -63,22 +63,22 @@
   {
     "grade": 4,
     "why": "two totals and the class: the least the overlap can be",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "cats and dogs inside pets: pupils with some other pet",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "fifteen numbers in a chain of three sets: one is missing",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "two totals and the pupils in neither: exactly one of the two",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 5,
@@ -141,5 +141,16 @@
     "grade": 2,
     "why": "shapes sorted by red and circles, one in a wrong part",
     "skills": ["attributes"]
-  }
+  },
+  {
+    "grade": 4,
+    "why": "numbers shared by three and by five: one stands wrong",
+    "skills": ["divisibility"]
+  },
+  {
+    "grade": 4,
+    "why": "three tests of sharing at once: where 90 belongs",
+    "skills": ["divisibility"]
+  },
+  { "grade": 4, "why": "three clubs with totals: how many are in two", "skills": ["attributes"] }
 ]

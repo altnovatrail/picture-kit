@@ -888,5 +888,94 @@
       { "thing": "animal.hedgehog", "label": "Dot", "from": "A", "way": "right", "speed": 5 },
       { "thing": "animal.turtle", "label": "Pip", "from": "B", "way": "left", "speed": 3 }
     ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 440, "label": "B" }],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      { "thing": "transport.locomotive", "from": "A", "way": "right", "speed": 20, "length": 160 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 400, "label": "B" }],
+    "movers": [
+      {
+        "thing": "transport.locomotive",
+        "label": "Tom",
+        "from": "A",
+        "way": "right",
+        "speed": 15,
+        "length": 160
+      },
+      {
+        "thing": "transport.locomotive",
+        "label": "Max",
+        "from": "B",
+        "way": "left",
+        "speed": 25,
+        "length": 200
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }],
+    "movers": [
+      { "thing": "transport.locomotive", "from": "A", "way": "right", "speed": 15, "length": 180 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "s",
+    "rate": "each",
+    "open": "both",
+    "places": [{ "at": 0, "label": "A" }, { "at": 300, "label": "B" }],
+    "movers": [
+      {
+        "thing": "transport.locomotive",
+        "label": "Kim",
+        "from": "B",
+        "way": "right",
+        "speed": 10,
+        "length": 120
+      },
+      {
+        "thing": "transport.locomotive",
+        "label": "Sam",
+        "from": "A",
+        "way": "right",
+        "speed": 25,
+        "length": 150
+      }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "m",
+    "per": "min",
+    "rate": "each",
+    "track": "ring",
+    "length": 1200,
+    "places": [{ "at": 0, "label": "S", "thing": "place.castle" }, { "at": 750, "label": "M" }],
+    "movers": [
+      { "thing": "transport.tractor", "from": "S", "way": "anticlockwise", "speed": 30 },
+      { "thing": "transport.truck", "from": "S", "way": "clockwise", "speed": 50 }
+    ],
+    "marks": [{ "mover": 0, "at": "M" }, { "mover": 1, "at": "M", "together": true }]
   }
 ]

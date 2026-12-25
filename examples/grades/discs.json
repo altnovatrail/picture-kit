@@ -1,28 +1,28 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a clock under a card with three windows, a quarter turn",
-    "skills": ["turns-and-discs"]
+    "skills": ["turns-and-dials"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "eight animals, two windows: which turn shows the bear",
-    "skills": ["turns-and-discs"]
+    "skills": ["turns-and-dials"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a dial over six colours, turned one place at a time",
-    "skills": ["turns-and-discs"]
+    "skills": ["turns-and-dials"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a card slides along a board of numbers; add what shows",
-    "skills": ["turns-and-discs"]
+    "skills": ["turns-and-dials"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "a lock of ten digits: which turn shows 7 first",
-    "skills": ["turns-and-discs"]
+    "skills": ["turns-and-dials"]
   },
   {
     "grade": 5,

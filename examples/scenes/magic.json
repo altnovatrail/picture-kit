@@ -430,5 +430,36 @@
     "rule": "neighbours",
     "slots": [35, 80, null, 105, null, { "ask": true }],
     "facts": { "values": [35, 80, 45, 105, 60, 95] }
+  },
+  {
+    "kind": "magic",
+    "shape": "star",
+    "points": 6,
+    "slots": [null, null, null, null, null, null, null, null, null, null, null, null],
+    "pool": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+  },
+  {
+    "kind": "magic",
+    "shape": "wheel",
+    "lines": 4,
+    "slots": [{ "ask": true }, null, null, null, null, null, null, null, null],
+    "pool": [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  {
+    "kind": "magic",
+    "shape": "wheel",
+    "lines": 3,
+    "perArm": 2,
+    "slot": "box",
+    "slots": [null, 12, null, 2, null, 11, null, null, 3, null, 13, null, 4],
+    "pool": [1, 5, 6, 7, 8, 9, 10]
+  },
+  {
+    "kind": "magic",
+    "shape": "grid",
+    "rows": 4,
+    "columns": 4,
+    "diagonals": true,
+    "slots": [16, 3, 2, 13, 5, null, 11, 8, 9, 6, { "ask": true }, 12, null, 15, 14, null]
   }
 ]

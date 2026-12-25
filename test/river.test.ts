@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   afterLog,
   breaks,
@@ -18,10 +19,12 @@ import {
   river,
   startOf,
 } from "../src/kinds/river.ts";
+import { type Say, tongueOf } from "../src/lang.ts";
 import { objects } from "../src/objects.ts";
-import { Pen } from "../src/pen.ts";
+import { Pen, textWidth } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function checked(scene: Obj): string[] {
   const problems: string[] = [];
@@ -380,5 +383,138 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     const r = s as unknown as RiverScene;
     assert.equal(parts(a.svg, "character"), r.characters.length, `example ${i}`);
     assert.equal(parts(a.svg, "trip"), (r.log ?? []).length, `example ${i}`);
+  }
+});
+
+// The Russian words and the narrow sheet.
+
+const ru: Say = { lang: "ru", texts: { Ian: "Иан", Lee: "Ли", Eve: "Ив", Ed: "Эд" } };
+const narrow: Say = { sheet: "narrow" };
+
+/** Eight labelled and weighed characters, two who row, four rules and ten crossings: the most of all. */
+const most: Obj = {
+  kind: "river",
+  characters: [
+    { thing: "person.boy", label: "Tomas", weight: 100, rows: true },
+    { thing: "animal.dog", label: "Zeynep", weight: 100 },
+    { thing: "animal.cat", label: "Zoltan", weight: 100 },
+    { thing: "animal.hen", label: "Samir", weight: 100 },
+    { thing: "animal.goat", label: "Fatima", weight: 100, rows: true },
+    { thing: "animal.fox", label: "Dilan", weight: 100 },
+    { thing: "animal.bear", label: "Kenji", weight: 100 },
+    { thing: "animal.frog", label: "Jamal", weight: 100 },
+  ],
+  boat: { seats: 2, limit: 9999 },
+  rules: [
+    { apart: [1, 2], unless: 0 },
+    { apart: [2, 3], unless: 0 },
+    { apart: [5, 6], unless: 4 },
+    { apart: [6, 7], unless: 4 },
+  ],
+  log: [[0, 1], [0], [0, 2], [1], [1, 3], [0], [0, 4], [4], [4, 5], [0, 1]],
+};
+
+test("the Russian words name everyone, the boat, the rules and the crossings, and so do the words drawn", () => {
+  const words: [number, string][] = [
+    [
+      13,
+      "Река, у неё два берега. На левом берегу: лиса и морковка. На правом берегу: Том (мальчик, с веслом) и кролик. У правого берега стоит лодка на 2 места. Грести могут только те, у кого есть весло; пустой лодка не плавает. Правила для обоих берегов после каждой переправы: Лиса и кролик могут быть вместе, только если рядом Том. Кролик и морковка могут быть вместе, только если рядом Том.",
+    ],
+    [
+      15,
+      "Река, у неё два берега. На левом берегу: 3 козы и 3 льва. На правом берегу никого нет. У левого берега стоит лодка на 2 места. Грести может каждый; пустой лодка не плавает. Правила для обоих берегов после каждой переправы: Где есть хотя бы одна коза, там львов не может быть больше, чем коз. Переправы по порядку: 1-я, на правый берег: коза и лев; 2-я, на левый берег: коза; 3-я, на правый берег: 2 козы; 4-я, на левый берег: коза.",
+    ],
+    [
+      26,
+      "Река, у неё два берега. На левом берегу: 2 медведя (каждый: 60 кг) и 2 бобра (каждый: 30 кг). На правом берегу никого нет. У левого берега стоит лодка на 2 места, она выдерживает не больше 60 кг. Грести может каждый; пустой лодка не плавает. Переправы по порядку: 1-я, на правый берег: 2 бобра; 2-я, на левый берег: бобр; 3-я, на правый берег: медведь.",
+    ],
+  ];
+  for (const [i, want] of words) assert.equal(describe(at(i), ru), want, `example ${i}`);
+  const pets = drawnWords(render(at(27), noto, ru).svg);
+  for (const word of ["без", "гребёт", "мест: 2", "Томас", "Боп", "Фип", "Мип"])
+    assert.ok(pets.includes(word), `${word}: ${JSON.stringify(pets)}`);
+  const heavy = drawnWords(render(at(25), noto, ru).svg);
+  for (const word of ["60 кг", "30 кг", "мест: 2", "до 60 кг"])
+    assert.ok(heavy.includes(word), word);
+  const timed = gallery.findIndex((s) => s.characters[0]!.time !== undefined);
+  assert.match(
+    describe(at(timed), ru),
+    /2 мин.*Переправа длится столько, сколько нужно самому медленному/,
+  );
+  assert.ok(drawnWords(render(at(timed), noto, ru).svg).some((w) => /^\d+ мин$/.test(w)));
+  const one = scene({ characters: [{ thing: "animal.goat", rows: true }], boat: { seats: 1 } });
+  assert.match(describe(one, ru), /лодка на 1 место/);
+});
+
+test("every example speaks Russian on both sheets, with no word left in English", () => {
+  for (const [i, s] of gallery.entries())
+    for (const say of [ru, { ...ru, ...narrow }]) {
+      assert.deepEqual(check(s, say), [], `example ${i}`);
+      const r = render(s, noto, say);
+      assert.deepEqual(latin(r.alt), [], `example ${i}`);
+      // The sign of the rule that counts is "&gt;" in the markup.
+      assert.deepEqual(latin(drawnWords(r.svg).join(" "), ["gt"]), [], `example ${i}`);
+    }
+});
+
+test("a label too long in Russian is refused with its path, and so is a log its labels make too wide", () => {
+  const s = scene({
+    characters: ["Il", "Li", "Ti", "Vi"].map((label) => ({ thing: "person.boy", label })),
+    boat: { seats: 4 },
+    log: [[0, 1, 2], [0], [0], [0], [0], [0]],
+  });
+  assert.deepEqual(check(s), []);
+  const say = (long: string): Say => ({
+    lang: "ru",
+    texts: { Il: `${long}а`, Li: `${long}б`, Ti: `${long}в`, Vi: `${long}г` },
+  });
+  assert.deepEqual(check(s, say("Щ")), []);
+  assert.deepEqual(check(s, say("Щщщщщ")), [
+    "log: a crossing would be wider than 588 px; use shorter labels",
+  ]);
+  // A narrow sheet puts the labels below the riders, so the same labels fit there.
+  assert.deepEqual(check(s, { ...say("Щщщщщ"), ...narrow }), []);
+  assert.deepEqual(check(s, { ...say("Щщщщщщ"), ...narrow }), [
+    'characters[0].label: "Щщщщщща" has more than 6 characters in ru; give a shorter one',
+  ]);
+});
+
+test("a narrow sheet is 424 px wide and legible on a phone, with the most a scene may hold", () => {
+  for (const say of [narrow, { ...ru, ...narrow }])
+    for (const s of [...gallery, most]) {
+      assert.deepEqual(check(s, say), []);
+      const pen = new Pen(new Set(), tongueOf(say));
+      const { width } = river.draw(s as unknown as Obj, pen);
+      assert.ok(width <= 424, `${width} wide`);
+      assert.ok(pen.least * Math.min(1, 358 / width) >= 9, `${pen.least} px of ${width}`);
+    }
+  const big = render(most, noto, { ...ru, ...narrow });
+  assert.equal(big.width, 424);
+  assert.equal(parts(big.svg, "character"), 8);
+  assert.equal(parts(big.svg, "sign"), parts(render(most, noto).svg, "sign"));
+  assert.equal(parts(big.svg, "trip"), 10);
+  assert.ok(render(most, noto).width > 424);
+  // What a sheet holds changes no word.
+  assert.equal(describe(most, narrow), describe(most));
+});
+
+test("on a narrow sheet no two words of one line run into each other", () => {
+  const { svg, width } = render(most, noto, { ...ru, ...narrow });
+  const words = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"([^>]*)>([^<]+)<\/text>/g)].map(
+    (m) => {
+      const size = Number(/font-size="([\d.]+)"/.exec(m[3]!)![1]);
+      const w = textWidth(m[4]!, size);
+      const x = Number(m[1]);
+      const anchor = /text-anchor="(\w+)"/.exec(m[3]!)?.[1] ?? "start";
+      const x0 = { start: x, middle: x - w / 2, end: x - w }[anchor]!;
+      return { words: m[4]!, y: Number(m[2]), x0, x1: x0 + w };
+    },
+  );
+  assert.ok(words.length > 50);
+  for (const a of words) {
+    assert.ok(a.x0 >= 0 && a.x1 <= width, a.words);
+    for (const b of words)
+      if (a !== b && Math.abs(a.y - b.y) < 8 && a.x0 <= b.x0)
+        assert.ok(a.x1 <= b.x0, `${a.words} runs into ${b.words}`);
   }
 });

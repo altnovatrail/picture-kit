@@ -33,12 +33,12 @@
   {
     "grade": 4,
     "why": "a scale by fifties, three equal jumps from 150 to 900",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 4,
     "why": "seven trees over 36 metres, three gaps between two",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 5,
@@ -88,27 +88,27 @@
   {
     "grade": 4,
     "why": "up three steps, back one, each turn: turns to the top",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 4,
     "why": "gaps of two and three metres take turns: the whole fence",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 4,
     "why": "two animals jump towards each other by four and two",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 4,
     "why": "three cuts take twelve minutes: the time for seven pieces",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["posts-and-gaps"]
   },
   {
     "grade": 4,
     "why": "sixth from the left, fourth from the right, five between",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["ordering"]
   },
   {
     "grade": 5,
@@ -245,5 +245,27 @@
     "grade": 3,
     "why": "eight trees, the way between two known, the whole asked",
     "skills": ["posts-and-gaps"]
+  },
+  {
+    "grade": 4,
+    "why": "seven cups, two of them upright, two turned over at a time",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 4,
+    "why": "a row that doubles: its first member past a thousand",
+    "skills": ["patterns"]
+  },
+  { "grade": 4, "why": "two rows in one, up by six and down by seven", "skills": ["patterns"] },
+  { "grade": 4, "why": "one row grows by 250, the one between it halves", "skills": ["patterns"] },
+  {
+    "grade": 4,
+    "why": "five cups standing: three at a time turned over",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 4,
+    "why": "six cups by turns, two next to each other turned over",
+    "skills": ["alternation"]
   }
 ]

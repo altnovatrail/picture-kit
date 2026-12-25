@@ -6,7 +6,7 @@ import { noto } from "../src/emoji.ts";
 import type { Kind } from "../src/kind.ts";
 import { map } from "../src/kinds/map.ts";
 import { Tongue } from "../src/lang.ts";
-import { Pen } from "../src/pen.ts";
+import { Pen, textWidth } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { render } from "../src/render.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
@@ -189,9 +189,9 @@ test("roads must name known places, and every limit refuses with its path", () =
     ],
     [
       with_((s) => {
-        roads(s)[0]!.label = "1234 km";
+        roads(s)[0]!.label = "123456 km";
       }),
-      "roads[0].label: at most 6 characters",
+      "roads[0].label: at most 8 characters",
     ],
     [
       with_((s) => {
@@ -333,5 +333,26 @@ test("every example of maps has its words in Russian, in the picture and in its 
     const ru = render(scene, noto, { lang: "ru", texts: mapTexts });
     assert.deepEqual(latin(ru.alt), [], `example ${i + 1}`);
     assert.deepEqual(latin(drawnWords(ru.svg).join(" ")), [], `example ${i + 1}`);
+  }
+});
+
+test("the box beside a thing is wider for a name of wide letters, which would run over its frame", () => {
+  const named = (label: string): Obj => ({
+    kind: "map",
+    places: [
+      { id: "a", at: [0, 0], look: "nature.snowman", label },
+      { id: "b", at: [2, 0] },
+    ],
+    roads: [{ from: "a", to: "b" }],
+  });
+  const boxOf = (label: string) =>
+    Number(/<rect [^>]*width="([\d.]+)" height="24"/.exec(drawn(map, named(label)).svg)![1]);
+  assert.equal(boxOf("Home"), Math.round((textWidth("Home", 16) + 10) * 10) / 10);
+  for (const label of ["snowman", "mammoth"]) {
+    assert.ok(boxOf(label) > textWidth(label, 16) + 20, `${label}: ${boxOf(label)}`);
+    // The name's box stays whole within the picture.
+    const { svg, width } = drawn(map, named(label));
+    const box = /<rect x="([\d.]+)"[^>]*width="([\d.]+)" height="24"/.exec(svg)!;
+    assert.ok(Number(box[1]) > 0 && Number(box[1]) + Number(box[2]) < width);
   }
 });

@@ -3,7 +3,17 @@ import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { counted, listRu, noun, plural as pluralRu } from "../ru.ts";
 import { type ColorName, colors, ink, outline, soft } from "../style.ts";
 import { n, poly } from "../svg.ts";
@@ -58,7 +68,12 @@ export type BitsScene = {
 
 /** The most places of a look, which keep the picture within `wide`: a sign that does not fit beside the row goes below it. */
 const mostPlaces: Record<BitsLook, number> = { cards: 8, lamps: 8, rods: 5, weights: 6 };
-const mostValue: Record<BitsLook, number> = { cards: 999, lamps: 999, rods: 9999, weights: 999 };
+const mostValue: Record<BitsLook, number> = {
+  cards: 999,
+  lamps: 999,
+  rods: 9999,
+  weights: largestNumber,
+};
 const mostBeads = 12;
 const mostDots = 16;
 const wide = 616;
@@ -828,7 +843,7 @@ function checkWeights(scene: Obj, problems: Problems): void {
     return;
   }
   if (scene.thing === undefined) problems.push("mass: is the mass of the thing, and there is none");
-  if (scene.mass !== "?") int(scene.mass, "mass", problems, 1, 9999);
+  if (scene.mass !== "?") int(scene.mass, "mass", problems, 1, largestNumber);
   if (problems.length > 0 || scene.mass !== "?") return;
   if (shownOf(s) < 1)
     problems.push('mass: "?" is what the weights balance, and they would make it 0 or less');

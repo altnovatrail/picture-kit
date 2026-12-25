@@ -60,7 +60,7 @@ export type Layout = {
   curves: Curve[];
   /** The tag of each edge's label, at the middle of its drawn part. */
   tags: (Box | undefined)[];
-  /** The box of each node's name beside it, when it stands beside; undefined inside a circle. */
+  /** The box of each node's name beside it; undefined inside a circle, or when names are left out. */
   names: (Box | undefined)[];
   /** Problems of the layout, each with its path: what stands too close, what overlaps. */
   problems: string[];
@@ -209,9 +209,14 @@ function spotsOf(r: number, w: number): P[] {
 /**
  * layout places a checked graph: the scale that fits its places into the
  * picture, the curves of its edges, the tags of their labels and the names
- * beside nodes; and lists what stands too close or overlaps, with paths.
+ * beside nodes, none of them when named is false; and lists what stands too
+ * close or overlaps, with paths.
  */
-export function layout(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): Layout {
+export function layout(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+  named = true,
+): Layout {
   const problems: string[] = [];
   const xs = nodes.map((nd) => nd.at[0]);
   const ys = nodes.map((nd) => nd.at[1]);
@@ -284,7 +289,7 @@ export function layout(nodes: readonly GraphNode[], edges: readonly GraphEdge[])
 
   const rawNames: (Box | undefined)[] = [];
   nodes.forEach((nd, i) => {
-    if (inside(nd)) {
+    if (inside(nd) || !named) {
       rawNames.push(undefined);
       return;
     }

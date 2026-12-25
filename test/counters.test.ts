@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   type CountersScene,
   counterCount,
@@ -10,9 +11,11 @@ import {
   sayCells,
   thingsOf,
 } from "../src/kinds/counters.ts";
+import type { Say } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -299,4 +302,69 @@ test("every limit refuses with its path", () => {
   );
   // Swaps need no empty cell.
   assert.deepEqual(refuse({ kind: "counters", cells: [F, T, F], moves: ["swap"] }), []);
+});
+
+// The Russian words and the narrow sheet.
+
+const ru: Say = { lang: "ru" };
+const narrow: Say = { sheet: "narrow" };
+const gallery = examples("counters") as Obj[];
+
+test("the Russian words give the row, the goal and the moves", () => {
+  const words: [number, string][] = [
+    [
+      0,
+      "Ряд из 5 клеток, пронумерованных слева направо от 1 до 5. В каждой из клеток 1 и 2 — лягушка; клетка 3 пустая; в каждой из клеток 4 и 5 — черепаха. Цель нарисована ниже: в каждой из клеток 1 и 2 — черепаха; клетка 3 пустая; в каждой из клеток 4 и 5 — лягушка. Ход: фишка может перейти на соседнюю пустую клетку или перепрыгнуть через одну соседнюю фишку на пустую клетку сразу за ней. Лягушки ходят только вправо, черепахи ходят только влево.",
+    ],
+    [
+      5,
+      "Ряд из 8 клеток, пронумерованных слева направо от 1 до 8. В каждой из клеток с 1 по 8 — монета. Ход: одиночная фишка прыгает влево или вправо ровно через 2 фишки на одиночную фишку, и получается стопка из двух; стопка считается за две фишки, пустые клетки не считаются, а стопка больше не ходит.",
+    ],
+    [
+      20,
+      "Ряд из 6 клеток, пронумерованных слева направо от 1 до 6. В каждой из клеток с 1 по 3 — красный шарик; в каждой из клеток с 4 по 6 — синий шарик. Цель нарисована ниже: в клетке 1 — красный шарик; в клетке 2 — синий шарик; в клетке 3 — красный шарик; в клетке 4 — синий шарик; в клетке 5 — красный шарик; в клетке 6 — синий шарик. Ход: две соседние фишки меняются местами.",
+    ],
+  ];
+  for (const [i, want] of words) assert.equal(describe(gallery[i], ru), want, `example ${i}`);
+  assert.match(
+    describe(
+      { kind: "counters", cells: [coin, null, [coin, coin], coin, coin], moves: ["pile"], over: 1 },
+      ru,
+    ),
+    /клетка 2 пустая; в клетке 3 — стопка/,
+  );
+  assert.match(
+    describe({ kind: "counters", cells: [F, T, F, null, null], moves: ["pair"] }, ru),
+    /Ход: две соседние фишки/,
+  );
+  assert.match(
+    describe({ kind: "counters", cells: [F, T, F], moves: ["swap", "swap-any"] }, ru),
+    /любые две фишки/,
+  );
+});
+
+test("every example speaks Russian on both sheets, and a narrow sheet holds it", () => {
+  for (const [i, s] of gallery.entries()) {
+    for (const say of [ru, { ...ru, ...narrow }]) {
+      assert.deepEqual(check(s, say), [], `example ${i}`);
+      const r = render(s, noto, say);
+      assert.deepEqual(latin(r.alt), [], `example ${i}`);
+      assert.deepEqual(latin(drawnWords(r.svg).join(" ")), [], `example ${i}`);
+    }
+    assert.ok(render(s, noto, narrow).width <= 424, `example ${i}`);
+    assert.ok(render(s, noto, { ...ru, ...narrow }).width <= 424, `example ${i}`);
+  }
+});
+
+test("on a narrow sheet the longest row and all its counters fit, and the goal of a ring stands below it", () => {
+  const most = { kind: "counters", cells: Array(12).fill(coin), moves: ["pile"], over: 2 };
+  const svg = render(most, noto, narrow);
+  assert.ok(svg.width <= 424);
+  assert.equal(uses(svg.svg, "1fa99") >= 12, true);
+  const ring = gallery.find((s) => s.ring && s.goal)!;
+  const wide = render(ring, noto);
+  const small = render(ring, noto, narrow);
+  assert.ok(small.width < wide.width && small.height > wide.height);
+  assert.equal(drawn(small.svg, "cell"), drawn(wide.svg, "cell"));
+  assert.match(small.alt, /below/);
 });

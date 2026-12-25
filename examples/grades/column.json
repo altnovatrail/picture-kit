@@ -13,12 +13,12 @@
   {
     "grade": 4,
     "why": "three times a number gives a repdigit",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "times table, restore hidden digits",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
@@ -43,22 +43,22 @@
   {
     "grade": 4,
     "why": "a three-digit number times 6, stars for digits",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "three equal numbers make a number ending in itself",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "a two-digit number times a digit gives three equal digits",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 4,
     "why": "borrowing across two zeros in a four-digit subtraction",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,

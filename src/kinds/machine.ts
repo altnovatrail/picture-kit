@@ -3,7 +3,7 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Lang, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { listRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { type P, poly } from "../svg.ts";
@@ -45,7 +45,12 @@ export const largestShown = 99999;
 export const largestRun = 999999;
 const mostOps = 6;
 const mostChains = 2;
-const mostBy = { add: 1000, subtract: 1000, multiply: 100, divide: 100 } as const;
+const mostBy = {
+  add: largestNumber,
+  subtract: largestNumber,
+  multiply: 100,
+  divide: 100,
+} as const;
 const labelMost = 6;
 /** The widest picture, margins left out. */
 const wide = 616;
@@ -69,7 +74,7 @@ const defaultColors: ColorName[] = ["blue", "orange"];
 export function opOf(written: string): Op | undefined {
   if ((words as readonly string[]).includes(written))
     return { kind: written as (typeof words)[number] };
-  const m = /^([+\-×÷])([1-9]\d{0,3})$/.exec(written);
+  const m = /^([+\-×÷])([1-9]\d{0,4})$/.exec(written);
   if (!m) return undefined;
   const kind = ({ "+": "add", "-": "subtract", "×": "multiply", "÷": "divide" } as const)[
     m[1] as "+" | "-" | "×" | "÷"
@@ -263,7 +268,7 @@ function checkChain(c: unknown, path: string, problems: Problems): MachineChain 
     const at = `${path}.ops[${j}]`;
     if (typeof o !== "string" || (o !== "?" && !opOf(o)))
       problems.push(
-        `${at}: must be "+k" or "-k" with k from 1 to 1000, "×k" or "÷k" with k from 2 to 100, one of ${words.join(", ")}, or "?"`,
+        `${at}: must be "+k" or "-k" with k from 1 to ${mostBy.add}, "×k" or "÷k" with k from 2 to 100, one of ${words.join(", ")}, or "?"`,
       );
   });
   const values = list(c.values, `${path}.values`, problems, 2, mostOps + 1);

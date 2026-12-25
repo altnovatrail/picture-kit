@@ -3,7 +3,17 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Lang, nameOf as nameIn, type Tongue } from "../lang.ts";
 import { Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import {
   type Adjective,
   adjective,
@@ -76,7 +86,7 @@ export type RoundScene = {
 
 /** The most places a ring drawn whole has, and the most an unseen ring stands for. */
 const mostDrawn = 24;
-const mostCount = 100;
+export const mostCount = 1000;
 /** The most places an unseen ring draws, and a ring that turns. */
 const mostListed = 16;
 const mostTurning = 10;
@@ -85,7 +95,7 @@ const unitMost = 3;
 const mostChords = 6;
 const mostArcs = 6;
 const mostJumps = 6;
-const lengthMost = 999;
+const lengthMost = largestNumber;
 const largestUnseen = 250;
 /** The widest picture, its margins left out. */
 const wide = 616;

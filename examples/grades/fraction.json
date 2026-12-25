@@ -12,7 +12,7 @@
     "why": "unequal stripes, the middle one twice as wide",
     "skills": ["fractions"]
   },
-  { "grade": 4, "why": "seven of ten equal cells, as tenths", "skills": ["fractions-and-charts"] },
+  { "grade": 4, "why": "seven of ten equal cells, as tenths", "skills": ["fractions"] },
   {
     "grade": 3,
     "why": "comparing unit fractions on bars of one length",
@@ -31,7 +31,7 @@
   {
     "grade": 4,
     "why": "sectors in the ratio 3 : 1 : 2, as sixths",
-    "skills": ["fractions-and-charts"]
+    "skills": ["fractions"]
   },
   {
     "grade": 6,
@@ -46,5 +46,14 @@
     "why": "a chocolate bar: a third, then a quarter of the rest",
     "skills": ["fractions"]
   },
-  { "grade": 3, "why": "three flags of one size, cut each in its own way", "skills": ["fractions"] }
+  {
+    "grade": 3,
+    "why": "three flags of one size, cut each in its own way",
+    "skills": ["fractions"]
+  },
+  {
+    "grade": 4,
+    "why": "five figures: which has just three quarters coloured",
+    "skills": ["fractions"]
+  }
 ]

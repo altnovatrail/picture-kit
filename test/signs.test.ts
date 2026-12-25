@@ -10,6 +10,7 @@ import {
   placeOf,
   type SignsScene,
   signs,
+  statementsOf,
   wordsOf,
   wordsRu,
   worlds,
@@ -412,8 +413,10 @@ test("the words give every item, colour, rule and statement, and never who lies 
       );
     }
     if (s.all === undefined)
-      for (const it of s.items)
-        assert.ok(words.includes(`"${wordsOf(s, it.says!)}"`), `example ${i + 1}`);
+      s.items.forEach((_, j) => {
+        const said = statementsOf(s, j).map((x) => wordsOf(s, x, j));
+        assert.ok(words.includes(`"${said.join(" ")}"`), `example ${i + 1}`);
+      });
   }
   // Each statement in each of its words, by the rule and the look.
   const say = (scene: Obj, s: unknown) => wordsOf(scene as unknown as SignsScene, s as never);
@@ -700,6 +703,10 @@ test("a picture of signs in Russian: its alt, its banner, its signs and its labe
     ).alt.split(". ")[1];
   assert.equal(hidden("doors", "one-true", "food.cookie"), "За одной из дверей спрятано печенье");
   assert.equal(hidden("burrows", "one-false", "animal.mouse"), "В одной из нор спрятана мышка");
+  assert.equal(
+    hidden("chests", "one-false", "thing.hourglass"),
+    "В одном из сундуков спрятаны песочные часы",
+  );
   // A label in words that is no name of the table needs its words in the language.
   const unnamed = {
     ...grid,
@@ -799,4 +806,30 @@ test('a Russian "не" lets go of a run that is wider than its sign, and the sig
   } as const;
   assert.deepEqual(check(scene, { lang: "ru" }), []);
   assert.match(render(scene, noto, { lang: "ru" }).svg, />в сундуке 1\.</);
+});
+
+test("a sign another sign speaks of says from which box it is above or below, in the words alone", () => {
+  const four = (of: string): SignsScene => ({
+    kind: "signs",
+    look: "boxes",
+    layout: "grid",
+    columns: 2,
+    rule: "one-true",
+    prize: "thing.teapot",
+    items: [
+      { label: "1", says: { prize: "below" } },
+      { label: "2", says: { or: [{ is: "liar", of }, { prize: "here" }] } },
+      { label: "3", says: { and: [{ prize: "not-here" }, { prize: "not-in", at: "4" }] } },
+      { label: "4", says: { prize: "in", at: "3" } },
+    ],
+  });
+  const about = four("1") as unknown as Obj;
+  assert.match(
+    signs.describe(about),
+    /The sign on box 1 says: "The teapot is in the box below this one\." The sign on box 2 says: "The sign on box 1 is false,/,
+  );
+  const drawnOn = drawnWords(drawn(about).svg).join(" ");
+  assert.match(drawnOn, /below\./);
+  assert.doesNotMatch(drawnOn, /this one/);
+  assert.match(signs.describe(four("4") as unknown as Obj), /The teapot is in the box below\."/);
 });

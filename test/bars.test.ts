@@ -681,3 +681,55 @@ test("a bar of more than one colour is told no colour of its own, and each of it
   delete flush.bars[1]!.offset;
   assert.match(ru(flush as unknown as Obj), /Во второй полоске по порядку: зелёная часть/);
 });
+
+test("a line of some of the bars alone reaches further past them, but not over a brace or a name", () => {
+  const three = (more: Obj = {}, last: Obj = {}): Obj => ({
+    kind: "bars",
+    bars: [
+      { parts: [{ units: 1 }] },
+      { parts: [{ units: 4 }] },
+      { parts: [{ units: 1 }, { label: 90 }], ...last },
+    ],
+    lines: [
+      [
+        [1, 1],
+        [2, 2],
+      ],
+    ],
+    facts: { values: [[30], [120], [30, 90]] },
+    ...more,
+  });
+  const ends = (scene: Obj) => {
+    const { svg } = paint(scene);
+    const line = /class="line" d="M[\d.]+ ([\d.]+)V([\d.]+)"[^>]*stroke-dasharray="([^"]*)"/.exec(
+      svg,
+    )!;
+    const tops = [...svg.matchAll(/class="(?:part|unit)" x="[\d.]+" y="([\d.]+)"/g)].map((m) =>
+      Number(m[1]),
+    );
+    const top = [...new Set(tops)];
+    return [top[1]! - Number(line[1]), Number(line[2]) - top[2]! - 36, line[3]];
+  };
+  assert.deepEqual(ends(three()), [11, 11, "4 3"]);
+  const brace = { from: [2, 0], to: [2, 2], label: "?", below: true };
+  assert.deepEqual(ends(three({ braces: [brace] })), [11, 6, "4 3"]);
+  assert.deepEqual(ends(three({}, { points: ["A", "", "B"] })), [11, 6, "4 3"]);
+  // A line of every bar needs to show nothing more.
+  const every = three({
+    bars: [
+      { parts: [{ units: 4 }] },
+      { parts: [{ units: 4 }] },
+      { parts: [{ units: 1 }, { label: 90 }] },
+    ],
+    lines: [
+      [
+        [0, 1],
+        [1, 1],
+        [2, 2],
+      ],
+    ],
+    facts: { values: [[120], [120], [30, 90]] },
+  });
+  const line = /class="line"[^>]*stroke-dasharray="([^"]*)"/.exec(paint(every).svg)!;
+  assert.equal(line[1], "6 5");
+});

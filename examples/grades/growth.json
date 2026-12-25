@@ -99,5 +99,6 @@
     "grade": 3,
     "why": "rectangles of dots, a stage left out in the middle",
     "skills": ["patterns"]
-  }
+  },
+  { "grade": 4, "why": "layers of one, three and five squares: stage nine", "skills": ["patterns"] }
 ]

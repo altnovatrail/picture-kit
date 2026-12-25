@@ -605,5 +605,175 @@
     ],
     "moves": ["slide", "jump"],
     "ring": true
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      }
+    ],
+    "goal": [
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "red"
+      },
+      {
+        "ball": "blue"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "yellow"
+      }
+    ],
+    "goal": [
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "green"
+      },
+      {
+        "ball": "yellow"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "yellow"
+      }
+    ],
+    "goal": [
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "blue"
+      },
+      {
+        "ball": "yellow"
+      },
+      {
+        "ball": "blue"
+      }
+    ],
+    "moves": ["swap"]
+  },
+  {
+    "kind": "counters",
+    "cells": [
+      "animal.hen",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick"
+    ],
+    "goal": [
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.chick",
+      "animal.hen"
+    ],
+    "moves": ["swap"]
   }
 ]

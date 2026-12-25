@@ -11,7 +11,7 @@
   {
     "grade": 4,
     "why": "shape values from row and column totals",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 3,
@@ -34,12 +34,12 @@
   {
     "grade": 4,
     "why": "four shape equations, compare two to find each value",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,
     "why": "chained doubles reach fifty, work back to each shape",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
@@ -90,12 +90,12 @@
   {
     "grade": 4,
     "why": "times, plus and minus in a chain: then a product",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 4,
     "why": "three circles make 24, two hearts a circle: their product",
-    "skills": ["hidden-digits-and-shape-values"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,

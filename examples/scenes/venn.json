@@ -469,5 +469,56 @@
         "things": [{ "shape": "square", "color": "blue" }, { "shape": "heart", "color": "yellow" }]
       }
     ]
+  },
+  {
+    "kind": "venn",
+    "box": true,
+    "sets": [
+      { "label": "shared by 3", "color": "green" },
+      { "label": "shared by 5", "color": "orange" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["48", "213"] },
+      { "in": [1, 2], "texts": ["165", "140"] },
+      { "in": [2], "texts": ["85", "250"] },
+      { "in": [], "texts": ["67"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": true,
+    "sets": [
+      { "label": "shared by 4", "color": "blue" },
+      { "label": "shared by 9", "color": "yellow" },
+      { "label": "shared by 5", "color": "red" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["28"] },
+      { "in": [2], "texts": ["63"] },
+      { "in": [3], "texts": ["35"] },
+      { "in": [1, 2], "texts": ["72"] },
+      { "in": [2, 3], "ask": true },
+      { "in": [1, 3], "texts": ["140"] },
+      { "in": [], "texts": ["31"] }
+    ]
+  },
+  {
+    "kind": "venn",
+    "box": "60 pupils",
+    "sets": [
+      { "label": "chess: 27", "color": "yellow" },
+      { "label": "music: 25", "color": "purple" },
+      { "label": "swim: 23", "color": "blue" }
+    ],
+    "regions": [
+      { "in": [1], "ask": true },
+      { "in": [2], "ask": true },
+      { "in": [3], "ask": true },
+      { "in": [1, 2], "ask": true },
+      { "in": [1, 3], "ask": true },
+      { "in": [2, 3], "ask": true },
+      { "in": [1, 2, 3], "count": 4 },
+      { "in": [], "count": 6 }
+    ]
   }
 ]

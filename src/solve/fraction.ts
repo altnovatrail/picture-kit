@@ -1,16 +1,21 @@
 import { type FractionScene, partsOf, shownSize } from "../kinds/fraction.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, isColor } from "../style.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
-/** A share a question asks of a figure, or a step takes: a half, a third or a quarter. */
-export type FractionShare = "1/2" | "1/3" | "1/4";
+/**
+ * A share a question asks of a figure, or a step takes: a half, a third or a quarter; or parts of
+ * so many equal parts of it, three eighths as {"parts": 3, "of": 8}: of 2 to 10, and parts from 1 to
+ * one fewer. {"parts": 1, "of": 4} is "1/4". Refused: parts and of that a number from 2 shares
+ * both, as 2 of 4.
+ */
+export type FractionShare = "1/2" | "1/3" | "1/4" | { parts: number; of: number };
 
 /**
  * A step takes a share of the whole, or of the rest: what is left before that step, for the first
- * step the whole. of left out is the rest.
+ * step the whole. of left out is the rest. The of of a share that is an object stands inside share.
  */
 export type FractionTake = { share: FractionShare; of?: "whole" | "rest" };
 
@@ -18,13 +23,13 @@ export type FractionTake = { share: FractionShare; of?: "whole" | "rest" };
 export type FractionGivens = {
   /** left-after and whole-from-part: the shares taken one after another, 1 to 3 steps. */
   takes?: FractionTake[];
-  /** left-after: how many the whole holds, 2 to 1000, when the figure is drawn uncut. */
+  /** left-after: how many the whole holds, 2 to 10 000, when the figure is drawn uncut. */
   whole?: number;
-  /** whole-from-part: how many stay after all the steps, 1 to 1000. */
+  /** whole-from-part: how many stay after all the steps, 1 to 10 000. */
   left?: number;
-  /** whole-from-part: how many one step takes, its count from 1 to 1000; the first step is 1. */
+  /** whole-from-part: how many one step takes, its count from 1 to 10 000; the first step is 1. */
   taken?: { step: number; count: number };
-  /** largest-share: how many the whole of each figure holds, 2 to 1000, in the figures' order. */
+  /** largest-share: how many the whole of each figure holds, 2 to 10 000, in the figures' order. */
   wholes?: number[];
 };
 
@@ -50,7 +55,7 @@ export type FractionGivens = {
  *   from 1, how many that step takes; a number. The whole is the count of the figure's parts, all
  *   equal and of one colour, or givens.whole when the figure is uncut: one of the two, never both.
  * - `whole-from-part`: how many there were at first, a number, from exactly one of givens.left
- *   and givens.taken. The figure is uncut. A story that fits no whole number up to 1000 is refused.
+ *   and givens.taken. The figure is uncut. A story that fits no whole number up to 10 000 is refused.
  */
 export type FractionQuestion =
   | { ask: "which-figure-share"; share: FractionShare; color?: ColorName }
@@ -69,11 +74,16 @@ const members = {
 type Ask = keyof typeof members;
 
 const shares = ["1/2", "1/3", "1/4"] as const;
-/** How many equal parts the whole of a share has. */
-const partsOfShare = { "1/2": 2, "1/3": 3, "1/4": 4 } as const;
+/** The most equal parts the whole of a share has. */
+const partMost = 10;
+/** A share in numbers: p of d equal parts. */
+type Told = { p: number; d: number };
+const told = (share: FractionShare): Told =>
+  typeof share === "string" ? { p: 1, d: Number(share[2]) } : { p: share.parts, d: share.of };
+const sayShare = (share: FractionShare) => `${told(share).p}/${told(share).d}`;
 /** The most steps of a story, and the most its whole holds. */
 const stepMost = 3;
-const wholeMost = 1000;
+const wholeMost = largestNumber;
 
 const labelsOf = (s: FractionScene) => s.figures.map((f) => f.label);
 
@@ -84,11 +94,34 @@ function coloured(s: FractionScene, i: number, color: ColorName | undefined): [n
     .reduce<[number, number]>(([n, d], p) => lowest(n * p.d + p.n * d, d * p.d), [0, 1]);
 }
 
-const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 const lowest = (n: number, d: number): [number, number] => [n / gcd(n, d), d / gcd(n, d)];
 
 /** isShare tells whether n over d is the share. */
-const isShare = ([n, d]: [number, number], share: FractionShare) => n * partsOfShare[share] === d;
+const isShare = ([n, d]: [number, number], share: FractionShare) =>
+  n * told(share).d === told(share).p * d;
+
+/** checkShare reads a share: a text of shares, or so many parts of so many, in lowest terms. */
+function checkShare(value: unknown, path: string, problems: Problems): void {
+  if (!isObj(value)) {
+    if (!(shares as readonly unknown[]).includes(value))
+      problems.push(
+        `${path}: must be one of ${shares.join(", ")}, or parts as {"parts": 3, "of": 8}`,
+      );
+    return;
+  }
+  only(value, ["parts", "of"], path, problems, "a share");
+  const before = problems.length;
+  const of = int(value.of, `${path}.of`, problems, 2, partMost);
+  if (problems.length > before) return;
+  const parts = int(value.parts, `${path}.parts`, problems, 1, of - 1);
+  const by = gcd(parts, of);
+  if (problems.length === before && by > 1)
+    problems.push(`${path}: ${parts} parts of ${of} are ${parts / by} of ${of / by}; write that`);
+}
+
+/** partsIn is how many of a figure's equal parts make the share. */
+const partsIn = (count: number, share: FractionShare) => (count / told(share).d) * told(share).p;
 
 function figureOf(q: Obj, s: FractionScene, problems: Problems): number | undefined {
   if (q.figure !== undefined)
@@ -192,9 +225,9 @@ function tell(
   const taken: number[] = [];
   for (const [step, t] of takes.entries()) {
     const of = t.of === "whole" ? whole : left;
-    const parts = partsOfShare[t.share];
-    if (of % parts !== 0) return { step, why: `${t.share} of ${of} is no whole number` };
-    const takesNow = of / parts;
+    const { p, d } = told(t.share);
+    if (of % d !== 0) return { step, why: `${sayShare(t.share)} of ${of} is no whole number` };
+    const takesNow = (of / d) * p;
     if (takesNow >= left)
       return {
         step,
@@ -214,7 +247,8 @@ function partsTold(takes: readonly FractionTake[]): {
   let left: [number, number] = [1, 1];
   const taken = takes.map((t): [number, number] => {
     const [n, d] = t.of === "whole" ? [1, 1] : left;
-    const now = lowest(n, d * partsOfShare[t.share]);
+    const share = told(t.share);
+    const now = lowest(n * share.p, d * share.d);
     left = lowest(left[0] * now[1] - now[0] * left[1], left[1] * now[1]);
     return now;
   });
@@ -223,8 +257,8 @@ function partsTold(takes: readonly FractionTake[]): {
 
 /** wholeOf is the one whole of which a told part — the rest, or what one step takes — is given. */
 function wholeOf(g: FractionGivens): [number, number] {
-  const told = partsTold(g.takes!);
-  const [n, d] = g.taken ? told.taken[g.taken.step - 1]! : told.left;
+  const all = partsTold(g.takes!);
+  const [n, d] = g.taken ? all.taken[g.taken.step - 1]! : all.left;
   return lowest((g.taken?.count ?? g.left!) * d, n);
 }
 
@@ -238,7 +272,7 @@ function checkTakes(value: unknown, problems: Problems): void {
       return;
     }
     only(t, ["share", "of"], path, problems, "a step");
-    oneOf(t.share, shares, `${path}.share`, problems);
+    checkShare(t.share, `${path}.share`, problems);
     if (t.of !== undefined) oneOf(t.of, ["whole", "rest"], `${path}.of`, problems);
   });
 }
@@ -324,9 +358,9 @@ function checkStory(
     }
   }
   const whole = ask === "left-after" ? (g.whole ?? count!) : wholeOf(g)[0];
-  const told = tell(whole, g.takes!);
-  if ("why" in told)
-    problems.push(`givens.takes[${told.step}]: of a whole of ${whole}, ${told.why}`);
+  const story = tell(whole, g.takes!);
+  if ("why" in story)
+    problems.push(`givens.takes[${story.step}]: of a whole of ${whole}, ${story.why}`);
   return problems;
 }
 
@@ -342,7 +376,7 @@ function check(question: unknown, givens: unknown, scene: FractionScene | undefi
     return checkStory(ask, q, givens, scene, problems);
   if (ask === "largest-share") return checkLargest(q, givens, scene, problems);
   noGivens(givens, problems);
-  const share = oneOf(q.share, shares, "question.share", problems);
+  checkShare(q.share, "question.share", problems);
   checkColor(q, scene, problems);
   if (!scene) {
     noFigures(ask, problems);
@@ -350,13 +384,14 @@ function check(question: unknown, givens: unknown, scene: FractionScene | undefi
   }
   const color = q.color as ColorName | undefined;
   if (problems.length > 0) return problems;
+  const share = q.share as FractionShare;
   if (ask === "which-figure-share") {
     checkLabels(ask, scene, problems);
     if (problems.length > 0) return problems;
     const hits = scene.figures.filter((_, i) => isShare(coloured(scene, i, color), share)).length;
     if (hits !== 1)
       problems.push(
-        `question.share: ${hits === 0 ? "no figure" : `${hits} figures`} ${hits === 1 ? "is" : "are"} coloured ${share}; exactly one must be`,
+        `question.share: ${hits === 0 ? "no figure" : `${hits} figures`} ${hits === 1 ? "is" : "are"} coloured ${sayShare(share)}; exactly one must be`,
       );
     return problems;
   }
@@ -365,14 +400,18 @@ function check(question: unknown, givens: unknown, scene: FractionScene | undefi
   const parts = partsOf(scene.figures[at]!);
   if (parts.some((p) => p.n !== parts[0]!.n || p.d !== parts[0]!.d))
     problems.push(`figures[${at}]: parts-to-colour counts parts, and its parts are not all equal`);
-  else if (parts.length % partsOfShare[share] !== 0)
-    problems.push(`figures[${at}]: ${parts.length} parts make no ${share} in whole parts`);
+  else if (parts.length % told(share).d !== 0)
+    problems.push(
+      `figures[${at}]: ${parts.length} parts make no ${sayShare(share)} in whole parts`,
+    );
   else {
     const have = parts.filter((p) =>
       color === undefined ? p.color !== "white" : p.color === color,
     ).length;
-    if (have > parts.length / partsOfShare[share])
-      problems.push(`figures[${at}]: ${have} parts are coloured already, more than ${share}`);
+    if (have > partsIn(parts.length, share))
+      problems.push(
+        `figures[${at}]: ${have} parts are coloured already, more than ${sayShare(share)}`,
+      );
   }
   return problems;
 }
@@ -433,7 +472,7 @@ function solve(
   const have = parts.filter((p) =>
     question.color === undefined ? p.color !== "white" : p.color === question.color,
   ).length;
-  return solved({ number: parts.length / partsOfShare[question.share] - have }, [`figures[${at}]`]);
+  return solved({ number: partsIn(parts.length, question.share) - have }, [`figures[${at}]`]);
 }
 
 /** fractionSolver answers the questions of FractionQuestion about figures cut into parts. */

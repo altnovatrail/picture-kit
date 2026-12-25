@@ -20,9 +20,9 @@
   {
     "grade": 4,
     "why": "a weekly pattern, counting lessons in a month",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["calendar"]
   },
-  { "grade": 4, "why": "the weekday of a date weeks later", "skills": ["clocks-and-weekdays"] },
+  { "grade": 4, "why": "the weekday of a date weeks later", "skills": ["calendar"] },
   {
     "grade": 5,
     "why": "weeks starting on Sunday, days between marked dates",
@@ -58,17 +58,17 @@
   {
     "grade": 4,
     "why": "a February of 28 days: the same date in March",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["calendar"]
   },
   {
     "grade": 4,
     "why": "the 13th is a Friday: the weekday of the next month's 1st",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["calendar"]
   },
   {
     "grade": 4,
     "why": "the next month whose 2nd falls on a Wednesday",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["calendar"]
   },
   {
     "grade": 5,

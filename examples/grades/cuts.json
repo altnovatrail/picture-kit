@@ -1,13 +1,13 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three cuts across a cake, each pair crossing inside",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three cuts through the centre of a pizza",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
     "grade": 5,
@@ -15,14 +15,14 @@
     "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "see whether every slice of the cake gets a candle",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "count the strawberries on each quarter of a pancake",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
     "grade": 5,
@@ -35,14 +35,14 @@
     "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "find the piece of the cake with no rose",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "one cut across the teeth of a comb",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
     "grade": 6,
@@ -100,9 +100,9 @@
     "skills": ["straight-cuts-and-pieces"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three cuts across a chocolate bar that never meet",
-    "skills": ["cake-cuts"]
+    "skills": ["straight-cuts-and-pieces"]
   },
   {
     "grade": 6,

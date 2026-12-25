@@ -1,48 +1,48 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "two frogs pass two turtles by slides and jumps",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 4,
     "why": "fewest swaps of neighbours that put four cards in order",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["alternation"]
   },
   {
     "grade": 4,
     "why": "swap neighbours until each colour stands together",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["alternation"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "which jump first leaves one counter of four",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "three rabbits pass three hedgehogs: the fewest moves",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "eight coins into piles of two, each jump over two",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "the gap off the middle: which animal moves first",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "counters on a ring swap places by slides and jumps",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "the fewest counters left when each jump takes one",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["swaps-and-crossings"]
   },
   {
     "grade": 5,
@@ -98,5 +98,21 @@
     "grade": 6,
     "why": "three and three on a ring of eight",
     "skills": ["fewest-moves-and-invariants"]
-  }
+  },
+  {
+    "grade": 4,
+    "why": "swaps of neighbours that put three and three in turn",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 4,
+    "why": "swaps of neighbours that put four and four in turn",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 4,
+    "why": "four and three in turn: both ends of one colour",
+    "skills": ["alternation"]
+  },
+  { "grade": 4, "why": "a hen goes past five chicks, a swap at a time", "skills": ["alternation"] }
 ]

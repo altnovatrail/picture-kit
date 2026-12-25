@@ -1,4 +1,4 @@
-import { type Block, type BlocksScene, inBox } from "../kinds/blocks.ts";
+import { type Block, type BlocksScene, inBox, type Pips } from "../kinds/blocks.ts";
 import {
   cellKey,
   pictureOfBlocks,
@@ -13,6 +13,7 @@ import {
   type Xyz,
 } from "../kinds/blocks-parts.ts";
 import { faces } from "../kinds/cubes.ts";
+import { real } from "../kinds/die.ts";
 import { int, type Obj, oneOf, type Problems } from "../read.ts";
 import { alike, choicesOf, pick, shows } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
@@ -44,6 +45,14 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `pips-seen`: how many pips the dice show in all, a number.
  * - `pips-hidden`: how many pips lie on the faces of the dice not in sight,
  *   a number: a die's six faces hold 21 pips.
+ * - `stack-hidden`: how many pips lie on the tops and the bottoms of the
+ *   dice of one tower, but for the top of the tower, a number: 7 for each
+ *   die less the pips on top. The bottom of the lowest die, on the table, is
+ *   counted, and the sides are not. The scene is 2 to 8 dice, one on
+ *   another, at [x, y, 0], [x, y, 1] and so on, in any order, and every one
+ *   is read. Refused are a block that is no die, a die beside the tower, a
+ *   box, a room, and a tower whose top die is the mirror image of a standard
+ *   die, which the kind draws all the same.
  *
  * fit-count tries the ways to lay the blocks, square by square of the box,
  * up to 2 000 000 steps, and stops at once when it lays as many as the room
@@ -52,7 +61,9 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * short has no proof.
  */
 export type BlocksQuestion =
-  | { ask: "volume" | "surface" | "fill-count" | "pips-seen" | "pips-hidden" }
+  | {
+      ask: "volume" | "surface" | "fill-count" | "pips-seen" | "pips-hidden" | "stack-hidden";
+    }
   | { ask: "count-painted"; faces: number }
   | { ask: "fit-count"; of: number | string }
   | { ask: "view-count" | "view"; from: View };
@@ -67,6 +78,7 @@ const members = {
   view: ["from"],
   "pips-seen": [],
   "pips-hidden": [],
+  "stack-hidden": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -91,6 +103,32 @@ function checkSizes(ask: Ask, scene: BlocksScene, problems: Problems): void {
   });
 }
 
+/** topOf is the highest block of a tower. */
+const topOf = (scene: BlocksScene): Block =>
+  scene.blocks.reduce((high, b) => (b.at[2] > high.at[2] ? b : high), scene.blocks[0]!);
+
+/** checkTower holds stack-hidden to one tower of dice whose top a standard die shows. */
+function checkTower(scene: BlocksScene, problems: Problems): void {
+  for (const shell of ["box", "room"] as const)
+    if (scene[shell])
+      problems.push(`${shell}: stack-hidden reads a tower on a table; leave it out`);
+  const n = scene.blocks.length;
+  if (n < 2 || n > 8) problems.push(`blocks: stack-hidden reads a tower of 2 to 8 dice, not ${n}`);
+  const [x, y] = scene.blocks[0]!.at;
+  scene.blocks.forEach((b, i) => {
+    if (b.at[0] !== x || b.at[1] !== y)
+      problems.push(`blocks[${i}]: stands beside the tower of blocks[0]; stack them all in one`);
+  });
+  if (problems.length > 0) return;
+  // Nothing stands before the top die, so the kind's check has made it show its three faces.
+  const top = topOf(scene);
+  const pips = top.die as Required<Pips>;
+  if (!real(pips.top, pips.front, pips.right))
+    problems.push(
+      `blocks[${scene.blocks.indexOf(top)}].die: the mirror image of a standard die, whose 1, 2 and 3 run anticlockwise round their corner; swap front and right`,
+    );
+}
+
 function checkScene(
   ask: Ask,
   q: Record<string, unknown>,
@@ -100,10 +138,11 @@ function checkScene(
   if ((scene.show ?? "picture") !== "picture")
     problems.push(`show: ${ask} reads the picture of the blocks, not a view`);
   const dice = scene.blocks.filter((b) => b.die).length;
-  if (ask === "pips-seen" || ask === "pips-hidden") {
+  if (ask === "pips-seen" || ask === "pips-hidden" || ask === "stack-hidden") {
     scene.blocks.forEach((b, i) => {
       if (!b.die) problems.push(`blocks[${i}]: ${ask} reads dice, and this block is none`);
     });
+    if (ask === "stack-hidden") checkTower(scene, problems);
     return;
   }
   if (dice > 0) problems.push(`blocks: ${ask} reads no pips; leave the dice out`);
@@ -333,6 +372,8 @@ function solve(
   if (ask === "fill-count" || ask === "fit-count") return solveBox(scene, question, reads);
   if (ask === "volume")
     return solved({ number: scene.blocks.reduce((sum, b) => sum + unitsOf(b).length, 0) }, reads);
+  if (ask === "stack-hidden")
+    return solved({ number: 7 * scene.blocks.length - topOf(scene).die!.top! }, reads);
   if (ask === "surface") return solved({ number: surfaceOf(scene.blocks) }, reads);
   if (ask === "count-painted") {
     const k = (question as { faces: number }).faces;

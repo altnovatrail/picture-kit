@@ -163,7 +163,7 @@ export function fillOf(entry: Entry, base: ColorName = "white"): ColorName {
 
 /** textSize is the size of a label of so many characters in a place size pixels across. */
 export function textSize(chars: number, size: number): number {
-  return size * (chars <= 2 ? 0.5 : chars === 3 ? 0.4 : 0.33);
+  return size * (chars <= 2 ? 0.5 : chars === 3 ? 0.4 : chars === 4 ? 0.33 : 0.27);
 }
 
 /**
@@ -200,15 +200,16 @@ export function drawContent(
 
 export const tagHeight = 32;
 const tagText = 19;
+const tightText = 14;
 
-/** tagWidth is how wide the tag of a text is. */
-export function tagWidth(text: string): number {
-  return Math.max(42, textWidth(text, tagText) + 22);
+/** tagWidth is how wide the tag of a text is; a tight one of up to five digits is no wider than a cell. */
+export function tagWidth(text: string, tight = false): number {
+  return Math.max(42, tight ? textWidth(text, tightText) + 11 : textWidth(text, tagText) + 22);
 }
 
 /** drawTag draws a number beside a line: a soft pill with the number, centred at cx, cy. */
-export function drawTag(pen: Pen, cx: number, cy: number, text: string): void {
-  const w = tagWidth(text);
+export function drawTag(pen: Pen, cx: number, cy: number, text: string, tight = false): void {
+  const w = tagWidth(text, tight);
   pen.el("rect", {
     class: "tag",
     x: cx - w / 2,
@@ -220,20 +221,22 @@ export function drawTag(pen: Pen, cx: number, cy: number, text: string): void {
     stroke: ink,
     "stroke-width": 2,
   });
-  pen.text(cx, cy, text, { size: tagText });
+  pen.text(cx, cy, text, { size: tight ? tightText : tagText });
 }
 
 /** A card of the numbers to place is so many pixels across and high. */
 export const cardWidth = 40;
+/** The width of a card with a number of four digits or more. */
+export const cardWidthLong = 50;
 export const cardHeight = 48;
 
 /** drawCard draws a card with a number or a short text, centred at cx, cy. */
-export function drawCard(pen: Pen, cx: number, cy: number, text: string): void {
+export function drawCard(pen: Pen, cx: number, cy: number, text: string, width = cardWidth): void {
   pen.el("rect", {
     class: "card",
-    x: cx - cardWidth / 2,
+    x: cx - width / 2,
     y: cy - cardHeight / 2,
-    width: cardWidth,
+    width,
     height: cardHeight,
     rx: 6,
     fill: soft,

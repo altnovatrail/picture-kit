@@ -61,6 +61,20 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  * - `neighbours`: how many parts share a side, or part of one, with the part
  *   of the letter `of`, a number.
  *
+ * Of a strip or a rectangle to be parted into its single squares by straight
+ * cuts along its lines:
+ *
+ * - `fewest-cuts`: the fewest such cuts, a number. A cut goes through one
+ *   piece, from edge to edge, so there are as many as the squares less 1; with
+ *   `stack` the pieces are laid on one another or side by side, and one cut
+ *   goes through as many of them as one likes, each along a line of its own:
+ *   then a side of n squares takes the least number of cuts that doubles 1 to n
+ *   or past it, and the two sides add up — 4 rows of 6 take 23, stacked 5. The
+ *   scene is `cells` alone, a full rectangle of whole squares, 1 to 10 rows of
+ *   1 to 12, 2 squares or more. Refused: a figure of any other shape, half
+ *   squares, lines along diagonals, a cut, a piece, a target, things and grey
+ *   squares.
+ *
  * Of picture options, each a cut of the figure of the scene:
  *
  * - `right-cut`: the letter of the one option whose parts are equal, and
@@ -104,7 +118,8 @@ export type CutQuestion =
   | { ask: "makes-target"; flip?: boolean }
   | { ask: "part-shape"; k: number; flip?: boolean }
   | { ask: "fewest-colours" }
-  | { ask: "neighbours"; of: string };
+  | { ask: "neighbours"; of: string }
+  | { ask: "fewest-cuts"; stack?: boolean };
 
 const members = {
   area: ["of"],
@@ -118,6 +133,7 @@ const members = {
   "part-shape": ["k", "flip"],
   "fewest-colours": [],
   neighbours: ["of"],
+  "fewest-cuts": ["stack"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -227,6 +243,17 @@ function checkPartShape(
   });
 }
 
+function checkGrid(q: Record<string, unknown>, s: CutScene, problems: Problems): void {
+  flagOf(q.stack, "question.stack", problems);
+  if (s.lines === "diagonals") problems.push("lines: fewest-cuts cuts along the grid lines alone");
+  for (const m of ["marks", "shaded", "parts", "piece", "target"] as const)
+    if (s[m] !== undefined) problems.push(`${m}: fewest-cuts reads the uncut rectangle alone`);
+  const { grid, shape } = figureOf(s);
+  if (shape.length !== 4 * grid.rows * grid.cols)
+    problems.push("cells: fewest-cuts reads a full rectangle of whole squares");
+  else if (shape.length === 4) problems.push("cells: is a single square, and there is no cut");
+}
+
 function checkFor(
   ask: Ask,
   q: Record<string, unknown>,
@@ -249,6 +276,7 @@ function checkFor(
     alike(checkChoices(s, ask, offered, problems), (c) => thingKey(c), problems);
   }
   if (ask === "makes-target") checkTarget(s, offered, problems);
+  if (ask === "fewest-cuts") checkGrid(q, s, problems);
   if (ask === "part-shape") checkPartShape(q, s, offered, problems);
 }
 
@@ -582,6 +610,17 @@ export function fewestColours(near: readonly Set<number>[]): number {
   return colours;
 }
 
+/**
+ * halvings is the fewest cuts that part a strip of n squares when a cut goes through every piece at
+ * once: each at most halves the longest piece, rounded up. A rectangle takes those of both its
+ * sides, for a cut shortens one side of a piece alone.
+ */
+function halvings(n: number): number {
+  let cuts = 0;
+  for (let reach = 1; reach < n; reach *= 2) cuts++;
+  return cuts;
+}
+
 // --- the answers ------------------------------------------------------------------------------
 
 function readsOf(s: CutScene, ...more: string[]): string[] {
@@ -667,6 +706,11 @@ function solve(
         return solved({ number: areaOf(figureOf(scene).shape) }, readsOf(scene));
       const part = partShapes(scene)[letters.indexOf(q.of)]!;
       return solved({ number: areaOf(part) }, readsOf(scene, ...partReads(scene), "labels"));
+    }
+    case "fewest-cuts": {
+      const { rows, cols } = figureOf(scene).grid;
+      const cuts = q.stack ? halvings(rows) + halvings(cols) : rows * cols - 1;
+      return solved({ number: cuts }, readsOf(scene));
     }
     case "can-cut":
     case "part-size":

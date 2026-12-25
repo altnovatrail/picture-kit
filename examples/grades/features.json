@@ -37,32 +37,32 @@
   {
     "grade": 4,
     "why": "a part of three cards repeats; the legs at the end",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "find the one feature every Blib has and no other creature has",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "check a statement about every creature with a hat",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "a three-by-three grid: every row holds each number of legs once",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "a tree of three questions; count the creatures in one box",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 4,
     "why": "three rules over eight cards; the one card that keeps them all",
-    "skills": ["venn-and-features"]
+    "skills": ["attributes"]
   },
   {
     "grade": 5,

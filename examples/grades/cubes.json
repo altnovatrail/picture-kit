@@ -27,7 +27,7 @@
   {
     "grade": 4,
     "why": "four shapes of four cubes, compare in space",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 3,
@@ -42,12 +42,12 @@
   {
     "grade": 4,
     "why": "fill up to a three by three by three cube, count missing",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "layers of sixteen, nine, four and one, most cubes hidden",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
@@ -78,22 +78,22 @@
   {
     "grade": 4,
     "why": "a painted block: count its painted faces side by side",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["nets"]
   },
   {
     "grade": 4,
     "why": "a drop of glue wherever two cubes touch, count the drops",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["nets"]
   },
   {
     "grade": 4,
     "why": "two builds, which needs fewer cubes to become a cuboid",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
     "why": "which cubes touch the red one face to face, hidden ones too",
-    "skills": ["cubes-in-buildings"]
+    "skills": ["views"]
   },
   {
     "grade": 5,

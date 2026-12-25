@@ -415,7 +415,7 @@ test("an order told with no scene names everyone, and line-length reads no scene
   assert.deepEqual(toldRefused({ ask: "first" }, "Ana"), ["givens: must be an object"]);
   assert.deepEqual(toldRefused({ ask: "line-length" }, { fromFront: 0, children: [] }), [
     "givens.children: not a member of the givens of line-length",
-    "givens.fromFront: must be from 1 to 50",
+    "givens.fromFront: must be from 1 to 5000",
     "givens.fromBack: must be a whole number",
   ]);
   assert.deepEqual(refused(race, { ask: "line-length" }, { fromFront: 1, fromBack: 1 }), [

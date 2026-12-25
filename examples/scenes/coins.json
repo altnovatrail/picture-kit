@@ -202,5 +202,13 @@
         "items": [{ "coin": 20 }, { "coin": 20 }, { "coin": 5 }, { "coin": "?" }]
       }
     ]
-  }
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "toy.tennis-racket", "price": "64" },
+      { "thing": "toy.basketball", "count": 4, "price": "96" }
+    ]
+  },
+  { "kind": "coins", "groups": [{ "items": [{ "coin": 20 }, { "coin": 10 }, { "coin": 5 }] }] }
 ]

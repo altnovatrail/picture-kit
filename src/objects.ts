@@ -201,6 +201,8 @@ export const objects: Record<string, ObjectEntry> = {
   "thing.bucket": o("1faa3", "bucket"),
   "thing.teapot": o("1fad6", "teapot"),
   "thing.cup": o("2615", "cup"),
+  "thing.cup-up": o("own-cup-up", "upright cup"),
+  "thing.cup-down": o("own-cup-down", "upside-down cup"),
   "thing.spoon": o("1f944", "spoon"),
   "thing.heart": o("2764", "heart"),
   "thing.flag": o("1f6a9", "flag"),

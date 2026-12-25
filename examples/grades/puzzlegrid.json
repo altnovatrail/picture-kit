@@ -18,27 +18,27 @@
   {
     "grade": 4,
     "why": "fill a square of numbers that keeps every sign",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["rows-and-columns"]
   },
   {
     "grade": 4,
     "why": "no repeats in rows, columns or the odd-shaped regions",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["rows-and-columns"]
   },
   {
     "grade": 4,
     "why": "towers of different heights: count how many are seen",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["rows-and-columns"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "numbers count the hidden stars around them",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["sudoku-cages-and-hidden-stars"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "number the path from 1 to 12 step by step",
-    "skills": ["grid-logic-puzzles"]
+    "skills": ["sudoku-cages-and-hidden-stars"]
   },
   {
     "grade": 5,
@@ -154,5 +154,20 @@
     "grade": 3,
     "why": "rows and columns once, and three sums in frames",
     "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 4,
+    "why": "a pet, a hat and a place in the queue: three tables",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 4,
+    "why": "four children, their houses in a row, pets and doors: three tables",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 4,
+    "why": "three children, three lists, the last of clubs",
+    "skills": ["ordering"]
   }
 ]

@@ -58,5 +58,20 @@
     "grade": 6,
     "why": "five teams' scores, a missing score from the goals",
     "skills": ["round-robin-tables"]
+  },
+  {
+    "grade": 4,
+    "why": "five teams before the first match: how many there will be",
+    "skills": ["enumeration"]
+  },
+  {
+    "grade": 4,
+    "why": "six teams, six matches played: how many are left",
+    "skills": ["enumeration"]
+  },
+  {
+    "grade": 4,
+    "why": "four teams, four matches played: how many are left",
+    "skills": ["enumeration"]
   }
 ]

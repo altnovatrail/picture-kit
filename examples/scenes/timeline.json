@@ -878,5 +878,16 @@
     "from": "7:20",
     "to": "9:40",
     "rows": [{ "label": "Bus", "thing": "transport.bus", "first": "7:20", "every": 35 }]
+  },
+  {
+    "kind": "timeline",
+    "unit": "min",
+    "from": 0,
+    "to": 20,
+    "step": 2,
+    "rows": [
+      { "label": "Boat", "thing": "transport.sailboat", "first": 0, "every": 6 },
+      { "label": "Ferry", "thing": "transport.ship", "first": 0, "every": 8 }
+    ]
   }
 ]

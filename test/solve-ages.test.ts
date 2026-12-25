@@ -245,13 +245,6 @@ test("a question the worlds answer two ways, or none, proves nothing", () => {
     "Kai is no older than Noor",
   );
   assert.equal(
-    answer(
-      { ask: "sum-of-ages", of: ["Ana", "Teo"], in: 40 },
-      given(["Ana", "Teo"], age("Ana", 30), age("Teo", 9)),
-    ),
-    "the ages add up to 119, more than 100",
-  );
-  assert.equal(
     answer({ ask: "years-until", who: "Mila", age: 5 }, given(["Mila"], age("Mila", 8))),
     "the age is not reached in whole years from now",
   );
@@ -367,8 +360,8 @@ test("each wrong question, givens or scene is refused with its path", () => {
     ["question.of: must be one of givens.people"],
   );
   assert.deepEqual(
-    refused({ ask: "years-ago", sum: ["Ana", "Bo"], is: 200 }, given(["Ana"], age("Ana", 6))),
-    ["question.sum[1]: must be one of givens.people", "question.is: must be from 2 to 100"],
+    refused({ ask: "years-ago", sum: ["Ana", "Bo"], is: 401 }, given(["Ana"], age("Ana", 6))),
+    ["question.sum[1]: must be one of givens.people", "question.is: must be from 2 to 400"],
   );
   assert.deepEqual(
     refused({ ask: "years-ago", who: "Ana", age: 0 }, given(["Ana"], age("Ana", 6))),
@@ -398,4 +391,42 @@ test("a search that grows too long stops and proves nothing", () => {
     given(["A", "B", "C", "D"], { sum: ["A", "B", "C", "D"], is: 200 }),
   );
   assert.ok(!p.proved && p.why.startsWith("the search stopped"));
+});
+
+test("a family's ages add up to more than 100, but nobody in it is older than that", () => {
+  const family = given(["A", "B", "C"], { sum: ["A", "B", "C"], is: 98 });
+  assert.deepEqual(answer({ ask: "years-until", sum: ["A", "B", "C"], is: 113 }, family), {
+    number: 5,
+  });
+  const three = given(["A", "B", "C"], age("A", 40), age("B", 38), age("C", 20));
+  const sum = (years: number) =>
+    answer({ ask: "sum-of-ages", of: ["A", "B", "C"], in: years }, three);
+  assert.deepEqual(sum(5), { number: 113 });
+  const two = given(["A", "B"], age("A", 60), age("B", 60));
+  assert.deepEqual(answer({ ask: "sum-of-ages", of: ["A", "B"], in: 40 }, two), { number: 200 });
+  assert.equal(
+    answer({ ask: "sum-of-ages", of: ["A", "B"], in: 41 }, two),
+    "A would be 101 then, more than 100",
+  );
+  assert.deepEqual(answer({ ask: "years-until", sum: ["A", "B"], is: 200 }, two), { number: 40 });
+  assert.equal(
+    answer({ ask: "years-until", sum: ["A", "B"], is: 202 }, two),
+    "A would be 101 then, more than 100",
+  );
+  const old = given(["A", "B"], age("A", 100), age("B", 99));
+  assert.deepEqual(answer({ ask: "years-ago", sum: ["A", "B"], is: 101 }, old), { number: 49 });
+});
+
+test("an answer that only the limit of 100 years singles out is not proved", () => {
+  // Nia may be 1 to 51 now. Only at 1 is Dad no more than 100 in 50 years, but the statement tells
+  // of no such limit.
+  const people = ["Dad", "Nia"];
+  const older = given(people, { who: "Dad", older: "Nia", by: 49 });
+  const proof = prove("ages", undefined, { ask: "sum-of-ages", of: people, in: 50 }, older);
+  assert.ok(!proof.proved);
+  assert.equal(proof.candidates.length, 51);
+  assert.deepEqual(proof.candidates.slice(0, 2), [{ number: 151 }, { number: 153 }]);
+  // Where everyone who would be too old gives the same answer, the limit decides nothing.
+  const sum = given(people, { sum: people, is: 110 });
+  assert.deepEqual(answer({ ask: "sum-of-ages", of: people, in: 10 }, sum), { number: 130 });
 });

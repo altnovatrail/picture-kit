@@ -13,7 +13,7 @@
   {
     "grade": 4,
     "why": "four-player bracket: work out who reached the final",
-    "skills": ["venn-and-features"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 2,
@@ -28,13 +28,13 @@
   {
     "grade": 4,
     "why": "eight-player knockout bracket: matches, rounds and winners",
-    "skills": ["venn-and-features"]
+    "skills": ["enumeration"]
   },
-  { "grade": 4, "why": "sort numbers by even and more than ten", "skills": ["venn-and-features"] },
+  { "grade": 4, "why": "sort numbers by even and more than ten", "skills": ["attributes"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "family relations across three generations, upward tree",
-    "skills": ["venn-and-features"]
+    "skills": ["liars-rules-and-sets"]
   },
   {
     "grade": 6,
@@ -55,5 +55,10 @@
     "grade": 2,
     "why": "the numbers under each box tell the missing question",
     "skills": ["attributes"]
+  },
+  {
+    "grade": 4,
+    "why": "two tests of sharing send each number to its box",
+    "skills": ["divisibility"]
   }
 ]

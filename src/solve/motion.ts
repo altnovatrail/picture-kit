@@ -1,6 +1,7 @@
 import {
   askedOf,
   clockText,
+  isOpen,
   isRing,
   type MotionScene,
   markTime,
@@ -41,7 +42,7 @@ import {
   write,
   zero,
 } from "../kinds/motion-parts.ts";
-import type { Problems } from "../read.ts";
+import { int, isObj, largestNumber, type Obj, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
@@ -103,6 +104,29 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * come to one place at the times their marks show, or by two spans that go round. Meetings on a
  * ring are found one after another: the count stops at 10 000, and all-meet tries the first 10 000
  * meetings of the first mover with each other one.
+ *
+ * A mover with a `length` is a train, its front at its place. Every question above refuses a scene
+ * that holds one; two read it, and count from its front reaching what it passes until its end
+ * leaves it. Both read the places, the spans, `open` and the movers they name, and nothing else of
+ * the scene.
+ *
+ * - `pass-time`: how long the train `of` takes to pass one thing, a time of h, min or s, never a
+ *   clock time. Exactly one of three names it. `over`, two places in either order, a bridge or a
+ *   tunnel, its length by the spans: (bridge + train) / speed; with `whole` "inside", from its end
+ *   being in until its front comes out, (bridge - train) / speed. `past`, one place, a post: train
+ *   / speed. `by`, another mover, its length 0 if it has none: both lengths / the sum of the
+ *   speeds where they go towards each other, / their difference where `of`, the faster, comes from
+ *   behind. The picture shows no "?". No givens.
+ * - `pass-length`: the one length the picture shows as "?", a distance: the train's own
+ *   (`movers[i].length`), or with `over` the span that joins its two places. `of`, and exactly one
+ *   of `over` and `past`, as in pass-time. givens.time, 1 to 10000 whole units of the scene's time,
+ *   is how long the train takes to pass it. The answer is speed x time less the length known, at
+ *   least 1, and the scene holds the same number under its "?", or nothing is proved.
+ *
+ * Refused by both: `of` with no length; a place, or a mover, that the train's front has passed at
+ * the start; a mover named that has a `start` above 0; a road that ends before the train is past —
+ * leave it `open` there. Unproved: a bridge no span ties, and with "inside" a train that is not
+ * shorter than the bridge.
  */
 export type MotionQuestion =
   | { ask: "meet-time"; of: [Ref, Ref]; in?: TimeIn }
@@ -120,13 +144,25 @@ export type MotionQuestion =
   | { ask: "start"; of: Ref; in?: TimeIn }
   | { ask: "current" }
   | { ask: "length" }
-  | { ask: "distance"; from: Ref; to: Ref; in?: DistanceIn };
+  | { ask: "distance"; from: Ref; to: Ref; in?: DistanceIn }
+  | { ask: "pass-time"; of: Ref; over: [Ref, Ref]; whole?: "inside"; in?: LastsIn }
+  | { ask: "pass-time"; of: Ref; past: Ref; in?: LastsIn }
+  | { ask: "pass-time"; of: Ref; by: Ref; in?: LastsIn }
+  | { ask: "pass-length"; of: Ref; over: [Ref, Ref]; in?: DistanceIn }
+  | { ask: "pass-length"; of: Ref; past: Ref; in?: DistanceIn };
+
+/**
+ * The givens of motion: time, of pass-length alone, how many whole units of the scene's time, 1 to
+ * 10000, the train takes from its front reaching what it passes until its end leaves it.
+ */
+export type MotionGivens = { time?: number };
 
 /** A mover or a place: its index or its label. */
 type Ref = number | string;
 /** A time: a number of the scene's unit after its start, or a clock time. */
 type Moment = number | string;
-type TimeIn = "h" | "min" | "s" | "clock";
+type TimeIn = LastsIn | "clock";
+type LastsIn = "h" | "min" | "s";
 type DistanceIn = "km" | "m";
 
 const members = {
@@ -146,6 +182,8 @@ const members = {
   current: [],
   length: [],
   distance: ["from", "to", "in"],
+  "pass-time": ["of", "over", "past", "by", "whole", "in"],
+  "pass-length": ["of", "over", "past", "in"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -277,6 +315,17 @@ function lengthOf(s: MotionScene, k: Known, times: (Q | undefined)[]): Q | undef
   return undefined;
 }
 
+/** tieSpans ties the two places of every span but the one that shows "?". */
+function tieSpans(s: MotionScene, ties: Ties): void {
+  const asked = askedOf(s);
+  (s.spans ?? []).forEach((sp, i) => {
+    if (asked?.what === "span" && asked.index === i) return;
+    const a = placeIndex(s, sp.from);
+    const b = placeIndex(s, sp.to);
+    ties.join(a, b, isRing(s) ? spanLength(s, i) : q(s.places[b]!.at - s.places[a]!.at));
+  });
+}
+
 /**
  * knownOf works out what the picture tells: the places its spans and marks tie, and the one value
  * it shows as "?" from them.
@@ -302,12 +351,7 @@ function knownOf(s: MotionScene): Known {
     k.ring = ring;
     k.ties = new Ties(s.places.length, ring);
   }
-  (s.spans ?? []).forEach((sp, i) => {
-    if (isAsk("span", i)) return;
-    const a = placeIndex(s, sp.from);
-    const b = placeIndex(s, sp.to);
-    k.ties.join(a, b, isRing(s) ? spanLength(s, i) : q(s.places[b]!.at - s.places[a]!.at));
-  });
+  tieSpans(s, k.ties);
   tieMarks(s, k, times);
   if (asked && (asked.what === "speed" || asked.what === "start" || asked.what === "current")) {
     const which = (s.marks ?? []).flatMap((mk, j) =>
@@ -423,23 +467,31 @@ function askWords(s: MotionScene): { words: string; ask: string } | undefined {
   if (!a) return undefined;
   if (a.what === "speed") return { words: `the speed of ${nameOf(s, a.mover)}`, ask: "speed" };
   if (a.what === "start") return { words: `when ${nameOf(s, a.mover)} sets off`, ask: "start" };
+  if (a.what === "train") return { words: `how long ${nameOf(s, a.mover)} is`, ask: "pass-length" };
   if (a.what === "current") return { words: "the current", ask: "current" };
   if (a.what === "length") return { words: "the length round", ask: "length" };
   if (a.what === "span") {
     const sp = s.spans![a.index]!;
-    return { words: `the distance from ${sp.from} to ${sp.to}`, ask: "distance" };
+    const ask = s.movers.some((m) => m.length !== undefined) ? "pass-length" : "distance";
+    return { words: `the distance from ${sp.from} to ${sp.to}`, ask };
   }
   const mk = s.marks![a.index]!;
   return { words: `when ${nameOf(s, mk.mover)} gets to ${mk.at}`, ask: "arrive-time" };
 }
 
 /** answersAsk tells whether a question answers the value the picture shows as "?". */
-function answersAsk(s: MotionScene, ask: Ask, q: Record<string, unknown>): boolean {
+function answersAsk(s: MotionScene, ask: Ask, q: Obj): boolean {
   const a = askedOf(s)!;
   const mover = (ref: unknown) => moverRef(ref, s, "", []);
   const place = (ref: unknown) => placeRef(ref, s, "", []);
   if (a.what === "speed" || a.what === "start") return ask === a.what && mover(q.of) === a.mover;
+  if (a.what === "train") return ask === "pass-length" && mover(q.of) === a.mover;
   if (a.what === "current" || a.what === "length") return ask === a.what;
+  if (a.what === "span" && ask === "pass-length" && q.over !== undefined) {
+    const sp = s.spans![a.index]!;
+    const ends = bridgeOf(q.over, s, []);
+    return ends !== undefined && [sp.from, sp.to].every((p) => ends.includes(placeIndex(s, p)));
+  }
   if (a.what === "span") {
     if (ask !== "distance") return false;
     const sp = s.spans![a.index]!;
@@ -457,10 +509,14 @@ function answersAsk(s: MotionScene, ask: Ask, q: Record<string, unknown>): boole
 function checkIn(ask: Ask, value: unknown, s: MotionScene, problems: Problems): void {
   if (value === undefined) return;
   const distance =
-    ask === "meet-place" || ask === "apart-at" || ask === "where-at" || ask === "distance";
+    ask === "meet-place" ||
+    ask === "apart-at" ||
+    ask === "where-at" ||
+    ask === "distance" ||
+    ask === "pass-length";
   const ins: readonly string[] = distance
     ? distanceIns
-    : ask === "round-trip"
+    : ask === "round-trip" || ask === "pass-time"
       ? ["h", "min", "s"]
       : timeIns;
   if (typeof value !== "string" || !ins.includes(value)) {
@@ -471,9 +527,137 @@ function checkIn(ask: Ask, value: unknown, s: MotionScene, problems: Problems): 
     problems.push("question.in: the scene has no clock; ask a time in h, min or s");
 }
 
+const passes: readonly string[] = ["pass-time", "pass-length"];
+
+/** bridgeOf reads the two places of over, a bridge, in the order given. */
+function bridgeOf(
+  value: unknown,
+  s: MotionScene,
+  problems: Problems,
+): [number, number] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) {
+    problems.push('question.over: must be the two ends of a bridge, as ["A", "B"]');
+    return undefined;
+  }
+  const a = placeRef(value[0], s, "question.over[0]", problems);
+  const b = placeRef(value[1], s, "question.over[1]", problems);
+  if (a === undefined || b === undefined) return undefined;
+  if (a === b) {
+    problems.push("question.over: must be two places, not one twice");
+    return undefined;
+  }
+  return [a, b];
+}
+
+/** checkTime reads the givens of pass-length, how long the train takes. */
+function checkTime(givens: unknown, problems: Problems): void {
+  if (!isObj(givens)) {
+    problems.push('givens: must give how long the train takes, as {"time": 20}');
+    return;
+  }
+  only(givens, ["time"], "givens", problems, "the givens of pass-length");
+  int(givens.time, "givens.time", problems, 1, largestNumber);
+}
+
+/** ahead is how far along a mover's way a place, given by where it is, lies before its front. */
+function ahead(s: MotionScene, i: number, place: number): number {
+  const m = s.movers[i]!;
+  return (place - s.places[placeIndex(s, m.from)]!.at) * wayOf(m.way);
+}
+
+/** goesOn tells whether the road lets a mover's front go so far on from its place. */
+function goesOn(s: MotionScene, i: number, far: Q): boolean {
+  const way = s.movers[i]!.way as "left" | "right";
+  const end = s.places[way === "right" ? s.places.length - 1 : 0]!.at;
+  return isOpen(s, way) || cmp(far, q(ahead(s, i, end))) <= 0;
+}
+
+/** checkBy refuses two movers that never pass, or of which one has begun to, or that the road stops. */
+function checkBy(s: MotionScene, i: number, by: unknown, problems: Problems): void {
+  const j = moverRef(by, s, "question.by", problems);
+  if (j === undefined) return;
+  if (j === i) {
+    problems.push("question.by: must be another mover than of");
+    return;
+  }
+  const [a, b] = [s.movers[i]!, s.movers[j]!];
+  const [va, vb] = [dec(a.speed), dec(b.speed)];
+  const gap = ahead(s, i, s.places[placeIndex(s, b.from)]!.at);
+  const [who, other] = [nameOf(s, i), nameOf(s, j)];
+  const before = problems.length;
+  notLate(s, j, problems);
+  const along = a.way === b.way;
+  if (gap < 0)
+    problems.push(
+      `question.by: ${other} is behind ${who}, which never comes to it; name one ahead`,
+    );
+  else if (along && cmp(va, vb) <= 0)
+    problems.push(
+      `question.by: ${who} goes the same way as ${other} and no faster, so it never passes it`,
+    );
+  else if (along && gap < (b.length ?? 0))
+    problems.push(
+      `question.by: the front of ${who} is beside ${other} already; set ${other} further ahead`,
+    );
+  if (problems.length > before) return;
+  const lengths = q(a.length! + (along ? 0 : (b.length ?? 0)));
+  const done = div(add(q(gap), lengths), along ? sub(va, vb) : add(va, vb));
+  for (const [k, v] of [
+    [i, va],
+    [j, vb],
+  ] as const)
+    if (!goesOn(s, k, mul(v, done)))
+      problems.push(
+        `open: the road ends before they are past each other; a road open ${s.movers[k]!.way} runs on`,
+      );
+}
+
+/** notLate refuses a mover that sets off later: a pass counts from its front reaching a thing. */
+function notLate(s: MotionScene, i: number, problems: Problems): void {
+  if (s.movers[i]!.start)
+    problems.push(`movers[${i}].start: a pass takes as long whenever it begins; leave start out`);
+}
+
+/** checkPass reads what a train passes, and whether it comes to it and gets past it. */
+function checkPass(s: MotionScene, ask: Ask, qq: Obj, problems: Problems): void {
+  const what = members[ask].filter((k) => ["over", "past", "by"].includes(k));
+  const given = what.filter((k) => qq[k] !== undefined);
+  if (given.length !== 1) problems.push(`question: give exactly one of ${listOf(what)}`);
+  if (qq.whole !== undefined && (qq.whole !== "inside" || qq.over === undefined))
+    problems.push('question.whole: must be "inside", with over alone');
+  const i = moverRef(qq.of, s, "question.of", problems);
+  if (i === undefined || given.length !== 1) return;
+  const m = s.movers[i]!;
+  if (m.length === undefined) {
+    problems.push(`question.of: ${nameOf(s, i)} has no length; give movers[${i}] one`);
+    return;
+  }
+  notLate(s, i, problems);
+  if (qq.by !== undefined) {
+    checkBy(s, i, qq.by, problems);
+    return;
+  }
+  const over = qq.over !== undefined;
+  const path = over ? "question.over" : "question.past";
+  const place = over ? undefined : placeRef(qq.past, s, path, problems);
+  const ends = over ? bridgeOf(qq.over, s, problems) : place === undefined ? undefined : [place];
+  if (!ends) return;
+  const far = ends.map((p) => ahead(s, i, s.places[p]!.at));
+  const behind = ends.find((_, k) => far[k]! < 0);
+  if (behind !== undefined)
+    problems.push(
+      `${path}: ${s.places[behind]!.label} is behind the front of ${nameOf(s, i)} at the start; name what is ahead`,
+    );
+  else if (qq.whole === undefined && !goesOn(s, i, q(Math.max(...far) + m.length)))
+    problems.push(
+      `open: the road ends before ${nameOf(s, i)} is past; a road open ${m.way} runs on`,
+    );
+}
+
 function check(question: unknown, givens: unknown, scene: MotionScene | undefined): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  if (isObj(question) && question.ask === "pass-length") checkTime(givens, problems);
+  else noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q: qq, ask } = read;
@@ -484,7 +668,8 @@ function check(question: unknown, givens: unknown, scene: MotionScene | undefine
   const s = scene;
   const before = problems.length;
   checkIn(ask, qq.in, s, problems);
-  if ((members[ask] as readonly string[]).includes("of")) {
+  if (passes.includes(ask)) checkPass(s, ask, qq, problems);
+  else if ((members[ask] as readonly string[]).includes("of")) {
     if (["meet-time", "meet-place", "count-meetings", "apart-at"].includes(ask))
       pairRef(qq.of, s, problems);
     else moverRef(qq.of, s, "question.of", problems);
@@ -500,6 +685,13 @@ function check(question: unknown, givens: unknown, scene: MotionScene | undefine
       problems.push("question.until: must be after the start");
   }
   if (problems.length > before) return problems;
+  const train = s.movers.findIndex((m) => m.length !== undefined);
+  if (train >= 0 && !passes.includes(ask)) {
+    problems.push(
+      `movers[${train}].length: ${ask} takes every mover for a point; ask pass-time or pass-length of a train, or leave its length out`,
+    );
+    return problems;
+  }
   const ring = isRing(s);
   if (ask === "laps-at" && !ring) problems.push("question.ask: laps-at counts the laps of a ring");
   if (ask === "round-trip" && ring)
@@ -535,6 +727,10 @@ function check(question: unknown, givens: unknown, scene: MotionScene | undefine
   if (own && (!shown || shown.ask !== ask))
     problems.push(
       `question.ask: ${ask} asks what the picture shows as "?", and it shows no "?" there`,
+    );
+  if (ask === "pass-length" && !shown)
+    problems.push(
+      'question.ask: pass-length asks the length the picture shows as "?", and none is',
     );
   if (ask === "current" && trackOf(s) !== "river")
     problems.push("question.ask: only a river has a current");
@@ -641,6 +837,68 @@ function solveDistance(
   return distanceAnswer(s, k.ring ? gap : abs(gap), question.in, reads);
 }
 
+/** solvePass answers how long a train takes to pass a thing, or the length the picture asks. */
+function solvePass(
+  s: MotionScene,
+  question: Extract<MotionQuestion, { ask: "pass-time" | "pass-length" }>,
+  time: number,
+): Proof {
+  const i = moverRef(question.of, s, "", [])!;
+  const j = "by" in question ? moverRef(question.by, s, "", [])! : undefined;
+  const reads = ["places", ...(s.spans ? ["spans"] : []), ...(s.open ? ["open"] : [])];
+  reads.push(...[i, ...(j === undefined ? [] : [j])].map((k) => `movers[${k}]`));
+  const m = s.movers[i]!;
+  const [speed, train] = [dec(m.speed), q(m.length!)];
+  if ("by" in question) {
+    const other = s.movers[j!]!;
+    const by = dec(other.speed);
+    const nearer = other.way === m.way ? sub(speed, by) : add(speed, by);
+    return timeAnswer(s, div(add(train, q(other.length ?? 0)), nearer), question.in, reads);
+  }
+  const ends = "over" in question ? bridgeOf(question.over, s, [])! : undefined;
+  const ties = new Ties(s.places.length, undefined);
+  tieSpans(s, ties);
+  const asked = askedOf(s);
+  const gap = ends ? ties.gap(ends[0], ends[1]) : zero;
+  if (gap === undefined && asked?.what !== "span")
+    return unsolved(
+      `the picture does not tell how far ${s.places[ends![0]]!.label} is from ${s.places[ends![1]]!.label}`,
+      reads,
+    );
+  const bridge = gap && abs(gap);
+  if (question.ask === "pass-time") {
+    const inside = "whole" in question && question.whole !== undefined;
+    if (inside && cmp(bridge!, train) <= 0)
+      return unsolved(
+        `${nameOf(s, i)} is not shorter than what it passes, so it is never wholly inside`,
+        reads,
+      );
+    return timeAnswer(
+      s,
+      div(inside ? sub(bridge!, train) : add(bridge!, train), speed),
+      question.in,
+      reads,
+    );
+  }
+  // The scene's own number under the "?" is what the picture is drawn by, so it has to be true.
+  const [known, drawn] =
+    asked!.what === "train"
+      ? [bridge!, train]
+      : [train, spanLength(s, (asked as { index: number }).index)];
+  const found = sub(mul(speed, q(time)), known);
+  if (cmp(found, q(1)) < 0)
+    return unsolved(
+      `in ${time} ${perOf(s)} it goes ${write(add(found, known))} ${unitOf(s)}, which leaves ${write(found)} ${unitOf(s)} for the length asked`,
+      reads,
+    );
+  if (cmp(found, drawn) !== 0)
+    return unsolved(
+      `the length asked comes to ${write(found)} ${unitOf(s)}, and the scene has ${write(drawn)} under its "?"; give it the same`,
+      reads,
+    );
+  return distanceAnswer(s, found, question.in, reads);
+}
+
 function readsOf(s: MotionScene, movers: Iterable<number>): string[] {
   const base = ["places"];
   for (const key of ["spans", "marks", "current", "length", "clock", "open"] as const)
@@ -668,9 +926,15 @@ function namedMovers(s: MotionScene, question: MotionQuestion): number[] {
   return [moverRef(q0.of, s, "", [])!];
 }
 
-function solve(scene: MotionScene | undefined, question: MotionQuestion): Proof {
+function solve(
+  scene: MotionScene | undefined,
+  question: MotionQuestion,
+  givens?: MotionGivens,
+): Proof {
   if (!scene) return noScene;
   const s = scene;
+  if (question.ask === "pass-time" || question.ask === "pass-length")
+    return solvePass(s, question, givens?.time ?? 0);
   const k = knownOf(s);
   const reads = readsOf(s, [...namedMovers(s, question), ...k.used]);
   if (k.why) return unsolved(k.why, reads);
@@ -840,8 +1104,8 @@ function roundTrip(
 }
 
 /**
- * The facts of motion are the distances of the spans, every mover's place, way, speed and start,
- * the marks, the current, the length round, the clock and the ends at which a road runs on.
+ * The facts of motion are the distances of the spans, every mover's place, way, speed, start and
+ * length, the marks, the current, the length round, the clock and the ends at which a road runs on.
  */
 function facts(s: MotionScene): string[] {
   const out: string[] = [];
@@ -851,6 +1115,7 @@ function facts(s: MotionScene): string[] {
   s.movers.forEach((m, i) => {
     out.push(`movers[${i}].from`, `movers[${i}].way`, `movers[${i}].speed`);
     if (m.start !== undefined) out.push(`movers[${i}].start`);
+    if (m.length !== undefined) out.push(`movers[${i}].length`);
   });
   (s.marks ?? []).forEach((_, j) => {
     out.push(`marks[${j}]`);
@@ -861,7 +1126,7 @@ function facts(s: MotionScene): string[] {
 }
 
 /** motionSolver answers the questions of MotionQuestion about movers on a road, a river or a ring. */
-export const motionSolver: Solver<MotionScene, MotionQuestion, Record<string, never>> = {
+export const motionSolver: Solver<MotionScene, MotionQuestion, MotionGivens> = {
   name: "motion",
   kinds: ["motion"],
   questions: Object.keys(members),

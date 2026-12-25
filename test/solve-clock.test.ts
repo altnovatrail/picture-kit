@@ -279,7 +279,7 @@ test("digits, mirrors and questions the scene does not fit are refused", () => {
     "clocks[2].digital: the digits read the clock for the learner",
   ]);
   assert.deepEqual(refused(gallery[18], { ask: "read-time" }), [
-    "clocks[0].mirror: a clock in a mirror is a turn of a figure",
+    "clocks[0].mirror: a face of marks alone looks right in a mirror, at another time; give it numbers",
   ]);
   assert.deepEqual(refused(gallery[14], { ask: "read-time" }), [
     "question.clock: name the clock, as the scene shows 2",
@@ -312,7 +312,7 @@ test("digits, mirrors and questions the scene does not fit are refused", () => {
     ["clocks: more than one clock asks its time"],
   );
   assert.deepEqual(refused(gallery[0], { ask: "what-time" }), [
-    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time",
+    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time, drift, drift-gap",
   ]);
 });
 
@@ -325,7 +325,7 @@ test("the facts are the clocks, or the options, and no scene proves nothing", ()
   ]);
   assert.equal(clockSolver.facts(choices[15] as never).length, 5);
   assert.equal(clockSolver.solve(undefined, { ask: "read-time" }, {}).proved, false);
-  assert.equal(clockSolver.questions.length, 10);
+  assert.equal(clockSolver.questions.length, 12);
 });
 
 test("grade 2 moves a clock on or back by hours and minutes, and says how long", () => {
@@ -567,4 +567,227 @@ test("every minute round the face agrees with walking it minute by minute", () =
         number: k,
       });
   }
+});
+
+// --- a clock in a mirror, seconds, and clocks that go wrong ----------------------------------------
+
+const mirrored = (time: string, face?: string) => ({
+  kind: "clock",
+  clocks: [{ time, mirror: true }],
+  ...(face ? { face } : {}),
+});
+const why = (scene: unknown, question: unknown, givens?: unknown) => {
+  const proof = prove("clock", scene, question, givens);
+  assert.ok(!proof.proved, JSON.stringify(question));
+  return proof.why;
+};
+const clocks = (...ts: string[]) => ({ kind: "clock", clocks: ts.map((time) => ({ time })) });
+
+test("a clock in a mirror is read by the time it shows without the mirror", () => {
+  const read = { ask: "read-time" };
+  assert.deepEqual(answer(mirrored("4:10"), read), { text: "4:10" });
+  assert.deepEqual(answer(mirrored("4:10", "quarters"), read), { text: "4:10" });
+  const step = { steps: [{ minutes: 25 }] };
+  assert.deepEqual(answer(mirrored("4:10"), { ask: "time-after" }, step), { text: "4:35" });
+  assert.deepEqual(answer(mirrored("4:10"), { ask: "time-before" }, step), { text: "3:45" });
+  const drift = { ask: "drift", want: "shows" };
+  assert.deepEqual(answer(mirrored("4:00"), drift, { set: "7:00", loses: 6 }), { text: "3:06" });
+  const two = { kind: "clock", clocks: [{ time: "4:10", mirror: true }, { time: "5:00" }] };
+  assert.deepEqual(answer(two, { ask: "duration" }), { text: "50 minutes" });
+
+  assert.match(refused(mirrored("4:10", "ticks"), read)[0]!, /a face of marks alone looks right/);
+  const turn = /clocks\[0\].mirror: a clock in a mirror is a turn of a figure/;
+  assert.match(refused(mirrored("4:10"), { ask: "later-by" }, { hours: [1] })[0]!, turn);
+  assert.match(refused(mirrored("4:10"), { ask: "real-time" }, { fast: 5 })[0]!, turn);
+  const gap = { ask: "drift-gap", want: "apart" };
+  assert.match(refused(mirrored("4:10"), gap, { off: [5], hours: 2 })[0]!, turn);
+});
+
+test("steps count seconds, and one step may be taken many times", () => {
+  const after = { ask: "time-after" };
+  const clip = { minutes: 3, seconds: 36, times: 5 };
+  assert.deepEqual(answer(one("4:50"), after, { steps: [clip] }), { text: "5:08" });
+  assert.deepEqual(answer(one("5:08"), { ask: "time-before" }, { steps: [clip] }), {
+    text: "4:50",
+  });
+  const halves = [{ minutes: 2, seconds: 30 }, { seconds: 30 }];
+  assert.deepEqual(answer(one("4:50"), after, { steps: halves }), { text: "4:53" });
+  assert.deepEqual(answer(one("4:50"), after, { steps: [{ hours: 12, times: 100 }] }), {
+    text: "4:50",
+  });
+  const lasts = { ask: "duration" };
+  const breaks = { without: [{ seconds: 45, times: 4 }] };
+  assert.deepEqual(answer(clocks("4:50", "5:08"), lasts, breaks), { text: "15 minutes" });
+
+  assert.deepEqual(refused(one("4:50"), after, { steps: [{ seconds: 36, times: 4 }] }), [
+    "givens.steps: together they last 144 seconds, not whole minutes, which a clock face does not show",
+  ]);
+  assert.match(
+    refused(clocks("4:50", "5:08"), lasts, { without: [{ seconds: 1 }] })[0]!,
+    /givens.without: together they last 1 seconds/,
+  );
+  assert.match(refused(one("4:50"), after, { steps: [{ seconds: 60 }] })[0]!, /seconds: must be/);
+  for (const times of [1, 101])
+    assert.match(
+      refused(one("4:50"), after, { steps: [{ minutes: 1, times }] })[0]!,
+      /givens.steps\[0\].times: must be from 2 to 100/,
+    );
+  assert.match(refused(one("4:50"), after, { steps: [{ times: 3 }] })[0]!, /a step moves the time/);
+});
+
+test("a clock that gains or loses shows its error of every hour since it was right", () => {
+  const shows = { ask: "drift", want: "shows" };
+  const real = { ask: "drift", want: "true" };
+  assert.deepEqual(answer(one("4:00"), shows, { loses: 6, set: "7:00" }), { text: "3:06" });
+  assert.deepEqual(answer(one("4:00"), real, { gains: 4, set: "8:00" }), { text: "3:30" });
+  const seconds = { gains: 30, unit: "seconds", set: "8:00" };
+  assert.deepEqual(answer(one("6:00"), shows, seconds), { text: "6:05" });
+  assert.deepEqual(answer(one("6:05"), real, seconds), { text: "6:00" });
+  // A clock that asks is the place of the answer.
+  const place = { kind: "clock", clocks: [{ time: "4:00" }, { ask: true }] };
+  const proof = prove("clock", place, shows, { loses: 6, set: "7:00" });
+  assert.deepEqual(proof.reads, ["clocks[0]", "clocks[1]"]);
+  assert.match(why(one("7:05"), shows, { loses: 6, set: "7:00" }), /lies between two minutes/);
+  // 8:32 is 30 minutes on, or 11 hours 45 minutes, the clock once round more.
+  const twice = prove("clock", one("8:32"), real, { gains: 4, set: "8:00" });
+  assert.deepEqual(!twice.proved && twice.candidates, times("8:30", "7:45"));
+  assert.match(why(one("7:50"), real, { loses: 6, set: "8:00" }), /are 12 or more/);
+});
+
+test("no real time but the one proved shows what the wrong clock shows", () => {
+  const face = (m: number) => `${Math.floor(m / 60) || 12}:${String(m % 60).padStart(2, "0")}`;
+  let proved = 0;
+  for (const rate of [-59, -20, -6, 4, 12, 30, 59])
+    for (let shown = 1; shown < 720; shown += 7) {
+      const fits: number[] = [];
+      for (let t = 1; t < 720; t++) {
+        const wrong = t * (60 + rate);
+        if ((wrong - shown * 60) % (720 * 60) === 0) fits.push(t);
+      }
+      const givens = { set: "12:00", ...(rate > 0 ? { gains: rate } : { loses: -rate }) };
+      const proof = prove("clock", one(face(shown)), { ask: "drift", want: "true" }, givens);
+      if (!proof.proved) continue;
+      proved++;
+      assert.deepEqual(
+        [proof.answer],
+        fits.map((t) => ({ text: face(t) })),
+        `${rate} ${shown}`,
+      );
+      const back = prove("clock", one(face(fits[0]!)), { ask: "drift", want: "shows" }, givens);
+      assert.deepEqual(back.proved && back.answer, { text: face(shown) });
+    }
+  assert.ok(proved > 50, String(proved));
+});
+
+test("the rate of a wrong clock comes from it and the right one beside it", () => {
+  const rate = { ask: "drift", want: "rate" };
+  const two = clocks("2:30", "2:00");
+  assert.deepEqual(answer(two, { ...rate, clock: 0, real: 1 }, { set: "8:00" }), { number: 5 });
+  assert.deepEqual(answer(two, { ...rate, clock: 0 }, { set: "8:00" }), { number: 5 });
+  assert.deepEqual(answer(two, { ...rate, real: 1 }, { set: "8:00" }), { number: 5 });
+  const slow = clocks("12:00", "11:42");
+  assert.deepEqual(answer(slow, { ...rate, real: 0 }, { set: "9:00" }), { number: 6 });
+  assert.match(why(clocks("2:31", "2:00"), { ...rate, clock: 0 }, { set: "8:00" }), /no whole num/);
+  assert.match(why(clocks("8:50", "8:30"), { ...rate, clock: 0 }, { set: "8:10" }), /1 to 59/);
+  const cases: [unknown, object, unknown, RegExp][] = [
+    [two, {}, { set: "8:00" }, /name the wrong clock, clock, or the right one, real/],
+    [two, { clock: 0, real: 0 }, { set: "8:00" }, /is the same clock as question.clock/],
+    [two, { clock: 5 }, { set: "8:00" }, /question.clock: there is no clocks\[5\]/],
+    [
+      clocks("2:30", "2:00", "3:00"),
+      { clock: 0 },
+      { set: "8:00" },
+      /question.real: name the clock/,
+    ],
+    [clocks("2:00", "2:00"), { clock: 0 }, { set: "8:00" }, /show the same time/],
+    [clocks("3:00", "2:00"), { clock: 0 }, { set: "8:00" }, /an hour or more off/],
+    [two, { clock: 0 }, { set: "2:00" }, /the clock still shows 2:00/],
+    [two, { clock: 0 }, { set: "8:00", gains: 4 }, /givens.gains: not a member of the givens of/],
+    [
+      { kind: "clock", clocks: [{ time: "2:00" }, { ask: true }] },
+      { clock: 0 },
+      { set: "8:00" },
+      /a rate is no time for a clock to ask/,
+    ],
+  ];
+  for (const [scene, more, givens, problem] of cases)
+    assert.match(refused(scene, { ...rate, ...more }, givens).join("\n"), problem);
+});
+
+test("drift is refused without its hour, its rate or its hours gone", () => {
+  const shows = { ask: "drift", want: "shows" };
+  const cases: [object, unknown, RegExp][] = [
+    [
+      { want: "says" },
+      { set: "8:00", gains: 4 },
+      /question.want: must be one of shows, true, rate/,
+    ],
+    [{}, undefined, /givens: must say when the clock was right/],
+    [{}, { gains: 4 }, /givens.set: must be the time/],
+    [{}, { set: "8:00" }, /give exactly one of gains and loses/],
+    [{}, { set: "8:00", gains: 4, loses: 4 }, /give exactly one of gains and loses/],
+    [{}, { set: "8:00", gains: 60 }, /givens.gains: must be from 1 to 59/],
+    [{}, { set: "8:00", gains: 4, unit: "minutes" }, /givens.unit: must be "seconds"/],
+    [{}, { set: "4:00", gains: 4 }, /the clock still shows 4:00/],
+    [{ real: 0 }, { set: "8:00", gains: 4 }, /only want "rate" reads a right clock/],
+  ];
+  for (const [more, givens, problem] of cases)
+    assert.match(refused(one("4:00"), { ...shows, ...more }, givens).join("\n"), problem);
+});
+
+test("two clocks set right together part by the difference of their errors each hour", () => {
+  const gap = (want: string) => ({ ask: "drift-gap", want });
+  const pair = [6, -4];
+  assert.deepEqual(answer(one("9:00"), gap("apart"), { off: pair, hours: 5 }), { number: 50 });
+  assert.deepEqual(answer(one("9:00"), gap("apart"), { off: [-7, -4], hours: 2 }), { number: 6 });
+  assert.deepEqual(answer(one("9:00"), gap("hours"), { off: pair, apart: 60 }), { number: 6 });
+  assert.deepEqual(answer(one("9:00"), gap("time"), { off: pair, apart: 60 }), { text: "3:00" });
+  assert.deepEqual(answer(one("9:00"), gap("hours"), { off: [5], apart: 720 }), { number: 144 });
+  const two = prove("clock", clocks("9:00", "9:00"), gap("time"), { off: [5], apart: 55 });
+  assert.deepEqual(two.proved && two.answer, { text: "8:00" });
+  assert.deepEqual(two.reads, ["clocks[0]", "clocks[1]"]);
+  assert.match(
+    why(one("9:00"), gap("hours"), { off: pair, apart: 55 }),
+    /no whole number of hours/,
+  );
+  assert.match(why(one("9:00"), gap("time"), { off: [5], apart: 60 }), /it takes 12 hours/);
+  const cases: [unknown, string, unknown, RegExp][] = [
+    [
+      one("9:00"),
+      "gap",
+      { off: pair, hours: 5 },
+      /question.want: must be one of apart, hours, time/,
+    ],
+    [one("9:00"), "apart", undefined, /givens: must say how the clocks go wrong/],
+    [one("9:00"), "apart", { off: pair, apart: 5 }, /givens.apart: not a member/],
+    [one("9:00"), "hours", { off: pair, apart: 721 }, /givens.apart: must be from 1 to 720/],
+    [one("9:00"), "apart", { off: pair, hours: 1001 }, /givens.hours: must be from 1 to 1000/],
+    [one("9:00"), "apart", { off: [6, 6], hours: 5 }, /the two go wrong alike, and never part/],
+    [one("9:00"), "apart", { off: [6, 0], hours: 5 }, /givens.off\[1\]: a clock that is right/],
+    [one("9:00"), "apart", { off: [60], hours: 5 }, /givens.off\[0\]: must be from -59 to 59/],
+    [clocks("9:00", "9:05"), "apart", { off: pair, hours: 5 }, /the two show one time/],
+    [clocks("9:00", "9:00", "9:00"), "apart", { off: pair, hours: 5 }, /reads one clock or two/],
+    [
+      { kind: "clock", clocks: [{ time: "9:00" }, { ask: true }] },
+      "apart",
+      { off: pair, hours: 5 },
+      /clocks\[1\]: must show the time the clocks were set right/,
+    ],
+  ];
+  for (const [scene, want, givens, problem] of cases)
+    assert.match(refused(scene, gap(want), givens).join("\n"), problem);
+});
+
+test("a time of drift may be told by a clock drawn, and a number never", () => {
+  const shows = { ask: "drift", want: "shows" };
+  const givens = { set: "7:00", loses: 6 };
+  const proof = prove("clock", one("4:00"), shows, givens, offer("3:54", "3:06", "4:54"));
+  assert.deepEqual(proof.proved && proof.answer, { letter: "B" });
+  const rate = refused(
+    clocks("2:30", "2:00"),
+    { ask: "drift", want: "rate", clock: 0 },
+    { set: "8:00" },
+    offer("3:54", "3:06"),
+  );
+  assert.deepEqual(rate, ["choices: drift answers rate with a number, not a picture option"]);
 });

@@ -38,27 +38,27 @@
   {
     "grade": 4,
     "why": "shortest routes that must avoid a closed street",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "read a word down a diamond of letters",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 4,
     "why": "the longest walk that never comes back to a crossing",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
     "why": "shortest routes that pick up exactly two apples",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 4,
     "why": "routes towards B round a park in the middle",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 5,

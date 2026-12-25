@@ -1,7 +1,10 @@
 import type { GroupsScene } from "../kinds/groups.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
+import { checkFacts, type KindFact, type KindRef, solveFacts } from "./groups-facts.ts";
+import { beforeGifts, checkGifts, type Gift } from "./groups-gifts.ts";
+import { checkWorth, type WorthWant, worthOf } from "./groups-worth.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, namedGroups, refOf, sceneless } from "./question.ts";
 
@@ -32,13 +35,32 @@ export type Move = { from: HolderRef; to: HolderRef; count: number; thing?: Thin
 
 /**
  * How many parts each thing has, as the statement says: legs, wheels, the two cherries of a pair —
- * 1 to 100, and for one of the two things heads-and-legs tells apart also -20 to -1, the points it
- * takes away.
+ * 1 to 10 000, and for one of the two things heads-and-legs tells apart also -1000 to -1, the
+ * points it takes away; for a kind of kinds-by-fact -1000 to 10 000, 0 for one that adds nothing.
  */
 export type Parts = { thing: Thing; count: number }[];
 
-/** The givens of a question about groups: the moves the statement tells, and the parts of things. */
-export type GroupsGivens = { moves?: Move[]; parts?: Parts };
+/**
+ * The givens of a question about groups: the moves the statement tells, and the parts of things.
+ * The others are each of one question, whose text says which of them it needs.
+ */
+export type GroupsGivens = {
+  /** Moves from what the picture shows; for before-moves the gifts, 1 to 6, that led to it. */
+  moves?: Move[] | Gift[];
+  parts?: Parts;
+  /** kinds-by-fact: the facts that tie the numbers of the kinds, 1 to 3. */
+  facts?: KindFact[];
+  /** worth-of: what the things of the selection are worth together, 1 to 10 000. */
+  worth?: number;
+  /** worth-of: in how many hours or days they bring their worth, 1 to 100. */
+  for?: number;
+  /** worth-of: the hours or days the question asks about, 1 to 100. */
+  during?: number;
+  /** worth-of: how many such things the question asks about, 1 to 1000. */
+  count?: number;
+  /** worth-of: the sum the things asked about come to, or that is there to spend, 1 to 10 000. */
+  sum?: number;
+};
 
 /**
  * The questions about a scene of groups, every one answered by counting
@@ -83,8 +105,8 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   number; none, or parts that no whole number of them makes, has no answer.
  * - `heads-and-legs`: of two things behind the scene's one fence, some of
  *   each, how many are of, a number. The two are the things whose parts the
- *   givens name and that do not stand in sight; heads, 2 to 100, and
- *   parts-in-all, 1 to 1000, count everything, the things in sight and those
+ *   givens name and that do not stand in sight; heads, 2 to 10 000, and
+ *   parts-in-all, 1 to 10 000, count everything, the things in sight and those
  *   behind the fence. One of the two may have parts below 0, points it takes
  *   away: 20 heads, 3 and -1 parts and 24 in all are 9 of the -1. Refused:
  *   any other number of things out of sight, two with as many parts each or
@@ -92,19 +114,19 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   an of in sight, and fewer than 2 things left behind the fence; totals
  *   that no whole numbers of both make have no answer.
  * - `two-kinds`: the scene shows two holders, one of each size, and there
- *   are groups holders like them, 2 to 100, some of each, with things-in-all
- *   things, 3 to 1000: how many of them are like the holder of, a number.
+ *   are groups holders like them, 2 to 10 000, some of each, with things-in-all
+ *   things, 3 to 10 000: how many of them are like the holder of, a number.
  *   Every thing of a holder counts, whatever it is. Refused: any other
  *   number of holders, a holder with no label or two with the same, and two
  *   that hold as many; totals that no whole numbers of both make have no
  *   answer.
  * - `total-in-groups`: how many things there are in groups groups, each
  *   holding as many of the selection as its one holder shows, a number up to
- *   100; the holder is in, left out when the scene has one group.
+ *   10 000; the holder is in, left out when the scene has one group.
  * - `in-each`: how many things of the selection each of `into` groups gets when all
  *   of them are shared equally, a number; things left over have no answer.
  * - `shared-left`: how many things of the selection are left over when all
- *   of them are shared equally among so many, 2 to 30, or packed into full
+ *   of them are shared equally among so many, 2 to 100, or packed into full
  *   bags of among, a number from 1; with missing true, how many more would
  *   fill the last bag, among less those left over, a number from 1. So 42
  *   things among 8 leave 2, and 6 are missing. Refused: things that share
@@ -115,19 +137,50 @@ export type GroupsGivens = { moves?: Move[]; parts?: Parts };
  *   boxes needed for all; with "down" only full groups count; left out,
  *   things left over have no answer.
  * - `double`, `half`, `quarter`: twice, half or a quarter of the things of
- *   the selection, a number; a double above 100, or a count that two or four
- *   does not share equally, has no answer.
+ *   the selection, a number; a count that two or four does not share equally
+ *   has no answer.
  * - `even-out`: the fewest things of the selection that move from holder to
  *   holder so that every holder holds the same, a number: what the holders
  *   above the share hold above it; every group needs a label, and a total
  *   that does not share equally, or holders that hold the same already, have
  *   no answer.
+ * - `worth-of`: the things of the selection are together worth givens.worth, each the same — in
+ *   coins, or in what they bring in givens.for hours —, and it answers of others like them, a
+ *   number up to 10 000. With want "worth", what givens.count things are worth, with for and during
+ *   those they bring in during hours: 6 things worth 240 make 9 worth 360. With want "count", how
+ *   many things make givens.sum exactly, with for and during in during hours; with round "down", how
+ *   many whole ones the sum buys, 0 when it buys none. With want "left", what stays of givens.sum
+ *   when as many as it buys are bought, from 1. With want "during", in how many hours givens.count
+ *   things bring givens.sum, givens.for told. for and during go together, but with "during", which
+ *   asks the second. Refused: any other given; the worth of one, or of one in one hour, that is not
+ *   whole; an answer not whole; with "left", nothing left, or a sum below the worth of one.
+ * - `before-moves`: how many things the holder of had before all the gifts of givens.moves, 1 to 6
+ *   in the order of the story, a number. The scene shows what every holder has after them, and they
+ *   are undone from the last: Ada 16, Ben 16, Ada to Ben double, Ben to Ada double are 20 of Ada's.
+ *   Refused: things of two kinds, a holder with no label or two with the same, no gifts, a double
+ *   whose to holds nothing or an odd number after it, and a count above what to holds after it.
+ * - `kinds-by-fact`: of two to four kinds, how many there are of the kind of, a number, by the
+ *   parts of all of them, parts-in-all, 1 to 10 000, how many they are, heads, 2 to 10 000, which
+ *   may be left out, and 1 to 3 facts of the givens. In a scene with one fence the kinds are the
+ *   things of givens.parts, those in sight as many as are seen, some of each of the others behind
+ *   the fence. In a scene of two or three holders with no fence they are the holders, one of each
+ *   kind, each worth the things it shows, and givens.parts is left out: A with 3, B with 5, 50 in
+ *   all and 6 more like A are 10 like A. It tries whole numbers, at least 1 of each kind, that keep
+ *   the totals and every fact, up to 5 000 000 of them; two or more numbers of of are candidates, at
+ *   most the ten smallest. Refused: a kind of a fact or of of that is none of the kinds, a fact of a
+ *   kind and itself, a thing twice in parts, an of in sight or told by a count, no thing with parts
+ *   above 0, a kind behind the fence with parts of 0 or below while heads is left out, and a holder
+ *   with no label or two with the same.
+ *
+ * in-each, shared-left and how-many-groups take groups, 2 to 10 000: there are so many groups like
+ * the one holder, in, which is left out when the scene has one, and all their things are shared, up
+ * to 10 000: 30 trays like one of 24 fill 8 boxes of 90. It goes with no moves.
  *
  * The questions of parts read the parts of each thing from the givens, one
  * entry for each thing they count. A fence hides what stands behind it, so
- * only things-from-parts and heads-and-legs take a scene with one; every
- * question of parts but how-many-parts takes no moves, and two-kinds takes
- * no givens at all.
+ * only things-from-parts, heads-and-legs and kinds-by-fact take a scene with
+ * one; every question of parts but how-many-parts takes no moves, and
+ * two-kinds takes no givens at all.
  */
 export type GroupsQuestion =
   | ({ ask: "how-many" | "how-many-kinds" | "how-many-parts" } & Selection)
@@ -144,11 +197,19 @@ export type GroupsQuestion =
   | { ask: "heads-and-legs"; of: Thing; heads: number; "parts-in-all": number }
   | { ask: "two-kinds"; of: HolderRef; groups: number; "things-in-all": number }
   | ({ ask: "total-in-groups"; groups: number } & Selection)
-  | ({ ask: "in-each"; into: number } & Selection)
-  | ({ ask: "shared-left"; among: number; missing?: true } & Selection)
-  | ({ ask: "how-many-groups"; size: number; round?: "up" | "down" } & Selection)
+  | ({ ask: "in-each"; into: number; groups?: number } & Selection)
+  | ({ ask: "shared-left"; among: number; missing?: true; groups?: number } & Selection)
+  | ({
+      ask: "how-many-groups";
+      size: number;
+      round?: "up" | "down";
+      groups?: number;
+    } & Selection)
   | ({ ask: "double" | "half" | "quarter" } & Selection)
-  | { ask: "even-out"; of?: Things; not?: Things };
+  | { ask: "even-out"; of?: Things; not?: Things }
+  | ({ ask: "worth-of"; want: WorthWant; round?: "down" } & Selection)
+  | { ask: "before-moves"; of: HolderRef }
+  | { ask: "kinds-by-fact"; of: KindRef; "parts-in-all": number; heads?: number };
 
 const members = {
   "how-many": ["of", "not", "in"],
@@ -168,15 +229,18 @@ const members = {
   "things-from-parts": ["of", "parts-in-all"],
   "heads-and-legs": ["of", "heads", "parts-in-all"],
   "total-in-groups": ["in", "groups", "of", "not"],
-  "in-each": ["into", "of", "not", "in"],
-  "how-many-groups": ["size", "round", "of", "not", "in"],
+  "in-each": ["into", "groups", "of", "not", "in"],
+  "how-many-groups": ["size", "round", "groups", "of", "not", "in"],
   double: ["of", "not", "in"],
   half: ["of", "not", "in"],
   quarter: ["of", "not", "in"],
   "even-out": ["of", "not"],
-  "shared-left": ["among", "missing", "of", "not", "in"],
+  "shared-left": ["among", "missing", "groups", "of", "not", "in"],
   "times-as-many": ["a", "b"],
   "two-kinds": ["of", "groups", "things-in-all"],
+  "worth-of": ["want", "round", "of", "not", "in"],
+  "before-moves": ["of"],
+  "kinds-by-fact": ["of", "parts-in-all", "heads"],
 } as const;
 
 type Ask = keyof typeof members;
@@ -190,7 +254,9 @@ const partAsks: readonly Ask[] = [
   "heads-and-legs",
 ];
 const fenceAsks: readonly Ask[] = ["things-from-parts", "heads-and-legs"];
-/** The asks that share or gather the things of a selection, and the most a count of theirs reaches. */
+/** The asks whose givens are read by checks of their own. */
+const ownGivens: readonly Ask[] = ["worth-of", "before-moves", "kinds-by-fact"];
+/** The asks that share or gather the things of a selection, and the most groups they share among. */
 const shareAsks: readonly Ask[] = [
   "total-in-groups",
   "in-each",
@@ -201,19 +267,15 @@ const shareAsks: readonly Ask[] = [
   "even-out",
   "shared-left",
 ];
-const mostShared = 100;
+const mostAmong = 100;
 /** The most things of fits. */
 const mostFits = 4;
 
-/** The most things a group holds, as the kind allows; the most moves; the most parts of a thing. */
+/** The most things a group holds, as the kind allows; the most moves. */
 const most = 24;
 const mostMoves = 6;
-const mostParts = 100;
 /** The most points a thing of heads-and-legs takes away. */
-const mostTaken = 20;
-/** The most things, and the most parts or things in all, of the questions that tell two kinds apart. */
-const mostHeads = 100;
-const mostInAll = 1000;
+const mostTaken = 1000;
 
 const labelsOf = (scene: GroupsScene) => scene.groups.map((g) => g.label);
 
@@ -369,6 +431,7 @@ function checkSelection(
 
 /** checkGivens records what is wrong with the givens, and gives the moves they tell. */
 function checkGivens(givens: unknown, ask: Ask | undefined, problems: Problems): unknown[] {
+  if (ask !== undefined && ownGivens.includes(ask)) return [];
   const parted = ask !== undefined && partAsks.includes(ask);
   const needs = `givens.parts: ${ask} needs how many parts each thing has`;
   if (givens === undefined) {
@@ -408,7 +471,7 @@ function checkGivens(givens: unknown, ask: Ask | undefined, problems: Problems):
       checkThing(p.thing, `${path}.thing`, problems);
       if (ask === "heads-and-legs" && typeof p.count === "number" && p.count < 0)
         int(p.count, `${path}.count`, problems, -mostTaken, -1);
-      else int(p.count, `${path}.count`, problems, 1, mostParts);
+      else int(p.count, `${path}.count`, problems, 1, largestNumber);
     });
   return moves;
 }
@@ -605,21 +668,32 @@ function checkLeft(count: number, q: Obj, problems: Problems): void {
 }
 
 /** checkShare checks the numbers of a question that shares or gathers, and the count it shares. */
-function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems: Problems): void {
+function checkShare(
+  scene: GroupsScene,
+  state: State,
+  q: Obj,
+  ask: Ask,
+  moves: readonly unknown[],
+  problems: Problems,
+): void {
   const before = problems.length;
-  if (ask === "total-in-groups") {
-    int(q.groups, "question.groups", problems, 2, 10);
+  if (ask === "total-in-groups" || q.groups !== undefined) {
+    int(q.groups, "question.groups", problems, 2, largestNumber);
     if (q.in === undefined && scene.groups.length > 1)
-      problems.push("question.in: total-in-groups reads one holder; name it");
+      problems.push(
+        `question.in: ${ask}${ask === "total-in-groups" ? "" : " with groups"} reads one holder; name it`,
+      );
+    if (ask !== "total-in-groups" && moves.length > 0)
+      problems.push("question.groups: the groups are like the holder drawn, so it takes no moves");
   }
-  if (ask === "in-each") int(q.into, "question.into", problems, 2, 10);
+  if (ask === "in-each") int(q.into, "question.into", problems, 2, mostAmong);
   if (ask === "shared-left") {
-    int(q.among, "question.among", problems, 2, 30);
+    int(q.among, "question.among", problems, 2, mostAmong);
     if (q.missing !== undefined && q.missing !== true)
       problems.push("question.missing: must be true, or left out");
   }
   if (ask === "how-many-groups") {
-    int(q.size, "question.size", problems, 2, 10);
+    int(q.size, "question.size", problems, 2, mostAmong);
     if (q.round !== undefined) oneOf(q.round, ["up", "down"], "question.round", problems);
   }
   if (ask === "even-out") {
@@ -639,7 +713,12 @@ function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems
       problems.push("question.ask: every group holds the same already");
     return;
   }
-  const count = select(scene, state, { ...sel, in: q.in as HolderRef | undefined }).count;
+  const each = select(scene, state, { ...sel, in: q.in as HolderRef | undefined }).count;
+  if (q.groups !== undefined && each * (q.groups as number) > largestNumber) {
+    problems.push(`question.groups: ${q.groups} groups of ${each} make more than ${largestNumber}`);
+    return;
+  }
+  const count = ask === "total-in-groups" ? each : each * ((q.groups as number | undefined) ?? 1);
   if (ask === "shared-left") {
     checkLeft(count, q, problems);
     return;
@@ -647,10 +726,6 @@ function checkShare(scene: GroupsScene, state: State, q: Obj, ask: Ask, problems
   const by = { "in-each": q.into, "how-many-groups": q.size, half: 2, quarter: 4 }[
     ask as "in-each" | "how-many-groups" | "half" | "quarter"
   ] as number | undefined;
-  if (ask === "total-in-groups" && count * (q.groups as number) > mostShared)
-    problems.push(`question.groups: ${q.groups} groups of ${count} make more than ${mostShared}`);
-  if (ask === "double" && 2 * count > mostShared)
-    problems.push(`question.ask: the double of ${count} is more than ${mostShared}`);
   if (by !== undefined && count % by !== 0 && !(ask === "how-many-groups" && q.round !== undefined))
     problems.push(
       `question.ask: ${count} things do not share equally by ${by}; some are left over`,
@@ -699,25 +774,29 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
       checkThing(q.of, "question.of", problems);
       break;
     case "which-holder-most-parts":
+    case "kinds-by-fact":
       break;
     case "two-kinds":
+    case "before-moves":
       if (scene) refOf(q.of, labels, "groups", "question.of", problems);
       break;
     default:
       checkSelection(q, "question", scene, problems);
   }
-  if (ask === "parts-to-reach") int(q.target, "question.target", problems, 1, mostParts);
+  if (ask === "parts-to-reach") int(q.target, "question.target", problems, 1, largestNumber);
   if (ask === "things-from-parts")
-    int(q["parts-in-all"], "question.parts-in-all", problems, 1, mostParts);
+    int(q["parts-in-all"], "question.parts-in-all", problems, 1, largestNumber);
   if (ask === "heads-and-legs") {
-    int(q["parts-in-all"], "question.parts-in-all", problems, 1, mostInAll);
-    int(q.heads, "question.heads", problems, 2, mostHeads);
+    int(q["parts-in-all"], "question.parts-in-all", problems, 1, largestNumber);
+    int(q.heads, "question.heads", problems, 2, largestNumber);
   }
   if (ask === "two-kinds") {
-    int(q.groups, "question.groups", problems, 2, mostHeads);
-    int(q["things-in-all"], "question.things-in-all", problems, 3, mostInAll);
+    int(q.groups, "question.groups", problems, 2, largestNumber);
+    int(q["things-in-all"], "question.things-in-all", problems, 3, largestNumber);
   }
-  if (ask === "to-reach") int(q.target, "question.target", problems, 1, 100);
+  if (ask === "worth-of") checkWorth(q, givens, problems);
+  if (ask === "before-moves") checkGifts(givens, scene, problems);
+  if (ask === "to-reach") int(q.target, "question.target", problems, 1, largestNumber);
   if (ask === "which-holder-holds") int(q.count, "question.count", problems, 0, most);
   if (
     scene &&
@@ -728,10 +807,13 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
       ask === "which-holder-most-parts")
   )
     namedGroups(labels, ask, problems);
+  if (ask === "kinds-by-fact")
+    checkFacts(q, givens, scene, scene ? inSight(stateOf(scene, [], [])) : [], problems);
   if (!scene) {
     sceneless(ask, "a scene of groups", problems);
     return problems;
   }
+  if (ask === "kinds-by-fact") return problems;
   checkFences(scene, ask, problems);
   const state = stateOf(scene, moves, problems);
   if (problems.length > 0) return problems;
@@ -742,9 +824,16 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   if (ask === "which-thing-most" || ask === "which-thing-fewest")
     if (thingsIn(scene, state, q as Selection).length < 2)
       problems.push(`question.ask: ${ask} needs two different things or more in the selection`);
-  if (shareAsks.includes(ask)) checkShare(scene, state, q, ask, problems);
+  if (shareAsks.includes(ask)) checkShare(scene, state, q, ask, moves, problems);
   if (ask === "times-as-many") checkTimes(scene, state, q, problems);
   if (ask === "two-kinds") checkTwoKinds(scene, state, problems);
+  if (ask === "worth-of") {
+    const { count } = select(scene, state, q as Selection);
+    const found = worthOf(count, q as { want: WorthWant }, givens as GroupsGivens);
+    if (typeof found === "string") problems.push(found);
+  }
+  if (ask === "before-moves")
+    beforeGifts(scene, (givens as GroupsGivens).moves as Gift[], problems);
   if (ask === "how-many-parts")
     checkParts(
       select(scene, state, q as Selection).things,
@@ -771,7 +860,8 @@ function solve(
   givens: GroupsGivens | undefined,
 ): Proof {
   if (!scene) return noScene;
-  const state = stateOf(scene, givens?.moves ?? [], []);
+  const told = question.ask === "before-moves" ? [] : (givens?.moves ?? []);
+  const state = stateOf(scene, told, []);
   switch (question.ask) {
     case "how-many": {
       const { count, reads } = select(scene, state, question);
@@ -933,8 +1023,29 @@ function solve(
         reads,
       );
     }
-    case "shared-left": {
+    case "worth-of": {
       const { count, reads } = select(scene, state, question);
+      return solved({ number: worthOf(count, question, givens!) as number }, reads);
+    }
+    case "before-moves": {
+      const labels = scene.groups.map((_, i) => `groups[${i}].label`);
+      const reads = [...select(scene, state, {}).reads, ...labels];
+      const before = beforeGifts(scene, givens!.moves as Gift[], []);
+      return solved({ number: before[indexOf(scene, question.of)]! }, reads);
+    }
+    case "kinds-by-fact": {
+      const fences = fencesOf(scene);
+      const reads = [
+        ...select(scene, state, {}).reads,
+        ...(fences.length > 0
+          ? [`groups[${fences[0]!}].holder`]
+          : scene.groups.map((_, i) => `groups[${i}].label`)),
+      ];
+      return solveFacts(scene, question, givens!, inSight(state), reads);
+    }
+    case "shared-left": {
+      const { count: each, reads } = select(scene, state, question);
+      const count = each * (question.groups ?? 1);
       const rest = count % question.among;
       return solved({ number: question.missing ? question.among - rest : rest }, reads);
     }
@@ -944,10 +1055,11 @@ function solve(
     case "double":
     case "half":
     case "quarter": {
-      const { count, reads } = select(scene, state, question);
+      const { count: each, reads } = select(scene, state, question);
+      const count = "groups" in question ? each * (question.groups ?? 1) : each;
       const by =
         question.ask === "total-in-groups"
-          ? count * question.groups
+          ? count
           : question.ask === "in-each"
             ? count / question.into
             : question.ask === "how-many-groups"

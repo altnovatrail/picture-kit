@@ -15,7 +15,10 @@ import { article } from "../words.ts";
  * becomes when it is flipped over, turned and its colours switched. The
  * program works the result out itself, part by part and mark by mark, and
  * the result is again a card of the same form, so an option such as "the card
- * turned a quarter turn" is exactly that card.
+ * turned a quarter turn" is exactly that card. A card that is both flipped and
+ * turned is flipped first; with `first` "turn" it is turned first, and the
+ * signs over the arrow and the words go in the order of the moves. The colours
+ * are switched last either way.
  */
 export const cardShapes = ["square", "circle"] as const;
 export type CardShape = (typeof cardShapes)[number];
@@ -56,7 +59,13 @@ export type Mark =
   | (Look & { arrow: ColorName })
   | (Look & { letter: string; color?: ColorName });
 export type Card = { shape: CardShape; cut?: Cut; colors: ColorName[]; marks?: Mark[] };
-export type Change = { turn?: number; flip?: Flip; swap?: [ColorName, ColorName][] };
+/** first, "turn" alone, puts the turn before the flip of a change that has both. */
+export type Change = {
+  turn?: number;
+  flip?: Flip;
+  first?: "turn";
+  swap?: [ColorName, ColorName][];
+};
 export type FigureScene = {
   kind: "figure";
   card: Card;
@@ -235,13 +244,20 @@ function moveCard(card: Card, how: "quarter" | "horizontal" | "vertical"): Card 
   return out;
 }
 
-/** change works out what a card becomes: flipped first, then turned, then its colours switched. */
+/**
+ * change works out what a card becomes: flipped, then turned — or turned, then flipped, with first
+ * "turn" —, then its colours switched.
+ */
 export function change(card: Card, how: Change): Card {
   // A card is JSON data, so a copy through JSON needs no structuredClone, which only a host
   // — a browser or Node — gives.
   let out: Card = JSON.parse(JSON.stringify(card)) as Card;
-  if (how.flip && how.flip !== "none") out = moveCard(out, how.flip);
+  const flip = () => {
+    if (how.flip && how.flip !== "none") out = moveCard(out, how.flip);
+  };
+  if (how.first !== "turn") flip();
   for (let t = 0; t < (how.turn ?? 0); t += 90) out = moveCard(out, "quarter");
+  if (how.first === "turn") flip();
   if (how.swap && how.swap.length > 0) {
     const pairs = how.swap;
     const c = (x: ColorName): ColorName => {
@@ -404,8 +420,13 @@ export function drawCard(pen: Pen, card: Card, c: P, h: number): void {
   });
 }
 
-/** liftOf is how much higher the sign of a flip from top to bottom, taller than the others, stands over a turn's. */
-const liftOf = (how: Change): number => (how.flip === "vertical" && how.turn ? 8 : 0);
+/**
+ * liftOf is how much higher the top sign of a flip and a turn stands where the two would touch: a
+ * flip from top to bottom, taller than the others, or a turn over a flip's sign, for the arrow of
+ * a half turn ends below its circle.
+ */
+const liftOf = (how: Change): number =>
+  how.turn && (how.flip === "vertical" || how.first === "turn") ? 8 : 0;
 
 /** drawMove draws the arrow from a card to what it becomes, with a sign for each move above it. */
 function drawMove(pen: Pen, how: Change, x: number, mid: number, w: number): void {
@@ -459,6 +480,7 @@ function drawMove(pen: Pen, how: Change, x: number, mid: number, w: number): voi
     signs.push((cx, cy) => {
       drawTurn(pen, { x: cx, y: cy }, 15, turn);
     });
+  if (how.first === "turn") signs.reverse();
   for (const [c1, c2] of how.swap ?? [])
     signs.push((cx, cy) => {
       for (const [dx, color] of [
@@ -539,6 +561,7 @@ function changeWords(how: Change): string {
   if (how.turn === 90) steps.push("turned a quarter turn clockwise");
   if (how.turn === 180) steps.push("turned a half turn");
   if (how.turn === 270) steps.push("turned a quarter turn anticlockwise");
+  if (how.first === "turn") steps.reverse();
   for (const [a, b] of how.swap ?? [])
     steps.push(`its ${colors[a].word} and ${colors[b].word} switched`);
   return steps.join(", then ");
@@ -682,6 +705,7 @@ function changeRu(how: Change): string {
   if (how.flip === "horizontal") steps.push("переворачивают слева направо, как в зеркале");
   if (how.flip === "vertical") steps.push("переворачивают сверху вниз, как в зеркале");
   if (how.turn) steps.push(turnRu(how.turn));
+  if (how.first === "turn") steps.reverse();
   const moved = steps.length > 0;
   for (const [a, b] of how.swap ?? [])
     steps.push(`меняют местами ${moved ? "её " : ""}${colorsRu[a].m} и ${colorsRu[b].m} цвета`);
@@ -800,7 +824,7 @@ export function drawTurn(pen: Pen, c: P, r: number, turn: number, className?: st
 
 export const figure: Kind = {
   kind: "figure",
-  members: ["kind", "card", "turn", "flip", "swap", "show"],
+  members: ["kind", "card", "turn", "flip", "first", "swap", "show"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -808,6 +832,12 @@ export const figure: Kind = {
     if (scene.turn !== undefined && !(turns as readonly unknown[]).includes(scene.turn))
       problems.push(`turn: must be one of ${turns.join(", ")}, clockwise`);
     if (scene.flip !== undefined) oneOf(scene.flip, flips, "flip", problems);
+    if (scene.first !== undefined) {
+      if (scene.first !== "turn")
+        problems.push('first: must be "turn", or left out for a card flipped first');
+      else if (!scene.turn || (scene.flip ?? "none") === "none")
+        problems.push("first: says which of two moves comes first; give both a flip and a turn");
+    }
     if (scene.swap !== undefined) {
       const used = new Set<unknown>();
       list(scene.swap, "swap", problems, 1, 3).forEach((pair, i) => {

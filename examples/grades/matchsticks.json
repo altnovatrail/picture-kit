@@ -28,12 +28,12 @@
   {
     "grade": 4,
     "why": "move the match of the plus onto a digit",
-    "skills": ["match-and-segment-digits"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "take the blue match away: how many triangles remain?",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 5,
@@ -65,17 +65,17 @@
   {
     "grade": 4,
     "why": "move one match in a sum of two-digit numbers",
-    "skills": ["match-and-segment-digits"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "a strip of triangles, matches for a longer strip",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 4,
     "why": "move one match to make the largest number",
-    "skills": ["match-and-segment-digits"]
+    "skills": ["matchsticks"]
   },
   {
     "grade": 5,
@@ -123,5 +123,6 @@
     "why": "move one match in a sum of three numbers",
     "skills": ["triangles-and-matches"]
   },
-  { "grade": 3, "why": "a 1 with room for a match at its top", "skills": ["matchsticks"] }
+  { "grade": 3, "why": "a 1 with room for a match at its top", "skills": ["matchsticks"] },
+  { "grade": 4, "why": "a match of the 9 makes a 1 into a 7", "skills": ["matchsticks"] }
 ]

@@ -14,14 +14,14 @@
     "skills": ["paths"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "steps and turns seen from the walker's own facing",
-    "skills": ["commands-and-machines"]
+    "skills": ["programs-and-rules"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "follow turns through a loop, keeping track of facing",
-    "skills": ["commands-and-machines"]
+    "skills": ["programs-and-rules"]
   },
   {
     "grade": 5,

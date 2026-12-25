@@ -242,5 +242,37 @@
     "kind": "bits",
     "look": "cards",
     "places": [{ "value": 5 }, { "value": 0 }, { "value": 5 }, { "value": 1 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 4 }, { "value": 7 }, { "value": 2 }, { "value": 9 }]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [
+      { "value": 3 },
+      { "value": 8 },
+      { "value": 1 },
+      { "value": 9 },
+      { "value": 4 },
+      { "value": 7 }
+    ]
+  },
+  {
+    "kind": "bits",
+    "look": "rods",
+    "places": [
+      { "value": 1000, "beads": 3 },
+      { "value": 100, "beads": 9 },
+      { "value": 10, "beads": 0 },
+      { "value": 1, "beads": 5 }
+    ]
+  },
+  {
+    "kind": "bits",
+    "look": "cards",
+    "places": [{ "value": 5 }, { "value": 8 }, { "value": 0 }, { "value": 3 }, { "value": 6 }]
   }
 ]

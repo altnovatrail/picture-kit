@@ -3,7 +3,17 @@ import type { Drawn, Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { colorsRu, listRu } from "../ru.ts";
 import {
   type ColorName,
@@ -134,9 +144,9 @@ const layoutsOf: Record<number, readonly VennLayout[]> = {
 };
 const defaultColors: ColorName[] = ["blue", "yellow", "red"];
 const mostItems = 12;
-const labelMost = 12;
+const labelMost = 16;
 const boxMost = 16;
-const textMost = 4;
+const textMost = 5;
 const thingSize = 34;
 const pillH = 30;
 const labelSize = 16;
@@ -502,7 +512,7 @@ function checkRegion(
     problems.push(
       `${path}: holds exactly one of count, texts, things and ask${contents.length > 1 ? `, not ${contents.join(" and ")}` : ""}`,
     );
-  if (r.count !== undefined) int(r.count, `${path}.count`, problems, 0, 9999);
+  if (r.count !== undefined) int(r.count, `${path}.count`, problems, 0, largestNumber);
   if (r.ask !== undefined && r.ask !== true) problems.push(`${path}.ask: must be true`);
   if (r.texts !== undefined)
     list(r.texts, `${path}.texts`, problems, 1, mostItems).forEach((t, j) => {

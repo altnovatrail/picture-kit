@@ -1,8 +1,18 @@
 import { type GraphScene, nodeNames } from "../kinds/graph.ts";
+import { layout } from "../kinds/graph-parts.ts";
 import { list, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, isColor } from "../style.ts";
-import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, noGivens, sceneless } from "./question.ts";
+import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import {
+  noScene,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
+import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about points and lines: a graph's nodes and edges. A node is
@@ -26,7 +36,18 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   number of edges meet, a text of their names in the order of the scene
  *   joined by "and", as "A and D"; "anywhere" when every node meets an even
  *   number, and the stroke ends where it starts; no answer when no stroke
- *   draws every edge.
+ *   draws every edge. A scene with `labels` false is refused: its picture
+ *   shows no names to answer by.
+ * - `which-one-stroke`: which of the task's picture options, three to six
+ *   graph scenes, can be drawn in one stroke, or cannot, a letter. The scene
+ *   is the statement's example, and the right option is the one that differs
+ *   from it: with `can` false the scene can be drawn in one stroke and exactly
+ *   one option cannot; with `can` true the scene cannot and exactly one option
+ *   can. A scene that is itself as `can` asks is refused, and so are, in the
+ *   scene and in every option, a node no edge meets and a figure in two
+ *   pieces; and two options alike: nodes in the same places, however they look
+ *   or are named, joined by the same edges with the same bends. No option that
+ *   is right, or two, is not proved.
  * - `can-start`: whether such a stroke can start at the node `at`, a truth.
  * - `fewest-strokes`: the fewest strokes that draw every edge once, a
  *   number.
@@ -78,6 +99,7 @@ export type GraphQuestion =
         | "least-network"
         | "marked-total";
     }
+  | { ask: "which-one-stroke"; can: boolean }
   | { ask: "degree"; of: NodeRef }
   | { ask: "can-start"; at: NodeRef }
   | { ask: "forced-colour"; of: NodeRef; colours?: ColorName[] }
@@ -93,6 +115,7 @@ const members = {
   "odd-nodes": [],
   "one-stroke": [],
   "stroke-ends": [],
+  "which-one-stroke": ["can"],
   "can-start": ["at"],
   "fewest-strokes": [],
   "fewest-colours": [],
@@ -129,6 +152,7 @@ const reading: Record<
   "odd-nodes": { arrows: "refuse" },
   "one-stroke": { arrows: "refuse", stroke: true },
   "stroke-ends": { arrows: "refuse", stroke: true },
+  "which-one-stroke": { arrows: "refuse", stroke: true },
   "can-start": { arrows: "refuse", stroke: true },
   "fewest-strokes": { arrows: "refuse" },
   "fewest-colours": { arrows: "refuse", plain: true },
@@ -255,7 +279,73 @@ function checkColours(
     );
 }
 
-function check(question: unknown, givens: unknown, scene: GraphScene | undefined): string[] {
+/** joined tells whether the edges join every node to every other. */
+const joined = (net: Net): boolean => new Set(parts(net)).size === 1;
+
+/** oneStroke tells whether one stroke draws every edge of a figure in one piece. */
+const oneStroke = (net: Net): boolean => degrees(net).filter((k) => k % 2 === 1).length <= 2;
+
+const strokeWord = (can: boolean) => (can ? "can" : "cannot");
+
+/** figureOf names the figure a graph draws: its nodes' places, however they look, and its edges. */
+function figureOf(scene: GraphScene): string {
+  const { at, curves } = layout(scene.nodes, scene.edges ?? [], false);
+  const spots = scene.nodes.map((nd) => at.get(nd.id)!);
+  const left = Math.min(...spots.map((p) => p.x));
+  const top = Math.min(...spots.map((p) => p.y));
+  // A picture is shifted by what its nodes and curves reach, so that a place on a half of a pixel
+  // comes out a hair over it in one figure and a hair under in the other: the nudge rounds both up.
+  const pixel = (v: number) => Math.round(v + 1e-6);
+  const place = (p: { x: number; y: number }) => `${pixel(p.x - left)},${pixel(p.y - top)}`;
+  const drawn = curves.map(({ a, b, c }) =>
+    [...[place(a), place(b)].sort(byCodeUnits), place(c)].join(" "),
+  );
+  return [spots.map(place), drawn].map((l) => l.sort(byCodeUnits).join(";")).join("|");
+}
+
+/** checkFigures checks the statement's figure and the picture options of which-one-stroke. */
+function checkFigures(
+  can: unknown,
+  scene: GraphScene,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  const ask = "which-one-stroke";
+  if (can === undefined)
+    problems.push("question.can: must be true, which can be drawn in one stroke, or false");
+  else flagOf(can, "question.can", problems);
+  const whole = (figure: GraphScene, path: string) => {
+    if (!joined(netOf(figure)))
+      problems.push(`${path}edges: ${ask} reads figures in one piece, and this one is in more`);
+  };
+  if (problems.length === 0) whole(scene, "");
+  if (problems.length === 0 && oneStroke(netOf(scene)) === can)
+    problems.push(
+      `question.can: the scene ${strokeWord(can as boolean)} be drawn in one stroke itself; the option asked for differs from it`,
+    );
+  const before = problems.length;
+  const choices = choicesOf<GraphScene>(
+    offered,
+    ask,
+    "graph",
+    (o, path) => {
+      const own: Problems = [];
+      checkScene(ask, o, own);
+      problems.push(...own.map((p) => `${path}.${p}`));
+      if (own.length === 0) whole(o, `${path}.`);
+    },
+    problems,
+  );
+  if (choices.length === 2) problems.push(`choices: ${ask} reads three picture options or more`);
+  if (problems.length === before) alike(choices, figureOf, problems);
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: GraphScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
@@ -266,6 +356,9 @@ function check(question: unknown, givens: unknown, scene: GraphScene | undefined
     return problems;
   }
   checkScene(ask, scene, problems);
+  if (ask === "stroke-ends" && scene.labels === false)
+    problems.push("labels: stroke-ends answers with the names of nodes; draw them");
+  if (ask === "which-one-stroke") checkFigures(q.can, scene, offered, problems);
   if (problems.length > 0) return problems;
   if (ask === "degree" || ask === "forced-colour") {
     const of = nodeRef(q.of, scene, "question.of", problems);
@@ -582,7 +675,12 @@ function solveRoute(scene: GraphScene, net: Net, question: GraphQuestion, reads:
   return solved({ number: count[to]! }, reads);
 }
 
-function solve(scene: GraphScene | undefined, question: GraphQuestion): Proof {
+function solve(
+  scene: GraphScene | undefined,
+  question: GraphQuestion,
+  _givens: unknown,
+  offered?: Offered,
+): Proof {
   if (!scene) return noScene;
   const net = netOf(scene);
   const reads = [
@@ -602,13 +700,20 @@ function solve(scene: GraphScene | undefined, question: GraphQuestion): Proof {
     case "can-start":
     case "fewest-strokes":
       return solveStroke(scene, net, question, reads);
+    case "which-one-stroke":
+      return pick(
+        (offered?.choices ?? []) as readonly GraphScene[],
+        String(question.can),
+        (o) => String(oneStroke(netOf(o))),
+        reads,
+        `a figure that ${strokeWord(question.can)} be drawn in one stroke`,
+      );
     case "fewest-colours":
     case "forced-colour":
       return solveColour(scene, net, question, reads);
     case "can-close":
     case "least-network": {
-      if (new Set(parts(net)).size > 1)
-        return unsolved("the edges do not join every node to every other", reads);
+      if (!joined(net)) return unsolved("the edges do not join every node to every other", reads);
       if (question.ask === "least-network") return solved({ number: leastNetwork(net) }, reads);
       return solved({ number: net.edges.length - (net.size - 1) }, reads);
     }

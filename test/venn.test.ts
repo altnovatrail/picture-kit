@@ -239,8 +239,8 @@ test("each limit refuses with its path", () => {
     [{ kind: "venn", sets: [...two, ...two] }, "sets: must hold at most 3"],
     [{ kind: "venn", sets: ["a", "b"] }, "sets[0]: must be a set"],
     [
-      { kind: "venn", sets: [{ label: "abcdefghijklm" }, two[1]] },
-      "sets[0].label: at most 12 characters",
+      { kind: "venn", sets: [{ label: "abcdefghijklmnopq" }, two[1]] },
+      "sets[0].label: at most 16 characters",
     ],
     [
       { kind: "venn", sets: [{ label: "a", thing: "fruit.durian" }, two[1]] },
@@ -312,16 +312,16 @@ test("each limit refuses with its path", () => {
       "regions[1].in: names the same part as an earlier one",
     ],
     [
-      { kind: "venn", sets: two, regions: [{ in: [1], count: 10000 }] },
-      "regions[0].count: must be from 0 to 9999",
+      { kind: "venn", sets: two, regions: [{ in: [1], count: 10001 }] },
+      "regions[0].count: must be from 0 to 10000",
     ],
     [
       { kind: "venn", sets: two, regions: [{ in: [1], ask: false }] },
       "regions[0].ask: must be true",
     ],
     [
-      { kind: "venn", sets: two, regions: [{ in: [1], texts: ["12345"] }] },
-      "regions[0].texts[0]: at most 4 characters",
+      { kind: "venn", sets: two, regions: [{ in: [1], texts: ["123456"] }] },
+      "regions[0].texts[0]: at most 5 characters",
     ],
     [
       { kind: "venn", sets: two, regions: [{ in: [1], texts: ["?"] }] },
@@ -373,7 +373,7 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     ) as Obj[];
   const scenes = read("scenes");
   const grades = read("grades");
-  assert.equal(scenes.length, 31);
+  assert.equal(scenes.length, 34);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const { svg, width } = draw(scene);
@@ -580,6 +580,14 @@ test("every example of venn has its words in Russian, in the picture and in its 
     "more than 50": "больше 50",
     "ends in 5": "кончается на 5",
     circles: "круги",
+    "shared by 3": "делится на 3",
+    "shared by 4": "делится на 4",
+    "shared by 5": "делится на 5",
+    "shared by 9": "делится на 9",
+    "chess: 27": "шахматы: 27",
+    "music: 25": "музыка: 25",
+    "swim: 23": "плавание: 23",
+    "60 pupils": "60 учеников",
   };
   for (const [i, scene] of examples("venn").entries()) {
     const ru = render(scene, noto, { lang: "ru", texts });

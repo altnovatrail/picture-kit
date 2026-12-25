@@ -2,7 +2,17 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import { Pen, textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { colorsRu, described, listRu, noun } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
@@ -143,7 +153,7 @@ function reach(laid: readonly Laid[], h: number, k: number, pad: number): number
 
 function valueSize(value: number | "?", form: Piece["form"]): number {
   const digits = String(value).length;
-  if (form === "note") return digits > 3 ? 18 : 20;
+  if (form === "note") return digits > 4 ? 16 : digits > 3 ? 18 : 20;
   return digits > 2 ? 15 : 18;
 }
 
@@ -481,7 +491,7 @@ function checkMoney(item: unknown, path: string, problems: Problems): number {
   const form = forms[0]!;
   const value = item[form];
   if (value !== "?") {
-    const most = form === "coin" ? 999 : 9999;
+    const most = form === "coin" ? 999 : largestNumber;
     if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > most)
       problems.push(`${path}.${form}: must be a whole number from 1 to ${most}, or "?"`);
   }

@@ -1,6 +1,9 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, type Noun, noun } from "../ru.ts";
 import { colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, wordOf } from "../things.ts";
@@ -12,6 +15,7 @@ import {
   type GraphEdge,
   type GraphNode,
   inside,
+  type Layout,
   layout,
   nameOf,
   pairOf,
@@ -35,7 +39,9 @@ import type { Box } from "./plane-parts.ts";
  * highlighted, and the nodes may stand on water.
  * Every node and edge of the scene is drawn once, whole; no edge runs
  * through a node it does not join, and no name or label covers another or
- * a node.
+ * a node. `labels: false` leaves out the names beside dots and things, so that
+ * no room is asked for them, for a figure whose points a task does not name; a
+ * circle keeps the name inside it, and the words name every node as ever.
  */
 export type { GraphEdge, GraphNode, Look } from "./graph-parts.ts";
 export type GraphScene = {
@@ -44,6 +50,7 @@ export type GraphScene = {
   edges?: GraphEdge[];
   highlight?: number[];
   water?: boolean;
+  labels?: boolean;
 };
 
 /** nodeNames are the names the nodes show, in the order of the scene. */
@@ -56,6 +63,8 @@ const mostEdges = 32;
 const reach = 20;
 const mostBend = 2;
 const ask = "?";
+/** The most characters of a name inside a circle. */
+const mostInside = 3;
 
 /** isPlace tells whether a value is a place [x, y], each from 0 to 20 in steps of a half. */
 function checkAt(value: unknown, path: string, problems: Problems): void {
@@ -86,7 +95,7 @@ function checkNodes(scene: Obj, problems: Problems): Map<string, GraphNode> {
     if (p.look !== undefined && p.look !== "dot" && p.look !== "circle")
       checkThing(p.look, `${path}.look`, problems);
     const circle = p.look === undefined || p.look === "circle";
-    if (p.label !== undefined) text(p.label, `${path}.label`, problems, circle ? 3 : 10);
+    if (p.label !== undefined) text(p.label, `${path}.label`, problems, circle ? mostInside : 10);
     if (p.color !== undefined) {
       if (!circle) problems.push(`${path}.color: only a circle has a colour`);
       else if (!isColor(p.color)) problems.push(`${path}.color: must be a colour`);
@@ -325,17 +334,105 @@ function sayEdges(s: GraphScene, name: (id: string) => string): string {
   return `${head}: ${said.join("; ")}.`;
 }
 
+const pointRu = noun("f", "точка", "точки", "точек", "точки");
+const placeRu = noun("n", "место", "места", "мест", "места");
+const linkRu = noun("n", "соединение", "соединения", "соединений", "соединения");
+const nounsRu: Record<EdgeStyle, Noun> = {
+  line: noun("f", "линия", "линии", "линий", "линии"),
+  bridge: noun("m", "мост", "моста", "мостов", "мосты"),
+  dashed: noun("f", "пунктирная линия", "пунктирные линии", "пунктирных линий", "пунктирные линии"),
+};
+
+function sayNodeRu(nd: GraphNode): string {
+  const look = nd.look ?? "circle";
+  const asked = nameOf(nd) === ask;
+  const name = asked ? "знак вопроса" : nameOf(nd);
+  if (look === "dot") return name;
+  if (look === "circle")
+    return nd.color === undefined || nd.color === "white"
+      ? name
+      : `${name} (${colorsRu[nd.color][asked ? "m" : pointRu.g]})`;
+  return `${wordOf(look, 1, "ru")} ${asked ? "со знаком вопроса" : name}`;
+}
+
+function sayEdgesRu(edges: readonly GraphEdge[], name: (id: string) => string): string {
+  const styles = new Set(edges.map((e) => e.style ?? "line"));
+  const one = styles.size === 1 ? ([...styles][0] as EdgeStyle) : undefined;
+  const said = edges.map((e) => {
+    const what = nounsRu[e.style ?? "line"];
+    const lead = [
+      e.color === undefined ? "" : `${colorsRu[e.color][what.g]} `,
+      one === undefined ? `${what.one} ` : "",
+    ].join("");
+    const way = e.arrow
+      ? `${name(e.from)} → ${name(e.to)}, только в одну сторону`
+      : `${name(e.from)} – ${name(e.to)}`;
+    const mark =
+      e.label === undefined
+        ? ""
+        : e.label === ask
+          ? ", со знаком вопроса"
+          : `, с подписью ${e.label}`;
+    return `${lead}${way}${mark}`;
+  });
+  return `${counted(edges.length, one === undefined ? linkRu : nounsRu[one])}: ${said.join("; ")}.`;
+}
+
+/** describeRu words a graph whose own words are in Russian already. */
+function describeRu(s: GraphScene): string {
+  const byId = new Map(s.nodes.map((nd) => [nd.id, nd]));
+  const name = (id: string) => {
+    const shown = nameOf(byId.get(id)!);
+    return shown === ask ? "знак вопроса" : shown;
+  };
+  const out = [
+    `${counted(s.nodes.length, ofPlaces(s) ? placeRu : pointRu)}${s.water ? " на воде" : ""}: ${listRu(s.nodes.map(sayNodeRu))}.`,
+    s.edges ? sayEdgesRu(s.edges, name) : "Линий между ними нет.",
+  ];
+  if (s.highlight) {
+    const pairs = s.highlight.map((k) => s.edges![k]!).map((e) => [e.from, e.to].map(name));
+    out.push(`Выделено: ${listRu(pairs.map((p) => p.join(" – ")))}.`);
+  }
+  return out.join(" ");
+}
+
+/** ofPlaces tells whether every node is a thing, a place rather than a point. */
+function ofPlaces(s: GraphScene): boolean {
+  return s.nodes.every((nd) => nd.look !== undefined && nd.look !== "dot" && nd.look !== "circle");
+}
+
+/**
+ * spokenIn is a scene with its own words, the labels of nodes and edges, in a
+ * tongue; an id is a mark rather than words, and stands as it is.
+ */
+function spokenIn(s: GraphScene, tongue: Tongue): GraphScene {
+  const own = <T extends { label?: string }>(part: T): T =>
+    part.label === undefined ? part : { ...part, label: tongue.own(part.label) };
+  return { ...s, nodes: s.nodes.map(own), ...(s.edges ? { edges: s.edges.map(own) } : {}) };
+}
+
+/** laidOut lays out a scene in a tongue, refusing words too long for it: check measured the English. */
+function laidOut(s: GraphScene, tongue: Tongue): Layout {
+  const lay = layout(s.nodes, s.edges ?? [], s.labels !== false);
+  const long = s.nodes.flatMap((nd, i) =>
+    inside(nd) && [...nameOf(nd)].length > mostInside
+      ? [`nodes[${i}].label: at most ${mostInside} characters`]
+      : [],
+  );
+  const problems = [...long, ...lay.problems];
+  if (problems.length > 0)
+    throw new SceneError(problems.map((p) => `${p}, with its labels in ${tongue.lang}`));
+  return lay;
+}
+
 function describeGraph(s: GraphScene): string {
   const byId = new Map(s.nodes.map((nd) => [nd.id, nd]));
   const name = (id: string) => {
     const shown = nameOf(byId.get(id)!);
     return shown === ask ? "the question mark" : shown;
   };
-  const places = s.nodes.every(
-    (nd) => nd.look !== undefined && nd.look !== "dot" && nd.look !== "circle",
-  );
   const out = [
-    `${s.nodes.length} ${places ? "places" : "points"}${s.water ? " on the water" : ""}: ${listOf(s.nodes.map((nd) => sayNode(nd)))}.`,
+    `${s.nodes.length} ${ofPlaces(s) ? "places" : "points"}${s.water ? " on the water" : ""}: ${listOf(s.nodes.map((nd) => sayNode(nd)))}.`,
   ];
   out.push(s.edges ? capital(sayEdges(s, name)) : "No lines join them.");
   if (s.highlight) {
@@ -348,22 +445,25 @@ function describeGraph(s: GraphScene): string {
 
 export const graph: Kind = {
   kind: "graph",
-  members: ["kind", "nodes", "edges", "highlight", "water"],
+  members: ["kind", "nodes", "edges", "highlight", "water", "labels"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     if (scene.water !== undefined && typeof scene.water !== "boolean")
       problems.push("water: must be true or false");
+    if (scene.labels !== undefined && typeof scene.labels !== "boolean")
+      problems.push("labels: must be true or false");
     const ids = checkNodes(scene, problems);
     checkEdges(scene, ids, problems);
     checkHighlight(scene, problems);
     if (problems.length > 0) return;
     const s = scene as unknown as GraphScene;
-    problems.push(...layout(s.nodes, s.edges ?? []).problems);
+    problems.push(...layout(s.nodes, s.edges ?? [], s.labels !== false).problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as GraphScene;
+    const s = spokenIn(scene as unknown as GraphScene, pen.tongue);
     const edges = s.edges ?? [];
-    const lay = layout(s.nodes, edges);
+    const lay = laidOut(s, pen.tongue);
     if (s.water)
       pen.el("rect", {
         x: 6,
@@ -393,11 +493,12 @@ export const graph: Kind = {
       if (box && e.label !== undefined) tag(pen, box, e.label, "label");
     });
     s.nodes.forEach((nd, i) => {
-      drawNode(pen, nd, lay.at.get(nd.id)!, inside(nd) ? undefined : lay.names[i]);
+      drawNode(pen, nd, lay.at.get(nd.id)!, lay.names[i]);
     });
     return { width: lay.width, height: lay.height };
   },
-  describe(scene: Obj) {
-    return describeGraph(scene as unknown as GraphScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = spokenIn(scene as unknown as GraphScene, tongue);
+    return tongue.lang === "ru" ? describeRu(s) : describeGraph(s);
   },
 };

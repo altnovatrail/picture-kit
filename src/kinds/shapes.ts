@@ -3,7 +3,17 @@ import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import {
   type Adjective,
   adjective,
@@ -159,7 +169,11 @@ function worth(values: Values, p: Piece): number | undefined {
 }
 
 /** sideValue works a side of an equation out, × before + and −; undefined when it cannot. */
-function sideValue(items: Item[], values: Values, missing: (p: Piece) => void): number | undefined {
+export function sideValue(
+  items: Item[],
+  values: Values,
+  missing: (p: Piece) => void,
+): number | undefined {
   const terms: (number | Op)[] = [];
   for (const item of items) {
     if (isPiece(item)) {
@@ -272,6 +286,14 @@ function drawRow(pen: Pen, row: Row, x0: number, mid: number, scale: number): vo
   }
 }
 
+/** totalSize is the size of a table's totals: smaller once one has four digits, to stay in its column. */
+function totalSize(table: Table): number {
+  const longest = Math.max(
+    ...[...(table.right ?? []), ...(table.below ?? [])].map((t) => t.length),
+  );
+  return longest > 4 ? 19 : longest === 4 ? 23 : 30;
+}
+
 function tableSize(table: Table): { cell: number; w: number; h: number } {
   const cols = table.cells[0]!.length;
   const rows = table.cells.length;
@@ -319,10 +341,10 @@ function drawTable(pen: Pen, table: Table, x0: number, y0: number): void {
     });
   });
   table.right?.forEach((total, r) => {
-    pen.text(x0 + cols * cell + 40, y0 + (r + 0.5) * cell, total, { size: 30 });
+    pen.text(x0 + cols * cell + 40, y0 + (r + 0.5) * cell, total, { size: totalSize(table) });
   });
   table.below?.forEach((total, c) => {
-    pen.text(x0 + (c + 0.5) * cell, y0 + rows * cell + 30, total, { size: 30 });
+    pen.text(x0 + (c + 0.5) * cell, y0 + rows * cell + 30, total, { size: totalSize(table) });
   });
 }
 
@@ -432,7 +454,7 @@ export const shapes: Kind = {
             oneOf(item.op, ops, `${at}.op`, problems);
           } else if ("number" in item) {
             only(item, ["number"], at, problems);
-            text(item.number, `${at}.number`, problems, 4);
+            text(item.number, `${at}.number`, problems, 5);
           } else if ("ask" in item) {
             only(item, ["ask"], at, problems);
             if (item.ask !== true) problems.push(`${at}.ask: must be true`);
@@ -499,7 +521,7 @@ export const shapes: Kind = {
         const totals = list(t[side], `table.${side}`, problems, want, want);
         if (totals.length !== want) problems.push(`table.${side}: must hold ${what}, ${want}`);
         totals.forEach((v, i) => {
-          text(v, `table.${side}[${i}]`, problems, 4);
+          text(v, `table.${side}[${i}]`, problems, 5);
         });
       }
     }
@@ -519,7 +541,7 @@ export const shapes: Kind = {
       only(v, ["shape", "color", "value"], at, problems);
       oneOf(v.shape, shapeNames, `${at}.shape`, problems);
       if (!isColor(v.color)) problems.push(`${at}.color: must be a colour`);
-      int(v.value, `${at}.value`, problems, 0, 1000);
+      int(v.value, `${at}.value`, problems, 0, largestNumber);
       const key = `${String(v.color)} ${String(v.shape)}`;
       if (seen.has(key)) problems.push(`${at}: the ${key} has a value already`);
       seen.add(key);

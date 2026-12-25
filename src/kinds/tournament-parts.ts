@@ -28,10 +28,18 @@ export type TournamentScene = {
   goals?: (string | null)[];
   /** An object of the list drawn in the corner of the table, as "toy.soccer-ball". */
   sport?: string;
+  /**
+   * The tournament still goes on: an empty cell is a game not played yet, and the words say so —
+   * "plays" for "played" — while any game is left out. Each game shown stands in both its cells;
+   * the table has no "?", no points and no goals.
+   */
+  playing?: true;
 };
 
 export const fewestTeams = 3;
 export const mostTeams = 6;
+/** The most characters a team's label has, in any language. */
+export const labelMost = 6;
 /** The most games the table may leave out, so that every way of filling them can be tried. */
 export const mostErased = 10;
 /** The most games a table of scores may leave out, each tried with up to nine goals a side. */
@@ -120,7 +128,7 @@ function readTeams(scene: Obj, problems: Problems): string[] {
   const teams = list(scene.teams, "teams", problems, fewestTeams, mostTeams);
   const labels = teams.map((t, i) => {
     const path = `teams[${i}]`;
-    if (typeof t === "string") return text(t, path, problems, 6);
+    if (typeof t === "string") return text(t, path, problems, labelMost);
     if (!isObj(t)) {
       problems.push(
         `${path}: must be a label, as "A", or a team, as {"label": "Owls", "thing": "animal.owl"}`,
@@ -132,7 +140,7 @@ function readTeams(scene: Obj, problems: Problems): string[] {
       problems.push(`${path}.thing: "${String(t.thing)}" is not an object of the list`);
     if (t.color !== undefined && !isColor(t.color))
       problems.push(`${path}.color: must be a colour: ${colorNames.join(", ")}`);
-    return text(t.label, `${path}.label`, problems, 6);
+    return text(t.label, `${path}.label`, problems, labelMost);
   });
   labels.forEach((l, i) => {
     if (l !== "" && labels.indexOf(l) < i)
@@ -294,6 +302,32 @@ export function tableOf(scene: Obj, problems: Problems): Table | undefined {
     goals,
     ...(asked.value ? { asked: asked.value } : {}),
   };
+}
+
+/**
+ * checkPlaying records what a table of a tournament that still goes on may not have: totals, which
+ * are those of every game played, a "?", and a game shown in one of its cells alone, whose empty
+ * cell would read as a game to come.
+ */
+export function checkPlaying(s: TournamentScene, t: Table, problems: Problems): void {
+  if (s.playing === undefined) return;
+  if (s.playing !== true) problems.push("playing: must be true, or left out");
+  for (const m of ["points", "goals"] as const)
+    if (s[m] !== undefined)
+      problems.push(`${m}: the totals are of every game played, and playing leaves some to come`);
+  if (t.asked && "cell" in t.asked)
+    problems.push(
+      `cells[${t.asked.cell[0]}][${t.asked.cell[1]}]: a "?" asks a game that was played, and playing leaves the empty ones to come`,
+    );
+  s.cells.forEach((row, i) => {
+    row.forEach((c, j) => {
+      const shown = i < j ? t.games[i]![j] : t.games[j]![i];
+      if (i !== j && c === null && shown)
+        problems.push(
+          `cells[${i}][${j}]: cells[${j}][${i}] shows this game; with playing a game stands in both its cells, for an empty one is a game to come`,
+        );
+    });
+  });
 }
 
 function sayGame(g: Game, show: Show, rule: Rule): string {

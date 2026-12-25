@@ -139,8 +139,8 @@ test("every limit refuses with its path", () => {
   assert.deepEqual(refuse(eq([{ op: "÷" }])), [
     "rows[0].items[0].op: must be one of +, -, ×, =, <, >",
   ]);
-  assert.deepEqual(refuse(eq([{ number: "12345" }])), [
-    "rows[0].items[0].number: at most 4 characters",
+  assert.deepEqual(refuse(eq([{ number: "123456" }])), [
+    "rows[0].items[0].number: at most 5 characters",
   ]);
   assert.deepEqual(refuse(eq([{ tower: [red] }])), [
     "rows[0].items[0].tower: must hold at least 2",

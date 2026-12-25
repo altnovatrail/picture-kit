@@ -35,7 +35,9 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * - `quickest`: the fewest minutes that bring everyone across, a crossing
  *   taking as long as its slowest rider, a number.
  *
- * Every question but `bank` and `wrong` needs a log that breaks nothing.
+ * Every question but `bank` and `wrong` needs a log that breaks nothing. The
+ * texts name the riders by the scene's own labels and the English words,
+ * whatever the language of the task: a translation words them itself.
  */
 export type RiverQuestion =
   | { ask: "fewest" | "possible" | "next" | "wrong" | "quickest" }

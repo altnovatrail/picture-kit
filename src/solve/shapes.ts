@@ -1,5 +1,5 @@
-import type { Item, Op, Piece, ShapesScene } from "../kinds/shapes.ts";
-import type { Problems } from "../read.ts";
+import { type Item, type Op, type Piece, type ShapesScene, sideValue } from "../kinds/shapes.ts";
+import { largestNumber, type Problems } from "../read.ts";
 import { check as checkScene } from "../render.ts";
 import { colors } from "../style.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
@@ -18,10 +18,11 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * numbers, joined by + − ×, with one =, < or >; it holds as the kind's check
  * of facts works it out, × before + and −. The solver tries every whole
  * number from 1 to 20 — or to the largest number the rows show, when that is
- * larger, at most 1000 — for each kind of shape, and keeps the numbers
- * under which every row holds, each row tried by the kind's own check as
- * soon as its shapes have their numbers; the search stops after 200000
- * tries, and a proof holds within that range. It proves the answer when the
+ * larger, at most 10 000 — for each kind of shape, or, where an equation has
+ * one kind left and never times itself, the one number it gives, and keeps
+ * the numbers under which every row holds, each row tried by the kind's own
+ * check as soon as its shapes have their numbers; the search stops after
+ * 200000 tries, and a proof holds within that range. It proves the answer when the
  * rows leave every shape one number; when they leave the asked row two
  * numbers or more, those are the candidates, so "it cannot be told"; when
  * they leave it one, but another shape two, the proof has no candidates: a
@@ -34,7 +35,7 @@ const members = { value: [], "row-value": [] } as const;
 
 /** A shape stands for a number from 1 to the largest number shown, at least least, at most most. */
 const least = 20;
-const most = 1000;
+const most = largestNumber;
 /** The search stops after so many tries. */
 const tries = 200000;
 
@@ -135,6 +136,21 @@ function check(question: unknown, givens: unknown, scene: ShapesScene | undefine
   return problems;
 }
 
+/** straight tells whether no product of a row holds the shape twice. */
+function straight(items: readonly Item[], p: Piece): boolean {
+  let held = false;
+  return items.every((item) => {
+    if ("op" in item) {
+      if (item.op !== "×") held = false;
+      return true;
+    }
+    if (!isPiece(item) || keyOf(item) !== keyOf(p)) return true;
+    const again = held;
+    held = true;
+    return !again;
+  });
+}
+
 type Search = { answers: Set<number>; seen: Set<number>[]; stopped: boolean };
 
 /**
@@ -172,13 +188,41 @@ function search(
     };
     return checkScene({ kind: "shapes", rows: due[d]!.map((i) => rows[i]), facts }).length === 0;
   };
+  /**
+   * numbersFor are the numbers to try for the kind at depth d. An equation due there whose terms
+   * hold the kind once each at most rises by the same amount with each one more of it, so two of
+   * its values give the one number at which its sides meet.
+   */
+  const numbersFor = (d: number): number[] => {
+    for (const i of due[d]!) {
+      const { items } = rows[i]!;
+      const at = items.findIndex((item) => "op" in item && item.op === "=");
+      if (at < 0 || !straight(items, kinds[d]!)) continue;
+      const apart = (v: number) => {
+        const told = kinds.slice(0, d + 1).map((p, k) => ({
+          shape: p.shape,
+          color: p.color,
+          value: k === d ? v : values[k]!,
+        }));
+        const side = (part: Item[]) => sideValue(part, told, () => {})!;
+        return side(items.slice(0, at)) - side(items.slice(at + 1));
+      };
+      const none = apart(0);
+      const step = apart(1) - none;
+      if (step === 0) continue;
+      const v = -none / step;
+      return Number.isInteger(v) && v >= 1 && v <= top ? [v] : [];
+    }
+    return Array.from({ length: top }, (_, k) => k + 1);
+  };
   const go = (d: number): void => {
     if (d === kinds.length) {
       out.answers.add(answerOf(values));
       for (const [i, v] of values.entries()) out.seen[i]!.add(v);
       return;
     }
-    for (let v = 1; v <= top && !out.stopped; v++) {
+    for (const v of numbersFor(d)) {
+      if (out.stopped) break;
       if (--left < 0) {
         out.stopped = true;
         return;

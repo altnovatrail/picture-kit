@@ -2,27 +2,27 @@
   {
     "grade": 4,
     "why": "a car and a lorry drive towards each other: when they meet",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 4,
     "why": "a snail crawls the path: how many minutes to the sunflower",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 4,
     "why": "two walk apart from the tent: how far apart later",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 4,
     "why": "a car sets off an hour later: when it catches up",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 4,
     "why": "a bus drives two hours: how long the road is",
-    "skills": ["jumps-and-meetings"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
@@ -114,5 +114,22 @@
     "why": "two walk once round a lake opposite ways: when they meet",
     "skills": ["motion"]
   },
-  { "grade": 3, "why": "two walk towards each other: when they meet", "skills": ["motion"] }
+  { "grade": 3, "why": "two walk towards each other: when they meet", "skills": ["motion"] },
+  {
+    "grade": 4,
+    "why": "a train goes right over a bridge: how many seconds",
+    "skills": ["motion"]
+  },
+  {
+    "grade": 4,
+    "why": "two trains pass each other: how many seconds",
+    "skills": ["motion"]
+  },
+  { "grade": 4, "why": "a train goes past a post: how many seconds", "skills": ["motion"] },
+  { "grade": 4, "why": "a fast train goes after a slow one", "skills": ["motion"] },
+  {
+    "grade": 4,
+    "why": "two machines go both ways round: one mark where they meet",
+    "skills": ["motion"]
+  }
 ]

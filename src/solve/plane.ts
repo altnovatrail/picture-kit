@@ -1,16 +1,16 @@
 import { lengthOf, type PlaneScene, type PlaneShape } from "../kinds/plane.ts";
-import { int, isObj, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, only, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, refOf, sceneless } from "./question.ts";
 
 /**
- * The questions about the lengths of a figure's sides, read off the marks
- * of its sides. A side's length is its label, "9 cm"; a side with ticks and
- * no label is as long as a labelled side of the figure with the same ticks;
- * and in a figure whose every side runs across or up and down, the sides
- * going right add up to the sides going left, and those going down to those
- * going up, so a pair whose one way is all known is fixed, though the sides
- * of its other way are not.
+ * The questions about the lengths of a figure's sides and the area inside
+ * them, read off the marks of its sides. A side's length is its label,
+ * "9 cm"; a side with ticks and no label is as long as a labelled side of the
+ * figure with the same ticks; and in a figure whose every side runs across or
+ * up and down, the sides going right add up to the sides going left, and those
+ * going down to those going up, so a pair whose one way is all known is fixed,
+ * though the sides of its other way are not.
  *
  * - `perimeter`: the length all the way round the figure `shape`, a number:
  *   the sum of its sides, or twice the two totals of a figure of sides across
@@ -18,18 +18,33 @@ import { askOf, refOf, sceneless } from "./question.ts";
  * - `side-length`: the length of the one side labelled "?", a number: by its
  *   ticks, by the totals of its pair, or, with the givens' perimeter, by
  *   taking every other side from it.
+ * - `area`: the area inside the figure `shape`, a number, in squares of the
+ *   sides' unit; every side runs across or up and down, and no givens are
+ *   taken. Sides are read by their labels and ticks; then, a pair of ways at a
+ *   time, the one length still open — a side's, or that of sides with the same
+ *   ticks — is found by the totals of its pair, right against left or down
+ *   against up; and the area is added up from the corners the lengths give. Going
+ *   round 10 across, 6 down, 8 across and 8 down, the bottom and the left side
+ *   unmarked, it is 204. Refused: a slanting side, a side labelled "?", a side
+ *   the marks leave open, as two unmarked ones that go the same way, even
+ *   where the area would not need it, a side they make 0 or less or no whole
+ *   number of the smallest unit the labels say, and lengths that do not go once
+ *   round a figure, its sides not closing, crossing or touching.
  *
  * `shape` is a figure's index or label, left out when the scene has one. A
  * figure with angle marks or letters at its corners is refused, for the
- * solver reads none of them, and so are lengths in two units.
+ * solver reads none of them, and so are lengths in two units, a side with a
+ * unit beside one with none among them.
  */
 export type PlaneQuestion =
-  { ask: "perimeter"; shape?: number | string } | { ask: "side-length"; shape?: number | string };
+  | { ask: "perimeter"; shape?: number | string }
+  | { ask: "side-length"; shape?: number | string }
+  | { ask: "area"; shape?: number | string };
 
 /** The givens of side-length: the perimeter the statement tells, if it tells one. */
 export type PlaneGivens = { perimeter?: number };
 
-const members = { perimeter: ["shape"], "side-length": ["shape"] } as const;
+const members = { perimeter: ["shape"], "side-length": ["shape"], area: ["shape"] } as const;
 
 const ways = ["right", "left", "down", "up"] as const;
 type Way = (typeof ways)[number] | "slant";
@@ -40,7 +55,7 @@ const opposite: Record<(typeof ways)[number], (typeof ways)[number]> = {
   up: "down",
 };
 
-type Side = { k: number; way: Way; len?: number; ask: boolean; at: string };
+type Side = { k: number; way: Way; len?: number; ticks?: number; ask: boolean; at: string };
 
 function wayOf(a: [number, number], b: [number, number]): Way {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -61,6 +76,7 @@ function sidesOf(sh: PlaneShape, i: number): { sides: Side[]; units: Set<string>
       ask: m?.label === "?",
       at: `shapes[${i}].sides[${k}]`,
     };
+    if (m?.ticks !== undefined) side.ticks = m.ticks;
     const l = m?.label === undefined ? undefined : lengthOf(m.label);
     if (l) {
       side.len = l.value;
@@ -123,6 +139,99 @@ function askedOf(sides: readonly Side[], perimeter: number | undefined): number 
   return undefined;
 }
 
+/** finest is the power of ten that makes every length whole: labels may say tenths, as "2.5 cm". */
+function finest(sides: readonly Side[]): number {
+  let by = 1;
+  const whole = (len: number) => Math.abs(len * by - Math.round(len * by)) < 1e-6;
+  while (sides.some((s) => s.len !== undefined && !whole(s.len))) by *= 10;
+  return by;
+}
+
+/**
+ * lengthsOf is every side of a figure of sides across and up and down, in whole units, with those
+ * the labels and ticks leave open found by the totals of their pair: a pair with one open length —
+ * of one side, or of the sides with the same ticks — gives it, and may give the other pair its own.
+ */
+function lengthsOf(sides: readonly Side[], by: number): (number | undefined)[] {
+  const lens = sides.map((s) => (s.len === undefined ? undefined : Math.round(s.len * by)));
+  const same = (a: Side, b: Side) => a === b || (a.ticks !== undefined && a.ticks === b.ticks);
+  for (let round = 0; round < 2; round++)
+    for (const way of ["right", "down"] as const) {
+      const pair = sides.filter((s) => s.way === way || s.way === opposite[way]);
+      const open = pair.filter((s) => lens[s.k] === undefined);
+      if (open.length === 0 || !open.every((s) => same(s, open[0]!))) continue;
+      const sign = (s: Side) => (s.way === way ? 1 : -1);
+      const times = open.reduce((m, s) => m + sign(s), 0);
+      if (times === 0) continue;
+      const rest = pair.reduce((m, s) => m + sign(s) * (lens[s.k] ?? 0), 0);
+      for (const s of sides)
+        if (lens[s.k] === undefined && same(s, open[0]!)) lens[s.k] = -rest / times;
+    }
+  return lens;
+}
+
+/**
+ * cornersOf walks round a figure by the lengths of its sides: each side's start, the first at 0, 0;
+ * none when the walk does not end where it began.
+ */
+function cornersOf(sides: readonly Side[], lens: readonly number[]): [number, number][] {
+  const at: [number, number] = [0, 0];
+  const out = sides.map((s, k): [number, number] => {
+    const from: [number, number] = [...at];
+    const along = s.way === "right" || s.way === "left" ? 0 : 1;
+    at[along] += (s.way === "right" || s.way === "down" ? 1 : -1) * lens[k]!;
+    return from;
+  });
+  return at[0] === 0 && at[1] === 0 ? out : [];
+}
+
+/**
+ * isOutline tells whether the corners go round one figure and close: no two sides meet but at the
+ * corner two in a row share. Every side runs across or up and down.
+ */
+function isOutline(corners: readonly [number, number][]): boolean {
+  const K = corners.length;
+  const box = (k: number) => {
+    const [a, b] = [corners[k]!, corners[(k + 1) % K]!];
+    return [0, 1].map((i) => [Math.min(a[i]!, b[i]!), Math.max(a[i]!, b[i]!)] as const);
+  };
+  const boxes = corners.map((_, k) => box(k));
+  return boxes.every((a, j) =>
+    boxes.slice(j + 1).every((b, m) => {
+      const k = j + 1 + m;
+      const shared = [0, 1].map((i) => Math.min(a[i]![1], b[i]![1]) - Math.max(a[i]![0], b[i]![0]));
+      if (shared.some((d) => d < 0)) return true;
+      // Two sides in a row share a corner, and nothing more.
+      return (k === j + 1 || (j === 0 && k === K - 1)) && shared.every((d) => d === 0);
+    }),
+  );
+}
+
+/** areaOf is the area inside a figure, or why the marks do not fix it, at the path of what is wrong. */
+function areaOf(sides: readonly Side[], path: string): { area: number } | { why: string } {
+  const slant = sides.find((s) => s.way === "slant");
+  if (slant) return { why: `${slant.at}: slants; area reads sides that run across or up and down` };
+  const by = finest(sides);
+  const lens = lengthsOf(sides, by);
+  const open = lens.indexOf(undefined);
+  if (open >= 0) return { why: `${sides[open]!.at}: the marks do not fix its length` };
+  const none = lens.findIndex((l) => l! <= 0 || !Number.isInteger(l));
+  if (none >= 0)
+    return {
+      why: `${sides[none]!.at}: would be ${lens[none]! / by} long; a side is a whole number from 1, or as fine as the labels`,
+    };
+  const corners = cornersOf(sides, lens as number[]);
+  if (corners.length === 0 || !isOutline(corners))
+    return {
+      why: `${path}.sides: the lengths do not go once round a figure; its sides do not close, cross or touch`,
+    };
+  const twice = corners.reduce((m, [x, y], k) => {
+    const [u, v] = corners[(k + 1) % corners.length]!;
+    return m + x * v - u * y;
+  }, 0);
+  return { area: Math.abs(twice) / 2 / (by * by) };
+}
+
 function targetOf(scene: PlaneScene, q: { shape?: unknown }, problems: Problems): number {
   if (q.shape !== undefined)
     return (
@@ -159,7 +268,7 @@ function check(question: unknown, givens: unknown, scene: PlaneScene | undefined
       );
       if (givens.perimeter !== undefined && ask === "side-length") {
         const before = problems.length;
-        int(givens.perimeter, "givens.perimeter", problems, 1, 1000);
+        int(givens.perimeter, "givens.perimeter", problems, 1, largestNumber);
         if (problems.length === before) perimeter = givens.perimeter as number;
       }
     }
@@ -184,6 +293,13 @@ function check(question: unknown, givens: unknown, scene: PlaneScene | undefined
   });
   const asked = sides.filter((s) => s.ask);
   if (problems.length > 0) return problems;
+  if (ask === "area") {
+    const found = areaOf(sides, path);
+    if (asked.length > 0)
+      problems.push(`${asked[0]!.at}.label: area reads lengths, and this side is a "?"`);
+    else if ("why" in found) problems.push(found.why);
+    return problems;
+  }
   if (ask === "perimeter") {
     if (asked.length > 0)
       problems.push(`${asked[0]!.at}.label: perimeter reads lengths, and this side is a "?"`);
@@ -229,6 +345,8 @@ function solve(
     ...(typeof question.shape === "string" ? scene.shapes.map((_, j) => `shapes[${j}].label`) : []),
   ];
   const { sides } = sidesOf(scene.shapes[i]!, i);
+  if (question.ask === "area")
+    return solved({ number: (areaOf(sides, "") as { area: number }).area }, reads);
   const answer =
     question.ask === "perimeter" ? perimeterOf(sides)! : askedOf(sides, givens?.perimeter)!;
   return solved({ number: answer }, reads);

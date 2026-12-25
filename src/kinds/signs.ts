@@ -4,7 +4,16 @@ import { margin } from "../kind.ts";
 import { english, nameOf, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { type Adjective, agree, colorsRu, counted, type Noun, noun, plural } from "../ru.ts";
+import {
+  type Adjective,
+  agree,
+  colorsRu,
+  counted,
+  listRu,
+  type Noun,
+  noun,
+  plural,
+} from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import {
@@ -24,12 +33,21 @@ import { article, capital, listOf } from "../words.ts";
  * statement of a small closed language, which the kind words, so that a
  * program can tell whether it is true: where the prize is (here, in B, to
  * the left, in the one above), whether another tells the truth, what the
- * neighbours are, how many of them lie. The rule says how truth goes: exactly
- * one sign is true, exactly one is false, every sign is false; knights always
- * tell the truth and liars always lie; a chest with gold has a true sign and
- * an empty one a false sign. A ring has one statement that everyone says.
+ * neighbours are, how many of them lie, or two such sentences joined by "and"
+ * or "or". The rule says how truth goes: exactly one sign is true, exactly one
+ * is false, every sign is false; knights always tell the truth and liars always
+ * lie; a chest with gold has a true sign and an empty one a false sign; under
+ * half-true each of 2 to 6 says two sentences of where the prize is, or of the
+ * race, one true and one false. A ring has one statement that everyone says.
  * A scene may carry facts, who is who and where the prize is, and the check
  * proves the signs and the rule allow them and nothing else.
+ *
+ * In place of a prize a scene may have racers, 3 to 5 names of at most 8
+ * letters, each one word that starts with a capital, and none of them "I":
+ * each took one of as many places, no two the same one, and the picture names
+ * them and gives no order. A sentence then says that a racer had a place or
+ * had it not. The racers need not be among those who speak; one who is, by the
+ * same label, says "I". A race goes with every rule but gold, and not with all.
  *
  * Left and right are as the picture shows them; "the one left of me" is the
  * next one in the row, "somewhere to the left" and "someone to the left of me"
@@ -40,7 +58,14 @@ export const looks = ["boxes", "chests", "doors", "burrows", "people"] as const;
 export type Look = (typeof looks)[number];
 export const layouts = ["row", "grid", "ring"] as const;
 export type Layout = (typeof layouts)[number];
-export const rules = ["one-true", "one-false", "all-false", "knights-liars", "gold"] as const;
+export const rules = [
+  "one-true",
+  "one-false",
+  "all-false",
+  "knights-liars",
+  "gold",
+  "half-true",
+] as const;
 export type Rule = (typeof rules)[number];
 const wheres = [
   "here",
@@ -58,16 +83,33 @@ const places = ["me", "left", "right", "above", "below", "opposite"] as const;
 const groups = ["liars", "knights", "mixed", "a-liar", "a-knight"] as const;
 type Group = (typeof groups)[number];
 
-/** Says is a statement: where the prize is, what another is, what the neighbours are, or a count. */
-export type Says =
+/**
+ * Sentence is one plain sentence: where the prize is; what another is; what the neighbours are; how
+ * many lie or tell the truth, exactly so many, or with least so many or more, from 1; or that the
+ * racer of had the place, counted from 1, or with not that it had another one.
+ */
+export type Sentence =
   | { prize: Exclude<Where, "in" | "not-in"> }
   | { prize: "in" | "not-in"; at: string }
   | { is: "liar" | "knight"; of: string }
   | { neighbours: Group }
-  | { liars: number }
-  | { knights: number };
+  | { liars: number; least?: true }
+  | { knights: number; least?: true }
+  | { place: number; of: string; not?: true };
 
-export type SignsItem = { label: string; thing?: Thing; fill?: ColorName; says?: Says };
+/**
+ * Says is a statement: one sentence, or two different ones joined, neither of them joined itself:
+ * "and" is true when both are, "or" when one is or both are. Each goes with every rule but half-true.
+ */
+export type Says = Sentence | { and: [Sentence, Sentence] } | { or: [Sentence, Sentence] };
+
+/** An item says one statement, but two different sentences of the prize or of the race under half-true. */
+export type SignsItem = {
+  label: string;
+  thing?: Thing;
+  fill?: ColorName;
+  says?: Says | [Sentence, Sentence];
+};
 export type SignsScene = {
   kind: "signs";
   look?: Look;
@@ -77,20 +119,26 @@ export type SignsScene = {
   all?: Says;
   rule: Rule;
   prize?: Thing;
+  racers?: string[];
   facts?: { prize?: string; liars?: string[] };
 };
 
 /**
  * World is one way things may stand: where the prize is, as an index of the
  * items, and for each item whether it tells the truth — a knight, a true
- * sign, a chest with gold.
+ * sign, a chest with gold; under half-true, whether the first of its two
+ * sentences is the true one. In a race order holds the racers by their places,
+ * the first one first, each an index of racers.
  */
-export type World = { prize: number | undefined; truth: boolean[] };
+export type World = { prize: number | undefined; truth: boolean[]; order?: number[] };
 
 const mostIn = { row: 6, grid: 12, ring: 12 } as const;
 const mostColumns = 4;
 const mostRows = 3;
 const labelMost = 3;
+const racerMost = 8;
+/** The most who say two sentences each. */
+const pairsMost = 6;
 const wide = 616;
 const itemTall = 60;
 const peopleSize = 52;
@@ -131,6 +179,19 @@ const nouns: Record<Exclude<Look, "people">, [string, string]> = {
 const lookOf = (s: SignsScene): Look => s.look ?? "boxes";
 const layoutOf = (s: SignsScene): Layout => s.layout ?? "row";
 const isPrizeRule = (r: Rule) => r === "one-true" || r === "one-false" || r === "all-false";
+
+/** joinedOf gives the two sentences of a statement joined by "and" or "or", or undefined. */
+function joinedOf(says: Says): { by: "and" | "or"; two: [Sentence, Sentence] } | undefined {
+  if ("and" in says) return { by: "and", two: says.and };
+  if ("or" in says) return { by: "or", two: says.or };
+  return undefined;
+}
+
+/** sentencesOf lists every plain sentence of the scene. */
+function sentencesOf(s: SignsScene): Sentence[] {
+  const all = s.all ? [s.all] : s.items.flatMap((_, i) => statementsOf(s, i));
+  return all.flatMap((x) => joinedOf(x)?.two ?? [x as Sentence]);
+}
 
 // --- where the items stand --------------------------------------------------------------
 
@@ -199,6 +260,10 @@ function prizeIn(
 
 /** holds tells whether item i's statement is true in a world. */
 export function holds(s: SignsScene, i: number, says: Says, w: World): boolean {
+  if ("and" in says) return says.and.every((x) => holds(s, i, x, w));
+  if ("or" in says) return says.or.some((x) => holds(s, i, x, w));
+  if ("place" in says)
+    return (s.racers![w.order![says.place - 1]!] === says.of) === (says.not !== true);
   if ("prize" in says) return w.prize !== undefined && prizeIn(s, i, says, w.prize);
   if ("is" in says) {
     const of = places.includes(says.of as (typeof places)[number])
@@ -223,19 +288,25 @@ export function holds(s: SignsScene, i: number, says: Says, w: World): boolean {
     }
   }
   const knights = w.truth.filter((v) => v).length;
-  if ("liars" in says) return w.truth.length - knights === says.liars;
-  return knights === says.knights;
+  const [count, told] =
+    "liars" in says ? [w.truth.length - knights, says.liars] : [knights, says.knights];
+  return says.least ? count >= told : count === told;
 }
 
-/** saysOf is what item i says: its own statement, or the one everyone says. */
-export function saysOf(s: SignsScene, i: number): Says {
-  return s.all ?? s.items[i]!.says!;
+/** statementsOf is what item i says: its own statement or the one everyone says, or its two sentences. */
+export function statementsOf(s: SignsScene, i: number): Says[] {
+  const says = s.all ?? s.items[i]!.says!;
+  return Array.isArray(says) ? says : [says];
 }
 
 /** fits tells whether a world agrees with every statement and the rule. */
 export function fits(s: SignsScene, w: World): boolean {
   const k = s.items.length;
-  for (let i = 0; i < k; i++) if (holds(s, i, saysOf(s, i), w) !== w.truth[i]) return false;
+  for (let i = 0; i < k; i++) {
+    const [first, second] = statementsOf(s, i);
+    if (holds(s, i, first!, w) !== w.truth[i]) return false;
+    if (second && holds(s, i, second, w) === w.truth[i]) return false;
+  }
   const knights = w.truth.filter((v) => v).length;
   if (s.rule === "one-true") return knights === 1;
   if (s.rule === "one-false") return knights === k - 1;
@@ -243,18 +314,43 @@ export function fits(s: SignsScene, w: World): boolean {
   return true;
 }
 
+/** ordersOf lists every order of so many racers, each a list of their indices, the first place first. */
+function ordersOf(count: number): number[][] {
+  let out: number[][] = [[]];
+  for (let n = 0; n < count; n++)
+    out = out.flatMap((o) =>
+      Array.from({ length: count }, (_, r) => r)
+        .filter((r) => !o.includes(r))
+        .map((r) => [...o, r]),
+    );
+  return out;
+}
+
+/** masksOf lists the ways of telling truth and lies the rule allows, bit i set where item i tells the truth. */
+function masksOf(s: SignsScene): number[] {
+  const k = s.items.length;
+  const every = (1 << k) - 1;
+  if (s.rule === "one-true") return s.items.map((_, i) => 1 << i);
+  if (s.rule === "one-false") return s.items.map((_, i) => every ^ (1 << (k - 1 - i)));
+  if (s.rule === "all-false") return [0];
+  return Array.from({ length: every + 1 }, (_, mask) => mask);
+}
+
 /**
  * worlds lists every world that fits the statements and the rule: each place
- * of the prize, if there is one, with each way of telling truth and lies —
- * at most 12 items, so at most 12 × 4096 to try.
+ * of the prize, or each order of the racers, with each way of telling truth
+ * and lies — at most 12 items and 120 orders, so at most 120 × 4096 to try.
  */
 export function worlds(s: SignsScene): World[] {
-  const k = s.items.length;
   const prizes = s.prize === undefined ? [undefined] : s.items.map((_, i) => i);
+  const hidden = s.racers
+    ? ordersOf(s.racers.length).map((order) => ({ prize: undefined, order }))
+    : prizes.map((prize) => ({ prize }));
+  const masks = masksOf(s);
   const out: World[] = [];
-  for (const prize of prizes)
-    for (let mask = 0; mask < 1 << k; mask++) {
-      const w = { prize, truth: s.items.map((_, i) => (mask & (1 << i)) !== 0) };
+  for (const h of hidden)
+    for (const mask of masks) {
+      const w = { ...h, truth: s.items.map((_, i) => (mask & (1 << i)) !== 0) };
       if (fits(s, w)) out.push(w);
     }
   return out;
@@ -277,20 +373,21 @@ function itemName(s: SignsScene, label: string): string {
   return lookOf(s) === "people" ? label : `${nounOf(s)} ${label}`;
 }
 
-function countWords(s: SignsScene, k: number, liars: boolean): string {
+function countWords(s: SignsScene, k: number, liars: boolean, least = false): string {
+  const some = least ? "At least" : "Exactly";
   const people = lookOf(s) === "people";
   const one = k === 1;
   if (people) {
     if (k === 0) return liars ? "None of us is a liar." : "None of us is a knight.";
-    return `Exactly ${k} of us ${one ? "is" : "are"} ${liars ? (one ? "a liar" : "liars") : one ? "a knight" : "knights"}.`;
+    return `${some} ${k} of us ${one ? "is" : "are"} ${liars ? (one ? "a liar" : "liars") : one ? "a knight" : "knights"}.`;
   }
   if (s.rule === "gold") {
     const nn = nounOf(s, !one);
     if (k === 0) return liars ? `No ${nounOf(s)} is empty.` : `No ${nounOf(s)} holds gold.`;
-    return `Exactly ${k} ${nn} ${liars ? (one ? "is empty" : "are empty") : one ? "holds gold" : "hold gold"}.`;
+    return `${some} ${k} ${nn} ${liars ? (one ? "is empty" : "are empty") : one ? "holds gold" : "hold gold"}.`;
   }
   if (k === 0) return liars ? "None of these signs is false." : "None of these signs is true.";
-  return `Exactly ${k} of these signs ${one ? "is" : "are"} ${liars ? "false" : "true"}.`;
+  return `${some} ${k} of these signs ${one ? "is" : "are"} ${liars ? "false" : "true"}.`;
 }
 
 /** prizeWords words a statement of where the prize is, as its item says it. */
@@ -422,18 +519,156 @@ function neighbourWords(s: SignsScene, g: Group): string {
   }
 }
 
-/** wordsOf words a statement the way its item says it, as the picture writes it. */
-export function wordsOf(s: SignsScene, says: Says): string {
+const ordinals = ["first", "second", "third", "fourth", "fifth"] as const;
+
+/** isSpeaker tells whether a racer is the one who speaks, who says "I". */
+const isSpeaker = (s: SignsScene, of: string, i: number | undefined) =>
+  i !== undefined && lookOf(s) === "people" && s.items[i]!.label === of;
+
+function placeWords(
+  s: SignsScene,
+  says: { place: number; of: string; not?: true },
+  i: number | undefined,
+): string {
+  const who = isSpeaker(s, says.of, i) ? "I" : says.of;
+  return `${who} was ${says.not ? "not " : ""}${ordinals[says.place - 1]}.`;
+}
+
+/** isLabel tells whether a statement of what another is names it by its label, not by a place. */
+const isLabel = (of: string) => !(places as readonly string[]).includes(of);
+
+/** isNot tells whether a sentence of the prize says where it is not. */
+const isNot = (x: { prize: Where }) => x.prize === "not-here" || x.prize === "not-in";
+
+/** onePrize joins two sentences of the prize, "in box 2 or in box 3"; people have one short form for each. */
+function onePrize(
+  s: SignsScene,
+  a: { prize: Where; at?: string },
+  b: { prize: Where; at?: string },
+  by: "and" | "or",
+): string | undefined {
+  const p = `the ${prizeWord(s)}`;
+  if (lookOf(s) === "people") {
+    if (by === "or" && a.prize === "in" && b.prize === "in") return `${a.at} or ${b.at} has ${p}.`;
+    if (by === "and" && a.prize === "not-in" && b.prize === "not-in")
+      return `Neither ${a.at} nor ${b.at} has ${p}.`;
+    return undefined;
+  }
+  // "not here or in box 3" could be read as neither, so such a pair keeps two whole sentences.
+  if (isNot(a) && !isNot(b)) return undefined;
+  const head = `${capital(p)} is `;
+  const where = (x: { prize: Where; at?: string }) => prizeWords(s, x).slice(head.length, -1);
+  return `${head}${where(a)} ${by} ${where(b)}.`;
+}
+
+/** oneIs joins two sentences that two others, by their labels, are both the same: "Ola and Pia are liars." */
+function oneIs(s: SignsScene, knight: boolean, a: string, b: string, by: "and" | "or"): string {
+  const both = by === "and";
+  if (lookOf(s) === "people") {
+    const who = `${a} ${by} ${b}`;
+    if (isPrizeRule(s.rule)) {
+      if (knight) return `${who} ${both ? "tell" : "tells"} the truth.`;
+      return `${who} ${both ? "are" : "is"} lying.`;
+    }
+    const what = knight ? "knight" : "liar";
+    return `${who} ${both ? `are ${what}s` : `is a ${what}`}.`;
+  }
+  const noun = nounOf(s);
+  if (s.rule === "gold") {
+    if (both)
+      return `${capital(nounOf(s, true))} ${a} and ${b} ${knight ? "hold gold" : "are empty"}.`;
+    return `${capital(noun)} ${a} or ${noun} ${b} ${knight ? "holds gold" : "is empty"}.`;
+  }
+  const what = knight ? "true" : "false";
+  return `The ${both ? "signs" : "sign"} on ${noun} ${a} ${by} ${noun} ${b} ${both ? "are" : "is"} ${what}.`;
+}
+
+/** onePlace joins two sentences of a race that share the racer or the place: "Zip was first or second." */
+function onePlace(
+  s: SignsScene,
+  a: { place: number; of: string; not?: true },
+  b: { place: number; of: string; not?: true },
+  by: "and" | "or",
+  i: number | undefined,
+): string | undefined {
+  if (a.not !== b.not) return undefined;
+  if (a.of === b.of) {
+    const not = a.not ? "not " : "";
+    return `${placeWords(s, a, i).slice(0, -1)} ${by} ${not}${ordinals[b.place - 1]}.`;
+  }
+  if (a.place !== b.place || isSpeaker(s, a.of, i) || isSpeaker(s, b.of, i)) return undefined;
+  const at = `was ${ordinals[a.place - 1]}`;
+  if (by === "or" && !a.not) return `${a.of} or ${b.of} ${at}.`;
+  if (by === "and" && a.not) return `Neither ${a.of} nor ${b.of} ${at}.`;
+  return undefined;
+}
+
+/** opensWithName tells whether the words of a sentence open with a name, whose capital they keep. */
+function opensWithName(s: SignsScene, x: Sentence): boolean {
+  if ("place" in x) return true;
+  if (lookOf(s) !== "people") return false;
+  if ("prize" in x) return x.prize === "in" || x.prize === "not-in";
+  return "is" in x && isLabel(x.of);
+}
+
+/** joinedWords words two sentences joined: in one short sentence where their parts are alike, else one after the other. */
+function joinedWords(
+  s: SignsScene,
+  [a, b]: [Sentence, Sentence],
+  by: "and" | "or",
+  i: number | undefined,
+): string {
+  let short: string | undefined;
+  if ("prize" in a && "prize" in b) short = onePrize(s, a, b, by);
+  else if ("is" in a && "is" in b && a.is === b.is) {
+    const knight = a.is === "knight";
+    if (isLabel(a.of) && isLabel(b.of)) short = oneIs(s, knight, a.of, b.of, by);
+  } else if ("place" in a && "place" in b) short = onePlace(s, a, b, by, i);
+  if (short) return short;
+  const second = wordsOf(s, b, i);
+  const keeps = opensWithName(s, b) || second.startsWith("I ");
+  return `${wordsOf(s, a, i).slice(0, -1)}, ${by} ${keeps ? second : lowered(second)}`;
+}
+
+const lowered = (words: string) => `${words[0]!.toLowerCase()}${words.slice(1)}`;
+
+/** wordsOf words a statement the way item i says it, as the picture writes it. */
+export function wordsOf(s: SignsScene, says: Says, i?: number): string {
   if ("prize" in says) return prizeWords(s, says);
   if ("is" in says) return isWords(s, says);
   if ("neighbours" in says) return neighbourWords(s, says.neighbours);
-  if ("liars" in says) return countWords(s, says.liars, true);
-  return countWords(s, says.knights, false);
+  if ("place" in says) return placeWords(s, says, i);
+  const joined = joinedOf(says);
+  if (joined) return joinedWords(s, joined.two, joined.by, i);
+  const count = says as { liars: number; least?: true } | { knights: number; least?: true };
+  if ("liars" in count) return countWords(s, count.liars, true, count.least);
+  return countWords(s, count.knights, false, count.least);
 }
 
-/** ruleWords words the rule, and where the prize is hidden. */
+/** raceRule words who tells the truth where racers are named too, so that no "them" means the racers. */
+function raceRule(rule: Rule): string {
+  switch (rule) {
+    case "one-true":
+      return "Exactly one speaker tells the truth.";
+    case "one-false":
+      return "Exactly one speaker is lying.";
+    case "all-false":
+      return "Every speaker is lying.";
+    case "half-true":
+      return "Each speaker says two things: one is true, one is false.";
+    default:
+      return "Each speaker is a knight, who always tells the truth, or a liar, who always lies.";
+  }
+}
+
+/** ruleWords words the rule, and where the prize is hidden or who races. */
 function ruleWords(s: SignsScene): string {
   const people = lookOf(s) === "people";
+  if (s.racers) {
+    const race = `${listOf(s.racers)} took places 1 to ${s.racers.length} in some order.`;
+    const { racers: _, ...rest } = s;
+    return `${race} ${people ? raceRule(s.rule) : ruleWords(rest)}`;
+  }
   const hide =
     s.prize === undefined
       ? ""
@@ -451,6 +686,8 @@ function ruleWords(s: SignsScene): string {
       return `${hide}${people ? "Every one of them is lying." : "Every sign is false."}`;
     case "knights-liars":
       return `${hide}Each is a knight, who always tells the truth, or a liar, who always lies.`;
+    case "half-true":
+      return `${hide}Each ${people ? "one" : "sign"} says two things: one is true, one is false.`;
     default:
       return `A ${nounOf(s)} with gold has a true sign; an empty one has a false sign.`;
   }
@@ -460,7 +697,61 @@ function ruleWords(s: SignsScene): string {
 
 type Ctx = { s: SignsScene; labels: string[]; i: number | undefined };
 
+/** checkTwo reads two different sentences, each by read, at the paths of a list. */
+function checkTwo(
+  value: unknown,
+  path: string,
+  problems: Problems,
+  ctx: Ctx,
+  read: (x: unknown, at: string) => void,
+): void {
+  const before = problems.length;
+  list(value, path, problems, 2, 2).forEach((x, j) => {
+    read(x, `${path}[${j}]`);
+  });
+  if (problems.length > before) return;
+  const [a, b] = value as [Sentence, Sentence];
+  if (wordsOf(ctx.s, a, ctx.i) === wordsOf(ctx.s, b, ctx.i))
+    problems.push(`${path}: the two sentences say the same; give two different ones`);
+}
+
+/** checkPair reads the two sentences an item says under half-true. */
+function checkPair(value: unknown, path: string, problems: Problems, ctx: Ctx): void {
+  if (!Array.isArray(value)) {
+    problems.push(
+      `${path}: under the rule half-true each says two sentences; give a list of two, as [{"prize": "here"}, {"prize": "in", "at": "B"}]`,
+    );
+    return;
+  }
+  checkTwo(value, path, problems, ctx, (x, at) => {
+    if (isObj(x) && x.prize === undefined && x.place === undefined)
+      problems.push(`${at}: under the rule half-true a sentence is of the prize or of a place`);
+    else checkSentence(x, at, problems, ctx);
+  });
+}
+
+/** checkSays reads a statement: a sentence, or two joined by and or by or. */
 function checkSays(value: unknown, path: string, problems: Problems, ctx: Ctx): void {
+  const by = isObj(value)
+    ? (["and", "or"] as const).find((h) => value[h] !== undefined)
+    : undefined;
+  if (Array.isArray(value))
+    problems.push(
+      `${path}: only under the rule half-true does one say two sentences; join them by and or or`,
+    );
+  if (!isObj(value) || by === undefined) {
+    if (!Array.isArray(value)) checkSentence(value, path, problems, ctx);
+    return;
+  }
+  only(value, [by], path, problems, "two sentences joined");
+  checkTwo(value[by], `${path}.${by}`, problems, ctx, (x, at) => {
+    if (isObj(x) && (x.and !== undefined || x.or !== undefined))
+      problems.push(`${at}: is joined itself; join two plain sentences`);
+    else checkSentence(x, at, problems, ctx);
+  });
+}
+
+function checkSentence(value: unknown, path: string, problems: Problems, ctx: Ctx): void {
   const { s, labels, i } = ctx;
   const layout = layoutOf(s);
   if (!isObj(value)) {
@@ -469,11 +760,11 @@ function checkSays(value: unknown, path: string, problems: Problems, ctx: Ctx): 
     );
     return;
   }
-  const heads = ["prize", "is", "neighbours", "liars", "knights"].filter(
+  const heads = ["prize", "is", "neighbours", "liars", "knights", "place"].filter(
     (h) => value[h] !== undefined,
   );
   if (heads.length !== 1) {
-    problems.push(`${path}: must hold one of prize, is, neighbours, liars or knights`);
+    problems.push(`${path}: must hold one of prize, is, neighbours, liars, knights or place`);
     return;
   }
   const head = heads[0]!;
@@ -543,10 +834,45 @@ function checkSays(value: unknown, path: string, problems: Problems, ctx: Ctx): 
       if (value.neighbours === "mixed" && layout !== "ring")
         problems.push(`${path}.neighbours: mixed needs two neighbours each, round a ring`);
       return;
+    case "place": {
+      only(value, ["place", "of", "not"], path, problems, "a statement of a place in the race");
+      if (value.not !== undefined && value.not !== true)
+        problems.push(`${path}.not: must be true, or left out`);
+      if (!s.racers) {
+        problems.push(`${path}.place: there is no race; give the scene racers`);
+        return;
+      }
+      int(value.place, `${path}.place`, problems, 1, s.racers.length);
+      if (!s.racers.includes(value.of as string))
+        problems.push(`${path}.of: must be one of the racers: ${s.racers.join(", ")}`);
+      return;
+    }
     default:
-      only(value, [head], path, problems, "a statement of a count");
-      int(value[head], `${path}.${head}`, problems, 0, s.items.length);
+      only(value, [head, "least"], path, problems, "a statement of a count");
+      if (value.least !== undefined && value.least !== true)
+        problems.push(`${path}.least: must be true, or left out`);
+      int(value[head], `${path}.${head}`, problems, value.least ? 1 : 0, s.items.length);
   }
+}
+
+/** checkRacers reads the names of the racers, and refuses what a race does not go with. */
+function checkRacers(scene: Obj, problems: Problems): void {
+  const names: unknown[] = [];
+  list(scene.racers, "racers", problems, 3, 5).forEach((name, j) => {
+    const before = problems.length;
+    text(name, `racers[${j}]`, problems, racerMost);
+    // A sentence opens with the name, and "I was first" is what a speaker who races says.
+    if (problems.length === before && (name === "I" || !/^[A-Z][a-z]*$/.test(name as string)))
+      problems.push(
+        `racers[${j}]: a name is one word that starts with a capital, as "Zip", and not "I"`,
+      );
+    if (names.includes(name)) problems.push(`racers[${j}]: ${String(name)} races already`);
+    names.push(name);
+  });
+  if (scene.prize !== undefined) problems.push("racers: a scene has a prize or a race, not both");
+  if (scene.rule === "gold") problems.push("racers: the rule gold is of gold, not of a race");
+  if (scene.all !== undefined)
+    problems.push("racers: in a race each says a statement of its own; leave all out");
 }
 
 function checkItems(scene: Obj, problems: Problems): string[] {
@@ -615,7 +941,7 @@ function wrapped(words: string, width: number, size: number, whole = false): str
 }
 
 /**
- * Plan is the picture laid out: each column's width, the lines of every sign, the banner's lines.
+ * Plan is the picture laid out: each column's width, the words of every sign, the banner's lines.
  * boards is how wide each sign's place is and where its middle stands, from the left of the items.
  */
 type Plan = {
@@ -625,12 +951,23 @@ type Plan = {
   cell: number;
   columns: number;
   rows: number;
-  signs: string[][];
+  signs: Sign[];
+  /** How high the signs of each line of the picture are, in lines of words. */
   plates: number[];
+  /** The most lines a sign holds. */
+  lines: number;
   banner: string[];
   width: number;
   ring?: { r: number; card: string[]; labelR: number };
 };
+
+/** Sign is what a sign or a bubble says, laid out: the lines of its sentence, or of each of its two. */
+type Sign = string[][];
+
+/** Half a line parts the two sentences of a sign. */
+const signTall = (sign: Sign) => sign.flat().length + (sign.length - 1) / 2;
+/** A sign with two sentences, or with two joined, may hold so many lines more. */
+const longLines = 4;
 
 /**
  * nameAt says how far from the middle of a ring of radius r a person's name stands, at angle a, and
@@ -653,7 +990,7 @@ function planOf(s: SignsScene, tongue: Tongue = english): Plan {
     .map((setting) => planIn(s, tongue, setting))
     .filter((plan) => misfits(plan).length === 0);
   return (
-    plans.slice(0, closeSettings).find((plan) => !plan.signs.some(isLonely)) ??
+    plans.slice(0, closeSettings).find((plan) => !plan.signs.flat().some(isLonely)) ??
     plans[0] ??
     planIn(s, tongue, wideSetting)
   );
@@ -662,7 +999,7 @@ function planOf(s: SignsScene, tongue: Tongue = english): Plan {
 /** planIn lays the picture out in a look. */
 function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
   const ru = tongue.lang === "ru";
-  const say = (x: Says) => (ru ? wordsRu(s, x, tongue) : wordsOf(s, x));
+  const say = (x: Says, i?: number) => (ru ? wordsRu(s, x, tongue, i) : wordsOf(s, x, i));
   const wrap = ru ? wrappedRu : wrapped;
   const rule = ru ? ruleRu(s, tongue) : ruleWords(s);
   const layout = layoutOf(s);
@@ -673,7 +1010,12 @@ function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
     const labelR = r + peopleSize / 2 + 18;
     // The card in the middle keeps its corners clear of the people: as wide as three lines let it.
     const room = r - peopleSize / 2 - 10;
-    const card = wrap(say(s.all!), 2 * Math.sqrt(room ** 2 - 47 ** 2) - 24, 15);
+    const cardOf = (lines: number) =>
+      wrap(say(s.all!), 2 * Math.sqrt(room ** 2 - (cardTall(lines) / 2) ** 2) - 24, 15);
+    // Two sentences joined take up to six lines, on a narrower card; a ring's words name no one, so
+    // none are longer.
+    const tall = joinedOf(s.all!) ? [3, 4, 5].find((lines) => cardOf(lines).length <= lines) : 3;
+    const card = cardOf(tall ?? 6);
     const sides = s.items.map(
       (item, i) => nameAt(r, labelR, ringAngle(i, k), tongue.own(item.label)).side,
     );
@@ -688,6 +1030,7 @@ function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
       rows: 1,
       signs: [],
       plates: [],
+      lines: 0,
       banner,
       width,
       ring: { r, card, labelR },
@@ -706,24 +1049,30 @@ function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
   });
   const whole = setting !== wideSetting;
   const signs = s.items.map((_, i) =>
-    wrap(say(saysOf(s, i)), boards[i]!.w - 26, setting.sign, whole),
+    statementsOf(s, i).map((x) => wrap(say(x, i), boards[i]!.w - 26, setting.sign, whole)),
   );
+  const long = s.items.some((_, i) => {
+    const [first, second] = statementsOf(s, i);
+    return second !== undefined || joinedOf(first!) !== undefined;
+  });
+  const lines = setting.lines + (long ? longLines : 0);
   const lineOf = (i: number) => (staggered ? i % 2 : Math.floor(i / columns));
   const plates = Array.from({ length: staggered ? 2 : rows }, (_, r) =>
-    Math.max(...signs.filter((_l, i) => lineOf(i) === r).map((l) => l.length)),
+    Math.max(...signs.filter((_l, i) => lineOf(i) === r).map(signTall)),
   );
   const width = Math.max(cell * columns, 300);
   const banner = wrap(rule, width - 24 - prizeRoom, setting.banner);
-  return { setting, staggered, boards, cell, columns, rows, signs, plates, banner, width };
+  return { setting, staggered, boards, cell, columns, rows, signs, plates, lines, banner, width };
 }
 
 /** misfits lists the signs whose words do not fit their board. */
 function misfits(plan: Plan): string[] {
   const out: string[] = [];
-  plan.signs.forEach((lines, i) => {
+  plan.signs.forEach((sign, i) => {
+    const lines = sign.flat();
     const widest = Math.max(...lines.map((l) => textWidth(l, plan.setting.sign)));
     const { w } = plan.boards[i]!;
-    if (lines.length > plan.setting.lines || widest > w - 26)
+    if (lines.length > plan.lines || widest > w - 26)
       out.push(
         `items[${i}].says: its words do not fit a sign ${w} px wide; use fewer in a row or a shorter label`,
       );
@@ -848,7 +1197,7 @@ function drawContainer(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top
 
 const cardWidth = (card: readonly string[], head: string) =>
   Math.max(textWidth(head, 14), ...card.map((l) => textWidth(l, 15))) + 24;
-const cardHeight = (card: readonly string[]) => card.length * 20 + 34;
+const cardTall = (lines: number) => lines * 20 + 34;
 
 /** drawPerson draws one who speaks: a disc, coloured if the item has a fill, with the thing on it. */
 function drawPerson(pen: Pen, item: SignsItem, cx: number, cy: number): void {
@@ -864,13 +1213,13 @@ function drawPerson(pen: Pen, item: SignsItem, cx: number, cy: number): void {
 }
 
 /**
- * drawPlate draws a sign's board with its lines, its top left at x, top, and its post to the item at
+ * drawPlate draws a sign's board with its words, its top left at x, top, and its post to the item at
  * to, or a bubble's tail for people: to.y is under a sign that stands over its item, over one that
  * stands under it.
  */
 function drawPlate(
   pen: Pen,
-  lines: readonly string[],
+  sign: Sign,
   setting: Setting,
   x: number,
   top: number,
@@ -915,9 +1264,14 @@ function drawPlate(
       "stroke-width": outline,
       "stroke-linejoin": "round",
     });
-  const first = top + (h - (lines.length - 1) * setting.gap) / 2;
-  lines.forEach((l, j) => {
-    pen.text(x + w / 2, first + j * setting.gap, l, { size: setting.sign, weight: 600 });
+  const first = top + (h - (signTall(sign) - 1) * setting.gap) / 2;
+  let above = 0;
+  sign.forEach((lines, part) => {
+    lines.forEach((l, j) => {
+      const at = first + (above + part / 2 + j) * setting.gap;
+      pen.text(x + w / 2, at, l, { size: setting.sign, weight: 600 });
+    });
+    above += lines.length;
   });
   pen.add("</g>");
 }
@@ -1017,7 +1371,7 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       "stroke-width": 2,
       "stroke-dasharray": "6 6",
     });
-    const ch = cardHeight(card);
+    const ch = cardTall(card.length);
     const cw = cardWidth(card, head);
     pen.add('<g class="sign">');
     pen.el("rect", {
@@ -1115,23 +1469,42 @@ function sayLayout(s: SignsScene): string {
   return `${head} in ${rows} rows of ${c}. ${lines.join(" ")}`;
 }
 
-function sayStatements(s: SignsScene): string[] {
-  if (s.all) return [`Each one says: "${wordsOf(s, s.all)}"`];
-  return s.items.map((item) =>
-    lookOf(s) === "people"
-      ? `${item.label} says: "${wordsOf(s, item.says!)}"`
-      : `The sign on ${itemName(s, item.label)} says: "${wordsOf(s, item.says!)}"`,
+/** spokenOf tells whether a sentence of another sign speaks of the sign of an item by its label. */
+function spokenOf(s: SignsScene, label: string): boolean {
+  return sentencesOf(s).some((x) => "is" in x && x.of === label);
+}
+
+/**
+ * fromThisOne words a sign that says "the box below" as "the box below this one". Where another sign
+ * speaks of it, whoever hears the words takes "below" from that other sign, as nobody who sees the
+ * signs does.
+ */
+function fromThisOne(s: SignsScene, item: SignsItem, said: string): string {
+  if (!spokenOf(s, item.label)) return said;
+  return said.replaceAll(
+    new RegExp(`\\b(${nounOf(s)}|sign) (above|below)\\b`, "g"),
+    "$1 $2 this one",
   );
 }
 
+function sayStatements(s: SignsScene): string[] {
+  if (s.all) return [`Each one says: "${wordsOf(s, s.all)}"`];
+  return s.items.map((item, i) => {
+    const said = statementsOf(s, i)
+      .map((x) => wordsOf(s, x, i))
+      .join(" ");
+    return lookOf(s) === "people"
+      ? `${item.label} says: "${said}"`
+      : `The sign on ${itemName(s, item.label)} says: "${fromThisOne(s, item, said)}"`;
+  });
+}
+
 function usesNeighbours(s: SignsScene): boolean {
-  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
-  return all.some((x) => "neighbours" in x || ("prize" in x && x.prize === "next"));
+  return sentencesOf(s).some((x) => "neighbours" in x || ("prize" in x && x.prize === "next"));
 }
 
 function usesSides(s: SignsScene): boolean {
-  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
-  return all.some(
+  return sentencesOf(s).some(
     (x) =>
       ("prize" in x && (x.prize === "left" || x.prize === "right")) ||
       ("is" in x && (x.of === "left" || x.of === "right")),
@@ -1145,7 +1518,7 @@ function usesSides(s: SignsScene): boolean {
  * their own: released pictures have it, and their words never change.
  */
 function saySides(s: SignsScene): string {
-  const all = s.all ? [s.all] : s.items.map((it) => it.says!);
+  const all = sentencesOf(s);
   const sides = ["left", "right"] as const;
   const near = sides.filter((d) => all.some((x) => "is" in x && x.of === d));
   const far = sides.filter((d) => all.some((x) => "prize" in x && x.prize === d));
@@ -1274,7 +1647,9 @@ const knightRu = noun("m", "рыцарь", "рыцаря", "рыцарей", "р
 const personRu = noun("m", "человек", "человека", "человек", "люди");
 const animalRu = noun("n", "животное", "животных", "животных", "животные");
 const heroRu = noun("m", "герой", "героя", "героев", "герои");
-const hiddenRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
+const hiddenOneRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
+/** hiddenRu agrees with the thing hidden: a noun of the plural alone, as "песочные часы", takes the plural. */
+const hiddenRu = (p: Noun) => (p.one === p.pl && p.one !== p.few ? "спрятаны" : hiddenOneRu[p.g]);
 
 const spotOf = (s: SignsScene) => spotsRu[lookOf(s) as Exclude<Look, "people">];
 const goldOf = (s: SignsScene) => goldRu[lookOf(s) as "boxes" | "chests"];
@@ -1441,42 +1816,172 @@ function neighbourWordsRu(s: SignsScene, g: Group): string {
   }
 }
 
-function countWordsRu(s: SignsScene, k: number, liars: boolean): string {
+function countWordsRu(s: SignsScene, k: number, liars: boolean, least = false): string {
+  const some = least ? "хотя бы" : "ровно";
   if (lookOf(s) === "people") {
     if (k === 0) return `Среди нас нет ${liars ? liarRu.many : knightRu.many}.`;
-    return `Среди нас ровно ${counted(k, liars ? liarRu : knightRu)}.`;
+    return `Среди нас ${some} ${counted(k, liars ? liarRu : knightRu)}.`;
   }
   if (s.rule === "gold") {
     const b = spotOf(s);
     const g = goldOf(s);
     if (k === 0) return liars ? `Пустых ${b.noun.many} нет.` : `${g.none} нет золота.`;
     return liars
-      ? `Ровно ${counted(k, b.noun)} ${plural(k, g.empty, "пустые", "пустые")}.`
-      : `Золото ровно в ${k} ${plural(k, g.inOne, g.inMany, g.inMany)}.`;
+      ? `${capital(some)} ${counted(k, b.noun)} ${plural(k, g.empty, "пустые", "пустые")}.`
+      : `Золото ${some} в ${k} ${plural(k, g.inOne, g.inMany, g.inMany)}.`;
   }
   if (k === 0) return `Среди этих надписей нет ${liars ? "неверных" : "верных"}.`;
   const yes = plural(k, right(!liars), `${liars ? "не" : ""}верны`, `${liars ? "не" : ""}верны`);
-  return `Ровно ${k} из этих надписей ${yes}.`;
+  return `${capital(some)} ${k} из этих надписей ${yes}.`;
 }
 
-/** wordsRu words a statement in Russian, the way its item says it. */
-export function wordsRu(s: SignsScene, says: Says, tongue: Tongue): string {
+const ordinalsRu = ["первом", "втором", "третьем", "четвёртом", "пятом"] as const;
+
+/** placeWordsRu says that a racer had a place in the present, which asks no gender of a name. */
+function placeWordsRu(
+  s: SignsScene,
+  says: { place: number; of: string; not?: true },
+  tongue: Tongue,
+  i: number | undefined,
+): string {
+  const who = isSpeaker(s, says.of, i) ? "Я" : tongue.own(says.of);
+  return `${who} ${says.not ? "не " : ""}на ${ordinalsRu[says.place - 1]} месте.`;
+}
+
+/** onePrizeRu joins two sentences of the prize: «Приз в коробке 2 или в коробке 3.» */
+function onePrizeRu(
+  s: SignsScene,
+  a: { prize: Where; at?: string },
+  b: { prize: Where; at?: string },
+  and: string,
+  tongue: Tongue,
+): string | undefined {
+  if (isNot(a) && !isNot(b)) return undefined;
+  const head = `${capital(prizeRuOf(s, tongue).one)} `;
+  const where = (x: { prize: Where; at?: string }) =>
+    prizeWordsRu(s, x, tongue).slice(head.length, -1);
+  const first = where(a);
+  return `${head}${first}${first.includes(",") ? "," : ""} ${and} ${where(b)}.`;
+}
+
+/** oneIsRu joins two sentences that two others, by their labels, are both the same: «Ола и Пия — лжецы.» */
+function oneIsRu(
+  s: SignsScene,
+  knight: boolean,
+  [a, b]: [string, string],
+  both: boolean,
+  tongue: Tongue,
+): string {
+  const and = both ? "и" : "или";
+  const A = tongue.own(a);
+  const B = tongue.own(b);
+  if (lookOf(s) === "people") {
+    if (isPrizeRule(s.rule)) {
+      const say = both ? ["говорят правду", "лгут"] : ["говорит правду", "лжёт"];
+      return `${A} ${and} ${B} ${say[knight ? 0 : 1]}.`;
+    }
+    const what = knight ? knightRu : liarRu;
+    return `${A} ${and} ${B} — ${both ? what.pl : what.one}.`;
+  }
+  const spot = spotOf(s);
+  if (s.rule === "gold") {
+    if (knight) return `${capital(spot.at)} ${A} ${and} ${spot.at} ${B} золото.`;
+    if (both) return `${capital(spot.noun.pl)} ${A} и ${B} пустые.`;
+    return `${capital(spot.noun.one)} ${A} или ${spot.noun.one} ${B} ${goldOf(s).empty}.`;
+  }
+  const what = both ? (knight ? "верны" : "неверны") : right(knight);
+  return `${both ? "Надписи" : "Надпись"} ${spot.on} ${A} ${and} ${spot.on} ${B} ${what}.`;
+}
+
+/** onePlaceRu joins two sentences of a race that share the racer or the place. */
+function onePlaceRu(
+  s: SignsScene,
+  a: { place: number; of: string; not?: true },
+  b: { place: number; of: string; not?: true },
+  both: boolean,
+  tongue: Tongue,
+  i: number | undefined,
+): string | undefined {
+  if (a.not !== b.not) return undefined;
+  const and = both ? "и" : "или";
+  const at = (x: { place: number }) => `на ${ordinalsRu[x.place - 1]}`;
+  const not = a.not ? "не " : "";
+  if (a.of === b.of) {
+    const who = isSpeaker(s, a.of, i) ? "Я" : tongue.own(a.of);
+    return `${who} ${not}${at(a)} ${and} ${not}${at(b)} месте.`;
+  }
+  if (a.place !== b.place || isSpeaker(s, a.of, i) || isSpeaker(s, b.of, i)) return undefined;
+  if (both !== (a.not === true)) return undefined;
+  return `${capital(at(a))} месте ${not}${tongue.own(a.of)} ${and} ${not}${tongue.own(b.of)}.`;
+}
+
+/** joinedWordsRu words two sentences joined in Russian, as joinedWords does in English. */
+function joinedWordsRu(
+  s: SignsScene,
+  [a, b]: [Sentence, Sentence],
+  by: "and" | "or",
+  tongue: Tongue,
+  i: number | undefined,
+): string {
+  const both = by === "and";
+  const and = both ? "и" : "или";
+  let short: string | undefined;
+  if ("prize" in a && "prize" in b) short = onePrizeRu(s, a, b, and, tongue);
+  else if ("is" in a && "is" in b && a.is === b.is) {
+    if (isLabel(a.of) && isLabel(b.of))
+      short = oneIsRu(s, a.is === "knight", [a.of, b.of], both, tongue);
+  } else if ("place" in a && "place" in b) short = onePlaceRu(s, a, b, both, tongue, i);
+  if (short) return short;
+  const second = wordsRu(s, b, tongue, i);
+  // A sentence of the prize opens with the prize in Russian, never with a name, and «я» is small.
+  const named = !("prize" in b) && opensWithName(s, b) && !second.startsWith("Я ");
+  return `${wordsRu(s, a, tongue, i).slice(0, -1)}, ${and} ${named ? second : lowered(second)}`;
+}
+
+/** wordsRu words a statement in Russian, the way item i says it. */
+export function wordsRu(s: SignsScene, says: Says, tongue: Tongue, i?: number): string {
   if ("prize" in says) return prizeWordsRu(s, says, tongue);
   if ("is" in says) return isWordsRu(s, says, tongue);
   if ("neighbours" in says) return neighbourWordsRu(s, says.neighbours);
-  if ("liars" in says) return countWordsRu(s, says.liars, true);
-  return countWordsRu(s, says.knights, false);
+  if ("place" in says) return placeWordsRu(s, says, tongue, i);
+  const joined = joinedOf(says);
+  if (joined) return joinedWordsRu(s, joined.two, joined.by, tongue, i);
+  const count = says as { liars: number; least?: true } | { knights: number; least?: true };
+  if ("liars" in count) return countWordsRu(s, count.liars, true, count.least);
+  return countWordsRu(s, count.knights, false, count.least);
+}
+
+/** raceRuleRu words who tells the truth where racers are named too, as raceRule does. */
+function raceRuleRu(rule: Rule): string {
+  switch (rule) {
+    case "one-true":
+      return "Из тех, кто говорит, ровно один говорит правду.";
+    case "one-false":
+      return "Из тех, кто говорит, ровно один лжёт.";
+    case "all-false":
+      return "Все, кто говорит, лгут.";
+    case "half-true":
+      return "У каждого, кто говорит, две фразы: одна верна, другая нет.";
+    default:
+      return "Каждый, кто говорит, — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт.";
+  }
 }
 
 function ruleRu(s: SignsScene, tongue: Tongue): string {
   const people = lookOf(s) === "people";
+  if (s.racers) {
+    const { racers, ...rest } = s;
+    const names = listRu(racers.map((name) => tongue.own(name)));
+    const race = `${names} заняли места с 1 по ${racers.length} в каком-то порядке.`;
+    return `${race} ${people ? raceRuleRu(s.rule) : ruleRu(rest, tongue)}`;
+  }
   const p = prizeRuOf(s, tongue);
   const hide =
     s.prize === undefined
       ? ""
       : people
         ? `У кого-то из них ${p.one}. `
-        : `${spotOf(s).one} ${hiddenRu[p.g]} ${p.one}. `;
+        : `${spotOf(s).one} ${hiddenRu(p)} ${p.one}. `;
   switch (s.rule) {
     case "one-true":
       return `${hide}${people ? "Ровно один из них говорит правду." : "Ровно одна надпись верна."}`;
@@ -1486,6 +1991,8 @@ function ruleRu(s: SignsScene, tongue: Tongue): string {
       return `${hide}${people ? "Все они лгут." : "Все надписи неверны."}`;
     case "knights-liars":
       return `${hide}Каждый из них — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт.`;
+    case "half-true":
+      return `${hide}${people ? "Каждый говорит две фразы" : "В каждой надписи две фразы"}: одна верна, другая нет.`;
     default:
       return goldOf(s).rule;
   }
@@ -1543,13 +2050,16 @@ function sayLayoutRu(s: SignsScene, tongue: Tongue): string {
 }
 
 function describeRu(s: SignsScene, tongue: Tongue): string {
-  const quoted = (says: Says) => `«${wordsRu(s, says, tongue).replace(/\.$/, "")}».`;
+  const quoted = (says: readonly Says[], i?: number) => {
+    const words = says.map((x) => wordsRu(s, x, tongue, i)).join(" ");
+    return `«${words.replace(/\.$/, "")}».`;
+  };
   const said = s.all
-    ? [`Каждый говорит: ${quoted(s.all)}`]
-    : s.items.map((item) =>
+    ? [`Каждый говорит: ${quoted([s.all])}`]
+    : s.items.map((item, i) =>
         lookOf(s) === "people"
-          ? `${tongue.own(item.label)} говорит: ${quoted(item.says!)}`
-          : `${capital(spotOf(s).on)} ${tongue.own(item.label)} надпись: ${quoted(item.says!)}`,
+          ? `${tongue.own(item.label)} говорит: ${quoted(statementsOf(s, i), i)}`
+          : `${capital(spotOf(s).on)} ${tongue.own(item.label)} надпись: ${quoted(statementsOf(s, i), i)}`,
       );
   const out = [sayLayoutRu(s, tongue), ruleRu(s, tongue), ...said];
   if (usesSides(s))
@@ -1569,7 +2079,18 @@ function describeRu(s: SignsScene, tongue: Tongue): string {
 
 export const signs: Kind = {
   kind: "signs",
-  members: ["kind", "look", "layout", "columns", "items", "all", "rule", "prize", "facts"],
+  members: [
+    "kind",
+    "look",
+    "layout",
+    "columns",
+    "items",
+    "all",
+    "rule",
+    "prize",
+    "racers",
+    "facts",
+  ],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -1614,6 +2135,15 @@ export const signs: Kind = {
           "prize: knights and liars are people; a prize with signs takes a rule of signs",
         );
     }
+    if (s.racers !== undefined) checkRacers(scene, problems);
+    if (s.rule === "half-true") {
+      if (k > pairsMost)
+        problems.push(
+          `items: under the rule half-true at most ${pairsMost} say two sentences each`,
+        );
+      if (s.all !== undefined)
+        problems.push("all: under the rule half-true each says two sentences of its own");
+    }
     if (problems.length > before) return;
     if (s.all !== undefined) {
       checkSays(s.all, "all", problems, { s, labels, i: undefined });
@@ -1625,7 +2155,10 @@ export const signs: Kind = {
       s.items.forEach((item, i) => {
         if (item.says === undefined)
           problems.push(`items[${i}].says: give what it says, or give all`);
-        else checkSays(item.says, `items[${i}].says`, problems, { s, labels, i });
+        else {
+          const read = s.rule === "half-true" ? checkPair : checkSays;
+          read(item.says, `items[${i}].says`, problems, { s, labels, i });
+        }
       });
     if (problems.length > before) return;
     problems.push(...misfits(planOf(s)));
@@ -1656,6 +2189,7 @@ export const signs: Kind = {
 };
 
 function sayWorld(s: SignsScene, w: World): string {
+  if (s.rule === "half-true") return `the ${prizeWord(s)} in ${s.items[w.prize!]!.label}`;
   const liars = s.items.filter((_, i) => !w.truth[i]).map((it) => it.label);
   const where = w.prize === undefined ? "" : `the ${prizeWord(s)} in ${s.items[w.prize]!.label}, `;
   return `${where}${liars.length === 0 ? "no liars" : `liars ${listOf(liars)}`}`;
@@ -1679,7 +2213,9 @@ function checkFacts(
     else if (!labels.includes(f.prize as string))
       problems.push(`facts.prize: must be the label of an item: ${labels.join(", ")}`);
   }
-  if (f.liars !== undefined)
+  if (f.liars !== undefined && s.rule === "half-true")
+    problems.push("facts.liars: under the rule half-true no one only lies");
+  else if (f.liars !== undefined)
     list(f.liars, "facts.liars", problems, 0, labels.length).forEach((l, i) => {
       if (!labels.includes(l as string) || (f.liars as unknown[]).indexOf(l) !== i)
         problems.push(`facts.liars[${i}]: must be the label of an item, once`);

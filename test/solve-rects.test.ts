@@ -101,6 +101,10 @@ const asked: [number, RectsQuestion, number][] = [
   [16, { ask: "value" }, 24],
   [17, { ask: "outline" }, 72],
   [18, { ask: "outline" }, 36],
+  [19, { ask: "perimeter", of: "whole" }, 96],
+  [20, { ask: "covered", exactly: 0 }, 28],
+  [21, { ask: "value" }, 88],
+  [22, { ask: "value" }, 54],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -209,7 +213,7 @@ test("a question the picture cannot answer is refused with its path", () => {
     [
       four,
       { ask: "volume" },
-      "question.ask: must be one of value, area, perimeter, width, height, covered, outline, largest, smallest",
+      "question.ask: must be one of value, area, perimeter, width, height, covered, outline, largest, smallest, largest-by-perimeter",
     ],
     [four, { ask: "value" }, 'question.ask: value asks the "?" of the picture, and it shows none'],
     [
@@ -293,5 +297,223 @@ test("the facts of a picture are the numbers it shows, never its question", () =
     "outline",
     "largest",
     "smallest",
+    "largest-by-perimeter",
+  ]);
+});
+
+/** n equal strips, one under another, that make a square; the first shows what `more` says. */
+const strips = (n: number, k: number, more: object) => ({
+  kind: "rects",
+  frame: [n, n],
+  parts: Array.from({ length: n }, (_, i) => ({
+    at: [0, i, n, 1],
+    twin: "a",
+    ...(i === 0 ? more : {}),
+  })),
+  whole: { square: true },
+  facts: { widths: Array(n).fill(k), heights: Array(n).fill(k) },
+});
+
+test("a square whole is found from the perimeter of one of its equal strips", () => {
+  const three = strips(3, 3, { perimeter: 24 });
+  assert.deepEqual(prove("rects", three, { ask: "perimeter", of: "whole" }), {
+    proved: true,
+    answer: { number: 36 },
+    reads: [
+      "frame",
+      "whole.square",
+      "parts[0].at",
+      "parts[0].twin",
+      "parts[1].at",
+      "parts[1].twin",
+      "parts[2].at",
+      "parts[2].twin",
+      "parts[0].perimeter",
+    ],
+  });
+  assert.deepEqual(answer(three, { ask: "width", of: "whole" }), { number: 9 });
+  assert.deepEqual(answer(strips(4, 6, { perimeter: 60 }), { ask: "perimeter", of: "whole" }), {
+    number: 96,
+  });
+  assert.equal(
+    prove("rects", { ...three, whole: undefined }, { ask: "perimeter", of: "whole" }).proved,
+    false,
+  );
+  // From the square's area too, and back from the whole to a strip.
+  const bare = strips(3, 3, {});
+  const told = { ...bare, whole: { square: true, area: 81 } };
+  assert.deepEqual(answer(told, { ask: "perimeter", of: 0 }), { number: 24 });
+  const asks = { ...three, whole: { square: true, perimeter: "?" } };
+  assert.deepEqual(answer(asks, { ask: "value" }), { number: 36 });
+  for (const turned of turns({
+    solver: "rects",
+    scene: three,
+    question: { ask: "perimeter", of: "whole" },
+    options: numbers(36, 72, 24, 96, 81),
+    key: 0,
+  }))
+    assert.deepEqual(checkTask(turned), []);
+  // A strip of a square with side s, one of n, has the perimeter 2s + 2s/n and no other.
+  for (let n = 2; n <= 6; n++)
+    for (let k = 1; k <= 5; k++)
+      assert.deepEqual(
+        answer(strips(n, k, { perimeter: 2 * n * k + 2 * k }), { ask: "area", of: "whole" }),
+        { number: (n * k) ** 2 },
+      );
+});
+
+test("a square floor gives its height from its width", () => {
+  const floor = {
+    kind: "rects",
+    frame: [4, 4],
+    overlap: true,
+    parts: [{ at: [1, 1, 2, 2], area: 30 }],
+    marks: [{ from: [0, 0], to: [4, 0], length: 9 }],
+    whole: { square: true },
+    facts: { widths: [2, 3, 3, 1], heights: [2, 2, 3, 2] },
+  };
+  assert.deepEqual(answer(floor, { ask: "covered", exactly: 0 }), { number: 51 });
+  assert.equal(
+    prove("rects", { ...floor, whole: undefined }, { ask: "covered", exactly: 0 }).proved,
+    false,
+  );
+});
+
+/** A carpet 5 by 4 on a floor 8 by 6, or a pool in its path, by the lengths along the outline. */
+const onFloor = (across: number[], down: number[]) => ({
+  kind: "rects",
+  frame: [across.length, down.length],
+  overlap: true,
+  unit: "m",
+  parts: [{ at: [1, 1, across.length - 2, down.length - 2] }],
+  facts: { widths: across, heights: down },
+});
+
+test("one part on a floor leaves the rest of it bare", () => {
+  const across = [1, 1, 1, 1, 1, 1, 1, 1];
+  const carpet = {
+    ...onFloor(across, across.slice(2)),
+    marks: [
+      { from: [0, 6], to: [8, 6], length: 8 },
+      { from: [8, 0], to: [8, 6], length: 6 },
+      { from: [1, 0], to: [6, 0], length: 5 },
+      { from: [0, 1], to: [0, 5], length: 4 },
+    ],
+    parts: [{ at: [1, 1, 5, 4] }],
+  };
+  const bare = prove("rects", carpet, { ask: "covered", exactly: 0 });
+  assert.deepEqual(bare.proved && bare.answer, { number: 28 });
+  assert.deepEqual(unread(rectsSolver.facts(carpet as unknown as RectsScene), bare.reads), []);
+  assert.deepEqual(answer(carpet, { ask: "covered", exactly: 1 }), { number: 20 });
+  const pool = {
+    ...onFloor([1, 10, 1], [1, 6, 1]),
+    marks: [
+      ...[1, 10, 1].map((length, i) => ({ from: [i, 0], to: [i + 1, 0], length })),
+      ...[1, 6, 1].map((length, i) => ({ from: [0, i], to: [0, i + 1], length })),
+    ],
+  };
+  assert.deepEqual(answer(pool, { ask: "covered", exactly: 0 }), { number: 36 });
+  assert.equal(
+    refused(pool, { ask: "covered", least: 2 })[0],
+    "question.least: must be from 1 to 1",
+  );
+});
+
+/** One rectangle with no number, w by h. */
+const fence = (w: number, h: number, more: object = {}) => ({
+  kind: "rects",
+  unit: "m",
+  parts: [{ at: [0, 0, 3, 2], ...more }],
+  facts: { widths: [w - 2, 1, 1], heights: [h - 1, 1] },
+});
+
+test("largest-by-perimeter is what trying every whole side gives", () => {
+  const ask = { ask: "largest-by-perimeter" };
+  assert.deepEqual(prove("rects", fence(10, 5), ask, { perimeter: 30 }), {
+    proved: true,
+    answer: { number: 56 },
+    reads: ["parts[0].at"],
+  });
+  for (const perimeter of [10, 12, 14, 30, 36, 38, 100, 502, 9998, 10000]) {
+    let best = 0;
+    for (let w = 1; 2 * w < perimeter; w++) best = Math.max(best, w * (perimeter / 2 - w));
+    const proof = prove("rects", fence(3, perimeter / 2 - 3), ask, { perimeter });
+    assert.deepEqual(proof.proved && proof.answer, { number: best }, String(perimeter));
+  }
+  const least = {
+    kind: "rects",
+    parts: [{ at: [0, 0, 1, 1] }],
+    facts: { widths: [1], heights: [1] },
+  };
+  assert.deepEqual(rectsSolver.check(ask, { perimeter: 4 }, least as unknown as RectsScene), []);
+  assert.deepEqual(
+    rectsSolver.solve(
+      least as unknown as RectsScene,
+      { ask: "largest-by-perimeter" },
+      { perimeter: 4 },
+    ),
+    { proved: true, answer: { number: 1 }, reads: ["parts[0].at"] },
+  );
+});
+
+test("largest-by-perimeter is refused for any scene but one bare rectangle of that perimeter", () => {
+  const ask = { ask: "largest-by-perimeter" };
+  const cases: [unknown, unknown, string][] = [
+    [fence(10, 5), undefined, 'givens: must tell the perimeter, as {"perimeter": 30}'],
+    [fence(10, 5), {}, "givens.perimeter: must be a whole number"],
+    [fence(10, 5), { perimeter: 2 }, "givens.perimeter: must be from 4 to 10000"],
+    [
+      fence(10, 5),
+      { perimeter: 31 },
+      "givens.perimeter: 31 is odd, and whole sides make an even perimeter",
+    ],
+    [
+      fence(10, 5),
+      { perimeter: 32 },
+      "facts: make a rectangle of perimeter 30, and givens.perimeter is 32",
+    ],
+    [
+      fence(10, 5),
+      { perimeter: 30, area: 5 },
+      "givens.area: not a member of the givens of largest-by-perimeter",
+    ],
+    [
+      fence(10, 5, { area: 50 }),
+      { perimeter: 30 },
+      "parts[0].area: largest-by-perimeter reads a rectangle with no number; leave it out",
+    ],
+    [
+      { ...fence(10, 5), whole: { perimeter: 30 } },
+      { perimeter: 30 },
+      "whole.perimeter: largest-by-perimeter reads a rectangle with no number; leave it out",
+    ],
+    [
+      {
+        ...fence(9, 9),
+        parts: [{ at: [0, 0, 2, 2], square: true }],
+        facts: { widths: [8, 1], heights: [8, 1] },
+      },
+      { perimeter: 36 },
+      "parts[0].square: tells the shape the question asks for; leave it out",
+    ],
+    [
+      steps,
+      { perimeter: 28 },
+      "scene: largest-by-perimeter reads one rectangle, a part with no frame",
+    ],
+    [
+      strip,
+      { perimeter: 26 },
+      "scene: largest-by-perimeter reads one rectangle, a part with no frame",
+    ],
+  ];
+  for (const [scene, givens, problem] of cases)
+    assert.deepEqual(refused(scene, ask, givens), [problem]);
+  assert.equal(
+    refused(fence(10, 5), { ask: "area", of: 0 }, { perimeter: 30 })[0],
+    "givens.perimeter: not a member of the givens of this solver, which takes none",
+  );
+  assert.deepEqual(rectsSolver.check(ask, { perimeter: 30 }, undefined), [
+    "scene: largest-by-perimeter reads a scene of rects, and the task has none",
   ]);
 });

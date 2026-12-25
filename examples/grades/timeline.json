@@ -2,27 +2,27 @@
   {
     "grade": 4,
     "why": "zoo shows: the most one can see, one at a time",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 4,
     "why": "the next bus after reaching the stop at 8:22",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 4,
     "why": "how many clubs are on at a quarter past three",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 4,
     "why": "morning jobs with arrows: which job comes first",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["ordering"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "jobs side by side: the least time until dinner",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks-and-dates"]
   },
   {
     "grade": 5,
@@ -94,5 +94,6 @@
     "why": "a ferry every 25 min all day: how many trips",
     "skills": ["dates-and-timetables"]
   },
-  { "grade": 3, "why": "a bus every 35 minutes: the next one, the wait", "skills": ["clocks"] }
+  { "grade": 3, "why": "a bus every 35 minutes: the next one, the wait", "skills": ["clocks"] },
+  { "grade": 4, "why": "two boats that leave together at first", "skills": ["remainders"] }
 ]

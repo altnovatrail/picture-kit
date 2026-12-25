@@ -2,13 +2,14 @@ import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { adjective, counted, described, listRu, type Noun, noun } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import {
   cardHeight,
   cardWidth,
+  cardWidthLong,
   checkEntry,
   contentOf,
   drawCard,
@@ -56,7 +57,9 @@ import {
  *   from the top-left corner and from the top-right one.
  *
  * sums, one for each line in that order, puts a number (or "?") in a tag at
- * the line's end; null shows none. pool shows number cards below the figure.
+ * the line's end; null shows none. pool shows number cards below the figure,
+ * in one row, or in two when there are more than 9, on a narrow sheet, or more than 6 of numbers of
+ * four digits or more, on any.
  * facts may give every slot's value: the check then proves that the shown
  * numbers agree, that the lines add up to their tags — or, with no sums, all
  * to one sum — and that the open slots take cards of the pool.
@@ -66,7 +69,7 @@ import {
  * in turn: the number in the middle of a side is the sum of the two corners
  * beside it, the last slot standing between the one before it and the first.
  * The corners are drawn as circles and the middles as boxes, whatever slot
- * says; a slot shows a number up to 1000. It takes no sums and no pool, and
+ * says. It takes no sums and no pool, and
  * facts then prove the boxes, not lines of one sum. Without rule the lines
  * add up as above.
  */
@@ -97,9 +100,9 @@ export type MagicScene = {
   facts?: { values: number[] };
 };
 
-const limits = { biggest: 999, chars: 3 };
-/** A box of a ring of neighbours may hold more than the numbers of the other figures. */
-const ringLimits = { biggest: 1000, chars: 3 };
+const limits = { biggest: largestNumber, chars: 5 };
+/** The most a tag says, and the most a box of a ring holds by the facts. */
+const sumMost = 99999;
 /** A circle slot's radius; a box slot is as wide as a circle. */
 const radius = 24;
 /** A cell's side, in a cross or a grid. */
@@ -714,7 +717,7 @@ export const magic: Kind = {
     if (!Array.isArray(scene.slots) || slots.length !== count)
       problems.push(`slots: must hold ${count} entries, one for each place, ${order[shape]}`);
     slots.forEach((e, i) => {
-      checkEntry(e, `slots[${i}]`, problems, typed.rule ? ringLimits : limits);
+      checkEntry(e, `slots[${i}]`, problems, limits);
     });
     if (scene.sums !== undefined) {
       const k = f.lines.length;
@@ -731,16 +734,17 @@ export const magic: Kind = {
             problems.push(`${path}: must be a whole number, null or {"ask": true}`);
           return;
         }
-        int(sum, path, problems, 0, 9999);
+        int(sum, path, problems, 0, sumMost);
       });
     }
     if (scene.pool !== undefined) {
       list(scene.pool, "pool", problems, 1, 12).forEach((card, i) => {
         const path = `pool[${i}]`;
-        if (typeof card === "number") int(card, path, problems, 0, 999);
+        if (typeof card === "number") int(card, path, problems, 0, limits.biggest);
         else if (typeof card !== "string" || card.trim() === "" || card.trim() === "?")
           problems.push(`${path}: must be a whole number or a short text`);
-        else if ([...card].length > 3) problems.push(`${path}: at most 3 characters`);
+        else if ([...card].length > limits.chars)
+          problems.push(`${path}: at most ${limits.chars} characters`);
       });
     }
     if (scene.facts === undefined || problems.length > start) return;
@@ -751,7 +755,7 @@ export const magic: Kind = {
     only(scene.facts, ["values"], "facts", problems);
     const values = list(scene.facts.values, "facts.values", problems, count, count);
     values.forEach((v, i) => {
-      int(v, `facts.values[${i}]`, problems, 0, 9999);
+      int(v, `facts.values[${i}]`, problems, 0, sumMost);
     });
     if (problems.length > start) return;
     const known = values as number[];
@@ -853,23 +857,35 @@ export const magic: Kind = {
       s.slots.forEach((e, i) => {
         drawSlot(sub, e, f.slots[i]!, lookAt(s, i));
       });
+    // The columns of a grid stand closer than the tags of numbers of four digits are wide.
+    const tight =
+      s.shape === "grid" && (s.sums ?? []).some((sum) => typeof sum === "number" && sum > 999);
     s.sums?.forEach((sum, i) => {
       const text = sumText(sum);
       if (text === undefined) return;
-      const w = tagWidth(text);
+      const w = tagWidth(text, tight);
       const at = tagAt(f.lines[i]!, w, sub);
-      drawTag(sub, at.x, at.y, text);
+      drawTag(sub, at.x, at.y, text, tight);
       grow(at.x, at.y, w / 2, tagHeight / 2);
     });
     if (s.pool) {
-      const k = s.pool.length;
-      const step = cardWidth + 10;
+      // Numbers of four digits or more take wider cards, and many of them two rows; on a narrow
+      // sheet so do more short cards than a figure is wide, or its numbers would shrink with them.
+      const long = s.pool.some((card) => plainText(card).length > 3);
+      const w = long ? cardWidthLong : cardWidth;
+      const inRow = long ? 6 : pen.tongue.narrow ? 9 : s.pool.length;
+      const perRow = s.pool.length > inRow ? Math.ceil(s.pool.length / 2) : s.pool.length;
+      const step = w + 10;
       const mid = (box.x0 + box.x1) / 2;
-      const y = box.y1 + 24 + cardHeight / 2;
+      const top = box.y1 + 24 + cardHeight / 2;
       s.pool.forEach((card, i) => {
-        drawCard(sub, mid + (i - (k - 1) / 2) * step, y, plainText(card));
+        const row = Math.floor(i / perRow);
+        const k = Math.min(perRow, s.pool!.length - row * perRow);
+        const x = mid + ((i % perRow) - (k - 1) / 2) * step;
+        const y = top + row * (cardHeight + 10);
+        drawCard(sub, x, y, plainText(card), w);
+        grow(x, y, w / 2, cardHeight / 2);
       });
-      grow(mid, y, ((k - 1) * step + cardWidth) / 2, cardHeight / 2);
     }
     pen.place(sub, margin - box.x0, margin - box.y0);
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };

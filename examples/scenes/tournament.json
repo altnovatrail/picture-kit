@@ -221,5 +221,65 @@
     ],
     "goals": ["6:4", "3:4", "7:6", "5:8", "7:6"],
     "sport": "toy.soccer-ball"
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "results",
+    "teams": ["Owls", "Foxes", "Seals", "Hares", "Wolves"],
+    "cells": [
+      [null, null, null, null, null],
+      [null, null, null, null, null],
+      [null, null, null, null, null],
+      [null, null, null, null, null],
+      [null, null, null, null, null]
+    ],
+    "sport": "toy.soccer-ball",
+    "playing": true
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "results",
+    "teams": ["Owls", "Foxes", "Seals", "Hares", "Wolves", "Bears"],
+    "cells": [
+      [null, "W", "L", null, null, null],
+      ["L", null, null, null, "W", null],
+      ["W", null, null, "D", null, null],
+      [null, null, "D", null, null, "D"],
+      [null, "L", null, null, null, "L"],
+      [null, null, null, "D", "W", null]
+    ],
+    "playing": true
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "results",
+    "teams": [
+      {
+        "label": "Owls",
+        "thing": "animal.owl"
+      },
+      {
+        "label": "Foxes",
+        "thing": "animal.fox"
+      },
+      {
+        "label": "Bears",
+        "thing": "animal.bear"
+      },
+      {
+        "label": "Lions",
+        "thing": "animal.lion"
+      }
+    ],
+    "cells": [
+      [null, "W", "D", null],
+      ["L", null, null, "L"],
+      ["D", null, null, "W"],
+      [null, "W", "L", null]
+    ],
+    "playing": true
   }
 ]

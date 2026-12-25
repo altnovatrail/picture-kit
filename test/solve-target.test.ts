@@ -147,7 +147,7 @@ test("a question the boards cannot answer is refused with its path", () => {
     "targets[0].hits[0]: lands where the score is asked, which the question has to read",
   );
   assert.deepEqual(refused(gallery[0], { ask: "bullseye" }), [
-    "question.ask: must be one of score, impossible-total, which-holder-most, which-holder-fewest",
+    "question.ask: must be one of score, impossible-total, ways-to-score, which-holder-most, which-holder-fewest",
   ]);
 });
 
@@ -207,4 +207,66 @@ test("the boards of the topic number-puzzles prove their keys under every order 
   for (const task of tasks)
     for (const turned of turns({ solver: "target", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});
+
+test("ways-to-score counts the ways the darts share out over the scores", () => {
+  const ways = (b: object, darts: number, total: number) =>
+    answer(board(b), { ask: "ways-to-score" }, { darts, total });
+  const zones = { zones: [1, 2, 3, 4, 5, 6] };
+  assert.deepEqual(ask(board(zones), { ask: "ways-to-score" }, { darts: 3, total: 10 }), {
+    proved: true,
+    answer: { number: 6 },
+    reads: ["targets[0].zones"],
+  });
+  assert.deepEqual(ways({ rings: [20, 10, 5] }, 3, 30), { number: 2 });
+  // Two parts with one score, and a bull's-eye with it too, are one score.
+  assert.deepEqual(ways({ zones: [1, 2, 1, 2], bull: 2 }, 2, 3), { number: 1 });
+  assert.deepEqual(ways({ zones: [1, 2, 3], bull: 25 }, 2, 27), { number: 1 });
+  assert.equal(ways({ rings: [20, 10, 5] }, 3, 24), "3 darts cannot score 24");
+  assert.equal(ways(zones, 4, 25), "4 darts cannot score 25");
+  // Every set of darts, in order of score, tried one by one.
+  const scores = [9, 7, 5, 3, 1];
+  for (let total = 1; total <= 37; total++) {
+    let k = 0;
+    for (const a of scores)
+      for (const b of scores)
+        for (const c of scores)
+          for (const d of scores) if (a >= b && b >= c && c >= d && a + b + c + d === total) k++;
+    const want = k > 0 ? { number: k } : `4 darts cannot score ${total}`;
+    assert.deepEqual(ways({ rings: scores }, 4, total), want);
+  }
+  for (const t of turns({
+    solver: "target",
+    scene: board(zones),
+    question: { ask: "ways-to-score" },
+    givens: { darts: 3, total: 10 },
+    options: numbers(3, 5, 6, 8, 27),
+    key: 2,
+  }))
+    assert.deepEqual(checkTask(t), []);
+});
+
+test("ways-to-score is refused where the board or the givens do not fit it", () => {
+  const why = (b: object, givens?: unknown) => refused(board(b), { ask: "ways-to-score" }, givens);
+  const rings = { rings: [3, 2, 1] };
+  assert.deepEqual(why(rings), [
+    "givens.darts: ways-to-score needs the number of darts the statement names",
+    "givens.total: ways-to-score needs the total the statement names",
+  ]);
+  assert.deepEqual(why(rings, { darts: 5, total: 10001, x: 1 }), [
+    "givens.x: not a member of the givens of ways-to-score",
+    "givens.darts: must be from 1 to 4",
+    "givens.total: must be from 1 to 10000",
+  ]);
+  const good = { darts: 2, total: 4 };
+  assert.deepEqual(why({ pegs: [{ score: 1 }, { score: 2 }] }, good), [
+    "targets[0]: ways-to-score counts darts on rings or zones, not hoops",
+  ]);
+  assert.deepEqual(why({ rings: [3, { ask: true }, 1], hits: [1] }, good), [
+    "targets[0]: a score is asked, and ways-to-score adds every score",
+    "targets[0].hits: ways-to-score reads a board with no dart on it",
+  ]);
+  assert.deepEqual(refused(gallery[2], { ask: "ways-to-score" }, good), [
+    "question.board: ways-to-score reads one board of 2; name it",
+  ]);
 });

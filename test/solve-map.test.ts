@@ -156,3 +156,115 @@ test("shortest-length tries at most twelve ways", () => {
     ["roads: more than 12 ways lead from P0 to P5"],
   );
 });
+
+const town = {
+  kind: "map",
+  places: [
+    { id: "P", at: [0, 1] },
+    { id: "A", at: [1, 0] },
+    { id: "B", at: [3, 0] },
+    { id: "C", at: [3, 2] },
+    { id: "D", at: [1, 2] },
+  ],
+  roads: [
+    road("P", "A", "300 m"),
+    road("A", "B", "500 m"),
+    road("B", "C", "400 m"),
+    road("C", "D", "600 m"),
+    road("D", "P", "200 m"),
+    road("A", "D", "400 m"),
+    road("A", "C", "700 m"),
+  ],
+};
+
+test("a walk that calls at places in the best order, a road and a place used again", () => {
+  const trip = (via: string[], to = "P") => ({ ask: "shortest-length", from: "P", to, via });
+  assert.deepEqual(answer(town, trip(["B", "D"])), { number: 1900 });
+  assert.deepEqual(answer(town, trip(["A", "C"])), { number: 1800 });
+  assert.deepEqual(answer(town, trip(["A", "B", "C"])), { number: 2000 });
+  assert.deepEqual(answer(town, trip(["D"], "B")), { number: 1100 });
+  const task = { solver: "map", scene: town, question: trip(["B", "D"]) };
+  for (const turned of turns({ ...task, options: numbers(1900, 1100, 1600, 2000, 2400), key: 0 }))
+    assert.deepEqual(checkTask(turned), []);
+  assert.deepEqual(
+    unread(mapSolver.facts(town as MapScene), prove("map", town, trip(["B"])).reads),
+    [],
+  );
+  assert.deepEqual(refused(town, trip(["B", "B"])), ["question.via[1]: names B twice"]);
+  assert.deepEqual(refused(town, trip(["P", "D"], "D")), [
+    "question.via[0]: the walk starts at P already",
+    "question.via[1]: the walk ends at D already",
+  ]);
+  assert.deepEqual(refused(town, trip(["Z"])), ["question.via[0]: must name a place by its id"]);
+  assert.deepEqual(refused(town, trip([])), ["question.via: must hold at least 1"]);
+  assert.deepEqual(refused(town, trip(["A", "B", "C", "D"])), [
+    "question.via: must hold at most 3",
+  ]);
+  const cut = {
+    ...town,
+    roads: [road("P", "A", "300 m"), road("B", "C", "400 m"), road("C", "D", "?")],
+  };
+  assert.deepEqual(refused(cut, trip(["B"], "C")), [
+    "question.via[0]: no way leads from P to B",
+    "question.to: no way leads from P to C",
+    'roads[2].label: shortest-length reads its length, as "25 m"',
+  ]);
+  assert.deepEqual(refused(town, { ...trip(["B"]), ask: "route-length", from: undefined }), [
+    "question.from: not a member of a question route-length",
+    "question.to: not a member of a question route-length",
+    "question.via: not a member of a question route-length",
+    "question.through: the scene highlights no route; name its places in order",
+  ]);
+});
+
+test("a walk by places agrees with every walk of so many roads, past the bound of twelve ways", () => {
+  // Every walk is weighed by the places called at: the least length to be at a place with a set of
+  // calls made, one road longer each round, until no longer walk is shorter.
+  const places = Array.from({ length: 6 }, (_, i) => ({
+    id: `P${i}`,
+    at: [2 * (i % 3), 2 * Math.floor(i / 3) + (i % 3 === 1 ? 1 : 0)],
+  }));
+  let seed = 7;
+  const next = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  let walked = 0;
+  for (let round = 0; round < 60; round++) {
+    const roads: { from: string; to: string; label: string }[] = [];
+    for (let i = 0; i < 6; i++)
+      for (let j = i + 1; j < 6; j++)
+        if (next() < 0.75)
+          roads.push({ from: `P${i}`, to: `P${j}`, label: `${1 + Math.floor(next() * 90)} m` });
+    const scene = { kind: "map", places, roads } as unknown as MapScene;
+    const via = ["P1", "P3", "P4"].slice(0, 1 + (round % 3));
+    const to = round % 2 === 0 ? "P0" : "P5";
+    const question = { ask: "shortest-length" as const, from: "P0", to, via };
+    if (mapSolver.check(question, undefined, scene).length > 0) continue;
+    let least = new Map([["P0|", 0]]);
+    for (let k = 0; k < 24; k++) {
+      const longer = new Map(least);
+      for (const [state, length] of least) {
+        const [here, made] = state.split("|") as [string, string];
+        for (const r of roads) {
+          const there = r.from === here ? r.to : r.to === here ? r.from : undefined;
+          if (there === undefined) continue;
+          const calls = new Set(made.split(",").filter((p) => p !== ""));
+          if (via.includes(there)) calls.add(there);
+          const at = `${there}|${[...calls].sort().join(",")}`;
+          const total = length + Number.parseInt(r.label, 10);
+          if (total < (longer.get(at) ?? Number.POSITIVE_INFINITY)) longer.set(at, total);
+        }
+      }
+      least = longer;
+    }
+    const proof = mapSolver.solve(scene, question, {});
+    assert.deepEqual(
+      proof.proved && proof.answer,
+      { number: least.get(`${to}|${via.join(",")}`) },
+      `round ${round}`,
+    );
+    walked++;
+  }
+  assert.ok(walked >= 40, `${walked} walks`);
+});

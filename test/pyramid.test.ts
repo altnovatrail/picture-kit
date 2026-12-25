@@ -112,12 +112,12 @@ test("each limit refuses with its path and what to write instead", () => {
     ],
     [{ ...base, rows: wall(2, 9) }, ["rows: the bottom row may hold at most 8 bricks"]],
     [
-      { ...base, rows: [[null], [null, null], [1, 10000, 3]] },
-      ["rows[2][1]: must be from 0 to 9999"],
+      { ...base, rows: [[null], [null, null], [1, 10001, 3]] },
+      ["rows[2][1]: must be from 0 to 10000"],
     ],
     [
-      { ...base, rows: [[null], [null, null], [1, "ABCDE", 3]] },
-      ["rows[2][1]: at most 4 characters"],
+      { ...base, rows: [[null], [null, null], [1, "ABCDEF", 3]] },
+      ["rows[2][1]: at most 5 characters"],
     ],
     [
       { ...base, rows: [["?"], [null, null], [1, 2, 3]] },

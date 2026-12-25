@@ -15,7 +15,7 @@
     "why": "quarter past on a face with four numbers",
     "skills": ["clocks"]
   },
-  { "grade": 4, "why": "quarter to on a face with no numbers", "skills": ["clocks-and-weekdays"] },
+  { "grade": 4, "why": "quarter to on a face with no numbers", "skills": ["clocks"] },
   {
     "grade": 3,
     "why": "an end time from a start and a duration",
@@ -24,18 +24,18 @@
   {
     "grade": 4,
     "why": "each clock an hour and ten minutes later",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   { "grade": 5, "why": "24-hour time and a time span across noon", "skills": ["clocks-and-dates"] },
   {
     "grade": 4,
     "why": "a time span across noon, hours and minutes",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 4,
     "why": "a night trip across midnight, 24-hour times",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   { "grade": 5, "why": "a clock without numbers seen in a mirror", "skills": ["clocks-and-dates"] },
   {
@@ -74,12 +74,12 @@
   {
     "grade": 4,
     "why": "one right, one fast, one slow, one stopped: reason by differences",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 4,
     "why": "a clock gaining two minutes an hour, five hours on",
-    "skills": ["clocks-and-weekdays"]
+    "skills": ["clocks"]
   },
   {
     "grade": 5,

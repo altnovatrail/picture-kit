@@ -384,14 +384,25 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
   });
   // The lines and the guides of the braces go over the bars, so that they show where they cross one.
   p.lines?.forEach((line) => {
-    const rows = line.map(([i]) => place.rows[i]!);
+    const at = line.map(([i]) => i);
     const lx = x(line[0]!);
+    // Along the dark edges of its bars a line is not seen, so one of some of the bars alone, which
+    // has to show which they are, reaches further past them, where no brace or name of a point
+    // stands, and has short dashes, a few in each gap.
+    const some = line.length < p.bars.length;
+    const past = (row: number, side: Side) => {
+      const braced = pl.braces.some((b) => b.w === w && b.row === row && b.side === side);
+      return some && !braced && !(side === "below" && p.bars[row]!.points) ? 11 : 6;
+    };
+    const [first, last] = [Math.min(...at), Math.max(...at)];
+    const top = place.rows[first]! - past(first, "above");
+    const bottom = place.rows[last]! + barH + past(last, "below");
     pen.el("path", {
       class: "line",
-      d: `M${n(lx)} ${n(Math.min(...rows) - 6)}V${n(Math.max(...rows) + barH + 6)}`,
+      d: `M${n(lx)} ${n(top)}V${n(bottom)}`,
       stroke: ink,
-      "stroke-width": 2,
-      "stroke-dasharray": "6 5",
+      "stroke-width": some ? 2.5 : 2,
+      "stroke-dasharray": some ? "4 3" : "6 5",
       fill: "none",
     });
   });

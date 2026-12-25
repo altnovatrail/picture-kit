@@ -214,7 +214,7 @@ test("the check refuses what cannot be drawn or would never run", () => {
       variant(buses, (s) => (s.rows![0]!.first = "7:00")),
       "rows[0].first: must lie on the line of time",
     ],
-    [variant(buses, (s) => (s.rows![0]!.every = 0)), "rows[0].every: must be from 1 to 999"],
+    [variant(buses, (s) => (s.rows![0]!.every = 0)), "rows[0].every: must be from 1 to 10000"],
     [
       variant(buses, (s) => (s.rows![1]!.last = "8:00")),
       "rows[1].last: the last departure comes after the first",
@@ -263,7 +263,7 @@ test("the check refuses what cannot be drawn or would never run", () => {
       'jobs[1].label: "Mix" names another job too',
     ],
     [variant(jobs, (s) => (s.jobs![1]!.thing = "food.sushi")), "jobs[1].thing: must be an object"],
-    [variant(jobs, (s) => (s.jobs![1]!.length = 0)), "jobs[1].length: must be from 1 to 999"],
+    [variant(jobs, (s) => (s.jobs![1]!.length = 0)), "jobs[1].length: must be from 1 to 10000"],
     [variant(jobs, (s) => delete s.jobs![1]!.length), "jobs: give every job its length, or none"],
     [{ ...jobs, workers: 9 }, "workers: must be from 1 to 4"],
     [variant(jobs, (s) => ((s.arrows as unknown[])[0] = "Mix")), "arrows[0]: must be an arrow"],

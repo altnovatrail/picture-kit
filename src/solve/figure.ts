@@ -21,6 +21,15 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   refused too where the flip alone, or the turn alone, makes the card look
  *   as both do, with the colours switched or not, for a learner who leaves
  *   one move out would be right as well.
+ * - `turn-then-mirror`: which option is the card turned as the scene's turn
+ *   says and then flipped as its flip says, in that order, its colours
+ *   switched last if a swap says so; the scene has `first` "turn", a turn of
+ *   90 or 270 and a flip. A half turn is refused, for it gives the same card
+ *   before a flip and after it. It is refused as mirror-then-turn is, and too
+ *   where the flip and then the turn make the card look the same, with the
+ *   colours switched or not.
+ *
+ * Every question but turn-then-mirror refuses a scene with `first`.
  *
  * Every part of the card moves together: its colours, its dots, its things,
  * arrows and letters, each turned and mirrored as the card is. The
@@ -30,15 +39,23 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * taken to look the same, for a picture or a letter may be its own mirror
  * image, and children of 6 write letters both ways round. It takes no givens.
  */
-export type FigureQuestion = { ask: "mirror-image" | "turned" | "mirror-then-turn" };
+export type FigureQuestion = {
+  ask: "mirror-image" | "turned" | "mirror-then-turn" | "turn-then-mirror";
+};
 
-const members = { "mirror-image": [], turned: [], "mirror-then-turn": [] } as const;
+const members = {
+  "mirror-image": [],
+  turned: [],
+  "mirror-then-turn": [],
+  "turn-then-mirror": [],
+} as const;
 
 /** What the right option of each question shows, as a proof that finds none says it. */
 const wanted: Record<FigureQuestion["ask"], string> = {
   "mirror-image": "the card in the mirror",
   turned: "the card turned",
   "mirror-then-turn": "the card flipped, then turned",
+  "turn-then-mirror": "the card turned, then flipped",
 };
 
 /**
@@ -69,7 +86,7 @@ const shownBy = (option: FigureScene) => change(option.card, option);
 /**
  * shortcut names what makes the card look as the whole change does with less of it: nothing at all
  * or, where the scene both flips and turns, one of the two moves, the colours switched or not, or
- * no move but the switch.
+ * no move but the switch; or, where it turns first, the two moves in the other order.
  */
 function shortcut(scene: FigureScene, both: boolean): string | undefined {
   const { card, flip = "none", turn = 0, swap } = scene;
@@ -81,6 +98,8 @@ function shortcut(scene: FigureScene, both: boolean): string | undefined {
         [{ flip, ...s }, "flipped and not turned"],
         [{ turn, ...s }, "turned and not flipped"],
       );
+  if (both && scene.first === "turn" && turn !== 180)
+    for (const s of switched) less.push([{ flip, turn, ...s }, "flipped first and then turned"]);
   if (both && swap) less.push([{ swap }, "neither flipped nor turned"]);
   const whole = keyOf(change(card, scene), true);
   return less.find(([how]) => keyOf(change(card, how), true) === whole)?.[1];
@@ -126,9 +145,21 @@ function check(
     problems.push("flip: mirror-then-turn asks of a card flipped, then turned; give it a flip");
   if (ask === "mirror-then-turn" && !turns)
     problems.push("turn: mirror-then-turn asks of a card flipped, then turned; give it a turn");
+  const inOrder = ask === "mirror-then-turn" || ask === "turn-then-mirror";
+  if (ask === "turn-then-mirror") {
+    if (!turns || !flips || scene.first !== "turn")
+      problems.push(
+        'first: turn-then-mirror asks of a card turned, then flipped; give it a turn, a flip and first "turn"',
+      );
+    else if (scene.turn === 180)
+      problems.push(
+        "turn: a half turn gives the same card before a flip and after it; give a quarter turn, 90 or 270",
+      );
+  } else if (scene.first !== undefined)
+    problems.push(`first: only turn-then-mirror reads a card turned first; ${ask} does not`);
   if ((scene.show ?? "result") !== "ask")
     problems.push('show: the statement\'s picture asks, show "ask", and draws no answer');
-  const less = shortcut(scene, ask === "mirror-then-turn" && flips && turns);
+  const less = shortcut(scene, inOrder && flips && turns);
   if (less !== undefined)
     problems.push(
       `card: looks the same after its change, so the card ${less} would be right as well`,
@@ -142,6 +173,7 @@ function factsOf(scene: FigureScene): string[] {
     "card",
     ...((scene.flip ?? "none") !== "none" ? ["flip"] : []),
     ...((scene.turn ?? 0) !== 0 ? ["turn"] : []),
+    ...(scene.first ? ["first"] : []),
     ...(scene.swap ? ["swap"] : []),
   ];
 }

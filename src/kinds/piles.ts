@@ -1,11 +1,14 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { adjective, agree, counted, formOf, listRu, type Noun, noun } from "../ru.ts";
 import { colors, ink, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, listOf } from "../words.ts";
+import { ownShort } from "./spoken.ts";
 
 /**
  * Piles: a game of two players in its first position, the rule on a card
@@ -26,7 +29,9 @@ import { article, listOf } from "../words.ts";
  *
  * players names the two, the first of them moving first. The words hold
  * every count, cell and size the picture shows, as a question reads them
- * off the picture, and the rule; never who wins or how.
+ * off the picture, and the rule; never who wins or how. On a narrow sheet
+ * piles that one row would shrink stand in more rows, and the counter of a
+ * strip whose cells are small stands on top of its cell, larger.
  */
 export const games = ["piles", "strip", "bar", "board"] as const;
 export type Game = (typeof games)[number];
@@ -74,6 +79,10 @@ const rise = 27;
 const square = 36;
 const cell = 40;
 const letters = "abcdefgh";
+/** Under this width a cell of a strip on a narrow sheet is too small to hold the counter. */
+const smallCell = 30;
+const standing = 30;
+const rowGap = 16;
 
 const thingOf = (s: PilesScene): Thing =>
   s.thing ?? (s.game === "piles" ? "nature.rock" : { ball: "red" });
@@ -174,9 +183,9 @@ export function pileName(s: PilesScene, i: number): string {
 // --- words ------------------------------------------------------------------------------
 
 /** amounts says a list of amounts: "1 or 2", "1, 3 or 4". */
-function amounts(take: readonly number[]): string {
+function amounts(take: readonly number[], or = "or"): string {
   const ks = take.map((v) => String(v));
-  return ks.length === 1 ? ks[0]! : `${ks.slice(0, -1).join(", ")} or ${ks[ks.length - 1]}`;
+  return ks.length === 1 ? ks[0]! : `${ks.slice(0, -1).join(", ")} ${or} ${ks[ks.length - 1]}`;
 }
 
 /** theCounter names what a move takes along: "the frog", "the red ball", "the rook". */
@@ -185,7 +194,8 @@ function theCounter(s: PilesScene): string {
 }
 
 /** ruleOf is the rule as the card says it, a sentence each. */
-export function ruleOf(s: PilesScene): string[] {
+export function ruleOf(s: PilesScene, tongue: Tongue = english): string[] {
+  if (tongue.lang === "ru") return ruleRu(s, tongue);
   const turns = s.players
     ? `${s.players[0]} and ${s.players[1]} take turns; ${s.players[0]} moves first.`
     : "Two players take turns.";
@@ -234,7 +244,8 @@ export function ruleOf(s: PilesScene): string[] {
 
 const sentence = (words: string): string => `${words[0]!.toUpperCase()}${words.slice(1)}`;
 
-function positionWords(s: PilesScene): string {
+function positionWords(s: PilesScene, tongue: Tongue): string {
+  if (tongue.lang === "ru") return positionRu(s, tongue);
   const thing = thingOf(s);
   switch (s.game) {
     case "piles": {
@@ -244,7 +255,9 @@ function positionWords(s: PilesScene): string {
         return `A pile of ${ps[0]!.count} ${wordOf(thing, ps[0]!.count)}${label}.`;
       }
       const each = ps.map((p, i) => `pile ${pileName(s, i)} has ${p.count}`);
-      return `${ps.length} piles of ${wordOf(thing, 2)}, left to right: ${listOf(each)}.`;
+      const rows = pileRows(s, tongue).length;
+      const where = rows > 1 ? `in ${rows} rows, read row by row, left to right` : "left to right";
+      return `${ps.length} piles of ${wordOf(thing, 2)}, ${where}: ${listOf(each)}.`;
     }
     case "strip": {
       const { cells, at } = s.strip!;
@@ -263,7 +276,99 @@ function positionWords(s: PilesScene): string {
   }
 }
 
+// The Russian words. A thing stands in the nominative or after a number, so that its noun needs no
+// other form: "Один ход: 1 или 2 ракушки из кучки", "Кому достанется последняя ракушка".
+
+const last = adjective("последний");
+const heap = noun("f", "кучка", "кучки", "кучек", "кучки");
+const chunk = noun("f", "долька", "дольки", "долек", "дольки");
+const row = noun("m", "ряд", "ряда", "рядов", "ряды");
+const column = noun("m", "столбец", "столбца", "столбцов", "столбцы");
+const pieceRu: Record<Piece, string> = { rook: "ладья", king: "король", queen: "ферзь" };
+
+function ruleRu(s: PilesScene, tongue: Tongue): string[] {
+  const names = s.players?.map((p) => tongue.own(p));
+  const turns = names
+    ? `${names[0]} и ${names[1]} ходят по очереди; начинает ${names[0]}.`
+    : "Два игрока ходят по очереди.";
+  switch (s.game) {
+    case "piles": {
+      const thing = nounOf(thingOf(s), tongue);
+      const take = s.take
+        ? `${amounts(s.take, "или")} ${formOf(thing, s.take.at(-1)!)}`
+        : `любое число ${thing.many}`;
+      const from = s.piles!.length === 1 ? "из кучки" : "из одной кучки";
+      const end = s.last === "loses" ? "проигрывает" : "выигрывает";
+      return [
+        `Один ход: ${take} ${from}.`,
+        `Кому достанется ${agree(last, thing)} ${thing.one}, тот ${end}.`,
+        turns,
+      ];
+    }
+    case "strip": {
+      const cells = s.take!.length === 1 ? "клетку" : "клетки";
+      return [
+        `Один ход: ${nounOf(thingOf(s), tongue).one} сдвигается вправо на ${amounts(s.take!, "или")} ${cells}.`,
+        "Выигрывает тот, кто попадёт на звезду.",
+        turns,
+      ];
+    }
+    case "bar":
+      return [
+        "Один ход: разломить один кусок по бороздке на два.",
+        "Кто не может сделать ход, тот проигрывает.",
+        turns,
+      ];
+    default: {
+      const how = {
+        rook: "на любое число клеток влево или вниз",
+        king: "на одну клетку влево, вниз или наискосок влево-вниз",
+        queen: "на любое число клеток влево, вниз или наискосок влево-вниз",
+      }[s.board!.piece];
+      return [
+        `Один ход: ${pieceRu[s.board!.piece]} идёт ${how}.`,
+        "Выигрывает тот, кто попадёт на звезду.",
+        turns,
+      ];
+    }
+  }
+}
+
+function positionRu(s: PilesScene, tongue: Tongue): string {
+  const thing: Noun = nounOf(thingOf(s), tongue);
+  switch (s.game) {
+    case "piles": {
+      const ps = s.piles!;
+      if (ps.length === 1) {
+        const label = ps[0]!.label ? ` с подписью «${tongue.own(ps[0]!.label)}»` : "";
+        return `Кучка${label}, в ней ${counted(ps[0]!.count, thing)}.`;
+      }
+      const rows = pileRows(s, tongue).length;
+      const where = rows > 1 ? `${counted(rows, row)}, в каждом слева направо` : "слева направо";
+      const each = ps.map((p, i) => `в кучке ${tongue.own(pileName(s, i))} — ${p.count}`);
+      return `${counted(ps.length, heap)}, в них ${thing.pl}; ${where}: ${listRu(each)}.`;
+    }
+    case "strip": {
+      const { cells, at } = s.strip!;
+      return `Полоска из ${cells} клеток, пронумерованных слева направо от 1 до ${cells}. На клетке ${at} — ${thing.one}, а на последней клетке, ${cells}, — звезда.`;
+    }
+    case "bar": {
+      const { rows, columns } = s.bar!;
+      const each = columns === 1 ? "по одной дольке" : `по ${counted(columns, chunk)}`;
+      const shape = rows === 1 ? `один ряд из ${columns} долек` : `${counted(rows, row)} ${each}`;
+      return `Целая плитка шоколада: ${shape}, между дольками бороздки.`;
+    }
+    default: {
+      const b = s.board!;
+      return `Доска, ${counted(b.rows, row)} и ${counted(b.columns, column)}: столбцы слева направо от a до ${letters[b.columns - 1]}, ряды снизу вверх от 1 до ${b.rows}. На ${cellName(b.at[0], b.at[1])} стоит ${pieceRu[b.piece]}, а на a1, в левом нижнем углу, — звезда.`;
+    }
+  }
+}
+
 // --- drawing ----------------------------------------------------------------------------
+
+/** roomOf is how wide the picture's contents may be on the sheet it is drawn for. */
+const roomOf = (tongue: Tongue): number => (tongue.narrow ? narrowWide : wide);
 
 /** heapOf is how many counters lie in each row of a pile, the bottom row first: a heap as narrow as its count lets it be. */
 export function heapOf(count: number): number[] {
@@ -282,10 +387,28 @@ function slotOf(count: number): number {
   return Math.max(heapOf(count)[0]! * pitch + 24, 96);
 }
 
+/** unbroken are the words of a sentence, a list of amounts one of them, so that no line breaks it. */
+function unbroken(words: string): string[] {
+  const all = words.split(" ").filter((w) => w !== "");
+  const out: string[] = [];
+  for (let i = 0; i < all.length; ) {
+    let last = i;
+    while (/^\d+,$/.test(all[last]!)) last += 1;
+    const list =
+      /^\d+$/.test(all[last] ?? "") &&
+      /^(?:or|или)$/.test(all[last + 1] ?? "") &&
+      /^\d/.test(all[last + 2] ?? "");
+    const next = list ? last + 3 : i + 1;
+    out.push(all.slice(i, next).join(" "));
+    i = next;
+  }
+  return out;
+}
+
 function wrap(words: string, width: number): string[] {
   const out: string[] = [];
   let line = "";
-  for (const w of words.split(" ")) {
+  for (const w of unbroken(words)) {
     const next = line ? `${line} ${w}` : w;
     if (line && textWidth(next, cardSize) > width) {
       out.push(line);
@@ -296,9 +419,9 @@ function wrap(words: string, width: number): string[] {
   return out;
 }
 
-/** lines wraps a sentence to the card, its lines as even as their number lets them be. */
-function lines(words: string): string[] {
-  const most = wide - 28;
+/** lines wraps a sentence to a card in a room, its lines as even as their number lets them be. */
+function lines(words: string, room: number): string[] {
+  const most = room - 28;
   const count = wrap(words, most).length;
   if (count === 1) return [words];
   let lo = 0;
@@ -313,24 +436,54 @@ function lines(words: string): string[] {
 
 type Plan = { width: number; card: string[]; body: { width: number; height: number } };
 
-function stripCell(s: PilesScene): number {
-  return Math.min(44, Math.floor(wide / s.strip!.cells));
+function stripCell(s: PilesScene, tongue: Tongue): number {
+  return Math.min(44, Math.floor(roomOf(tongue) / s.strip!.cells));
 }
+
+/** stands tells whether a strip's counter stands on top of its cell, which is too small to hold it. */
+const stands = (s: PilesScene, tongue: Tongue): boolean =>
+  tongue.narrow && stripCell(s, tongue) < smallCell;
 
 const labelled = (s: PilesScene): boolean =>
   s.piles!.length > 1 || s.piles![0]!.label !== undefined;
 
-function bodyOf(s: PilesScene): { width: number; height: number } {
+/** A row of piles: the places of its piles in the scene, how wide it is, and how many counters its tallest pile is high. */
+type PileRow = { piles: number[]; width: number; tall: number };
+
+/** pileRows stands the piles in one row, or on a narrow sheet in as many as they need. */
+function pileRows(s: PilesScene, tongue: Tongue): PileRow[] {
+  const out: PileRow[] = [];
+  s.piles!.forEach((p, i) => {
+    const width = slotOf(p.count);
+    const tall = heapOf(p.count).length;
+    const at = out.at(-1);
+    if (!at || (tongue.narrow && at.width + width > narrowWide))
+      out.push({ piles: [i], width, tall });
+    else {
+      at.piles.push(i);
+      at.width += width;
+      at.tall = Math.max(at.tall, tall);
+    }
+  });
+  return out;
+}
+
+const rowHeight = (s: PilesScene, r: PileRow): number =>
+  r.tall * rise + 12 + (labelled(s) ? 26 : 0);
+
+function bodyOf(s: PilesScene, tongue: Tongue): { width: number; height: number } {
   switch (s.game) {
     case "piles": {
-      const tall = Math.max(...s.piles!.map((p) => heapOf(p.count).length));
+      const rows = pileRows(s, tongue);
       return {
-        width: s.piles!.reduce((all, p) => all + slotOf(p.count), 0),
-        height: tall * rise + 12 + (labelled(s) ? 26 : 0),
+        width: Math.max(...rows.map((r) => r.width)),
+        height: rows.reduce((all, r) => all + rowHeight(s, r) + rowGap, -rowGap),
       };
     }
-    case "strip":
-      return { width: s.strip!.cells * stripCell(s), height: stripCell(s) + 22 };
+    case "strip": {
+      const w = stripCell(s, tongue);
+      return { width: s.strip!.cells * w, height: w + 22 + (stands(s, tongue) ? standing : 0) };
+    }
     case "bar":
       return { width: s.bar!.columns * square, height: s.bar!.rows * square };
     default:
@@ -338,56 +491,72 @@ function bodyOf(s: PilesScene): { width: number; height: number } {
   }
 }
 
-function planOf(s: PilesScene): Plan {
-  const body = bodyOf(s);
-  const card = ruleOf(s).flatMap((v) => lines(v));
+function planOf(s: PilesScene, tongue: Tongue): Plan {
+  const body = bodyOf(s, tongue);
+  const card = ruleOf(s, tongue).flatMap((v) => lines(v, roomOf(tongue)));
   const width = Math.max(body.width, 300, ...card.map((l) => textWidth(l, cardSize) + 28));
   return { width, card, body };
 }
 
 function drawPiles(pen: Pen, s: PilesScene, x0: number, y0: number, plan: Plan): void {
-  let x = x0 + (plan.width - plan.body.width) / 2;
-  const tall = Math.max(...s.piles!.map((p) => heapOf(p.count).length));
-  const ground = y0 + tall * rise + 2;
-  s.piles!.forEach((p, i) => {
-    const slot = slotOf(p.count);
-    const cx = x + slot / 2;
-    pen.el("rect", {
-      x: x + 6,
-      y: ground,
-      width: slot - 12,
-      height: 8,
-      rx: 4,
-      fill: colors.gray.fill,
-      stroke: ink,
-      "stroke-width": 2,
-    });
-    pen.add('<g class="pile">');
-    heapOf(p.count).forEach((inRow, row) => {
-      for (let k = 0; k < inRow; k++)
-        drawThing(
-          pen,
-          thingOf(s),
-          cx + (k - (inRow - 1) / 2) * pitch,
-          ground - rise / 2 - row * rise,
-          thingSize,
-        );
-    });
-    pen.add("</g>");
-    if (labelled(s)) pen.text(cx, ground + 25, p.label ?? `pile ${pileName(s, i)}`, { size: 16 });
-    x += slot;
+  let y = y0;
+  for (const r of pileRows(s, pen.tongue)) {
+    let x = x0 + (plan.width - r.width) / 2;
+    for (const i of r.piles) {
+      drawPile(pen, s, i, x, y + r.tall * rise + 2);
+      x += slotOf(s.piles![i]!.count);
+    }
+    y += rowHeight(s, r) + rowGap;
+  }
+}
+
+/** drawPile draws a pile from x on, on the ground at a height, its name under it. */
+function drawPile(pen: Pen, s: PilesScene, i: number, x: number, ground: number): void {
+  const p = s.piles![i]!;
+  const slot = slotOf(p.count);
+  const cx = x + slot / 2;
+  pen.el("rect", {
+    x: x + 6,
+    y: ground,
+    width: slot - 12,
+    height: 8,
+    rx: 4,
+    fill: colors.gray.fill,
+    stroke: ink,
+    "stroke-width": 2,
   });
+  pen.add('<g class="pile">');
+  heapOf(p.count).forEach((inRow, level) => {
+    for (let k = 0; k < inRow; k++)
+      drawThing(
+        pen,
+        thingOf(s),
+        cx + (k - (inRow - 1) / 2) * pitch,
+        ground - rise / 2 - level * rise,
+        thingSize,
+      );
+  });
+  pen.add("</g>");
+  if (!labelled(s)) return;
+  const name = p.label
+    ? ownShort(pen.tongue, p.label, nameMost, `piles[${i}].label`)
+    : `${pen.tongue.lang === "ru" ? "кучка" : "pile"} ${pileName(s, i)}`;
+  pen.text(cx, ground + 25, name, { size: 16 });
 }
 
 function drawStrip(pen: Pen, s: PilesScene, x0: number, y0: number, plan: Plan): void {
-  const w = stripCell(s);
+  const w = stripCell(s, pen.tongue);
   const { cells, at } = s.strip!;
   const left = x0 + (plan.width - plan.body.width) / 2;
+  const over = stands(s, pen.tongue);
+  const top = y0 + (over ? standing : 0);
+  // The numbers of small cells are written a little smaller, so that two of them stay apart.
+  const number = over ? Math.min(14, (w - 5) / textWidth("20", 1)) : 14;
   for (let c = 1; c <= cells; c++) {
     const x = left + (c - 1) * w;
     pen.el("rect", {
       x,
-      y: y0,
+      y: top,
       width: w,
       height: w,
       fill: c === cells ? colors.yellow.fill : "#ffffff",
@@ -395,12 +564,17 @@ function drawStrip(pen: Pen, s: PilesScene, x0: number, y0: number, plan: Plan):
       "stroke-width": 2,
       class: "cell",
     });
-    pen.text(x + w / 2, y0 + w + 12, String(c), { size: 14, weight: 600, fill: colors.blue.dark });
+    pen.text(x + w / 2, top + w + 12, String(c), {
+      size: number,
+      weight: 600,
+      fill: colors.blue.dark,
+    });
   }
   const mid = (c: number) => left + (c - 0.5) * w;
-  drawThing(pen, "nature.star", mid(cells), y0 + w / 2, w * 0.7);
+  drawThing(pen, "nature.star", mid(cells), top + w / 2, w * (over ? 0.84 : 0.7));
   pen.add('<g class="counter">');
-  drawThing(pen, thingOf(s), mid(at), y0 + w / 2, w * 0.74);
+  if (over) drawThing(pen, thingOf(s), mid(at), top - standing / 2, standing);
+  else drawThing(pen, thingOf(s), mid(at), top + w / 2, w * 0.74);
   pen.add("</g>");
 }
 
@@ -573,7 +747,7 @@ function drawBoard(pen: Pen, s: PilesScene, x0: number, y0: number, plan: Plan):
 }
 
 function drawScene(s: PilesScene, pen: Pen): { width: number; height: number } {
-  const plan = planOf(s);
+  const plan = planOf(s, pen.tongue);
   const h = plan.card.length * cardLine + 12;
   pen.el("rect", {
     x: margin,
@@ -712,6 +886,7 @@ function checkCounter(thing: unknown, game: Game, problems: Problems): void {
 
 export const piles: Kind = {
   kind: "piles",
+  languages: ["en", "ru"],
   members: ["kind", "game", "thing", "piles", "take", "last", "strip", "bar", "board", "players"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -742,7 +917,7 @@ export const piles: Kind = {
       problems.push(
         `piles: the game has ${positions} positions, more than ${mostPositions} to work out; make the piles smaller or fewer`,
       );
-    const plan = planOf(s);
+    const plan = planOf(s, english);
     if (plan.width > wide)
       problems.push(
         `piles: the picture would be ${Math.round(plan.width)} px wide, more than ${wide}`,
@@ -751,8 +926,8 @@ export const piles: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as PilesScene, pen);
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as PilesScene;
-    return [positionWords(s), ...ruleOf(s)].join(" ");
+    return [positionWords(s, tongue), ...ruleOf(s, tongue)].join(" ");
   },
 };

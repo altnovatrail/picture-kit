@@ -444,7 +444,12 @@ test("each wrong question, givens or scene is refused with its path", () => {
       { count: 31 },
       "givens.count: is 31, and the scene's ring has 30",
     ],
-    [gallery[5], { ask: "opposite", of: 6 }, { count: 101 }, "givens.count: must be from 3 to 100"],
+    [
+      gallery[5],
+      { ask: "opposite", of: 6 },
+      { count: 1001 },
+      "givens.count: must be from 3 to 1000",
+    ],
     [
       gallery[0],
       { ask: "opposite", of: "Mia" },
@@ -521,7 +526,7 @@ test("each wrong question, givens or scene is refused with its path", () => {
       { jumps: 2, step: 1, way: "clockwise" },
       "givens.way: the picture shows the way round; leave it out",
     ],
-    [gallery[9], { ask: "after-jumps" }, { jumps: 1001 }, "givens.jumps: must be from 1 to 1000"],
+    [gallery[9], { ask: "after-jumps" }, { jumps: 10001 }, "givens.jumps: must be from 1 to 10000"],
     [
       { ...unseen, places: [{ at: 1 }, { at: 16 }], start: 1 },
       { ask: "after-jumps" },

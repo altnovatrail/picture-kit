@@ -30,6 +30,7 @@ import {
   commandsSolver,
   countfigSolver,
   cubesSolver,
+  type DieFace,
   type DieQuestion,
   type DieScene,
   type DominoGivens,
@@ -50,9 +51,11 @@ import {
   type GapsQuestion,
   type GearsQuestion,
   type GearsScene,
+  type Gift,
   type GridGivens,
   type GridQuestion,
   type GridScene,
+  type GroupsGivens,
   type GroupsQuestion,
   type GroupsScene,
   gapsSolver,
@@ -60,6 +63,8 @@ import {
   gridSolver,
   groupsSolver,
   isLang,
+  type KindFact,
+  type KindRef,
   kinds,
   type Lang,
   type LayersGivens,
@@ -77,6 +82,8 @@ import {
   type NumberClue,
   names,
   noto,
+  type OddGivens,
+  type OddQuestion,
   type Offered,
   type Option,
   type OrderEvent,
@@ -86,6 +93,8 @@ import {
   objects,
   orderSolver,
   overlaySolver,
+  type ParityGivens,
+  type ParityQuestion,
   type PatternGivens,
   type PatternQuestion,
   type PiecesGivens,
@@ -230,7 +239,18 @@ export const compared: GroupsQuestion[] = [
   { ask: "times-as-many", a: { in: "A" }, b: { in: "B" } },
   { ask: "to-equal", a: "A", b: "B", times: 3 },
   { ask: "two-kinds", of: "A", groups: 9, "things-in-all": 35 },
+  { ask: "how-many-groups", size: 90, groups: 30 },
+  { ask: "worth-of", want: "count", round: "down" },
+  { ask: "before-moves", of: "A" },
+  { ask: "kinds-by-fact", of: "A", "parts-in-all": 50, heads: 14 },
 ];
+const gifts: Gift[] = [
+  { from: "A", to: "B", double: true },
+  { from: "B", to: "A", count: 5 },
+];
+const kind: KindRef = { card: "yes" };
+const facts: KindFact[] = [{ of: kind, than: "fruit.pear", more: 0 }];
+export const storied: GroupsGivens[] = [{ moves: gifts }, { facts }, { worth: 240, sum: 500 }];
 const proof: Proof = prove("groups", groups, howMany);
 export const read: string[] = proof.reads;
 export const count: Value | undefined = proof.proved ? proof.answer : undefined;
@@ -261,6 +281,11 @@ const total: CoinsQuestion = { ask: "total" };
 export const worth: Proof = coinsSolver.solve(coins, total, {});
 const bought: Bought = { good: 0, count: 3 };
 const cost: CoinsQuestion = { ask: "cost", buy: [bought] };
+export const paying: CoinsQuestion[] = [
+  { ask: "ways-to-pay", price: 50, any: [5] },
+  { ask: "cannot-pay", of: "largest", any: true, "up-to": 100 },
+  { ask: "how-many-amounts" },
+];
 export const paid: Proof = coinsSolver.solve(
   { kind: "coins", goods: [{ thing: "toy.kite", price: "40" }] },
   cost,
@@ -285,6 +310,8 @@ export const along: Proof = gapsSolver.solve(
   further,
   shared,
 );
+const bothSides: GapsGivens = { rows: 2, points: 10, from: "row", worth: 20, to: [1, 3] };
+export const road: string[] = gapsSolver.check(further, bothSides, undefined);
 const turnOf: GearsQuestion = { ask: "turn-of", of: "B" };
 export const turning: string[] = gearsSolver.check(turnOf, undefined, undefined);
 // The wheels that turn together, by their places in the scene, for a caller that counts their steps.
@@ -304,8 +331,26 @@ export const lamps: Proof = prove(
   next,
   told,
 );
+const far: PatternQuestion = { ask: "first-past", tell: "place", of: "sum" };
+const above: PatternGivens = { past: 1000, times: 3 };
+export const days: Proof = prove(
+  "pattern",
+  { kind: "line", style: "row", things: [{ card: "3" }, { card: "9" }] },
+  far,
+  above,
+);
 export const plates: Proof = paritySolver.solve(undefined, { ask: "ring-size" }, { count: 7 });
+const turned: ParityQuestion = { ask: "fewest-flips", to: "thing.cup-up" };
+const five: ParityGivens = { flip: 5 };
+export const cups: Proof = paritySolver.solve(
+  { kind: "line", style: "row", things: Array(8).fill("thing.cup-down") },
+  turned,
+  five,
+);
 export const heavy: Proof = balanceSolver.solve(scene, { ask: "heaviest" }, {});
+const odd: OddQuestion = { ask: "fewest-weighings" };
+const eight: OddGivens = { odd: "heavier", things: 8 };
+export const weighings: Proof = balanceSolver.solve(undefined, odd, eight);
 const maze: GridScene = {
   kind: "grid",
   cells: [[{ thing: "animal.mouse" }, { thing: "fruit.pear" }, { thing: "food.cheese" }]],
@@ -375,8 +420,13 @@ const cards: EnumerateGivens = { count: 4, eachWay: true };
 const pairs: EnumerateQuestion = { ask: "how-many-pairs-within" };
 export const sent: Proof = enumerateSolver.solve(undefined, pairs, cards);
 const hints: NumberClue[] = [{ "digit-sum": 20 }, { place: "hundreds", more: 1, of: "ones" }];
+const threes: NumberClue = { leaves: { by: 3, left: 0 } };
+const fives: NumberClue = { leaves: { by: 5, left: 0 } };
 const clues: EnumerateGivens = { places: 3, keep: hints };
 export const least: Proof = enumerateSolver.solve(undefined, { ask: "smallest-number" }, clues);
+const span: EnumerateGivens = { from: 1, to: 60, keep: [threes, fives], match: "any" };
+const ofRange: EnumerateQuestion = { ask: "how-many-numbers" };
+export const either: Proof = enumerateSolver.solve(undefined, ofRange, span);
 const jar: GroupsScene = {
   kind: "groups",
   groups: [{ holder: "jar", items: [{ thing: { ball: "red" }, count: 3 }] }],
@@ -403,6 +453,15 @@ export const letter: Proof = calendarSolver.solve(
 const opening: CalendarQuestion = { ask: "first-weekday" };
 const often: CalendarGivens = { days: 30, counts: { Sun: 5, Mon: 4 } };
 export const opens: Proof = calendarSolver.solve(undefined, opening, often);
+const dated: CalendarQuestion = { ask: "weekday-of-date" };
+const yearAgo: CalendarGivens = { month: "February", date: 10, years: -1, leap: 0 };
+export const yearBefore: Proof = calendarSolver.solve(
+  { kind: "calendar", style: "sheets", sheets: [{ month: "February", day: 10, weekday: "Sat" }] },
+  dated,
+  yearAgo,
+);
+const times: CalendarQuestion = { ask: "weekday-times", is: "most" };
+export const sundays: Proof = calendarSolver.solve(undefined, times, { days: 75 });
 const later: ClockQuestion = { ask: "later-by" };
 const hours: ClockGivens = { hours: [2] };
 export const time: Proof = clockSolver.solve(
@@ -417,6 +476,16 @@ export const walked: Proof = clockSolver.solve(
   lasts,
   stops,
 );
+const slow: ClockQuestion = { ask: "drift", want: "shows" };
+const goesSlow: ClockGivens = { set: "7:00", loses: 6 };
+const clips: ClockGivens = { steps: [{ minutes: 3, seconds: 36, times: 5 }] };
+export const wrong: Proof = prove(
+  "clock",
+  { kind: "clock", clocks: [{ time: "4:00" }] },
+  slow,
+  goesSlow,
+);
+export const ended: [ClockQuestion, ClockGivens] = [{ ask: "time-after" }, clips];
 const row: ShapesScene = {
   kind: "shapes",
   rows: [
@@ -441,6 +510,16 @@ const cross: MagicScene = { kind: "magic", shape: "cross", slots: [1, 2, { ask: 
 const slot: MagicQuestion = { ask: "slot" };
 const sum: MagicGivens = { sum: 9 };
 export const middle: Proof = magicSolver.solve(cross, slot, sum);
+const wheel: MagicScene = {
+  kind: "magic",
+  shape: "wheel",
+  slots: [4, null, null, null, null, null, null],
+  pool: [1, 2, 3, 5, 6, 7],
+};
+const lineSum: MagicQuestion = { ask: "line-sum" };
+export const eachLine: Proof = magicSolver.solve(wheel, lineSum, {});
+const largestSum: MagicQuestion = { ask: "largest-sum", which: "most" };
+export const mostOnLine: Proof = magicSolver.solve(wheel, largestSum, {});
 const ring: MagicScene = {
   kind: "magic",
   shape: "triangle",
@@ -451,6 +530,8 @@ export const between: Proof = magicSolver.solve(ring, slot, {});
 const targetBoard: TargetScene = { kind: "target", targets: [{ rings: [5, 3, 1] }] };
 const impossible: TargetQuestion = { ask: "impossible-total" };
 const darts: TargetGivens = { darts: 2 };
+const scored: TargetQuestion = { ask: "ways-to-score" };
+export const waysToScore: Proof = targetSolver.solve(targetBoard, scored, { ...darts, total: 6 });
 const totals: Offered = { options: [{ number: 2 }, { number: 7 }], choices: [] };
 export const cannot: Proof = targetSolver.solve(targetBoard, impossible, darts, totals);
 const tiles: DominoScene = { kind: "domino", layout: "row", tiles: [[2, "cloud"]] };
@@ -460,6 +541,12 @@ export const cloud: Proof = dominoSolver.solve(tiles, hidden, dots);
 const dice: DieScene = { kind: "die", standard: true, dice: [{ top: 1, front: 2, right: 3 }] };
 const bottom: DieQuestion = { ask: "opposite-face", face: "bottom" };
 export const under: Proof = dieSolver.solve(dice, bottom, {});
+const face: DieFace = "bottom";
+export const printed: Proof = dieSolver.solve(
+  { ...dice, track: ["right", "front"] },
+  { ask: "rolled", face, sum: true },
+  {},
+);
 const tower = { kind: "cubes", structures: [{ heights: [[2, 3, 1]] }] };
 const cubes: CubesQuestion = { ask: "how-many-cubes" };
 const ground: CubesGivens = { on: "row" };
@@ -474,6 +561,7 @@ export const fewest: [MatchsticksQuestion, MatchsticksGivens] = [
   { ask: "fewest-taken" },
   { left: 2 },
 ];
+export const largest: MatchsticksQuestion = { ask: "largest-by-moving", moves: 2 };
 export const moved: Proof = prove(
   "matchsticks",
   { kind: "matchsticks", text: "6" },

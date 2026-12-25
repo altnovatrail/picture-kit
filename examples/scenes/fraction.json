@@ -209,5 +209,28 @@
         "label": "C"
       }
     ]
+  },
+  {
+    "kind": "fraction",
+    "figures": [
+      { "shape": "square", "grid": [["blue", "blue"], ["blue", "white"]], "label": "A" },
+      {
+        "shape": "circle",
+        "sizes": [2, 1, 1, 1],
+        "parts": ["blue", "blue", "blue", "white"],
+        "label": "B"
+      },
+      {
+        "shape": "rectangle",
+        "grid": [["blue", "blue", "blue", "white"], ["blue", "blue", "white", "white"]],
+        "label": "C"
+      },
+      { "shape": "bar", "parts": ["blue", "blue", "blue", "white", "white"], "label": "D" },
+      {
+        "shape": "circle",
+        "parts": ["blue", "blue", "blue", "blue", "white", "white"],
+        "label": "E"
+      }
+    ]
   }
 ]

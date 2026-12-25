@@ -84,6 +84,8 @@ const asked: [number, unknown, unknown][] = [
   [23, { ask: "view-count", from: "top" }, { number: 10 }],
   [24, { ask: "fill-count" }, { number: 22 }],
   [25, { ask: "fill-count" }, { number: 10 }],
+  [26, { ask: "count-painted", faces: 0 }, { number: 4 }],
+  [27, { ask: "count-painted", faces: 2 }, { number: 5 }],
 ];
 const optionsOf = (i: number) => (i === 12 ? frontViews : i === 19 ? rightViews : undefined);
 
@@ -302,4 +304,72 @@ test("every question reads only what the picture tells, and the scene it needs",
     );
   }
   assert.ok(refused(table(cube), { ask: "volume" }, undefined, { n: 1 }).length > 0);
+});
+
+const die = (at: Xyz, pips: object) => ({ at, die: pips });
+const dice4 = [
+  die([0, 0, 0], { front: 1, right: 2 }),
+  die([0, 0, 1], { front: 5, right: 4 }),
+  die([0, 0, 2], { front: 6, right: 3 }),
+  die([0, 0, 3], { top: 3, front: 1, right: 2 }),
+];
+
+test("stack-hidden takes the top of a tower of dice from 7 for each die", () => {
+  const ask = { ask: "stack-hidden" };
+  const scene = table(...dice4);
+  assert.deepEqual(prove("blocks", scene, ask), {
+    proved: true,
+    answer: { number: 25 },
+    reads: ["blocks[0]", "blocks[1]", "blocks[2]", "blocks[3]"],
+  });
+  const task = {
+    solver: "blocks",
+    scene,
+    question: ask,
+    options: numbers(4, 21, 24, 25, 28),
+    key: 3,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  // The dice may be listed in any order, and stand at any place.
+  const moved = dice4.map(({ at, die: pips }) => die([4, 2, at[2]], pips)).reverse();
+  assert.deepEqual(answer(table(...moved), ask), { number: 25 });
+  const eight = Array.from({ length: 8 }, (_, z) =>
+    die([0, 0, z], z === 7 ? { top: 6, front: 4, right: 5 } : { front: 4, right: 5 }),
+  );
+  assert.deepEqual(answer(table(...eight), ask), { number: 50 });
+});
+
+test("stack-hidden is refused for anything but one tower of dice on a table, its top a real die", () => {
+  const ask = { ask: "stack-hidden" };
+  assert.deepEqual(refused(table(dice4[0]!, block([0, 0, 1])), ask), [
+    "blocks[1]: stack-hidden reads dice, and this block is none",
+  ]);
+  const beside = die([1, 0, 0], { top: 6, front: 4, right: 5 });
+  assert.deepEqual(
+    refused(table({ ...dice4[0], die: { front: 1 } }, die([0, 0, 1], dice4[3]!.die), beside), ask),
+    ["blocks[2]: stands beside the tower of blocks[0]; stack them all in one"],
+  );
+  assert.deepEqual(refused(table(beside), ask), [
+    "blocks: stack-hidden reads a tower of 2 to 8 dice, not 1",
+  ]);
+  const nine = Array.from({ length: 9 }, (_, z) =>
+    die([0, 0, z], z === 8 ? { top: 6, front: 4, right: 5 } : { front: 4, right: 5 }),
+  );
+  assert.deepEqual(refused(table(...nine), ask), [
+    "blocks: stack-hidden reads a tower of 2 to 8 dice, not 9",
+  ]);
+  assert.deepEqual(refused({ ...table(...dice4), room: [2, 2, 4] }, ask), [
+    "room: stack-hidden reads a tower on a table; leave it out",
+  ]);
+  assert.deepEqual(refused(boxed([1, 1, 4], ...dice4), ask), [
+    "box: stack-hidden reads a tower on a table; leave it out",
+  ]);
+  const mirrored = [...dice4.slice(0, 3), die([0, 0, 3], { top: 3, front: 2, right: 1 })];
+  assert.deepEqual(refused(table(...mirrored), ask), [
+    "blocks[3].die: the mirror image of a standard die, whose 1, 2 and 3 run anticlockwise round their corner; swap front and right",
+  ]);
+  // The kind itself refuses a tower whose top shows no pips.
+  assert.deepEqual(refused(table(dice4[0]!, die([0, 0, 1], { front: 1, right: 2 })), ask), [
+    "blocks[1].die: the top face is in sight; give its pips",
+  ]);
 });

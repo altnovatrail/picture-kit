@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MatchsticksScene } from "../src/kinds/matchsticks.ts";
+import { type MatchsticksScene, shapes } from "../src/kinds/matchsticks.ts";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { matchsticksSolver } from "../src/solve/matchsticks.ts";
@@ -222,7 +222,7 @@ test("a question of matches is refused where its picture or its givens do not fi
   ]);
   assert.deepEqual(refused(text("6"), { ask: "move-one" }, 9), ["givens: must be an object"]);
   assert.deepEqual(refused(text("6"), { ask: "burn" }), [
-    "question.ask: must be one of how-many-matches, count-squares, move-one, fewest-taken",
+    "question.ask: must be one of how-many-matches, count-squares, move-one, fewest-taken, largest-by-moving, fewest-laid",
   ]);
   assert.deepEqual(refused(undefined, { ask: "move-one" }, undefined, numbers([1, 2])), [
     "scene: move-one reads a scene of matchsticks, and the task has none",
@@ -443,5 +443,314 @@ test("fewest-taken is refused for a picture or givens that are not its own", () 
   ]);
   assert.deepEqual(refused(board(4, 3), ask, { left: 0 }), [
     "sticks: fewest-taken reads at most 24 matches, not 31",
+  ]);
+});
+
+const two = { ask: "move-one", across: true, moves: 2 };
+const solveWith = (t: string, question: unknown, options?: string[]) => {
+  const proof = prove(
+    "matchsticks",
+    text(t),
+    question,
+    undefined,
+    options && { options: texts(options) },
+  );
+  return proof.proved ? proof.answer : { why: proof.why, candidates: proof.candidates };
+};
+
+/** byHand is every text that so many matches taken from a text and laid in other places make. */
+function byHand(t: string, moves: number): Set<string> {
+  const symbols = [...t.replace(/ /g, "")];
+  const places = symbols.flatMap((c, i) =>
+    (/[0-9]/.test(c) ? shapes["8"]! : c === "=" ? [] : shapes["+"]!).map((p) => `${i} ${p}`),
+  );
+  const lie = symbols.flatMap((c, i) => (c === "=" ? [] : shapes[c]!.map((p) => `${i} ${p}`)));
+  const free = places.filter((p) => !lie.includes(p));
+  const sets = (from: string[], k: number): string[][] =>
+    k === 0 ? [[]] : from.flatMap((p, i) => sets(from.slice(i + 1), k - 1).map((s) => [p, ...s]));
+  const names = new Map(
+    Object.entries(shapes).map(([c, ps]) => [
+      `${/[0-9]/.test(c) ? "digit" : "sign"} ${[...ps].sort().join(" ")}`,
+      c,
+    ]),
+  );
+  const out = new Set<string>();
+  for (const gone of sets(lie, moves))
+    for (const laid of sets(free, moves)) {
+      const now = [...lie.filter((p) => !gone.includes(p)), ...laid];
+      const made = symbols.map((c, i) => {
+        if (c === "=") return c;
+        const own = now.filter((p) => p.startsWith(`${i} `)).map((p) => p.slice(`${i} `.length));
+        return names.get(`${/[0-9]/.test(c) ? "digit" : "sign"} ${own.sort().join(" ")}`);
+      });
+      if (made.every((c) => c !== undefined)) out.add(made.join(""));
+    }
+  return out;
+}
+
+const isTrue = (t: string) => {
+  const [a, b] = t
+    .split("=")
+    .map((s) => (s.match(/[+-]?\d+/g) ?? []).reduce((n, x) => n + Number(x), 0));
+  return a === b;
+};
+
+test("move-one with two moves takes two matches across the signs to the one true sum", () => {
+  const sums = ["66 − 11 = 55", "69 − 11 = 55", "55 + 11 = 66", "55 + 10 = 65", "54 + 11 = 65"];
+  assert.deepEqual(solveWith("55+11=65", two, sums), { text: "66 − 11 = 55" });
+  assert.deepEqual(solveWith("37+11=40", two, ["57 - 17 = 40", "37 + 3 = 40"]), {
+    text: "57 - 17 = 40",
+  });
+  const task = {
+    solver: "matchsticks",
+    scene: text("55+11=65"),
+    question: two,
+    options: texts(sums),
+    key: 0,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  // A false text that two matches make is a wrong option, and is no reason to refuse.
+  assert.ok(byHand("55+11=65", 2).has("69-11=55"));
+});
+
+test("two moves prove nothing where another sum, two options or one match alone are right as well", () => {
+  assert.deepEqual(solveWith("55+11=65", two, ["55 + 11 = 66"]), {
+    why: "no option offered is reached by moving two matches to a true sum",
+    candidates: [],
+  });
+  // Every sum of two digits, by hand: what it proves, two matches make and nothing else true.
+  const tally = { proved: 0, other: 0, sooner: 0, both: 0 };
+  for (const t of [
+    "3+5=6",
+    "6+4=4",
+    "5+7=2",
+    "9+3=5",
+    "8+3=6",
+    "2+4=9",
+    "6-5=9",
+    "1+1=3",
+    "9-5=8",
+    "37+11=40",
+  ]) {
+    const twice = [...byHand(t, 2)].filter(isTrue);
+    const once = [...byHand(t, 1)].filter(isTrue);
+    for (const s of twice) {
+      const got = solveWith(t, two, [s]);
+      if (twice.length > 1) {
+        tally.other++;
+        assert.match(
+          (got as { why: string }).why,
+          /^two matches moved also make .* which is no option$/,
+        );
+      } else if (once.length > 0) {
+        tally.sooner++;
+        assert.deepEqual(got, {
+          why: `one match moved alone makes ${once[0]}, which is true`,
+          candidates: [],
+        });
+      } else {
+        tally.proved++;
+        assert.deepEqual(got, { text: s });
+      }
+    }
+    if (twice.length > 1) {
+      tally.both++;
+      assert.deepEqual(solveWith(t, two, twice.slice(0, 6)), {
+        why: "more than one option offered is reached by moving two matches",
+        candidates: texts(twice.slice(0, 6)),
+      });
+    }
+  }
+  assert.ok(
+    Object.values(tally).every((n) => n > 0),
+    JSON.stringify(tally),
+  );
+});
+
+test("two moves are refused for a true text, a padded number, or a move within a number", () => {
+  const offer = texts(["66 − 11 = 55"]);
+  assert.deepEqual(refused(text("5+2=7"), two, undefined, offer), [
+    "text: is true before a match is moved",
+  ]);
+  assert.deepEqual(refused(text("55+11=65"), { ask: "move-one", moves: 2 }, undefined, offer), [
+    "question.moves: two matches move from any symbol to any; give across true too",
+  ]);
+  assert.deepEqual(refused(text("55+11=65"), { ...two, moves: 1 }, undefined, offer), [
+    "question.moves: must be 2, or left out for one match moved",
+  ]);
+  assert.deepEqual(refused(text("15+07=65"), two, undefined, texts(["55 + 01 = 66"])), [
+    "text: writes the number 07, with a 0 before it",
+    "options[0]: writes the number 01, with a 0 before it",
+  ]);
+});
+
+test("largest-by-moving finds the largest number, or the smallest, that so many matches make", () => {
+  const largest = (t: string, moves: number, least?: boolean) =>
+    solveWith(t, { ask: "largest-by-moving", moves, ...(least === undefined ? {} : { least }) });
+  assert.deepEqual(largest("602", 2), { number: 992 });
+  assert.deepEqual(largest("5320", 2), { number: 9728 });
+  assert.deepEqual(largest("602", 1), { number: 902 });
+  assert.deepEqual(largest("602", 2, true), { number: 282 });
+  assert.deepEqual(largest("602", 2, false), { number: 992 });
+  const task = {
+    solver: "matchsticks",
+    scene: text("602"),
+    question: { ask: "largest-by-moving", moves: 2 },
+    options: numbers([902, 903, 962, 992, 999]),
+    key: 3,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  assert.deepEqual(largest("88", 1), {
+    why: "no number of as many digits is made by moving 1",
+    candidates: [],
+  });
+  assert.deepEqual(largest("95", 1), {
+    why: "the number as it stands is as large as any 1 moved make",
+    candidates: [],
+  });
+});
+
+test("largest-by-moving agrees with laying the matches by hand", () => {
+  let [proved, sooner] = [0, 0];
+  const list = [...Array.from({ length: 18 }, (_, i) => 10 + 5 * i), 602, 137, 940, 288, 411];
+  for (const n of list)
+    for (const moves of [1, 2])
+      for (const least of [true, false]) {
+        const best = (k: number) => {
+          const made = [...byHand(String(n), k)].filter((t) => !t.startsWith("0")).map(Number);
+          return made.length === 0 ? undefined : least ? Math.min(...made) : Math.max(...made);
+        };
+        const found = best(moves);
+        const beaten = Array.from({ length: moves }, (_, k) => best(k)).some(
+          (b) => b !== undefined && found !== undefined && (least ? b <= found : b >= found),
+        );
+        const got = solveWith(String(n), { ask: "largest-by-moving", moves, least });
+        if (found === undefined || beaten) {
+          sooner++;
+          assert.ok("why" in got, `${n} ${moves} ${least}`);
+        } else {
+          proved++;
+          assert.deepEqual(got, { number: found }, `${n} ${moves} ${least}`);
+        }
+      }
+  assert.ok(proved > 30 && sooner > 10, `${proved} ${sooner}`);
+});
+
+test("largest-by-moving is refused for a sum, a 0 in front, or a number of moves not told", () => {
+  const q = { ask: "largest-by-moving", moves: 2 };
+  const plain =
+    "text: largest-by-moving reads a number of 2 to 4 digits, no sign or space in it and no 0 in front";
+  for (const t of ["6+2", "6 02", "062", "6", "60253"])
+    assert.deepEqual(refused(text(t), q), [plain], t);
+  assert.deepEqual(refused(text("602"), { ask: "largest-by-moving" }), [
+    "question.moves: must be a whole number",
+  ]);
+  assert.deepEqual(refused(text("602"), { ...q, moves: 3, least: 1 }), [
+    "question.moves: must be from 1 to 2",
+    "question.least: must be true or false",
+  ]);
+  assert.deepEqual(refused(text("602"), q, { moves: 2 }), [
+    "givens.moves: not a member of the givens of largest-by-moving",
+  ]);
+  assert.deepEqual(refused(squares([0, 0]), q), [
+    "question.ask: largest-by-moving moves the matches of a text of digits",
+  ]);
+});
+
+/** squares lays the four sides of each small square whose top left corner it is given, a shared one once. */
+function squares(...cells: [number, number][]) {
+  const sticks = new Map<string, number[]>();
+  for (const [x, y] of cells)
+    for (const s of [
+      [x, y, x + 1, y],
+      [x, y + 1, x + 1, y + 1],
+      [x, y, x, y + 1],
+      [x + 1, y, x + 1, y + 1],
+    ])
+      sticks.set(String(s), s);
+  return { kind: "matchsticks", sticks: [...sticks.values()] };
+}
+const rowOf = (n: number) =>
+  squares(...Array.from({ length: n }, (_, x) => [x, 0] as [number, number]));
+
+test("fewest-laid gives the fewest matches of so many small squares, reading every match", () => {
+  const q = { ask: "fewest-laid" };
+  const row = rowOf(6);
+  assert.deepEqual(prove("matchsticks", row, q), {
+    proved: true,
+    answer: { number: 17 },
+    reads: row.sticks.map((_, i) => `sticks[${i}]`),
+  });
+  const laid = (n: number) => answer(row, "fewest-laid", { squares: n });
+  assert.deepEqual([2, 4, 5, 9, 12, 20].map(laid), numbers([7, 12, 15, 24, 31, 49]));
+  const task = {
+    solver: "matchsticks",
+    scene: row,
+    question: q,
+    options: numbers([12, 16, 17, 18, 24]),
+    key: 2,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+});
+
+test("fewest-laid is what the best of every joined figure of so many squares takes", () => {
+  // Every figure of n squares joined side to side, from the figures of n − 1.
+  const placed = (cells: [number, number][]) => {
+    const [x, y] = [0, 1].map((k) => Math.min(...cells.map((c) => c[k]!)));
+    return cells
+      .map(([a, b]) => `${a - x!},${b - y!}`)
+      .sort()
+      .join(" ");
+  };
+  let figures = new Map([["0,0", [[0, 0]] as [number, number][]]]);
+  for (let n = 2; n <= 8; n++) {
+    const next: typeof figures = new Map();
+    for (const cells of figures.values())
+      for (const [x, y] of cells)
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          if (cells.some(([a, b]) => a === x + dx && b === y + dy)) continue;
+          const grown: [number, number][] = [...cells, [x + dx, y + dy]];
+          next.set(placed(grown), grown);
+        }
+    figures = next;
+    const least = Math.min(...[...figures.values()].map((c) => squares(...c).sticks.length));
+    assert.deepEqual(answer(rowOf(10), "fewest-laid", { squares: n }), { number: least }, `${n}`);
+  }
+  assert.equal(figures.size, 2725);
+});
+
+test("fewest-laid is refused for a picture that is no such figure, or that shows the answer", () => {
+  const q = { ask: "fewest-laid" };
+  const shown = (n: number, k: number) =>
+    `sticks: the ${n} squares take ${k} matches, the fewest already, so the picture shows the answer; lay them in a longer figure`;
+  assert.deepEqual(refused(squares([0, 0], [1, 0], [0, 1], [1, 1]), q), [shown(4, 12)]);
+  assert.deepEqual(refused(rowOf(3), q, { squares: 3 }), [shown(3, 10)]);
+  // Asked for another number, a figure with the fewest shows nothing.
+  assert.deepEqual(answer(rowOf(3), "fewest-laid", { squares: 9 }), { number: 24 });
+  const row = rowOf(6);
+  const ghost = { ...row, sticks: [...row.sticks, { at: [0, 1, 0, 2], mark: "ghost" }] };
+  assert.deepEqual(refused(ghost, q), [
+    "sticks[19]: is an empty place; fewest-laid takes matches that lie",
+  ]);
+  const loose = { ...row, sticks: [...row.sticks, [0, 1, 0, 2]] };
+  assert.deepEqual(refused(loose, q), ["sticks[19]: is a side of no small square; leave it out"]);
+  assert.deepEqual(refused(squares([0, 0], [1, 1]), q), [
+    "sticks: the small squares do not all hold together side to side; join them",
+  ]);
+  assert.deepEqual(refused(squares([0, 0]), q), [
+    "givens.squares: the picture has 1; say how many to lay, from 2 to 20",
+  ]);
+  assert.deepEqual(refused(row, q, { squares: 21 }), ["givens.squares: must be from 2 to 20"]);
+  assert.deepEqual(refused(text("602"), q), [
+    "question.ask: fewest-laid reads small squares of sticks on a square grid",
+  ]);
+  const triangle = { kind: "matchsticks", grid: "triangle", sticks: [[0, 0, 1, 0]] };
+  assert.deepEqual(refused(triangle, q), [
+    "question.ask: fewest-laid reads small squares of sticks on a square grid",
   ]);
 });

@@ -6,6 +6,18 @@ export type Problems = string[];
 
 export type Obj = Record<string, unknown>;
 
+/**
+ * The largest number a task of the first four grades holds. A scene's labels, a question and its
+ * givens go up to it wherever the thing itself — a clock, a hand of cards, a row a child counts —
+ * sets no smaller bound.
+ */
+export const largestNumber = 10_000;
+
+/** wholeOf reads a whole number as a card or a label writes it, "0" to "10000"; a longer one starts with no 0. */
+export function wholeOf(written: string): number | undefined {
+  return /^(?:\d{1,3}|[1-9]\d{3}|10000)$/.test(written) ? Number(written) : undefined;
+}
+
 export function isObj(value: unknown): value is Obj {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

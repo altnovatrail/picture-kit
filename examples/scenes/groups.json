@@ -1195,5 +1195,87 @@
         "items": [{ "thing": "food.milk", "count": 1 }, { "thing": "food.juice", "count": 1 }]
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "basket", "items": [{ "thing": "nature.shell", "count": 15 }], "label": "A" },
+      { "holder": "basket", "items": [{ "thing": "nature.shell", "count": 4 }], "label": "B" },
+      { "holder": "basket", "items": [{ "thing": "nature.shell", "count": 8 }], "label": "C" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [{ "holder": "box", "items": [{ "thing": "food.egg", "count": 24 }], "rows": 4 }]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "plate", "items": [{ "thing": "food.cookie", "count": 8 }] },
+      { "holder": "plate", "items": [{ "thing": "food.cookie", "count": 8 }] },
+      { "holder": "plate", "items": [{ "thing": "food.cookie", "count": 8 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "basket",
+        "items": [
+          { "thing": "fruit.apple", "count": 3 },
+          { "thing": "fruit.pear", "count": 4 },
+          { "thing": "fruit.peach", "count": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "box", "items": [{ "thing": "food.chocolate", "count": 6 }], "label": "A" },
+      { "holder": "box", "items": [{ "thing": "food.chocolate", "count": 4 }], "label": "B" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": "transport.tractor", "count": 5 }] },
+      { "holder": "fence", "items": [] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": { "card": "5" }, "count": 1 }], "label": "Right" },
+      { "items": [{ "thing": { "card": "2" }, "count": 1 }], "label": "Back" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": "animal.hen", "count": 9 }, { "thing": "animal.goat", "count": 7 }] }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "box", "items": [{ "thing": "toy.jigsaw", "count": 12 }], "label": "Ana" },
+      { "holder": "box", "items": [{ "thing": "toy.jigsaw", "count": 12 }], "label": "Raj" },
+      { "holder": "box", "items": [{ "thing": "toy.jigsaw", "count": 12 }], "label": "Lin" }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          { "thing": { "card": "1" }, "count": 1 },
+          { "thing": { "card": "3" }, "count": 1 },
+          { "thing": { "card": "6" }, "count": 1 },
+          { "thing": { "card": "8" }, "count": 1 }
+        ],
+        "rows": 1
+      }
+    ]
   }
 ]

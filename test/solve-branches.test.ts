@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SceneError } from "../src/render.ts";
+import { check, SceneError } from "../src/render.ts";
 import { branchesSolver } from "../src/solve/branches.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { testQuestion, testWords } from "../src/solve/sorting.ts";
@@ -48,6 +48,7 @@ test("goes-to and count-at send shapes and numbers down a tree of questions", ()
     text: "B",
   });
   assert.deepEqual(answer(numbers, { ask: "goes-to", thing: 45 }, { tests }), { text: "C" });
+  assert.deepEqual(answer(numbers, { ask: "goes-to", thing: 9995 }, { tests }), { text: "A" });
   assert.deepEqual(
     answer(numbers, { ask: "count-at", box: "B" }, { tests, sort: [52, 65, 81, 99, 30, 70] }),
     { number: 4 },
@@ -153,13 +154,13 @@ test("a tree that is not one of questions, and givens that do not fit, are refus
     "question.thing: a test reads a shape or a number",
   ]);
   assert.deepEqual(
-    refused(numbers, { ask: "goes-to", thing: 120 }, { tests: { ...tests, bad: { odd: 1 } } }),
+    refused(numbers, { ask: "goes-to", thing: 10001 }, { tests: { ...tests, bad: { odd: 1 } } }),
     [
-      'givens.tests.bad: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
+      'givens.tests.bad: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}',
     ],
   );
-  assert.deepEqual(refused(numbers, { ask: "goes-to", thing: 120 }, { tests }), [
-    "question.thing: must be from 0 to 100",
+  assert.deepEqual(refused(numbers, { ask: "goes-to", thing: 10001 }, { tests }), [
+    "question.thing: must be from 0 to 10000",
   ]);
   assert.deepEqual(refused(numbers, { ask: "count-at", box: "D" }, { tests, sort: [3] }), [
     "question.box: must be the label of an end box",
@@ -237,6 +238,7 @@ test("a test words a set's label and a box's question", () => {
     { "less-than": 30 },
     { "ends-in": 5 },
     { "has-digit": 8 },
+    { leaves: { by: 3, left: 0 } },
   ] as const;
   assert.deepEqual(
     words.map((t) => [testWords(t), testQuestion(t)]),
@@ -249,6 +251,50 @@ test("a test words a set's label and a box's question", () => {
       ["less than 30", "Less than 30?"],
       ["ends in 5", "Ends in 5?"],
       ["has an 8", "Has an 8?"],
+      ["shared by 3", "Shared by 3?"],
     ],
+  );
+});
+
+test("a tree asks who can share a number, with nothing left", () => {
+  const shared = (by: number, left = 0) => ({ leaves: { by, left } });
+  const scene = {
+    kind: "branches",
+    root: {
+      label: "Shared by 3?",
+      children: [
+        { ...box("Shared by 100?", "yes"), children: [box("A", "yes"), box("B", "no")] },
+        box("C", "no"),
+      ],
+    },
+  };
+  const sharing = { "Shared by 3?": shared(3), "Shared by 100?": shared(100) };
+  assert.deepEqual(check(scene, { sheet: "narrow" }), []);
+  assert.deepEqual(answer(scene, { ask: "goes-to", thing: 84 }, { tests: sharing }), { text: "B" });
+  assert.deepEqual(
+    answer(scene, { ask: "count-at", box: "A" }, { tests: sharing, sort: [300, 200, 9900, 63] }),
+    { number: 2 },
+  );
+  assert.deepEqual(
+    refused(scene, { ask: "goes-to", thing: 84 }, { tests: { ...sharing, C: shared(3, 1) } }),
+    ['givens.tests.C.leaves.left: must be 0, for "shared by" says that nothing is left'],
+  );
+  const asking = {
+    kind: "branches",
+    root: { ask: true, children: [box("A", "yes", [card("84")]), box("B", "no", [card("85")])] },
+  };
+  const offered = {
+    "Shared by 3?": shared(3),
+    "Shared by 5?": shared(5),
+    "More than 50?": { "more-than": 50 },
+  };
+  assert.deepEqual(
+    answer(
+      asking,
+      { ask: "which-question" },
+      { tests: offered },
+      { options: texts("Shared by 5?", "Shared by 3?", "More than 50?") },
+    ),
+    { text: "Shared by 3?" },
   );
 });

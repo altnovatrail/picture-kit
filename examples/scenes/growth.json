@@ -19,5 +19,6 @@
   { "kind": "growth", "rule": "tile-ells", "color": "purple", "ask": 20 },
   { "kind": "growth", "rule": "card-houses", "ask": 5 },
   { "kind": "growth", "rule": "tile-stairs", "color": "pink", "ask": 6 },
-  { "kind": "growth", "rule": "dot-rectangles", "color": "green", "stages": [1, 2, 4] }
+  { "kind": "growth", "rule": "dot-rectangles", "color": "green", "stages": [1, 2, 4] },
+  { "kind": "growth", "rule": "tile-pyramids", "stages": [1, 2, 3], "ask": 9, "color": "orange" }
 ]

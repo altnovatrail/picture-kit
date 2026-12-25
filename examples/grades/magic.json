@@ -24,9 +24,9 @@
   {
     "grade": 4,
     "why": "3 by 3 magic square with the numbers 1 to 9",
-    "skills": ["equal-line-sums"]
+    "skills": ["rows-and-columns"]
   },
-  { "grade": 4, "why": "the total 1 to 9 is 45, rows share it", "skills": ["equal-line-sums"] },
+  { "grade": 4, "why": "the total 1 to 9 is 45, rows share it", "skills": ["rows-and-columns"] },
   {
     "grade": 5,
     "why": "star lines share circles, two-digit sums of 24",
@@ -57,17 +57,17 @@
   {
     "grade": 4,
     "why": "equal sides, sum not shown: find it, then the corners",
-    "skills": ["equal-line-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 4,
     "why": "row and column sums: find one cell, then the asked one",
-    "skills": ["equal-line-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 4,
     "why": "four side sums, corners on two sides: find the corners",
-    "skills": ["equal-line-sums"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
@@ -130,5 +130,25 @@
     "grade": 3,
     "why": "each box adds its two circles: go round from 35",
     "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "twelve cards in a star: what each line adds up to",
+    "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "four lines of a wheel, their one sum told: the middle",
+    "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "a wheel of long lines with one sum, half filled",
+    "skills": ["number-puzzles"]
+  },
+  {
+    "grade": 4,
+    "why": "a square of four, one line full: the hidden number",
+    "skills": ["rows-and-columns"]
   }
 ]

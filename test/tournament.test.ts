@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { tournament } from "../src/kinds/tournament.ts";
 import {
   fillings,
@@ -10,9 +11,11 @@ import {
   tableOf,
   worth,
 } from "../src/kinds/tournament-parts.ts";
+import { type Say, tongueOf } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples, uses } from "./uses.ts";
+import { check, describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin, uses } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -346,4 +349,230 @@ test("every limit refuses with its path", () => {
       `expected "${problem}", got ${JSON.stringify(problems)}`,
     );
   }
+});
+
+test("a table still playing says each team plays, and an empty cell is a game to come", () => {
+  const words = tournament.describe(gallery[13]!);
+  assert.ok(
+    words.startsWith(
+      "A round-robin table of six teams, Owls, Foxes, Seals, Hares, Wolves and Bears: each team plays each other team once. An empty cell is a game not played yet.",
+    ),
+    words,
+  );
+  // The picture is the same with it and without, and only the words change.
+  const { playing: _, ...left } = gallery[13]!;
+  assert.equal(paint(left).svg, paint(gallery[13]!).svg);
+  assert.match(tournament.describe(left), /each team played each other team once\. /);
+  assert.doesNotMatch(tournament.describe(left), /not played yet/);
+  // Once every game is shown, all of them were played.
+  const all: Obj = {
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "results",
+    teams: ["A", "B", "C"],
+    cells: [
+      [null, "W", "D"],
+      ["L", null, "L"],
+      ["D", "W", null],
+    ],
+    playing: true,
+  };
+  assert.deepEqual(refuse(all), []);
+  assert.match(tournament.describe(all), /each team played each other team once\. /);
+});
+
+test("a table still playing refuses totals, a question mark and a game shown in one cell alone", () => {
+  const three = (more: Obj): Obj => ({
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "results",
+    teams: ["A", "B", "C"],
+    cells: [
+      [null, "W", null],
+      ["L", null, null],
+      [null, null, null],
+    ],
+    playing: true,
+    ...more,
+  });
+  assert.deepEqual(refuse(three({})), []);
+  const cases: [Obj, string][] = [
+    [{ playing: false }, "playing: must be true, or left out"],
+    [{ points: [3, null, null] }, "points: the totals are of every game played"],
+    [
+      {
+        cells: [
+          [null, "?", null],
+          [null, null, null],
+          [null, null, null],
+        ],
+      },
+      'cells[0][1]: a "?" asks a game that was played',
+    ],
+    [
+      {
+        cells: [
+          [null, "W", null],
+          [null, null, null],
+          [null, null, null],
+        ],
+      },
+      "cells[1][0]: cells[0][1] shows this game",
+    ],
+    [
+      {
+        cells: [
+          [null, null, null],
+          [null, null, null],
+          ["W", null, null],
+        ],
+      },
+      "cells[0][2]: cells[2][0] shows this game",
+    ],
+  ];
+  for (const [more, problem] of cases)
+    assert.ok(
+      refuse(three(more)).some((p) => p.startsWith(problem)),
+      `${problem}: ${JSON.stringify(refuse(three(more)))}`,
+    );
+  const scores = three({
+    show: "goals",
+    cells: [
+      [null, "2:1", null],
+      ["1:2", null, null],
+      [null, null, null],
+    ],
+  });
+  assert.deepEqual(refuse(scores), []);
+  assert.ok(
+    refuse({ ...scores, goals: ["2:1", null, null] }).some((p) =>
+      p.startsWith("goals: the totals are of every game played"),
+    ),
+  );
+});
+
+// The Russian words and the narrow sheet.
+
+const ru: Say = {
+  lang: "ru",
+  texts: {
+    ...{ Owls: "Совы", Foxes: "Лисы", Seals: "Тюлени", Hares: "Зайцы", Wolves: "Волки" },
+    ...{ Bears: "Мишки", Lions: "Львы", Reds: "Красн", Blues: "Синие", Greens: "Зелён" },
+    ...{ Golds: "Жёлты", North: "Север", South: "Юг", East: "Восток", West: "Запад" },
+    ...{ Pandas: "Панды", Frogs: "Жабы", Lee: "Ли", Ed: "Эд", Cat: "Кэт", Eve: "Ив" },
+  },
+};
+const narrow: Say = { sheet: "narrow" };
+
+test("the Russian words give the teams, the rule and every row, and the cells their letters", () => {
+  assert.equal(
+    describe(gallery[12], ru),
+    "Таблица кругового турнира, 5 команд: «Совы», «Лисы», «Тюлени», «Зайцы» и «Волки». Каждая команда играет с каждой другой один раз. Пустая клетка — игра, которой ещё не было. В углу таблицы нарисовано: футбольный мяч. За победу дают 3 очка, за ничью 1, за поражение 0. В каждой клетке — как сыграла команда этого ряда с командой столбца: В — выиграла, Н — ничья, П — проиграла. Все клетки игр пустые.",
+  );
+  const four = render(gallery[14], noto, ru);
+  assert.match(
+    four.alt,
+    /Рядом с названиями картинки: «Совы» — сова, «Лисы» — лиса, «Мишки» — медведь и «Львы» — лев\./,
+  );
+  assert.match(four.alt, /Ряд «Совы»: с «Лисы» — В, с «Мишки» — Н и с «Львы» — пусто\./);
+  assert.deepEqual(
+    drawnWords(four.svg)
+      .filter((w) => /^[ВНП]$/.test(w))
+      .join(""),
+    "ВНППНВВП",
+  );
+  const points = render(gallery[0], noto, ru);
+  assert.ok(drawnWords(points.svg).includes("Очки"));
+  assert.match(
+    points.alt,
+    /Каждая команда сыграла с каждой другой один раз\. .*Ряд «A»: с «B» — 3, с «C» — знак вопроса/,
+  );
+  const goals = render(gallery[3], noto, ru);
+  assert.ok(drawnWords(goals.svg).includes("Голы"));
+  assert.match(
+    goals.alt,
+    /У названий свой цвет: «Красн» — красный, .*Столбец забитых и пропущенных голов: /,
+  );
+  assert.match(
+    describe(gallery[9], ru),
+    /За победу дают 1 очко, за ничью пол-очка, за поражение 0\./,
+  );
+});
+
+test("every example speaks Russian on both sheets, and every word stays legible on a phone", () => {
+  for (const [i, s] of gallery.entries())
+    for (const say of [ru, { ...ru, ...narrow }]) {
+      assert.deepEqual(check(s, say), [], `example ${i}`);
+      const r = render(s, noto, say);
+      assert.deepEqual(latin(r.alt), [], `example ${i}`);
+      assert.deepEqual(latin(drawnWords(r.svg).join(" ")), [], `example ${i}`);
+      const pen = new Pen(new Set(), tongueOf(say));
+      const { width } = tournament.draw(s, pen);
+      assert.ok(pen.least * Math.min(1, 358 / width) >= 8, `example ${i}: ${width} wide`);
+    }
+});
+
+test("a team's label longer in Russian is refused with its path, and so is a table it makes too wide", () => {
+  const say = (long: string): Say => ({
+    lang: "ru",
+    texts: Object.fromEntries([..."ABCDEF"].map((l) => [l, `${long}${l.toLowerCase()}`])),
+  });
+  const table = (thing?: string): Obj => ({
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "goals",
+    teams: [..."ABCDEF"].map((label) => (thing ? { label, thing } : label)),
+    cells: Array.from({ length: 6 }, (_, i) =>
+      Array.from({ length: 6 }, (_, j) => (i === j ? null : "1:1")),
+    ),
+    points: [5, 5, 5, 5, 5, 5],
+    goals: ["5:5", "5:5", "5:5", "5:5", "5:5", "5:5"],
+  });
+  assert.deepEqual(check(table(), say("Щщщщщщ")), [
+    'teams[0]: "Щщщщщщa" has more than 6 characters in ru; give a shorter one',
+  ]);
+  assert.deepEqual(check(table("animal.fox"), say("Щщщщщщ")), [
+    'teams[0].label: "Щщщщщщa" has more than 6 characters in ru; give a shorter one',
+  ]);
+  assert.deepEqual(check(table("animal.fox")), []);
+  const wide = check(table("animal.fox"), say("Щщщщщ"));
+  assert.equal(wide.length, 1);
+  assert.match(
+    wide[0]!,
+    /^teams: the table is \d+ px wide, more than 640; give the teams shorter labels$/,
+  );
+});
+
+test("a table of people still playing calls them no teams, and tells of a draw only where one shows", () => {
+  const three = (last: "W" | "D" | null, more: Obj = {}): Obj => ({
+    kind: "tournament",
+    rule: "3-1-0",
+    show: "results",
+    teams: ["Ravi", "Noor", "Kian"],
+    cells: [
+      [null, "W", null],
+      ["L", null, last],
+      [null, last === "W" ? "L" : last, null],
+    ],
+    playing: true,
+    ...more,
+  });
+  assert.deepEqual(refuse(three(null)), []);
+  assert.equal(
+    describe(three(null)),
+    "A round-robin table of three: Ravi, Noor and Kian; each plays each of the others once. An empty cell is a game not played yet. Each cell shows how the one named in its row did against the one named in its column: W for a win and L for a loss. Row Ravi: W against Noor and empty against Kian. Row Noor: L against Ravi and empty against Kian. Row Kian: every cell empty.",
+  );
+  assert.match(describe(three("D")), /: W for a win, D for a draw, L for a loss\. /);
+  const ru: Say = { lang: "ru" };
+  assert.match(
+    describe(three(null), ru),
+    /, 3 участника: «Рави», «Нура» и «Киан»\. Каждый участник играет с каждым другим один раз\. .* В — выиграл, П — проиграл\. /,
+  );
+  assert.match(describe(three("D"), ru), / В — выиграл, Н — ничья, П — проиграл\. /);
+  // Teams, and a table that shows points or is over, keep the whole rule.
+  for (const scene of [
+    three(null, { teams: ["Owls", "Foxes", "Seals"] }),
+    { ...three("W"), playing: undefined },
+  ])
+    assert.match(describe(scene), /A win gives 3 points, a draw 1 and a loss 0\./);
 });

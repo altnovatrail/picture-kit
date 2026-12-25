@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SceneError } from "../src/render.ts";
+import { check, SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { vennSolver } from "../src/solve/venn.ts";
 import { turns } from "./uses.ts";
@@ -107,7 +107,7 @@ test("count-in finds an unknown part from the totals, or says it cannot be told"
   };
   assert.deepEqual(answer(told, { ask: "count-in", in: [1], out: [2] }, parts), { number: 7 });
   const free = ask(told, { ask: "count-in", in: [], out: [1, 2] }, parts);
-  assert.deepEqual(!free.proved && free.candidates, numbers(0, 100));
+  assert.deepEqual(!free.proved && free.candidates, numbers(0, 10000));
   const task = {
     solver: "venn",
     scene: club,
@@ -199,20 +199,174 @@ test("count-in refuses parts, sets and totals that do not fit the diagram", () =
   assert.deepEqual(refused(pets, { ask: "count-in", in: [1] }, { sets: [5, 8] }), [
     "givens: no way of filling the unknown parts agrees with them",
   ]);
-  const wide = {
-    kind: "venn",
-    sets: [{ label: "A" }, { label: "B" }, { label: "C" }],
-    box: true,
-    regions: [{ in: [1, 2, 3], ask: true }],
-  };
-  assert.deepEqual(
-    refused(wide, { ask: "count-in", in: [1, 2, 3] }, { sets: [90, 90, 90], all: 100 }),
-    ["givens: the parts unknown leave more than 200000 ways to try"],
-  );
   assert.deepEqual(refused(undefined, { ask: "count-in", in: [1] }), [
     "scene: count-in reads a scene of venn, and the task has none",
   ]);
   assert.deepEqual(refused(pets, { ask: "count-in", in: [1] }, 3), ["givens: must be an object"]);
+});
+
+const three = (more: object = {}) => ({
+  kind: "venn",
+  sets: [{ label: "swim" }, { label: "row" }, { label: "climb" }],
+  ...more,
+});
+
+test("count-in reads totals told over several parts", () => {
+  const middle = three({ regions: [{ in: [1, 2, 3], count: 4 }] });
+  const givens = {
+    sets: [31, null, null],
+    totals: [
+      { in: [1, 2], count: 12 },
+      { in: [1, 3], count: 10 },
+    ],
+  };
+  const only = { ask: "count-in", in: [1], out: [2, 3] };
+  assert.deepEqual(answer(middle, only, givens), { number: 13 });
+  const boxed = three({ box: true });
+  const outside = { ask: "count-in", in: [], out: [1, 2, 3] };
+  const some = { sets: [21, 18, 16], all: 45, parts: [{ in: [1, 2, 3], count: 4 }] };
+  const two = { in: [1, 2, 3], exactly: 2, count: 9 };
+  assert.deepEqual(answer(boxed, outside, { ...some, totals: [two] }), { number: 7 });
+  // "15 do not swim" and "38 did at least one", of 45.
+  const more = [
+    { in: [], out: [1], count: 24 },
+    { in: [1, 2, 3], either: true, count: 38 },
+  ];
+  assert.deepEqual(answer(boxed, outside, { all: 45, totals: more }), { number: 7 });
+  assert.deepEqual(answer(boxed, { ask: "count-in", in: [1] }, { all: 45, totals: more }), {
+    number: 21,
+  });
+  for (const t of turns({
+    solver: "venn",
+    scene: middle,
+    question: only,
+    givens,
+    options: numbers(9, 13, 17, 19, 31),
+    key: 1,
+  }))
+    assert.deepEqual(checkTask(t), []);
+});
+
+test("count-in solves three circles of any total, by the least and the most", () => {
+  const boxed = three({ box: true });
+  const all3 = { ask: "count-in", in: [1, 2, 3] };
+  const least = (sets: number[], all: number) =>
+    answer(boxed, { ...all3, bound: "least" }, { sets, all });
+  assert.deepEqual(least([45, 44, 42], 50), { number: 31 });
+  assert.deepEqual(least([170, 150, 160], 200), { number: 80 });
+  assert.deepEqual(least([2600, 2400, 2500], 3000), { number: 1500 });
+  assert.deepEqual(least([10000, 9999, 9998], 10000), { number: 9997 });
+  const loose = ask(boxed, all3, { sets: [90, 90, 90], all: 100 });
+  assert.deepEqual(!loose.proved && loose.candidates, numbers(70, 90));
+  const told = { sets: [160, 140, 120], all: 300, parts: [{ in: [1, 2, 3], count: 20 }] };
+  const none = { ask: "count-in", in: [], out: [1, 2, 3] };
+  assert.deepEqual(answer(boxed, { ...none, bound: "most" }, told), { number: 100 });
+  assert.deepEqual(answer(boxed, { ...none, bound: "least" }, told), { number: 0 });
+});
+
+test("the most of a part that no total holds is refused, and its least is none", () => {
+  const boxed = three({ box: true });
+  const q = (more: object) => ({ ask: "count-in", ...more });
+  const why = (place: string) => [
+    `question.bound: no total holds the part ${place}, so nothing tells the most that stand there`,
+  ];
+  const sets = [9, 8, null];
+  const most = (more: object, givens: object = { sets }) =>
+    refused(boxed, q({ ...more, bound: "most" }), givens);
+  assert.deepEqual(most({ in: [], out: [1, 2, 3] }), why("outside every circle"));
+  assert.deepEqual(most({ in: [3], out: [1, 2] }), why("inside set 3 alone"));
+  assert.deepEqual(most({ in: [] }), why("inside set 3 alone"));
+  assert.deepEqual(
+    most({ in: [1, 2], out: [3] }, { sets: [null, null, 5] }),
+    why("inside sets 1 and 2 alone"),
+  );
+  // The least is still told, the most of parts that totals hold too, and all in the box holds each.
+  assert.deepEqual(answer(boxed, q({ in: [3], out: [1, 2], bound: "least" }), { sets }), {
+    number: 0,
+  });
+  assert.deepEqual(answer(boxed, q({ in: [1, 2, 3], bound: "most" }), { sets }), { number: 8 });
+  assert.deepEqual(answer(boxed, q({ in: [3], out: [1, 2], bound: "most" }), { sets, all: 20 }), {
+    number: 11,
+  });
+});
+
+test("a total that tells nothing new, or fits no whole numbers, is refused", () => {
+  const boxed = three({ box: true });
+  const q = { ask: "count-in", in: [1] };
+  const why = (scene: unknown, totals: unknown, more: object = {}) =>
+    refused(scene, q, { ...more, totals });
+  assert.deepEqual(
+    why(
+      boxed,
+      [
+        { in: [1], count: 5 },
+        { in: [], count: 9 },
+        { in: [1, 2, 3], exactly: 3, count: 2 },
+        { in: [1, 2, 3], count: 2 },
+      ],
+      { sets: [5, null, null], all: 9 },
+    ),
+    [
+      "givens.totals[0]: adds the very parts of givens.sets[0]",
+      "givens.totals[1]: adds the very parts of givens.all",
+      "givens.totals[3]: adds the very parts of givens.totals[2]",
+    ],
+  );
+  // With no box nothing stands outside, so "at least one" is the whole picture.
+  assert.deepEqual(
+    why(three(), [
+      { in: [1, 2, 3], either: true, count: 8 },
+      { in: [], count: 8 },
+      { in: [], out: [1, 2, 3], count: 0 },
+    ]),
+    [
+      "givens.totals[1]: adds the very parts of givens.totals[0]",
+      "givens.totals[2]: names no part of the picture",
+    ],
+  );
+  assert.deepEqual(why(three({ layout: "apart" }), [{ in: [1, 2], count: 1 }]), [
+    "givens.totals[0]: names no part of the picture",
+  ]);
+  const both = {
+    parts: [
+      { in: [1, 2], count: 3 },
+      { in: [1, 2, 3], count: 2 },
+    ],
+  };
+  assert.deepEqual(why(boxed, [{ in: [1, 2], count: 5 }], both), [
+    "givens.totals[0]: adds parts told already, one by one",
+  ]);
+  // Twice those in two circles, 9, is no even number.
+  assert.deepEqual(
+    why(
+      three(),
+      [
+        { in: [1, 2, 3], exactly: 1, count: 10 },
+        { in: [1, 2, 3], exactly: 3, count: 0 },
+      ],
+      { sets: [7, 6, 6] },
+    ),
+    ["givens: no way of filling the unknown parts agrees with them"],
+  );
+  assert.deepEqual(
+    why(boxed, [
+      4,
+      { in: [1, 4], out: [1], either: true, exactly: 1, count: 10001 },
+      { in: [], exactly: 1, count: 1, x: 1 },
+      { in: [1, 2], exactly: 3, count: 1 },
+    ]),
+    [
+      'givens.totals[0]: must be a total, as {"in": [1, 2], "count": 12}',
+      "givens.totals[1].in[1]: must be from 1 to 3",
+      "givens.totals[1].out: set 1 is in givens.totals[1].in too",
+      "givens.totals[1].exactly: goes without either; leave one of them out",
+      "givens.totals[1].count: must be from 0 to 10000",
+      "givens.totals[2].x: not a member of a total",
+      "givens.totals[2].exactly: counts the sets of givens.totals[2].in; name at least one",
+      "givens.totals[3].exactly: must be from 1 to 2",
+    ],
+  );
+  assert.deepEqual(why(boxed, []), ["givens.totals: must hold at least 1"]);
 });
 
 const sorted = {
@@ -278,7 +432,7 @@ test("misplaced refuses labels that are not their tests' words and what a test c
     refused(sorted, { ask: "misplaced" }, { tests: [{ "less-than": 50 }, { odd: true }] }),
     [
       'sets[0].label: must be the words of its test, "less than 50"',
-      'givens.tests[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}',
+      'givens.tests[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}',
     ],
   );
   const mixed = {
@@ -376,5 +530,28 @@ test("count-in with exactly counts those in just so many of the sets, whichever 
   ]);
   assert.deepEqual(bad({ in: [], exactly: 1 }), [
     "question.exactly: counts the sets of question.in; name at least one",
+  ]);
+});
+
+test("misplaced sorts numbers by who can share them, and a leftover has no words", () => {
+  const scene = {
+    kind: "venn",
+    sets: [{ label: "shared by 3" }, { label: "shared by 100" }],
+    box: true,
+    regions: [
+      { in: [1], texts: ["27", "111"] },
+      { in: [1, 2], texts: ["900"] },
+      { in: [2], texts: ["1000", "2700"] },
+      { in: [], texts: ["35"] },
+    ],
+  };
+  const by = (n: number, left = 0) => ({ leaves: { by: n, left } });
+  assert.deepEqual(check(scene, { sheet: "narrow" }), []);
+  assert.deepEqual(answer(scene, { ask: "misplaced" }, { tests: [by(3), by(100)] }), {
+    text: "2700",
+  });
+  assert.deepEqual(refused(scene, { ask: "misplaced" }, { tests: [by(3, 1), by(10)] }), [
+    'givens.tests[0].leaves.left: must be 0, for "shared by" says that nothing is left',
+    'sets[1].label: must be the words of its test, "shared by 10"',
   ]);
 });

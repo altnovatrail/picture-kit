@@ -16,9 +16,9 @@
   {
     "grade": 4,
     "why": "finding unknown ring scores from the totals",
-    "skills": ["darts-and-prices"]
+    "skills": ["shape-sums"]
   },
-  { "grade": 4, "why": "finding a peg's score from the total", "skills": ["darts-and-prices"] },
+  { "grade": 4, "why": "finding a peg's score from the total", "skills": ["shape-sums"] },
   {
     "grade": 5,
     "why": "checking totals, finding a missing score",
@@ -50,16 +50,16 @@
     "why": "four darts make 25 on a board with a bull's-eye",
     "skills": ["coins"]
   },
-  { "grade": 4, "why": "only odd scores: can four darts total 25", "skills": ["darts-and-prices"] },
+  { "grade": 4, "why": "only odd scores: can four darts total 25", "skills": ["coins"] },
   {
     "grade": 4,
     "why": "fewest darts for exactly 37, every dart scoring",
-    "skills": ["darts-and-prices"]
+    "skills": ["coins"]
   },
   {
     "grade": 4,
     "why": "ways three darts in different parts make 18",
-    "skills": ["darts-and-prices"]
+    "skills": ["coins"]
   },
   {
     "grade": 5,
@@ -113,5 +113,10 @@
   },
   { "grade": 2, "why": "four boards, which child scores the most", "skills": ["number-puzzles"] },
   { "grade": 2, "why": "four darts, two in one ring, add the points", "skills": ["coins"] },
-  { "grade": 2, "why": "three darts on a board, which total cannot be scored", "skills": ["coins"] }
+  {
+    "grade": 2,
+    "why": "three darts on a board, which total cannot be scored",
+    "skills": ["coins"]
+  },
+  { "grade": 4, "why": "a board of six parts: the ways to score exactly", "skills": ["coins"] }
 ]

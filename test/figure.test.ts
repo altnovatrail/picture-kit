@@ -405,3 +405,57 @@ test("the signs of a flip from top to bottom and a turn stand apart, and none le
   });
   assert.ok(Number(/<path d="M[\d.]+ ([\d.-]+)V[\d.-]+M/.exec(four)![1]) >= 4);
 });
+
+test("a card turned first is flipped after it, its signs and its words in that order", () => {
+  const card: Card = {
+    shape: "square",
+    cut: "cross",
+    colors: ["blue", "green", "yellow", "yellow"],
+    marks: [{ at: "top", dot: "red" }],
+  };
+  const scene = { kind: "figure", card, turn: 90, flip: "horizontal", first: "turn", show: "both" };
+  assert.deepEqual(change(card, { turn: 90, flip: "horizontal", first: "turn" }), {
+    ...card,
+    colors: ["blue", "yellow", "yellow", "green"],
+    marks: [{ at: "left", dot: "red" }],
+  });
+  const words = figure.describe(scene);
+  assert.match(
+    words,
+    /An arrow shows that it is turned a quarter turn clockwise, then flipped over from left to right, as in a mirror\. .*red dot at the left\.$/,
+  );
+  assert.match(
+    figure.describe(scene, new Tongue("ru")),
+    /карточку поворачивают на четверть оборота по часовой стрелке, затем переворачивают слева направо, как в зеркале\./,
+  );
+  // The turn's sign, a circle, stands over the flip's, a dashed line; with the flip first, under it.
+  const heights = (scene_: Obj) => {
+    const svg = paint(scene_);
+    const circle = /<circle cx="[\d.]+" cy="([\d.]+)" r="15"/.exec(svg)!;
+    const dashed = /<path d="M[\d.]+ ([\d.]+)V[\d.]+"[^>]*stroke-dasharray="4 3"/.exec(svg)!;
+    return [Number(circle[1]), Number(dashed[1]) + 15];
+  };
+  const [turn, flip] = heights(scene);
+  assert.ok(turn! + 34 < flip!, `${turn} ${flip}`);
+  const { first: _, ...flippedFirst } = scene;
+  const [under, over] = heights(flippedFirst);
+  assert.ok(over! < under!);
+  // The colours are switched last, whichever move is first.
+  assert.match(
+    figure.describe({ ...scene, swap: [["blue", "red"]] }),
+    /then flipped over from left to right, as in a mirror, then its blue and red switched\./,
+  );
+});
+
+test("first is for a card both turned and flipped", () => {
+  const card = { shape: "square", colors: ["red"] };
+  const both = "first: says which of two moves comes first; give both a flip and a turn";
+  const base = { kind: "figure", card, first: "turn" };
+  assert.deepEqual(refuse({ ...base, turn: 90 }), [both]);
+  assert.deepEqual(refuse({ ...base, turn: 0, flip: "vertical" }), [both]);
+  assert.deepEqual(refuse({ ...base, turn: 90, flip: "none" }), [both]);
+  assert.deepEqual(refuse({ ...base, turn: 90, flip: "vertical", first: "flip" }), [
+    'first: must be "turn", or left out for a card flipped first',
+  ]);
+  assert.deepEqual(refuse({ ...base, turn: 180, flip: "vertical" }), []);
+});

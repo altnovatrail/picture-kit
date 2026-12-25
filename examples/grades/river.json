@@ -2,57 +2,57 @@
   {
     "grade": 4,
     "why": "three friends and a boat for two",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "two children and a dog, a boat up to 50 kg",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "who crosses first so nothing gets eaten",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "who is on the right bank after two crossings",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "a crossing takes as long as its slowest rider",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "the fox, the rabbit and the carrot",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "who crosses next after three crossings",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "a bear and two children, a boat up to 80 kg",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "who stands on the left bank after four crossings",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "find the crossing that breaks a rule",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 4,
     "why": "the bear cannot row and fills the boat",
-    "skills": ["towers-jumps-and-crossings"]
+    "skills": ["pouring"]
   },
   {
     "grade": 5,
@@ -106,5 +106,31 @@
     "grade": 6,
     "why": "two rowers, each guarding a different pair",
     "skills": ["fewest-moves-and-invariants"]
-  }
+  },
+  {
+    "grade": 4,
+    "why": "four friends and a boat for two",
+    "skills": ["pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "two bears and two beavers, a boat up to 60 kg",
+    "skills": ["pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "two bears and two beavers: who crosses next",
+    "skills": ["pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "three pets: the crossing that breaks a rule",
+    "skills": ["pouring"]
+  },
+  {
+    "grade": 4,
+    "why": "three pets: who crosses next",
+    "skills": ["pouring"]
+  },
+  { "grade": 4, "why": "a horse and three goats, a boat for 90 kg", "skills": ["pouring"] }
 ]

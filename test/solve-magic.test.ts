@@ -126,21 +126,13 @@ test("a figure slot cannot answer is refused with its path", () => {
     refused({ ...(gallery[1] as object), pool: [1, 2, "A", 4, 5], facts: undefined }),
     ["pool[2]: A is no number to place"],
   );
-  assert.deepEqual(refused(gallery[6]), [
-    "slots[2]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[3]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[5]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[6]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[7]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-    "slots[8]: lies on no line whose sum is known, and there is no pool; nothing bounds it",
-  ]);
   assert.deepEqual(refused(gallery[1], 9), ["givens: must be an object"]);
   assert.deepEqual(refused(gallery[1], { sum: -1, sums: 2 }), [
     "givens.sums: not a member of the givens of a magic figure",
-    "givens.sum: must be from 0 to 9999",
+    "givens.sum: must be from 0 to 99999",
   ]);
   assert.deepEqual(refused(gallery[1], undefined, { ask: "sum" }), [
-    "question.ask: must be one of slot",
+    "question.ask: must be one of slot, line-sum, largest-sum",
   ]);
 });
 
@@ -224,22 +216,22 @@ test("in a ring of neighbours slot finds a box or a circle, though the circles m
     assert.deepEqual(checkTask(turned), []);
 });
 
-test("a ring that no numbers fill, or only a box over 1000, has no answer", () => {
+test("a ring that no numbers fill, or only a box over 10000, has no answer", () => {
   const none = "no numbers in the circles make every box the sum of its two";
   // The three boxes make an odd sum, and every circle is in two of them.
   assert.equal(answer(ring("triangle", [asked, 80, null, 105, null, 96])), none);
   assert.equal(answer(ring("triangle", [90, 80, null, 105, null, asked])), none);
   assert.equal(answer(ring("triangle", [1, 3, 1, 4, 3, asked])), none);
   assert.equal(
-    answer(ring("triangle", [600, asked, 500, null, 0, null])),
-    "every way to fill the figure puts more than 1000 in a box",
+    answer(ring("triangle", [6000, asked, 5000, null, 0, null])),
+    "every way to fill the figure puts more than 10000 in a box",
   );
-  // Neither does one where many numbers fit the place asked, each beside a box over 1000.
+  // Neither does one where many numbers fit the place asked, each beside a box over 10000.
   assert.equal(
-    answer(ring("square", [1000, null, 1, 6, null, 6, asked, null])),
-    "every way to fill the figure puts more than 1000 in a box",
+    answer(ring("square", [10000, null, 1, 6, null, 6, asked, null])),
+    "every way to fill the figure puts more than 10000 in a box",
   );
-  // Only the limit of 1000 would leave 1000 for this box, so it is not proved.
+  // Two circles are free, and the box between them takes many numbers.
   const wide = ring("square", [null, 1000, null, null, null, 1000, null, asked]);
   const proof = prove("magic", wide, slot);
   assert.deepEqual(!proof.proved && proof.candidates.slice(0, 2), numbers(0, 1));

@@ -202,6 +202,29 @@ test("every example of balances has its words in Russian, in the picture and in 
   assert.match(render(examples("balance")[10], noto, { lang: "ru" }).svg, />5 кг<\/text>/);
 });
 
+test("by perLine, a name on a narrow sheet stands clear of a lower right pan", () => {
+  const scale = (tilt: string, label: string) => ({
+    left: ["fruit.apple"],
+    right: ["fruit.pear"],
+    tilt,
+    label,
+  });
+  const scales = [scale("right", "1"), scale("level", "2"), scale("left", "3")];
+  /** sides tells of each name which way it is written from its foot, and where it begins. */
+  const sides = (scene: Obj, sheet: "wide" | "narrow") =>
+    [
+      ...render(scene, noto, { sheet }).svg.matchAll(
+        /<text x="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*>[123]</g,
+      ),
+    ].map((m) => m[2]);
+  const scene = { kind: "balance", scales };
+  assert.deepEqual(sides({ ...scene, perLine: 2 }, "narrow"), ["end", "start", "start"]);
+  assert.deepEqual(sides({ ...scene, perLine: 1 }, "narrow"), ["end", "start", "start"]);
+  assert.deepEqual(sides({ ...scene, perLine: 2 }, "wide"), ["middle", "middle", "middle"]);
+  // Released pictures have no perLine, and keep their bytes.
+  assert.deepEqual(sides(scene, "narrow"), ["start", "start", "start"]);
+});
+
 test("balances stand on lines of one or two by perLine, each as large as in one row", () => {
   const scale = (label: string) => ({
     left: ["fruit.apple"],

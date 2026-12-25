@@ -125,7 +125,7 @@ test("sheets that do not agree with the count, or name another month, are refuse
   assert.deepEqual(
     refused(sheets({ day: 4 }), { ask: "weekday-after" }, { days: 0, sheet: 3, is: "now" }),
     [
-      "givens.days: must be from 1 to 365",
+      "givens.days: must be from 1 to 1000",
       "givens.sheet: must be from 0 to 0",
       "givens.is: must be one of yesterday, today, tomorrow",
     ],
@@ -259,7 +259,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
     "marks[1]",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "day-of" }), [
-    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday, days-between, first-weekday",
+    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday, days-between, first-weekday, weekday-times",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "weekday-of-date" }, [3]), [
     "givens: must be an object",
@@ -268,7 +268,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
   assert.deepEqual(calendarSolver.check({ ask: "date-after" }, { days: 1 }, undefined), [
     "scene: date-after reads a scene of calendar, and the task has none",
   ]);
-  assert.equal(calendarSolver.questions.length, 9);
+  assert.equal(calendarSolver.questions.length, 10);
 });
 
 test("grade 2 counts months round the year and the dates of a weekday in a month", () => {
@@ -440,21 +440,27 @@ const runOf = (year: number) =>
 /** Seven runs, 1 March on each of the weekdays. */
 const runs = [2005, 2006, 2001, 2002, 2004, 2008, 2009].map(runOf);
 
-test("the weekday up to a year on or back is told by the days left after whole weeks", () => {
+test("the weekday up to 1000 days on or back is told by the days left after whole weeks", () => {
   const tue = sheets({ day: 14, weekday: "Tue" });
   assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: 100 }), { text: "Thursday" });
   assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: 365 }), { text: "Wednesday" });
   assert.deepEqual(answer(tue, { ask: "weekday-before" }, { days: 200, is: "yesterday" }), {
     text: "Saturday",
   });
-  for (let n = 1; n <= 365; n++) {
+  assert.deepEqual(
+    answer(sheets({ day: 8, weekday: "Wed" }), { ask: "weekday-after" }, { days: 1000 }),
+    {
+      text: "Tuesday",
+    },
+  );
+  for (let n = 1; n <= 1000; n++) {
     const on = new Date(Date.UTC(2030, 0, 1 + n)).getUTCDay();
     const back = new Date(Date.UTC(2030, 0, 1 - n)).getUTCDay();
     assert.deepEqual(answer(tue, { ask: "weekday-after" }, { days: n }), { text: wholes[on] });
     assert.deepEqual(answer(tue, { ask: "weekday-before" }, { days: n }), { text: wholes[back] });
   }
-  assert.deepEqual(refused(tue, { ask: "weekday-after" }, { days: 366 }), [
-    "givens.days: must be from 1 to 365",
+  assert.deepEqual(refused(tue, { ask: "weekday-after" }, { days: 1001 }), [
+    "givens.days: must be from 1 to 1000",
   ]);
   assert.deepEqual(refused(tue, { ask: "date-after" }, { days: 32 }), [
     "givens.days: must be from 1 to 31",
@@ -652,11 +658,11 @@ test("a date counted across the ends of months, on or back", () => {
   assert.deepEqual(answer(at("June", 10), across, { days: 21, back: true }), { text: "20 May" });
   assert.deepEqual(answer(at("November", 20), across, { days: 100 }), { text: "28 February" });
   assert.deepEqual(refused(at("November", 21), across, { days: 100 }), [
-    "givens.days: the count goes over the end of February",
+    "givens.days: the count goes over the end of February; tell the leap years with givens.leap",
   ]);
   assert.deepEqual(answer(at("March", 11), across, { days: 10, back: true }), { text: "1 March" });
   assert.deepEqual(refused(at("March", 10), across, { days: 10, back: true }), [
-    "givens.days: the count goes over the end of February",
+    "givens.days: the count goes over the end of February; tell the leap years with givens.leap",
   ]);
   const days = runs[0]!.flatMap((m) => m.days.map((_, d) => ({ month: m.month, day: d + 1 })));
   days.forEach(({ month, day }, i) => {
@@ -762,7 +768,7 @@ test("the weekday of the 1st from how many times weekdays come", () => {
     "no month of 30 days has its weekdays so",
   ]);
   // Every choice of counts of three weekdays, against the pages written out day by day.
-  for (const n of [30, 31])
+  for (const n of [29, 30, 31])
     for (const [a, b, c] of [
       [0, 1, 2],
       [0, 3, 5],
@@ -789,7 +795,7 @@ test("the weekday of the 1st from how many times weekdays come", () => {
     'givens: must give the days and the counts, as {"days": 30, "counts": {"Sun": 5, "Mon": 4}}',
   ]);
   assert.deepEqual(refused(undefined, ask, { days: 28, counts: { Sunday: 5, Mon: 6 } }), [
-    "givens.days: must be from 30 to 31",
+    "givens.days: in 28 days each weekday comes four times, whatever the 1st is; it is 29 to 31",
     "givens.counts.Sunday: not a member of the weekdays, Mon to Sun",
     "givens.counts.Mon: must be from 4 to 5",
   ]);
@@ -798,5 +804,252 @@ test("the weekday of the 1st from how many times weekdays come", () => {
   ]);
   assert.deepEqual(refused(undefined, ask, { days: 30, counts: 5 }), [
     'givens.counts: must give how many times weekdays come, as {"Sun": 5, "Mon": 4}',
+  ]);
+});
+
+/** The computer's own years: the scene's year is leap years before 2048, whose February has 29 days. */
+const yearOf = (leap: number) => 2048 - leap;
+const dayIn = (year: number, month: number, date: number) =>
+  Date.UTC(year, month, date) / 86_400_000;
+const weekdayIn = (year: number, month: number, date: number) =>
+  new Date(Date.UTC(year, month, date)).getUTCDay();
+const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+test("with the leap years told, a date is counted over the end of February", () => {
+  const ask = { ask: "date-after", across: true };
+  const feb = sheets({ month: "February", day: 25 });
+  assert.deepEqual(answer(feb, ask, { days: 8, leap: 0 }), { text: "4 March" });
+  assert.deepEqual(answer(feb, ask, { days: 8, leap: 2 }), { text: "5 March" });
+  assert.deepEqual(answer(feb, ask, { days: 4, leap: 0 }), { text: "29 February" });
+  const task = {
+    solver: "calendar",
+    scene: feb,
+    question: ask,
+    givens: { days: 8, leap: 0 },
+    options: days("17 February", "3 March", "4 March", "5 March", "33 February"),
+    key: 2,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  for (const leap of [0, 1, 2, 3])
+    for (const month of [0, 1, 2, 10, 11])
+      for (const day of [1, 15, 28, 29, 31]) {
+        if (day > daysIn(yearOf(leap), month)) continue;
+        for (const n of [1, 3, 29, 60, 100])
+          for (const back of [false, true]) {
+            const to = new Date(Date.UTC(yearOf(leap), month, day + (back ? -n : n)));
+            assert.deepEqual(
+              answer(sheets({ month: names[month], day }), ask, { days: n, back, leap }),
+              { text: `${to.getUTCDate()} ${names[to.getUTCMonth()]}` },
+            );
+          }
+      }
+  const last = sheets({ month: "February", day: 29 });
+  assert.deepEqual(answer(last, ask, { days: 1, leap: 0 }), { text: "1 March" });
+  assert.deepEqual(refused(last, ask, { days: 1, leap: 3 }), [
+    "sheets[0].day: February has 28 days, and no 29th",
+  ]);
+  assert.deepEqual(refused(feb, ask, { days: 1, leap: 4 }), ["givens.leap: must be from 0 to 3"]);
+  assert.deepEqual(refused(feb, ask, { days: 1, leap: "yes" }), [
+    "givens.leap: must be a whole number",
+  ]);
+});
+
+test("with the leap years told, the second sheet is the first such date after the first", () => {
+  const ask = { ask: "days-between" };
+  const two = (m: string, d: number, n: string, e: number) =>
+    sheets({ month: m, day: d }, { month: n, day: e });
+  assert.deepEqual(answer(two("January", 26, "March", 14), ask, { leap: 0 }), { number: 48 });
+  assert.deepEqual(answer(two("January", 26, "March", 14), ask, { leap: 1, both: true }), {
+    number: 48,
+  });
+  assert.deepEqual(answer(two("May", 3, "May", 3), ask, { leap: 1 }), { number: 366 });
+  assert.deepEqual(answer(two("May", 3, "May", 3), ask, { leap: 0 }), { number: 365 });
+  assert.deepEqual(answer(two("February", 28, "February", 29), ask, { leap: 1 }), { number: 366 });
+  for (const leap of [0, 1, 2, 3]) {
+    const year = yearOf(leap);
+    for (const m of [0, 1, 2, 7, 11])
+      for (const d of [1, 20, 29])
+        for (const n of [0, 1, 2, 7, 11])
+          for (const e of [1, 20, 28]) {
+            if (d > daysIn(year, m)) continue;
+            const from = dayIn(year, m, d);
+            const next = [year, year + 1].map((y) => dayIn(y, n, e)).find((x) => x > from)!;
+            assert.deepEqual(answer(two(names[m]!, d, names[n]!, e), ask, { leap }), {
+              number: next - from,
+            });
+          }
+  }
+  assert.deepEqual(refused(two("February", 27, "February", 29), ask, { leap: 1 }), [
+    "sheets[1].day: the first 29th of February after sheets[0] is 367 days on, more than 366",
+  ]);
+  assert.deepEqual(refused(two("February", 29, "June", 31), ask, { leap: 2 }), [
+    "sheets[0].day: February has 28 days, and no 29th",
+    "sheets[1].day: June has no 31st",
+  ]);
+  assert.deepEqual(
+    refused(sheets({ month: "May", day: 1 }, { month: "Juin", day: 1 }), ask, { leap: 2 }),
+    ['sheets[1].month: must be the whole name of a month, as "January"'],
+  );
+  assert.deepEqual(
+    refused(sheets({ month: "May", day: 1 }, { month: "June", ask: "day" }), ask, { leap: 2 }),
+    ["sheets[1].day: the sheet shows no date"],
+  );
+});
+
+test("with the leap years told, a weekday of any month up to four years away", () => {
+  const ask = { ask: "weekday-of-date" };
+  const sheet = (month: string, day: number, weekday: string) => sheets({ month, day, weekday });
+  const of = (month: string, date: number, more: object = {}) => ({
+    month,
+    date,
+    leap: 0,
+    ...more,
+  });
+  assert.deepEqual(
+    [
+      answer(sheet("September", 8, "Thu"), ask, of("September", 8, { years: 1 })),
+      answer(sheet("February", 10, "Sat"), ask, of("February", 10, { years: -1 })),
+      answer(sheet("March", 5, "Mon"), ask, of("January", 5)),
+      answer(sheet("March", 5, "Mon"), ask, of("January", 5, { years: 0 })),
+    ],
+    days("Friday", "Friday", "Thursday", "Thursday"),
+  );
+  for (const leap of [0, 1, 2, 3]) {
+    const year = yearOf(leap);
+    for (let m = 0; m < 12; m++) {
+      const first = shorts[weekdayIn(year, m, 1)]!;
+      const scene = page(names[m], first, daysIn(year, m));
+      const torn = sheet(names[m]!, 17, shorts[weekdayIn(year, m, 17)]!);
+      for (let years = -4; years <= 4; years++)
+        for (let to = 0; to < 12; to++) {
+          if (years === 0 && to === m) continue;
+          const date = daysIn(year + years, to);
+          const givens = { month: names[to], date, leap, years };
+          const want = { text: wholes[weekdayIn(year + years, to, date)] };
+          assert.deepEqual(answer(scene, ask, givens), want);
+          assert.deepEqual(answer(torn, ask, givens), want);
+        }
+      for (const [w, weekday] of shorts.entries()) {
+        const to = (m + 5) % 12;
+        const all = Array.from({ length: daysIn(year, to) }, (_, d) => weekdayIn(year, to, d + 1));
+        assert.deepEqual(
+          answer(scene, { ask: "count-weekday" }, { month: names[to], weekday, leap }),
+          { number: all.filter((x) => x === w).length },
+        );
+      }
+    }
+  }
+  assert.deepEqual(
+    answer(
+      page("January", "Mon", 31),
+      { ask: "count-weekday" },
+      {
+        month: "February",
+        weekday: "Thu",
+        leap: 0,
+      },
+    ),
+    { number: 5 },
+  );
+});
+
+test("the leap years are refused where they are not read or do not fit the scene", () => {
+  const ask = { ask: "weekday-of-date" };
+  const sat = sheets({ month: "February", day: 10, weekday: "Sat" });
+  assert.deepEqual(refused(sat, ask, { month: "February", date: 10, leap: 0 }), [
+    "givens.month: February is the scene's own month; leave it out",
+  ]);
+  assert.deepEqual(refused(sat, ask, { month: "February", date: 29, leap: 0, years: 1 }), [
+    "givens.date: must be from 1 to 28",
+  ]);
+  assert.deepEqual(refused(sat, ask, { month: "May", date: 1, years: 1 }), [
+    "givens.years: tell the leap years, which move a weekday, with givens.leap",
+  ]);
+  assert.deepEqual(refused(sat, ask, { month: "May", date: 1, years: 5, leap: 0 }), [
+    "givens.years: must be from -4 to 4",
+  ]);
+  for (const [n, leap, has] of [
+    [28, 0, 29],
+    [29, 1, 28],
+  ] as const)
+    assert.deepEqual(refused(page("February", "Fri", n), ask, { month: "May", date: 1, leap }), [
+      `days: February has ${has} days, not ${n}`,
+    ]);
+  const may = page("May", "Fri", 31);
+  assert.deepEqual(refused(may, ask, { date: 1, leap: 0, years: 1 }), [
+    "givens.leap: weekday-of-date reads it beside givens.month, the month asked about",
+    "givens.years: weekday-of-date reads it beside givens.month, the month asked about",
+  ]);
+  assert.deepEqual(refused(may, { ask: "count-weekday" }, { weekday: "Mon", leap: 0 }), [
+    "givens.leap: count-weekday reads it beside givens.month, the month asked about",
+  ]);
+  assert.deepEqual(refused(may, { ask: "date-after" }, { days: 1, from: 3, leap: 0 }), [
+    "givens.leap: not a member of the givens of date-after on a month",
+  ]);
+});
+
+test("the weekday of the 1st where the length of the month is not told", () => {
+  const ask = { ask: "first-weekday" };
+  assert.deepEqual(answer(undefined, ask, { days: 29, counts: { Sun: 5 } }), { text: "Sunday" });
+  assert.deepEqual(answer(undefined, ask, { counts: { Tue: 5, Wed: 4, Sun: 5 } }), {
+    text: "Sunday",
+  });
+  assert.deepEqual(answer(undefined, ask, { counts: { Fri: 5, Thu: 4 } }), { text: "Friday" });
+  const none = prove("calendar", undefined, ask, { counts: { Sun: 5, Tue: 5, Mon: 4 } });
+  assert.deepEqual(!none.proved && [none.why, none.candidates], [
+    "no month has its weekdays so",
+    [],
+  ]);
+  // Every choice of counts of three weekdays, against every month of every length.
+  for (let bits = 0; bits < 8; bits++) {
+    const want = [0, 2, 5].map((w, i) => [w, 4 + ((bits >> i) & 1)] as const);
+    const fits = [1, 2, 3, 4, 5, 6, 0].filter((first) =>
+      [28, 29, 30, 31].some((n) => {
+        const all = Array.from({ length: n }, (_, d) => (first + d) % 7);
+        return want.every(([w, times]) => all.filter((x) => x === w).length === times);
+      }),
+    );
+    const counts = Object.fromEntries(want.map(([w, times]) => [shorts[w]!, times]));
+    const proof = prove("calendar", undefined, ask, { counts });
+    assert.deepEqual(
+      proof.proved ? [proof.answer] : proof.candidates,
+      fits.map((w) => ({ text: wholes[w] })),
+    );
+    assert.equal(proof.proved, fits.length === 1);
+  }
+});
+
+test("how many times a weekday comes at the most or the least in so many days", () => {
+  const times = (is: string, n: number) =>
+    answer(undefined, { ask: "weekday-times", is }, { days: n });
+  assert.deepEqual(
+    [31, 75, 365].flatMap((n) => [times("most", n), times("fewest", n)]),
+    numbers(5, 4, 11, 10, 53, 52),
+  );
+  for (let n = 7; n <= 366; n++) {
+    const counts = Array.from(
+      { length: 7 },
+      (_, first) =>
+        Array.from({ length: n }, (_, d) => (first + d) % 7).filter((x) => x === 0).length,
+    );
+    assert.deepEqual(
+      [times("most", n), times("fewest", n)],
+      numbers(Math.max(...counts), Math.min(...counts)),
+    );
+  }
+  assert.deepEqual(refused(undefined, { ask: "weekday-times" }, { days: 6 }), [
+    "question.is: must be one of most, fewest",
+    "givens.days: must be from 7 to 366",
+  ]);
+  assert.deepEqual(
+    refused(page("May", "Mon", 31), { ask: "weekday-times", is: "most" }, { days: 367, leap: 0 }),
+    [
+      "scene: weekday-times reads no scene; the statement tells it all",
+      "givens.leap: not a member of the givens of weekday-times",
+      "givens.days: must be from 7 to 366",
+    ],
+  );
+  assert.deepEqual(refused(undefined, { ask: "weekday-times", is: "most" }), [
+    'givens: must give the days in a row, as {"days": 31}',
   ]);
 });

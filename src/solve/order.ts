@@ -1,6 +1,16 @@
 import type { LineScene } from "../kinds/line.ts";
 import { isObject } from "../objects.ts";
-import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  int,
+  isObj,
+  largestNumber,
+  list,
+  type Obj,
+  oneOf,
+  only,
+  type Problems,
+  text,
+} from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
@@ -96,7 +106,7 @@ export type OrderGivens = {
  *   from "right" from the back, a number.
  * - `line-length`: how many stand in a line where one child is
  *   givens.fromFront from the front and givens.fromBack from the back, each
- *   1 to 50, a number. With givens.between and givens.ahead, both or neither,
+ *   1 to 5000, a number. With givens.between and givens.ahead, both or neither,
  *   the places are of two children with exactly `between` others between
  *   them, and `ahead` names the one nearer the front: "fromFront" gives
  *   fromFront + between + fromBack, "fromBack" gives fromFront + fromBack -
@@ -204,7 +214,7 @@ const apartMost = 4;
 const betweenMost = 20;
 const ends = ["fromFront", "fromBack"] as const;
 /** The longest line the statement counts along. */
-const lineMost = 100;
+const lineMost = largestNumber;
 /** The asks the statement answers alone, with no scene and none of the clues of an order. */
 const toldAsks = ["line-length", "from-other-end", "between-places"];
 const placeLabel = /^([1-9][0-9]?)(st|nd|rd|th)$/;

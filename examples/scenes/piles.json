@@ -159,5 +159,94 @@
       { "count": 4, "label": "Z" }
     ],
     "last": "loses"
+  },
+  {
+    "kind": "piles",
+    "game": "piles",
+    "thing": "nature.shell",
+    "piles": [
+      {
+        "count": 22
+      }
+    ],
+    "take": [1, 2, 3, 4],
+    "players": ["Ines", "Taro"]
+  },
+  {
+    "kind": "piles",
+    "game": "piles",
+    "thing": "nature.leaf",
+    "piles": [
+      {
+        "count": 36
+      }
+    ],
+    "take": [1, 2, 3],
+    "last": "loses",
+    "players": ["Noor", "Emil"]
+  },
+  {
+    "kind": "piles",
+    "game": "strip",
+    "thing": "animal.rabbit",
+    "strip": {
+      "cells": 12,
+      "at": 2
+    },
+    "take": [1, 2, 3],
+    "players": ["Kofi", "Lena"]
+  },
+  {
+    "kind": "piles",
+    "game": "piles",
+    "thing": "thing.button",
+    "piles": [
+      {
+        "count": 4
+      },
+      {
+        "count": 10
+      }
+    ],
+    "players": ["Amir", "Sofia"]
+  },
+  {
+    "kind": "piles",
+    "game": "board",
+    "board": {
+      "rows": 6,
+      "columns": 6,
+      "piece": "rook",
+      "at": [6, 4]
+    },
+    "players": ["Ada", "Hugo"]
+  },
+  {
+    "kind": "piles",
+    "game": "bar",
+    "bar": {
+      "rows": 3,
+      "columns": 7
+    },
+    "players": ["Mila", "Omar"]
+  },
+  {
+    "kind": "piles",
+    "game": "strip",
+    "thing": "animal.frog",
+    "strip": { "cells": 16, "at": 3 },
+    "take": [1, 2, 3, 4],
+    "players": ["Nia", "Taro"]
+  },
+  {
+    "kind": "piles",
+    "game": "piles",
+    "thing": "nature.rock",
+    "piles": [
+      { "count": 8, "label": "A" },
+      { "count": 3, "label": "B" },
+      { "count": 8, "label": "C" }
+    ],
+    "players": ["Ivo", "Rosa"]
   }
 ]

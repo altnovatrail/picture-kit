@@ -1,48 +1,48 @@
 [
   {
-    "grade": 4,
+    "grade": 5,
     "why": "count the red small triangles in a big triangle",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["figures-and-matches"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "how many triangles of every size hide in a big triangle?",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["figures-and-matches"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "add the two hexagons below to fill the top of the pyramid",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "count the hexagons that touch a bee",
-    "skills": ["rectangles-and-triangles-to-count"]
+    "skills": ["figures-and-matches"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "count the sides round a yellow figure of hexagons",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["areas-perimeters-and-angles"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "work down a pyramid of sums from its top",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["equal-sums-lines-and-tables"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "the bee’s shortest flight to the sunflower round the drops",
-    "skills": ["shortest-and-counted-routes"]
+    "skills": ["counted-routes"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "colour a pyramid of hexagons up from its bottom row",
-    "skills": ["number-walls-and-rows"]
+    "skills": ["programs-and-rules"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "are the four parts of the cut triangle the same?",
-    "skills": ["cut-into-equal-parts"]
+    "skills": ["cutting-and-covering"]
   },
   {
     "grade": 5,

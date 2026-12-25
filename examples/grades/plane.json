@@ -18,7 +18,7 @@
   {
     "grade": 4,
     "why": "equal side from the perimeter and base, isosceles triangle",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["lengths"]
   },
   {
     "grade": 5,
@@ -28,7 +28,7 @@
   {
     "grade": 4,
     "why": "rectangle sides from perimeters, then a new perimeter",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["lengths"]
   },
   {
     "grade": 3,
@@ -48,7 +48,7 @@
   {
     "grade": 4,
     "why": "square side from its perimeter, then twelve outer sides",
-    "skills": ["area-perimeter-and-shading"]
+    "skills": ["lengths"]
   },
   { "grade": 2, "why": "a staircase with two sides marked: its perimeter", "skills": ["lengths"] },
   { "grade": 2, "why": "a garden bed: a short side from its fence", "skills": ["lengths"] },

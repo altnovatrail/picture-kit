@@ -6,7 +6,7 @@ import { int, isObj, list, type Obj, only, type Problems, text } from "../read.t
 import { counted, noun } from "../ru.ts";
 import { type ColorName, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, lettersWidth, type Thing, wordOf } from "../things.ts";
 
 /**
  * A map: places at the crossings of a grid, each a dot, a labelled circle or
@@ -71,6 +71,19 @@ function labelOutside(place: Place): boolean {
   return (place.look ?? "circle") !== "circle";
 }
 
+const tagSize = 16;
+const tagHigh = 24;
+
+/**
+ * tagWide is how wide the box of a label is: as wide as a guess of the label's width asks, and
+ * wider for a name of wide letters, as "snowman", that would run over the box's frame.
+ */
+function tagWide(label: string): number {
+  const width = Math.max(label === "?" ? 26 : 0, textWidth(label, tagSize) + 10);
+  const letters = lettersWidth(label) * tagSize;
+  return letters + 2 > width ? letters + 10 : width;
+}
+
 type Spot = { x: number; y: number; w: number };
 
 /**
@@ -85,7 +98,7 @@ function labelSpot(
   name: string,
 ): Spot | undefined {
   if (!labelOutside(place)) return undefined;
-  const w = textWidth(name, 16) + 10;
+  const w = tagWide(name);
   const r = radius(place);
   const here = grid(place);
   const ways = roads
@@ -139,22 +152,43 @@ function same(a: Road, from: string, to: string): boolean {
   return (a.from === from && a.to === to) || (a.from === to && a.to === from);
 }
 
+/** The longest label of a road, and the longest that any road with a label has room for. */
+const roadLabelMost = 8;
+const roadLabelSure = 6;
+
+/**
+ * tagFits tells whether the tag of a long label leaves some of its road in sight, whose places
+ * stand gap apart: the road shows out of the tag's sides or out of its top and bottom.
+ */
+function tagFits(
+  label: string,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  gap: number,
+): boolean {
+  if (label.length <= roadLabelSure) return true;
+  const far = Math.hypot(b.x - a.x, b.y - a.y);
+  const across = Math.abs(b.x - a.x) / far;
+  const down = Math.abs(b.y - a.y) / far;
+  return gap > Math.min(tagWide(label) / across, tagHigh / down) + 12;
+}
+
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-function tag(pen: Pen, x: number, y: number, label: string, size = 16): void {
+function tag(pen: Pen, x: number, y: number, label: string): void {
   const ask = label === "?";
-  const w = Math.max(ask ? 26 : 0, textWidth(label, size) + 10);
+  const w = tagWide(label);
   pen.el("rect", {
     x: x - w / 2,
-    y: y - 12,
+    y: y - tagHigh / 2,
     width: w,
-    height: 24,
+    height: tagHigh,
     rx: 7,
     fill: "#ffffff",
     stroke: ink,
     "stroke-width": ask ? 2 : 1.4,
     "stroke-dasharray": ask ? "4 3" : undefined,
   });
-  pen.text(x, y, label, { size });
+  pen.text(x, y, label, { size: tagSize });
 }
 
 const placeRu = noun("n", "место", "места", "мест", "места");
@@ -252,7 +286,7 @@ export const map: Kind = {
         problems.push(`${path}: another road joins ${r.from} and ${r.to} already`);
         ok = false;
       }
-      if (r.label !== undefined) text(r.label, `${path}.label`, problems, 6);
+      if (r.label !== undefined) text(r.label, `${path}.label`, problems, roadLabelMost);
       if (r.arrow !== undefined && typeof r.arrow !== "boolean")
         problems.push(`${path}.arrow: must be true or false`);
       if (ok) roads.push(r as unknown as Road);
@@ -275,6 +309,10 @@ export const map: Kind = {
       if (gap < (r.label ? 44 : 18))
         problems.push(
           `roads[${i}]: ${r.from} and ${r.to} stand too close for a road${r.label ? " with a label" : ""}`,
+        );
+      else if (r.label && !tagFits(r.label, pos(a), pos(b), gap))
+        problems.push(
+          `roads[${i}].label: is longer than the road between ${r.from} and ${r.to}; shorten it or move them apart`,
         );
     });
     if (scene.route !== undefined) {

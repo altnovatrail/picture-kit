@@ -34,13 +34,17 @@ type When = { in?: number; ago?: number };
  * - `age`: how old who is at the time, a number.
  * - `age-gap`: how many years older a is than b at the time, a number; a no older than b has no
  *   answer.
- * - `sum-of-ages`: what the ages of the people of of add up to at the time, a number up to 100.
- * - `years-until`: in how many years who is age, or the ages of the people of sum add up to is, or
- *   who is times times as old as of, times 2 to 9, a number from 1; a time not reached in whole
- *   years from now, or one when who would be over 100, has no answer. Dad 33 and Nia 3: Dad is 4
- *   times as old as Nia in 7 years.
+ * - `sum-of-ages`: what the ages of the people of of add up to at the time, a number up to 400.
+ * - `years-until`: in how many years who is age, or the ages of the people of sum add up to is, 2
+ *   to 400, or who is times times as old as of, times 2 to 9, a number from 1; a time not reached in
+ *   whole years from now, or one when who would be over 100, has no answer. Dad 33 and Nia 3: Dad is
+ *   4 times as old as Nia in 7 years.
  * - `years-ago`: how many years ago who was age, or the ages of sum added up to is, or who was times
  *   times as old as of, a number from 1, everyone it names at least 1 year old then.
+ *
+ * Nobody of a sum is over 100 at the time asked: when someone would be in every world, there is no
+ * answer. Where someone would be in some of the worlds alone, their answers count too, for no
+ * statement tells of that limit: an answer that only the limit singles out is not proved.
  */
 export type AgesQuestion =
   | ({ ask: "age"; who: string } & When)
@@ -72,6 +76,8 @@ const members = {
 
 const oldest = 100;
 const mostPeople = 4;
+/** The most the ages of all the people add up to. */
+const mostSum = mostPeople * oldest;
 const mostClues = 3;
 const mostYears = 50;
 /** The most worlds tried before the search stops. */
@@ -124,7 +130,7 @@ function checkClue(c: unknown, path: string, people: readonly string[], problems
   if (c.sum !== undefined) {
     only(c, ["sum", "is", "in", "ago"], path, problems, "a clue of a sum");
     checkGroup(c.sum, `${path}.sum`, people, problems);
-    int(c.is, `${path}.is`, problems, 2, 4 * oldest);
+    int(c.is, `${path}.is`, problems, 2, mostSum);
     checkWhen(c, path, problems);
     return;
   }
@@ -169,7 +175,7 @@ function checkAsk(q: Obj, ask: string, people: readonly string[], problems: Prob
       int(q.age, "question.age", problems, 1, oldest);
     } else {
       checkGroup(q.sum, "question.sum", people, problems);
-      int(q.is, "question.is", problems, 2, oldest);
+      int(q.is, "question.is", problems, 2, mostSum);
     }
     return;
   }
@@ -280,12 +286,21 @@ function yearsTo(w: World, q: { ask: string } & Until): number | string {
   if (!Number.isInteger(years) || (until ? years < 1 : years > -1))
     return `${q.who} is not ${times} times as old as ${q.of} a whole number of years ${until ? "from now" : "before now"}`;
   if (of + years < 1) return "someone it names was not yet 1 year old then";
-  if (who + years > oldest) return `${q.who} would be ${who + years} then, more than ${oldest}`;
-  return Math.abs(years);
+  return tooOld(w, [q.who!], years) ?? Math.abs(years);
 }
 
-/** answerIn is a world's answer to a question, or why the world gives none. */
-function answerIn(w: World, q: AgesQuestion): number | string {
+/** tooOld says who of the names would be over 100 so many years from now, if anyone. */
+function tooOld(w: World, names: readonly string[], years: number): string | undefined {
+  const name = names.find((n) => w.get(n)! + years > oldest);
+  if (name === undefined) return undefined;
+  return `${name} would be ${w.get(name)! + years} then, more than ${oldest}`;
+}
+
+/** The answer of a world where someone of a sum would be over 100, with who. */
+type Old = { old: string; number: number };
+
+/** answerIn is a world's answer to a question, with who would be too old for it, or why the world gives none. */
+function answerIn(w: World, q: AgesQuestion): number | string | Old {
   const at = (name: string, shift: number) => w.get(name)! + shift;
   if (q.ask === "years-until" || q.ask === "years-ago") {
     if (q.times !== undefined) return yearsTo(w, q);
@@ -298,7 +313,8 @@ function answerIn(w: World, q: AgesQuestion): number | string {
     const years = gap / names.length;
     if (q.ask === "years-ago" && names.some((name) => at(name, -years) < 1))
       return "someone it names was not yet 1 year old then";
-    return years;
+    const old = q.ask === "years-until" ? tooOld(w, names, years) : undefined;
+    return old === undefined ? years : { old, number: years };
   }
   const shift = shiftOf(q);
   if (namesOf(q as unknown as Obj).some((name) => at(name, shift) < 1))
@@ -308,18 +324,21 @@ function answerIn(w: World, q: AgesQuestion): number | string {
     const gap = w.get(q.a)! - w.get(q.b)!;
     return gap > 0 ? gap : `${q.a} is no older than ${q.b}`;
   }
+  const old = tooOld(w, q.of, shift);
   const sum = q.of.reduce((all, name) => all + at(name, shift), 0);
-  return sum <= oldest ? sum : `the ages add up to ${sum}, more than ${oldest}`;
+  return old === undefined ? sum : { old, number: sum };
 }
 
 function prove(givens: AgesGivens, question: AgesQuestion): Proof {
   const { worlds, stopped } = worldsOf(givens);
   if (stopped) return unsolved(`the search stopped after ${tries} tries`, []);
   if (worlds.length === 0) return unsolved("no ages keep every clue", []);
-  const found = worlds.map((w) => answerIn(w, question));
-  const why = found.find((a) => typeof a === "string");
-  if (why !== undefined) return unsolved(why as string, []);
-  const distinct = [...new Set(found as number[])].sort((a, b) => a - b);
+  const all = worlds.map((w) => answerIn(w, question));
+  if (all.every((a) => typeof a === "object")) return unsolved(all[0]!.old, []);
+  const why = all.find((a) => typeof a === "string");
+  if (why !== undefined) return unsolved(why, []);
+  const found = (all as (number | Old)[]).map((a) => (typeof a === "object" ? a.number : a));
+  const distinct = [...new Set(found)].sort((a, b) => a - b);
   if (distinct.length === 1) return solved({ number: distinct[0]! }, []);
   return unsolved(
     `the ages that keep every clue answer ${distinct.slice(0, 3).join(", ")}${distinct.length > 3 ? " and more" : ""}`,

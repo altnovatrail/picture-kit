@@ -2,21 +2,21 @@
   { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
   { "grade": 2, "why": "five balls take turns at a switch", "skills": ["alternation"] },
   { "grade": 2, "why": "halving 8 litres twice", "skills": ["equal-groups"] },
-  { "grade": 4, "why": "halving 16 litres three times", "skills": ["weighing-and-pouring"] },
+  { "grade": 5, "why": "halving 16 litres three times", "skills": ["jugs-and-taps"] },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "two funnels share a bucket: add the halves",
-    "skills": ["weighing-and-pouring"]
+    "skills": ["jugs-and-taps"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "water meets again at a junction: halves add up",
-    "skills": ["fractions-and-charts"]
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
-    "grade": 4,
+    "grade": 5,
     "why": "splitting 27 litres into thirds, twice",
-    "skills": ["fractions-and-charts"]
+    "skills": ["fractions-decimals-and-ratios"]
   },
   {
     "grade": 5,

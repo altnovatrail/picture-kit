@@ -3,13 +3,13 @@
   {
     "grade": 4,
     "why": "a skewed net, the face opposite the question mark",
-    "skills": ["dice-and-nets"]
+    "skills": ["nets"]
   },
-  { "grade": 4, "why": "a die net of unusual shape, opposite pips", "skills": ["dice-and-nets"] },
+  { "grade": 4, "why": "a die net of unusual shape, opposite pips", "skills": ["nets"] },
   {
     "grade": 4,
     "why": "a three-and-three net, which numbers are opposite",
-    "skills": ["dice-and-nets"]
+    "skills": ["nets"]
   },
   {
     "grade": 5,
@@ -19,9 +19,9 @@
   {
     "grade": 4,
     "why": "two die nets, check opposite faces add to seven",
-    "skills": ["dice-and-nets"]
+    "skills": ["nets"]
   },
-  { "grade": 4, "why": "letters on a mixed net, opposite faces", "skills": ["dice-and-nets"] },
+  { "grade": 4, "why": "letters on a mixed net, opposite faces", "skills": ["nets"] },
   {
     "grade": 5,
     "why": "a staircase net with a blank face, fold mentally",
@@ -35,7 +35,7 @@
   {
     "grade": 4,
     "why": "fold a numbered net, add the four faces round the top",
-    "skills": ["dice-and-nets"]
+    "skills": ["nets"]
   },
   {
     "grade": 5,
@@ -85,7 +85,7 @@
   {
     "grade": 4,
     "why": "opposite faces add up to ten; find the hidden number",
-    "skills": ["dice-and-nets"]
+    "skills": ["nets"]
   },
   {
     "grade": 5,

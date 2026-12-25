@@ -208,8 +208,19 @@ test("a task with no scene reaches its solver, which refuses a question that rea
     for (const ask of solver.questions) {
       const problems = checkTask({ solver: solver.name, question: { ask }, options, key: 0 });
       const told = problems.some((p) => p.startsWith(`scene: ${ask} reads `));
-      // order and enumerate answer some questions from the statement alone, and calendar one.
-      const alone = ["order", "enumerate"].includes(solver.name) || ask === "first-weekday";
+      // order, enumerate, parity and work answer some questions from the statement alone, and so
+      // do a few questions of calendar, pattern, piles and balance.
+      const alone =
+        ["order", "enumerate", "parity", "work"].includes(solver.name) ||
+        [
+          "first-weekday",
+          "weekday-times",
+          "member-from-sum",
+          "losing-number",
+          "fewest-weighings",
+          "most-things",
+          "first-weighing",
+        ].includes(ask);
       if (!told) assert.ok(alone, `${solver.name} ${ask}`);
     }
   }
