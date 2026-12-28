@@ -39,7 +39,10 @@ import {
  * line with the points on it, in order. Letters and dots show on demand, and
  * one shape may be shaded. The scene may carry its facts — how many
  * triangles, squares, rectangles and segments the figure holds — and the
- * check counts them itself.
+ * check counts them itself. Points meant for one straight line lie exactly on
+ * it, or so near that the count reads one line: the check refuses places
+ * rounded off their line, which would lose shapes without a word — the last
+ * row of triangle paper at 7.79 where its rows stand 2.6 apart.
  */
 export type FigPoint = { name: string; at: [number, number] };
 export type Highlight = { corners: string[]; color?: ColorName };
@@ -59,6 +62,11 @@ export type CountfigScene = {
 const span = 20;
 /** How far, in units, a point may be from a line and still lie on it. */
 const near = 0.01;
+/**
+ * How far off, in units, two decimal places may round a point between two others of one line:
+ * nearer than this, the three are meant for one line.
+ */
+const rounded = 2 * near;
 const letterSize = 18;
 const dotR = 4.5;
 /** Points keep this many pixels apart, a point off a line this many from it. */
@@ -145,6 +153,43 @@ function letterPlaces(f: CountfigScene, fig: Figure, unit: number): { at: P; cle
   });
 }
 
+/** joinedIn tells which pairs of points the lines of the figure join without a break. */
+function joinedIn(fig: Figure): boolean[][] {
+  return fig.at.map((p, i) => fig.at.map((q, j) => i !== j && covered(p, q, fig.segs, near)));
+}
+
+/**
+ * offLine finds the points whose places are rounded off a straight line, so that the count would
+ * take the line for a broken one: each such point once, with the ends of its line. Two points of
+ * one segment are joined; of three points of one line, all are joined once two pairs are, and they
+ * make no triangle.
+ */
+function offLine(fig: Figure): { k: number; ends: [number, number] }[] {
+  const { at } = fig;
+  const joined = joinedIn(fig);
+  const out = new Map<number, [number, number]>();
+  const note = (k: number, ends: [number, number]) => {
+    if (!out.has(k)) out.set(k, ends);
+  };
+  fig.segs.forEach(([a, b], s) => {
+    const off = (k: number) => toSegment(at[k]!, a, b);
+    const on = at.map((_, k) => k).filter((k) => off(k) <= near);
+    for (const p of on)
+      for (const q of on) if (p < q && !joined[p]![q]) note(off(p) > off(q) ? p : q, fig.ends[s]!);
+  });
+  if (out.size === 0)
+    for (let p = 0; p < at.length; p++)
+      for (let q = p + 1; q < at.length; q++)
+        for (let m = 0; m < at.length; m++) {
+          if (m === p || m === q || toSegment(at[m]!, at[p]!, at[q]!) > rounded) continue;
+          const pairs = [joined[p]![q], joined[p]![m], joined[m]![q]].filter(Boolean).length;
+          const [i, j, l] = [p, m, q].sort((x, y) => x - y) as [number, number, number];
+          const flat = pairs === 3 && toLine(at[l]!, at[i]!, at[j]!) > near;
+          if (pairs === 2 || flat) note(m, [p, q]);
+        }
+  return [...out].map(([k, ends]) => ({ k, ends }));
+}
+
 /**
  * countShapes counts what a task may ask about: the triangles, squares and
  * rectangles whose sides lie along the lines of the figure, with corners at
@@ -154,9 +199,7 @@ function letterPlaces(f: CountfigScene, fig: Figure, unit: number): { at: P; cle
 export function countShapes(f: CountfigScene): Record<Countable, number> {
   const fig = figureOf(f);
   const k = fig.at.length;
-  const joined = fig.at.map((p, i) =>
-    fig.at.map((q, j) => i !== j && covered(p, q, fig.segs, near)),
-  );
+  const joined = joinedIn(fig);
   const at = fig.at;
   const counts = { triangles: 0, squares: 0, rectangles: 0, segments: 0 };
   for (let i = 0; i < k; i++)
@@ -379,6 +422,11 @@ export const countfig: Kind = {
           );
       });
     });
+    if (problems.length > before) return;
+    for (const { k, ends } of offLine(fig))
+      problems.push(
+        `points[${k}].at: ${name(k)} is rounded off the straight line from ${name(ends[0])} to ${name(ends[1])}, and the shapes along it would be counted wrongly; give the points of a line places exactly on it, as on triangle paper with its rows 2.6 apart and its points 3`,
+      );
     if (problems.length > before) return;
     fig.at.forEach((_, k) => {
       const ways = directions(fig, k)

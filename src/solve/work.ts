@@ -14,38 +14,51 @@ import {
 } from "../kinds/motion-parts.ts";
 import { int, isObj, largestNumber, list, type Obj, only, type Problems } from "../read.ts";
 import { barsSolver } from "./bars.ts";
-import { type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf } from "./question.ts";
+import { checkWritten } from "./written.ts";
 
 /**
- * The questions of work: two or three workers — taps, painters, printers — who do one job
- * together, each at a steady rate of its own. Neither has members of its own; both answer a
- * number, and neither proves one that is not whole.
+ * The questions of work: workers — taps, painters, printers — who do one job together, each at a
+ * steady rate of its own. The first two answer a number, and neither proves one that is not whole.
  *
- * - `work-time`: after how many units of time the job is done, counted from the start.
+ * - `work-time`: after how many units of time the job is done, counted from the start; no members.
  * - `work-alone`: of the one worker given as "?", how long it needs alone, or how much it does in a
- *   unit of time; proved only above 0.
+ *   unit of time; proved only above 0; no members.
+ * - `part-done`: what part of the job is done `at` units of time after the start, 1 to 1000; a text
+ *   in lowest terms, "2/3".
  */
-export type WorkQuestion = { ask: "work-time" } | { ask: "work-alone" };
+export type WorkQuestion =
+  { ask: "work-time" } | { ask: "work-alone" } | { ask: "part-done"; at: number };
 
 /**
  * The givens of work. They name the workers in exactly one of three ways: rates, a list of what
  * each does in one unit of time; times, a list of how many units of time each needs for the whole
  * job alone; or, with a scene of bars and only then, bars, "rates" or "times", what the bars show in
- * place of the list, one bar a worker in the order of the bars. A number is whole, 1 to 1000; a rate
- * of a list may be -1000 to -1, a drain, but one worker at least does work.
+ * place of the list, one bar a worker in the order of the bars. A number is whole, 1 to 1000. In a
+ * list, never in bars, a rate may be -1000 to -1, a drain, and so may a time but of work-alone, a
+ * drain that empties a full tank in so many units; one worker at least does work.
  *
  * The scene is bars alone, each a bar of one part labelled with its whole number, 1 to 1000: no
- * braces, total, lines, moves, offset or picture after. Every bar is read.
+ * braces, total, lines, mean, moves, offset or picture after. Every bar is read.
  *
- * - Of work-time, two or three workers, none of them "?". With rates: job, 1 to 10000, and if some
- *   begin later, late, a list as long as the workers, 0 to 100, how many units after the start each
- *   one begins, 0 for one at least. With times neither: the job is one. A job never done, as by a
- *   drain as strong as the taps, proves nothing, nor does a drain that opens on nothing to drain.
+ * - Of work-time, two or three workers, none of them "?", named in any of the three ways. job, 1 to
+ *   10000: with rates how much there is to do, and it must be given; with times how many like jobs
+ *   there are, 1 if left out, each time then being that for one of them. late, if some begin later,
+ *   a list as long as the workers, 0 to 100, how many units after the start each one begins, 0 for
+ *   one at least. leave, if some stop before the end, a list as long as the workers, null for one
+ *   who stays, else 1 to 100, how many units after the start that one stops, later than its late; a
+ *   drain that leaves is shut. Refused: all leave, or none does. Nothing is proved of a job never
+ *   done, as by a drain as strong as the taps, of a drain that opens on nothing to drain, nor of a
+ *   job that is done before one leaves, or as it does.
  * - Of work-alone, two or three workers in the list, one of them "?"; with a scene the bars show
  *   the others, one or two, and the one asked is not drawn. With times: together, 1 to 10000, how
  *   long all need together. With rates: job and time, both 1 to 10000, what all do together and in
  *   how long. All begin at once.
+ * - Of part-done, one to three workers, none of them "?", by times or by a scene of so many bars that
+ *   shows "times"; late and leave as in work-time, and no job, which is one. Refused: a job done by
+ *   at, or of which nothing is done then; a late or a leave that is not before at; a drain that
+ *   opens on nothing to drain; two options that name one part, as "2/4" beside "1/2".
  */
 export type WorkGivens = {
   rates?: (number | "?")[];
@@ -53,11 +66,12 @@ export type WorkGivens = {
   bars?: "rates" | "times";
   job?: number;
   late?: number[];
+  leave?: (number | null)[];
   together?: number;
   time?: number;
 };
 
-const members = { "work-time": [], "work-alone": [] } as const;
+const members = { "work-time": [], "work-alone": [], "part-done": ["at"] } as const;
 type Ask = keyof typeof members;
 type Way = "rates" | "times";
 
@@ -67,8 +81,15 @@ const ways: readonly Way[] = ["rates", "times"];
 
 /** What the givens hold beside the workers, by the question and by how the workers are named. */
 const beside: Record<Ask, Record<Way, readonly string[]>> = {
-  "work-time": { rates: ["job", "late"], times: [] },
+  "work-time": { rates: ["job", "late", "leave"], times: ["job", "late", "leave"] },
   "work-alone": { rates: ["job", "time"], times: ["together"] },
+  "part-done": { rates: [], times: ["late", "leave"] },
+};
+/** The fewest and the most workers of a question, and of a scene's bars, which leave out one asked. */
+const workersOf: Record<Ask, { list: [number, number]; bars: [number, number] }> = {
+  "work-time": { list: [2, 3], bars: [2, 3] },
+  "work-alone": { list: [2, 3], bars: [1, 2] },
+  "part-done": { list: [1, 3], bars: [1, 3] },
 };
 
 /** barWorkers is what the bars of a scene show, one number a bar. */
@@ -96,12 +117,12 @@ function wayOf(givens: Obj, scene: BarsScene | undefined, problems: Problems): W
 
 /** checkBars reads a scene of bars as workers: one numbered part a bar, and nothing beside. */
 function checkBars(s: BarsScene, ask: Ask, problems: Problems): void {
-  for (const key of ["braces", "total", "lines", "after", "moves"] as const)
+  for (const key of ["braces", "total", "lines", "mean", "after", "moves"] as const)
     if (s[key] !== undefined) problems.push(`${key}: work reads bars alone, one a worker`);
-  const [least, top] = ask === "work-time" ? [2, 3] : [1, 2];
+  const [least, top] = workersOf[ask].bars;
   if (s.bars.length < least || s.bars.length > top)
     problems.push(
-      `bars: ${ask} reads ${least} or ${top} bars${ask === "work-alone" ? ", the workers but the one asked" : ""}`,
+      `bars: ${ask} reads ${least} ${top - least > 1 ? "to" : "or"} ${top} bars${ask === "work-alone" ? ", the workers but the one asked" : ""}`,
     );
   s.bars.forEach((bar, i) => {
     if (bar.offset !== undefined)
@@ -115,22 +136,23 @@ function checkBars(s: BarsScene, ask: Ask, problems: Problems): void {
 
 /** checkList reads the workers of a statement: whole numbers, one "?" where one worker is asked. */
 function checkList(value: unknown, way: Way, ask: Ask, problems: Problems): void {
-  const workers = list(value, `givens.${way}`, problems, 2, 3);
+  const workers = list(value, `givens.${way}`, problems, ...workersOf[ask].list);
   const asked = workers.filter((w) => w === "?").length;
   if (asked !== (ask === "work-alone" ? 1 : 0))
     problems.push(
       ask === "work-alone"
         ? `givens.${way}: must hold one "?", the worker asked`
-        : `givens.${way}: work-time knows every worker; ask work-alone of one given as "?"`,
+        : `givens.${way}: ${ask} knows every worker; ask work-alone of one given as "?"`,
     );
+  const drains = way === "rates" || ask !== "work-alone";
   workers.forEach((w, i) => {
     if (w === "?") return;
     const path = `givens.${way}[${i}]`;
-    int(w, path, problems, way === "rates" ? -most : 1, most);
+    int(w, path, problems, drains ? -most : 1, most);
     if (w === 0) problems.push(`${path}: a worker does something; leave out one who does not`);
   });
-  if (way === "rates" && asked === 0 && workers.every((w) => (w as number) < 0))
-    problems.push("givens.rates: only drains; one at least does work");
+  if (asked === 0 && workers.length > 0 && workers.every((w) => (w as number) < 0))
+    problems.push(`givens.${way}: only drains; one at least does work`);
 }
 
 function checkLate(value: unknown, workers: number, problems: Problems): void {
@@ -142,17 +164,66 @@ function checkLate(value: unknown, workers: number, problems: Problems): void {
     problems.push("givens.late: one worker at least begins at the start, with 0");
 }
 
-function check(question: unknown, givens: unknown, scene: BarsScene | undefined): string[] {
+/** checkLeave reads when each one stops: some but not all, each after it has begun. */
+function checkLeave(value: unknown, workers: number, late: unknown, problems: Problems): void {
+  const leave = list(value, "givens.leave", problems, workers, workers);
+  leave.forEach((l, i) => {
+    if (l === null) return;
+    const path = `givens.leave[${i}]`;
+    const before = problems.length;
+    int(l, path, problems, 1, latest);
+    const begins = Array.isArray(late) ? Number(late[i]) : 0;
+    if (problems.length === before && (l as number) <= begins)
+      problems.push(`${path}: it begins after ${begins}; it stops later than that`);
+  });
+  if (!leave.includes(null))
+    problems.push("givens.leave: all of them leave; one at least stays, with null");
+  else if (leave.every((l) => l === null))
+    problems.push("givens.leave: nobody leaves; leave it out");
+}
+
+/** checkAt holds the time of part-done: all that is told happens before it, and it cuts the job. */
+function checkAt(at: number, crew: Crew, problems: Problems): void {
+  for (const key of ["late", "leave"] as const)
+    crew[key].forEach((t, i) => {
+      if (t !== null && t >= at)
+        problems.push(`givens.${key}[${i}]: is not before ${at}, so it changes nothing asked`);
+    });
+  if (problems.length > 0) return;
+  const done = doneBy(crew, at);
+  if (typeof done === "string") problems.push(`givens: ${done}`);
+  else if (sign(done) <= 0) problems.push(`question.at: nothing is done after ${at}`);
+  else {
+    const end = doneAt(crew, 1);
+    if (typeof end !== "string" && cmp(end, q(at)) <= 0)
+      problems.push(`question.at: the job is done after ${write(end)}; ask an earlier time`);
+  }
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: BarsScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
-  const { ask } = read;
+  const { q: asked, ask } = read;
   if (!isObj(givens)) {
     problems.push('givens: must name the workers, as {"rates": [40, 30], "job": 560}');
     return problems;
   }
   const way = wayOf(givens, scene, problems);
   if (!way) return problems;
+  if (ask === "part-done") {
+    int(asked.at, "question.at", problems, 1, most);
+    checkWritten("part", offered, problems);
+    if (way === "rates") {
+      problems.push("givens: part-done asks a part of one job; name the workers by their times");
+      return problems;
+    }
+  }
   const own = beside[ask][way];
   const named = scene ? "bars" : way;
   only(
@@ -164,12 +235,19 @@ function check(question: unknown, givens: unknown, scene: BarsScene | undefined)
   );
   if (scene) checkBars(scene, ask, problems);
   else checkList(givens[named], way, ask, problems);
-  for (const key of own)
-    if (key !== "late") int(givens[key], `givens.${key}`, problems, 1, largestNumber);
-  if (givens.late !== undefined && own.includes("late")) {
-    const workers = scene ? scene.bars : givens[way];
-    if (Array.isArray(workers)) checkLate(givens.late, workers.length, problems);
+  for (const key of own) {
+    if (key === "late" || key === "leave") continue;
+    // Of like jobs whose times are told there is one, unless job says more.
+    if (key === "job" && way === "times" && givens.job === undefined) continue;
+    int(givens[key], `givens.${key}`, problems, 1, largestNumber);
   }
+  const workers = scene ? scene.bars : givens[way];
+  if (own.includes("late") && Array.isArray(workers)) {
+    if (givens.late !== undefined) checkLate(givens.late, workers.length, problems);
+    if (givens.leave !== undefined) checkLeave(givens.leave, workers.length, givens.late, problems);
+  }
+  if (ask === "part-done" && problems.length === 0)
+    checkAt(asked.at as number, crewOf(scene, givens as WorkGivens), problems);
   return problems;
 }
 
@@ -181,37 +259,82 @@ function whole(x: Q, what: string, reads: string[]): Proof {
   return solved({ number: number(x) }, reads);
 }
 
-/**
- * doneAt is when workers who begin at their times have first done the job, or why they never do.
- * Between two beginnings the work done grows steadily, so each stretch is worked out at once.
- */
-function doneAt(rates: readonly number[], late: readonly number[], job: number): Q | string {
-  const begins = [...new Set(late)].sort((a, b) => a - b);
+/** Crew is the workers: what each does in a unit of time, when it begins and when it leaves, if it does. */
+type Crew = { rates: Q[]; late: number[]; leave: (number | null)[] };
+
+const wayNamed = (g: WorkGivens): Way => g.bars ?? (g.rates ? "rates" : "times");
+
+/** crewOf reads the workers known: a worker named by its time does one job in it. */
+function crewOf(scene: BarsScene | undefined, givens: WorkGivens): Crew {
+  const way = wayNamed(givens);
+  const known = (scene ? barWorkers(scene) : givens[way]!).filter((w) => w !== "?");
+  return {
+    rates: known.map((w) => (way === "times" ? q(1, w) : q(w))),
+    late: givens.late ?? known.map(() => 0),
+    leave: givens.leave ?? known.map(() => null),
+  };
+}
+
+/** A stretch of time in which the same workers work: what they do in a unit of it, and its end, if it has one. */
+type Stretch = { from: number; to: number | undefined; rate: Q };
+
+/** stretchesOf cuts the time where one begins or leaves: the work done grows steadily between. */
+function stretchesOf({ rates, late, leave }: Crew): Stretch[] {
+  const cuts = [...new Set([...late, ...leave.filter((t) => t !== null)])].sort((a, b) => a - b);
+  return cuts.map((from, k) => {
+    const works = rates.filter((_, i) => late[i]! <= from && (leave[i] ?? Infinity) > from);
+    return { from, to: cuts[k + 1], rate: sum(works) };
+  });
+}
+
+const drained = (at: number) => `before ${at} more is let out than there is`;
+
+/** doneAt is when the workers have first done the job, or why they never do. */
+function doneAt(crew: Crew, job: number): Q | string {
   let done = zero;
-  for (const [k, from] of begins.entries()) {
-    const rate = q(rates.reduce((r, x, i) => (late[i]! <= from ? r + x : r), 0));
-    const next = begins[k + 1];
+  for (const { from, to, rate } of stretchesOf(crew)) {
     const at = sign(rate) > 0 ? add(q(from), div(sub(q(job), done), rate)) : undefined;
-    if (at !== undefined && (next === undefined || cmp(at, q(next)) <= 0)) return at;
-    if (next === undefined) break;
-    done = add(done, mul(rate, q(next - from)));
-    if (sign(done) < 0) return `before ${next} more is let out than there is`;
+    if (at !== undefined && (to === undefined || cmp(at, q(to)) <= 0)) return at;
+    if (to === undefined) break;
+    done = add(done, mul(rate, q(to - from)));
+    if (sign(done) < 0) return drained(to);
   }
   return "the job is never done: together they bring no more than is let out";
 }
 
+/** doneBy is how much of one job is done at a time, or why it cannot be. */
+function doneBy(crew: Crew, at: number): Q | string {
+  let done = zero;
+  for (const { from, to, rate } of stretchesOf(crew)) {
+    const end = Math.min(to ?? at, at);
+    done = add(done, mul(rate, q(end - from)));
+    if (sign(done) < 0) return drained(end);
+  }
+  return done;
+}
+
 function solve(scene: BarsScene | undefined, question: WorkQuestion, givens: WorkGivens): Proof {
-  const way: Way = givens.bars ?? (givens.rates ? "rates" : "times");
+  const way = wayNamed(givens);
   const reads = scene ? scene.bars.map((_, i) => `bars[${i}]`) : [];
-  const known = (scene ? barWorkers(scene) : givens[way]!).filter((w) => w !== "?");
-  const shares = known.map((t) => q(1, t));
+  const crew = crewOf(scene, givens);
+  if (question.ask === "part-done") {
+    // The check has refused a time at which this is no part of the job.
+    const done = doneBy(crew, question.at) as Q;
+    return solved({ text: `${done.n}/${done.d}` }, reads);
+  }
   if (question.ask === "work-time") {
-    if (way === "times") return whole(div(q(1), sum(shares)), "the time", reads);
-    const at = doneAt(known, givens.late ?? known.map(() => 0), givens.job!);
-    return typeof at === "string" ? unsolved(at, reads) : whole(at, "the time", reads);
+    const at = doneAt(crew, givens.job ?? 1);
+    if (typeof at === "string") return unsolved(at, reads);
+    const last = Math.max(0, ...crew.leave.map((t) => t ?? 0));
+    if (cmp(at, q(last)) <= 0)
+      return unsolved(
+        `the job is done after ${write(at)}, and one leaves only after ${last}`,
+        reads,
+      );
+    return whole(at, "the time", reads);
   }
   const all = way === "times" ? q(1, givens.together!) : q(givens.job!, givens.time!);
-  const left = sub(all, sum(way === "times" ? shares : known.map((r) => q(r))));
+  const left = sub(all, sum(crew.rates));
   if (sign(left) <= 0)
     return unsolved("the others do the whole job without the worker asked", reads);
   return way === "times"

@@ -132,5 +132,15 @@
     "grade": 5,
     "why": "a long multiplication with its partials half hidden",
     "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "a division on one line, a digit of two numbers hidden",
+    "skills": ["letter-and-shape-equations"]
+  },
+  {
+    "grade": 5,
+    "why": "a division written out below the number shared",
+    "skills": ["letter-and-shape-equations"]
   }
 ]

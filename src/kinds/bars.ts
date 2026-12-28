@@ -20,6 +20,7 @@ import {
   type Brace,
   barNamed,
   checkFacts,
+  checkMean,
   checkMoves,
   checkNames,
   checkPanel,
@@ -30,6 +31,7 @@ import {
   isAskShare,
   isNumber,
   type Move,
+  meanOf,
   type Panel,
   panelOf,
   panels,
@@ -47,7 +49,10 @@ import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
  * nothing, and may be dashed — a part given away, used or still missing. Braces span a run of a bar, or reach from an
  * end on one bar to an end on another, above or below, each with a number
  * or "?"; a brace at the right may span whole bars, their total; a dashed
- * line may show ends of bars in line. A second picture, after, may show the
+ * line may show ends of bars in line. Another dashed line, mean, may go down
+ * across all the bars at their mean, its label, a number or "?", at its
+ * foot: as {"label": 16}, in a picture of two to five bars with no after,
+ * no offset and no dashed part, whose facts give a whole mean. A second picture, after, may show the
  * same bars once moves are made — a part given from one bar to another,
  * taken away or added —, written between the pictures. The facts hold the
  * true value of every part, before and after, and of every move: the
@@ -60,6 +65,7 @@ export const members = [
   "braces",
   "total",
   "lines",
+  "mean",
   "after",
   "moves",
   "unit",
@@ -76,6 +82,9 @@ const caption = 28;
 /** The room under a bar for the names of its points. */
 const pointsH = 24;
 const movesH = 48;
+/** The room under the bars for the label at the foot of the line at their mean, and how far the line reaches past them. */
+const meanH = 30;
+const meanPast = 8;
 const labelSize = 16;
 const unitLeast = 18;
 const partLeast = 16;
@@ -294,6 +303,7 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
     });
     placed.push({ w, top, rows, bottom: y - rowGap });
   }
+  if (s.mean) y += meanH;
   const movesY = placed[0]!.bottom + rowGap + movesH / 2;
   if (s.moves) {
     const words = s.moves.reduce(
@@ -347,6 +357,7 @@ function check(scene: Obj, problems: Problems): void {
   if (problems.length > before) return;
   const s = scene as BarsScene;
   checkNames(s, problems);
+  checkMean(s, problems);
   checkMoves(s, problems);
   if (problems.length > before) return;
   if (!checkFacts(scene, problems)) return;
@@ -474,6 +485,58 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
   }
 }
 
+/**
+ * drawMean draws the line at the mean of all the bars, its label at its foot. The line stops above
+ * each number it would cross and goes on below it, so that every number reads.
+ */
+function drawMean(pen: Pen, s: BarsScene, pl: Layout): void {
+  const { rows, bottom } = pl.panels[0]!;
+  const mx = pl.left + meanOf(s) * pl.scale;
+  const words = (label: BarLabel, of?: string) => labelText(label, s.unit, pen.tongue, of);
+  /** What stands where the line passes, from its top to its bottom. */
+  const over: [number, number][] = [];
+  const cross = (cx: number, cy: number, said: string, size = labelSize) => {
+    if (Math.abs(cx - mx) < textWidth(said, size) / 2 + 4) over.push([cy - 11, cy + 11]);
+  };
+  s.bars.forEach((bar, i) => {
+    const top = rows[i]!;
+    const x = (k: number) => pl.left + endOf(s, "bars", [i, k]) * pl.scale;
+    bar.parts.forEach((part, j) => {
+      if (part.label !== undefined)
+        cross((x(j) + x(j + 1)) / 2, top + barH / 2, words(part.label, part.of));
+    });
+    bar.points?.forEach((name, k) => {
+      if (name !== "") cross(x(k), top + barH + 16, name, 15);
+    });
+  });
+  for (const b of pl.braces) {
+    const out = depth + 11;
+    cross(b.cx, braceY(pl, b) + (b.side === "above" ? -out : out), b.text);
+  }
+  over.sort((a, b) => a[0] - b[0]);
+  let y = rows[0]! - meanPast;
+  const foot = bottom + meanPast;
+  let d = "";
+  for (const [from, to] of [...over, [foot, foot] as const]) {
+    if (from > y) d += `M${n(mx)} ${n(y)}V${n(from)}`;
+    y = Math.max(y, to);
+  }
+  const color = colors.red.dark;
+  pen.el("path", { d, stroke: "#ffffff", "stroke-width": 7, fill: "none" });
+  pen.el("path", {
+    class: "mean",
+    d,
+    stroke: color,
+    "stroke-width": 3.5,
+    "stroke-dasharray": "8 5",
+    fill: "none",
+  });
+  const label = words(s.mean!.label);
+  const half = textWidth(label, labelSize) / 2;
+  const cx = Math.min(Math.max(mx, margin + half), pl.width - margin - half);
+  pen.text(cx, foot + 13, label, { size: labelSize, fill: color });
+}
+
 function drawBar(
   pen: Pen,
   s: BarsScene,
@@ -555,6 +618,7 @@ function draw(scene: Obj, pen: Pen) {
   // The check laid the scene out in English; another language's words may need more room.
   if (problems.length > 0) throw new SceneError(problems);
   for (const place of pl.panels) drawPanel(pen, s, pl, place);
+  if (s.mean) drawMean(pen, s, pl);
   if (s.after) drawMoves(pen, s, pl);
   return { width: pl.width, height: pl.height };
 }
@@ -706,6 +770,10 @@ function describe(scene: Obj, tongue: Tongue = english): string {
     ? `A bar model in two pictures, before and after, drawn to scale, the bars of each lying one under another, across ${from}. Before: ${count(s)}.`
     : `A bar model of ${count(s)}, drawn to scale, ${s.bars.length > 1 ? "one under another, each lying" : "lying"} across ${from}.`;
   const out = [head, ...sayPanel(s, "bars")];
+  if (s.mean)
+    out.push(
+      `A dashed line stands at the mean of the ${s.bars.length} bars and shows ${sayLabel(s.mean.label, s.unit)}.`,
+    );
   if (s.after) {
     if (s.moves) out.push(`Then ${listOf(s.moves.map((m) => sayMove(m, s.unit)))}.`);
     out.push(`After: ${count(s.after)}.`, ...sayPanel(s, "after"));

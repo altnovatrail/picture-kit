@@ -269,6 +269,61 @@ test("every limit refuses with its path", () => {
   ]);
 });
 
+/** Triangle paper, its rows at the heights given, a line of it one segment or a stretch after a stretch. */
+function paper(heights: number[], stretches = false): Obj {
+  const n = heights.length - 1;
+  const name = (r: number, k: number) => `${"ABCDEFG"[r]}${k}`;
+  const points = heights.flatMap((y, r) =>
+    Array.from({ length: r + 1 }, (_, k) => pt(name(r, k), 1.5 * (n - r) + 3 * k, y)),
+  );
+  const lines: string[][] = [];
+  for (let r = 1; r <= n; r++) lines.push(Array.from({ length: r + 1 }, (_, k) => name(r, k)));
+  for (let k = 0; k < n; k++) {
+    const along = Array.from({ length: n - k + 1 }, (_, i) => i);
+    lines.push(along.map((i) => name(k + i, k)));
+    lines.push(along.map((i) => name(k + i, i)));
+  }
+  const segments = lines.flatMap((line) =>
+    stretches ? line.slice(1).map((p, i) => [line[i], p]) : [[line[0], line[line.length - 1]]],
+  );
+  return { kind: "countfig", points, segments };
+}
+
+test("points rounded off their line are refused, whatever the shapes along it would come to", () => {
+  const side3 = [0, 2.6, 5.2, 7.8];
+  const triangles = (scene: Obj) => countShapes(scene as unknown as CountfigScene).triangles;
+  assert.deepEqual(refuse(paper(side3)), []);
+  assert.equal(triangles(paper(side3)), 13);
+  const off = paper([0, 2.6, 5.2, 7.79]);
+  assert.equal(triangles(off), 11);
+  assert.deepEqual(
+    refuse(off).map((p) => p.split(",")[0]),
+    [
+      "points[3].at: C0 is rounded off the straight line from A0 to D0",
+      "points[5].at: C2 is rounded off the straight line from A0 to D3",
+    ],
+  );
+  assert.match(refuse(off)[0]!, /would be counted wrongly; give the points of a line places/);
+  // Whatever two decimals make of the rows of a paper, it is counted right or refused.
+  const right: Record<number, number> = { 2: 5, 3: 13, 4: 27 };
+  const seen = { kept: 0, refused: 0 };
+  for (const n of [2, 3, 4])
+    for (const stretches of [false, true])
+      for (let step = 2.5; step < 2.7; step += 0.0037) {
+        const rows = Array.from({ length: n + 1 }, (_, r) => Number((step * r).toFixed(2)));
+        const scene = paper(rows, stretches);
+        const problems = refuse(scene);
+        if (problems.length === 0) {
+          assert.equal(triangles(scene), right[n], JSON.stringify([rows, stretches]));
+          seen.kept++;
+        } else {
+          assert.ok(problems.every((p) => p.includes("is rounded off the straight line")));
+          seen.refused++;
+        }
+      }
+  assert.ok(seen.kept > 200 && seen.refused > 30, JSON.stringify(seen));
+});
+
 test("a letter with no room beside its point is refused", () => {
   // Eight lines leave the middle point in every direction: a letter has no gap to stand in.
   const star = {

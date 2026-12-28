@@ -2,8 +2,9 @@ import { type FractionScene, partsOf, shownSize } from "../kinds/fraction.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, isColor } from "../style.ts";
 import { listOf } from "../words.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
+import { checkWritten } from "./written.ts";
 
 /**
  * A share a question asks of a figure, or a step takes: a half, a third or a quarter; or parts of
@@ -21,7 +22,7 @@ export type FractionTake = { share: FractionShare; of?: "whole" | "rest" };
 
 /** The givens of the questions of fraction; the first two questions take none. */
 export type FractionGivens = {
-  /** left-after and whole-from-part: the shares taken one after another, 1 to 3 steps. */
+  /** left-after, whole-from-part and part-left: the shares taken one after another, 1 to 3 steps. */
   takes?: FractionTake[];
   /** left-after: how many the whole holds, 2 to 10 000, when the figure is drawn uncut. */
   whole?: number;
@@ -48,20 +49,27 @@ export type FractionGivens = {
  *   a whole number. Every figure needs a label of its own and something coloured. When two or
  *   more are level for the most it cannot be told, and their labels are the candidates.
  *
- * Two questions tell of a whole from which givens.takes takes shares, one after another. Every
- * step takes a whole number, at least 1, and fewer than are left. The scene is one figure, the whole.
+ * Three questions tell of a whole from which givens.takes takes shares, one after another. The scene
+ * is one figure, the whole, and something must stay after every step. In the first two every step
+ * takes a whole number, at least 1.
  *
  * - `left-after`: how many are left after all the steps, or with `taken`, the number of a step
  *   from 1, how many that step takes; a number. The whole is the count of the figure's parts, all
  *   equal and of one colour, or givens.whole when the figure is uncut: one of the two, never both.
  * - `whole-from-part`: how many there were at first, a number, from exactly one of givens.left
  *   and givens.taken. The figure is uncut. A story that fits no whole number up to 10 000 is refused.
+ * - `part-left`: what part of the whole is left after all the steps, or with `taken`, the number of
+ *   a step from 1, what part of the whole that step takes; a text in lowest terms, "3/5". No number
+ *   is told: givens hold takes alone, 1 to 3 steps, and the figure is uncut, of one colour. Refused:
+ *   a step that takes all that is left or more, a taken beyond the last step, and two options that
+ *   name one part, as "2/4" beside "1/2".
  */
 export type FractionQuestion =
   | { ask: "which-figure-share"; share: FractionShare; color?: ColorName }
   | { ask: "parts-to-colour"; share: FractionShare; figure?: number | string; color?: ColorName }
   | { ask: "left-after"; taken?: number }
   | { ask: "whole-from-part" }
+  | { ask: "part-left"; taken?: number }
   | { ask: "largest-share"; color?: ColorName };
 
 const members = {
@@ -69,6 +77,7 @@ const members = {
   "parts-to-colour": ["share", "figure", "color"],
   "left-after": ["taken"],
   "whole-from-part": [],
+  "part-left": ["taken"],
   "largest-share": ["color"],
 } as const;
 type Ask = keyof typeof members;
@@ -282,6 +291,13 @@ function checkTakes(value: unknown, problems: Problems): void {
   });
 }
 
+/** checkSpent refuses steps of which one takes all that is left before it, or more. */
+function checkSpent(takes: readonly FractionTake[], problems: Problems): void {
+  const spent = takes.findIndex((_, i) => partsTold(takes.slice(0, i + 1)).left[0] <= 0);
+  if (spent >= 0)
+    problems.push(`givens.takes[${spent}]: takes all that is left or more; something must stay`);
+}
+
 /** checkFigure reads the one figure of a story, and gives the count of its parts. */
 function checkFigure(ask: Ask, scene: FractionScene, problems: Problems): number | undefined {
   if (scene.figures.length > 1) {
@@ -294,6 +310,40 @@ function checkFigure(ask: Ask, scene: FractionScene, problems: Problems): number
   if (parts.some((p) => p.color !== parts[0]!.color))
     problems.push(`figures[0]: ${ask} reads a figure all of one colour`);
   return parts.length;
+}
+
+/** checkUncut refuses a figure cut into parts, where their count would tell the whole. */
+function checkUncut(count: number, problems: Problems): void {
+  if (count > 1)
+    problems.push(
+      `figures[0]: is cut into ${count} parts, which would tell the whole; draw it uncut`,
+    );
+}
+
+/** checkPart reads part-left: its steps, a figure uncut, and options that each name another part. */
+function checkPart(
+  q: Obj,
+  givens: unknown,
+  scene: FractionScene | undefined,
+  offered: Offered | undefined,
+  problems: Problems,
+): string[] {
+  if (!scene) noFigures("part-left", problems);
+  if (!isObj(givens)) {
+    problems.push('givens: must be an object with takes, as {"takes": [{"share": "1/4"}]}');
+    return problems;
+  }
+  only(givens, ["takes"], "givens", problems, "the givens of part-left, which tells no number");
+  checkTakes(givens.takes, problems);
+  const steps = Array.isArray(givens.takes) ? Math.max(1, givens.takes.length) : stepMost;
+  if (q.taken !== undefined) int(q.taken, "question.taken", problems, 1, steps);
+  if (scene) {
+    const count = checkFigure("part-left", scene, problems);
+    if (count !== undefined) checkUncut(count, problems);
+  }
+  checkWritten("part", offered, problems);
+  if (problems.length === 0) checkSpent(givens.takes as FractionTake[], problems);
+  return problems;
 }
 
 /** checkStory reads left-after and whole-from-part: their steps, their whole and their figure. */
@@ -332,10 +382,7 @@ function checkStory(
   const count = checkFigure(ask, scene, problems);
   if (count !== undefined) {
     const cut = count > 1;
-    if (ask === "whole-from-part" && cut)
-      problems.push(
-        `figures[0]: is cut into ${count} parts, which would tell the whole; draw it uncut`,
-      );
+    if (ask === "whole-from-part") checkUncut(count, problems);
     if (ask === "left-after" && cut && givens.whole !== undefined)
       problems.push(
         `givens.whole: the figure's ${count} parts are the whole; draw it uncut, or leave whole out`,
@@ -346,11 +393,8 @@ function checkStory(
   if (problems.length > 0) return problems;
   const g = givens as FractionGivens;
   if (ask === "whole-from-part") {
-    const spent = g.takes!.findIndex((_, i) => partsTold(g.takes!.slice(0, i + 1)).left[0] <= 0);
-    if (spent >= 0) {
-      problems.push(`givens.takes[${spent}]: takes all that is left or more; something must stay`);
-      return problems;
-    }
+    checkSpent(g.takes!, problems);
+    if (problems.length > 0) return problems;
     const [n, d] = wholeOf(g);
     if (d !== 1 || n > wholeMost) {
       const path = g.taken ? "givens.taken.count" : "givens.left";
@@ -369,7 +413,12 @@ function checkStory(
   return problems;
 }
 
-function check(question: unknown, givens: unknown, scene: FractionScene | undefined): string[] {
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: FractionScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) {
@@ -379,6 +428,7 @@ function check(question: unknown, givens: unknown, scene: FractionScene | undefi
   const { q, ask } = read;
   if (ask === "left-after" || ask === "whole-from-part")
     return checkStory(ask, q, givens, scene, problems);
+  if (ask === "part-left") return checkPart(q, givens, scene, offered, problems);
   if (ask === "largest-share") return checkLargest(q, givens, scene, problems);
   noGivens(givens, problems);
   checkShare(q.share, "question.share", problems);
@@ -452,6 +502,11 @@ function solve(
   if (question.ask === "largest-share") return solveLargest(s, question.color, givens?.wholes);
   if (question.ask === "whole-from-part")
     return solved({ number: wholeOf(givens!)[0] }, ["figures[0]"]);
+  if (question.ask === "part-left") {
+    const all = partsTold(givens!.takes!);
+    const [n, d] = question.taken === undefined ? all.left : all.taken[question.taken - 1]!;
+    return solved({ text: `${n}/${d}` }, ["figures[0]"]);
+  }
   if (question.ask === "left-after") {
     const whole = givens!.whole ?? partsOf(s.figures[0]!).length;
     const story = tell(whole, givens!.takes!) as Story;

@@ -12,11 +12,11 @@ import { ordinal, plural, sayList } from "./magic-parts.ts";
 
 /**
  * Column: a sum, a difference or a product written in columns, the units
- * lined up on the right, some digits hidden. A row is a text of cells (or a
+ * lined up on the right, or a division written out, some digits hidden. A row is a text of cells (or a
  * whole number): a digit; a letter, drawn as itself or, when masks names it,
  * as the thing masks gives it; "_" an empty box; "*" a star; "?" the digit
  * the question asks. operands are the numbers above the line, the top one
- * first: 2 to 4 for "+", 2 for "-" and "×"; result is the number under it.
+ * first: 2 to 4 for "+", 2 for "-", "×" and "÷"; result is the number under it.
  * An operand holds at most 8 cells, the result and a partial at most 9, and
  * all the rows together take at most 9 columns. A product by a number of two
  * or more digits may show partials: one for each digit of the second operand
@@ -26,8 +26,20 @@ import { ordinal, plural, sayList } from "./magic-parts.ts";
  * then proves that the shown digits agree, that a letter is one digit
  * wherever it stands and different letters are different digits, that the
  * arithmetic holds, and that the carries are the sum's.
+ *
+ * A division, "÷", leaves nothing over and stands on one line, "864 ÷ 12 = 72".
+ * operands are the number shared, 2 to 6 cells, and the divisor, 1 or 2;
+ * result is the answer, 1 to 4 cells and no more than the number shared; the
+ * three take at most 8 cells together. partials and rests, both or neither,
+ * write the work below the number shared, in its columns. partials are the
+ * products taken away, one for each digit of the answer from its first; rests,
+ * one fewer, are what each but the last leaves, with the next digit brought
+ * down: of 864 ÷ 12 the partials are 84 and 24, and the one rest 24. The 0 left
+ * at the end is not drawn. An answer of one digit has one partial and no rests,
+ * left out or []. Refused with partials: a 0 in the answer, whose step takes
+ * nothing away. facts then give the rests too.
  */
-export const operators = ["+", "-", "×"] as const;
+export const operators = ["+", "-", "×", "÷"] as const;
 export type Operator = (typeof operators)[number];
 export type Row = string | number;
 export type ColumnScene = {
@@ -36,23 +48,30 @@ export type ColumnScene = {
   operands: Row[];
   result: Row;
   partials?: Row[];
+  rests?: Row[];
   masks?: Record<string, Thing>;
   carries?: string;
-  facts?: { operands: Row[]; result: Row; partials?: Row[] };
+  facts?: { operands: Row[]; result: Row; partials?: Row[]; rests?: Row[] };
 };
 
 const widest = 8;
 const mostColumns = 9;
+/** The most cells of a division: the number shared, the divisor, the answer, and all three. */
+const mostShared = 6;
+const mostDivisor = 2;
+const mostAnswer = 4;
+const mostLine = 8;
 const col = 46;
 const rowHeight = 52;
 const carryHeight = 26;
 const digitSize = 30;
 
-const signs: Record<Operator, string> = { "+": "+", "-": "−", "×": "×" };
+const signs: Record<Operator, string> = { "+": "+", "-": "−", "×": "×", "÷": "÷" };
 const names: Record<Operator, { what: string; sign: string; result: string }> = {
   "+": { what: "An addition", sign: "a plus sign", result: "the sum" },
   "-": { what: "A subtraction", sign: "a minus sign", result: "the difference" },
   "×": { what: "A multiplication", sign: "a times sign", result: "the product" },
+  "÷": { what: "A division", sign: "a division sign", result: "the quotient" },
 };
 const places = [
   "units",
@@ -108,6 +127,7 @@ function rowsOf(s: ColumnScene): { row: Row; path: string }[] {
   return [
     ...s.operands.map((row, i) => ({ row, path: `operands[${i}]` })),
     ...(s.partials ?? []).map((row, i) => ({ row, path: `partials[${i}]` })),
+    ...(s.rests ?? []).map((row, i) => ({ row, path: `rests[${i}]` })),
     { row: s.result, path: "result" },
   ];
 }
@@ -131,12 +151,34 @@ function carriesOf(rows: string[], columns: number): number[] {
   return out;
 }
 
+/**
+ * workOf works a division with nothing left over by hand: what is taken away for each digit of the
+ * answer from its first, and what each but the last leaves with the next digit brought down.
+ */
+export function workOf(
+  shared: string,
+  divisor: number,
+  answer: string,
+): { partials: number[]; rests: number[] } {
+  const partials: number[] = [];
+  const rests: number[] = [];
+  const first = shared.length - answer.length + 1;
+  let left = Number(shared.slice(0, first));
+  [...answer].forEach((digit, i) => {
+    partials.push(Number(digit) * divisor);
+    if (i === answer.length - 1) return;
+    left = (left - partials[i]!) * 10 + Number(shared[first + i]);
+    rests.push(left);
+  });
+  return { partials, rests };
+}
+
 function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
   if (!isObj(facts)) {
     problems.push("facts: must hold operands and result, in digits");
     return;
   }
-  only(facts, ["operands", "result", "partials"], "facts", problems);
+  only(facts, ["operands", "result", "partials", "rests"], "facts", problems);
   const before = problems.length;
   const given: { shown: Row; digits: string; path: string }[] = [];
   const take = (value: unknown, shown: Row, path: string) => {
@@ -160,19 +202,15 @@ function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
   operands.forEach((v, i) => {
     take(v, s.operands[i]!, `facts.operands[${i}]`);
   });
-  if (s.partials) {
-    const partials = list(
-      facts.partials,
-      "facts.partials",
-      problems,
-      s.partials.length,
-      s.partials.length,
-    );
-    partials.forEach((v, i) => {
-      take(v, s.partials![i]!, `facts.partials[${i}]`);
-    });
-  } else if (facts.partials !== undefined)
-    problems.push("facts.partials: the scene shows no partials");
+  for (const name of ["partials", "rests"] as const) {
+    const shown = s[name] ?? [];
+    if (shown.length > 0)
+      list(facts[name], `facts.${name}`, problems, shown.length, shown.length).forEach((v, i) => {
+        if (i < shown.length) take(v, shown[i]!, `facts.${name}[${i}]`);
+      });
+    else if (facts[name] !== undefined && !(Array.isArray(facts[name]) && facts[name].length === 0))
+      problems.push(`facts.${name}: the scene shows no ${name}`);
+  }
   take(facts.result, s.result, "facts.result");
   if (problems.length > before) return;
   // Every shown digit agrees, and every letter is one digit.
@@ -203,6 +241,10 @@ function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
   const value = (path: string) => BigInt(given.find((g) => g.path === path)!.digits);
   const result = value("facts.result");
   const ops = s.operands.map((_, i) => value(`facts.operands[${i}]`));
+  if (s.operator === "÷") {
+    checkDivided(s, ops, result, value, problems);
+    return;
+  }
   const shownOp = signs[s.operator];
   const want =
     s.operator === "+"
@@ -238,6 +280,83 @@ function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
   }
 }
 
+/** checkDivided proves a division's facts: the answer times the divisor, and every row of the work. */
+function checkDivided(
+  s: ColumnScene,
+  [shared, divisor]: readonly bigint[],
+  answer: bigint,
+  value: (path: string) => bigint,
+  problems: Problems,
+): void {
+  if (answer * divisor! !== shared) {
+    problems.push(
+      `facts: ${shared} ÷ ${divisor} is not ${answer}, since ${answer} × ${divisor} is ${answer * divisor!}`,
+    );
+    return;
+  }
+  if (!s.partials) return;
+  if (String(answer).includes("0")) {
+    problems.push(`facts.result: ${zeroAnswer}`);
+    return;
+  }
+  const work = workOf(String(shared), Number(divisor), String(answer));
+  for (const name of ["partials", "rests"] as const)
+    work[name].forEach((want, i) => {
+      const given = value(`facts.${name}[${i}]`);
+      if (given !== BigInt(want))
+        problems.push(
+          `facts.${name}[${i}]: ${name === "partials" ? "the division takes away" : "the division leaves, with the next digit brought down,"} ${want}, not ${given}`,
+        );
+    });
+}
+
+const zeroAnswer =
+  "a 0 in the answer takes nothing away, and a division with partials has no row for that step";
+
+/** checkDivision checks the rows of a division: their cells, and the room its work has. */
+function checkDivision(scene: Obj, operands: readonly unknown[], problems: Problems): void {
+  const before = problems.length;
+  if (operands[0] !== undefined) checkRow(operands[0], "operands[0]", problems, mostShared);
+  if (operands[1] !== undefined) checkRow(operands[1], "operands[1]", problems, mostDivisor);
+  checkRow(scene.result, "result", problems, mostAnswer);
+  if (problems.length > before || operands.length !== 2) return;
+  const [shared, divisor] = operands.map((row) => cellsOf(row as Row).length);
+  const answer = cellsOf(scene.result as Row);
+  if (shared! < 2) problems.push("operands[0]: the number shared has at least 2 cells");
+  if (answer.length > shared!)
+    problems.push("result: the answer has no more cells than the number shared");
+  const all = shared! + divisor! + answer.length;
+  if (all > mostLine)
+    problems.push(
+      `operands: the number shared, the divisor and the answer take ${all} cells; at most ${mostLine}, so that the line fits a phone`,
+    );
+  if (scene.partials === undefined) {
+    if (scene.rests !== undefined)
+      problems.push("rests: a division shows them with its partials, or neither");
+    return;
+  }
+  if (answer.includes("0")) problems.push(`result: ${zeroAnswer}`);
+  const steps = answer.length;
+  const rows = (name: "partials" | "rests", want: number, of: string, room: number) => {
+    const given = Array.isArray(scene[name]) ? scene[name] : [];
+    if (given.length !== want)
+      problems.push(`${name}: must be a list of ${plural(want, "row")}, one for ${of}`);
+    given.slice(0, want).forEach((r, i) => {
+      const path = `${name}[${i}]`;
+      const good = problems.length;
+      checkRow(r, path, problems);
+      if (problems.length > good || cellsOf(r as Row).length <= room + i) return;
+      problems.push(
+        `${path}: at most ${plural(room + i, "cell")}, for it stands in the columns of the number shared`,
+      );
+    });
+  };
+  const first = shared! - steps + 1;
+  rows("partials", steps, "each digit of the answer", first);
+  if (steps > 1 || scene.rests !== undefined)
+    rows("rests", steps - 1, "each digit of the answer but the last", first + 1);
+}
+
 function sayCell(c: string, masks: Record<string, Thing> | undefined): string {
   if (/[0-9]/.test(c)) return c;
   if (c === "_") return "an empty box";
@@ -247,10 +366,25 @@ function sayCell(c: string, masks: Record<string, Thing> | undefined): string {
   return thing === undefined ? `the letter ${c}` : article(wordOf(thing));
 }
 
+function describeDivision(s: ColumnScene, say: (r: Row) => string): string {
+  const out = [
+    "A division written on one line: the number shared, a division sign, the divisor, an equals sign and the answer.",
+    `The number shared: ${say(s.operands[0]!)}.`,
+    `The divisor: ${say(s.operands[1]!)}.`,
+    `The answer: ${say(s.result)}.`,
+  ];
+  if (s.partials)
+    out.push(
+      `Below the number shared, in its columns, the work from the top, a minus sign at the left of each number taken away: ${stepsOf(s, say, "taken away:", "a line", "left, with the next digit brought down:")}.`,
+    );
+  return out.join(" ");
+}
+
 const namesRu: Record<Operator, { what: string; sign: string; result: string }> = {
   "+": { what: "Сложение", sign: "знак плюс", result: "сумма" },
   "-": { what: "Вычитание", sign: "знак минус", result: "разность" },
   "×": { what: "Умножение", sign: "знак умножения", result: "произведение" },
+  "÷": { what: "Деление", sign: "знак деления", result: "частное" },
 };
 // The places in the case "над" takes: "над десятками".
 const placesRu = [
@@ -275,12 +409,43 @@ function sayCellRu(c: string, masks: Record<string, Thing> | undefined, tongue: 
   return thing === undefined ? `буква ${c}` : nounOf(thing, tongue).one;
 }
 
+/** stepsOf words the rows of a division's work from the top, a line under each number taken away but the last. */
+function stepsOf(
+  s: ColumnScene,
+  say: (r: Row) => string,
+  taken: string,
+  line: string,
+  left: string,
+) {
+  return (s.partials ?? [])
+    .flatMap((r, i) => {
+      const rest = s.rests?.[i];
+      return [`${taken} ${say(r)}`, ...(rest === undefined ? [] : [line, `${left} ${say(rest)}`])];
+    })
+    .join("; ");
+}
+
+function describeDivisionRu(s: ColumnScene, say: (r: Row) => string): string {
+  const out = [
+    "Деление, записанное в строку: делимое, знак деления, делитель, знак равенства, частное.",
+    `Делимое: ${say(s.operands[0]!)}.`,
+    `Делитель: ${say(s.operands[1]!)}.`,
+    `Частное: ${say(s.result)}.`,
+  ];
+  if (s.partials)
+    out.push(
+      `Под делимым, в его столбцах, запись деления сверху вниз, слева от каждого вычитаемого знак минус: ${stepsOf(s, say, "вычитаемое:", "черта", "остаток со снесённой цифрой:")}.`,
+    );
+  return out.join(" ");
+}
+
 function describeRu(s: ColumnScene, tongue: Tongue): string {
   const name = namesRu[s.operator];
   const say = (r: Row) =>
     cellsOf(r)
       .map((c) => sayCellRu(c, s.masks, tongue))
       .join(", ");
+  if (s.operator === "÷") return describeDivisionRu(s, say);
   const k = s.operands.length;
   const out = [
     `${name.what} в столбик, единицы под единицами: ${counted(k, numberRu)} одно под другим, слева ${name.sign}, черта, под ней ${name.result}.`,
@@ -337,9 +502,85 @@ function drawCell(pen: Pen, c: string, x: number, y: number, masks: ColumnScene[
   else pen.text(x, y, c, { size: digitSize });
 }
 
+/** drawRule draws the line under a number, from x1 to x2. */
+function drawRule(pen: Pen, x1: number, x2: number, y: number): void {
+  pen.el("path", {
+    d: `M${n(x1)} ${n(y)}H${n(x2)}`,
+    stroke: ink,
+    "stroke-width": 3,
+    "stroke-linecap": "round",
+  });
+}
+
+/** drawSign draws a sign in strokes, not as text: fonts draw the minus heavier than the plus. */
+function drawSign(pen: Pen, sign: Operator | "=", x: number, y: number, half = 10): void {
+  const across = (at: number) => `M${n(x - half)} ${n(at)}H${n(x + half)}`;
+  const d = {
+    "×": `M${n(x - 7.5)} ${n(y - 7.5)}L${n(x + 7.5)} ${n(y + 7.5)}M${n(x + 7.5)} ${n(y - 7.5)}L${n(x - 7.5)} ${n(y + 7.5)}`,
+    "+": `${across(y)}M${n(x)} ${n(y - 10)}V${n(y + 10)}`,
+    "-": across(y),
+    "÷": across(y),
+    "=": `${across(y - 5)}${across(y + 5)}`,
+  }[sign];
+  pen.el("path", {
+    class: "sign",
+    d,
+    fill: "none",
+    stroke: ink,
+    "stroke-width": outline,
+    "stroke-linecap": "round",
+  });
+  if (sign !== "÷") return;
+  for (const cy of [y - 8, y + 8]) pen.el("circle", { cx: n(x), cy: n(cy), r: 2.4, fill: ink });
+}
+
+/** The room left of the number shared for the minus signs of the work. */
+const minusRoom = 26;
+
+/** drawDivision draws a division on one line and its work below the number shared, in its columns. */
+function drawDivision(s: ColumnScene, pen: Pen): { width: number; height: number } {
+  const left = margin + (s.partials ? minusRoom : 0);
+  const xOf = (c: number) => left + (c + 0.5) * col;
+  let y = margin;
+  const row = (r: Row, from: number) => {
+    cellsOf(r).forEach((c, k) => {
+      drawCell(pen, c, xOf(from + k), y + rowHeight / 2, s.masks);
+    });
+  };
+  const [shared, divisor] = s.operands.map((r) => cellsOf(r).length) as [number, number];
+  const answer = cellsOf(s.result).length;
+  row(s.operands[0]!, 0);
+  drawSign(pen, "÷", xOf(shared), y + rowHeight / 2);
+  row(s.operands[1]!, shared + 1);
+  drawSign(pen, "=", xOf(shared + 1 + divisor), y + rowHeight / 2);
+  row(s.result, shared + divisor + 2);
+  y += rowHeight;
+  // Each step ends one column further right, the first under as much of the number shared as its
+  // first digit of the answer takes; from is where the number above starts.
+  let from = 0;
+  s.partials?.forEach((r, i) => {
+    const end = shared - answer + i + 1;
+    const start = end - cellsOf(r).length;
+    const low = Math.min(from, start);
+    drawSign(pen, "-", left + low * col - minusRoom / 2, y, 8);
+    row(r, start);
+    y += rowHeight;
+    const rest = s.rests?.[i];
+    if (rest === undefined) return;
+    drawRule(pen, left + low * col + 4, left + end * col - 4, y + 5);
+    y += 12;
+    from = end + 1 - cellsOf(rest).length;
+    row(rest, from);
+    y += rowHeight;
+  });
+  return { width: left + (shared + divisor + answer + 2) * col + margin, height: y + margin };
+}
+
 export const column: Kind = {
   kind: "column",
-  members: ["kind", "operator", "operands", "result", "partials", "masks", "carries", "facts"],
+  members: [
+    ...["kind", "operator", "operands", "result", "partials", "rests", "masks", "carries", "facts"],
+  ],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -348,12 +589,17 @@ export const column: Kind = {
     const operands = list(scene.operands, "operands", problems, 2, 4);
     if (operator !== "+" && operands.length > 2)
       problems.push(`operands: ${names[operator].result.replace("the ", "a ")} has 2 numbers`);
-    operands.forEach((r, i) => {
-      checkRow(r, `operands[${i}]`, problems);
-    });
-    checkRow(scene.result, "result", problems, mostColumns);
-    if (scene.partials !== undefined) {
-      if (operator !== "×") problems.push("partials: only a product has partials");
+    if (operator !== "÷" && scene.rests !== undefined)
+      problems.push("rests: only a division has rests");
+    if (operator === "÷") checkDivision(scene, operands, problems);
+    else {
+      operands.forEach((r, i) => {
+        checkRow(r, `operands[${i}]`, problems);
+      });
+      checkRow(scene.result, "result", problems, mostColumns);
+    }
+    if (operator !== "÷" && scene.partials !== undefined) {
+      if (operator !== "×") problems.push("partials: only a product or a division has partials");
       else {
         const second = operands[1];
         const k =
@@ -376,7 +622,8 @@ export const column: Kind = {
     }
     if (problems.length > before) return;
     const typed = scene as unknown as ColumnScene;
-    const columns = columnsOf(typed);
+    // A division keeps to its own line, checked above.
+    const columns = operator === "÷" ? 0 : columnsOf(typed);
     if (columns > mostColumns)
       problems.push(
         `partials: shifted one column further left each, they take ${columns} columns; at most ${mostColumns}`,
@@ -427,6 +674,7 @@ export const column: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ColumnScene;
+    if (s.operator === "÷") return drawDivision(s, pen);
     const columns = columnsOf(s);
     const right = margin + (columns + 1) * col;
     const xOf = (j: number) => right - col / 2 - j * col;
@@ -445,33 +693,11 @@ export const column: Kind = {
       y += rowHeight;
     };
     const rule = () => {
-      pen.el("path", {
-        d: `M${n(margin + 4)} ${n(y + 5)}H${n(right - 4)}`,
-        stroke: ink,
-        "stroke-width": 3,
-        "stroke-linecap": "round",
-      });
+      drawRule(pen, margin + 4, right - 4, y + 5);
       y += 12;
     };
-    // A sign is drawn in strokes, not as text: fonts draw the minus heavier than the plus.
-    const signAt = (sign: Operator, from: number, to: number) => {
-      const x = margin + col / 2;
-      const y0 = (from + to) / 2;
-      const d =
-        sign === "×"
-          ? `M${n(x - 7.5)} ${n(y0 - 7.5)}L${n(x + 7.5)} ${n(y0 + 7.5)}M${n(x + 7.5)} ${n(y0 - 7.5)}L${n(x - 7.5)} ${n(y0 + 7.5)}`
-          : sign === "+"
-            ? `M${n(x - 10)} ${n(y0)}H${n(x + 10)}M${n(x)} ${n(y0 - 10)}V${n(y0 + 10)}`
-            : `M${n(x - 10)} ${n(y0)}H${n(x + 10)}`;
-      pen.el("path", {
-        class: "sign",
-        d,
-        fill: "none",
-        stroke: ink,
-        "stroke-width": outline,
-        "stroke-linecap": "round",
-      });
-    };
+    const signAt = (sign: Operator, from: number, to: number) =>
+      drawSign(pen, sign, margin + col / 2, (from + to) / 2);
     const top = y;
     for (const r of s.operands) row(r, 0);
     signAt(s.operator, top + rowHeight / 2, y - rowHeight / 2);
@@ -495,6 +721,7 @@ export const column: Kind = {
       cellsOf(r)
         .map((c) => sayCell(c, s.masks))
         .join(", ");
+    if (s.operator === "÷") return describeDivision(s, say);
     const k = s.operands.length;
     const out = [
       `${name.what} in columns, the units lined up on the right: ${plural(k, "number")} one under another with ${name.sign} at the left, a line, and ${name.result} under it.`,

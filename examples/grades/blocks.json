@@ -142,5 +142,15 @@
     "grade": 5,
     "why": "the height of a block, from its volume",
     "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "a cube with a square hole from top to bottom",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "a frame, its opening seen through, beside a cube",
+    "skills": ["painted-cubes-and-views"]
   }
 ]

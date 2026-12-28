@@ -60,11 +60,18 @@ export type Bar = {
 export type BarEnd = [number, number];
 export type Brace = { from: BarEnd; to: BarEnd; label: BarLabel; of?: string; below?: boolean };
 export type BarTotal = { bars: number[]; label: BarLabel };
+/**
+ * The mean of all the bars of a picture, a dashed line down across them with its label at its foot:
+ * a number, or "?". Only a picture of two to five bars with no after has one, none of them with an
+ * offset or a dashed part, and the facts give a whole mean.
+ */
+export type BarMean = { label: number | "?" };
 export type Panel = { bars: Bar[]; braces?: Brace[]; total?: BarTotal; lines?: BarEnd[][] };
 export type Move = { from?: string; to?: string; label: BarLabel };
 export type BarsFacts = { values: number[][]; after?: number[][]; moves?: number[] };
 export type BarsScene = Panel & {
   kind: "bars";
+  mean?: BarMean;
   after?: Panel;
   moves?: Move[];
   unit?: string;
@@ -76,7 +83,8 @@ export type Which = "bars" | "after";
 
 export const mostBars = 5;
 export const mostParts = 8;
-export const mostUnits = 12;
+/** The most units of a bar, of one part of it or of several. */
+export const mostUnits = 20;
 export const mostBraces = 6;
 export const mostLines = 4;
 export const mostMoves = 3;
@@ -229,7 +237,8 @@ function checkBar(value: unknown, path: string, problems: Problems): Bar | undef
     if (part.dashed !== undefined && typeof part.dashed !== "boolean")
       problems.push(`${at}.dashed: must be true or false`);
   });
-  if (units > 20) problems.push(`${path}.parts: hold ${units} units; at most 20 in a bar`);
+  if (units > mostUnits)
+    problems.push(`${path}.parts: hold ${units} units; at most ${mostUnits} in a bar`);
   return problems.length > before ? undefined : (value as Bar);
 }
 
@@ -339,6 +348,26 @@ export function checkFacts(s: Obj, problems: Problems): BarsFacts | undefined {
   return problems.length > before ? undefined : (f as BarsFacts);
 }
 
+/** checkMean reads the line at the mean of all the bars, whose picture shows them whole, side by side. */
+export function checkMean(s: BarsScene, problems: Problems): void {
+  const mean: unknown = s.mean;
+  if (mean === undefined) return;
+  if (!isObj(mean)) {
+    problems.push('mean: must be the line at the mean of the bars, as {"label": 16}');
+    return;
+  }
+  only(mean, ["label"], "mean", problems);
+  checkLabel(mean.label, "mean.label", problems, false);
+  if (s.after) problems.push("mean: only a picture with no after has a line at its mean");
+  if (s.bars.length < 2) problems.push("mean: is of two bars or more");
+  s.bars.forEach((bar, i) => {
+    if (bar.offset !== undefined)
+      problems.push(`bars[${i}].offset: every bar starts at the left where the mean is drawn`);
+    if (bar.parts.some((part) => part.dashed))
+      problems.push(`bars[${i}].parts: none is dashed where the mean is drawn`);
+  });
+}
+
 /** checkNames holds the labels of the bars: each its own in a picture, and every bar after named as a bar before. */
 export function checkNames(s: BarsScene, problems: Problems): void {
   for (const w of panels(s)) {
@@ -428,6 +457,12 @@ export function totalTerms(s: BarsScene, w: Which, t: BarTotal): Terms {
   return t.bars.flatMap((i) => lengthTerms(s, w, i));
 }
 
+/** meanTerms is the mean of a picture's bars: all they hold together, shared out evenly. */
+export function meanTerms(s: BarsScene): Terms {
+  const all = s.bars.flatMap((_, i) => lengthTerms(s, "bars", i));
+  return all.map(([k, c]) => [k, mul(c, rat(1, s.bars.length))]);
+}
+
 export const moveTerms = (k: number): Terms => [[moveName(k), one]];
 
 /** The bar of a picture with a label, its index, or -1. */
@@ -486,7 +521,8 @@ function labelled(
 
 /**
  * equationsOf lists what the picture says, each equation with the path of
- * the member that says it: a number or a share on a part or a brace, a number on the total; a line
+ * the member that says it: a number or a share on a part or a brace, a number on the total or at
+ * the mean; a line
  * that shows two ends in line; a move's amount; and each bar after, as long
  * as the same bar before less what it gave and with what it got.
  */
@@ -520,6 +556,8 @@ export function equationsOf(s: BarsScene): Said[] {
         });
     });
   }
+  if (s.mean && isNumber(s.mean.label))
+    out.push({ path: "mean", eq: equation(meanTerms(s), ofDecimal(s.mean.label)) });
   s.moves?.forEach((m, k) => {
     out.push(...labelled(`moves[${k}]`, m.label, moveTerms(k), () => moveWhole(s, m)));
   });
@@ -578,6 +616,7 @@ export function askedOf(s: BarsScene): Asked[] {
     if (p.total && isAsk(p.total.label))
       out.push({ path: `${at}total`, terms: totalTerms(s, w, p.total) });
   }
+  if (isAsk(s.mean?.label)) out.push({ path: "mean", terms: meanTerms(s) });
   s.moves?.forEach((m, k) => {
     out.push(...askedAt(`moves[${k}]`, m.label, moveTerms(k), () => moveWhole(s, m)));
   });
@@ -664,6 +703,11 @@ export function factProblems(s: BarsScene, problems: Problems): void {
         );
     });
   }
+  if (s.mean) {
+    const mean = evaluate(values, meanTerms(s));
+    if (!decimal(mean, 0))
+      problems.push(`facts.values: the mean of the bars comes to ${say(mean)}, which is not whole`);
+  }
   for (const e of equationsOf(s)) {
     const terms = [...e.eq.terms];
     const off = sub(evaluate(values, terms), e.eq.value);
@@ -692,6 +736,12 @@ export function factProblems(s: BarsScene, problems: Problems): void {
 /** say writes an exact value for a problem: a whole number or a decimal, else a fraction. */
 export function say(v: Rat): string {
   return decimal(v, 2) ? String(Number((v.n * 100n) / v.d) / 100) : sayRat(v);
+}
+
+/** meanOf is the mean of the bars by the facts, a number, for drawing. */
+export function meanOf(s: BarsScene): number {
+  const v = evaluate(factValues(s), meanTerms(s));
+  return Number(v.n) / Number(v.d);
 }
 
 /** endOf is where an end stands by the facts, a number, for drawing. */

@@ -157,15 +157,16 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, givens, problem] of cases) refuses(scene, question, givens, problem);
 });
 
-test("a task with no scene is refused, for every question reads the table", () => {
-  for (const ask of tournamentSolver.questions)
+test("a task with no scene is refused by every question that reads the table alone", () => {
+  const told = ["total", "draws-from-points", "knock-out", "points-for-place"];
+  for (const ask of tournamentSolver.questions.filter((q) => !told.includes(q)))
     assert.ok(
       tournamentSolver
         .check({ ask }, undefined, undefined)
         .includes(`scene: ${ask} reads a round-robin table, and the task has none`),
       ask,
     );
-  assert.equal(tournamentSolver.solve(undefined, { ask: "games" }, undefined).proved, false);
+  assert.equal(tournamentSolver.solve(undefined, { ask: "games" }, {}).proved, false);
 });
 
 test("the reads cover every fact: the teams, each cell written, and the points and goals", () => {

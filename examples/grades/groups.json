@@ -267,5 +267,10 @@
     "why": "three boxes as they are now, after two moves",
     "skills": ["working-backwards"]
   },
-  { "grade": 4, "why": "four digit cards: the numbers of three digits", "skills": ["enumeration"] }
+  { "grade": 4, "why": "four digit cards: the numbers of three digits", "skills": ["enumeration"] },
+  {
+    "grade": 5,
+    "why": "balls to share out: what some box is sure to hold",
+    "skills": ["pairs-and-choices"]
+  }
 ]

@@ -10,6 +10,7 @@ import {
   fewestCover,
   goalMoves,
   mostApart,
+  mostDominoes,
   tourOf,
 } from "../src/solve/chess.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
@@ -403,4 +404,157 @@ test("a task with no scene is refused, and the facts are the board and what it s
     "marks",
   ]);
   assert.deepEqual(chessSolver.facts(gallery[20]!), ["rows", "cols", "off", "pieces", "marks"]);
+});
+
+const cellsOf = (rows: number, cols: number, off: string[] = []): ChessScene => ({
+  kind: "chess",
+  rows,
+  cols,
+  ...(off.length > 0 ? { off } : {}),
+});
+
+test("most-dominoes covers two cells that share a side with each, and tells the most that lie", () => {
+  const most = { ask: "most-dominoes" };
+  const cases: [ChessScene, number][] = [
+    [cellsOf(6, 6, ["a1", "c1", "d4", "f6"]), 14],
+    [cellsOf(5, 5, ["b1", "d5", "a4"]), 9],
+    [cellsOf(8, 8, ["a1", "h8"]), 30],
+    [{ ...cellsOf(4, 4), blocked: ["a1", "d4"] }, 6],
+    [cellsOf(2, 2, ["a1", "b2"]), 0],
+  ];
+  for (const [scene, want] of cases) {
+    const proof = prove("chess", scene, most);
+    assert.deepEqual(proof.proved && proof.answer, { number: want });
+    assert.deepEqual(unread(chessSolver.facts(scene), proof.reads), []);
+  }
+  const task = {
+    solver: "chess",
+    scene: cases[0]![0],
+    question: most,
+    options: numbers(13, 14, 15, 16, 18),
+    key: 1,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const knight = [{ piece: "knight", at: "a1" }];
+  const goal = [{ piece: "knight", at: "b3" }];
+  assert.deepEqual(refused({ ...cellsOf(9, 5), pieces: knight, goal }, most), [
+    "rows, cols: most-dominoes reads a board of at most 8 cells a side",
+    "pieces: most-dominoes covers a board that holds nothing; leave pieces out",
+    "goal: most-dominoes covers a board that holds nothing; leave goal out",
+  ]);
+  assert.deepEqual(refused({ ...cellsOf(5, 5), marks: [{ at: "a1", label: "B" }] }, most), [
+    "marks: most-dominoes covers a board that holds nothing; leave marks out",
+  ]);
+});
+
+test("the dominoes agree with laying them in every way, over boards with every set of cells cut out", () => {
+  const rows = 3;
+  const cols = 4;
+  const lay = (free: number): number => {
+    if (free === 0) return 0;
+    const i = 31 - Math.clz32(free & -free);
+    const rest = free & ~(1 << i);
+    let best = lay(rest);
+    if (i % cols < cols - 1 && (rest >> (i + 1)) & 1)
+      best = Math.max(best, 1 + lay(rest & ~(2 << i)));
+    if ((rest >> (i + cols)) & 1) best = Math.max(best, 1 + lay(rest & ~(1 << (i + cols))));
+    return best;
+  };
+  const board = boardOf(cellsOf(rows, cols));
+  for (let free = 0; free < 2 ** (rows * cols); free += 3) {
+    const on = board.on.map((_, i) => ((free >> i) & 1) === 1);
+    assert.equal(mostDominoes({ ...board, on }), lay(free), free.toString(2));
+  }
+});
+
+const offer = (scene: unknown, question: unknown, offers: number[]) =>
+  prove("chess", scene, question, undefined, { options: numbers(...offers) });
+
+test("moves-can-be proves the number of moves offered that can lead to a cell, or never can", () => {
+  const knight = { ...cellsOf(5, 5), pieces: [{ piece: "knight", at: "a2" }] };
+  const to = { ask: "moves-can-be", of: "a2", to: "c4" };
+  const task = {
+    solver: "chess",
+    scene: { ...knight, marks: [{ at: "c4", label: "B" }] },
+    question: to,
+    options: numbers(2, 3, 5, 7, 8),
+    key: 4,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const of = (question: unknown, offers: number[], scene: unknown = knight) => {
+    const proof = offer(scene, question, offers);
+    return proof.proved ? proof.answer : proof.why;
+  };
+  assert.deepEqual(of({ ...to, not: true }, [4, 6, 2, 100]), { number: 2 });
+  assert.deepEqual(of({ ask: "moves-can-be", to: "a2" }, [1, 3, 10]), { number: 10 });
+  assert.equal(of(to, [4, 6]), "more than one number offered can be: 4, 6");
+  // A king comes back to its cell in three moves too, but not in one.
+  const king = { ...cellsOf(3, 3), pieces: [{ piece: "king", at: "b2" }] };
+  assert.deepEqual(of({ ask: "moves-can-be", to: "b2", not: true }, [1, 2, 3], king), {
+    number: 1,
+  });
+  // A knight in the middle of a small board has nowhere to go.
+  const stuck = { ...cellsOf(3, 3), pieces: [{ piece: "knight", at: "b2" }] };
+  assert.equal(of({ ask: "moves-can-be", to: "b2" }, [2, 4], stuck), "no number offered can be");
+});
+
+test("moves-can-be agrees with every walk made move by move", () => {
+  const scene = {
+    ...cellsOf(4, 4, ["d4"]),
+    blocked: ["b2"],
+    pieces: [{ piece: "knight", at: "a1" }],
+  } as ChessScene;
+  const b = boardOf(scene);
+  const ends = Array.from({ length: 6 }, () => new Set<number>());
+  const walk = (at: number, made: number) => {
+    ends[made]!.add(at);
+    if (made < 5) for (const j of attacksOf(b, "knight", at, () => false)) walk(j, made + 1);
+  };
+  walk(0, 0);
+  for (const [i, name] of [..."abcd"].flatMap((c, k) =>
+    [1, 2, 3, 4].map((r) => [(r - 1) * 4 + k, `${c}${r}`] as const),
+  )) {
+    if (name === "d4" || name === "b2") continue;
+    for (let n = 1; n <= 5; n++) {
+      const can = offer(scene, { ask: "moves-can-be", to: name }, [n, n === 1 ? 2 : 1]);
+      const other = ends[n === 1 ? 2 : 1]!.has(i);
+      assert.equal(can.proved, ends[n]!.has(i) !== other, `${name} ${n}`);
+      if (can.proved) assert.deepEqual(can.answer, { number: other ? (n === 1 ? 2 : 1) : n });
+    }
+  }
+});
+
+test("moves-can-be refuses other pieces, a cell off the board, a goal and options out of bounds", () => {
+  const at = (pieces: unknown[]) => ({ ...cellsOf(5, 5, ["e5"]), blocked: ["d5"], pieces });
+  const knight = { piece: "knight", at: "a2" };
+  const of = (scene: unknown, question: object, offers: number[] = [2, 4]) => {
+    try {
+      offer(scene, { ask: "moves-can-be", ...question }, offers);
+    } catch (error) {
+      assert.ok(error instanceof SceneError, String(error));
+      return [...error.problems];
+    }
+    assert.fail("the question was not refused");
+  };
+  assert.deepEqual(of(at([knight, { piece: "king", at: "c3" }]), { of: "a2", to: "c4" }), [
+    "pieces: the moves of moves-can-be are made by one piece alone on the board",
+  ]);
+  assert.deepEqual(of(at([{ piece: "rook", at: "a2" }]), { to: "f9", not: 1 }), [
+    "question.not: must be true or false",
+    "pieces[0].piece: the moves of moves-can-be are made by a king or a knight, one cell a move, and this is a rook",
+    'question.to: must name a cell of the board, as "e5"',
+  ]);
+  assert.deepEqual(of(at([knight]), { to: "e5" }), ["question.to: e5 is cut out of the board"]);
+  assert.deepEqual(of(at([knight]), { to: "d5" }, [0, 101]), [
+    "question.to: d5 is blocked",
+    "options[0].number: must be from 1 to 100",
+    "options[1].number: must be from 1 to 100",
+  ]);
+  assert.deepEqual(
+    of({ ...at([knight]), goal: [{ piece: "knight", at: "b4" }] }, { to: "c4" }, [2]),
+    [
+      "goal: moves-can-be goes to the cell to; leave the goal out",
+      "options: moves-can-be answers among the numbers offered; offer two or more",
+    ],
+  );
 });

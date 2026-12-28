@@ -150,5 +150,10 @@
     "grade": 4,
     "why": "a square of four, one line full: the hidden number",
     "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 5,
+    "why": "both lines of a cross multiply to 72: the middle card",
+    "skills": ["equal-sums-lines-and-tables"]
   }
 ]

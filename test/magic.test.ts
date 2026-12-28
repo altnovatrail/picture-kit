@@ -471,7 +471,7 @@ test("a ring of neighbours draws its corners as circles and its middles as boxes
 
 test("a ring of neighbours refuses sums, cards, a middle place and other figures, and its facts keep the rule", () => {
   const cases: [Obj, string[]][] = [
-    [{ ...ring, rule: "sums" }, ["rule: must be one of neighbours"]],
+    [{ ...ring, rule: "sums" }, ["rule: must be one of neighbours, product"]],
     [
       { ...ring, shape: "star", slots: Array(10).fill(null) },
       ["rule: is for a triangle or a square, not a star"],

@@ -49,12 +49,21 @@ import { article, capital, listOf } from "../words.ts";
  * had it not. The racers need not be among those who speak; one who is, by the
  * same label, says "I". A race goes with every rule but gold, and not with all.
  *
+ * The look list is a list that speaks of itself: a sheet of paper with 3 to 12
+ * sentences one under another, numbered by their labels, "1", "2" and so on in
+ * order, the rule knights-liars, layout left out. A true sentence counts as a
+ * knight and a false one as a liar, and the banner says that each is true or
+ * false. A sentence says how many of these sentences are true or false, liars
+ * or knights, or that another one, of its number, is true or false, or two
+ * such joined. A list has no prize, no racers, no all, no thing and no fill,
+ * and no sentence of neighbours, of a place or of itself.
+ *
  * Left and right are as the picture shows them; "the one left of me" is the
  * next one in the row, "somewhere to the left" and "someone to the left of me"
  * any one before it in the row; above and below are the next one in the column;
  * neighbours share a side, or stand next to each other round the ring.
  */
-export const looks = ["boxes", "chests", "doors", "burrows", "people"] as const;
+export const looks = ["boxes", "chests", "doors", "burrows", "people", "list"] as const;
 export type Look = (typeof looks)[number];
 export const layouts = ["row", "grid", "ring"] as const;
 export type Layout = (typeof layouts)[number];
@@ -142,6 +151,8 @@ const pairsMost = 6;
 const wide = 616;
 const itemTall = 60;
 const peopleSize = 52;
+/** The fewest and the most sentences of a list. */
+const [listLeast, listMost] = [3, 12];
 /** How wide an item is drawn with a little air, and a line under it with its label. */
 const itemWide = 84;
 const labelTall = 34;
@@ -161,6 +172,8 @@ const narrowSettings: readonly Setting[] = [
   { wide: 480, sign: 16, gap: 20, lines: 6, banner: 17 },
   { wide: 540, sign: 16, gap: 20, lines: 6, banner: 17 },
 ];
+/** A list is one sheet, as wide as a narrow one: its words read on either. */
+const listSetting: Setting = { wide: narrowWide, sign: 18, gap: 23, lines: 0, banner: 17 };
 /** How many of the settings that hold the words are tried for one that leaves no short word alone. */
 const closeSettings = 4;
 /**
@@ -174,10 +187,12 @@ const nouns: Record<Exclude<Look, "people">, [string, string]> = {
   chests: ["chest", "chests"],
   doors: ["door", "doors"],
   burrows: ["burrow", "burrows"],
+  list: ["sentence", "sentences"],
 };
 
 const lookOf = (s: SignsScene): Look => s.look ?? "boxes";
 const layoutOf = (s: SignsScene): Layout => s.layout ?? "row";
+const isList = (s: SignsScene) => lookOf(s) === "list";
 const isPrizeRule = (r: Rule) => r === "one-true" || r === "one-false" || r === "all-false";
 
 /** joinedOf gives the two sentences of a statement joined by "and" or "or", or undefined. */
@@ -386,8 +401,9 @@ function countWords(s: SignsScene, k: number, liars: boolean, least = false): st
     if (k === 0) return liars ? `No ${nounOf(s)} is empty.` : `No ${nounOf(s)} holds gold.`;
     return `${some} ${k} ${nn} ${liars ? (one ? "is empty" : "are empty") : one ? "holds gold" : "hold gold"}.`;
   }
-  if (k === 0) return liars ? "None of these signs is false." : "None of these signs is true.";
-  return `${some} ${k} of these signs ${one ? "is" : "are"} ${liars ? "false" : "true"}.`;
+  const these = isList(s) ? "of these sentences" : "of these signs";
+  if (k === 0) return `None ${these} is ${liars ? "false" : "true"}.`;
+  return `${some} ${k} ${these} ${one ? "is" : "are"} ${liars ? "false" : "true"}.`;
 }
 
 /** prizeWords words a statement of where the prize is, as its item says it. */
@@ -479,6 +495,7 @@ function isWords(s: SignsScene, says: { is: "liar" | "knight"; of: string }): st
       : `${capital(noun)} ${says.of} ${what}.`;
   }
   const what = knight ? "true" : "false";
+  if (isList(s)) return `${capital(noun)} ${says.of} is ${what}.`;
   if (says.of === "me") return `This sign is ${what}.`;
   return where[says.of]
     ? `The sign ${where[says.of]} is ${what}.`
@@ -580,6 +597,10 @@ function oneIs(s: SignsScene, knight: boolean, a: string, b: string, by: "and" |
     return `${capital(noun)} ${a} or ${noun} ${b} ${knight ? "holds gold" : "is empty"}.`;
   }
   const what = knight ? "true" : "false";
+  if (isList(s))
+    return both
+      ? `${capital(nounOf(s, true))} ${a} and ${b} are ${what}.`
+      : `${capital(noun)} ${a} or ${noun} ${b} is ${what}.`;
   return `The ${both ? "signs" : "sign"} on ${noun} ${a} ${by} ${noun} ${b} ${both ? "are" : "is"} ${what}.`;
 }
 
@@ -664,6 +685,7 @@ function raceRule(rule: Rule): string {
 /** ruleWords words the rule, and where the prize is hidden or who races. */
 function ruleWords(s: SignsScene): string {
   const people = lookOf(s) === "people";
+  if (isList(s)) return "Each sentence is true or false.";
   if (s.racers) {
     const race = `${listOf(s.racers)} took places 1 to ${s.racers.length} in some order.`;
     const { racers: _, ...rest } = s;
@@ -754,6 +776,7 @@ function checkSays(value: unknown, path: string, problems: Problems, ctx: Ctx): 
 function checkSentence(value: unknown, path: string, problems: Problems, ctx: Ctx): void {
   const { s, labels, i } = ctx;
   const layout = layoutOf(s);
+  const listed = isList(s);
   if (!isObj(value)) {
     problems.push(
       `${path}: must be a statement, as {"prize": "here"} or {"is": "liar", "of": "B"}`,
@@ -768,6 +791,12 @@ function checkSentence(value: unknown, path: string, problems: Problems, ctx: Ct
     return;
   }
   const head = heads[0]!;
+  if (listed && head !== "is" && head !== "liars" && head !== "knights") {
+    problems.push(
+      `${path}.${head}: a sentence of a list says how many of them, or which other one, are true or false`,
+    );
+    return;
+  }
   const others = (place: string) =>
     (i === undefined ? s.items.map((_, j) => j) : [i]).filter(
       (j) => placeOf(s, j, place) === undefined,
@@ -801,7 +830,18 @@ function checkSentence(value: unknown, path: string, problems: Problems, ctx: Ct
       oneOf(value.is, ["liar", "knight"], `${path}.is`, problems);
       const of = value.of;
       if (typeof of !== "string") {
-        problems.push(`${path}.of: must be a label or one of ${places.join(", ")}`);
+        problems.push(
+          listed
+            ? `${path}.of: must be the number of another sentence, as "2"`
+            : `${path}.of: must be a label or one of ${places.join(", ")}`,
+        );
+        return;
+      }
+      if (listed) {
+        if (!labels.includes(of) || labels[i!] === of)
+          problems.push(
+            `${path}.of: must be the number of another sentence, one of ${labels.filter((_, j) => j !== i).join(", ")}`,
+          );
         return;
       }
       if ((places as readonly string[]).includes(of)) {
@@ -875,11 +915,28 @@ function checkRacers(scene: Obj, problems: Problems): void {
     problems.push("racers: in a race each says a statement of its own; leave all out");
 }
 
+/** checkListed refuses what a list of sentences does not go with. */
+function checkListed(scene: Obj, problems: Problems): void {
+  if (scene.rule !== "knights-liars")
+    problems.push("rule: each sentence of a list is true or false; use the rule knights-liars");
+  const why: Record<string, string> = {
+    layout: "the sentences of a list stand one under another",
+    columns: "the sentences of a list stand one under another",
+    prize: "a list hides nothing",
+    racers: "a list speaks of itself, not of a race",
+    all: "each sentence of a list is its own",
+  };
+  for (const [m, words] of Object.entries(why))
+    if (scene[m] !== undefined) problems.push(`${m}: ${words}; leave ${m} out`);
+}
+
 function checkItems(scene: Obj, problems: Problems): string[] {
   const s = scene as unknown as SignsScene;
   const people = lookOf(s) === "people";
+  const listed = isList(s);
   const labels: string[] = [];
-  list(scene.items, "items", problems, 2, mostIn[layoutOf(s)]).forEach((item, i) => {
+  const [least, most] = listed ? [listLeast, listMost] : [2, mostIn[layoutOf(s)]];
+  list(scene.items, "items", problems, least, most).forEach((item, i) => {
     const path = `items[${i}]`;
     if (!isObj(item)) {
       problems.push(`${path}: must be an item, as {"label": "A", "says": {"prize": "here"}}`);
@@ -894,6 +951,16 @@ function checkItems(scene: Obj, problems: Problems): string[] {
       if (labels.includes(item.label as string))
         problems.push(`${path}.label: ${String(item.label)} labels another item too`);
       labels.push(item.label as string);
+      if (listed && item.label !== String(i + 1))
+        problems.push(
+          `${path}.label: the sentences of a list are numbered in order; this is "${i + 1}"`,
+        );
+    }
+    if (listed) {
+      for (const m of ["thing", "fill"] as const)
+        if (item[m] !== undefined)
+          problems.push(`${path}.${m}: a sentence of a list has a number alone; leave ${m} out`);
+      return;
     }
     if (item.thing !== undefined) {
       if (!people)
@@ -1276,7 +1343,11 @@ function drawPlate(
   pen.add("</g>");
 }
 
-function drawBanner(pen: Pen, s: SignsScene, plan: Plan): number {
+function drawBanner(
+  pen: Pen,
+  s: SignsScene,
+  plan: Pick<Plan, "setting" | "banner" | "width">,
+): number {
   const h = plan.banner.length * 20 + 14;
   pen.el("rect", {
     x: margin,
@@ -1349,7 +1420,56 @@ function drawStaggered(
   return { width: plan.width + 2 * margin, height: underTop + under + 4 + margin };
 }
 
+/** drawList draws a list: the rule, and under it a sheet of paper with each sentence after its number. */
+function drawList(pen: Pen, s: SignsScene): { width: number; height: number } {
+  const tongue = pen.tongue;
+  const ru = tongue.lang === "ru";
+  const wrap = ru ? wrappedRu : wrapped;
+  const { wide: width, sign: size, gap, banner } = listSetting;
+  const rule = wrap(ru ? ruleRu(s, tongue) : ruleWords(s), width - 24, banner);
+  const y0 = drawBanner(pen, s, { setting: listSetting, banner: rule, width });
+  // The words stand under one another, right of a number of two digits and its point.
+  const pad = 16;
+  const between = 12;
+  const words = pad + textWidth("12. ", size) + 4;
+  const said = s.items.map((item) => {
+    const says = item.says as Says;
+    const all = ru ? wordsRu(s, says, tongue) : wordsOf(s, says);
+    return wrap(all, width - words - pad, size, true);
+  });
+  const lines = said.reduce((sum, l) => sum + l.length, 0);
+  const height = lines * gap + (s.items.length - 1) * between + 2 * pad;
+  const fold = 22;
+  const [right, bottom] = [margin + width, y0 + height];
+  pen.el("path", {
+    class: "sheet",
+    d: `${poly([
+      { x: margin, y: y0 },
+      { x: right - fold, y: y0 },
+      { x: right, y: y0 + fold },
+      { x: right, y: bottom },
+      { x: margin, y: bottom },
+    ])}M${n(right - fold)} ${n(y0)}V${n(y0 + fold)}H${n(right)}`,
+    fill: "#fffdf5",
+    stroke: ink,
+    "stroke-width": outline,
+    "stroke-linejoin": "round",
+  });
+  let y = y0 + pad + gap / 2;
+  said.forEach((sentence, i) => {
+    pen.add('<g class="item">');
+    pen.text(margin + words - 10, y, `${s.items[i]!.label}.`, { size, anchor: "end" });
+    sentence.forEach((l, j) => {
+      pen.text(margin + words, y + j * gap, l, { size, weight: 600, anchor: "start" });
+    });
+    pen.add("</g>");
+    y += sentence.length * gap + between;
+  });
+  return { width: width + 2 * margin, height: bottom + margin };
+}
+
 function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
+  if (isList(s)) return drawList(pen, s);
   const tongue = pen.tongue;
   const plan = planOf(s, tongue);
   // A sign's words in another language may not fit the board their English fitted.
@@ -1455,6 +1575,8 @@ function speakersOf(s: SignsScene): string {
 
 function sayLayout(s: SignsScene): string {
   const k = s.items.length;
+  if (isList(s))
+    return `A sheet of paper with ${k} sentences one under another, numbered 1 to ${k}.`;
   const head = `${k} ${speakersOf(s)}`;
   const items = s.items.map((it) => sayItem(s, it));
   if (layoutOf(s) === "ring")
@@ -1493,6 +1615,7 @@ function sayStatements(s: SignsScene): string[] {
     const said = statementsOf(s, i)
       .map((x) => wordsOf(s, x, i))
       .join(" ");
+    if (isList(s)) return `Sentence ${item.label}: "${said}"`;
     return lookOf(s) === "people"
       ? `${item.label} says: "${said}"`
       : `The sign on ${itemName(s, item.label)} says: "${fromThisOne(s, item, said)}"`;
@@ -1562,7 +1685,7 @@ type SpotRu = {
   /** One of them, opening the sentence that hides the prize. */
   one: string;
 };
-const spotsRu: Record<Exclude<Look, "people">, SpotRu> = {
+const spotsRu: Record<Exclude<Look, "people" | "list">, SpotRu> = {
   boxes: {
     noun: noun("f", "коробка", "коробки", "коробок", "коробки"),
     at: "в коробке",
@@ -1646,16 +1769,20 @@ const liarRu = noun("m", "лжец", "лжеца", "лжецов", "лжецы")
 const knightRu = noun("m", "рыцарь", "рыцаря", "рыцарей", "рыцари");
 const personRu = noun("m", "человек", "человека", "человек", "люди");
 const animalRu = noun("n", "животное", "животных", "животных", "животные");
+const sentenceRu = noun("n", "предложение", "предложения", "предложений", "предложения");
 const heroRu = noun("m", "герой", "героя", "героев", "герои");
 const hiddenOneRu = { m: "спрятан", f: "спрятана", n: "спрятано" } as const;
 /** hiddenRu agrees with the thing hidden: a noun of the plural alone, as "песочные часы", takes the plural. */
 const hiddenRu = (p: Noun) => (p.one === p.pl && p.one !== p.few ? "спрятаны" : hiddenOneRu[p.g]);
 
-const spotOf = (s: SignsScene) => spotsRu[lookOf(s) as Exclude<Look, "people">];
+const spotOf = (s: SignsScene) => spotsRu[lookOf(s) as keyof typeof spotsRu];
 const goldOf = (s: SignsScene) => goldRu[lookOf(s) as "boxes" | "chests"];
 const prizeRuOf = (s: SignsScene, tongue: Tongue) =>
   s.prize === undefined ? prizeNounRu : thingNoun(s.prize, tongue);
 const right = (yes: boolean) => (yes ? "верна" : "неверна");
+/** rightRu says whether sentences of a list are true: one, or several together. */
+const rightRu = (yes: boolean, several = false) =>
+  `${yes ? "" : "не"}${several ? "верны" : "верно"}`;
 
 /**
  * byRu names whom a prize is with: «у Бена» by a name of the table in its genitive, «у A» by a
@@ -1748,6 +1875,7 @@ function isWordsRu(s: SignsScene, says: { is: "liar" | "knight"; of: string }, t
       ? `${who} ${knight ? "говорит правду" : "лжёт"}.`
       : `${who} — ${knight ? "рыцарь" : "лжец"}.`;
   }
+  if (isList(s)) return `${capital(sentenceRu.one)} ${says.of} ${rightRu(knight)}.`;
   const b = spotOf(s);
   const sides = { left: "слева", right: "справа" } as Record<string, string>;
   if (s.rule === "gold") {
@@ -1830,6 +1958,10 @@ function countWordsRu(s: SignsScene, k: number, liars: boolean, least = false): 
       ? `${capital(some)} ${counted(k, b.noun)} ${plural(k, g.empty, "пустые", "пустые")}.`
       : `Золото ${some} в ${k} ${plural(k, g.inOne, g.inMany, g.inMany)}.`;
   }
+  if (isList(s)) {
+    if (k === 0) return `Среди этих предложений нет ${liars ? "неверных" : "верных"}.`;
+    return `${capital(some)} ${k} из этих предложений ${rightRu(!liars, k !== 1)}.`;
+  }
   if (k === 0) return `Среди этих надписей нет ${liars ? "неверных" : "верных"}.`;
   const yes = plural(k, right(!liars), `${liars ? "не" : ""}верны`, `${liars ? "не" : ""}верны`);
   return `${capital(some)} ${k} из этих надписей ${yes}.`;
@@ -1882,6 +2014,11 @@ function oneIsRu(
     }
     const what = knight ? knightRu : liarRu;
     return `${A} ${and} ${B} — ${both ? what.pl : what.one}.`;
+  }
+  if (isList(s)) {
+    const { one, pl } = sentenceRu;
+    if (both) return `${capital(pl)} ${A} и ${B} ${rightRu(knight, true)}.`;
+    return `${capital(one)} ${A} или ${one} ${B} ${rightRu(knight)}.`;
   }
   const spot = spotOf(s);
   if (s.rule === "gold") {
@@ -1969,6 +2106,7 @@ function raceRuleRu(rule: Rule): string {
 
 function ruleRu(s: SignsScene, tongue: Tongue): string {
   const people = lookOf(s) === "people";
+  if (isList(s)) return "Каждое предложение верно или неверно.";
   if (s.racers) {
     const { racers, ...rest } = s;
     const names = listRu(racers.map((name) => tongue.own(name)));
@@ -2034,6 +2172,8 @@ function speakersRu(s: SignsScene): Noun {
 
 function sayLayoutRu(s: SignsScene, tongue: Tongue): string {
   const k = s.items.length;
+  if (isList(s))
+    return `На листе бумаги одно под другим ${counted(k, sentenceRu)} с номерами от 1 до ${k}.`;
   const head = counted(k, speakersRu(s));
   const items = s.items.map((it) => sayItemRu(s, it, tongue));
   if (layoutOf(s) === "ring")
@@ -2056,11 +2196,14 @@ function describeRu(s: SignsScene, tongue: Tongue): string {
   };
   const said = s.all
     ? [`Каждый говорит: ${quoted([s.all])}`]
-    : s.items.map((item, i) =>
-        lookOf(s) === "people"
-          ? `${tongue.own(item.label)} говорит: ${quoted(statementsOf(s, i), i)}`
-          : `${capital(spotOf(s).on)} ${tongue.own(item.label)} надпись: ${quoted(statementsOf(s, i), i)}`,
-      );
+    : s.items.map((item, i) => {
+        const label = tongue.own(item.label);
+        const words = quoted(statementsOf(s, i), i);
+        if (isList(s)) return `${capital(sentenceRu.one)} ${label}: ${words}`;
+        return lookOf(s) === "people"
+          ? `${label} говорит: ${words}`
+          : `${capital(spotOf(s).on)} ${label} надпись: ${words}`;
+      });
   const out = [sayLayoutRu(s, tongue), ruleRu(s, tongue), ...said];
   if (usesSides(s))
     out.push(
@@ -2102,6 +2245,10 @@ export const signs: Kind = {
     const s = scene as unknown as SignsScene;
     const look = lookOf(s);
     const layout = layoutOf(s);
+    if (look === "list") {
+      checkListed(scene, problems);
+      if (problems.length > before) return;
+    }
     const labels = checkItems(scene, problems);
     if (problems.length > before) return;
     const k = s.items.length;
@@ -2161,7 +2308,7 @@ export const signs: Kind = {
         }
       });
     if (problems.length > before) return;
-    problems.push(...misfits(planOf(s)));
+    if (look !== "list") problems.push(...misfits(planOf(s)));
     if (problems.length > before) return;
     const all = worlds(s);
     if (all.length === 0)

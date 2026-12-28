@@ -43,7 +43,7 @@ test("cups turned over, a train, a painted block and a rolled die are said in Ru
     "6 картинок в ряд, слева направо: чашка дном вниз, чашка дном вверх, чашка дном вниз, чашка дном вверх, чашка дном вниз, чашка дном вверх.",
   );
   assert.equal(
-    said("motion", -3),
+    said("motion", 26),
     "Прямая дорога идёт дальше в обе стороны от точки A. Точка на ней: A. Паровоз с вагонами длиной 180 м, начало поезда в точке A, движется вправо, 15 м в секунду.",
   );
   assert.match(
@@ -55,5 +55,5 @@ test("cups turned over, a train, a painted block and a rolled die are said in Ru
     /с клетки на клетку: вправо, вправо, вправо, к нам, к нам, влево, влево, к нам\.$/,
   );
   assert.match(said("venn", -1), /^Диаграмма из трёх кругов в рамке с надписью «60 учеников»: /);
-  assert.match(said("puzzlegrid", -1), /^Три таблицы, в каждой 3 строки и 3 столбца, /);
+  assert.match(said("puzzlegrid", 38), /^Три таблицы, в каждой 3 строки и 3 столбца, /);
 });

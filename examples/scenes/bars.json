@@ -1236,5 +1236,38 @@
     ],
     "braces": [{ "from": [0, 1], "to": [1, 1], "label": "?%", "of": "Was", "below": true }],
     "facts": { "values": [[50], [60]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "parts": [{ "label": 12 }] },
+      { "parts": [{ "label": 24 }] },
+      { "parts": [{ "label": 10 }] },
+      { "parts": [{ "label": 18 }] }
+    ],
+    "mean": { "label": "?" },
+    "facts": { "values": [[12], [24], [10], [18]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "parts": [{ "label": 14 }] },
+      { "parts": [{ "label": 26 }] },
+      { "parts": [{ "label": 17 }] },
+      { "parts": [{ "units": 1 }] },
+      { "parts": [{ "units": 1 }, { "label": 5 }] }
+    ],
+    "braces": [{ "from": [4, 0], "to": [4, 2], "label": "?" }],
+    "mean": { "label": 20 },
+    "facts": { "values": [[14], [26], [17], [19], [19, 5]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Red", "color": "red", "parts": [{ "units": 8 }] },
+      { "label": "Blue", "color": "blue", "parts": [{ "units": 12 }] },
+      { "label": "Green", "color": "green", "parts": [{ "units": 15 }] }
+    ],
+    "facts": { "values": [[8], [12], [15]] }
   }
 ]

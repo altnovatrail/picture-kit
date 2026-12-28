@@ -133,7 +133,7 @@ const cellWords =
 test("each limit refuses with its path and what to write instead", () => {
   const cases: [Obj, string[]][] = [
     [{ ...base, size: 2 }, ["scene.size: not a member of this kind"]],
-    [{ ...base, operator: "÷" }, ["operator: must be one of +, -, ×"]],
+    [{ ...base, operator: ":" }, ["operator: must be one of +, -, ×, ÷"]],
     [{ ...base, operands: "1_" }, ["operands: must be a list"]],
     [{ ...base, operands: ["1_"] }, ["operands: must hold at least 2"]],
     [{ ...base, operands: Array(5).fill(1) }, ["operands: must hold at most 4"]],
@@ -153,7 +153,7 @@ test("each limit refuses with its path and what to write instead", () => {
     [{ ...base, operands: ["1 2", 1] }, [`operands[0]: " " is not a cell; ${cellWords}`]],
     [{ ...base, operands: ["12345678_", 1] }, ["operands[0]: at most 8 cells"]],
     [{ ...base, result: "1234567890" }, ["result: at most 9 cells"]],
-    [{ ...base, partials: ["1", "2"] }, ["partials: only a product has partials"]],
+    [{ ...base, partials: ["1", "2"] }, ["partials: only a product or a division has partials"]],
     [
       { ...base, operator: "×", operands: ["12", "3"], result: "36", partials: ["36"] },
       ["partials: a product by a one-digit number has none; its result is its only line"],
@@ -344,7 +344,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/column.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(examples.length, 38);
+  assert.equal(examples.length, 40);
   assert.equal(grades.length, examples.length);
   for (const [i, scene] of examples.entries()) {
     const a = drawn(scene);

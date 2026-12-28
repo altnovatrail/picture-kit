@@ -169,5 +169,20 @@
     "grade": 4,
     "why": "three children, three lists, the last of clubs",
     "skills": ["ordering"]
+  },
+  {
+    "grade": 5,
+    "why": "four friends, their tents and lamps: two tables, one below the other",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "five children, a pet and a hat each: two tables",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "five children and five hats: one table",
+    "skills": ["liars-rules-and-sets"]
   }
 ]

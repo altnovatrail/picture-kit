@@ -122,7 +122,7 @@ test("a question of countfig is one of its counts, with no other member and no g
     assert.fail("the question was not refused");
   };
   assert.deepEqual(problems({ ask: "count-circles" }), [
-    "question.ask: must be one of count-triangles, count-squares, count-rectangles, count-segments",
+    "question.ask: must be one of count-triangles, count-squares, count-rectangles, count-segments, count-of-size, count-on-dots",
   ]);
   assert.deepEqual(problems({ ask: "count-triangles", of: "A" }), [
     "question.of: not a member of a question count-triangles",

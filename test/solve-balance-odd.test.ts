@@ -312,7 +312,10 @@ test("the givens are those of the question, and a scene is there or not as it ne
   ]);
   assert.deepEqual(refused(s, "suspects", { odd: "either", things: 101, weights: [1] }), [
     "givens.weights: not a member of the givens of suspects",
-    "givens.odd: must be one of lighter, heavier",
+    "givens.things: must be from 3 to 100",
+  ]);
+  assert.deepEqual(refused(s, "suspects", { odd: "neither", things: 1 }), [
+    "givens.odd: must be one of lighter, heavier, either",
     "givens.things: must be from 2 to 100",
   ]);
   assert.deepEqual(refused(undefined, "fewest-weighings", { odd: "lighter", things: 1 }), [

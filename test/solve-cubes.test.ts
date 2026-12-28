@@ -189,7 +189,7 @@ test("the ground of how-many-cubes is the row, or the squares the building stand
     "question.of: none of structures is labelled Cleo",
   ]);
   assert.deepEqual(refused(two, { ask: "how-many-pips" }), [
-    "question.ask: must be one of how-many-cubes, cubes-to-complete, cubes-left",
+    "question.ask: must be one of how-many-cubes, cubes-to-complete, cubes-left, surface, count-painted",
   ]);
   assert.deepEqual(refused(undefined, { ask: "how-many-cubes" }, { on: 4 }), [
     "scene: how-many-cubes reads a scene of cubes, the building, and the task has none",
@@ -477,4 +477,65 @@ test("the givens of cubes-left are a block and what is taken out of it", () => {
     "scene: cubes-left reads a scene of cubes, the building, and the task has none",
   ]);
   assert.equal(cubesSolver.solve(undefined, { ask: "cubes-left" }, {}).proved, false);
+});
+
+/** open counts by hand the sides of each cube of a list that no other touches. */
+const open = (cubes: Triple[]) =>
+  cubes.map((a) => {
+    const touching = cubes.filter(
+      (b) => a.reduce((sum, v, k) => sum + Math.abs(v - b[k]!), 0) === 1,
+    );
+    return 6 - touching.length;
+  });
+const middle: Out[] = [...cross, { tunnel: "top", at: [1, 1] }];
+
+test("surface and count-painted read the block that is left, the walls of its holes too", () => {
+  const size: Triple = [3, 3, 3];
+  const ask = (question: object, out: Out[], of: Triple = size) => {
+    const proof = prove("cubes", glued(carved(of, out)), question, { size: of, out });
+    assert.deepEqual(proof.reads, ["structures[0].cubes"]);
+    return proof.proved ? proof.answer : proof.why;
+  };
+  const surface = { ask: "surface" };
+  const painted = (faces: number) => ({ ask: "count-painted", faces });
+  const one = middle.slice(0, 1);
+  assert.deepEqual(ask(surface, one), { number: 64 });
+  assert.deepEqual(ask(surface, middle), { number: 72 });
+  assert.deepEqual(ask(surface, ["corners"]), { number: 54 });
+  assert.deepEqual(ask(painted(2), one), { number: 8 });
+  assert.deepEqual(ask(painted(3), one), { number: 16 });
+  assert.deepEqual(ask(painted(3), middle), { number: 8 });
+  assert.deepEqual(ask(painted(4), middle), { number: 12 });
+  assert.deepEqual(ask(painted(6), middle), { number: 0 });
+  for (const [of, out] of [
+    [[4, 3, 2], ["corners"]],
+    [
+      [5, 2, 3],
+      ["corners", [4, 1, 2], [2, 0, 2]],
+    ],
+    [[2, 3, 4], [{ tunnel: "right", at: [1, 2] }]],
+  ] as [Triple, Out[]][]) {
+    const sides = open(carved(of, out));
+    assert.deepEqual(ask(surface, out, of), { number: sides.reduce((sum, v) => sum + v, 0) });
+    for (let faces = 0; faces <= 6; faces++)
+      assert.deepEqual(ask(painted(faces), out, of), {
+        number: sides.filter((v) => v === faces).length,
+      });
+  }
+});
+
+test("surface and count-painted refuse what cubes-left refuses", () => {
+  const scene = glued(carved([3, 3, 3], cross));
+  const givens = { size: [3, 3, 3], out: cross };
+  assert.deepEqual(refused(scene, { ask: "surface" }, { ...givens, on: "row" }), [
+    "givens.on: not a member of the givens of surface",
+  ]);
+  assert.match(refused(scene, { ask: "surface" }, { ...givens, out: middle })[0]!, /takes it out$/);
+  assert.match(
+    refused(scene, { ask: "count-painted", faces: 7 }, givens)[0]!,
+    /^question\.faces: must be from 0 to 6/,
+  );
+  assert.deepEqual(refused(undefined, { ask: "surface" }, givens), [
+    "scene: surface reads a scene of cubes, the building, and the task has none",
+  ]);
 });

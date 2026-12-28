@@ -173,5 +173,20 @@
     "why": "three quarters of a class, and the seven others",
     "skills": ["fractions-decimals-and-ratios"]
   },
-  { "grade": 5, "why": "by how many per cent a price went up", "skills": ["charts-and-percents"] }
+  { "grade": 5, "why": "by how many per cent a price went up", "skills": ["charts-and-percents"] },
+  {
+    "grade": 5,
+    "why": "four days of reading: the mean shown as a line",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "a hidden bar found from the mean of all five",
+    "skills": ["equal-sums-lines-and-tables"]
+  },
+  {
+    "grade": 5,
+    "why": "three amounts in equal units: the ratio of two",
+    "skills": ["fractions-decimals-and-ratios"]
+  }
 ]

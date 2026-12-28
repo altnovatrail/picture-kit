@@ -14,11 +14,13 @@ import {
   type Which,
 } from "../kinds/bars-parts.ts";
 import {
+  div,
   type Equation,
   mul,
   neg,
   type Rat,
   rat,
+  ratioBy,
   reduce,
   type Solved,
   same,
@@ -28,8 +30,9 @@ import {
 } from "../kinds/exact.ts";
 import { type Obj, oneOf, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
+import { checkWritten } from "./written.ts";
 
 /** A bar of a picture, by its index in the picture's bars or by its label. */
 export type BarRef = number | string;
@@ -39,8 +42,9 @@ export type When = "before" | "after";
 /**
  * The questions about bar models. Each reads what the picture shows as
  * equations in the values of its parts — every number on a part, a brace or
- * the total, every dashed line that puts ends in line, every move, and each
- * bar after as the same bar before less what it gives and with what it
+ * the total, the line at the mean, which says that all the bars together are
+ * its label as many times as there are bars, every dashed line that puts ends
+ * in line, every move, and each bar after as the same bar before less what it gives and with what it
  * gets —, solves them exactly, by elimination, and answers only what they
  * fix. A bar is named by of — its index in its picture, or its label —, the
  * picture by when, before when not given. A bar holds its parts but for the
@@ -52,17 +56,23 @@ export type When = "before" | "after";
  * - `difference`: how much more one of the two bars of holds than the other.
  * - `total`: how much all the bars of the picture hold together.
  * - `most`: the label of the bar of the picture that holds the most, a text.
+ * - `ratio`: how much the first bar of holds to how much the second does, in the fewest whole parts,
+ *   a text with a space on each side of the colon, "8 : 15"; so "15 : 8" is another answer. of names
+ *   two different bars of the picture when says. A number is needed only where the units alone do
+ *   not fix the ratio. Refused: a ratio with a number above 100, and two options that write one
+ *   ratio, as "4 : 6" beside "2 : 3".
  *
  * Every question but value reads a picture with no "?". When the numbers
  * shown leave the answer open, the candidates are what it comes to with
  * every value they leave free set alike — to 1, 2, 3, 4, 5, 10, 20, 50 and
- * 100 in turn —, each time every part, unit and move above 0.
+ * 100 in turn —, each time every part, unit and move above 0; of a ratio,
+ * also set unlike.
  */
 export type BarsQuestion =
   | { ask: "value" }
   | { ask: "unit" | "total" | "most"; when?: When }
   | { ask: "bar"; of: BarRef; when?: When }
-  | { ask: "difference"; of: [BarRef, BarRef]; when?: When };
+  | { ask: "difference" | "ratio"; of: [BarRef, BarRef]; when?: When };
 
 const members = {
   value: [],
@@ -71,11 +81,14 @@ const members = {
   most: ["when"],
   bar: ["of", "when"],
   difference: ["of", "when"],
+  ratio: ["of", "when"],
 } as const;
 
 const whens = ["before", "after"] as const;
 /** The values the free unknowns all take in turn, for the candidates of an open question. */
 const trials = [1, 2, 3, 4, 5, 10, 20, 50, 100];
+/** The largest number of a ratio. */
+const ratioMost = 100;
 
 type Terms = [string, Rat][];
 
@@ -92,7 +105,31 @@ function barRef(ref: unknown, p: Panel, w: Which, path: string, problems: Proble
   );
 }
 
-function check(question: unknown, givens: unknown, scene: BarsScene | undefined): string[] {
+/** checkPair reads the two bars of a question that compares them. */
+function checkPair(
+  of: unknown,
+  p: Panel,
+  w: Which,
+  problems: Problems,
+): [number, number] | undefined {
+  if (!Array.isArray(of) || of.length !== 2) {
+    problems.push('question.of: must name two bars, as ["Ann", "Ben"]');
+    return undefined;
+  }
+  const a = barRef(of[0], p, w, "question.of[0]", problems);
+  const b = barRef(of[1], p, w, "question.of[1]", problems);
+  if (a === undefined || b === undefined) return undefined;
+  if (a !== b) return [a, b];
+  problems.push("question.of: names one bar twice");
+  return undefined;
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: BarsScene | undefined,
+  offered?: Offered,
+): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
@@ -121,14 +158,16 @@ function check(question: unknown, givens: unknown, scene: BarsScene | undefined)
   if (ask === "unit" && !p.bars.some((b) => b.parts.some((part) => part.units !== undefined)))
     problems.push(`${prefix(w)}bars: no part of the picture is drawn in units`);
   if (ask === "bar") barRef(q.of, p, w, "question.of", problems);
-  if (ask === "difference") {
-    if (!Array.isArray(q.of) || q.of.length !== 2)
-      problems.push('question.of: must name two bars, as ["Ann", "Ben"]');
-    else {
-      const a = barRef(q.of[0], p, w, "question.of[0]", problems);
-      const b = barRef(q.of[1], p, w, "question.of[1]", problems);
-      if (a !== undefined && a === b) problems.push("question.of: names one bar twice");
-    }
+  if (ask === "difference") checkPair(q.of, p, w, problems);
+  if (ask === "ratio") {
+    checkWritten("ratio", offered, problems);
+    const pair = checkPair(q.of, p, w, problems);
+    if (problems.length > 0 || !pair) return problems;
+    const { value } = ratioOf(scene, w, pair);
+    if (value && (value.n > ratioMost || value.d > ratioMost))
+      problems.push(
+        `question.of: the two bars are ${sayRatio(value)}; a ratio has no number above ${ratioMost}`,
+      );
   }
   if ((ask === "total" || ask === "most") && p.bars.length < 2)
     problems.push(`${prefix(w)}bars: ${ask} needs two bars or more`);
@@ -186,12 +225,22 @@ function readsOf(
   return [...reads];
 }
 
-/** samples sets every free unknown alike, to each trial in turn, and keeps what the target comes to while every unknown stays above 0. */
-function samples(solvedSet: Solved, names: string[], target: Terms): Rat[] {
+/**
+ * samples sets every free unknown to each trial in turn — alike, or each a step of trials past the
+ * one before —, and keeps what is read of the values while every unknown stays above 0.
+ */
+function samples(
+  solvedSet: Solved,
+  names: string[],
+  read: (values: Map<string, Rat>) => Rat,
+  step = 0,
+): Rat[] {
   const free = names.filter((k) => !solvedSet.pivots.includes(k));
   const out: Rat[] = [];
-  for (const t of trials) {
-    const values = new Map<string, Rat>(free.map((k) => [k, rat(t)]));
+  for (const t of trials.keys()) {
+    const values = new Map<string, Rat>(
+      free.map((k, i) => [k, rat(trials[(t + i * step) % trials.length]!)]),
+    );
     solvedSet.rows.forEach((row, r) => {
       const pivot = solvedSet.pivots[r]!;
       let v = row.value;
@@ -199,7 +248,7 @@ function samples(solvedSet: Solved, names: string[], target: Terms): Rat[] {
       values.set(pivot, v);
     });
     if ([...values.values()].some((v) => sign(v) <= 0)) continue;
-    const got = evaluate(values, target);
+    const got = read(values);
     if (!out.some((o) => same(o, got))) out.push(got);
   }
   return out;
@@ -207,19 +256,58 @@ function samples(solvedSet: Solved, names: string[], target: Terms): Rat[] {
 
 type Found = { value: Rat | undefined; reads: string[]; open: Rat[] };
 
-/** find solves for a sum of unknowns: its value when the picture fixes it, else the values it could take. */
-function find(s: BarsScene, target: Terms, also: string[], whole?: Asked["whole"]): Found {
-  const all = [...target, ...(whole ?? [])];
-  const eqs = component(s, all);
-  const names = [...new Set([...eqs.flatMap((e) => [...e.eq.terms.keys()]), ...namesOf(all)])];
+/** gather brings what the picture says of some unknowns to reduced form, with what it read. */
+function gather(s: BarsScene, asked: Terms, also: string[]) {
+  const eqs = component(s, asked);
+  const names = [...new Set([...eqs.flatMap((e) => [...e.eq.terms.keys()]), ...namesOf(asked)])];
   const reduced = reduce(
     eqs.map((e) => e.eq),
     names,
   );
-  const reads = readsOf(s, eqs, namesOf(all), also);
+  return { names, reduced, reads: readsOf(s, eqs, namesOf(asked), also) };
+}
+
+/** find solves for a sum of unknowns: its value when the picture fixes it, else the values it could take. */
+function find(s: BarsScene, target: Terms, also: string[], whole?: Asked["whole"]): Found {
+  const { names, reduced, reads } = gather(s, [...target, ...(whole ?? [])], also);
   const value = fixedAsk(reduced, whole ? { terms: target, whole } : { terms: target });
   // A scene is refused when it leaves its question mark open, so what is open is a sum, never a percent.
-  return { value, reads, open: value === undefined ? samples(reduced, names, target) : [] };
+  const open =
+    value === undefined ? samples(reduced, names, (values) => evaluate(values, target)) : [];
+  return { value, reads, open };
+}
+
+const sayRatio = (r: Rat) => `${r.n} : ${r.d}`;
+
+/** ratioOf is how many times as much one bar holds as another, when the picture fixes it, else some of what it could be. */
+function ratioOf(s: BarsScene, w: Which, [i, j]: [number, number]): Found {
+  const [a, b] = [lengthTerms(s, w, i), lengthTerms(s, w, j)];
+  const bars = [i, j].map((k) => `${prefix(w)}bars[${k}]`);
+  const { names, reduced, reads } = gather(s, [...a, ...b], bars);
+  const value = ratioBy(reduced, a, b);
+  const open = new Map<string, Rat>();
+  if (value === undefined)
+    for (const step of [0, 1, 2])
+      for (const r of samples(
+        reduced,
+        names,
+        (values) => div(evaluate(values, a), evaluate(values, b)),
+        step,
+      ))
+        if (r.n <= ratioMost && r.d <= ratioMost) open.set(sayRatio(r), r);
+  return { value, reads, open: [...open.values()] };
+}
+
+function ratio(s: BarsScene, w: Which, of: [number, number]): Proof {
+  const { value, reads, open } = ratioOf(s, w, of);
+  if (value !== undefined) return solved({ text: sayRatio(value) }, reads);
+  const said = open.map((r) => sayRatio(r));
+  const shown = said.length > 3 ? `${said.slice(0, 3).join(", ")} and more` : listOf(said);
+  return unsolved(
+    `the picture leaves the ratio of the two bars open: ${shown} all fit`,
+    facts(s),
+    said.map((text) => ({ text })),
+  );
 }
 
 /**
@@ -298,6 +386,8 @@ function solve(scene: BarsScene | undefined, question: BarsQuestion): Proof {
         true,
       );
     }
+    case "ratio":
+      return ratio(scene, w, question.of.map((r) => index(r)) as [number, number]);
     case "total": {
       const terms = p.bars.flatMap((_, i) => lengthTerms(scene, w, i));
       return answer(
@@ -315,7 +405,7 @@ function solve(scene: BarsScene | undefined, question: BarsQuestion): Proof {
   }
 }
 
-/** facts are every number a picture shows, its question mark, its parts in units, its lines, moves and the bars after. */
+/** facts are every number a picture shows, its question mark, its parts in units, its lines, its mean, moves and the bars after. */
 function facts(scene: BarsScene): string[] {
   const out = new Set<string>(equationsOf(scene).map((e) => e.path));
   for (const a of askedOf(scene)) out.add(a.path);
@@ -332,7 +422,7 @@ export const barsSolver: Solver<BarsScene, BarsQuestion, undefined> = {
   name: "bars",
   kinds: ["bars"],
   questions: Object.keys(members),
-  check: (question, givens, scene) => check(question, givens, scene),
+  check,
   facts,
   solve: (scene, question) => solve(scene, question),
 };

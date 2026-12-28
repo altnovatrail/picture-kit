@@ -80,6 +80,14 @@ const tasks: [number, object, Option, Option[]][] = [
   [36, { ask: "value" }, { number: 384 }, numbers(400, 480, 320, 416)],
   [37, { ask: "value" }, { number: 28 }, numbers(21, 35, 14, 24)],
   [38, { ask: "value" }, { number: 20 }, numbers(10, 120, 17, 60)],
+  [39, { ask: "value" }, { number: 16 }, numbers(14, 17, 18, 64)],
+  [40, { ask: "value" }, { number: 24 }, numbers(19, 20, 43, 100)],
+  [
+    41,
+    { ask: "ratio", of: ["Red", "Green"] },
+    { text: "8 : 15" },
+    texts("15 : 8", "2 : 3", "4 : 5", "7 : 15"),
+  ],
 ];
 
 test("the task of every gallery scene is proved, reading every fact, and its key holds among five options in every order", () => {

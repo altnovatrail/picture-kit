@@ -4,6 +4,7 @@ import {
   cubesOf,
   type Face,
   faces,
+  openFaces,
   type Place,
   pictureOf,
   triangles,
@@ -64,13 +65,19 @@ export type TakenOut =
  *   its cubes are glued, so one may hang over an empty place. Refused: a
  *   structure that is anything else, a place outside the block, one cube on
  *   none of the three faces in sight, and out that leaves nothing.
+ * - `surface`: how many squares of side 1 cover what is left of the block, its bottom and the walls of
+ *   its holes too; `of`, the givens and the refusals are those of `cubes-left`.
+ * - `count-painted`: how many of the cubes left have exactly `faces` faces in the open, 0 to 6, its
+ *   bottom and the walls of its holes in the open too, as when the block is dipped in paint after the
+ *   cubes are taken out; `of`, the givens and the refusals are those of `cubes-left`.
  *
  * A structure's marks are facts no count reads, and its colours carry none.
  */
 export type CubesQuestion =
   | { ask: "how-many-cubes"; of?: StructureRef }
   | { ask: "cubes-to-complete"; of?: StructureRef; to?: StructureRef }
-  | { ask: "cubes-left"; of?: StructureRef };
+  | { ask: "cubes-left" | "surface"; of?: StructureRef }
+  | { ask: "count-painted"; faces: number; of?: StructureRef };
 
 /**
  * The givens of a question of cubes: where the cubes stand, on; the size of
@@ -89,7 +96,11 @@ const members = {
   "how-many-cubes": ["of"],
   "cubes-to-complete": ["of", "to"],
   "cubes-left": ["of"],
+  surface: ["of"],
+  "count-painted": ["faces", "of"],
 } as const;
+/** The questions about what is left of a whole block. */
+const ofBlock: readonly string[] = ["cubes-left", "surface", "count-painted"];
 
 /** The highest place a cube may have, as the kind's check allows: coordinates from 0 to 9. */
 const reach = 9;
@@ -431,14 +442,26 @@ function check(question: unknown, givens: unknown, scene: CubesScene | undefined
     if (scene && problems.length === 0) checkHowMany(scene, q, g!, problems);
     return problems;
   }
-  if (ask === "cubes-left") {
-    if (g) only(g, ["size", "out"], "givens", problems, "the givens of cubes-left");
+  if (ofBlock.includes(ask)) {
+    if (ask === "count-painted") int(q.faces, "question.faces", problems, 0, 6);
+    if (g) only(g, ["size", "out"], "givens", problems, `the givens of ${ask}`);
     checkLeft(scene, q, g ?? {}, problems);
     return problems;
   }
   if (g) only(g, ["length", "height"], "givens", problems, "the givens of cubes-to-complete");
   if (scene && problems.length === 0) checkComplete(scene, q, g, problems);
   return problems;
+}
+
+/** leftCount answers a question about what is left of a block, from the cubes left. */
+function leftCount(
+  question: Extract<CubesQuestion, { ask: "cubes-left" | "surface" | "count-painted" }>,
+  cubes: readonly Cube[],
+): number {
+  if (question.ask === "cubes-left") return cubes.length;
+  const open = openFaces(cubes);
+  if (question.ask === "count-painted") return open.filter((v) => v === question.faces).length;
+  return open.reduce((sum, v) => sum + v, 0);
 }
 
 function solve(
@@ -458,9 +481,10 @@ function solve(
       read.map((i) => shapeOf(scene, i)),
     );
   }
-  if (question.ask === "cubes-left") {
+  if (question.ask !== "cubes-to-complete") {
     const of = question.of === undefined ? 0 : index(question.of);
-    return solved({ number: cubesOf(scene.structures[of]!).length }, [shapeOf(scene, of)]);
+    const cubes = cubesOf(scene.structures[of]!);
+    return solved({ number: leftCount(question, cubes) }, [shapeOf(scene, of)]);
   }
   const to = question.to === undefined ? undefined : index(question.to);
   const of =

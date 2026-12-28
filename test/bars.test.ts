@@ -285,8 +285,8 @@ test("every limit refuses with its path", () => {
   refuses(scene({ bars: [{ parts: [7] }] }), "bars[0].parts[0]: must be a part");
   refuses(scene({ bars: [{ parts: [{ size: 1 }] }] }), "bars[0].parts[0].size: not a member");
   refuses(
-    scene({ bars: [{ parts: [{ units: 13 }] }] }),
-    "bars[0].parts[0].units: must be from 1 to 12",
+    scene({ bars: [{ parts: [{ units: 21 }] }] }),
+    "bars[0].parts[0].units: must be from 1 to 20",
   );
   refuses(
     scene({ bars: [{ parts: [{ units: 12 }, { units: 9 }] }] }),

@@ -147,7 +147,7 @@ test("can-it-be refuses givens of no form, and options with no two numbers", () 
   const refusedOf = (givens: unknown, offers: unknown[] = two, question: unknown = canBe) =>
     refused(undefined, question, givens, offers);
   assert.deepEqual(refusedOf(undefined), [
-    'givens: must be an object with start, by, way and moves, or each, as {"each": [1, 2, 3]}',
+    'givens: must be an object with start, by, way and moves, or each, as {"each": [1, 2, 3]}, or board and write or add, as {"board": [1, 2, 3], "write": "difference"}',
   ]);
   assert.deepEqual(refusedOf({ start: 1001, by: [2, 0, 2], way: "either" }), [
     "givens.start: must be from 0 to 1000",
@@ -172,7 +172,7 @@ test("can-it-be refuses givens of no form, and options with no two numbers", () 
     "question.not: must be true or false",
   ]);
   assert.deepEqual(refused(blue(3), canBe, { each: [1, 2] }, two), [
-    "scene: can-it-be reads no scene; the statement tells it all",
+    "scene: can-it-be reads a scene for the numbers on a board alone, with givens.write; the statement tells the rest",
   ]);
 });
 

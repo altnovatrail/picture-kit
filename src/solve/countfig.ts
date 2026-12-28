@@ -1,19 +1,38 @@
 import { type Countable, type CountfigScene, countShapes, lonePoints } from "../kinds/countfig.ts";
 import { cornersOf, type DotgridScene } from "../kinds/dotgrid.ts";
-import type { GridScene } from "../kinds/grid.ts";
+import type { At, GridScene } from "../kinds/grid.ts";
 import { distance, dot, edgesOf, meet, overlap, sub } from "../kinds/plane-parts.ts";
-import { isObj, type Problems } from "../read.ts";
+import { int, isObj, type Obj, type Problems } from "../read.ts";
 import type { P } from "../svg.ts";
+import { holesOf } from "./holes.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
-import { askOf, noGivens, sceneless } from "./question.ts";
+import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions about a figure, each how many shapes of one sort it holds,
  * a number. It takes no givens.
  *
  * - `count-triangles`, `count-squares`, `count-rectangles`, `count-segments`.
+ *   Of a grid, count-squares and count-rectangles take `with`, [row, column]
+ *   from 1 at the top left: only the figures that hold this cell count, or,
+ *   with `without` true beside it, only those that do not. It is the one
+ *   coloured cell of the grid. In 4 rows of 5 with the coloured cell at
+ *   [2, 3], 54 rectangles hold it and 96 do not. Refused: a cell left out or
+ *   outside the grid, one with no colour, a second coloured cell, `without`
+ *   alone, a scene of countfig or dotgrid.
+ * - `count-of-size`: how many places a block of `size`, [rows, columns], each
+ *   1 to 8, has in a grid, all its cells cells of the figure; with `turned`
+ *   true it may lie the other way too, [2, 3] as 3 rows of 2. In 5 rows of 7
+ *   a block [2, 3] has 20 places, turned too 38. Refused: a scene of another
+ *   kind, `turned` for a square block, a block that fits nowhere.
+ * - `count-on-dots`: how many squares have their four corners on the points of
+ *   dot paper or a geoboard that shows no shape, slanting squares too; with
+ *   `stand` "straight", its only value, those alone whose sides run along the
+ *   rows and columns. The scene is a dotgrid of lattice square, `columns` and
+ *   `rows` 2 to 7 each, and both are read. 4 by 4 points give 20, straight 14.
+ *   Refused: a field with shapes, a lattice of triangles, another kind.
  *
- * A figure is a scene of one of three kinds:
+ * For the other questions a figure is a scene of one of three kinds:
  *
  * - countfig, points and segments: the count is the one the kind checks a
  *   scene's facts by — the triangles, squares and rectangles whose sides lie
@@ -28,7 +47,8 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   null for a place left out of it: the squares are the blocks of n by n
  *   cells all on the figure, the rectangles every block of cells all on it,
  *   a square too. It counts no triangles and no segments, and reads every
- *   cell of the figure. A grid with walls, doors, a path, labels, or more in
+ *   cell of the figure. A colour counts nothing, but for the cell `with`
+ *   names. A grid with walls, doors, a path, labels, or more in
  *   a cell than a colour, is no figure to count, nor one with a place left
  *   out inside it, whose outline the lines draw as a square of its own.
  * - dotgrid, shapes on dot paper or rubber bands on a geoboard: each shape
@@ -37,14 +57,19 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   no segments, and reads every shape. Shapes that touch or cross make
  *   figures of their lines, so they are refused.
  */
-export type CountfigQuestion = {
-  ask: "count-triangles" | "count-squares" | "count-rectangles" | "count-segments";
-};
+export type CountfigQuestion =
+  | { ask: "count-triangles" | "count-segments" }
+  | { ask: "count-squares" | "count-rectangles"; with?: [number, number]; without?: true }
+  | { ask: "count-of-size"; size: [number, number]; turned?: boolean }
+  | { ask: "count-on-dots"; stand?: "straight" };
 
 /** A figure is a scene the solver counts the shapes of. */
 export type Figure = CountfigScene | GridScene | DotgridScene;
 
-const sorts: Record<CountfigQuestion["ask"], Countable> = {
+type Ask = CountfigQuestion["ask"];
+
+/** What each question that counts one sort of shape counts. */
+const sorts: Record<Exclude<Ask, "count-of-size" | "count-on-dots">, Countable> = {
   "count-triangles": "triangles",
   "count-squares": "squares",
   "count-rectangles": "rectangles",
@@ -53,10 +78,16 @@ const sorts: Record<CountfigQuestion["ask"], Countable> = {
 
 const members = {
   "count-triangles": [],
-  "count-squares": [],
-  "count-rectangles": [],
+  "count-squares": ["with", "without"],
+  "count-rectangles": ["with", "without"],
   "count-segments": [],
+  "count-of-size": ["size", "turned"],
+  "count-on-dots": ["stand"],
 } as const;
+
+/** The most rows and columns of a block of count-of-size, and of points of count-on-dots. */
+const mostSize = 8;
+const mostDots = 7;
 
 /** What a grid that is a figure of cells may not carry. */
 const gridExtras = [
@@ -68,39 +99,6 @@ const gridExtras = [
   "rightLabels",
   "bottomLabels",
 ] as const;
-
-const steps = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
-/** holes are the places left out of a grid that no way through places left out joins to its edge. */
-function holes(cells: GridScene["cells"]): [number, number][] {
-  const rows = cells.length;
-  const cols = cells[0]!.length;
-  const open = new Set<string>();
-  const queue: [number, number][] = [];
-  const reach = (r: number, c: number) => {
-    if (r < 0 || c < 0 || r >= rows || c >= cols || cells[r]![c] !== null) return;
-    if (open.has(`${r},${c}`)) return;
-    open.add(`${r},${c}`);
-    queue.push([r, c]);
-  };
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++)
-      if (r === 0 || c === 0 || r === rows - 1 || c === cols - 1) reach(r, c);
-  while (queue.length > 0) {
-    const [r, c] = queue.pop()!;
-    for (const [dr, dc] of steps) reach(r + dr, c + dc);
-  }
-  return cells.flatMap((row, r) =>
-    row.flatMap((cell, c) =>
-      cell === null && !open.has(`${r},${c}`) ? [[r, c] as [number, number]] : [],
-    ),
-  );
-}
 
 function checkGrid(g: GridScene, sort: Countable, problems: Problems): void {
   if (sort !== "squares" && sort !== "rectangles")
@@ -117,10 +115,93 @@ function checkGrid(g: GridScene, sort: Countable, problems: Problems): void {
         );
     });
   });
-  for (const [r, c] of holes(g.cells))
+  for (const [r, c] of holesOf(g.cells.map((row) => row.map((cell) => cell !== null))))
     problems.push(
       `cells[${r}][${c}]: a place left out inside the figure, whose outline the lines draw as a square; make it a cell, "", or open it to the edge`,
     );
+}
+
+/** pairOf reads two whole numbers, a cell or a size, or records why it cannot. */
+function pairOf(
+  value: unknown,
+  path: string,
+  what: string,
+  most: readonly [number, number],
+  problems: Problems,
+): [number, number] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) {
+    problems.push(`${path}: must be ${what}, as [2, 3]`);
+    return undefined;
+  }
+  const before = problems.length;
+  int(value[0], `${path}[0]`, problems, 1, most[0]);
+  int(value[1], `${path}[1]`, problems, 1, most[1]);
+  return problems.length > before ? undefined : (value as [number, number]);
+}
+
+/** checkWith holds the cell of with to the one coloured cell of a grid. */
+function checkWith(q: Obj, scene: Figure, problems: Problems): void {
+  if (q.without !== undefined && q.without !== true)
+    problems.push("question.without: must be true, or left out");
+  if (q.with === undefined) {
+    if (q.without !== undefined)
+      problems.push("question.without: leaves out the figures with a cell; name it in with");
+    return;
+  }
+  if (scene.kind !== "grid") {
+    problems.push("question.with: names a cell of a grid, and the scene is none");
+    return;
+  }
+  const rows = scene.cells.length;
+  const cols = scene.cells[0]!.length;
+  const what = "a cell, its row and its column from 1";
+  const at = pairOf(q.with, "question.with", what, [rows, cols], problems);
+  if (!at) return;
+  const filled = (cell: unknown) => isObj(cell) && cell.fill !== undefined;
+  const cell = scene.cells[at[0] - 1]![at[1] - 1];
+  if (cell === null) problems.push("question.with: is a place left out of the figure");
+  else if (!filled(cell))
+    problems.push("question.with: the cell has no colour, and the picture does not show it");
+  scene.cells.forEach((row, r) => {
+    row.forEach((other, c) => {
+      if (filled(other) && (r !== at[0] - 1 || c !== at[1] - 1))
+        problems.push(
+          `cells[${r}][${c}].fill: a second coloured cell; only the cell of with has a colour`,
+        );
+    });
+  });
+}
+
+/** checkSize holds a block to a size that has a place in the grid. */
+function checkSize(q: Obj, scene: Figure, problems: Problems): void {
+  if (scene.kind !== "grid") {
+    problems.push("scene.kind: count-of-size reads a figure of cells, a scene of grid");
+    return;
+  }
+  checkGrid(scene, "rectangles", problems);
+  flagOf(q.turned, "question.turned", problems);
+  const what = "the rows and the columns of a block";
+  const size = pairOf(q.size, "question.size", what, [mostSize, mostSize], problems);
+  if (!size || problems.length > 0) return;
+  if (q.turned === true && size[0] === size[1])
+    problems.push("question.turned: a square block turned is the same block; leave it out");
+  else if (sizeCount(scene, size, q.turned === true) === 0)
+    problems.push(`question.size: a block of ${size[0]} by ${size[1]} fits nowhere in the figure`);
+}
+
+/** checkDots holds a field of points to a square one, with no shape on it. */
+function checkDots(q: Obj, scene: Figure, problems: Problems): void {
+  if (scene.kind !== "dotgrid") {
+    problems.push("scene.kind: count-on-dots reads a field of dots, a scene of dotgrid");
+    return;
+  }
+  if (q.stand !== undefined && q.stand !== "straight")
+    problems.push('question.stand: must be "straight", or left out where slanting squares count');
+  if (scene.lattice !== "square")
+    problems.push("lattice: count-on-dots reads dots in rows and columns, a square lattice");
+  if ((scene.shapes ?? []).length > 0)
+    problems.push("shapes: count-on-dots reads a bare field of dots; leave the shapes out");
+  for (const m of ["columns", "rows"] as const) int(scene[m], m, problems, 2, mostDots);
 }
 
 /** touching names two shapes whose outlines meet, or one of which holds the other, if any do. */
@@ -157,28 +238,65 @@ function check(question: unknown, givens: unknown, scene: Figure | undefined): s
     sceneless(read.ask, "a figure: a scene of countfig, grid or dotgrid", problems);
     return problems;
   }
+  if (read.ask === "count-of-size") {
+    checkSize(read.q, scene, problems);
+    return problems;
+  }
+  if (read.ask === "count-on-dots") {
+    checkDots(read.q, scene, problems);
+    return problems;
+  }
   const sort = sorts[read.ask];
+  if (sort === "squares" || sort === "rectangles") checkWith(read.q, scene, problems);
   if (scene.kind === "grid") checkGrid(scene, sort, problems);
   if (scene.kind === "dotgrid") checkDotgrid(scene, sort, problems);
   return problems;
 }
 
-/** gridCount counts the blocks of cells all on the figure: every one, or the square ones. */
-function gridCount(g: GridScene, squares: boolean): number {
-  const rows = g.cells.length;
-  const cols = g.cells[0]!.length;
-  const whole = (r: number, c: number, h: number, w: number) => {
+/** placesOf lists the top left cells of the blocks of h rows by w columns all on the figure, from 0. */
+function placesOf(g: GridScene, h: number, w: number): At[] {
+  const out: At[] = [];
+  const whole = (r: number, c: number) => {
     for (let i = r; i < r + h; i++)
       for (let j = c; j < c + w; j++) if (g.cells[i]![j] === null) return false;
     return true;
   };
+  for (let r = 0; r + h <= g.cells.length; r++)
+    for (let c = 0; c + w <= g.cells[0]!.length; c++) if (whole(r, c)) out.push([r, c]);
+  return out;
+}
+
+/** sizeCount counts the places of a block, lying the other way too when it may be turned. */
+function sizeCount(g: GridScene, [h, w]: readonly [number, number], turned: boolean): number {
+  return placesOf(g, h, w).length + (turned ? placesOf(g, w, h).length : 0);
+}
+
+/**
+ * gridCount counts the blocks of cells all on the figure: every one, or the square ones; only
+ * those with a cell, or without it, where the question names one.
+ */
+function gridCount(g: GridScene, squares: boolean, cell?: At, without = false): number {
   let count = 0;
-  for (let h = 1; h <= rows; h++)
-    for (let w = 1; w <= cols; w++) {
+  for (let h = 1; h <= g.cells.length; h++)
+    for (let w = 1; w <= g.cells[0]!.length; w++) {
       if (squares && h !== w) continue;
-      for (let r = 0; r + h <= rows; r++)
-        for (let c = 0; c + w <= cols; c++) if (whole(r, c, h, w)) count++;
+      for (const [r, c] of placesOf(g, h, w)) {
+        const holds = cell && r < cell[0] && cell[0] <= r + h && c < cell[1] && cell[1] <= c + w;
+        if (!cell || holds === !without) count++;
+      }
     }
+  return count;
+}
+
+/**
+ * dotCount counts the squares with their corners on a field of points. A slanting square stands in
+ * the one upright square its corners touch, and an upright square of side k holds k of them, itself
+ * among them: one for each place where a corner divides its side.
+ */
+function dotCount(d: DotgridScene, straight: boolean): number {
+  let count = 0;
+  for (let k = 1; k < Math.min(d.columns, d.rows); k++)
+    count += (straight ? 1 : k) * (d.columns - k) * (d.rows - k);
   return count;
 }
 
@@ -198,9 +316,19 @@ function sortOf(corners: readonly P[]): Countable | undefined {
 
 function solve(scene: Figure | undefined, question: CountfigQuestion): Proof {
   if (!scene) return noScene;
+  if (question.ask === "count-of-size") {
+    const n = sizeCount(scene as GridScene, question.size, question.turned === true);
+    return solved({ number: n }, facts(scene));
+  }
+  if (question.ask === "count-on-dots") {
+    const n = dotCount(scene as DotgridScene, question.stand === "straight");
+    return solved({ number: n }, facts(scene));
+  }
   const sort = sorts[question.ask];
-  if (scene.kind === "grid")
-    return solved({ number: gridCount(scene, sort === "squares") }, facts(scene));
+  if (scene.kind === "grid") {
+    const { with: cell, without } = question as { with?: At; without?: true };
+    return solved({ number: gridCount(scene, sort === "squares", cell, without) }, facts(scene));
+  }
   if (scene.kind === "dotgrid") {
     const found = (scene.shapes ?? []).map((s) => sortOf(cornersOf(scene, s)));
     const n = found.filter((f) => f === sort || (sort === "rectangles" && f === "squares")).length;
@@ -222,14 +350,18 @@ function solve(scene: Figure | undefined, question: CountfigQuestion): Proof {
 
 /**
  * The facts of a figure: of countfig, its points, its segments and its
- * shaded shape; of a grid, the cells of the figure; of dot paper, its shapes.
+ * shaded shape; of a grid, the cells of the figure; of dot paper, its shapes,
+ * or its columns and rows where it shows none.
  */
 function facts(scene: Figure): string[] {
   if (scene.kind === "grid")
     return scene.cells.flatMap((row, r) =>
       row.flatMap((cell, c) => (cell === null ? [] : [`cells[${r}][${c}]`])),
     );
-  if (scene.kind === "dotgrid") return (scene.shapes ?? []).map((_, i) => `shapes[${i}]`);
+  if (scene.kind === "dotgrid") {
+    const shapes = scene.shapes ?? [];
+    return shapes.length === 0 ? ["columns", "rows"] : shapes.map((_, i) => `shapes[${i}]`);
+  }
   return [
     ...scene.points.map((_, i) => `points[${i}]`),
     ...scene.segments.map((_, j) => `segments[${j}]`),

@@ -533,3 +533,94 @@ test("packs are refused in a holder, in rows, past 99 or with more than 24 loose
     "groups[0].items: at most 24 loose things in a group",
   ]);
 });
+
+const empty = (count: number, holder = "box", more: object[] = []) =>
+  Array.from({ length: count }, (_, i) => ({ holder, items: [], ...more[i] }));
+const seventeen = { items: [{ thing: { ball: "blue" }, count: 17 }] };
+const sceneOf = (...groups: unknown[]) => ({ kind: "groups", groups });
+
+test("empty holders stand up to four on a line on both sheets, all of one size, the things on a line of their own", () => {
+  const lines = {
+    2: [2],
+    4: [4],
+    5: [3, 2],
+    8: [4, 4],
+    9: [3, 3, 3],
+    11: [4, 4, 3],
+    12: [4, 4, 4],
+  };
+  for (const holder of ["box", "jar", "basket", "tree", "plate"])
+    for (const [count, rows] of Object.entries(lines)) {
+      const boxes = empty(Number(count), holder);
+      assert.deepEqual(check(sceneOf(...boxes)), []);
+      const laid = groupsLayout(sceneOf(...boxes) as GroupsScene);
+      const at = new Map<number, number>();
+      for (const g of laid) at.set(g.box.y1, (at.get(g.box.y1) ?? 0) + 1);
+      assert.deepEqual([...at.values()], rows, `${holder} ${count}`);
+      assert.equal(new Set(laid.map((g) => Math.round(g.box.x1 - g.box.x0))).size, 1);
+      assert.ok(render(sceneOf(...boxes), emoji).width <= 640);
+      assert.ok(render(sceneOf(...boxes), emoji, { sheet: "narrow" }).width <= 424.01);
+    }
+  const [things, first] = groupsLayout(sceneOf(seventeen, ...empty(5)) as GroupsScene);
+  assert.equal(things!.things.length, 17);
+  assert.ok(Math.max(...things!.things.map((t) => t.y1)) < first!.box.y0);
+  // A full box beside them is drawn as large as they are.
+  const full = { holder: "box", items: [{ thing: "fruit.apple", count: 7 }] };
+  const sizes = groupsLayout(sceneOf(...empty(4), full) as GroupsScene).map((g) =>
+    Math.round(g.box.x1 - g.box.x0),
+  );
+  assert.equal(new Set(sizes).size, 1);
+});
+
+test("the words count the empty holders, in English and in Russian", () => {
+  const say = (scene: unknown) => [describe(scene), describe(scene, { lang: "ru" })];
+  assert.deepEqual(say(sceneOf(seventeen, ...empty(5))), [
+    "A group with 17 blue balls; under it, 5 empty boxes.",
+    "Группа — 17 синих шариков; ниже 5 пустых коробок.",
+  ]);
+  assert.deepEqual(say(sceneOf(...empty(3, "jar"), seventeen)), [
+    "3 empty jars; under them, a group with 17 blue balls.",
+    "3 пустые банки; ниже группа — 17 синих шариков.",
+  ]);
+  assert.deepEqual(say(sceneOf(...empty(4, "tree"))), ["4 empty trees.", "4 пустых дерева."]);
+  assert.deepEqual(say(sceneOf(...empty(12, "plate"))), ["12 empty plates.", "12 пустых тарелок."]);
+  assert.deepEqual(say(sceneOf(...empty(2, "basket", [{ label: "A" }, { label: "B" }]))), [
+    "2 empty baskets, A and B.",
+    "2 пустые корзинки, A и B.",
+  ]);
+});
+
+test("empty holders are of one sort, 2 to 12, with one group of things beside them at most", () => {
+  const refuses = (groups: unknown[], ...problems: string[]) =>
+    assert.deepEqual(check(sceneOf(...groups)), problems);
+  refuses(empty(1), "groups: a scene holds 2 to 12 empty holders, and it has 1");
+  refuses(empty(13), "groups: a scene holds 2 to 12 empty holders, and it has 13");
+  refuses(
+    [...empty(2), ...empty(1, "jar")],
+    "groups[2].holder: empty holders are of one sort, and groups[0] is a box",
+  );
+  refuses(
+    [seventeen, ...empty(2), seventeen],
+    "groups: beside empty holders stands at most one group of things",
+  );
+  refuses(
+    [...empty(1), seventeen, ...empty(1)],
+    "groups[1]: must stand before the empty holders or after them",
+  );
+  refuses(
+    [{ holder: "fence", items: [] }, ...empty(2)],
+    "groups[0].holder: no fence stands beside empty holders",
+  );
+  refuses(
+    empty(2, "box", [{ label: "A" }, { rows: 2 }]),
+    "groups[1].rows: an empty holder has no rows",
+    "groups[1].label: give each empty holder a label, or none",
+  );
+  refuses(
+    empty(2, "box", [{ label: "Ninechars" }, { label: "B" }]),
+    "groups[0].label: at most 8 characters",
+  );
+  refuses([{ items: [] }], "groups[0].items: must hold at least 1");
+  refuses([{ holder: "pond", items: [] }], "groups[0].items: must hold at least 1");
+  refuses(Array(7).fill(seventeen), "groups: must hold at most 6");
+});

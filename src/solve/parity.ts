@@ -1,8 +1,10 @@
 import type { LineScene } from "../kinds/line.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import { among, checkNumbers, numbersOf } from "./among.ts";
 import { lineFacts } from "./gaps.ts";
-import { nothing, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { type BoardGivens, boardGives, checkBoard, tellsBoard } from "./parity-board.ts";
+import { nothing, type Offered, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, flagOf } from "./question.ts";
 
 /**
@@ -20,13 +22,25 @@ import { askOf, flagOf } from "./question.ts";
  *   10 000 places at most.
  * - `can-it-be`: which of the numbers a task offers can come out, or with `not`
  *   true which one never can, a number, that option. It reads no scene, and
- *   refuses one. Its givens have one of two forms. Moves: `start`, 0 to 1000;
+ *   refuses one, but for the numbers on a board. Its givens have one of four
+ *   forms. Moves: `start`, 0 to 1000;
  *   `by`, 1 to 6 different numbers from 1 to 100; `way`, "up", where each move
  *   adds one of them, any of them again and again, or "either", where each
  *   move adds one or takes one away; `moves`, 1 to 100, exactly so many, which
  *   with "up" alone may be left out, for any number of moves, none too. Signs:
  *   `each`, 2 to 20 numbers from 1 to 100, the first added and each other
- *   added or taken away. On the way the number may pass below 0.
+ *   added or taken away. On the way the number may pass below 0. Two become
+ *   one: `board`, 3 to 12 numbers from 1 to 100, alike ones too, any two of
+ *   which each move replaces by one, until one is left, which is the number
+ *   asked; `write`, "difference", the larger less the smaller, or "sum" with one
+ *   of `less` and `more`, 1 to 9: their sum less or more so many. less is refused
+ *   above the smallest number, and either beside "difference". With a scene — a
+ *   line of style row, 3 to 12 cards of whole numbers from 1 to 100, with no
+ *   labels, gaps, lengths, total, jumps or unseen middle — board is left out,
+ *   and every card is read. All made alike: board, 3 to 8 numbers from 1 to 50,
+ *   and `add`, as {"each": 1, "to": 2}: each move adds `each`, 1 to 9, to exactly
+ *   `to` different numbers, 2 up to one fewer than there are, and the number
+ *   asked is what all of them are at once, after any number of moves, none too.
  * - `can-flip`: how many things can stand the right way at once after some
  *   moves, each of which turns over exactly `flip` different things; one of the
  *   numbers a task offers, or with `not` true the one that never can. The number
@@ -56,10 +70,11 @@ export type ParityQuestion =
 
 /**
  * What the statement tells; which a question takes is in ParityQuestion: ring-size takes count;
- * can-it-be start, by, way and moves, or each alone; can-flip and fewest-flips flip, and with no
+ * can-it-be start, by, way and moves, or each alone, or board, write and less or more, or board and
+ * add; can-flip and fewest-flips flip, and with no
  * scene things and up too.
  */
-export type ParityGivens = {
+export type ParityGivens = BoardGivens & {
   count?: number;
   start?: number;
   by?: number[];
@@ -77,12 +92,12 @@ const members = {
   "can-flip": ["not", "to"],
   "fewest-flips": ["to"],
 } as const;
-type Ask = keyof typeof members;
 type FlipAsk = "can-flip" | "fewest-flips";
 
 const needs: Record<"ring-size" | "can-it-be" | FlipAsk, string> = {
   "ring-size": 'count, as {"count": 7}',
-  "can-it-be": 'start, by, way and moves, or each, as {"each": [1, 2, 3]}',
+  "can-it-be":
+    'start, by, way and moves, or each, as {"each": [1, 2, 3]}, or board and write or add, as {"board": [1, 2, 3], "write": "difference"}',
   "can-flip": 'flip, as {"flip": 2}',
   "fewest-flips": 'flip, as {"flip": 2}',
 };
@@ -93,20 +108,6 @@ const movesMost = 100;
 const thingsMost = 30;
 
 // --- the check -------------------------------------------------------------------------------
-
-/** numbersOf lists the different numbers a task offers. */
-const numbersOf = (offered: Offered): number[] => [
-  ...new Set(offered.options.flatMap((o) => ("number" in o ? [o.number] : []))),
-];
-
-/** checkOffered refuses a question that answers among the numbers offered where there are not two. */
-function checkOffered(ask: Ask, offered: Offered, problems: Problems): void {
-  offered.options.forEach((o, i) => {
-    if ("number" in o) int(o.number, `options[${i}].number`, problems, 0, largestNumber);
-  });
-  if (numbersOf(offered).length < 2)
-    problems.push(`options: ${ask} answers among the numbers offered; offer two or more`);
-}
 
 function checkMoves(g: Obj, problems: Problems): void {
   only(g, ["start", "by", "way", "moves"], "givens", problems, "the moves of can-it-be");
@@ -122,7 +123,15 @@ function checkMoves(g: Obj, problems: Problems): void {
     problems.push('givens.moves: how many moves, which only the way "up" may leave out');
 }
 
-function checkReach(g: Obj, problems: Problems): void {
+function checkReach(g: Obj, scene: LineScene | undefined, problems: Problems): void {
+  if (tellsBoard(g)) {
+    checkBoard(g, scene, problems);
+    return;
+  }
+  if (scene)
+    problems.push(
+      "scene: can-it-be reads a scene for the numbers on a board alone, with givens.write; the statement tells the rest",
+    );
   if (g.each === undefined) {
     checkMoves(g, problems);
     return;
@@ -212,14 +221,15 @@ function check(
   if ("not" in q) flagOf(q.not, "question.not", problems);
   if (ask === "can-flip" || ask === "fewest-flips") checkFlips(ask, q, givens, scene, problems);
   else {
-    if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
-    if (ask === "can-it-be") checkReach(givens, problems);
+    if (ask === "can-it-be") checkReach(givens, scene, problems);
     else {
+      if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
       only(givens, ["count"], "givens", problems, "the givens of ring-size");
       int(givens.count, "givens.count", problems, 1, largestNumber / 2);
     }
   }
-  if (ask === "can-it-be" || ask === "can-flip") checkOffered(ask, offered, problems);
+  if (ask === "can-it-be" || ask === "can-flip")
+    checkNumbers(ask, offered, 0, largestNumber, problems);
   return problems;
 }
 
@@ -299,24 +309,6 @@ function flips(things: number, up: number, flip: number): Map<number, number> {
   return moves;
 }
 
-/** among answers by the one number offered that can be, or never can. */
-function among(
-  offered: Offered,
-  can: (n: number) => boolean,
-  not: boolean,
-  reads: string[],
-): Proof {
-  const fit = numbersOf(offered).filter((n) => can(n) !== not);
-  if (fit.length === 1) return solved({ number: fit[0]! }, reads);
-  const what = not ? "never can be" : "can be";
-  return unsolved(
-    fit.length === 0
-      ? `no number offered ${what}`
-      : `more than one number offered ${what}: ${fit.join(", ")}`,
-    reads,
-  );
-}
-
 function solve(
   scene: LineScene | undefined,
   question: ParityQuestion,
@@ -324,13 +316,15 @@ function solve(
   offered: Offered = nothing,
 ): Proof {
   if (question.ask === "ring-size") return solved({ number: 2 * givens.count! }, []);
-  if (question.ask === "can-it-be")
-    return among(offered, comesOut(givens), question.not === true, []);
   const reads = scene ? scene.things!.map((_, i) => `things[${i}]`) : [];
+  if (question.ask === "can-it-be") {
+    const can = tellsBoard(givens) ? boardGives(scene, givens) : comesOut(givens);
+    return among(numbersOf(offered), can, question.not === true, reads);
+  }
   const { things, up } = standing(scene, question, givens);
   const moves = flips(things, up, givens.flip!);
   if (question.ask === "can-flip")
-    return among(offered, (n) => moves.has(n), question.not === true, reads);
+    return among(numbersOf(offered), (n) => moves.has(n), question.not === true, reads);
   const fewest = moves.get(things);
   return solved(fewest === undefined ? { text: "never" } : { number: fewest }, reads);
 }

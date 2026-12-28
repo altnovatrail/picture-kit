@@ -247,7 +247,7 @@ test("a column of six digits, of ten letters or with its partial products is fil
   assert.deepEqual(filled(sum, { ask: "letter", letter: "Y" }), { number: 2 });
   const turning = column("×", ["1ABCDE", 3], "ABCDE1");
   assert.deepEqual(filled(turning, { ask: "number", row: 0 }), { number: 142857 });
-  const long = examples("column").at(-1);
+  const long = examples("column")[37];
   assert.deepEqual(prove("column", long, { ask: "number", row: 0 }).reads, [
     "operands[0]",
     "operands[1]",

@@ -1,9 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, nameOf, type Tongue } from "../lang.ts";
+import { english, nameOf, narrowWide, type Tongue } from "../lang.ts";
 import { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { listRu, ordinalRu, plural } from "../ru.ts";
+import { adjective, described, listRu, type Noun, noun, ordinalRu, plural } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, type Thing, wordOf } from "../things.ts";
@@ -23,6 +23,13 @@ import { mix } from "./cubes.ts";
  * A group with no holder may hold a thing in packs: a count of 10 to 99 drawn as full packs of ten,
  * each a box of ten in two rows of five, and the loose ones beside them, so that a group holds up
  * to 99 things while it draws at most 24 loose.
+ *
+ * A group holds 1 to 4 items and a scene 1 to 6 groups, but for empty holders, for things to be put
+ * into: a box, a jar, a basket, a tree or a plate whose items are []. A scene that has one has 2 to
+ * 12 of them, all of one holder, with no rows, each with a label of at most 8 characters or none with one, and beside them at
+ * most one group of things, no fence, before the first or after the last of them. The picture puts
+ * them up to four on a line, on a narrow sheet too, and that group on a line of its own over or under
+ * them, as it comes before or after them; the words count them, "5 empty boxes".
  */
 export const holders = [
   "none",
@@ -43,6 +50,20 @@ export type Group = {
   rows?: number;
 };
 export type GroupsScene = { kind: "groups"; groups: Group[] };
+
+/** The holders that may stand empty, the fewest and the most of them in a scene, and on a line. */
+export const emptyHolders = ["box", "jar", "basket", "tree", "plate"] as const;
+type EmptyHolder = (typeof emptyHolders)[number];
+const fewestEmpty = 2;
+export const mostEmpty = 12;
+const emptyOnLine = 4;
+/** The longest label of an empty holder: four in a line stand close on a narrow sheet. */
+const emptyLabel = 8;
+/** How many things an empty holder is drawn to have room for where none beside it holds more. */
+const emptyRoom = 2;
+
+/** isEmpty tells whether a group of a checked scene is a holder with nothing in it, which a fence is not. */
+export const isEmpty = (g: Group): boolean => g.holder !== "fence" && g.items.length === 0;
 
 const most = 24;
 /** The most things a group holds when some of them are in packs of ten. */
@@ -566,7 +587,9 @@ const hides = (g: Group) => g.holder === "fence";
  * by a fit above 0 that a holder stands beside it.
  */
 function fitOf(list_: readonly Group[], g: Group): number {
-  const holding = list_.filter((o) => held(o) && !hides(o) && !o.rows).map((o) => expand(o).length);
+  const holding = list_
+    .filter((o) => held(o) && !hides(o) && !o.rows)
+    .map((o) => Math.max(isEmpty(o) ? emptyRoom : 0, expand(o).length));
   if (!held(g)) return list_.some((o) => held(o)) ? 1 : 0;
   return Math.max(expand(g).length, ...holding);
 }
@@ -601,6 +624,39 @@ function linesOf(widths: readonly number[]): { lines: number[][]; scale: number 
   }
 }
 
+/** Lines are the groups of each line, by index, and the scale each group is drawn at. */
+type Lines = { lines: number[][]; scales: number[] };
+
+/** evenLines gives every group of a scene with no empty holder one scale, on the lines of linesOf. */
+function evenLines(widths: readonly number[]): Lines {
+  const { lines, scale } = linesOf(widths);
+  return { lines, scales: widths.map(() => scale) };
+}
+
+/** emptyLines puts empty holders up to four on a line, and the group of things on a line of its own. */
+function emptyLines(list_: readonly Group[], widths: readonly number[], room: number): Lines {
+  const things = list_.findIndex((g) => !isEmpty(g));
+  const at = list_.flatMap((g, i) => (isEmpty(g) ? [i] : []));
+  const count = Math.ceil(at.length / emptyOnLine);
+  const lines: number[][] = [];
+  for (let l = 0, from = 0; l < count; l++) {
+    const take = Math.floor(at.length / count) + (l < at.length % count ? 1 : 0);
+    lines.push(at.slice(from, from + take));
+    from += take;
+  }
+  const longest = lines[0]!.length;
+  const width = longest * widths[at[0]!]!;
+  let scale = Math.min(1, (room - between * (longest - 1)) / width);
+  if (things < 0) return { lines, scales: widths.map(() => scale) };
+  let own = Math.min(1, room / widths[things]!);
+  if (held(list_[things]!)) {
+    scale = Math.min(scale, own);
+    own = scale;
+  }
+  lines.splice(things === 0 ? 0 : lines.length, 0, [things]);
+  return { lines, scales: widths.map((_, i) => (i === things ? own : scale)) };
+}
+
 type Placed = Box & {
   sub: Pen;
   seen: Seen;
@@ -608,13 +664,18 @@ type Placed = Box & {
   x: number;
   y: number;
   labelY: number;
+  scale: number;
 };
 
-/** layOut draws each group with a pen of its own and places it in the picture. */
+/**
+ * layOut draws each group with a pen of its own and places it in the picture. Empty holders stand in
+ * lines of up to four, and the group of things beside them on its own line, at its own scale unless
+ * it is a holder too, whose size then says nothing beside theirs.
+ */
 function layOut(
   list_: readonly Group[],
   pen: Pen,
-): { groups: Placed[]; scale: number; width: number; height: number } {
+): { groups: Placed[]; width: number; height: number } {
   const drawn = list_.map((g) => {
     const sub = pen.sub();
     const seen = blank();
@@ -625,30 +686,37 @@ function layOut(
       x: 0,
       y: 0,
       labelY: 0,
+      scale: 1,
       ...drawGroup(sub, g, fitOf(list_, g), seen),
     };
   });
-  const { lines, scale } = linesOf(drawn.map((d) => d.width));
+  const widths = drawn.map((d) => d.width);
+  const { lines, scales } = list_.some(isEmpty)
+    ? emptyLines(list_, widths, pen.tongue.narrow ? narrowWide : widest)
+    : evenLines(widths);
+  drawn.forEach((d, i) => {
+    d.scale = scales[i]!;
+  });
   const labelled = drawn.some((d) => d.label);
   const lineW = lines.map(
     (line) =>
-      line.reduce((sum, i) => sum + drawn[i]!.width * scale, 0) + between * (line.length - 1),
+      line.reduce((sum, i) => sum + drawn[i]!.width * scales[i]!, 0) + between * (line.length - 1),
   );
   const width = Math.max(...lineW);
   let y = margin;
   lines.forEach((line, l) => {
-    const height = Math.max(...line.map((i) => drawn[i]!.height * scale));
+    const height = Math.max(...line.map((i) => drawn[i]!.height * scales[i]!));
     let x = margin + (width - lineW[l]!) / 2;
     for (const i of line) {
       const d = drawn[i]!;
       d.x = x;
-      d.y = y + height - d.height * scale;
+      d.y = y + height - d.height * d.scale;
       d.labelY = y + height + 18;
-      x += d.width * scale + between;
+      x += d.width * d.scale + between;
     }
     y += height + (labelled ? 34 : 0) + between;
   });
-  return { groups: drawn, scale, width: width + 2 * margin, height: y - between + margin };
+  return { groups: drawn, width: width + 2 * margin, height: y - between + margin };
 }
 
 /**
@@ -656,8 +724,9 @@ function layOut(
  * inside, its things and itself, in the picture's own pixels.
  */
 export function groupsLayout(scene: GroupsScene): Seen[] {
-  const { groups: placed, scale } = layOut(scene.groups, new Pen());
+  const { groups: placed } = layOut(scene.groups, new Pen());
   const at = (d: Placed) => {
+    const { scale } = d;
     const r = (q: Rect): Rect => ({
       x0: d.x + q.x0 * scale,
       y0: d.y + q.y0 * scale,
@@ -707,6 +776,35 @@ function packsEn(thing: Thing, k: number): string {
   return k % packOf === 0 ? packs : `${packs} and ${k % packOf} loose ${wordOf(thing, k % packOf)}`;
 }
 
+/** The words of empty holders: in English, one of them; in Russian, with their forms after a number. */
+const emptyWords: Record<EmptyHolder, { pl: string; ru: Noun }> = {
+  box: { pl: "boxes", ru: noun("f", "коробка", "коробки", "коробок", "коробки") },
+  jar: { pl: "jars", ru: noun("f", "банка", "банки", "банок", "банки") },
+  basket: { pl: "baskets", ru: noun("f", "корзинка", "корзинки", "корзинок", "корзинки") },
+  tree: { pl: "trees", ru: noun("n", "дерево", "дерева", "деревьев", "деревья") },
+  plate: { pl: "plates", ru: noun("f", "тарелка", "тарелки", "тарелок", "тарелки") },
+};
+
+/**
+ * sayEmpty says a scene of empty holders: how many they are, with their labels, and the group of
+ * things over or under them in the words say gives it.
+ */
+function sayEmpty(list_: readonly Group[], tongue: Tongue, say: (g: Group) => string): string {
+  const empty = list_.filter(isEmpty);
+  const words = emptyWords[empty[0]!.holder as EmptyHolder];
+  const labels = empty.flatMap((g) => (g.label === undefined ? [] : [tongue.own(g.label)]));
+  const ru = tongue.lang === "ru";
+  const many = ru
+    ? described(adjective("пустой"), words.ru, empty.length)
+    : `${empty.length} empty ${words.pl}`;
+  const named = labels.length === 0 ? many : `${many}, ${ru ? listRu(labels) : listOf(labels)}`;
+  const things = list_.findIndex((g) => !isEmpty(g));
+  if (things < 0) return `${named}.`;
+  const other = say(list_[things]!);
+  if (things > 0) return `${named}; ${ru ? "ниже" : "under them,"} ${other}.`;
+  return ru ? `${capitalRu(other)}; ниже ${named}.` : `${capital(other)}; under it, ${named}.`;
+}
+
 /**
  * describeRu says the groups in Russian. A group labelled with a name or a word keeps the label in
  * the nominative before what it holds — «Том: 3 яблока в корзинке», «Сад: 5 яблок на дереве» —;
@@ -737,6 +835,7 @@ function describeRu(list_: readonly Group[], tongue: Tongue): string {
       : "";
     return `${head}${sep} ${things}${named && holder.in ? ` ${holder.in}` : ""}${rows}`;
   };
+  if (list_.some(isEmpty)) return sayEmpty(list_, tongue, (g) => one(g, false));
   if (list_.length === 1) return `${capitalRu(one(list_[0]!, true))}.`;
   const { lines } = linesOf(list_.map((g) => drawGroup(new Pen(), g, fitOf(list_, g)).width));
   const say = (line: number[]) => line.map((i) => one(list_[i]!, false)).join("; ");
@@ -752,13 +851,53 @@ function describeRu(list_: readonly Group[], tongue: Tongue): string {
   ].join(" ");
 }
 
+/** emptyIn tells whether a group of a scene as it came is a holder that stands empty. */
+const emptyIn = (g: unknown): boolean =>
+  isObj(g) &&
+  Array.isArray(g.items) &&
+  g.items.length === 0 &&
+  (emptyHolders as readonly unknown[]).includes(g.holder);
+
+/** checkEmpty reads the groups of a scene with an empty holder together: how many, of what, in what order. */
+function checkEmpty(list_: readonly unknown[], problems: Problems): void {
+  const at = list_.flatMap((g, i) => (emptyIn(g) ? [i] : []));
+  const others = list_.flatMap((g, i) => (emptyIn(g) ? [] : [i]));
+  if (at.length < fewestEmpty || at.length > mostEmpty)
+    problems.push(
+      `groups: a scene holds ${fewestEmpty} to ${mostEmpty} empty holders, and it has ${at.length}`,
+    );
+  const empty = at.map((i) => list_[i] as Obj);
+  at.forEach((i, k) => {
+    if (empty[k]!.holder !== empty[0]!.holder)
+      problems.push(
+        `groups[${i}].holder: empty holders are of one sort, and groups[${at[0]}] is ${article(String(empty[0]!.holder))}`,
+      );
+    if (empty[k]!.rows !== undefined)
+      problems.push(`groups[${i}].rows: an empty holder has no rows`);
+  });
+  const bare = empty.findIndex((g) => g.label === undefined);
+  if (bare >= 0 && empty.some((g) => g.label !== undefined))
+    problems.push(`groups[${at[bare]}].label: give each empty holder a label, or none`);
+  if (others.length > 1)
+    problems.push("groups: beside empty holders stands at most one group of things");
+  for (const i of others) {
+    if (isObj(list_[i]) && list_[i].holder === "fence")
+      problems.push(`groups[${i}].holder: no fence stands beside empty holders`);
+    if (i > at[0]! && i < at.at(-1)!)
+      problems.push(`groups[${i}]: must stand before the empty holders or after them`);
+  }
+}
+
 export const groups: Kind = {
   kind: "groups",
   members: ["kind", "groups"],
   languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
-    list(scene.groups, "groups", problems, 1, 6).forEach((g, i) => {
+    const all = Array.isArray(scene.groups) ? scene.groups : [];
+    const some = all.some(emptyIn);
+    if (some) checkEmpty(all, problems);
+    list(scene.groups, "groups", problems, 1, some ? undefined : 6).forEach((g, i) => {
       const path = `groups[${i}]`;
       if (!isObj(g)) {
         problems.push(`${path}: must be a group`);
@@ -773,7 +912,7 @@ export const groups: Kind = {
             `${path}.items: a fence hides what stands behind it and shows none of it; write "items": []`,
           );
         if (g.rows !== undefined) problems.push(`${path}.rows: a fence shows no rows`);
-      } else
+      } else if (!emptyIn(g))
         list(g.items, `${path}.items`, problems, 1, 4).forEach((item, j) => {
           if (!isObj(item)) {
             problems.push(`${path}.items[${j}]: must be a thing and a count`);
@@ -798,8 +937,9 @@ export const groups: Kind = {
         else if (loose(g as unknown as Group).length > most)
           problems.push(`${path}.items: at most ${most} loose things in a group`);
       } else if (total > most) problems.push(`${path}.items: at most ${most} things in a group`);
-      if (g.label !== undefined) text(g.label, `${path}.label`, problems, 10);
-      if (g.rows !== undefined && g.holder !== "fence") {
+      if (g.label !== undefined)
+        text(g.label, `${path}.label`, problems, emptyIn(g) ? emptyLabel : 10);
+      if (g.rows !== undefined && g.holder !== "fence" && !emptyIn(g)) {
         const before = problems.length;
         const rows = int(g.rows, `${path}.rows`, problems, 1, 6);
         const holder = g.holder ?? "none";
@@ -819,9 +959,9 @@ export const groups: Kind = {
   draw(scene: Obj, pen: Pen) {
     const laid = layOut((scene as unknown as GroupsScene).groups, pen);
     for (const d of laid.groups) {
-      pen.place(d.sub, d.x, d.y, laid.scale);
+      pen.place(d.sub, d.x, d.y, d.scale);
       if (d.label)
-        pen.text(d.x + (d.width * laid.scale) / 2, d.labelY, pen.tongue.own(d.label), { size: 18 });
+        pen.text(d.x + (d.width * d.scale) / 2, d.labelY, pen.tongue.own(d.label), { size: 18 });
     }
     return { width: laid.width, height: laid.height };
   },
@@ -849,6 +989,7 @@ export const groups: Kind = {
         return `${g.label ? `${capital(holder)} ${g.label}` : capital(article(holder))}: ${what}.`;
       return `${g.label ? `${holder} ${g.label}` : article(holder)} with ${what}`;
     };
+    if (list_.some(isEmpty)) return sayEmpty(list_, tongue, (g) => one(g, false));
     if (list_.length === 1) return one(list_[0]!, true);
     const { lines } = linesOf(list_.map((g) => drawGroup(new Pen(), g, fitOf(list_, g)).width));
     const say = (line: number[]) => line.map((i) => one(list_[i]!, false)).join("; ");

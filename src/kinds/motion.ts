@@ -35,6 +35,7 @@ import {
   same,
   sign,
   sub,
+  type Wait,
   write,
 } from "./motion-parts.ts";
 
@@ -70,6 +71,19 @@ import {
  * places, but never shorter than its engine and one carriage, so a short train on a long road
  * looks longer than it is.
  *
+ * stops, of a mover on a road that is no train, is a list of one or two {"at": "B", "for": 1}: at the
+ * place at, ahead of the mover on its way, it stands for so many of the scene's unit of time, a whole
+ * number from 1 to 100, and then goes on at the same speed. Not at the place where the road ends,
+ * for there it stops for good. The picture writes "stops 1 h" over the place, in the mover's colour,
+ * and the words say it. A mark at the place of a stop tells when the mover gets there, a mark past
+ * it counts the stop in.
+ *
+ * turns, of a mover on a road that is no train and has no stops, is true: at a place at the end of
+ * the road where the road is not open it turns without a wait and comes back at the same speed, as
+ * often as it gets there. The road must not be open at the end it goes to. The picture draws an arrow
+ * that turns back over that end, in the mover's colour, and the words say "turns round at the end of
+ * the road". A mark tells the first time at its place, which may be on the way back.
+ *
  * A question that reads a value off the picture — a distance on a span, a speed on an arrow, a
  * time on a mark — has it in the words too, which say every value the picture writes.
  */
@@ -97,7 +111,11 @@ export type Mover = {
   speed: number;
   start?: number;
   length?: number;
+  stops?: MotionStop[];
+  turns?: true;
 };
+/** A stand on a mover's way: at a place, for so many of the scene's unit of time. */
+export type MotionStop = { at: string; for: number };
 export type MotionMark = { mover: number; at: string; together?: true };
 export type MotionScene = {
   kind: "motion";
@@ -135,7 +153,19 @@ const fastest = largestNumber;
 const latest = largestNumber;
 const labelMost = 7;
 const nameMost = 6;
-const moverMembers = ["thing", "label", "from", "way", "speed", "start", "length"] as const;
+const moverMembers = [
+  "thing",
+  "label",
+  "from",
+  "way",
+  "speed",
+  "start",
+  "length",
+  "stops",
+  "turns",
+] as const;
+const mostStops = 2;
+const longestStop = 100;
 /** The one mover that has a length: it pulls carriages. */
 const engine = "transport.locomotive";
 
@@ -198,10 +228,21 @@ export function velocity(s: MotionScene, i: number, own: Q, current: Q | undefin
   return add(v, mul(current, q(wayOf(s.current.way))));
 }
 
+/** stopsOf are the stops of a mover, the first it comes to first, whatever order the scene has. */
+export function stopsOf(s: MotionScene, i: number): MotionStop[] {
+  const m = s.movers[i]!;
+  const along = (p: MotionStop) => placeIndex(s, p.at) * wayOf(m.way);
+  return [...(m.stops ?? [])].sort((a, b) => along(a) - along(b));
+}
+
+/** endOf is the place at the end of a road or a river that a mover goes to. */
+export const endOf = (s: MotionScene, i: number): number =>
+  wayOf(s.movers[i]!.way) > 0 ? s.places.length - 1 : 0;
+
 /**
  * runWith is a mover's run from given values: the positions of the places, its own speed, its
  * start and the current. On a road or a river it stops at the end it goes to: the first place or
- * the last, but on a road open at that end it goes on.
+ * the last, but on a road open at that end it goes on, and where it turns it comes back.
  */
 export function runWith(
   s: MotionScene,
@@ -214,10 +255,24 @@ export function runWith(
   const m = s.movers[i]!;
   const p0 = pos(placeIndex(s, m.from));
   const u = velocity(s, i, own, current);
+  if (isRing(s) || sign(u) === 0) return { p0, u, s: start };
   const right = sign(u) > 0;
-  if (isRing(s) || sign(u) === 0 || isOpen(s, right ? "right" : "left")) return { p0, u, s: start };
-  const end = right ? pos(s.places.length - 1) : pos(0);
-  return { p0, u, s: start, e: add(start, div(sub(end, p0), u)) };
+  const [first, other] = right ? [s.places.length - 1, 0] : [0, s.places.length - 1];
+  if (m.turns) {
+    const back = isOpen(s, right ? "left" : "right") ? {} : { back: pos(other) };
+    return { p0, u, s: start, turns: { first: pos(first), ...back } };
+  }
+  const waits: Wait[] = [];
+  let [here, now] = [p0, start];
+  for (const stop of stopsOf(s, i)) {
+    const there = pos(placeIndex(s, stop.at));
+    const at = add(now, div(sub(there, here), u));
+    waits.push({ at, for: q(stop.for) });
+    [here, now] = [there, add(at, q(stop.for))];
+  }
+  const run = { p0, u, s: start, ...(waits.length > 0 ? { waits } : {}) };
+  if (isOpen(s, right ? "right" : "left")) return run;
+  return { ...run, e: add(now, div(sub(pos(first), here), u)) };
 }
 
 /** The true value of a position, a speed or a start, as the scene gives it. */
@@ -326,6 +381,12 @@ function spanLabel(s: MotionScene, k: number, tongue: Tongue): string {
 function trainLabel(s: MotionScene, i: number, tongue: Tongue): string {
   if (isAsked(s, "train", i)) return "?";
   return `${s.movers[i]!.length} ${unitWord(unitOf(s), tongue)}`;
+}
+
+/** stopLabel writes how long a mover stands on its way: "stops 1 h", never as a clock time. */
+function stopLabel(s: MotionScene, stop: MotionStop, tongue: Tongue): string {
+  const time = `${stop.for} ${unitWord(perOf(s), tongue)}`;
+  return inRu(tongue) ? `стоит ${time}` : `stops ${time}`;
 }
 
 function currentLabel(s: MotionScene, tongue: Tongue): string {
@@ -493,6 +554,50 @@ function checkTrains(scene: Obj, track: Track, problems: Problems): void {
       problems.push(
         `${path}: its last carriage would stand past ${end.label}, where the road ends; a road open ${behind} runs on`,
       );
+  });
+}
+
+/** checkStops reads where movers stand on their way, and which turn round at the end of the road. */
+function checkStops(scene: Obj, track: Track, problems: Problems): void {
+  const labels = (scene.places as MotionPlace[]).map((p) => p.label);
+  (scene.movers as Mover[]).forEach((m, i) => {
+    for (const key of ["stops", "turns"] as const) {
+      if (m[key] === undefined) continue;
+      const path = `movers[${i}].${key}`;
+      if (track !== "road") problems.push(`${path}: only on a road, not on a ${track}`);
+      else if (m.length !== undefined)
+        problems.push(`${path}: a train, a mover with a length, has none`);
+    }
+    if (m.stops !== undefined && m.turns !== undefined)
+      problems.push(`movers[${i}].turns: a mover stops on its way or turns, not both`);
+    const open = isOpen(scene as MotionScene, m.way as "left" | "right");
+    if (m.turns !== undefined && (m.turns as unknown) !== true)
+      problems.push(`movers[${i}].turns: must be true, or left out`);
+    else if (m.turns && track === "road" && open)
+      problems.push(
+        `movers[${i}].turns: the road runs on ${m.way}, so it comes to no end to turn at`,
+      );
+    if (m.stops === undefined || track !== "road") return;
+    const [from, way] = [labels.indexOf(m.from), wayOf(m.way)];
+    const end = way > 0 ? labels.length - 1 : 0;
+    const seen = new Set<unknown>();
+    list(m.stops, `movers[${i}].stops`, problems, 1, mostStops).forEach((stop, k) => {
+      const path = `movers[${i}].stops[${k}]`;
+      if (!isObj(stop)) {
+        problems.push(`${path}: must be a stop, as {"at": "B", "for": 1}`);
+        return;
+      }
+      only(stop, ["at", "for"], path, problems, "a stop");
+      int(stop.for, `${path}.for`, problems, 1, longestStop);
+      const at = labels.indexOf(stop.at as string);
+      if (at < 0) problems.push(`${path}.at: must name a place by its label: ${labels.join(", ")}`);
+      else if ((at - from) * way <= 0)
+        problems.push(`${path}.at: ${stop.at} is not ahead of it on its way`);
+      else if (at === end && !open)
+        problems.push(`${path}.at: the road ends at ${stop.at}, and it stops there for good`);
+      if (seen.has(stop.at)) problems.push(`${path}.at: it stops at ${stop.at} already`);
+      seen.add(stop.at);
+    });
   });
 }
 
@@ -759,6 +864,18 @@ function markReach(s: MotionScene, j: number, tongue: Tongue, setting: Setting):
   return Math.max(ghostSize / 2, textWidth(markLabel(s, j, tongue), setting.small) / 2 + 2);
 }
 
+/** Sign is what is drawn over a place of a mover's way: that it stops there so long, or that it turns. */
+type Sign = { mover: number; place: number; stop?: MotionStop };
+/** The half width of the arrow that turns back. */
+const turnHalf = 18;
+
+function signsOf(s: MotionScene): Sign[] {
+  return s.movers.flatMap((m, i): Sign[] => [
+    ...stopsOf(s, i).map((stop) => ({ mover: i, place: placeIndex(s, stop.at), stop })),
+    ...(m.turns ? [{ mover: i, place: endOf(s, i) }] : []),
+  ]);
+}
+
 type RoadLayout = {
   setting: Setting;
   /** How long each train is drawn, by the index of its mover. */
@@ -770,6 +887,9 @@ type RoadLayout = {
   rows: number[];
   /** The row of each mark: its mover's, or one above it where it would touch the mover. */
   markRows: number[];
+  signs: Sign[];
+  /** The row of each sign, found as a mark's is. */
+  signRows: number[];
   rowCount: number;
   rowHeight: number;
   width: number;
@@ -880,7 +1000,13 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
     const back = ghostBack(s, j);
     return { f: fractionOf(s, s.places[placeIndex(s, k.at)]!.at), left: w - back, right: w + back };
   });
-  items.push(...movers, ...marks);
+  const signs = signsOf(s);
+  const overs = signs.map(({ place, stop }): Reach => {
+    const words = stop && textWidth(stopLabel(s, stop, tongue), setting.small) / 2 + 2;
+    const half = words ?? turnHalf;
+    return { f: fractionOf(s, s.places[place]!.at), left: half, right: half };
+  });
+  items.push(...movers, ...marks, ...overs);
   const { x0, length, trains } = fitTrains(s, items, tongue, setting);
   // From here on a train reaches back as far as it is drawn, with the time it sets off at.
   for (const [i, drawn] of trains) {
@@ -906,6 +1032,7 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
   const spans: { l: number; r: number }[][] = [];
   const rows: number[] = [];
   const markRows: number[] = [];
+  const signRows: number[] = [];
   const free = (from: number, boxes: { l: number; r: number }[]) => {
     let row = from;
     while (spans[row]?.some((o) => boxes.some((b) => boxesMeet(o, b)))) row++;
@@ -918,21 +1045,28 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
       r: x0 + it.f * length + it.right + 4,
     });
     const boxes = [boxOf(movers[i]!)];
-    const near: number[] = [];
-    const beside: number[] = [];
-    (s.marks ?? []).forEach((k, j) => {
-      if (k.mover !== i) return;
-      const box = boxOf(marks[j]!);
-      if (boxes.some((b) => boxesMeet(b, box))) near.push(j);
+    /** What stands over the mover's way: where it is, and in which list its row goes. */
+    const over = [
+      ...(s.marks ?? []).flatMap((k, j) =>
+        k.mover === i ? [{ box: boxOf(marks[j]!), into: markRows, at: j }] : [],
+      ),
+      ...signs.flatMap((k, j) =>
+        k.mover === i ? [{ box: boxOf(overs[j]!), into: signRows, at: j }] : [],
+      ),
+    ];
+    const near: typeof over = [];
+    const beside: typeof over = [];
+    for (const o of over) {
+      if (boxes.some((b) => boxesMeet(b, o.box))) near.push(o);
       else {
-        boxes.push(box);
-        beside.push(j);
+        boxes.push(o.box);
+        beside.push(o);
       }
-    });
+    }
     const row = free(0, boxes);
     rows.push(row);
-    for (const j of beside) markRows[j] = row;
-    for (const j of near) markRows[j] = free(row + 1, [boxOf(marks[j]!)]);
+    for (const o of beside) o.into[o.at] = row;
+    for (const o of near) o.into[o.at] = free(row + 1, [o.box]);
   });
   const width = Math.max(...items.map((it) => x0 + it.f * length + it.right)) + margin;
   const tall = s.movers.some((m) => m.label !== undefined) || (s.marks ?? []).length > 0;
@@ -953,6 +1087,8 @@ function roadLayoutIn(s: MotionScene, tongue: Tongue, setting: Setting): RoadLay
     xs,
     rows,
     markRows,
+    signs,
+    signRows,
     rowCount: spans.length,
     rowHeight: (tall ? 70 : 54) + (trains.size > 0 ? trainRoom : 0),
     width,
@@ -1188,6 +1324,24 @@ function drawGhost(
   });
 }
 
+/** drawSign draws a stop, its words over an arrow head that points down to the place, or a turn. */
+function drawSign(pen: Pen, s: MotionScene, sign: Sign, x: number, cy: number, setting: Setting) {
+  const color = colors[moverColors[sign.mover]!];
+  pen.add(`<g class="${sign.stop ? "stop" : "turn"}">`);
+  if (sign.stop) {
+    const words = stopLabel(s, sign.stop, pen.tongue);
+    pen.text(x, cy - 4, words, { size: setting.small, fill: color.dark });
+    arrowHead(pen, { x, y: cy + 21 }, { x: 0, y: 1 }, color.fill, 13);
+  } else {
+    const way = wayOf(s.movers[sign.mover]!.way);
+    const [back, bend, low, high] = [x - way * 14, x + way * 6, cy + 10, cy - 8];
+    const turn = `A9 9 0 0 ${way > 0 ? 0 : 1} ${n(bend)} ${n(high)}`;
+    stroke(pen, `M${n(back)} ${n(low)}H${n(bend)}${turn}H${n(back + way * 8)}`, color.fill, 4);
+    arrowHead(pen, { x: back - way * 2, y: high }, { x: -way, y: 0 }, color.fill, 13);
+  }
+  pen.add("</g>");
+}
+
 /**
  * drawOpenRoad draws a road that runs on past an end, or both: its outline stops there, and the
  * road goes on in steps, each fainter than the one before.
@@ -1299,6 +1453,9 @@ function drawRoad(s: MotionScene, pen: Pen): { width: number; height: number } {
   (s.marks ?? []).forEach((k, j) => {
     const x = xs[placeIndex(s, k.at)]! + ghostBack(s, j);
     drawGhost(pen, s, j, x, rowY(lay.markRows[j]!), setting);
+  });
+  lay.signs.forEach((sign, j) => {
+    drawSign(pen, s, sign, xs[sign.place]!, rowY(lay.signRows[j]!), setting);
   });
   const roadTop = top + lay.rowCount * rowHeight + 6;
   const h = drawRoadBand(pen, s, lay.from, lay.to, roadTop, setting);
@@ -1847,6 +2004,13 @@ function sayGoes(s: MotionScene, i: number): string {
   return `at ${speedText(s, m.speed)}${still}`;
 }
 
+/** sayOnWay says where a mover stops on its way, or that it turns. */
+function sayOnWay(s: MotionScene, i: number): string {
+  if (s.movers[i]!.turns) return ", and turns round at the end of the road";
+  const stops = stopsOf(s, i).map((stop) => `${stop.for} ${perOf(s)} at ${stop.at}`);
+  return stops.length === 0 ? "" : `, and stops ${listOf(stops)}`;
+}
+
 function sayMover(s: MotionScene, i: number): string {
   const m = s.movers[i]!;
   const word = moverWord(s, m);
@@ -1872,7 +2036,7 @@ function sayMover(s: MotionScene, i: number): string {
     const kind = m.label === undefined ? "" : `, ${article(word)}`;
     return `${name}${kind} with carriages, ${long}, its front at ${m.from}, goes ${m.way}${s.rate ? "," : ""} ${speed}${start}.`;
   }
-  return `${who} at ${m.from} ${goes} ${speed}${start}.`;
+  return `${who} at ${m.from} ${goes} ${speed}${start}${sayOnWay(s, i)}.`;
 }
 
 function sayMarks(s: MotionScene): string | undefined {
@@ -1989,6 +2153,12 @@ function sayGoesRu(s: MotionScene, i: number, tongue: Tongue): string {
   return `скорость ${speedText(s, m.speed, tongue)}${still}`;
 }
 
+function sayOnWayRu(s: MotionScene, i: number, tongue: Tongue): string {
+  if (s.movers[i]!.turns) return ", в конце дороги поворачивает обратно";
+  const stops = stopsOf(s, i).map((p) => `в точке ${tongue.own(p.at)} ${stopLabel(s, p, tongue)}`);
+  return stops.length === 0 ? "" : `, ${listRu(stops)}`;
+}
+
 function sayMoverRu(s: MotionScene, i: number, tongue: Tongue): string {
   const m = s.movers[i]!;
   const word = moverWord(s, m, tongue);
@@ -2009,7 +2179,7 @@ function sayMoverRu(s: MotionScene, i: number, tongue: Tongue): string {
     const name = m.label === undefined ? capital(word) : `${tongue.own(m.label)}, ${word}`;
     return `${name} с вагонами${long}, начало поезда в точке ${tongue.own(m.from)}, движется ${waysRu[m.way]}, ${sayGoesRu(s, i, tongue)}${start}.`;
   }
-  return `${who} движется из точки ${tongue.own(m.from)} ${waysRu[m.way]}${flow}, ${sayGoesRu(s, i, tongue)}${start}.`;
+  return `${who} движется из точки ${tongue.own(m.from)} ${waysRu[m.way]}${flow}, ${sayGoesRu(s, i, tongue)}${start}${sayOnWayRu(s, i, tongue)}.`;
 }
 
 function sayMarksRu(s: MotionScene, tongue: Tongue): string {
@@ -2091,6 +2261,7 @@ export const motion: Kind = {
     checkMovers(scene, track, problems);
     if (problems.length > before) return;
     checkTrains(scene, track, problems);
+    checkStops(scene, track, problems);
     if (problems.length > before) return;
     const s = scene as unknown as MotionScene;
     checkRiver(s, problems);

@@ -25,7 +25,7 @@ import {
   unsolved,
   type Value,
 } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { askOf, readIf, sceneless } from "./question.ts";
 
 /**
  * The questions about a puzzle grid, by its rule: a Latin square with its
@@ -71,7 +71,8 @@ import { askOf, sceneless } from "./question.ts";
  *
  * Givens: for a grid of marks, `marks`, how many the whole grid holds, as a
  * statement may say; for a table of rule match, `clues`, one to four, one to
- * six with `second`, or one to eight with `third`, each of one of these forms:
+ * six with `second`, or one to eight with `third` or with five names, each
+ * of one of these forms:
  *
  * - `{"who": <name>, "has": <item>}`, `{"who": <name>, "not": <item>}` or
  *   `{"who": <name>, "one-of": [<item>, …]}`, the child's item one of two or
@@ -88,6 +89,10 @@ import { askOf, sceneless } from "./question.ts";
  *   an item of any list but `by`, not the same one, and they are two different
  *   children. Two clues may go by two lists, as an order by age and one by
  *   height.
+ * - `{"if": <clue>, "then": <clue>}`, each part a clue of one of the forms
+ *   above and never one with `if`: a way keeps it unless the first part holds
+ *   and the second does not, so where the first part fails it tells nothing.
+ *   Two parts that say the same are refused. It is one clue.
  *
  * Every answer reads every given of the grid — each place that holds
  * something, the regions, cages, signs and numbers outside, a table's names
@@ -114,7 +119,7 @@ export type PuzzlegridQuestion = {
  * has not, or has one of some; or the child's place, by the list by, is before the place of the
  * child of, right before it or next to it.
  */
-export type MatchClue = {
+export type PlainMatchClue = {
   who: string | Thing;
   has?: string | Thing;
   not?: string | Thing;
@@ -123,6 +128,9 @@ export type MatchClue = {
   of?: string | Thing;
   by?: 1 | 2 | 3;
 };
+
+/** A clue of a table: a plain one, or one with if, kept unless its first part holds and its second does not. */
+export type MatchClue = PlainMatchClue | { if: PlainMatchClue; then: PlainMatchClue };
 
 /** The givens of a grid of marks, how many marks it holds in all; of a table, its clues. */
 export type PuzzlegridGivens = { marks?: number; clues?: MatchClue[] };
@@ -147,8 +155,9 @@ const mostFound = 1000;
 const mostPlaces = 36;
 const markAsks: readonly Ask[] = ["how-many-marks", "most-marks", "fewest-marks"];
 const matchAsks: readonly Ask[] = ["whose", "what-of", "pair-of"];
-/** The most clues of a table of one list, of two and of three. */
+/** The most clues of a table of one list, of two and of three, and of a table of five names. */
 const mostClues = [4, 6, 8] as const;
+const mostCluesOfFive = 8;
 /** The places with "?" that asked-sum adds. */
 const [leastAdded, mostAdded] = [2, 3];
 
@@ -284,56 +293,92 @@ function checkMatch(
     );
   checkOf(ask, q, scene, problems);
   if (!isObj(givens)) return;
-  list(givens.clues, "givens.clues", problems, 1, mostClues[lists.length - 1]).forEach(
-    (clue, i) => {
-      const path = `givens.clues[${i}]`;
-      if (!isObj(clue)) {
-        problems.push(`${path}: must be {"who", "has"}, {"who", "not"} or {"who", "one-of"}`);
+  const most = names.length > 4 ? mostCluesOfFive : mostClues[lists.length - 1];
+  list(givens.clues, "givens.clues", problems, 1, most).forEach((clue, i) => {
+    const path = `givens.clues[${i}]`;
+    const parts = readIf(clue, path, problems, (part, at) => {
+      const before = problems.length;
+      checkClue(part, at, scene, problems);
+      return problems.length > before ? undefined : (part as PlainMatchClue);
+    });
+    if (parts?.when && saidBy(parts.when, names, lists) === saidBy(parts.clue, names, lists))
+      problems.push(`${path}.then: says the same as if, so the clue tells nothing`);
+  });
+}
+
+/** checkClue reads a plain clue of a table: of having, or of places. */
+function checkClue(clue: unknown, path: string, scene: PuzzlegridScene, problems: Problems): void {
+  const names = scene.names ?? [];
+  const lists = listsOf(scene);
+  if (!isObj(clue)) {
+    problems.push(`${path}: must be {"who", "has"}, {"who", "not"} or {"who", "one-of"}`);
+    return;
+  }
+  if (["is", "of", "by"].some((m) => clue[m] !== undefined)) {
+    checkPlaces(clue, path, names, lists, problems);
+    return;
+  }
+  only(clue, ["who", "has", "not", "one-of"], path, problems, "a clue");
+  const holder =
+    scene.second && !names.includes(clue.who as string) ? itemAt(lists, clue.who) : undefined;
+  if (!holder && !names.includes(clue.who as string))
+    problems.push(
+      `${path}.who: must be a name of the table, one of ${names.join(", ")}${scene.second ? anyList(lists) : ""}`,
+    );
+  const apart = (at: ItemAt, where: string) => {
+    if (holder && holder.list === at.list)
+      problems.push(`${where}: is of the same list as who; a clue joins one of each list`);
+  };
+  const said = (["has", "not", "one-of"] as const).filter((m) => clue[m] !== undefined);
+  if (said.length !== 1) problems.push(`${path}: says one of has, not and one-of`);
+  for (const m of said) {
+    if (m !== "one-of") {
+      const at = itemAt(lists, clue[m]);
+      if (at) apart(at, `${path}.${m}`);
+      else problems.push(`${path}.${m}: ${noItem}`);
+      continue;
+    }
+    const some = list(clue[m], `${path}.one-of`, problems, 2, names.length - 1);
+    const seen: ItemAt[] = [];
+    some.forEach((item, j) => {
+      const where = `${path}.one-of[${j}]`;
+      const at = itemAt(lists, item);
+      if (!at) {
+        problems.push(`${where}: ${noItem}`);
         return;
       }
-      if (["is", "of", "by"].some((m) => clue[m] !== undefined)) {
-        checkPlaces(clue, path, names, lists, problems);
-        return;
-      }
-      only(clue, ["who", "has", "not", "one-of"], path, problems, "a clue");
-      const holder =
-        scene.second && !names.includes(clue.who as string) ? itemAt(lists, clue.who) : undefined;
-      if (!holder && !names.includes(clue.who as string))
-        problems.push(
-          `${path}.who: must be a name of the table, one of ${names.join(", ")}${scene.second ? anyList(lists) : ""}`,
-        );
-      const apart = (at: ItemAt, where: string) => {
-        if (holder && holder.list === at.list)
-          problems.push(`${where}: is of the same list as who; a clue joins one of each list`);
-      };
-      const said = (["has", "not", "one-of"] as const).filter((m) => clue[m] !== undefined);
-      if (said.length !== 1) problems.push(`${path}: says one of has, not and one-of`);
-      for (const m of said) {
-        if (m !== "one-of") {
-          const at = itemAt(lists, clue[m]);
-          if (at) apart(at, `${path}.${m}`);
-          else problems.push(`${path}.${m}: ${noItem}`);
-          continue;
-        }
-        const some = list(clue[m], `${path}.one-of`, problems, 2, names.length - 1);
-        const seen: ItemAt[] = [];
-        some.forEach((item, j) => {
-          const where = `${path}.one-of[${j}]`;
-          const at = itemAt(lists, item);
-          if (!at) {
-            problems.push(`${where}: ${noItem}`);
-            return;
-          }
-          if (seen.some((o) => o.list === at.list && o.at === at.at))
-            problems.push(`${where}: names an item twice`);
-          else if (seen.some((o) => o.list !== at.list))
-            problems.push(`${where}: is of another list; one-of names items of one`);
-          else apart(at, where);
-          seen.push(at);
-        });
-      }
-    },
-  );
+      if (seen.some((o) => o.list === at.list && o.at === at.at))
+        problems.push(`${where}: names an item twice`);
+      else if (seen.some((o) => o.list !== at.list))
+        problems.push(`${where}: is of another list; one-of names items of one`);
+      else apart(at, where);
+      seen.push(at);
+    });
+  }
+}
+
+/**
+ * saidBy writes what a plain clue says, the same for two clues that say the same: a child and an
+ * item, or two items, that go together or not whichever is named first, and places in one order.
+ */
+function saidBy(
+  clue: PlainMatchClue,
+  names: readonly string[],
+  lists: readonly (readonly Item[])[],
+): string {
+  const one = (who: unknown) => {
+    const name = names.indexOf(who as string);
+    if (name >= 0) return `name ${name}`;
+    const { list, at } = itemAt(lists, who)!;
+    return `item ${list} ${at}`;
+  };
+  if (clue.is !== undefined) {
+    const two = [one(clue.who), one(clue.of)];
+    return [clue.is, clue.by, ...(clue.is === "next-to" ? two.sort() : two)].join();
+  }
+  if (clue["one-of"]) return ["one-of", one(clue.who), ...clue["one-of"].map(one).sort()].join();
+  const is = clue.not === undefined ? "has" : "not";
+  return [is, ...[one(clue.who), one(clue[is])].sort()].join();
 }
 
 /** askedOf gives the index, row by row, of the places that hold a "?". */
@@ -517,7 +562,7 @@ function match(
     const { list, at } = itemAt(lists, who)!;
     return (way) => way[list]!.indexOf(at);
   };
-  const kept = clues.map((clue) => {
+  const keeps = (clue: PlainMatchClue): ((way: number[][]) => boolean) => {
     const child = childOf(clue.who);
     if (clue.is !== undefined) {
       const placed = placings[clue.is];
@@ -529,11 +574,16 @@ function match(
     const some = said.map((item) => itemAt(lists, item)!);
     return (way: number[][]) =>
       some.some(({ list, at }) => way[list]![child(way)] === at) === (clue.not === undefined);
+  };
+  const kept = clues.map((clue) => {
+    if (!("if" in clue)) return keeps(clue);
+    const [first, second] = [keeps(clue.if), keeps(clue.then)];
+    return (way: number[][]) => !first(way) || second(way);
   });
   const asked = childOf(question.of);
   const from = names.includes(question.of as string) ? undefined : itemAt(lists, question.of);
   for (const way of all) {
-    if (!kept.every((keeps) => keeps(way))) continue;
+    if (!kept.every((holds) => holds(way))) continue;
     ways++;
     const child = asked(way);
     const itemOf = (list: number) => lists[list]![way[list]![child]!]!;

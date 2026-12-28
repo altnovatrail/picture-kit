@@ -132,7 +132,7 @@ test("a figure slot cannot answer is refused with its path", () => {
     "givens.sum: must be from 0 to 99999",
   ]);
   assert.deepEqual(refused(gallery[1], undefined, { ask: "sum" }), [
-    "question.ask: must be one of slot, line-sum, largest-sum",
+    "question.ask: must be one of slot, line-sum, largest-sum, asked-sum",
   ]);
 });
 

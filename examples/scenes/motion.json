@@ -977,5 +977,49 @@
       { "thing": "transport.truck", "from": "S", "way": "clockwise", "speed": 50 }
     ],
     "marks": [{ "mover": 0, "at": "M" }, { "mover": 1, "at": "M", "together": true }]
+  },
+  {
+    "kind": "motion",
+    "unit": "km",
+    "per": "h",
+    "rate": "each",
+    "clock": "8:00",
+    "open": "right",
+    "places": [{ "at": 0, "label": "A" }, { "at": 120, "label": "B" }],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      {
+        "thing": "transport.bus",
+        "from": "A",
+        "way": "right",
+        "speed": 60,
+        "stops": [{ "at": "B", "for": 1 }]
+      },
+      { "thing": "transport.car", "from": "A", "way": "right", "speed": 90, "start": 2 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "km",
+    "per": "h",
+    "rate": "each",
+    "places": [{ "at": 0, "label": "A" }, { "at": 300, "label": "B" }],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      { "thing": "transport.bus", "from": "A", "way": "right", "speed": 60, "turns": true },
+      { "thing": "transport.truck", "from": "B", "way": "left", "speed": 40, "turns": true }
+    ]
+  },
+  {
+    "kind": "motion",
+    "unit": "km",
+    "per": "h",
+    "rate": "each",
+    "places": [{ "at": 0, "label": "A", "thing": "place.tent" }, { "at": 16, "label": "B" }],
+    "spans": [{ "from": "A", "to": "B" }],
+    "movers": [
+      { "thing": "transport.bicycle", "from": "A", "way": "right", "speed": 12, "turns": true },
+      { "thing": "person.boy", "from": "A", "way": "right", "speed": 4, "turns": true }
+    ]
   }
 ]

@@ -170,3 +170,32 @@ export function ordered(bound: number, length: number, fit: (sign: -1 | 0 | 1) =
     holds: (state) => fit((state - 1) as -1 | 0 | 1),
   };
 }
+
+/** productIs holds a number whose digits multiplied together make a product, 0 with a digit 0. */
+export const productIs = (product: number): Judge => ({
+  start: 1,
+  step: (made, d) => {
+    if (product === 0) return made * d === 0 ? 0 : 1;
+    return d === 0 || product % (made * d) !== 0 ? dead : made * d;
+  },
+  holds: (made) => made === product,
+});
+
+/** noNeighbours holds a number with no two digits side by side alike: a state is its last digit. */
+export const noNeighbours: Judge = {
+  start: 10,
+  step: (last, d) => (d === last ? dead : d),
+  holds: () => true,
+};
+
+/** both holds a number that two judges hold; the states of the second are below 1000. */
+export function both(a: Judge, b: Judge): Judge {
+  const size = 1000;
+  const pair = (x: number, y: number) => (x === dead || y === dead ? dead : x * size + y);
+  return {
+    start: pair(a.start, b.start),
+    step: (state, d, place) =>
+      pair(a.step(Math.floor(state / size), d, place), b.step(state % size, d, place)),
+    holds: (state) => a.holds(Math.floor(state / size)) && b.holds(state % size),
+  };
+}

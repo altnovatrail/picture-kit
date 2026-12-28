@@ -482,3 +482,42 @@ test("the facts are the faces of the nets, or the cubes, and a proof reads them"
   assert.ok(!netSolver.solve(white as never, { ask: "which-net" }, {}).proved);
   assert.ok(colorNames.includes("pink"));
 });
+
+test("corner-sum is the best corner of the net folded by hand, on every net", () => {
+  const texts = (list: readonly (number | string)[]) => list.map((v) => ({ text: String(v) }));
+  const sum = (want: string) => ({ ask: "corner-sum", want });
+  const lena = one(cross, texts([5, 7, 2, 6, 3, 1]));
+  assert.deepEqual(answer(lena, sum("largest")), { number: 15 });
+  assert.deepEqual(answer(lena, sum("smallest")), { number: 9 });
+  assert.deepEqual(unread(netSolver.facts(lena as never), proof(lena, sum("largest")).reads), []);
+  assert.deepEqual(answer(one(cross, dots(1, 2, 3, 5, 4, 6)), sum("largest")), { number: 15 });
+  for (const numbers of [
+    [5, 7, 2, 6, 3, 1],
+    [99, 1, 50, 50, 8, 13],
+  ])
+    for (const rows of nets) {
+      const sums = views(rows).map((v) =>
+        v.split(" ").reduce((total, j) => total + numbers[Number(j)]!, 0),
+      );
+      const scene = one(rows, texts(numbers));
+      assert.deepEqual(answer(scene, sum("largest")), { number: Math.max(...sums) }, rows.join());
+      assert.deepEqual(answer(scene, sum("smallest")), { number: Math.min(...sums) }, rows.join());
+    }
+});
+
+test("corner-sum refuses a face with no number, a question mark and a shape that may not fold", () => {
+  const ask = { ask: "corner-sum", want: "largest" };
+  const faces = [5, 7, 2, 6, 3].map((v) => ({ text: String(v) }));
+  const none =
+    "nets[0].faces[5]: has no number for corner-sum; give every face a text from 1 to 99, or every face pips";
+  for (const last of [{}, { text: "0" }, { text: "100" }, { text: "A" }, { pips: 4 }])
+    assert.deepEqual(refused(one(cross, [...faces, last]), ask), [none], JSON.stringify(last));
+  for (const last of [{ text: "?" }, { ask: true }])
+    assert.deepEqual(refused(one(cross, [...faces, last]), ask), [
+      'nets[0].faces[5]: shows "?", which corner-sum has to read',
+    ]);
+  const whole = [...faces, { text: "1" }];
+  assert.match(refused(shape(cross, whole), ask)[0]!, /^nets\[0\]\.maybe: corner-sum folds a net/);
+  assert.match(refused(one(cross, whole), { ask: "corner-sum" })[0]!, /^question\.want: /);
+  assert.ok(refused(one(cross, whole), ask, undefined, { sum: 3 }).length > 0);
+});

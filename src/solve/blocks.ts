@@ -13,7 +13,7 @@ import {
   views,
   type Xyz,
 } from "../kinds/blocks-parts.ts";
-import { faces } from "../kinds/cubes.ts";
+import { faces, openFaces } from "../kinds/cubes.ts";
 import { real } from "../kinds/die.ts";
 import { int, type Obj, oneOf, type Problems } from "../read.ts";
 import {
@@ -95,6 +95,7 @@ const members = {
   "pips-hidden": [],
   "stack-hidden": [],
   edge: [],
+  "side-from-painted": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -151,8 +152,10 @@ function checkScene(
   scene: BlocksScene,
   problems: Problems,
 ): void {
-  if (ask === "edge") {
-    problems.push("scene: edge reads cuboids measured by their edges, and the scene draws blocks");
+  if (ask === "edge" || ask === "side-from-painted") {
+    problems.push(
+      `scene: ${ask} reads cuboids measured by their edges, and the scene draws blocks`,
+    );
     return;
   }
   if ((scene.show ?? "picture") !== "picture")
@@ -236,21 +239,7 @@ function check(
 
 /** surfaceOf counts the faces of the cubes of side 1 that no other cube touches. */
 function surfaceOf(blocks: readonly Block[]): number {
-  const cells = new Set(blocks.flatMap((b) => unitsOf(b).map((c) => cellKey(c))));
-  let total = 0;
-  for (const key of cells) {
-    const [x, y, z] = key.split(",").map((v) => Number(v)) as Xyz;
-    for (const [dx, dy, dz] of [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
-      [0, 0, 1],
-      [0, 0, -1],
-    ] as const)
-      if (!cells.has(`${x + dx},${y + dy},${z + dz}`)) total++;
-  }
-  return total;
+  return openFaces(blocks.flatMap((b) => unitsOf(b))).reduce((sum, v) => sum + v, 0);
 }
 
 /** paintedOn counts how many painted faces each cube of side 1 of a painted block has. */

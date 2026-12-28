@@ -14,7 +14,7 @@ import {
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, flagOf, sceneless } from "./question.ts";
+import { askOf, flagOf, readIf, sceneless } from "./question.ts";
 
 /**
  * Who is a child or an animal of an order, as the givens name it: a name,
@@ -34,7 +34,7 @@ export type Who = string | Thing;
  * or ages is an order too: its front is the tallest or the oldest, so "Ana is
  * taller than Mei" is Ana ahead of Mei.
  */
-export type OrderClue =
+export type PlainOrderClue =
   | {
       who: Who;
       is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
@@ -42,6 +42,17 @@ export type OrderClue =
     }
   | { who: Who; is: "apart"; of: Who; between: number }
   | { who: Who; is: "at" | "not-at"; place: number | "last" };
+
+/**
+ * A clue of an order: a plain one, or two joined by "if", as `{"if": {"who":
+ * "Ines", "is": "ahead", "of": "Juno"}, "then": {"who": "Kofi", "is": "at",
+ * "place": "last"}}`. An order keeps a clue with "if" unless its first part
+ * holds and its second does not: where the first part fails, the clue tells
+ * nothing. Each part is a plain clue, never one with "if"; two parts that say
+ * the same, as Ana ahead of Mei and Mei behind Ana, are refused. It is one
+ * clue of the eight.
+ */
+export type OrderClue = PlainOrderClue | { if: PlainOrderClue; then: PlainOrderClue };
 
 /**
  * An event changes the line after the clues, in the order given: one passes
@@ -395,7 +406,7 @@ function startOf(scene: LineScene | undefined, g: Obj, problems: Problems): Star
   return { people, slots, fills };
 }
 
-type ReadClue =
+type PlainClue =
   | {
       who: number;
       is: "ahead" | "behind" | "right-ahead" | "right-behind" | "next-to" | "not-next-to";
@@ -403,6 +414,8 @@ type ReadClue =
     }
   | { who: number; is: "apart"; of: number; between: number }
   | { who: number; is: "at" | "not-at"; place: number | "last" };
+/** A clue, and for one with if its first part, when. */
+type ReadClue = { when?: PlainClue; clue: PlainClue };
 type ReadEvent =
   | { who: number; does: "passes" | "swaps"; whom: number }
   | { who: number; does: "leaves" }
@@ -420,43 +433,68 @@ type Read = {
   fromRight?: boolean;
 };
 
+/** readClue reads a plain clue at its path. */
+function readClue(
+  c: unknown,
+  path: string,
+  start: Start,
+  problems: Problems,
+): PlainClue | undefined {
+  if (!isObj(c)) {
+    problems.push(`${path}: must be a clue, as {"who": "Ana", "is": "ahead", "of": "Mei"}`);
+    return undefined;
+  }
+  const all = start.people.map((_, i) => i);
+  const n = start.slots.length;
+  const before = problems.length;
+  const is = oneOf(c.is, relations, `${path}.is`, problems);
+  if (problems.length > before) return undefined;
+  const place = is === "at" || is === "not-at";
+  const own = place ? ["place"] : is === "apart" ? ["of", "between"] : ["of"];
+  only(c, ["who", "is", ...own], path, problems, `a clue ${is}`);
+  const who = checkWho(c.who, `${path}.who`, problems)
+    ? find(c.who as Who, start.people, all, `${path}.who`, problems)
+    : undefined;
+  if (place) {
+    if (c.place !== "last") int(c.place, `${path}.place`, problems, 1, n);
+    if (who === undefined || problems.length > before) return undefined;
+    return { who, is, place: c.place as number | "last" };
+  }
+  const of = checkWho(c.of, `${path}.of`, problems)
+    ? find(c.of as Who, start.people, all, `${path}.of`, problems)
+    : undefined;
+  if (who !== undefined && who === of) problems.push(`${path}.of: is the same as who`);
+  if (is === "apart") {
+    if (n < 3) problems.push(`${path}: no one stands between two in a line of ${n}`);
+    else int(c.between, `${path}.between`, problems, 1, Math.min(apartMost, n - 2));
+  }
+  if (who === undefined || of === undefined || problems.length > before) return undefined;
+  if (is === "apart") return { who, is, of, between: c.between as number };
+  return { who, is: is as "ahead", of };
+}
+
+/** sameClue tells whether two plain clues say the same of a line of n, whichever of the two each names first. */
+function sameClue(a: PlainClue, b: PlainClue, n: number): boolean {
+  const said = (c: PlainClue) => {
+    if ("place" in c) return [c.is, c.who, c.place === "last" ? n : c.place];
+    if (c.is === "ahead") return ["behind", c.of, c.who];
+    if (c.is === "right-ahead") return ["right-behind", c.of, c.who];
+    if (c.is === "behind" || c.is === "right-behind") return [c.is, c.who, c.of];
+    return [c.is, Math.min(c.who, c.of), Math.max(c.who, c.of), c.is === "apart" ? c.between : 0];
+  };
+  return said(a).join() === said(b).join();
+}
+
 function readClues(g: Obj, start: Start, problems: Problems): ReadClue[] {
   if (g.clues === undefined) return [];
   const out: ReadClue[] = [];
-  const all = start.people.map((_, i) => i);
-  const n = start.slots.length;
   list(g.clues, "givens.clues", problems, 1, clueMost).forEach((c, i) => {
     const path = `givens.clues[${i}]`;
-    if (!isObj(c)) {
-      problems.push(`${path}: must be a clue, as {"who": "Ana", "is": "ahead", "of": "Mei"}`);
-      return;
-    }
-    const before = problems.length;
-    const is = oneOf(c.is, relations, `${path}.is`, problems);
-    if (problems.length > before) return;
-    const place = is === "at" || is === "not-at";
-    const own = place ? ["place"] : is === "apart" ? ["of", "between"] : ["of"];
-    only(c, ["who", "is", ...own], path, problems, `a clue ${is}`);
-    const who = checkWho(c.who, `${path}.who`, problems)
-      ? find(c.who as Who, start.people, all, `${path}.who`, problems)
-      : undefined;
-    if (place) {
-      if (c.place !== "last") int(c.place, `${path}.place`, problems, 1, n);
-      if (who !== undefined && problems.length === before)
-        out.push({ who, is, place: c.place as number | "last" });
-      return;
-    }
-    const of = checkWho(c.of, `${path}.of`, problems)
-      ? find(c.of as Who, start.people, all, `${path}.of`, problems)
-      : undefined;
-    if (who !== undefined && who === of) problems.push(`${path}.of: is the same as who`);
-    if (is === "apart") {
-      if (n < 3) problems.push(`${path}: no one stands between two in a line of ${n}`);
-      else int(c.between, `${path}.between`, problems, 1, Math.min(apartMost, n - 2));
-    }
-    if (who === undefined || of === undefined || problems.length > before) return;
-    if (is === "apart") out.push({ who, is, of, between: c.between as number });
-    else out.push({ who, is: is as "ahead", of });
+    const parts = readIf(c, path, problems, (part, at) => readClue(part, at, start, problems));
+    if (!parts) return;
+    if (parts.when && sameClue(parts.when, parts.clue, start.slots.length))
+      problems.push(`${path}.then: says the same as if, so the clue tells nothing`);
+    out.push(parts);
   });
   return out;
 }
@@ -763,8 +801,8 @@ function check(question: unknown, givens: unknown, scene: LineScene | undefined)
   return problems;
 }
 
-/** keeps tells whether an order keeps a clue. */
-function keeps(line: readonly number[], clue: ReadClue): boolean {
+/** keeps tells whether an order keeps a plain clue. */
+function keeps(line: readonly number[], clue: PlainClue): boolean {
   const at = line.indexOf(clue.who);
   if ("place" in clue) {
     const place = clue.place === "last" ? line.length - 1 : clue.place - 1;
@@ -885,7 +923,8 @@ function solve(scene: LineScene | undefined, question: OrderQuestion, givens: Or
   for (const fill of permutations(r.start.fills)) {
     let k = 0;
     const start = r.start.slots.map((s) => s ?? fill[k++]!);
-    if (!r.clues.every((c) => keeps(start, c))) continue;
+    if (!r.clues.every(({ when, clue }) => (when && !keeps(start, when)) || keeps(start, clue)))
+      continue;
     const line = happen(start, r.events);
     if (!line) continue;
     fitting++;

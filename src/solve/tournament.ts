@@ -13,11 +13,21 @@ import type { Obj, Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
+import {
+  checkTold,
+  isToldAlone,
+  isToldAsk,
+  solveTold,
+  type ToldQuestion,
+  type TournamentGivens,
+} from "./tournament-told.ts";
 
 /**
- * The questions about a round robin; none takes givens. Every question but `games` and
- * `games-left` is answered over every way of filling the
- * empty cells that keeps the points and goals the table shows: at most three outcomes to each of
+ * The questions about a tournament: of the table of a round robin, which take no givens, and of
+ * what a statement tells with no table, by its givens.
+ *
+ * Of a table, every question but `games` and `games-left` is answered over every way of filling
+ * the empty cells that keeps the points and goals the table shows: at most three outcomes to each of
  * ten games left out, 59 049 tables, or a hundred scores, up to nine goals a side, to each of two.
  *
  * - `result`: the game of the cell marked "?", from the side of its row, as the table shows its
@@ -35,14 +45,43 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   plays each other team once and an empty cell is a game not played yet; without it they say
  *   "played", and the empty cells are games left out.
  * - `total`: the points of all the teams together, a number.
+ * - `draws-from-points`: how many games were drawn, a number, whatever the rule. It reads the teams,
+ *   every cell, and the points and goals shown; a team's points may be null. Refused: a "?"
+ *   anywhere, and a table still `playing`.
  * - `winner`: the label of the team with the most points, a text; the labels of all those that
  *   share the most, as words list them, "A and C".
  *
  * A question that the ways of filling answer differently is not proved, and names what they
  * answer.
+ *
+ * With no table, by the givens, which are refused beside a table; each two teams meet once, or
+ * twice with `twice` true:
+ *
+ * - `total`: the points of all the teams together, a number. Givens `teams`, 2 to 20; `rule`,
+ *   "3-1-0" or "2-1-0"; `draws`, how many matches were drawn, 0 to the number of matches, which
+ *   "2-1-0" may leave out, for every match gives 2 points there; and `twice`.
+ * - `draws-from-points`: how many matches were drawn, a number: three points a match, less one for
+ *   each draw. Givens `teams`, 2 to 20; `rule`, "3-1-0" alone; `points`, those of all the teams
+ *   together, 0 to 10 000; and `twice`. It has no answer where the points are more than 3 or fewer
+ *   than 2 a match.
+ * - `knock-out`: how many matches are played until one team is left, each match sending its loser
+ *   out, a number; or with `of` "rounds" ("games" when left out) how many rounds, where in each
+ *   round the teams left meet in twos and one with no partner waits. It never reads a table. Givens
+ *   `teams`, 2 to 1000; or `groups`, the teams in each of 2 to 8 groups, 3 to 8 a group, which play
+ *   each other once within it, and `on`, how many of each group go on to the knock-out, 1 or more
+ *   and below the smallest group: the matches of the groups count too. `third` true adds a match
+ *   for the third place. Refused: "rounds" beside groups or third, and third where fewer than 4
+ *   teams are in the knock-out.
+ * - `points-for-place`: from how many points on a team is among the first `place` teams, a number,
+ *   `place` 1 to the teams less one. With `sure` true it is the least number of points with which,
+ *   in every table, fewer than `place` other teams have as many points or more; with `sure` false,
+ *   the least with which that is so in some table. Both members are needed. It never reads a table;
+ *   it tries every one, at most 59 049. Givens `teams`, 3 to 5, and `rule`, "3-1-0" or "2-1-0".
  */
 export type TournamentQuestion =
-  | { ask: "result" | "games" | "games-left" | "total" | "winner" }
+  | { ask: "result" | "games" | "games-left" | "total" | "winner" | "draws-from-points" }
+  | { ask: "knock-out"; of?: "games" | "rounds" }
+  | { ask: "points-for-place"; place: number; sure: boolean }
   | { ask: "points" | "most" | "fewest"; of?: number | string };
 
 const members = {
@@ -54,6 +93,9 @@ const members = {
   "games-left": [],
   total: [],
   winner: [],
+  "draws-from-points": [],
+  "knock-out": ["of"],
+  "points-for-place": ["place", "sure"],
 } as const;
 
 const tableIn = (s: TournamentScene): Table => tableOf(s as unknown as Obj, [])!;
@@ -77,17 +119,31 @@ function checkLeft(s: TournamentScene, t: Table, problems: Problems): void {
     problems.push("cells: games-left needs some games shown, and every cell is empty; ask games");
 }
 
+/** checkDraws refuses a table that asks something, or whose games are not all played. */
+function checkDraws(s: TournamentScene, t: Table, problems: Problems): void {
+  if (t.asked)
+    problems.push('question.ask: draws-from-points reads no "?"; leave what is not shown null');
+  if (s.playing)
+    problems.push("playing: draws-from-points counts the draws of a tournament that is over");
+}
+
 function check(question: unknown, givens: unknown, scene: TournamentScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
-  noGivens(givens, problems);
+  if (isToldAsk(ask) && !(scene && !isToldAlone(ask))) {
+    if (scene) problems.push(`scene: ${ask} reads no table; the statement tells it all`);
+    checkTold(ask, q, givens, problems);
+    return problems;
+  }
+  noGivens(givens, problems, "a task with a table");
   if (!scene) {
     sceneless(ask, "a round-robin table", problems);
     return problems;
   }
   const t = tableIn(scene);
+  if (ask === "draws-from-points") checkDraws(scene, t, problems);
   if (ask === "games-left") checkLeft(scene, t, problems);
   else if (ask !== "games" && t.erased.length > erasedMost(t.show))
     problems.push(
@@ -135,6 +191,10 @@ function answerIn(t: Table, question: TournamentQuestion, filled: Filled): Value
       for (let i = 0; i < t.n; i++) sum += pointsOf(t, filled, i);
       return { number: sum };
     }
+    case "draws-from-points":
+      return {
+        number: filled.flatMap((row, i) => row.filter((g, j) => j > i && g.outcome === "D")).length,
+      };
     case "winner": {
       const points = t.labels.map((_, i) => pointsOf(t, filled, i));
       const top = Math.max(...points);
@@ -147,8 +207,13 @@ function answerIn(t: Table, question: TournamentQuestion, filled: Filled): Value
   }
 }
 
-function solve(scene: TournamentScene | undefined, question: TournamentQuestion): Proof {
-  if (!scene) return noScene;
+function solve(
+  scene: TournamentScene | undefined,
+  question: TournamentQuestion,
+  givens: TournamentGivens = {},
+): Proof {
+  if (!scene)
+    return isToldAsk(question.ask) ? solveTold(question as ToldQuestion, givens) : noScene;
   const t = tableIn(scene);
   const all = facts(scene);
   const asked =
@@ -191,8 +256,8 @@ function solve(scene: TournamentScene | undefined, question: TournamentQuestion)
   );
 }
 
-/** tournamentSolver answers the questions of TournamentQuestion about round-robin tables. */
-export const tournamentSolver: Solver<TournamentScene, TournamentQuestion> = {
+/** tournamentSolver answers the questions of TournamentQuestion about tournaments, by a table or told. */
+export const tournamentSolver: Solver<TournamentScene, TournamentQuestion, TournamentGivens> = {
   name: "tournament",
   kinds: ["tournament"],
   questions: Object.keys(members),

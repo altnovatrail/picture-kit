@@ -1277,5 +1277,16 @@
         "rows": 1
       }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "items": [{ "thing": { "ball": "blue" }, "count": 17 }] },
+      { "holder": "box", "items": [] },
+      { "holder": "box", "items": [] },
+      { "holder": "box", "items": [] },
+      { "holder": "box", "items": [] },
+      { "holder": "box", "items": [] }
+    ]
   }
 ]

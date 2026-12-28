@@ -1,9 +1,9 @@
-import type { GroupsScene } from "../kinds/groups.ts";
-import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
+import { type GroupsScene, isEmpty, mostEmpty } from "../kinds/groups.ts";
+import { int, isObj, largestNumber, list, type Obj, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, isColor } from "../style.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { askOf, groupsFacts, sceneless } from "./question.ts";
 
 /** A thing of the container and how many of it are wanted, 1 to 24. */
 export type Wanted = { thing: Thing; count: number };
@@ -16,13 +16,19 @@ export type Wanted = { thing: Thing; count: number };
  * with its count, for sure-set; of, the colour of the pair as {"ball":
  * "black"}, no label, for sure-pair, any colour when it is left out; kinds,
  * how many different things are wanted, 2 to as many as the container has
- * items, for sure-kinds.
+ * items, for sure-kinds. The givens of things shared out among boxes: things, how many there are, 2
+ * to 10 000, for boxes-for from 3; boxes, how many boxes, 2 to 10 000; together, how many one box is
+ * to hold, 2 to 100. And for count-from-sure things, 2 to 10 000, k, and take, from k to things.
  */
 export type PigeonholeGivens = {
   k?: number;
   of?: Thing | Thing[];
   want?: Wanted[];
   kinds?: number;
+  things?: number;
+  boxes?: number;
+  together?: number;
+  take?: number;
 };
 
 /**
@@ -53,9 +59,38 @@ export type PigeonholeGivens = {
  * never sure, however many are taken: its answer is the text "never", a
  * definite answer, which an option {"text": "never"} names and "it cannot be
  * told" does not.
+ *
+ * Four more questions, each with no members and a number for an answer. The first three are of things
+ * shared out among boxes in any way, a box empty too: what is sure of some box, however they lie.
+ *
+ * - `sure-in-one`: the most things that some box is sure to hold, things / boxes rounded up. Givens
+ *   things and boxes, both, and no scene; or no givens and a scene of groups: one group with no
+ *   holder, whose things are of one kind, and 2 to 12 empty holders of one sort, the boxes. Every
+ *   group is read. Refused: things not more than boxes; a given beside a scene; any other scene.
+ *   37 things in 6 boxes: 7; 36 in 9: 4.
+ * - `things-for`: the fewest things that make it sure that some box holds givens.together,
+ *   boxes × (together - 1) + 1. Givens boxes and together, both, and no scene; or together alone and
+ *   a scene of groups of 2 to 12 empty holders of one sort and nothing else, every one read. Refused:
+ *   an answer above 10 000; boxes beside a scene; any other scene. 12 boxes, 3 together: 25.
+ * - `boxes-for`: the most boxes for which givens.things, however they are shared out among them, are
+ *   sure to put givens.together in some box, (things - 1) / (together - 1) rounded down. It reads no
+ *   scene and refuses one. Refused: an answer below 2. 40 things, 6 together: 7.
+ * - `count-from-sure`: of givens.things things in a container, how many are of one kind, when
+ *   givens.take is the fewest to take, without looking, to be sure of givens.k of that kind,
+ *   things - take + k. It reads no scene and refuses one. Refused: a take below k or above things.
+ *   30 things, 12 to take, k 1: 19.
  */
 export type PigeonholeQuestion = {
-  ask: "sure-k-of" | "sure-one-of-each" | "sure-set" | "sure-pair" | "sure-kinds";
+  ask:
+    | "sure-k-of"
+    | "sure-one-of-each"
+    | "sure-set"
+    | "sure-pair"
+    | "sure-kinds"
+    | "sure-in-one"
+    | "things-for"
+    | "boxes-for"
+    | "count-from-sure";
 };
 
 const members = {
@@ -64,6 +99,10 @@ const members = {
   "sure-set": [],
   "sure-pair": [],
   "sure-kinds": [],
+  "sure-in-one": [],
+  "things-for": [],
+  "boxes-for": [],
+  "count-from-sure": [],
 } as const;
 
 /** The givens each question takes. */
@@ -73,7 +112,20 @@ const takes: Record<PigeonholeQuestion["ask"], readonly string[]> = {
   "sure-set": ["want"],
   "sure-pair": ["of"],
   "sure-kinds": ["kinds"],
+  "sure-in-one": ["things", "boxes"],
+  "things-for": ["boxes", "together"],
+  "boxes-for": ["things", "together"],
+  "count-from-sure": ["things", "take", "k"],
 };
+
+/** The questions of things shared out among boxes, and count-from-sure: those that need no scene. */
+const sharing = ["sure-in-one", "things-for", "boxes-for", "count-from-sure"] as const;
+type Sharing = (typeof sharing)[number];
+const isSharing = (ask: PigeonholeQuestion["ask"]): ask is Sharing =>
+  (sharing as readonly string[]).includes(ask);
+/** The most things of one box, and the most alike, that a question wants. */
+const togetherMost = 100;
+const alikeMost = 24;
 
 type Pile = { thing: Thing; count: number };
 
@@ -124,6 +176,94 @@ function checkPair(piles: readonly Pile[] | undefined, of: unknown, problems: Pr
     problems.push(`givens.of: the container holds no ${colors[of.ball].word} balls`);
 }
 
+/** boxesOf reads the empty holders of a scene and its loose things: how many of each. */
+const boxesOf = (scene: GroupsScene) => ({
+  boxes: scene.groups.filter(isEmpty).length,
+  things: sumOf(scene.groups.flatMap((g) => g.items.map((item) => item.count))),
+});
+
+/** checkBoxes refuses a scene that is not the empty boxes, with the things to share beside them or without. */
+function checkBoxes(scene: GroupsScene, ask: "sure-in-one" | "things-for", problems: Problems) {
+  const boxes = `2 to ${mostEmpty} empty holders of one sort`;
+  const others = scene.groups.flatMap((g, i) => (isEmpty(g) ? [] : [i]));
+  if (others.length === scene.groups.length)
+    problems.push(`groups: ${ask} reads the boxes, ${boxes}, and the scene has none`);
+  if (ask === "things-for") {
+    if (others.length > 0 && others.length < scene.groups.length)
+      problems.push(`groups[${others[0]}]: things-for reads ${boxes} and nothing else`);
+    return;
+  }
+  if (others.length === 0)
+    problems.push("groups: sure-in-one reads the things too, a group with no holder");
+  if (others.length !== 1) return;
+  const { holder, items } = scene.groups[others[0]!]!;
+  if ((holder ?? "none") !== "none")
+    problems.push(`groups[${others[0]}].holder: the things to share stand with no holder`);
+  const other = items.findIndex((item) => !sameThing(item.thing, items[0]!.thing));
+  if (other > 0)
+    problems.push(
+      `groups[${others[0]}].items[${other}].thing: the things to share are of one kind`,
+    );
+}
+
+/** answerOf works out a question of things shared out; what checkSharing refuses it does not see. */
+function answerOf(ask: Sharing, g: PigeonholeGivens, scene: GroupsScene | undefined): number {
+  const seen = scene && boxesOf(scene);
+  const things = g.things ?? seen?.things ?? 0;
+  const boxes = g.boxes ?? seen?.boxes ?? 0;
+  if (ask === "sure-in-one") return Math.ceil(things / boxes);
+  if (ask === "things-for") return boxes * (g.together! - 1) + 1;
+  if (ask === "boxes-for") return Math.floor((things - 1) / (g.together! - 1));
+  return things - g.take! + g.k!;
+}
+
+/** checkSharing reads the givens of a question of things shared out, and its scene, where it takes one. */
+function checkSharing(
+  ask: Sharing,
+  g: Obj,
+  scene: GroupsScene | undefined,
+  problems: Problems,
+): void {
+  const before = problems.length;
+  if (scene && (ask === "boxes-for" || ask === "count-from-sure"))
+    problems.push(`scene: ${ask} reads no scene; the statement tells the numbers`);
+  else if (scene) checkBoxes(scene, ask as "sure-in-one" | "things-for", problems);
+  const drawn = scene !== undefined;
+  for (const name of ["things", "boxes"] as const) {
+    if (!takes[ask].includes(name)) continue;
+    if (!drawn || ask === "boxes-for" || ask === "count-from-sure")
+      int(g[name], `givens.${name}`, problems, ask === "boxes-for" ? 3 : 2, largestNumber);
+    else if (g[name] !== undefined)
+      problems.push(`givens.${name}: the scene shows the ${name}; leave the number out`);
+  }
+  if (takes[ask].includes("together"))
+    int(g.together, "givens.together", problems, 2, togetherMost);
+  if (ask === "count-from-sure") {
+    const k = int(g.k, "givens.k", problems, 1, alikeMost);
+    int(g.take, "givens.take", problems, 1, largestNumber);
+    if (problems.length > before) return;
+    const [take, things] = [g.take as number, g.things as number];
+    if (take < k) problems.push(`givens.take: ${take} things never hold ${k} alike`);
+    if (take > things)
+      problems.push(`givens.take: the container holds ${things}, fewer than ${take}`);
+    return;
+  }
+  if (problems.length > before) return;
+  const answer = answerOf(ask, g, scene);
+  if (ask === "sure-in-one" && answer < 2)
+    problems.push(
+      scene
+        ? "groups: there are no more things than boxes, so no box is sure to hold two"
+        : "givens.things: must be more than givens.boxes, or no box is sure to hold two",
+    );
+  if (ask === "things-for" && answer > largestNumber)
+    problems.push(`givens.together: it takes ${answer} things, more than ${largestNumber}`);
+  if (ask === "boxes-for" && answer < 2)
+    problems.push(
+      `givens.together: even in two boxes ${g.things} things may lie with fewer than ${g.together} in each`,
+    );
+}
+
 function check(question: unknown, givens: unknown, scene: GroupsScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -135,6 +275,10 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   }
   const g: Obj = givens ?? {};
   only(g, takes[ask], "givens", problems, `the givens of ${ask}`);
+  if (isSharing(ask)) {
+    checkSharing(ask, g, scene, problems);
+    return problems;
+  }
   const before = problems.length;
   if (!scene) sceneless(ask, "the container, a scene of groups drawn or hidden", problems);
   else {
@@ -159,7 +303,7 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
       problems.push(`${path}: the container holds no ${wordOf(t as Thing, 2)}`);
   };
   if (ask === "sure-k-of") {
-    int(g.k, "givens.k", problems, 1, 24);
+    int(g.k, "givens.k", problems, 1, alikeMost);
     if (g.of !== undefined) inside(g.of, "givens.of");
   } else if (ask === "sure-one-of-each" && g.of !== undefined)
     list(g.of, "givens.of", problems, 1, 4).forEach((t, i) => {
@@ -176,7 +320,7 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
       only(w, ["thing", "count"], path, problems, "a thing wanted");
       const before = problems.length;
       inside(w.thing, `${path}.thing`);
-      int(w.count, `${path}.count`, problems, 1, 24);
+      int(w.count, `${path}.count`, problems, 1, alikeMost);
       if (problems.length > before) return;
       const first = want.findIndex(
         (o) => isObj(o) && sameThing(o.thing as Thing, w.thing as Thing),
@@ -197,6 +341,10 @@ function solve(
   question: PigeonholeQuestion,
   givens: PigeonholeGivens,
 ): Proof {
+  if (isSharing(question.ask)) {
+    const reads = scene?.groups.map((_, i) => `groups[${i}]`) ?? [];
+    return solved({ number: answerOf(question.ask, givens ?? {}, scene) }, reads);
+  }
   if (!scene) return noScene;
   const piles = pilesOf(scene);
   const reads = piles.map((_, j) => `groups[0].items[${j}]`);
@@ -240,20 +388,15 @@ function solve(
   return solved({ number: total - fewest + 1 }, reads);
 }
 
-/** The facts of the container are its items, each a thing and its count. */
-function facts(scene: GroupsScene): string[] {
-  return scene.groups.flatMap((g, i) => g.items.map((_, j) => `groups[${i}].items[${j}]`));
-}
-
 /**
- * pigeonholeSolver finds what one is sure to get from a container: the
- * questions of PigeonholeQuestion.
+ * pigeonholeSolver finds what one is sure to get from a container, or to find in some box when
+ * things are shared out: the questions of PigeonholeQuestion.
  */
 export const pigeonholeSolver: Solver<GroupsScene, PigeonholeQuestion, PigeonholeGivens> = {
   name: "pigeonhole",
   kinds: ["groups"],
   questions: Object.keys(members),
   check,
-  facts,
+  facts: groupsFacts,
   solve,
 };

@@ -3,6 +3,7 @@ import { tiltOf } from "../kinds/balance.ts";
 import { equation, fixedBy, type Rat, rat, reduce, sayRat, sign, sub } from "../kinds/exact.ts";
 import { int, isObj, largestNumber, list, oneOf, only, type Problems, wholeOf } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import { type BagsGivens, type BagsQuestion, checkBags, solveBags } from "./balance-bags.ts";
 import {
   checkOdd,
   isOdd,
@@ -35,17 +36,21 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   they weigh than those; a number, in whole grams, or in whole kilograms
  *   where unit is "kg". It searches no weights and takes no givens: it reads
  *   the weights on the pans, each written "200 g" or "1 kg" — a whole number
- *   from 1 to 10 000, a space, and g or kg —, takes every level balance as an
+ *   from 1 to 10 000, a space, and g or kg —, or every one of them as the
+ *   number alone, "50", for prices, points or lengths, and then the answer is
+ *   the bare number and `unit` is refused; it takes every level balance as an
  *   equation, things alike weighing the same, and solves them exactly, for
  *   any number of different things. The other weights need not be whole.
  *   Nothing is proved when no weights above 0 agree with every balance, when
  *   the level balances leave the answer open or do not settle by how much a
  *   tipped one tips, or when the answer is not whole or not above 0. Refused:
- *   a weight written another way; an empty place or a second "?" on the pans;
+ *   a weight written another way; a bare weight beside one with a unit; an
+ *   empty place or a second "?" on the pans;
  *   a thing or a weight in `of` or `than` that is on no balance, as the pan
  *   writes it: "1000 g" is not "1 kg".
  *
- * The solver answers the questions of OddQuestion too, of one different thing among things alike.
+ * The solver answers the questions of OddQuestion too, of one different thing among things alike,
+ * and that of BagsQuestion, of the bag of false coins.
  */
 export type Question =
   | { ask: "heaviest" }
@@ -134,14 +139,36 @@ function same<T>(values: T[], key: (v: T) => string): Answer {
   return { proved: false, candidates: [...seen.values()] as (Thing | number)[] };
 }
 
-/** gramsOf reads a weight as a pan writes it, "200 g" or "1 kg", in grams. */
+/** isBare tells whether a weight is written as the number alone, "50". */
+const isBare = (written: string) => /^\d+$/.test(written);
+
+/** gramsOf reads a weight as a pan writes it, "200 g" or "1 kg", in grams, and "50" as the number. */
 function gramsOf(written: string): number | undefined {
-  const m = /^([1-9]\d*) (k?g)$/.exec(written);
+  const m = /^([1-9]\d*)(?: (k?g))?$/.exec(written);
   const grams = m ? wholeOf(m[1]!) : undefined;
   return grams === undefined ? undefined : grams * (m![2] === "kg" ? 1000 : 1);
 }
 
-/** Sum is what things weigh together: the weights among them in grams, and the others by name. */
+/** weightsOn lists the weights on a scene's pans, each with the path a problem names it by. */
+function weightsOn(scene: BalanceScene): { written: string; path: string }[] {
+  return scene.scales.flatMap((s, i) =>
+    (["left", "right"] as const).flatMap((side) =>
+      s[side].flatMap((t, j) =>
+        typeof t === "object" && "weight" in t
+          ? [{ written: t.weight, path: `scales[${i}].${side}[${j}].weight` }]
+          : [],
+      ),
+    ),
+  );
+}
+
+/** bareIn tells whether a scene writes its weights as numbers alone: as its first one is written. */
+function bareIn(scene: BalanceScene): boolean {
+  const [first] = weightsOn(scene);
+  return first !== undefined && isBare(first.written);
+}
+
+/** Sum is what things weigh together: the weights among them in grams, or bare, and the others by name. */
 type Sum = { grams: number; things: [string, Rat][] };
 
 /** sumOf adds up plus and takes minus away. */
@@ -216,9 +243,15 @@ function agree(scene: BalanceScene): boolean {
 function weightOf(scene: BalanceScene, q: Extract<Question, { ask: "weight-of" }>) {
   // The solver's check refuses such a weight; solve is called without it too.
   const pans = scene.scales.flatMap((s) => [...s.left, ...s.right]);
+  const bare = bareIn(scene);
   for (const t of [...pans, ...q.of, ...(q.than ?? [])])
-    if (typeof t === "object" && "weight" in t && gramsOf(t.weight) === undefined)
-      return `the weight "${t.weight}" is not written as "200 g" or "1 kg"`;
+    if (
+      typeof t === "object" &&
+      "weight" in t &&
+      (gramsOf(t.weight) === undefined || isBare(t.weight) !== bare)
+    )
+      return `the weight "${t.weight}" is not written as ${bare ? '"50"' : '"200 g" or "1 kg"'}`;
+  if (bare && q.unit !== undefined) return "the weights are bare numbers and have no unit";
   if (!agree(scene)) return "no weights above 0 agree with every balance";
   const level = scene.scales.filter((s) => s.tilt === "level");
   const names = thingsOf(scene).map((t) => thingKey(t));
@@ -240,7 +273,7 @@ function weightOf(scene: BalanceScene, q: Extract<Question, { ask: "weight-of" }
   const unit = q.unit ?? "g";
   const answer = unit === "kg" ? rat(grams.n, grams.d * 1000n) : grams;
   if (answer.d !== 1n || sign(answer) <= 0)
-    return `the answer is ${sayRat(answer)} ${unit}, no whole number above 0`;
+    return `the answer is ${sayRat(answer)}${bare ? "" : ` ${unit}`}, no whole number above 0`;
   return Number(answer.n);
 }
 
@@ -303,6 +336,7 @@ const asks = {
   heavier: ["a", "b"],
   "weight-of": ["of", "than", "unit"],
   ...oddAsks,
+  "false-bag": [],
 } as const;
 
 /** The reasons solve gives in place of candidates, when no value stands for them. */
@@ -315,6 +349,12 @@ const reasons = new Set([
 /** checkPans refuses what weight-of cannot read on the pans. */
 function checkPans(scene: BalanceScene, problems: Problems): void {
   let asked = 0;
+  const weights = weightsOn(scene).filter(({ written }) => gramsOf(written) !== undefined);
+  const other = weights.find(({ written }) => isBare(written) !== isBare(weights[0]!.written));
+  if (other)
+    problems.push(
+      `${other.path}: "${other.written}" beside "${weights[0]!.written}"; every weight of a scene has a unit, or none has`,
+    );
   scene.scales.forEach((s, i) => {
     for (const side of ["left", "right"] as const)
       s[side].forEach((t, j) => {
@@ -322,7 +362,7 @@ function checkPans(scene: BalanceScene, problems: Problems): void {
         const path = `scales[${i}].${side}[${j}]`;
         if ("weight" in t && gramsOf(t.weight) === undefined)
           problems.push(
-            `${path}.weight: weight-of reads a whole number from 1 to ${largestNumber}, a space, and g or kg, as "200 g"`,
+            `${path}.weight: weight-of reads a whole number from 1 to ${largestNumber}, a space, and g or kg, as "200 g", or in every weight the number alone, as "50"`,
           );
         if ("empty" in t) problems.push(`${path}: weight-of reads no empty place on a pan`);
         if ("ask" in t && ++asked === 2)
@@ -337,7 +377,11 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
   if (read) {
     const { q, ask } = read;
     if (isOdd(ask)) {
-      checkOdd(ask, givens, scene, problems);
+      checkOdd(ask, q, givens, scene, problems);
+      return problems;
+    }
+    if (ask === "false-bag") {
+      checkBags(givens, scene, problems);
       return problems;
     }
     if (ask === "weighs") int(q.weight, "question.weight", problems, 1, largestNumber);
@@ -355,7 +399,11 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
           named.push([t, `question.${name}[${i}]`]);
         });
       }
-      if (q.unit !== undefined) oneOf(q.unit, ["g", "kg"], "question.unit", problems);
+      if (q.unit !== undefined) {
+        oneOf(q.unit, ["g", "kg"], "question.unit", problems);
+        if (scene && bareIn(scene))
+          problems.push("question.unit: the weights are bare numbers, and so is the answer");
+      }
       if (scene) checkPans(scene, problems);
     }
     if (ask === "heavier") named.push([q.a, "question.a"], [q.b, "question.b"]);
@@ -404,12 +452,12 @@ function valueFor(question: Question, v: Thing | number | string): Value {
  * each other, a weight nothing may have — or a number of things that is not
  * whole, the proof has no candidates, so no option matches it; nor has one of
  * weight-of, whose why says what is missing. The questions of one different thing are solveOdd's,
- * and three of them need no scene.
+ * and three of them need no scene; false-bag is solveBags', and takes none.
  */
 export const balanceSolver: Solver<
   BalanceScene,
-  Question | OddQuestion,
-  Givens | OddGivens | undefined
+  Question | OddQuestion | BagsQuestion,
+  Givens | OddGivens | BagsGivens | undefined
 > = {
   name: "balance",
   kinds: ["balance"],
@@ -418,6 +466,7 @@ export const balanceSolver: Solver<
   facts: (scene) => scene.scales.map((_, i) => `scales[${i}]`),
   solve(scene, asked, given) {
     if (isOdd(asked.ask)) return solveOdd(scene, asked as OddQuestion, given as OddGivens);
+    if (asked.ask === "false-bag") return solveBags(given as BagsGivens);
     if (!scene) return noScene;
     const question = asked as Question;
     const givens = given as Givens | undefined;

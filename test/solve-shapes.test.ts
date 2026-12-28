@@ -127,7 +127,7 @@ test("a question the rows cannot answer is refused with its path", () => {
     'rows[3]: value asks the number of one shape, as "triangle = ?"',
   ]);
   assert.deepEqual(refused(gallery[1], { ask: "row-value" }), [
-    'rows[2]: row-value asks the total of shapes joined by +, as "circle + triangle = ?"',
+    'rows[2]: row-value asks the total of shapes joined by +, as "circle + triangle = ?", or of a number times a shape',
   ]);
   const marked = rows(
     [{ ...triangle, label: "4" }, plus, triangle, eq, N(8)],
@@ -238,4 +238,159 @@ test("the examples of the topic shape-sums prove their keys under every order of
   for (const task of gallerys)
     for (const turned of turns({ solver: "shapes", ...task }))
       assert.deepEqual(checkTask(turned), []);
+});
+
+/** L is a row of letters and numbers as it reads, "3 × x + y = 62". */
+const L = (row: string) =>
+  row
+    .split(" ")
+    .map((word) => (/^[-+×=<>]$/.test(word) ? { op: word } : word === "?" ? asked : N(word)));
+const lettered = (...all: string[]) => rows(...all.map(L));
+
+test("a letter stands for a number, the same in every row", () => {
+  assert.deepEqual(ask(lettered("3 × x + y = 62", "x + y = 28", "y = ?"), { ask: "value" }), {
+    proved: true,
+    answer: { number: 11 },
+    reads: ["rows[0]", "rows[1]", "rows[2]"],
+  });
+  const ring = lettered("x + y = 30", "y + n = 50", "x + n = 40", "x + y + n = ?");
+  assert.deepEqual(answer(ring, { ask: "row-value" }), { number: 60 });
+  const four = lettered("x = 7", "y = 2 × x", "n - y = 5", "k = n × 3 - 1", "k + 2 × y = ?");
+  assert.deepEqual(answer(four, { ask: "row-value" }), { number: 84 });
+  assert.deepEqual(answer(lettered("x = 5000", "4 × x = y", "y = ?"), { ask: "value" }), {
+    number: 20000,
+  });
+});
+
+test("letters are proved by the equations alone, and the rows left open give candidates", () => {
+  const open = ask(lettered("x + y = 5", "x = ?"), { ask: "value" });
+  assert.deepEqual(!open.proved && open.candidates, numbers(1, 2, 3, 4));
+  assert.equal(!open.proved && open.why, "the rows allow each of 1, 2, 3, 4 for the letter asked");
+  // From 1 the two numbers are sure, but a child may try 0.
+  assert.equal(
+    answer(lettered("x + y = 2", "x = ?"), { ask: "value" }),
+    "the equations alone do not fix every letter",
+  );
+  assert.equal(
+    answer(lettered("2 × x = 8", "y + n = 7", "x = ?"), { ask: "value" }),
+    "the rows leave the letter y more than one number",
+  );
+  assert.equal(
+    answer(lettered("2 × x = 7", "x = ?"), { ask: "value" }),
+    "no whole numbers for the letters make every row hold",
+  );
+  assert.equal(
+    answer(lettered("x = 3", "y = 5", "x > y", "x + y = ?"), { ask: "row-value" }),
+    "no whole numbers for the letters make every row hold",
+  );
+  assert.deepEqual(answer(lettered("x = 3", "y = 5", "x < y", "x + y = ?"), { ask: "row-value" }), {
+    number: 8,
+  });
+});
+
+test("another letter, a letter beside a shape and a letter times a letter are refused", () => {
+  assert.deepEqual(refused(lettered("a + x = 5", "x = ?"), { ask: "value" }), [
+    "rows[0].items[0]: a is no letter value reads; a number's letter is x, y, n or k",
+  ]);
+  const mixed = rows([triangle, plus, N("x"), eq, N(8)], [N("x"), eq, asked]);
+  assert.deepEqual(refused(mixed, { ask: "value" }), [
+    "rows[0].items[0]: a shape beside a letter; name every number by a shape, or every one by a letter",
+  ]);
+  assert.deepEqual(refused(lettered("x × y = 12", "x = ?"), { ask: "value" }), [
+    "rows[0]: value reads no letter times a letter",
+  ]);
+  assert.deepEqual(refused(lettered("x + y = 12", "x × y = ?"), { ask: "row-value" }), [
+    'rows[1]: row-value asks the total of shapes joined by +, as "circle + triangle = ?", or of a number times a shape',
+  ]);
+});
+
+test("row-value is proved when the equations fix the row though a shape stays open", () => {
+  const heart = P("heart", "pink");
+  const chain = rows(
+    [triangle, plus, circle, eq, N(30)],
+    [circle, plus, square, eq, N(40)],
+    [square, plus, heart, eq, N(50)],
+    [triangle, plus, heart, eq, asked],
+  );
+  assert.deepEqual(answer(chain, { ask: "row-value" }), { number: 40 });
+  const times = { op: "×" };
+  const twice = rows(
+    [triangle, plus, circle, eq, N(300)],
+    [N(2), times, triangle, plus, N(2), times, circle, eq, asked],
+  );
+  assert.deepEqual(answer(twice, { ask: "row-value" }), { number: 600 });
+  // The difference is known, but the triangle is over every number the rows show.
+  const over = rows(
+    [triangle, eq, circle, plus, N(100)],
+    [circle, plus, square, eq, N(50)],
+    [triangle, plus, square, eq, asked],
+  );
+  assert.deepEqual(answer(over, { ask: "row-value" }), { number: 150 });
+  // The row is fixed, but no numbers from 1 make the others hold.
+  const none = rows(
+    [triangle, plus, circle, eq, N(1)],
+    [triangle, plus, circle, plus, N(4), eq, asked],
+  );
+  assert.equal(
+    answer(none, { ask: "row-value" }),
+    "no whole numbers for the shapes make every row hold",
+  );
+  // A single shape is asked, and another stays open: a row says what the task does not need.
+  const loose = rows([triangle, eq, N(8)], [circle, plus, square, eq, N(7)], [triangle, eq, asked]);
+  assert.equal(
+    answer(loose, { ask: "value" }),
+    "the rows leave the blue circle more than one number",
+  );
+});
+
+test("a proof of rows of sums is the one answer of every number tried", () => {
+  let x = 3;
+  const roll = (n: number) => {
+    x = (x * 48271) % 2147483647;
+    return x % n;
+  };
+  const seen = { proved: 0, open: 0, none: 0 };
+  const names = ["x", "y", "n"];
+  const top = 9;
+  for (let k = 0; k < 150; k++) {
+    const real = names.map(() => 1 + roll(5));
+    const count = 1 + roll(3);
+    const told = Array.from({ length: count }, () => {
+      // Room for ten items: no more than one number of the row stands twice.
+      const by = names.map(() => roll(2));
+      by[roll(3)]! += roll(2);
+      if (!by.some((b) => b > 0)) by[0] = 1;
+      const total = by.reduce((sum, b, i) => sum + b * real[i]!, 0) + (roll(12) === 0 ? 1 : 0);
+      return { by, total };
+    });
+    const want: number[] = [1, roll(2), roll(2)];
+    const say = (by: number[]) =>
+      by
+        .flatMap((b, i) => (b === 0 ? [] : [b === 1 ? names[i]! : `${b} × ${names[i]}`]))
+        .join(" + ");
+    const single = want[1] === 0 && want[2] === 0;
+    const scene = lettered(
+      ...told.map(({ by, total }) => `${say(by)} = ${total}`),
+      `${say(want)} = ?`,
+    );
+    const answers = new Set<number>();
+    for (let a = 1; a <= top; a++)
+      for (let b = 1; b <= top; b++)
+        for (let c = 1; c <= top; c++) {
+          const worth = (by: number[]) => by[0]! * a + by[1]! * b + by[2]! * c;
+          if (told.every(({ by, total }) => worth(by) === total)) answers.add(worth(want));
+        }
+    const proof = ask(scene, { ask: single ? "value" : "row-value" });
+    if (proof.proved) {
+      seen.proved++;
+      assert.deepEqual([...answers], [(proof.answer as { number: number }).number]);
+    } else if (answers.size === 0) {
+      seen.none++;
+      assert.deepEqual(proof.candidates, []);
+    } else {
+      seen.open++;
+      if (answers.size > 1) assert.ok(proof.candidates.length > 1, JSON.stringify(scene));
+    }
+  }
+  assert.ok(seen.proved > 20 && seen.open > 20 && seen.none > 3, JSON.stringify(seen));
 });

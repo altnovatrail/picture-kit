@@ -27,6 +27,7 @@ import {
   timesMost,
   turning,
 } from "./pattern-steps.ts";
+import { checkValue, solveValue } from "./pattern-value.ts";
 import {
   letters,
   noScene,
@@ -127,6 +128,29 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   empty places or without and no "?", and goes on by every rule of at-place,
  *   `times` and `turns` too. Refused where the row shows every number that is
  *   added; no answer where a number would be below 0 or the sum above 10 000.
+ *   In the place of upto the givens may tell `until`, the last number written,
+ *   0 to 10 000, so that the numbers are counted too: 11, 18, 25, 32 until 95
+ *   make 689. It is refused beside upto or turns, in a row that no step, and no
+ *   times, tells, and where the row does not come to it by place 1000, or
+ *   stands at it twice.
+ * - `signed-sum`: the value of the numbers of a row from its first place on,
+ *   some added and some taken away, a number: `signs`, 2 to 4 of "+" and "-",
+ *   the keyboard's minus, read again and again along the row, the first "+" and
+ *   one "-" at least. 60, 57, 54, 51 with "+-" until 3 make 30. Its givens are
+ *   one of `upto`, here 3 to 1000, and `until`, as row-sum has it;
+ *   it takes `turns`, with upto alone. It reads a line of style row of number
+ *   cards alone and goes on by every rule of row-sum. Refused: a "?", an empty
+ *   place, and a row that shows every number that is counted. No answer where
+ *   the value, counted from the left, falls below 0 at any place, where it ends
+ *   above 10 000, or where a number would be below 0 or above 10 000.
+ * - `long-value`: the value of a sum of products as the statement writes it, a
+ *   number up to 1 000 000. It reads no scene, and refuses one. Its givens:
+ *   `terms`, 1 to 12 products, each a list of 1 to 4 factors, whole numbers 1 to
+ *   10 000; `signs`, a list of "+" and "-", one for each term, the first "+",
+ *   which may be left out where all are "+". 37 × 64 + 37 × 37 - 37 is {"terms":
+ *   [[37, 64], [37, 37], [37]], "signs": ["+", "+", "-"]} and makes 3700.
+ *   Refused: one term of one factor. No answer where the value falls below 0 at
+ *   any term, or a term or the whole is above 1 000 000.
  * - `member-from-sum`: the number at `place` of a row with a steady step, from
  *   `sum`, the sum of all its `count` numbers, and either `step`, by which each
  *   is more than the one before, or `known`, {place, number}, one other number
@@ -154,9 +178,12 @@ export type PatternQuestion =
         | "missing-in-row"
         | "part-of-ring"
         | "place-of-number"
-        | "member-from-sum";
+        | "member-from-sum"
+        | "long-value";
     }
-  | { ask: "at-place" | "row-sum"; turns?: 2 }
+  | { ask: "at-place"; turns?: 2 }
+  | { ask: "row-sum"; turns?: 2 }
+  | { ask: "signed-sum"; signs: string; turns?: 2 }
   | { ask: "first-past"; tell: "place" | "number"; of?: "sum" }
   | { ask: "how-many-of"; of: Thing }
   | { ask: "place-of"; of: Thing; nth: number }
@@ -165,7 +192,8 @@ export type PatternQuestion =
 /**
  * What the statement tells besides the picture; which a question takes is in PatternQuestion:
  * at-place takes place and times; how-many-of length; place-of-number number and times; first-past
- * past and times; row-sum upto, from and times; member-from-sum count, sum, place, and step or known.
+ * past and times; row-sum upto or until, from and times; signed-sum upto or until;
+ * member-from-sum count, sum, place, and step or known; long-value terms and signs.
  */
 export type PatternGivens = {
   place?: number;
@@ -174,11 +202,14 @@ export type PatternGivens = {
   times?: number;
   past?: number;
   upto?: number;
+  until?: number;
   from?: number;
   count?: number;
   sum?: number;
   step?: number;
   known?: { place: number; number: number };
+  terms?: number[][];
+  signs?: ("+" | "-")[];
 };
 
 export type PatternScene = LineScene | NecklaceScene | TilesScene;
@@ -194,7 +225,9 @@ const members = {
   "place-of-number": [],
   "first-past": ["tell", "of"],
   "row-sum": ["turns"],
+  "signed-sum": ["signs", "turns"],
   "member-from-sum": [],
+  "long-value": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -208,8 +241,10 @@ const takes: Record<Ask, readonly string[]> = {
   "place-of": [],
   "place-of-number": ["number", "times"],
   "first-past": ["past", "times"],
-  "row-sum": ["upto", "from", "times"],
+  "row-sum": ["upto", "until", "from", "times"],
+  "signed-sum": ["upto", "until"],
   "member-from-sum": ["count", "sum", "place", "step", "known"],
+  "long-value": ["terms", "signs"],
 };
 
 /** The longest part that repeats, which the search for rules tries up to. */
@@ -222,8 +257,12 @@ const farthest = 10_000;
 const dotsMost = 20;
 /** The most copies place-of seeks. */
 const nthMost = 5000;
-/** The furthest place row-sum adds up to, and the fewest and the most numbers of member-from-sum. */
+/**
+ * The furthest place row-sum and signed-sum count up to, the nearest of signed-sum, and the fewest
+ * and the most numbers of member-from-sum.
+ */
 const uptoMost = 1000;
+const signedLeast = 3;
 const countLeast = 3;
 const countMost = 100;
 
@@ -689,16 +728,66 @@ function checkPast(scene: PatternScene, q: Obj, g: Obj, problems: Problems): voi
     );
 }
 
-/** checkSum reads a row for row-sum: at least one number that is added is not shown. */
-function checkSum(scene: PatternScene, q: Obj, g: Obj, problems: Problems): void {
-  const row = numberRow(scene, "row-sum", problems);
+/**
+ * placesOf gives the places from 1, up to the furthest of a sum, at which a row of number cards
+ * holds a number: those that show it, and those past them by the step, or the times told; undefined
+ * where neither tells the row.
+ */
+function placesOf(row: Row, number: number, times: number | undefined): number[] | undefined {
+  const known = numbersOf(row);
+  const at = stepOf(known, times);
+  if (!at) return undefined;
+  const shown = new Map<number, string | number>(known);
+  return Array.from({ length: uptoMost }, (_, i) => i + 1).filter(
+    (place) => (shown.get(place - 1) ?? at(place - 1)) === number,
+  );
+}
+
+/** checkEnd reads upto, or until, the last number of a sum, and gives its place, where one is told. */
+function checkEnd(ask: Ask, q: Obj, g: Obj, problems: Problems): void {
+  if (g.until === undefined || g.upto !== undefined) {
+    int(g.upto, "givens.upto", problems, ask === "signed-sum" ? signedLeast : 1, uptoMost);
+    if (g.until !== undefined)
+      problems.push("givens.until: givens.upto tells the last place; leave one of the two out");
+    return;
+  }
+  int(g.until, "givens.until", problems, 0, largestNumber);
+  if (q.turns !== undefined)
+    problems.push("givens.until: with turns the statement tells the last place, givens.upto");
+}
+
+/** checkSum reads a row for row-sum and signed-sum: at least one number that is counted is not shown. */
+function checkSum(scene: PatternScene, ask: Ask, q: Obj, g: Obj, problems: Problems): void {
+  const row = numberRow(scene, ask, problems);
   if (!row) return;
+  const before = problems.length;
+  const empty = row.places.find((p) => p.empty);
+  if (ask === "signed-sum" && empty)
+    problems.push(`${empty.path}: signed-sum reads a whole row; leave out the empty places`);
   checkRule(row, q, g, problems);
-  const upto = g.upto as number;
+  if (problems.length > before) return;
+  let upto = g.upto as number;
   const from = (g.from as number | undefined) ?? 1;
+  if (g.until !== undefined) {
+    const places = placesOf(row, g.until as number, g.times as number | undefined);
+    if (places?.length !== 1) {
+      const why = places
+        ? places.length === 0
+          ? `the row does not come to ${g.until} by place ${uptoMost}`
+          : `the row holds ${g.until} at places ${places.join(" and ")}`
+        : "the row shows no step, which counts its numbers; give upto";
+      problems.push(`givens.until: ${why}`);
+      return;
+    }
+    upto = places[0]!;
+    if (from >= upto) {
+      problems.push(`givens.from: must be below place ${upto}, where the row holds ${g.until}`);
+      return;
+    }
+  }
   if (upto <= row.places.length && !row.places.slice(from - 1, upto).some((p) => p.empty))
     problems.push(
-      `givens.upto: the row shows every number from place ${from} to place ${upto}, so the picture answers`,
+      `givens.${g.until === undefined ? "upto" : "until"}: the row shows every number from place ${from} to place ${upto}, so the picture answers`,
     );
 }
 
@@ -859,10 +948,22 @@ function check(
       problems.push('question.of: must be "sum", or left out for the numbers themselves');
     int(g.past, "givens.past", problems, 1, largestNumber);
   }
-  if (ask === "row-sum") {
-    const upto = int(g.upto, "givens.upto", problems, 1, uptoMost);
-    if (g.from !== undefined && int(g.from, "givens.from", problems, 1, uptoMost) >= upto)
+  if (ask === "row-sum" || ask === "signed-sum") {
+    checkEnd(ask, q, g, problems);
+    const from = g.from === undefined ? 0 : int(g.from, "givens.from", problems, 1, uptoMost);
+    if (g.from !== undefined && g.upto !== undefined && from >= (g.upto as number))
       problems.push("givens.from: must be below givens.upto");
+    if (
+      ask === "signed-sum" &&
+      !(typeof q.signs === "string" && /^\+[+-]{1,3}$/.test(q.signs) && q.signs.includes("-"))
+    )
+      problems.push(
+        'question.signs: must be 2 to 4 of "+" and "-", the first "+", with one "-" at least, as "+-"',
+      );
+  }
+  if (ask === "long-value") {
+    checkValue(g, scene !== undefined, problems);
+    return problems;
   }
   if (ask === "member-from-sum") {
     checkFromSum(g, scene, problems);
@@ -877,7 +978,7 @@ function check(
   else if (ask === "lands-on") checkLands(scene, problems);
   else if (ask === "place-of-number") checkNumber(scene, g, problems);
   else if (ask === "first-past") checkPast(scene, q, g, problems);
-  else if (ask === "row-sum") checkSum(scene, q, g, problems);
+  else if (ask === "row-sum" || ask === "signed-sum") checkSum(scene, ask, q, g, problems);
   else {
     const row = rowOf(scene, problems);
     if (row) {
@@ -900,7 +1001,7 @@ function featuresOf(
   row: Row,
   { ask, turns, times }: { ask: Ask; turns?: number | undefined; times?: number | undefined },
 ): Feature[] {
-  const bends = ask === "at-place" || ask === "row-sum";
+  const bends = ask === "at-place" || ask === "row-sum" || ask === "signed-sum";
   const far = bends || ask === "how-many-of" || ask === "place-of";
   const of = <T>(f: (c: never) => T) =>
     cells.map((c) => (c === undefined ? undefined : f(c as never)));
@@ -1102,15 +1203,33 @@ function solvePast(
   return unsolved(`no ${what} up to place ${farthest} is above ${g.past}`, reads);
 }
 
-/** solveSum adds up a row's numbers from one place to another, by each rule that tells them. */
-function solveSum(scene: PatternScene, question: { turns?: 2 }, g: PatternGivens): Proof {
+/** signedValue adds numbers up from the left, by their signs; undefined where the value falls below 0. */
+function signedValue(numbers: readonly number[], signs: string): number | undefined {
+  let value = 0;
+  for (const [i, v] of numbers.entries()) {
+    value += signs[i % signs.length] === "-" ? -v : v;
+    if (value < 0) return undefined;
+  }
+  return value;
+}
+
+/**
+ * solveSum adds up a row's numbers from one place to another, or adds and takes them away by the
+ * signs of signed-sum, by each rule that tells them.
+ */
+function solveSum(
+  scene: PatternScene,
+  question: { ask: "row-sum" | "signed-sum"; turns?: 2; signs?: string },
+  g: PatternGivens,
+): Proof {
   const row = rowOf(scene, [])!;
   const reads = row.places.map((p) => p.path);
-  const length = Math.max(row.places.length, g.upto!);
+  const upto = g.upto ?? placesOf(row, g.until!, g.times)![0]!;
+  const length = Math.max(row.places.length, upto);
   const cells = Array.from({ length }, (_, i) => row.places[i]?.cell);
-  const added = Array.from({ length: g.upto! }, (_, i) => i).slice((g.from ?? 1) - 1);
+  const added = Array.from({ length: upto }, (_, i) => i).slice((g.from ?? 1) - 1);
   const targets = added.filter((i) => cells[i] === undefined);
-  const told = { ask: "row-sum", turns: question.turns, times: g.times } as const;
+  const told = { ask: question.ask, turns: question.turns, times: g.times } as const;
   const [feature] = featuresOf(cells, "number", row, told);
   const runs = rules(feature!, length, false, targets) as number[][];
   if (runs.length === 0)
@@ -1118,19 +1237,25 @@ function solveSum(scene: PatternScene, question: { turns?: 2 }, g: PatternGivens
       "the row shows no part that repeats, nor a step, that tells every number",
       reads,
     );
-  const shown = numbersOf(row).reduce(
-    (all, [i, v]) => (i >= added[0]! && i <= added.at(-1)! ? all + v : all),
-    0,
-  );
   const found = tell(
     runs.map((values): Value | undefined => {
-      const number = values.reduce((all, v) => all + v, shown);
-      return values.some((v) => v < 0) || number > largestNumber ? undefined : { number };
+      if (values.some((v) => v < 0 || v > largestNumber)) return undefined;
+      const filled = new Map([
+        ...numbersOf(row),
+        ...targets.map((t, i): [number, number] => [t, values[i]!]),
+      ]);
+      const number = signedValue(
+        added.map((i) => filled.get(i)!),
+        question.signs ?? "+",
+      );
+      return number === undefined || number > largestNumber ? undefined : { number };
     }),
   );
   if (found.values.length === 1 && !found.none) return solved(found.values[0]!, reads);
   if (found.values.length > 1)
     return unsolved("the row goes on in more than one way", reads, found.values);
+  if (question.ask === "signed-sum")
+    return unsolved(`the value or a number would run past ${largestNumber}, or below none`, reads);
   return unsolved(`the sum would run past ${largestNumber}, or the row below none`, reads);
 }
 
@@ -1196,13 +1321,15 @@ function solve(
   offered?: Offered,
 ): Proof {
   if (question.ask === "member-from-sum") return solveFromSum(givens ?? {});
+  if (question.ask === "long-value") return solveValue(givens ?? {});
   if (!scene) return noScene;
   if (question.ask === "part-of-ring") return solveRing(scene as NecklaceScene);
   if (question.ask === "lands-on") return solveLands(scene as LineScene, question);
   if (question.ask === "place-of") return solvePlace(scene, question);
   if (question.ask === "place-of-number") return solveNumber(scene, givens ?? {});
   if (question.ask === "first-past") return solvePast(scene, question, givens ?? {});
-  if (question.ask === "row-sum") return solveSum(scene, question, givens ?? {});
+  if (question.ask === "row-sum" || question.ask === "signed-sum")
+    return solveSum(scene, question, givens ?? {});
   return solveRow(scene, question, givens ?? {}, (offered?.choices ?? []) as TilesScene[]);
 }
 

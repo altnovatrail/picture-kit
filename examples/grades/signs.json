@@ -170,5 +170,15 @@
     "grade": 4,
     "why": "six children count the liars: at least 1 to 6",
     "skills": ["true-and-false"]
+  },
+  {
+    "grade": 5,
+    "why": "a list that speaks of itself: which lines are true",
+    "skills": ["liars-rules-and-sets"]
+  },
+  {
+    "grade": 5,
+    "why": "five lines of a list, two sentences joined in some",
+    "skills": ["liars-rules-and-sets"]
   }
 ]

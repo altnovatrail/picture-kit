@@ -540,3 +540,74 @@ test("a share of parts is refused outside its limits, or when it is a simpler on
     "question.share.parts: must be a whole number",
   ]);
 });
+
+test("part-left tells the part of the whole that is left, or that a step takes, with no number told", () => {
+  const uncut = scene({ shape: "bar", color: "blue" });
+  const left = { ask: "part-left" };
+  const first = [{ share: { parts: 1, of: 5 } }, { share: "1/4" }];
+  const second = [{ share: { parts: 1, of: 5 } }, { share: { parts: 3, of: 4 } }];
+  assert.deepEqual(answer(uncut, left, { takes: first }), { text: "3/5" });
+  assert.deepEqual(answer(uncut, left, { takes: second }), { text: "1/5" });
+  assert.deepEqual(answer(uncut, { ...left, taken: 2 }, { takes: second }), { text: "3/5" });
+  assert.deepEqual(answer(uncut, left, { takes: [{ share: "1/2" }] }), { text: "1/2" });
+  assert.deepEqual(prove("fraction", uncut, left, { takes: first }).reads, ["figures[0]"]);
+  // Of the whole each time, 1/2 and 1/3 leave a sixth; 1/2 and 1/2 leave nothing.
+  const wholes = (...shares: string[]) => shares.map((share) => ({ share, of: "whole" }));
+  assert.deepEqual(answer(uncut, left, { takes: wholes("1/2", "1/3") }), { text: "1/6" });
+  assert.deepEqual(refused(uncut, left, { takes: wholes("1/2", "1/2") }), [
+    "givens.takes[1]: takes all that is left or more; something must stay",
+  ]);
+  const cases: [unknown, unknown, unknown, RegExp][] = [
+    [uncut, left, undefined, /givens: must be an object with takes/],
+    [uncut, left, {}, /givens.takes: must be a list/],
+    [uncut, left, { takes: first, whole: 20 }, /givens.whole: not a member of the givens of part/],
+    [uncut, { ...left, taken: 3 }, { takes: first }, /question.taken: must be from 1 to 2/],
+    [uncut, left, { takes: [...first, ...second] }, /givens.takes: must hold at most 3/],
+    [bar, left, { takes: first }, /figures\[0\]/],
+    [undefined, left, { takes: first }, /scene: part-left reads a scene of fraction/],
+    [flags, left, { takes: first }, /figures: part-left reads one figure, the whole/],
+  ];
+  for (const [s, question, givens, problem] of cases)
+    assert.match(refused(s, question, givens).join("\n"), problem);
+  const halves = scene({ shape: "circle", parts: ["blue", "blue"] });
+  assert.deepEqual(refused(halves, left, { takes: first }), [
+    "figures[0]: is cut into 2 parts, which would tell the whole; draw it uncut",
+  ]);
+  const options = ["3/5", "2/5", "6/10"].map((text) => ({ text }));
+  assert.throws(
+    () => prove("fraction", uncut, left, { takes: first }, { options }),
+    /options\[2\]: 6\/10 is the same part as options\[0\], 3\/5/,
+  );
+});
+
+test("part-left agrees with left-after of a whole that every step takes a whole number of", () => {
+  const uncut = scene({ shape: "bar", color: "blue" });
+  const steps = ["1/2", "1/3", { parts: 2, of: 5 }, { parts: 3, of: 4 }].flatMap((share) =>
+    ["whole", "rest"].map((of) => ({ share, of })),
+  );
+  // 60 times 60 holds every share of a share here.
+  const whole = 3600;
+  let seen = 0;
+  for (const a of steps)
+    for (const b of steps)
+      for (const taken of [undefined, 1, 2]) {
+        const givens = { takes: [a, b] };
+        const more = taken === undefined ? {} : { taken };
+        let count: number;
+        try {
+          const found = answer(uncut, { ask: "left-after", ...more }, { ...givens, whole });
+          count = (found as { number: number }).number;
+        } catch {
+          assert.match(
+            refused(uncut, { ask: "part-left", ...more }, givens)[0]!,
+            /all that is left/,
+          );
+          continue;
+        }
+        const { text } = answer(uncut, { ask: "part-left", ...more }, givens) as { text: string };
+        const [top, bottom] = text.split("/").map(Number) as [number, number];
+        assert.equal(top * whole, count * bottom, JSON.stringify(givens));
+        seen++;
+      }
+  assert.ok(seen > 100);
+});

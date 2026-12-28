@@ -131,5 +131,20 @@
     "grade": 4,
     "why": "two machines go both ways round: one mark where they meet",
     "skills": ["motion"]
+  },
+  {
+    "grade": 5,
+    "why": "a car leaves later and catches a bus at its stop",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "two turn at the ends of a road: the second meeting",
+    "skills": ["jumps-gaps-and-motion"]
+  },
+  {
+    "grade": 5,
+    "why": "the faster one turns and meets the slower one",
+    "skills": ["jumps-gaps-and-motion"]
   }
 ]

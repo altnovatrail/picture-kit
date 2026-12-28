@@ -80,7 +80,7 @@ test("each wrong question, scene or givens is refused with its path", () => {
   ]);
   assert.deepEqual(refused(gallery[33], { ask: "hidden-sum" }), [
     'question.ask: hidden-sum adds the digits of "_" and "*", and the scene has none',
-    "question.ask: hidden-sum reads no letters",
+    "question.ask: hidden-sum reads no letters; name those to add in of",
   ]);
   assert.deepEqual(refused(gallery[34], { ask: "number", row: "top" }), [
     'question.row: must be "result" or the index of an operand',
@@ -119,4 +119,38 @@ test("the facts of a column are its rows, and a missing scene proves nothing", (
     "result",
   ]);
   assert.equal(columnSolver.solve(undefined, { ask: "digit" }, undefined).proved, false);
+});
+
+test("hidden-sum of letters adds what each stands for, though no letter is sure", () => {
+  const both = sum(["AB", "BA"], "CDC");
+  assert.deepEqual(prove("column", both, { ask: "hidden-sum", of: ["A", "B"] }), {
+    proved: true,
+    answer: { number: 11 },
+    reads: ["operands[0]", "operands[1]", "result"],
+  });
+  assert.deepEqual(answer(both, { ask: "fillings" }), { number: 6 });
+  assert.deepEqual(answer(both, { ask: "hidden-sum", of: ["C", "D", "A", "B"] }), { number: 14 });
+  const alone = prove("column", both, { ask: "hidden-sum", of: ["A"] });
+  assert.ok(!alone.proved && alone.candidates.length === 6);
+  assert.match(alone.why, /^the fillings that hold make the letter A 3 or 4/);
+  const open = prove("column", sum(["A", "B"], "_C"), { ask: "hidden-sum", of: ["A", "B"] });
+  assert.ok(
+    !open.proved &&
+      open.why.startsWith("the fillings that hold make the letters A and B add up to 1"),
+  );
+  // A star beside the letters is read and not added.
+  const starred = sum(["AB", "BA"], "*D1");
+  assert.deepEqual(answer(starred, { ask: "hidden-sum", of: ["A", "B", "D"] }), { number: 13 });
+});
+
+test("hidden-sum of letters refuses one no row holds, one named twice and a question mark", () => {
+  const both = sum(["AB", "BA"], "CDC");
+  const of = (...letters: unknown[]) => refused(both, { ask: "hidden-sum", of: letters });
+  assert.deepEqual(of("A", "E"), ["question.of[1]: no row holds the letter E"]);
+  assert.deepEqual(of("A", "A"), ["question.of[1]: A is named twice; each letter is added once"]);
+  assert.deepEqual(of(3), ['question.of[0]: must be a letter, as "A"']);
+  assert.deepEqual(of(), ["question.of: must hold at least 1"]);
+  assert.deepEqual(refused(sum(["A?", "BA"], "CDC"), { ask: "hidden-sum", of: ["A"] }), [
+    'question.ask: hidden-sum reads no "?"; draw the cells asked as "_" or letters',
+  ]);
 });

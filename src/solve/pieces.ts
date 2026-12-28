@@ -35,6 +35,20 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   cover its board with no gap and no overlap, a number; a board they
  *   cannot cover has no answer. The search tries every way to lay the
  *   copies, and runs on a board of at most 36 squares.
+ * - `which-piece-covers`: the one piece, of three to six labelled pieces and
+ *   a board of at most 36 squares, whose copies, as many as it takes, cover
+ *   the board with no gap and no overlap, as a text, its label. Every way to
+ *   lay the copies of each piece is tried. No such piece has no answer; two or
+ *   more, two pieces of one shape among them, have no proof, their labels the
+ *   candidates. An option may be a text no label is, as "None of them".
+ * - `most-copies`: the most copies of the one piece that lie on the board
+ *   along its lines with no overlap, squares left bare allowed, a number. The
+ *   board has at most 49 squares, and board and piece hold no half squares.
+ *   The squares of the board shared by those of the piece, the rest dropped,
+ *   are the bound: the search tries to lay that many, then one fewer, until
+ *   it can; past 2 000 000 placings in all it stops, and there is no proof. 6
+ *   rows of 6 and a strip of 4 give 8, though the bound is 9. Refused too: a
+ *   piece that fits the board in no place.
  * - `which-pair`: the two pieces, of a scene of labelled pieces and a board,
  *   that together cover the board with no gap and no overlap, as a text,
  *   their labels in the order of the scene joined by "and": "A and B". Every
@@ -57,6 +71,8 @@ import { askOf, flagOf, sceneless } from "./question.ts";
 export type PiecesQuestion =
   | { ask: "fills-gap"; flip?: boolean }
   | { ask: "how-many-cover"; flip?: boolean }
+  | { ask: "which-piece-covers"; flip?: boolean }
+  | { ask: "most-copies"; flip?: boolean }
   | { ask: "which-pair"; flip?: boolean }
   | { ask: "left-over"; flip?: boolean }
   | { ask: "odd-one-out"; flip?: boolean; anyColor?: boolean };
@@ -69,15 +85,22 @@ type Scene = PiecesScene | TangramScene | TilesScene;
 const members = {
   "fills-gap": ["flip"],
   "how-many-cover": ["flip"],
+  "which-piece-covers": ["flip"],
+  "most-copies": ["flip"],
   "which-pair": ["flip"],
   "left-over": ["flip"],
   "odd-one-out": ["flip", "anyColor"],
 } as const;
 
-/** The largest board how-many-cover and left-over lay pieces on, in squares. */
+/** The largest board how-many-cover, which-piece-covers and left-over lay pieces on, in squares. */
 const mostCovered = 36;
-/** The most pieces left-over tries to leave out, one by one. */
+/** The most pieces left-over tries to leave out, and which-piece-covers to lay, one by one. */
 const mostLeft = 6;
+/** The largest board most-copies lays pieces on, in squares. */
+const mostPacked = 49;
+
+/** The most placings most-copies tries. */
+export const bounds = { tries: 2_000_000 };
 
 // A shape is a set of quarters of squares: each square is cut along both diagonals into its top,
 // right, bottom and left quarter, so that a half square is two quarters and a turned or flipped
@@ -146,15 +169,19 @@ function sameShape(a: Shape, b: Shape, flip: boolean): boolean {
  * cover tells whether copies of the pieces, each of its poses, lay on the board with no gap and
  * no overlap: the first quarter still bare, in the order of rows, columns and sides, is always a
  * piece's own first quarter, so every way of laying is tried once. counts says how many of each
- * piece to lay, or undefined for as many as it takes.
+ * piece to lay, or undefined for as many as it takes: what is bare then says all that is left to
+ * do, and a rest found hopeless is not tried again.
  */
 function cover(board: Shape, pieces: readonly Shape[][], counts?: number[]): boolean {
   const bare = new Set(board.map(keyOf));
   const sorted = [...board].sort(order);
   const left = counts ? [...counts] : undefined;
+  const hopeless = new Set<string>();
   const lay = (): boolean => {
     const first = sorted.find((q) => bare.has(keyOf(q)));
     if (!first) return !left || left.every((k) => k === 0);
+    const rest = left ? "" : sorted.map((q) => (bare.has(keyOf(q)) ? 1 : 0)).join("");
+    if (hopeless.has(rest)) return false;
     for (let i = 0; i < pieces.length; i++) {
       if (left && left[i] === 0) continue;
       for (const pose of pieces[i]!) {
@@ -170,9 +197,77 @@ function cover(board: Shape, pieces: readonly Shape[][], counts?: number[]): boo
         if (done) return true;
       }
     }
+    if (!left) hopeless.add(rest);
     return false;
   };
   return lay();
+}
+
+/** squaresIn lists the squares of a shape of whole squares, row by row. */
+const squaresIn = (shape: Shape): [number, number][] =>
+  shape.filter((q) => q[2] === 0).map((q): [number, number] => [q[0], q[1]]);
+
+/**
+ * placesOn lists the ways a piece of whole squares lies on a board: for each square of the board,
+ * in order, the squares covered by each copy whose first square it is, all by their number.
+ */
+function placesOn(board: Shape, piece: Shape, flip: boolean): number[][][] {
+  const squares = squaresIn([...board].sort(order));
+  const numbers = new Map(squares.map(([r, c], i) => [`${r},${c}`, i]));
+  const lies = poses(piece, flip).map(squaresIn);
+  return squares.map(([r, c]) =>
+    lies.flatMap((pose) => {
+      const [r0, c0] = pose[0]!;
+      const at = pose.map(([y, x]) => numbers.get(`${y - r0 + r},${x - c0 + c}`));
+      return at.includes(undefined) ? [] : [at as number[]];
+    }),
+  );
+}
+
+/**
+ * mostCopies is the most copies that lie on a board with no overlap, by the places of each square:
+ * it tries the bound of the count, then one fewer. The first square left is covered by a copy that
+ * begins there, or left bare while bare squares may be spent; what is left with so many to spend
+ * and found hopeless is not tried again. undefined when it stops at `tries` placings.
+ */
+function mostCopies(
+  places: readonly number[][][],
+  size: number,
+  tries: number,
+): number | undefined {
+  const taken = places.map(() => false);
+  /** For the squares taken, as a sum of powers of 2, the most bare squares that were not enough. */
+  const hopeless = new Map<number, number>();
+  let laid = 0;
+  const lay = (left: number, spare: number, key: number): boolean => {
+    if (left === 0) return true;
+    if (spare <= (hopeless.get(key) ?? -1)) return false;
+    const first = taken.indexOf(false);
+    for (const at of places[first]!) {
+      if (++laid > tries) return false;
+      if (at.some((k) => taken[k])) continue;
+      for (const k of at) taken[k] = true;
+      const done = lay(
+        left - 1,
+        spare,
+        at.reduce((sum, k) => sum + 2 ** k, key),
+      );
+      for (const k of at) taken[k] = false;
+      if (done) return true;
+    }
+    if (spare > 0) {
+      taken[first] = true;
+      const done = lay(left, spare - 1, key + 2 ** first);
+      taken[first] = false;
+      if (done) return true;
+    }
+    hopeless.set(key, spare);
+    return false;
+  };
+  for (let n = Math.floor(places.length / size); ; n--) {
+    if (lay(n, places.length - n * size, 0)) return n;
+    if (laid > tries) return undefined;
+  }
 }
 
 const isPieces = (scene: Scene): scene is PiecesScene => scene.kind === "pieces";
@@ -271,6 +366,31 @@ function checkFor(
         `board: how-many-cover lays copies on a board of at most ${mostCovered} squares`,
       );
   }
+  if (ask === "most-copies") {
+    if (pieces.length !== 1) problems.push("pieces: most-copies lays copies of one piece");
+    if (!scene.board) problems.push("board: most-copies needs the board to lay the copies on");
+    if (problems.length > 0) return problems;
+    const [board, piece] = [boardShape(scene.board!), shapeOf(pieces[0]!.cells)];
+    if (scene.board!.cells?.some((s) => s[2]))
+      problems.push("board.cells: most-copies reads whole squares, and one is a half");
+    if (pieces[0]!.cells.some((s) => s[2]))
+      problems.push("pieces[0].cells: most-copies reads whole squares, and one is a half");
+    if (board.length > 4 * mostPacked)
+      problems.push(`board: most-copies lays copies on a board of at most ${mostPacked} squares`);
+    if (problems.length > 0) return problems;
+    if (placesOn(board, piece, q.flip === true).every((p) => p.length === 0))
+      problems.push("pieces[0]: fits the board in no place");
+  }
+  if (ask === "which-piece-covers") {
+    if (pieces.length < 3 || pieces.length > mostLeft)
+      problems.push(`pieces: which-piece-covers reads three to six pieces, not ${pieces.length}`);
+    if (!scene.board) problems.push("board: which-piece-covers needs the board to cover");
+    else if (boardShape(scene.board).length > 4 * mostCovered)
+      problems.push(
+        `board: which-piece-covers lays copies on a board of at most ${mostCovered} squares`,
+      );
+    checkLabels(labels, "pieces", ask, problems);
+  }
   if (ask === "which-pair") {
     if (pieces.length < 2) problems.push("pieces: which-pair needs two pieces or more");
     if (!scene.board) problems.push("board: which-pair needs the board the two pieces cover");
@@ -356,6 +476,27 @@ function solve(
       if (board.length % piece.length !== 0 || !cover(board, [poses(piece, flip)]))
         return unsolved("copies of the piece cannot cover the board with no gap", reads);
       return solved({ number: board.length / piece.length }, reads);
+    }
+    case "most-copies": {
+      const places = placesOn(boardShape(scene.board!), shapes[0]!, flip);
+      const number = mostCopies(places, squaresIn(shapes[0]!).length, bounds.tries);
+      if (number === undefined)
+        return unsolved(`the search stops at ${bounds.tries} placings`, reads);
+      return solved({ number }, reads);
+    }
+    case "which-piece-covers": {
+      const board = boardShape(scene.board!);
+      const covers = labels.filter(
+        (_, i) => board.length % shapes[i]!.length === 0 && cover(board, [poses(shapes[i]!, flip)]),
+      );
+      if (covers.length === 1) return solved({ text: covers[0]! }, reads);
+      if (covers.length === 0)
+        return unsolved("copies of no one piece cover the board with no gap", reads);
+      return unsolved(
+        `copies of ${covers.join(", ")} each cover the board`,
+        reads,
+        covers.map((text) => ({ text })),
+      );
     }
     case "which-pair": {
       const board = boardShape(scene.board!);

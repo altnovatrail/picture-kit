@@ -72,12 +72,19 @@ import {
  * says. It takes no sums and no pool, and
  * facts then prove the boxes, not lines of one sum. Without rule the lines
  * add up as above.
+ *
+ * rule "product", for any figure, multiplies along each line instead: a tag of
+ * sums is the line's product, and facts prove the products. Places and cards
+ * then hold whole numbers from 1 to 10 000, tags 1 to 1 000 000 — 99 999 on a
+ * grid, whose columns stand close —, the numbers shown on a line multiply to no
+ * more than 1 000 000, and by facts no line does. Neither the picture nor its
+ * words tell of the rule, so the statement does.
  */
 export const magicShapes = ["triangle", "square", "star", "wheel", "cross", "grid"] as const;
 export type MagicShape = (typeof magicShapes)[number];
 export const slotLooks = ["circle", "box"] as const;
 export type SlotLook = (typeof slotLooks)[number];
-export const magicRules = ["neighbours"] as const;
+export const magicRules = ["neighbours", "product"] as const;
 export type MagicRule = (typeof magicRules)[number];
 export type Sum = number | null | { ask: true };
 export type MagicScene = {
@@ -103,6 +110,8 @@ export type MagicScene = {
 const limits = { biggest: largestNumber, chars: 5 };
 /** The most a tag says, and the most a box of a ring holds by the facts. */
 const sumMost = 99999;
+/** The most a line multiplies to in a figure of the rule product. */
+export const productMost = 1_000_000;
 /** A circle slot's radius; a box slot is as wide as a circle. */
 const radius = 24;
 /** A cell's side, in a cross or a grid. */
@@ -527,13 +536,37 @@ const sumText = (sum: Sum): string | undefined =>
 
 const plainText = (value: number | string): string => String(value);
 
+/** productOf multiplies the numbers of a line. */
+export const productOf = (values: readonly number[]): number => values.reduce((a, b) => a * b, 1);
+
+/** checkProducts reads the numbers a figure of the rule product shows: no 0, and no line above the most. */
+function checkProducts(s: MagicScene, lines: readonly Line[], problems: Problems): void {
+  const zero = "a figure of the rule product holds numbers from 1";
+  s.slots.forEach((e, i) => {
+    if (numberOf(e) === 0) problems.push(`slots[${i}]: ${zero}`);
+  });
+  s.sums?.forEach((sum, i) => {
+    if (sum === 0) problems.push(`sums[${i}]: ${zero}`);
+    else if (s.shape === "grid" && typeof sum === "number" && sum > sumMost)
+      problems.push(`sums[${i}]: at most ${sumMost} on a grid, whose columns stand close`);
+  });
+  s.pool?.forEach((card, i) => {
+    if (card === 0) problems.push(`pool[${i}]: ${zero}`);
+  });
+  for (const line of lines) {
+    const shown = productOf(line.at.map((j) => numberOf(s.slots[j]!) ?? 1));
+    if (shown > productMost)
+      problems.push(`slots: the numbers on ${line.name} multiply to more than ${productMost}`);
+  }
+}
+
 function isFlag(value: unknown): boolean {
   return value === undefined || typeof value === "boolean";
 }
 
 /** lookAt is how a slot of a figure with no cells is drawn: in a ring of neighbours, a corner a circle, a middle a box. */
 function lookAt(s: MagicScene, i: number): SlotLook {
-  if (s.rule === undefined) return s.slot ?? "circle";
+  if (s.rule !== "neighbours") return s.slot ?? "circle";
   return i % 2 === 0 ? "circle" : "box";
 }
 
@@ -591,7 +624,7 @@ function describeRu(s: MagicScene, f: Figure): string {
       const corner = `${adjective("каждый")[g]} ${adjective("угловой")[g]} ${word.one}`;
       const half = count / 2;
       out.push(
-        s.rule
+        s.rule === "neighbours"
           ? `${what}: ${counted(half, slotsRu.circle.word)} в углах и ${counted(half, slotsRu.box.word)} в серединах сторон; число в каждом окошке — сумма чисел в двух кружках рядом с ним.`
           : s.centre
             ? `${what}: ${counted(count, word)}, по ${p} на каждой стороне, ${corner} стоит на двух сторонах, и ещё 1 в середине, на трёх линиях, которые соединяют каждый угол с серединой противоположной стороны.`
@@ -681,12 +714,16 @@ export const magic: Kind = {
     const shape = oneOf(scene.shape, magicShapes, "shape", problems);
     if (problems.length > before) return;
     for (const [member, shapes] of Object.entries(owners))
-      if (scene[member] !== undefined && !shapes.includes(shape))
+      if (
+        scene[member] !== undefined &&
+        !shapes.includes(shape) &&
+        !(member === "rule" && scene.rule === "product")
+      )
         problems.push(`${member}: is for ${sayOr(shapes.map((s) => `a ${s}`))}, not a ${shape}`);
     const sized = problems.length;
     for (const flag of ["centre", "diagonals"])
       if (!isFlag(scene[flag])) problems.push(`${flag}: must be true or false`);
-    if (scene.rule !== undefined) {
+    if (scene.rule !== undefined && scene.rule !== "product") {
       oneOf(scene.rule, magicRules, "rule", problems);
       const ring = "a figure of the rule neighbours";
       if (scene.perSide !== undefined && scene.perSide !== 3)
@@ -734,7 +771,7 @@ export const magic: Kind = {
             problems.push(`${path}: must be a whole number, null or {"ask": true}`);
           return;
         }
-        int(sum, path, problems, 0, sumMost);
+        int(sum, path, problems, 0, scene.rule === "product" ? productMost : sumMost);
       });
     }
     if (scene.pool !== undefined) {
@@ -747,6 +784,8 @@ export const magic: Kind = {
           problems.push(`${path}: at most ${limits.chars} characters`);
       });
     }
+    const product = scene.rule === "product";
+    if (product && problems.length === start) checkProducts(typed, f.lines, problems);
     if (scene.facts === undefined || problems.length > start) return;
     if (!isObj(scene.facts)) {
       problems.push("facts: must hold values, a number for each slot");
@@ -755,7 +794,8 @@ export const magic: Kind = {
     only(scene.facts, ["values"], "facts", problems);
     const values = list(scene.facts.values, "facts.values", problems, count, count);
     values.forEach((v, i) => {
-      int(v, `facts.values[${i}]`, problems, 0, sumMost);
+      if (product) int(v, `facts.values[${i}]`, problems, 1, limits.biggest);
+      else int(v, `facts.values[${i}]`, problems, 0, sumMost);
     });
     if (problems.length > start) return;
     const known = values as number[];
@@ -764,7 +804,7 @@ export const magic: Kind = {
       if (shown !== undefined && shown !== known[i])
         problems.push(`facts.values[${i}]: slots[${i}] shows ${shown}, not ${known[i]}`);
     });
-    if (typed.rule) {
+    if (typed.rule === "neighbours") {
       for (const [a, box, b] of magicLines(typed) as [number, number, number][])
         if (known[box] !== known[a]! + known[b]!)
           problems.push(
@@ -772,19 +812,27 @@ export const magic: Kind = {
           );
       return;
     }
-    const totals = f.lines.map((l) => l.at.reduce((sum, j) => sum + known[j]!, 0));
+    const totals = f.lines.map((l) =>
+      product ? productOf(l.at.map((j) => known[j]!)) : l.at.reduce((sum, j) => sum + known[j]!, 0),
+    );
+    const makes = product ? "multiplies to" : "adds up to";
+    if (product)
+      totals.forEach((t, i) => {
+        if (t > productMost)
+          problems.push(`facts.values: ${f.lines[i]!.name} multiplies to more than ${productMost}`);
+      });
     if (typed.sums)
       typed.sums.forEach((sum, i) => {
         if (typeof sum === "number" && totals[i] !== sum)
           problems.push(
-            `sums[${i}]: ${f.lines[i]!.name} adds up to ${totals[i]} by facts.values, not ${sum}`,
+            `sums[${i}]: ${f.lines[i]!.name} ${makes} ${totals[i]} by facts.values, not ${sum}`,
           );
       });
     else
       totals.forEach((t, i) => {
         if (t !== totals[0])
           problems.push(
-            `facts.values: ${f.lines[i]!.name} adds up to ${t}, ${f.lines[0]!.name} to ${totals[0]}; with no sums, every line has one sum`,
+            `facts.values: ${f.lines[i]!.name} ${makes} ${t}, ${f.lines[0]!.name} to ${totals[0]}; with no sums, every line has one ${product ? "product" : "sum"}`,
           );
       });
     if (typed.pool) {
@@ -908,7 +956,7 @@ export const magic: Kind = {
         const p = s.perSide ?? 3;
         const what = s.shape === "triangle" ? "A triangle" : "A square";
         out.push(
-          s.rule
+          s.rule === "neighbours"
             ? `${what} of ${count / 2} circles at its corners and ${count / 2} boxes in the middles of its sides; each box is the sum of the two circles beside it.`
             : s.centre
               ? `${what} of ${plural(count, noun, nouns)}: ${p} on each side, each corner ${noun} on two sides, and 1 more in the middle, on the three lines that join each corner to the middle of the side across.`

@@ -544,5 +544,38 @@
       { "label": "Fin", "thing": "person.boy", "says": { "liars": 6, "least": true } }
     ],
     "facts": { "liars": ["Di", "Eva", "Fin"] }
+  },
+  {
+    "kind": "signs",
+    "look": "list",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "1", "says": { "liars": 1 } },
+      { "label": "2", "says": { "liars": 2 } },
+      { "label": "3", "says": { "liars": 3 } },
+      { "label": "4", "says": { "is": "liar", "of": "1" } }
+    ],
+    "facts": { "liars": ["1", "3"] }
+  },
+  {
+    "kind": "signs",
+    "look": "list",
+    "rule": "knights-liars",
+    "items": [
+      { "label": "1", "says": { "knights": 2, "least": true } },
+      {
+        "label": "2",
+        "says": { "and": [{ "is": "liar", "of": "1" }, { "is": "liar", "of": "3" }] }
+      },
+      {
+        "label": "3",
+        "says": { "or": [{ "is": "knight", "of": "1" }, { "is": "knight", "of": "5" }] }
+      },
+      { "label": "4", "says": { "is": "knight", "of": "2" } },
+      {
+        "label": "5",
+        "says": { "and": [{ "is": "knight", "of": "3" }, { "is": "liar", "of": "4" }] }
+      }
+    ]
   }
 ]

@@ -199,6 +199,10 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
       ? "Схема из одной полоски, части нарисованы в масштабе."
       : `Схема в масштабе: ${count(s)} одна под другой, ${start}.`;
   const out = [head, ...sayPanel("bars")];
+  if (s.mean)
+    out.push(
+      `Пунктирная линия отмечает среднее для ${s.bars.length} полосок и показывает ${said(s.mean.label)}.`,
+    );
   if (s.after) {
     if (s.moves) out.push(`Затем ${listRu(s.moves.map((m) => sayMove(m)))}.`);
     out.push(`Стало: ${count(s.after)}.`, ...sayPanel("after"));

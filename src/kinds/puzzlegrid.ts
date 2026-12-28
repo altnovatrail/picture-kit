@@ -41,20 +41,25 @@ import type { LatinPuzzle, MarkGroup, MarksPuzzle, TourPuzzle } from "./puzzlegr
  *   place beside — `moves` `side`, the default — or touching at a corner too,
  *   `king`; numbers given stand in their places, and a place left out of the
  *   board, null, is no place.
- * - `match`: the table of who has what: `names`, the children, label its
+ * - `match`: the table of who has what: `names`, 2 to 5 children, label its
  *   rows on the left, and `items`, things or short words, its columns at
  *   the top, as many as the names; each child has exactly one item and each
  *   item one child, which clues of the statement tell. A place is empty, or,
  *   in the picture of a solution, holds a tick, {"tick": true}, or a cross,
  *   {"cross": true}: at most one tick in a row or a column, and no row or
  *   column crossed all through. The solver answers only from a table with
- *   every place empty. `second`, for three or four children, is a second list
+ *   every place empty. `second`, for three to five children, is a second list
  *   of things or words by the rules of `items`, none of them in `items`: each
  *   child has exactly one of each list. The table is then drawn as two side
  *   by side, the names once on the left, and a row of cells holds twice as
  *   many places as names, the first half under `items`, the second under
- *   `second`; ticks and crosses keep their rule in each half apart. `third`,
- *   only beside `second` and by its rules, is one list more, no word of it in
+ *   `second`; ticks and crosses keep their rule in each half apart. `stacked`,
+ *   true, only with `second` and no `third`, draws the second table below
+ *   the first instead, the names again at its left and each place as large as
+ *   in a table of one list; the places of `cells` keep their order. A table
+ *   of two lists to be read on a phone is stacked: side by side its words come
+ *   out small there. `third`, only beside `second`, for three or four
+ *   children and by its rules, is one list more, no word of it in
  *   either other: three tables, a row of cells three times as many places as
  *   names, the last third under `third`. They stand in one row where their
  *   places keep a size to read, else the third below the first, the names
@@ -103,6 +108,7 @@ export type PuzzlegridScene = {
   items?: (string | Thing)[];
   second?: (string | Thing)[];
   third?: (string | Thing)[];
+  stacked?: true;
 };
 
 /** What stands in a place: nothing yet, no place at all, a "?", a mark, a text or a thing. */
@@ -138,19 +144,21 @@ const members = [
   "items",
   "second",
   "third",
+  "stacked",
 ] as const;
 const own: Record<Rule, readonly string[]> = {
   latin: ["symbols", "regions", "cages", "signs", "seen"],
   marks: ["mark", "rowCounts", "colCounts", "window", "noTouch"],
   tour: ["moves"],
-  match: ["names", "items", "second", "third"],
+  match: ["names", "items", "second", "third", "stacked"],
 };
 export const sideNames = ["top", "bottom", "left", "right"] as const;
 const most = 8;
 const mostCage = 6;
 const defaultMark: Thing = { ball: "black" };
-/** The most children of a table of rule match, and the longest name or word of an item. */
-const mostMatch = 4;
+/** The most children of a table of rule match, those of one with a third list, and the longest name or word of an item. */
+const mostMatch = 5;
+const mostOfThree = 4;
 const longestName = 8;
 const longestWord = 8;
 /** The lists of a table of rule match, in the order of its tables, and what a table is called. */
@@ -755,13 +763,22 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
     problems.push("third: a third list stands beside a second one; give second");
     return;
   }
+  if (s.stacked !== undefined) {
+    if (s.stacked !== true) problems.push("stacked: must be true, or left out");
+    if (!two) problems.push("stacked: puts the table of second below the first; give second");
+    if (three)
+      problems.push(
+        "stacked: only a table with second alone is stacked; leave out stacked or third",
+      );
+  }
   const tables = three ? 3 : 2;
-  const paired = cols === tables * rows && rows >= 3 && rows <= mostMatch;
+  const mostRows = three ? mostOfThree : mostMatch;
+  const paired = cols === tables * rows && rows >= 3 && rows <= mostRows;
   if (two && !paired)
     problems.push(
       three
-        ? `cells: a table of rule match with third has 3 or ${mostMatch} rows, one for each child, and three times as many columns, a third for each of items, second and third`
-        : `cells: a table of rule match with second has 3 or ${mostMatch} rows, one for each child, and twice as many columns, the first half for items and the second half for second`,
+        ? `cells: a table of rule match with third has 3 or ${mostOfThree} rows, one for each child, and three times as many columns, a third for each of items, second and third`
+        : `cells: a table of rule match with second has 3 to ${mostMatch} rows, one for each child, and twice as many columns, the first half for items and the second half for second`,
     );
   if (!two && (rows !== cols || rows > mostMatch))
     problems.push(
@@ -777,7 +794,12 @@ function checkMatch(s: Obj, cells: PuzzleCell[][], problems: Problems): void {
     });
   });
   if (two && paired)
-    (three ? ["first", "second", "third"] : ["left", "right"]).forEach((table, t) => {
+    (three
+      ? ["first", "second", "third"]
+      : s.stacked
+        ? ["upper", "lower"]
+        : ["left", "right"]
+    ).forEach((table, t) => {
       checkTicks(
         contents.map((row) => row.slice(t * rows, (t + 1) * rows)),
         problems,
@@ -988,6 +1010,9 @@ const leastWord = 12;
 /** The widest a picture is. */
 const widest = 640;
 
+/** A table of one list and of more children than this fits a narrow sheet, its long words in two lines. */
+const fitOver = 4;
+
 /** nameRoom is how far a table's names reach left of its rows. */
 function nameRoom(pen: Pen, g: PuzzlegridScene): number {
   const longest = Math.max(...(g.names ?? []).map((v) => [...pen.tongue.own(v)].length));
@@ -1007,12 +1032,20 @@ const widestAt = (s: number) => 2 * s - 12;
 
 /**
  * lineSize is the side of a place of so many tables side by side: what a sheet so wide has room
- * for, from a side down, the last word above them too, which may reach past its column.
+ * for, from a side down, the last word above them too, which may reach past its column. One table
+ * by itself is any of those that stand under one another.
  */
-function lineSize(pen: Pen, g: PuzzlegridScene, tables: 2 | 3, wide: number, from: number): number {
+function lineSize(
+  pen: Pen,
+  g: PuzzlegridScene,
+  tables: 1 | 2 | 3,
+  wide: number,
+  from: number,
+): number {
   const cols = tables * g.cells.length;
   const room = wide - nameRoom(pen, g) - (tables - 1) * tableGap - 3;
-  const word = widestWord(pen, itemsOf(g, listNames[tables - 1]));
+  const last = tables === 1 ? listsOf(g) : [itemsOf(g, listNames[tables - 1])];
+  const word = Math.max(...last.map((items) => widestWord(pen, items)));
   let s = from;
   while (cols * s + Math.max(0, (Math.min(word, widestAt(s)) - s) / 2) > room) s--;
   return s;
@@ -1022,7 +1055,9 @@ function lineSize(pen: Pen, g: PuzzlegridScene, tables: 2 | 3, wide: number, fro
 type Layout = { s: number; head: number; tables: P[] };
 
 /**
- * layoutOf lays out a grid's tables. One stands by itself, two side by side. Three stand in one
+ * layoutOf lays out a grid's tables. One stands by itself, two side by side, or stacked, one under
+ * the other, each as large as one by itself: on a narrow sheet a stacked table, and one of five
+ * children, whose places are drawn at a size that fits it. Three stand in one
  * line where the sheet, wide or narrow, has room for places of leastPlace and for words no smaller
  * than leastWord, else the third below the first where it has that room, else all under one another.
  */
@@ -1038,6 +1073,11 @@ function layoutOf(pen: Pen, g: PuzzlegridScene): Layout {
     })),
   });
   const full = widest - 2 * margin;
+  if (g.stacked || (g.rule === "match" && !g.second && rows > fitOver)) {
+    const full = sizeOf(rows);
+    const s = pen.tongue.narrow ? lineSize(pen, g, 1, narrowWide, full) : full;
+    return lines(1, s, Math.max(s, leastHead));
+  }
   if (!g.second) return { s: sizeOf(cols), head: sizeOf(cols), tables: [{ x: 0, y: 0 }] };
   if (!g.third) {
     const s = lineSize(pen, g, 2, full, sizeOf(cols));
@@ -1056,8 +1096,8 @@ function layoutOf(pen: Pen, g: PuzzlegridScene): Layout {
 /**
  * drawLabels writes a table's names left of its rows and its items above its columns, and grows
  * box. Each further list stands above its table, and the names again left of one below the first;
- * of several tables, a list of words with one too wide for its narrow column is written in two
- * lines, every other word lower, and across three tables too, so that no two words meet.
+ * of several tables, and of one of five children, a list of words with one too wide for its column is
+ * written in two lines, every other word lower, and across three tables too, so that no two words meet.
  */
 function drawLabels(pen: Pen, g: PuzzlegridScene, { s, head, tables }: Layout, box: Box): void {
   const lists = listsOf(g);
@@ -1069,7 +1109,7 @@ function drawLabels(pen: Pen, g: PuzzlegridScene, { s, head, tables }: Layout, b
         pen.text(-labelGap, y + (r + 0.5) * s, shown, { size: labelSize, anchor: "end" });
         box.x0 = Math.min(box.x0, -labelGap - [...shown].length * labelSize * 0.62);
       });
-    const lines = lists.length > 1 && widestWord(pen, items) > s - 8;
+    const lines = (lists.length > 1 || items.length > fitOver) && widestWord(pen, items) > s - 8;
     const lower = lists.length > 2 ? t * items.length : 0;
     items.forEach((item, k) => {
       const cx = x + (k + 0.5) * s;
@@ -1125,7 +1165,11 @@ export const puzzlegrid: Kind = {
             problems.push(`${m}: only a grid of rule ${r} has ${m}`);
     const rowsList = list(scene.cells, "cells", problems, 2, most);
     const mostCols =
-      rule === "match" && scene.third !== undefined ? listNames.length * mostMatch : most;
+      rule !== "match" || (scene.second === undefined && scene.third === undefined)
+        ? most
+        : scene.third === undefined
+          ? 2 * mostMatch
+          : 3 * mostOfThree;
     let cols = 0;
     rowsList.forEach((row, r) => {
       const cells = list(row, `cells[${r}]`, problems, 2, mostCols);
@@ -1337,16 +1381,19 @@ export const puzzlegrid: Kind = {
         ].join(" ");
       }
       if (g.second) {
+        const [where, one, two] = g.stacked
+          ? ["one below the other", "upper", "lower"]
+          : ["side by side", "left", "right"];
         return [
-          `Two tables side by side, each of ${rows} rows and ${rows} columns${empty ? ", every place empty" : ""}.`,
+          `Two tables${g.stacked ? "," : ""} ${where}, each of ${rows} rows and ${rows} columns${empty ? ", every place empty" : ""}.`,
           `The rows of both are named on the left, from the top: ${(g.names ?? []).join(", ")}.`,
-          `Above the columns of the left table, from the left: ${words("items")}.`,
-          `Above the columns of the right table, from the left: ${words("second")}.`,
+          `Above the columns of the ${one} table, from the left: ${words("items")}.`,
+          `Above the columns of the ${two} table, from the left: ${words("second")}.`,
           ...(empty
             ? []
             : contents.map(
                 (row, r) =>
-                  `${g.names![r]}'s row, from the left: in the left table ${row.slice(0, rows).map(say).join(", ")}; in the right table ${row.slice(rows).map(say).join(", ")}.`,
+                  `${g.names![r]}'s row, from the left: in the ${one} table ${row.slice(0, rows).map(say).join(", ")}; in the ${two} table ${row.slice(rows).map(say).join(", ")}.`,
               )),
         ].join(" ");
       }
@@ -1494,19 +1541,23 @@ function describeRu(g: PuzzlegridScene, tongue: Tongue): string {
             )),
       ].join(" ");
     }
-    if (g.second)
+    if (g.second) {
+      const [where, one, two] = g.stacked
+        ? [", одна под другой", "верхней", "нижней"]
+        : [" рядом", "левой", "правой"];
       return [
-        `Две таблицы рядом, в каждой ${counted(rows, row)} и ${counted(rows, colRu)}${empty ? ", все клетки пустые" : ""}.`,
+        `Две таблицы${where}, в каждой ${counted(rows, row)} и ${counted(rows, colRu)}${empty ? ", все клетки пустые" : ""}.`,
         `${capital(row.pl)} обеих таблиц подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,
-        `Над столбцами левой таблицы, слева направо: ${words("items")}.`,
-        `Над столбцами правой таблицы, слева направо: ${words("second")}.`,
+        `Над столбцами ${one} таблицы, слева направо: ${words("items")}.`,
+        `Над столбцами ${two} таблицы, слева направо: ${words("second")}.`,
         ...(empty
           ? []
           : contents.map(
               (line, r) =>
-                `${capital(row.one)} «${tongue.own(g.names![r]!)}», слева направо: в левой таблице ${line.slice(0, rows).map(say).join(", ")}; в правой таблице ${line.slice(rows).map(say).join(", ")}.`,
+                `${capital(row.one)} «${tongue.own(g.names![r]!)}», слева направо: в ${one} таблице ${line.slice(0, rows).map(say).join(", ")}; в ${two} таблице ${line.slice(rows).map(say).join(", ")}.`,
             )),
       ].join(" ");
+    }
     return [
       `Таблица: ${size}${empty ? ", все клетки пустые" : ""}.`,
       `${capital(row.pl)} подписаны слева, сверху вниз: ${(g.names ?? []).map((v) => tongue.own(v)).join(", ")}.`,

@@ -26,6 +26,7 @@ import type { PiecesScene } from "../kinds/pieces.ts";
 import { int, type Problems } from "../read.ts";
 import { thingKey } from "../things.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import { checkFewest, fewestSquares } from "./cut-squares.ts";
 import { onePiece, shapeOf as pieceShape } from "./pieces.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
@@ -75,6 +76,15 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   squares, lines along diagonals, a cut, a piece, a target, things and grey
  *   squares.
  *
+ * Of a figure to be cut into squares along its grid lines:
+ *
+ * - `fewest-squares`: the fewest squares, of any whole sides, into which the
+ *   figure falls with nothing left over, a number, by trying every way: 6
+ *   rows of 7 give 5. The scene is `cells` alone, whole squares, one figure
+ *   with no hole, at most 8 rows and 8 columns and not a square itself.
+ *   Refused: any other figure, half squares, lines along diagonals, a cut, a
+ *   piece, a target, things and grey squares.
+ *
  * Of picture options, each a cut of the figure of the scene:
  *
  * - `right-cut`: the letter of the one option whose parts are equal, and
@@ -104,8 +114,8 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *
  * The cuts are searched part by part: the part that holds the first square,
  * each of its shapes once, then copies of it laid from the first square
- * still bare; the searches of a cut, of laying the parts into the target and
- * of the colours try at most 2 000 000 placings in all, or, for a question
+ * still bare; the searches of a cut, of laying the parts into the target, of
+ * the fewest squares and of the colours try at most 2 000 000 placings in all, or, for a question
  * of picture options, for each option. A search that stops at its bound has
  * no proof.
  */
@@ -119,7 +129,8 @@ export type CutQuestion =
   | { ask: "part-shape"; k: number; flip?: boolean }
   | { ask: "fewest-colours" }
   | { ask: "neighbours"; of: string }
-  | { ask: "fewest-cuts"; stack?: boolean };
+  | { ask: "fewest-cuts"; stack?: boolean }
+  | { ask: "fewest-squares" };
 
 const members = {
   area: ["of"],
@@ -134,6 +145,7 @@ const members = {
   "fewest-colours": [],
   neighbours: ["of"],
   "fewest-cuts": ["stack"],
+  "fewest-squares": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -277,6 +289,7 @@ function checkFor(
   }
   if (ask === "makes-target") checkTarget(s, offered, problems);
   if (ask === "fewest-cuts") checkGrid(q, s, problems);
+  if (ask === "fewest-squares") checkFewest(s, problems);
   if (ask === "part-shape") checkPartShape(q, s, offered, problems);
 }
 
@@ -711,6 +724,11 @@ function solve(
       const { rows, cols } = figureOf(scene).grid;
       const cuts = q.stack ? halvings(rows) + halvings(cols) : rows * cols - 1;
       return solved({ number: cuts }, readsOf(scene));
+    }
+    case "fewest-squares": {
+      const fewest = fewestSquares(scene, bounds.tries);
+      if (fewest !== undefined) return solved({ number: fewest }, readsOf(scene));
+      return unsolved(`the search stops at ${bounds.tries} placings`, readsOf(scene));
     }
     case "can-cut":
     case "part-size":

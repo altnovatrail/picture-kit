@@ -427,14 +427,14 @@ test("a question that the scene does not fit is refused, saying why", () => {
     [
       square,
       { ask: "degree", of: "A" },
-      ["givens.weights: not a member of the givens of this solver, which takes none"],
+      ["givens.weights: not a member of the givens of a task with a scene, which takes none"],
       { weights: [] },
     ],
     [
       square,
       { ask: "walk" },
       [
-        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, which-one-stroke, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total",
+        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, which-one-stroke, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total, can-be-degrees, shortest-cover",
       ],
     ],
     [square, { ask: "degree", of: "Z" }, ["question.of: no node has the id or the name Z"]],
@@ -573,7 +573,7 @@ test("a task with no scene is refused, and the facts are every node, edge and th
   assert.deepEqual(graphSolver.check({ ask: "degree", of: "A" }, undefined, undefined), [
     "scene: degree reads a scene of a graph, and the task has none",
   ]);
-  assert.equal(graphSolver.solve(undefined, { ask: "count-edges" }, {}).proved, false);
+  assert.equal(graphSolver.solve(undefined, { ask: "odd-nodes" }, {}).proved, false);
   assert.deepEqual(graphSolver.facts(gallery[19]!), [
     ...gallery[19]!.nodes.map((_, i) => `nodes[${i}]`),
     ...gallery[19]!.edges!.map((_, i) => `edges[${i}]`),

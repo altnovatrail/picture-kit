@@ -66,6 +66,9 @@ const asked: [number, unknown, unknown][] = [
   [26, { ask: "pass-time", of: 0, past: "A" }, { number: 12 }],
   [27, { ask: "pass-time", of: "Sam", by: "Kim" }, { number: 18 }],
   [28, { ask: "meet-time", of: [0, 1] }, { number: 15 }],
+  [29, { ask: "meet-time", of: [0, 1], in: "clock" }, { text: "12:00" }],
+  [30, { ask: "meet-time", of: [0, 1], meeting: 2 }, { number: 9 }],
+  [31, { ask: "meet-place", of: [0, 1], from: "A" }, { number: 8 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -654,7 +657,7 @@ test("the length of a train or of a bridge comes from the time and the other len
   assert.match(refused(long, over)[0]!, /givens: must give how long/);
   assert.match(refused(long, over, { time: 0 })[0]!, /givens.time: must be from 1 to 10000/);
   assert.match(refused(long, over, { times: 3, time: 3 })[0]!, /givens.times: not a member/);
-  assert.match(refused(long, { ...over, by: 0 }, { time: 3 })[0]!, /question.by: not a member/);
+  assert.match(refused(long, { ...over, by: 0 }, { time: 3 })[0]!, /one of over, past and by/);
   assert.deepEqual(refused(long, { ask: "pass-time", of: 0, past: "A" }), [
     'question.ask: the picture shows "?" for how long the locomotive is; ask pass-length of it',
   ]);

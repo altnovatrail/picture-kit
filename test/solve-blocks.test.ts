@@ -90,6 +90,8 @@ const asked: [number, unknown, unknown, unknown?][] = [
   [29, { ask: "fit-count", of: "Brick", in: "Box" }, { number: 2400 }],
   [30, { ask: "count-painted", faces: 1 }, { number: 54 }, { known: { faces: 0, count: 27 } }],
   [31, { ask: "edge" }, { number: 9 }, { volume: 540 }],
+  [32, { ask: "volume" }, { number: 840 }],
+  [33, { ask: "volume" }, { number: 2816 }],
 ];
 const optionsOf = (i: number) => (i === 12 ? frontViews : i === 19 ? rightViews : undefined);
 
