@@ -718,5 +718,91 @@
       "thing.cup-up",
       "thing.cup-down"
     ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "2" },
+      { "card": "3" },
+      { "card": "5" },
+      { "card": "6" },
+      { "card": "8" },
+      { "card": "9" },
+      { "card": "12" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "shape": "circle", "color": "red" },
+      { "shape": "circle", "color": "blue" },
+      { "shape": "circle", "color": "red" },
+      { "shape": "circle", "color": "blue" },
+      { "shape": "circle", "color": "blue" },
+      { "shape": "circle", "color": "red" },
+      { "shape": "circle", "color": "red" },
+      { "shape": "circle", "color": "blue" },
+      { "shape": "circle", "color": "red" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "4" },
+      { "card": "7" },
+      { "card": "10" },
+      { "card": "13" },
+      { "card": "16" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "3" },
+      { "card": "97" },
+      { "card": "6" },
+      { "card": "94" },
+      { "card": "9" },
+      { "card": "91" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "5" },
+      { "card": "1" },
+      { "card": "8" },
+      { "card": "3" },
+      { "card": "9" },
+      { "card": "4" }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      "thing.flag",
+      { "ask": true },
+      { "ask": true },
+      "animal.fox",
+      { "ask": true },
+      { "ask": true }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      { "card": "3" },
+      { "card": "6" },
+      { "card": "11" },
+      { "card": "18" },
+      { "card": "27" }
+    ]
   }
 ]

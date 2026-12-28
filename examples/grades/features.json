@@ -65,29 +65,29 @@
     "skills": ["attributes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two features make the rule; pick the creature that keeps both",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 5,
     "why": "count the creatures that have either of two features",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 5,
     "why": "a tree three questions deep; count the creatures in a box",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["attributes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "six cards; the difference hides in a feature hard to count",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["liars-and-statements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a grid of colours, eyes and bodies; which creature fills the gap",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,

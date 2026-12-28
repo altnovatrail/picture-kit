@@ -1,53 +1,53 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two lanes take turns: which car follows car 7",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three lanes of vehicles in turn: when the tractor leaves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "swap two wagons with a short siding",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the engine runs round its wagons by a loop",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one lane lets out two cars a turn: the whole order",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "lanes let out 1, 2 and 1 cars: the sixth to leave",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "an empty lane is passed by: the fifth vehicle out",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "reverse three wagons through a siding for two",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "reverse three wagons with two sidings for one each",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "an engine that cannot pass its wagons cannot swap them",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,

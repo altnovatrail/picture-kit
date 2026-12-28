@@ -5,6 +5,7 @@
 import { int, isObj, largestNumber, type Obj, oneOf, only, type Problems } from "../read.ts";
 import type { NumberClue } from "./clues.ts";
 import { both, type Judge, leftBy, noNeighbours, ordered, productIs } from "./digits.ts";
+import { gcd } from "./equal-lines.ts";
 
 const keys = [
   "digit-product",
@@ -56,7 +57,7 @@ function restOf(n: number, place: "first" | "last"): number | undefined {
   return rest === "" || rest.startsWith("0") ? undefined : Number(rest);
 }
 
-function isPrime(n: number): boolean {
+export function isPrime(n: number): boolean {
   if (n < 2) return false;
   for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
   return true;
@@ -70,9 +71,6 @@ function divisorsOf(n: number): number {
 }
 
 const isSquare = (n: number) => n >= 1 && Math.round(Math.sqrt(n)) ** 2 === n;
-
-/** largestShared is the largest number that goes into both. */
-const largestShared = (a: number, b: number): number => (b === 0 ? a : largestShared(b, a % b));
 
 /** part reads the member a clue's name leads to, an object of the members named. */
 function part(
@@ -237,10 +235,10 @@ const forms: { [K in FormKey]: Form<ClueOf<K>> } = {
     check: checkSharesWith,
     keeps: (c, n) => {
       const { number, largest, first } = c["shares-with"];
-      const both = largestShared(n, number);
+      const shared = gcd(n, number);
       return (
-        (largest === undefined || both === largest) &&
-        (first === undefined || (n / both) * number === first)
+        (largest === undefined || shared === largest) &&
+        (first === undefined || (n / shared) * number === first)
       );
     },
   },

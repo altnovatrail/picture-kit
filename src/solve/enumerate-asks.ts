@@ -3,6 +3,7 @@
 // what is left of a sum or a product. enumerate.ts asks checkTold and solveTold for them.
 
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { isPrime } from "./clue-forms.ts";
 import type { EnumerateGivens } from "./enumerate.ts";
 import { gcd } from "./equal-lines.ts";
 import { permutations } from "./order.ts";
@@ -417,11 +418,6 @@ function writtenTo(from: number, count: number): Proof {
   if (digits === count) return solved({ number }, []);
   return unsolved(`no number ends at ${count} digits; ${number} ends at ${digits}`, []);
 }
-
-const isPrime = (n: number): boolean => {
-  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
-  return n > 1;
-};
 
 /**
  * setsOf lists the sets of numbers with the product, the sum or both, each from its smallest number

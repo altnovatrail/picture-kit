@@ -93,6 +93,11 @@ test("with is refused but for the one coloured cell of a grid", () => {
       "question.without: leaves out the figures with a cell; name it in with",
     ],
     [
+      grid(4, 5, { "2,3": { fill: "white" } }),
+      { with: [2, 3] },
+      "question.with: the cell has no colour, and the picture does not show it",
+    ],
+    [
       grid(4, 5, { "2,3": red, "4,5": null }),
       { with: [4, 5] },
       "question.with: is a place left out of the figure",

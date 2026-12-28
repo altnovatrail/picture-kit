@@ -66,34 +66,34 @@
     "skills": ["games"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a rook on an eight by eight board: the winning move",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a queen's game: losing cells worked back from the corner",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a long strip, steps up to four: where to move first",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "four piles, any number taken: the one winning move",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "take 1, 3 or 4: losing positions in an uneven pattern",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a five by seven bar: the parity of the breaks decides",
-    "skills": ["winning-strategies"]
+    "skills": ["nim-and-losing-positions"]
   },
   {
     "grade": 6,

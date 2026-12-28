@@ -460,6 +460,8 @@ const ru: Say = {
     ...{ Bears: "Мишки", Lions: "Львы", Reds: "Красн", Blues: "Синие", Greens: "Зелён" },
     ...{ Golds: "Жёлты", North: "Север", South: "Юг", East: "Восток", West: "Запад" },
     ...{ Pandas: "Панды", Frogs: "Жабы", Lee: "Ли", Ed: "Эд", Cat: "Кэт", Eve: "Ив" },
+    ...{ Moles: "Кроты", Otters: "Выдры", Swans: "Лебеди", Goats: "Козы" },
+    ...{ Bees: "Пчёлы", Crabs: "Крабы", Toads: "Жабы", Wasps: "Осы" },
   },
 };
 const narrow: Say = { sheet: "narrow" };

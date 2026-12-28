@@ -36,14 +36,14 @@
     "skills": ["matchsticks"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count all triangles in a triangle of side three",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two spokes gone: count the triangles and rhombi left",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
     "grade": 6,
@@ -78,20 +78,24 @@
     "skills": ["matchsticks"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the fewest matches to take so no square is left",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
-  { "grade": 5, "why": "move two matches so the sum is right", "skills": ["figures-and-matches"] },
   {
-    "grade": 5,
+    "grade": 6,
+    "why": "move two matches so the sum is right",
+    "skills": ["triangles-and-matches"]
+  },
+  {
+    "grade": 6,
     "why": "triangles of side one, two, three, matches for side ten",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "all these matches laid again as the largest number",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
     "grade": 6,

@@ -55,23 +55,35 @@
     "skills": ["pouring"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three goats and three lions, a boat for two",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
-  { "grade": 5, "why": "four slow walkers, the fewest minutes", "skills": ["swaps-and-crossings"] },
   {
-    "grade": 5,
+    "grade": 6,
+    "why": "four slow walkers, the fewest minutes",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
     "why": "finish the fox and rabbit crossing half done",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
-  { "grade": 5, "why": "four people, a boat up to 70 kg", "skills": ["swaps-and-crossings"] },
   {
-    "grade": 5,
-    "why": "which crossing leaves lions outnumbering goats",
-    "skills": ["swaps-and-crossings"]
+    "grade": 6,
+    "why": "four people, a boat up to 70 kg",
+    "skills": ["fewest-moves-and-invariants"]
   },
-  { "grade": 5, "why": "goats and lions with a boat for three", "skills": ["swaps-and-crossings"] },
+  {
+    "grade": 6,
+    "why": "which crossing leaves lions outnumbering goats",
+    "skills": ["fewest-moves-and-invariants"]
+  },
+  {
+    "grade": 6,
+    "why": "goats and lions with a boat for three",
+    "skills": ["fewest-moves-and-invariants"]
+  },
   {
     "grade": 6,
     "why": "four goats and four lions, a boat for two",

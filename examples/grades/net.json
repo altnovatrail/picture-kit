@@ -14,7 +14,7 @@
   {
     "grade": 5,
     "why": "a staircase net, pair the opposite faces",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
@@ -25,7 +25,7 @@
   {
     "grade": 5,
     "why": "a staircase net with a blank face, fold mentally",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -40,17 +40,17 @@
   {
     "grade": 5,
     "why": "three nets, find the one with star opposite heart",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "opposite faces have equal products; find the hidden number",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "stickers on a net: which cube can be folded from it",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -90,12 +90,12 @@
   {
     "grade": 5,
     "why": "four nets: where red, blue and yellow meet at a corner",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "three colours, touching faces differ: deduce the question mark",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 6,

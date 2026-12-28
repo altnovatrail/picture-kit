@@ -373,7 +373,7 @@ test("every example passes check, keeps within 640 pixels, and gives the same by
     ) as Obj[];
   const scenes = read("scenes");
   const grades = read("grades");
-  assert.equal(scenes.length, 34);
+  assert.equal(scenes.length, 35);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const { svg, width } = draw(scene);
@@ -584,6 +584,7 @@ test("every example of venn has its words in Russian, in the picture and in its 
     "shared by 4": "делится на 4",
     "shared by 5": "делится на 5",
     "shared by 9": "делится на 9",
+    "shared by 11": "делится на 11",
     "chess: 27": "шахматы: 27",
     "music: 25": "музыка: 25",
     "swim: 23": "плавание: 23",

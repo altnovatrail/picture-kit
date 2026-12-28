@@ -63,27 +63,27 @@
   {
     "grade": 5,
     "why": "shortest routes over four by four blocks past two closed streets",
-    "skills": ["counted-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 5,
     "why": "walks that come to every crossing once",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "the fewest watchers at crossings to watch every street",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one-way streets; the most mushrooms on a shortest route",
-    "skills": ["counted-routes"]
+    "skills": ["street-distances"]
   },
   {
     "grade": 5,
     "why": "read a word in a triangle that holds other letters too",
-    "skills": ["counted-routes"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,

@@ -20,7 +20,8 @@ import { askOf, sceneless } from "./question.ts";
  *   when every filling gives those places one total, though each alone may
  *   differ: a triangle of perSide 3, its corners asked, the cards 2 to 7 and
  *   givens.sum 13 give 12. One place alone is slot's. It refuses a figure of any
- *   rule. Where the equations below prove it, it is a number up to 10 000.
+ *   rule, and places that are one whole line whose sum is told. Where the equations below prove
+ *   it, it is a number up to 10 000.
  *
  * A line's sum is its tag in sums; where sums holds null, or the figure has
  * no sums, the statement gives it: givens.sum, the sum of every line with no
@@ -250,6 +251,19 @@ function check(question: unknown, givens: unknown, scene: MagicScene | undefined
   });
   if (sum !== undefined && scene.sums?.every((tag) => typeof tag === "number"))
     problems.push("givens.sum: every line shows its own sum");
+  if (read.ask === "asked-sum") {
+    const sums = sumsOf(scene, (givens as MagicGivens | undefined) ?? {});
+    const whole = magicLines(scene).findIndex(
+      (line, l) =>
+        sums[l] !== undefined &&
+        line.length === asks &&
+        line.every((i) => contentOf(scene.slots[i]!).ask),
+    );
+    if (whole >= 0)
+      problems.push(
+        `slots: the places asked are one whole line, whose sum ${sums[whole]} is told, so nothing is left to find`,
+      );
+  }
   scene.pool?.forEach((card, i) => {
     if (typeof card !== "number") problems.push(`pool[${i}]: ${card} is no number to place`);
   });

@@ -70,34 +70,34 @@
     "skills": ["remainders"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "thirteen bears counted out in threes: who stays last",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "seats round a table: count them from two opposite",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "houses round a lake: one path from sums of two",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 5,
     "why": "a wheel moves many steps anticlockwise: where it stops",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "a ball jumps a hundred times round fifteen places",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "five guests round eight seats from four clues",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["ordering"]
   },
   {
     "grade": 6,
@@ -146,5 +146,10 @@
     "grade": 3,
     "why": "a long jump round eighteen places, the way shown beside it",
     "skills": ["remainders"]
+  },
+  {
+    "grade": 5,
+    "why": "the last digits of a product of threes go round",
+    "skills": ["squares-and-powers"]
   }
 ]

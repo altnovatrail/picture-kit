@@ -26,12 +26,12 @@
   {
     "grade": 5,
     "why": "weeks starting on Sunday, days between marked dates",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "two weeks across a month's end, blotted dates",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,
@@ -73,27 +73,27 @@
   {
     "grade": 5,
     "why": "three Sundays fall on even dates: the weekday of the 20th",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "in a leap year: the weekday after 28 February",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "every third and every fourth day, past the month's end",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "five Fridays, Saturdays and Sundays: the weekday of the 18th",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "Monday the 28th to Wednesday the 6th: the month's length",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,

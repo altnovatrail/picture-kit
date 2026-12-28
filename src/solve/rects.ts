@@ -49,8 +49,8 @@ import { checkSquares, largestSquares, sidesOf } from "./rects-squares.ts";
  *   frame cut into parts, whose outline alone counts. The labels fix every side of the outline, and
  *   the side is the largest number they all can be shared by, or a larger one where the squares
  *   pass a step of the outline. 108 by 60 gives the side 12 and the count 45. Refused: overlap,
- *   folds, a figure of more parts, parts that leave a hole between them. An answer over 10 000 has
- *   no proof.
+ *   folds, a figure of more parts, parts that leave a hole between them, a sheet that is a square
+ *   itself, which nothing cuts. An answer over 10 000 has no proof.
  * - `larger-by`: how much more of part `a` lies outside part `b` than of `b` outside `a`, which
  *   is the area of a less the area of b, a number. The scene is `overlap` with two parts that share
  *   a place, on a floor or on none; the labels fix the area of each, and the size of the shared
@@ -323,7 +323,7 @@ function check(question: unknown, givens: unknown, scene: RectsScene | undefined
   if (sum && givens["parts-perimeter"] !== undefined && problems.length === 0)
     checkSum(givens, q, scene, r, problems);
   if (ask === "parts-perimeter") checkCutUp(scene, "scene", problems);
-  if (ask === "equal-squares") checkSquares(q.want, scene, problems);
+  if (ask === "equal-squares") checkSquares(q.want, scene, r, problems);
   if (ask === "larger-by") checkLarger(q, scene, r, problems);
   if (ask === "covered") {
     if (mode !== "overlap") problems.push("question.ask: covered reads parts that overlap");

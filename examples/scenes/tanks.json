@@ -281,5 +281,20 @@
       "from": "A",
       "to": "B"
     }
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      { "label": "before", "size": [30, 20, 25], "water": 10, "drop": [{ "stone": "?" }] },
+      { "label": "after", "after": true, "water": 14, "things": [{ "stone": "?" }] }
+    ]
+  },
+  {
+    "kind": "tanks",
+    "tanks": [
+      { "label": "A", "size": [20, 10, 30], "water": 18 },
+      { "label": "B", "size": [30, 20, 20] }
+    ],
+    "pour": { "from": "A", "to": "B" }
   }
 ]

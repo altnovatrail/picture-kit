@@ -1531,6 +1531,11 @@ test("a table takes five children, with one list or two, and no more", () => {
   const beside = render(two, noto);
   assert.ok(beside.width <= 640);
   assert.equal(parts(beside.svg, "place"), 50);
+  // The lower line of words stands clear of the table's edge, however small the places are.
+  const [edge] = corners(beside.svg, 5);
+  assert.ok(edge![2] < 54);
+  const lower = Number(/ y="(-?[\d.]+)"[^>]*>youngest</.exec(beside.svg)?.[1]);
+  assert.ok(edge![1] - lower >= 8, `${edge![1]} ${lower}`);
   const under = render({ ...two, stacked: true }, noto, { sheet: "narrow" });
   assert.ok(under.width <= 424);
   assert.ok((sizeOfWord(under.svg, "youngest") * 358) / under.width > 12);

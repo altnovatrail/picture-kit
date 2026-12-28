@@ -1147,10 +1147,11 @@ function facts(scene: Scene): string[] {
 /**
  * enumerateSolver lists the ways to choose, to go and to order, and the
  * numbers that keep clues or a told sum or product: the questions of
- * EnumerateQuestion. Every way is listed, at most 12 of all that take one thing of each kind and every order
- * of at most seven things; a map holds at most 12 places, and every way
- * through them is walked; clues are tried on every number up to 10 000, or of
- * the task's options, and judged by the digits of numbers up to 1 000 000.
+ * EnumerateQuestion. Every way is listed, at most 12 of all that take one
+ * thing of each kind and every order of at most seven things; a map holds at
+ * most 12 places, and every way through them is walked; clues are tried on
+ * every number up to 10 000, or of the task's options, and judged by the
+ * digits of numbers up to 1 000 000.
  */
 export const enumerateSolver: Solver<Scene, EnumerateQuestion, EnumerateGivens> = {
   name: "enumerate",

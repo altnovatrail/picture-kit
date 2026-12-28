@@ -114,12 +114,12 @@
   {
     "grade": 5,
     "why": "three pairs weighed, add all three balances to find each",
-    "skills": ["balances-and-levers"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "four balance three, together 700 g, split by the ratio",
-    "skills": ["balances-and-levers"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 6,
@@ -134,22 +134,22 @@
   {
     "grade": 5,
     "why": "nine coins, one lighter: two weighings shown, name it",
-    "skills": ["balances-and-levers"]
+    "skills": ["weighings"]
   },
   {
     "grade": 5,
     "why": "two labels swapped: two weighings show which",
-    "skills": ["balances-and-levers"]
+    "skills": ["weighings"]
   },
   {
     "grade": 5,
     "why": "three level balances: which one tells nothing new",
-    "skills": ["balances-and-levers"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "weights on both pans: the parcel weighs the difference",
-    "skills": ["balances-and-levers"]
+    "skills": ["weighings"]
   },
   {
     "grade": 6,

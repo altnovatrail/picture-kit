@@ -27,32 +27,32 @@
   {
     "grade": 5,
     "why": "a ship goes downstream and back upstream: the whole time",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "two runners round a track opposite ways: when they meet",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "a lorry starts first, the car later: where they meet",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "both reach C at once: the car speed from the time",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "tortoise and hare: who reaches the trophy first",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "one runner laps another on a ring: when they meet",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
@@ -135,16 +135,16 @@
   {
     "grade": 5,
     "why": "a car leaves later and catches a bus at its stop",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "two turn at the ends of a road: the second meeting",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   },
   {
     "grade": 5,
     "why": "the faster one turns and meets the slower one",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["motion"]
   }
 ]

@@ -1,33 +1,33 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a weight against an unknown: the weight of ?",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "weights on both arms: which way it tips",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a tipped beam: where to hang a 3 to level it",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a cat balances a weight: how heavy is the cat",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two beams: an apple from one, the ? from the other",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many 2s at hook 5 balance a 10 at hook 3",
-    "skills": ["balances-and-levers"]
+    "skills": ["balances-and-mobiles"]
   },
   {
     "grade": 6,

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
+import { kinds } from "../src/kinds/index.ts";
 import { check, describe, render } from "../src/render.ts";
 import { measureRu, numberRu, percentRu } from "../src/ru.ts";
-import { drawnWords, examples, latin, texts } from "./uses.ts";
+import { drawnWords, examples, grades, latin, texts } from "./uses.ts";
 
 const ru = { lang: "ru", texts } as const;
 const phone = { ...ru, sheet: "narrow" } as const;
@@ -181,4 +182,49 @@ test("a number, a percent and a measure are written the Russian way", () => {
   assert.equal(measureRu(1, "m", "square"), "1 квадратный метр");
   assert.equal(measureRu(3, "cm", "cubic"), "3 кубических сантиметра");
   assert.equal(measureRu(0.5, "m", "cubic"), "0,5 кубического метра");
+});
+
+/** The scenes of grade 5, each with the name of its place in the gallery. */
+const scenes = kinds.flatMap(({ kind }) => {
+  const levels = grades(kind);
+  return examples(kind).flatMap((scene, i) =>
+    levels[i]?.grade === 5 ? [{ kind, at: `${kind} ${i}`, scene }] : [],
+  );
+});
+
+// The words a code hides are its message, written in Latin letters, and no words of ours.
+const hidden = /\p{Lu}{2,}/gu;
+
+test("every grade-5 scene draws and says itself in Russian on both sheets, no English left", () => {
+  assert.ok(scenes.length >= 36 * 4, `${scenes.length} scenes`);
+  for (const { kind, at, scene } of scenes)
+    for (const say of [ru, phone]) {
+      const drawn = render(scene, noto, say);
+      const own = (text: string) => (kind === "codes" ? text.replace(hidden, "") : text);
+      const words = drawnWords(drawn.svg)
+        .join(" ")
+        .replace(/&[lg]t;/g, "");
+      assert.deepEqual(latin(own(drawn.alt)), [], at);
+      assert.deepEqual(latin(own(words)), [], at);
+    }
+});
+
+test("every kind the ideas of grade 5 name for their pictures speaks Russian", () => {
+  const named = [
+    ...["balance", "bars", "bits", "blocks", "branches", "calendar", "chess", "choices", "clock"],
+    ...["codes", "coins", "column", "countfig", "cubes", "cut", "die", "dotgrid", "features"],
+    ...["fraction", "graph", "grid", "groups", "growth", "line", "machine", "magic", "map"],
+    ...["motion", "net", "pie", "pieces", "plane", "puzzlegrid", "pyramid", "rects", "round"],
+    ...["shade", "shapes", "signs", "streets", "tanks", "timeline", "tournament", "venn", "views"],
+  ];
+  for (const name of named)
+    assert.ok(kinds.find((k) => k.kind === name)?.languages?.includes("ru"), name);
+});
+
+test("every word of a grade-5 board of chess is legible on a phone", () => {
+  for (const { at, scene } of scenes.filter((s) => s.kind === "chess")) {
+    const { svg, width } = render(scene, noto, phone);
+    const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
+    assert.ok(Math.min(...sizes) * Math.min(1, phoneWide / width) >= smallest, at);
+  }
 });

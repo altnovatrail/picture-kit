@@ -281,5 +281,28 @@
       [null, "W", "L", null]
     ],
     "playing": true
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": ["Moles", "Otters", "Swans", "Goats"],
+    "cells": [[null, 3, 1, null], [0, null, 3, 3], [1, 0, null, 1], [null, 0, 1, null]],
+    "points": [null, 6, "?", null],
+    "sport": "toy.soccer-ball"
+  },
+  {
+    "kind": "tournament",
+    "rule": "3-1-0",
+    "show": "points",
+    "teams": ["Bees", "Crabs", "Toads", "Wasps"],
+    "cells": [
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null]
+    ],
+    "points": [7, 5, 3, 1],
+    "sport": "toy.soccer-ball"
   }
 ]

@@ -53,6 +53,8 @@ const asked: [number, ChessQuestion, number | boolean][] = [
   [18, { ask: "can-tour" }, false],
   [19, { ask: "fewest-moves" }, 16],
   [20, { ask: "fewest-moves", to: "g7" }, 6],
+  [21, { ask: "fewest-moves", to: "e4" }, 2],
+  [22, { ask: "most-dominoes" }, 12],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

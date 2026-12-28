@@ -12,7 +12,7 @@
   {
     "grade": 5,
     "why": "magic square, every line adds to fifteen",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   { "grade": 1, "why": "a winding maze from mouse to cheese", "skills": ["paths"] },
   {
@@ -21,14 +21,14 @@
     "skills": ["paths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "twelve numbers up to twelve, sums along rows or paths",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "chessboard coordinates, moves between named squares",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
     "grade": 1,
@@ -39,9 +39,9 @@
   { "grade": 2, "why": "count steps along a path with six turns", "skills": ["paths"] },
   { "grade": 1, "why": "twelve fruits of three kinds to count", "skills": ["count-objects"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "each shape once per row and column, with gaps",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   { "grade": 2, "why": "area of a heart, sixteen cells to count", "skills": ["cutting"] },
   { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["patterns"] },
@@ -60,34 +60,34 @@
   { "grade": 1, "why": "vehicles in two rows of parking places", "skills": ["count-objects"] },
   { "grade": 1, "why": "four numbered squares, two black, two white", "skills": ["alternation"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "best path right or down, adding two-digit numbers",
-    "skills": ["counted-routes"]
+    "skills": ["street-distances"]
   },
   {
     "grade": 5,
     "why": "dates of a month from one known weekday",
-    "skills": ["clocks-and-dates"]
+    "skills": ["remainders"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "numbers spiral out from the centre, find a far cell",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["growing-rows-and-figures"]
   },
   {
     "grade": 5,
     "why": "four by four magic square, every line thirty-four",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "hidden factors of a multiplication table from its products",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "knight moves round rocks, the fewest to reach the carrot",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
     "grade": 6,
@@ -113,57 +113,57 @@
   {
     "grade": 5,
     "why": "any three neighbours add to fifteen, two numbers given, one asked",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fewest coins to move so each line holds two",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
     "grade": 5,
     "why": "a snail visits every cell once, can it end at the flag",
-    "skills": ["networks-and-colours"]
+    "skills": ["alternation"]
   },
   {
     "grade": 5,
     "why": "a path of tiles round the pool, corners counted once",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["patterns"]
   },
   {
     "grade": 5,
     "why": "numbers snake along rows of five, where does 47 go",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "a figure with a hole, its inside edge counts too",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["lengths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "operations in the cells, right or down, the largest result",
-    "skills": ["counted-routes"]
+    "skills": ["street-distances"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "each number counts the coins round it, place six coins",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fewest doors to lock between the gem and every way out",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one to sixteen, each next beside the last, three given",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
     "grade": 5,
     "why": "numbers fill the diagonals in turn, find a far cell",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["patterns"]
   },
   {
     "grade": 6,
@@ -224,5 +224,6 @@
   { "grade": 2, "why": "a sheet cut along thick lines: how many pieces", "skills": ["cutting"] },
   { "grade": 2, "why": "a sheet cut into two pieces of one shape", "skills": ["cutting"] },
   { "grade": 2, "why": "a goat walks round two rows of rocks to the apple", "skills": ["paths"] },
-  { "grade": 3, "why": "squares of every size on a board, one square gone", "skills": ["area"] }
+  { "grade": 3, "why": "squares of every size on a board, one square gone", "skills": ["area"] },
+  { "grade": 5, "why": "rectangles that hold the coloured square", "skills": ["figure-counting"] }
 ]

@@ -1,69 +1,69 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the red small triangles in a big triangle",
-    "skills": ["figures-and-matches"]
+    "skills": ["lattice-areas"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many triangles of every size hide in a big triangle?",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "add the two hexagons below to fill the top of the pyramid",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the hexagons that touch a bee",
-    "skills": ["figures-and-matches"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the sides round a yellow figure of hexagons",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["lattice-areas"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "work down a pyramid of sums from its top",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the bee’s shortest flight to the sunflower round the drops",
-    "skills": ["counted-routes"]
+    "skills": ["street-distances"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "colour a pyramid of hexagons up from its bottom row",
-    "skills": ["programs-and-rules"]
+    "skills": ["rules-applied-step-by-step"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "are the four parts of the cut triangle the same?",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting-ways"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the triangles of every size in a hexagon",
-    "skills": ["figures-and-matches"]
+    "skills": ["triangles-and-matches"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "does a star hide under the question mark?",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "build a pyramid of differences up to its top",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
-  { "grade": 5, "why": "how many triangles are wholly red?", "skills": ["figures-and-matches"] },
+  { "grade": 6, "why": "how many triangles are wholly red?", "skills": ["triangles-and-matches"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many stars hide in the hexagon of hexagons?",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
     "grade": 6,

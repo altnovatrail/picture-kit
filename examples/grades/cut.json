@@ -32,37 +32,37 @@
   {
     "grade": 5,
     "why": "count the ways to cut a figure into two equal halves",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "fewest colours for a map, no two neighbours alike",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the parts of a map that border one part",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
     "grade": 5,
     "why": "four equal parts of a square, a grey square in each",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "count the ways dominoes cover a strip two squares high",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "check that four triangles cut along diagonals are equal",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "whether four parts drawn apart fill a long rectangle",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 6,

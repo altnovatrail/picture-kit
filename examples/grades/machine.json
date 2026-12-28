@@ -50,29 +50,29 @@
     "skills": ["working-backwards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "digit sum seven: test which offered number fits",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "undo a square: which number times itself",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "six steps in a row, a chain that turns",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three times less four equals twice four more",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "which offered operation turns 9 into 81",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
     "grade": 6,
@@ -121,5 +121,10 @@
   { "grade": 2, "why": "Mila is eight, her age in five years", "skills": ["ages"] },
   { "grade": 2, "why": "Noor is eleven, her age five years ago", "skills": ["ages"] },
   { "grade": 2, "why": "Kai will be 17 in ten years, his age now", "skills": ["ages"] },
-  { "grade": 2, "why": "a child of nine, Dad 28 older, five years ago", "skills": ["ages"] }
+  { "grade": 2, "why": "a child of nine, Dad 28 older, five years ago", "skills": ["ages"] },
+  {
+    "grade": 5,
+    "why": "half went, then 6, then a third: back to the start",
+    "skills": ["fractions"]
+  }
 ]

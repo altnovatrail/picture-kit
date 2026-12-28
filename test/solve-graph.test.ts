@@ -73,6 +73,7 @@ const asked: [number, GraphQuestion, unknown][] = [
   [22, { ask: "one-stroke" }, { truth: true }],
   [23, { ask: "fewest-strokes" }, { number: 3 }],
   [24, { ask: "fewest-strokes" }, { number: 1 }],
+  [25, { ask: "count-edges" }, { number: 6 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

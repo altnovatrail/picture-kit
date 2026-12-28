@@ -21,9 +21,9 @@
     "skills": ["lengths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "third angle from the angle sum of a triangle",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["angles-and-clock-hands"]
   },
   {
     "grade": 4,
@@ -41,9 +41,9 @@
     "skills": ["angles-and-clock-hands"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "an equilateral triangle’s angle plus a right angle",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["angles-and-clock-hands"]
   },
   {
     "grade": 4,
@@ -52,5 +52,11 @@
   },
   { "grade": 2, "why": "a staircase with two sides marked: its perimeter", "skills": ["lengths"] },
   { "grade": 2, "why": "a garden bed: a short side from its fence", "skills": ["lengths"] },
-  { "grade": 2, "why": "a rectangle with two sides marked: twice each", "skills": ["lengths"] }
+  { "grade": 2, "why": "a rectangle with two sides marked: twice each", "skills": ["lengths"] },
+  {
+    "grade": 5,
+    "why": "a cross: rectangles joined, or cut from the box round it",
+    "skills": ["area"]
+  },
+  { "grade": 5, "why": "the way round a stair from its longest sides", "skills": ["lengths"] }
 ]

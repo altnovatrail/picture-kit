@@ -250,6 +250,26 @@ test("a hole is drawn on the face it opens in, with its lengths beside, and said
   assert.match(describe(two), /not drawn to one scale/);
   for (const sheet of ["wide", "narrow"] as const)
     assert.ok(render(two, noto, { ...ru, sheet }).width <= 640);
+  // A phone's sheet widens rather than draw the 40 cm cube as small as the 10 cm one.
+  for (const say of [{}, ru])
+    for (const sheet of ["wide", "narrow"] as const) {
+      const { svg, width } = render(two, noto, { ...say, sheet });
+      const [large, small] = svg
+        .split('<g class="cuboid">')
+        .slice(1)
+        .map((g) => {
+          const xs = [...g.split("</g>")[0]!.matchAll(/[ML]\s*(-?[\d.]+)/g)].map((m) => +m[1]!);
+          return Math.max(...xs) - Math.min(...xs);
+        });
+      assert.ok(large! > 1.2 * small!, `${sheet}: ${large} beside ${small}`);
+      if (sheet === "narrow") assert.ok(width <= 594, `${width} px keeps the words 9 px high`);
+    }
+  // Two drawn apart, or one no width sets right, are drawn as before and never refused.
+  for (const s of [
+    scene(box([62, 74, 96]), box([9, 9, 9]), box([6, 6, 6])),
+    scene(box([258, 258, 258]), box([39, 4, 26])),
+  ])
+    assert.ok(render(s, noto, { sheet: "narrow" }).width <= 640);
 });
 
 test("a hole that is no hole, or cannot be seen, is refused with its path", () => {

@@ -4,6 +4,7 @@ import {
   type BarsScene,
   equationsOf,
   evaluate,
+  factValues,
   fixedAsk,
   lengthTerms,
   minus,
@@ -14,6 +15,7 @@ import {
   type Which,
 } from "../kinds/bars-parts.ts";
 import {
+  add,
   div,
   type Equation,
   mul,
@@ -66,7 +68,8 @@ export type When = "before" | "after";
  * shown leave the answer open, the candidates are what it comes to with
  * every value they leave free set alike — to 1, 2, 3, 4, 5, 10, 20, 50 and
  * 100 in turn —, each time every part, unit and move above 0; of a ratio,
- * also set unlike.
+ * also set unlike. Where fewer than two come of that, each free value is
+ * also moved off its value by the facts, by as much to either side.
  */
 export type BarsQuestion =
   | { ask: "value" }
@@ -225,22 +228,32 @@ function readsOf(
   return [...reads];
 }
 
-/**
- * samples sets every free unknown to each trial in turn — alike, or each a step of trials past the
- * one before —, and keeps what is read of the values while every unknown stays above 0.
- */
+const freeOf = (solvedSet: Solved, names: string[]) =>
+  names.filter((k) => !solvedSet.pivots.includes(k));
+
+/** inTurn sets every free unknown to each trial in turn: alike, or each a step of trials past the one before. */
+const inTurn = (free: string[], step = 0): Map<string, Rat>[] =>
+  trials.map(
+    (_, t) => new Map(free.map((k, i) => [k, rat(trials[(t + i * step) % trials.length]!)])),
+  );
+
+/** aroundFacts sets every free unknown to its value by the facts, and moves one of them off it by each trial. */
+function aroundFacts(s: BarsScene, free: string[]): Map<string, Rat>[] {
+  const facts = factValues(s);
+  const moved = free.flatMap((k) =>
+    trials.flatMap((t) => [t, -t].map((by) => new Map(facts).set(k, add(facts.get(k)!, rat(by))))),
+  );
+  return [facts, ...moved];
+}
+
+/** samples keeps what is read of the values, for each setting of the free unknowns that leaves every unknown above 0. */
 function samples(
   solvedSet: Solved,
-  names: string[],
+  settings: readonly Map<string, Rat>[],
   read: (values: Map<string, Rat>) => Rat,
-  step = 0,
 ): Rat[] {
-  const free = names.filter((k) => !solvedSet.pivots.includes(k));
   const out: Rat[] = [];
-  for (const t of trials.keys()) {
-    const values = new Map<string, Rat>(
-      free.map((k, i) => [k, rat(trials[(t + i * step) % trials.length]!)]),
-    );
+  for (const values of settings) {
     solvedSet.rows.forEach((row, r) => {
       const pivot = solvedSet.pivots[r]!;
       let v = row.value;
@@ -272,9 +285,22 @@ function find(s: BarsScene, target: Terms, also: string[], whole?: Asked["whole"
   const { names, reduced, reads } = gather(s, [...target, ...(whole ?? [])], also);
   const value = fixedAsk(reduced, whole ? { terms: target, whole } : { terms: target });
   // A scene is refused when it leaves its question mark open, so what is open is a sum, never a percent.
-  const open =
-    value === undefined ? samples(reduced, names, (values) => evaluate(values, target)) : [];
-  return { value, reads, open };
+  if (value !== undefined) return { value, reads, open: [] };
+  const free = freeOf(reduced, names);
+  const of = (settings: Map<string, Rat>[]) =>
+    samples(reduced, settings, (values) => evaluate(values, target));
+  const open = of(inTurn(free));
+  return {
+    value,
+    reads,
+    open: open.length > 1 ? open : of([...inTurn(free), ...aroundFacts(s, free)]),
+  };
+}
+
+/** allFit says which answers were found to fit, three at the most; one found alone is not all of them. */
+function allFit(said: readonly string[]): string {
+  if (said.length < 2) return `${said[0] ?? "one amount"} fits, and is not the only one`;
+  return `${said.length > 3 ? `${said.slice(0, 3).join(", ")} and more` : listOf(said)} all fit`;
 }
 
 const sayRatio = (r: Rat) => `${r.n} : ${r.d}`;
@@ -285,26 +311,23 @@ function ratioOf(s: BarsScene, w: Which, [i, j]: [number, number]): Found {
   const bars = [i, j].map((k) => `${prefix(w)}bars[${k}]`);
   const { names, reduced, reads } = gather(s, [...a, ...b], bars);
   const value = ratioBy(reduced, a, b);
-  const open = new Map<string, Rat>();
-  if (value === undefined)
-    for (const step of [0, 1, 2])
-      for (const r of samples(
-        reduced,
-        names,
-        (values) => div(evaluate(values, a), evaluate(values, b)),
-        step,
-      ))
-        if (r.n <= ratioMost && r.d <= ratioMost) open.set(sayRatio(r), r);
-  return { value, reads, open: [...open.values()] };
+  if (value !== undefined) return { value, reads, open: [] };
+  const free = freeOf(reduced, names);
+  const of = (settings: Map<string, Rat>[]) =>
+    samples(reduced, settings, (values) => div(evaluate(values, a), evaluate(values, b))).filter(
+      (r) => r.n <= ratioMost && r.d <= ratioMost,
+    );
+  const unlike = [0, 1, 2].flatMap((step) => inTurn(free, step));
+  const open = of(unlike);
+  return { value, reads, open: open.length > 1 ? open : of([...unlike, ...aroundFacts(s, free)]) };
 }
 
 function ratio(s: BarsScene, w: Which, of: [number, number]): Proof {
   const { value, reads, open } = ratioOf(s, w, of);
   if (value !== undefined) return solved({ text: sayRatio(value) }, reads);
   const said = open.map((r) => sayRatio(r));
-  const shown = said.length > 3 ? `${said.slice(0, 3).join(", ")} and more` : listOf(said);
   return unsolved(
-    `the picture leaves the ratio of the two bars open: ${shown} all fit`,
+    `the picture leaves the ratio of the two bars open: ${allFit(said)}`,
     facts(s),
     said.map((text) => ({ text })),
   );
@@ -320,12 +343,8 @@ function answer(s: BarsScene, found: Found, what: string, abs = false): Proof {
   const sized = (v: Rat) => toNumber(abs && sign(v) < 0 ? neg(v) : v);
   if (value !== undefined) return solved({ number: sized(value) }, reads);
   const numbers = [...new Set(open.map((v) => sized(v)))];
-  const shown =
-    numbers.length > 3
-      ? `${numbers.slice(0, 3).join(", ")} and more`
-      : listOf(numbers.map((v) => String(v)));
   return unsolved(
-    `the numbers shown leave ${what} open: ${shown} all fit`,
+    `the numbers shown leave ${what} open: ${allFit(numbers.map((v) => String(v)))}`,
     facts(s),
     numbers.map((number) => ({ number })),
   );

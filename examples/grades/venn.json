@@ -44,7 +44,7 @@
     "why": "classifying shapes by their number of corners",
     "skills": ["attributes"]
   },
-  { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty", "skills": ["liars-rules-and-sets"] },
+  { "grade": 5, "why": "multiples of 2, 3 and 5 up to thirty", "skills": ["divisibility"] },
   {
     "grade": 6,
     "why": "nested sets, a missing count from a class total",
@@ -83,27 +83,27 @@
   {
     "grade": 5,
     "why": "three totals, the pairs unknown: the pupils learning none",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 5,
     "why": "numbers 1 to 7, equal circle totals: three given, find one",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "odd numbers and primes: the only prime that is not odd",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["primes-and-factors"]
   },
   {
     "grade": 5,
     "why": "fractions of the class in labels, five in neither: the class",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["attributes"]
   },
   {
     "grade": 5,
     "why": "squares and cubes to a hundred: count the numbers outside",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["squares-and-powers"]
   },
   {
     "grade": 6,
@@ -152,5 +152,10 @@
     "why": "three tests of sharing at once: where 90 belongs",
     "skills": ["divisibility"]
   },
-  { "grade": 4, "why": "three clubs with totals: how many are in two", "skills": ["attributes"] }
+  { "grade": 4, "why": "three clubs with totals: how many are in two", "skills": ["attributes"] },
+  {
+    "grade": 5,
+    "why": "numbers sorted by two tests: the one that stands wrong",
+    "skills": ["divisibility"]
+  }
 ]

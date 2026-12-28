@@ -326,5 +326,72 @@
         }
       ]
     }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "start",
+      "children": [
+        { "label": "A", "children": [{ "label": "1" }, { "label": "2" }, { "label": "3" }] },
+        { "label": "B", "children": [{ "label": "1" }, { "label": "2" }, { "label": "3" }] }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "84",
+      "children": [
+        { "label": "4", "children": [{ "label": "2" }, { "label": "2" }] },
+        { "label": "21", "children": [{ "label": "3" }, { "label": "7" }] }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "ask": true,
+      "children": [
+        { "label": "A", "children": [{ "label": "3" }, { "label": "5" }] },
+        { "label": "B", "children": [{ "label": "2" }, { "label": "13" }] }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "714",
+      "children": [
+        {
+          "label": "42",
+          "children": [
+            { "label": "6", "children": [{ "label": "2" }, { "label": "3" }] },
+            { "label": "7" }
+          ]
+        },
+        { "ask": true }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "1155",
+      "children": [
+        { "label": "A", "children": [{ "label": "5" }, { "label": "7" }] },
+        { "label": "B", "children": [{ "label": "3" }, { "ask": true }] }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "bracket": true,
+    "root": {
+      "ask": true,
+      "children": [
+        { "label": "A", "children": [{ "label": "A" }, { "label": "B" }] },
+        { "label": "C", "children": [{ "label": "C" }, { "label": "D" }] }
+      ]
+    }
   }
 ]

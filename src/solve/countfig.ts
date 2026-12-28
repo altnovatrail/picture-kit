@@ -18,7 +18,8 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   with `without` true beside it, only those that do not. It is the one
  *   coloured cell of the grid. In 4 rows of 5 with the coloured cell at
  *   [2, 3], 54 rectangles hold it and 96 do not. Refused: a cell left out or
- *   outside the grid, one with no colour, a second coloured cell, `without`
+ *   outside the grid, one with no colour or white, which looks like none, a
+ *   second coloured cell, `without`
  *   alone, a scene of countfig or dotgrid.
  * - `count-of-size`: how many places a block of `size`, [rows, columns], each
  *   1 to 8, has in a grid, all its cells cells of the figure; with `turned`
@@ -157,7 +158,8 @@ function checkWith(q: Obj, scene: Figure, problems: Problems): void {
   const what = "a cell, its row and its column from 1";
   const at = pairOf(q.with, "question.with", what, [rows, cols], problems);
   if (!at) return;
-  const filled = (cell: unknown) => isObj(cell) && cell.fill !== undefined;
+  // A white cell looks like one with no colour.
+  const filled = (cell: unknown) => isObj(cell) && cell.fill !== undefined && cell.fill !== "white";
   const cell = scene.cells[at[0] - 1]![at[1] - 1];
   if (cell === null) problems.push("question.with: is a place left out of the figure");
   else if (!filled(cell))

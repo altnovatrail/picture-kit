@@ -45,11 +45,11 @@ const most = 3;
 const longest = 1000;
 /** The least an edge is drawn, and the most a cuboid is drawn high and wide, in pixels. */
 const least = 18;
+const tallest = 280;
+const widest = 340;
 /** The least a side of a hole is drawn, and the least of the cuboid left on each side of it. */
 const leastHole = 8;
 const leastWall = 4;
-const tallest = 280;
-const widest = 340;
 const between = 30;
 const labelSize = 16;
 const labelHigh = 22;
@@ -195,7 +195,14 @@ type Placed = {
   right: number;
   top: number;
 };
-type Layout = { placed: Placed[]; width: number; height: number; base: number };
+type Layout = {
+  placed: Placed[];
+  width: number;
+  height: number;
+  base: number;
+  /** Whether the longer still look longer than those drawn apart. */
+  ordered: boolean;
+};
 
 function markOf(s: CuboidsScene, c: Cuboid, k: number, tongue: Tongue): string {
   return c.ask === edges[k] ? "?" : lengthOf(s, c.size[k]!, tongue);
@@ -287,15 +294,33 @@ function drawnApart(s: CuboidsScene): boolean[] {
   return s.cuboids.map((c) => !seenAt(c, scale));
 }
 
+/**
+ * inOrder tells whether each cuboid drawn to the common scale still looks longer than those drawn
+ * apart whose longest edge is shorter. It asks for less than the true ratio, which one drawn apart
+ * never keeps.
+ */
+function inOrder(s: CuboidsScene, apart: readonly boolean[], scales: readonly number[]): boolean {
+  const long = s.cuboids.map((c) => Math.max(...c.size));
+  return long.every(
+    (small, i) =>
+      !apart[i] ||
+      long.every(
+        (large, j) =>
+          apart[j] ||
+          large <= small ||
+          (large * scales[j]!) / (small * scales[i]!) >= Math.min(1.25, Math.sqrt(large / small)),
+      ),
+  );
+}
+
 /** layoutIn lays the cuboids out in a row in a width, or gives nothing when they do not fit it. */
 function layoutIn(s: CuboidsScene, tongue: Tongue, wide: number): Layout | undefined {
   const apart = drawnApart(s);
   let scale = Math.min(...s.cuboids.map((c) => scaleOf(c, wide)));
   // Labels keep their size while the cuboids shrink, so the scale nears the fit in steps.
   for (let step = 0; step < 40; step++) {
-    const placed = s.cuboids.map((c, i) =>
-      place(s, c, apart[i] ? Math.max(scale, leastScale(c)) : scale, tongue),
-    );
+    const scales = s.cuboids.map((c, i) => (apart[i] ? Math.max(scale, leastScale(c)) : scale));
+    const placed = s.cuboids.map((c, i) => place(s, c, scales[i]!, tongue));
     const span = placed.reduce((sum, p) => sum + p.right - p.left, between * (placed.length - 1));
     const seen = s.cuboids.every((c, i) => apart[i] || seenAt(c, scale + 1e-9));
     if (!seen) return undefined;
@@ -307,6 +332,7 @@ function layoutIn(s: CuboidsScene, tongue: Tongue, wide: number): Layout | undef
         width: span + 2 * margin,
         height: under - top + 2 * margin,
         base: margin - top,
+        ordered: inOrder(s, apart, scales),
       };
     }
     scale *= Math.min(0.97, wide / span);
@@ -314,12 +340,17 @@ function layoutIn(s: CuboidsScene, tongue: Tongue, wide: number): Layout | undef
   return undefined;
 }
 
-/** layoutOf lays the cuboids out in the first width of the sheet that holds them. */
+/**
+ * layoutOf lays the cuboids out in the first width of the sheet that holds them with the longer
+ * looking longer, or else in the widest that holds them.
+ */
 function layoutOf(s: CuboidsScene, tongue: Tongue): Layout {
+  let last: Layout | undefined;
   for (const wide of tongue.narrow ? narrowWidths : wideWidths) {
-    const lay = layoutIn(s, tongue, wide);
-    if (lay) return lay;
+    last = layoutIn(s, tongue, wide) ?? last;
+    if (last?.ordered) return last;
   }
+  if (last) return last;
   throw new SceneError([noRoom]);
 }
 

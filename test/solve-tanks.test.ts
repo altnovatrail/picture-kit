@@ -43,6 +43,8 @@ const asked: [number, unknown, unknown][] = [
   [15, { ask: "edge", which: "height" }, { number: 6 }],
   [16, { ask: "volume", of: "water" }, { number: 4200 }],
   [17, { ask: "level", tank: "B" }, { number: 5 }],
+  [18, { ask: "volume", of: "stone" }, { number: 2400 }],
+  [19, { ask: "level", tank: "B" }, { number: 6 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

@@ -370,7 +370,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   ) as { grade: number; why: string; skills?: string[] }[];
   assert.ok(scenes.length >= 20);
   assert.equal(grades.length, scenes.length);
-  const least = { 4: 11, 5: 6, 6: 7 } as Record<number, number>;
+  const least = { 4: 11, 6: 13 } as Record<number, number>;
   for (const [g, most] of Object.entries(least))
     assert.ok(grades.filter((x) => x.grade === Number(g)).length >= most, `grade ${g}`);
   for (const [i, s] of scenes.entries()) {

@@ -1,38 +1,38 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "four equal parts: the chance of red",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a half and two quarters: which colour is most likely",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a jar of balls: the chance of blue",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "six equal parts: the least likely colour",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two jars: which gives the better chance of red",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a box of balls: how many to take for two alike",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fruit on a spinner: the chance of a pear",
-    "skills": ["chance-and-spinners"]
+    "skills": ["chances-from-tables"]
   },
   {
     "grade": 6,

@@ -107,6 +107,24 @@ test("each limit of a division refuses with its path and what to write instead",
       { kind: "column", operator: "+", operands: ["12", "3"], result: "15", partials: ["1"] },
       ["partials: only a product or a division has partials"],
     ],
+    // Rows that are no list are refused where none are wanted too.
+    ...[0, "24", {}, null].map((rests): [unknown, string[]] => [
+      divided("84", "12", "7", { partials: ["84"], rests }),
+      ["rests: must be a list of 0 rows, one for each digit of the answer but the last"],
+    ]),
+    [
+      divided("0_", "08", "07"),
+      ["operands[0]", "operands[1]", "result"].map(
+        (path) => `${path}: a number of two or more digits does not start with 0`,
+      ),
+    ],
+    [
+      divided("864", "12", "72", { partials: ["84", "024"], rests: ["02*"] }),
+      [
+        "partials[1]: a number of two or more digits does not start with 0",
+        "rests[0]: a number of two or more digits does not start with 0",
+      ],
+    ],
     [divided("8A", "2", "4*", { carries: "1." }), ["carries: only a sum shows carries"]],
     [
       divided("84", "2", "4*", { masks: { A: "fruit.apple" } }),

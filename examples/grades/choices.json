@@ -30,12 +30,12 @@
   {
     "grade": 5,
     "why": "which cube folds from the sticker net, mirror images excluded",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "which plan of heights matches the building of cubes",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -67,5 +67,11 @@
   { "grade": 3, "why": "four cuts of one figure: which gives equal parts", "skills": ["cutting"] },
   { "grade": 3, "why": "five shapes of six squares: which folds into a cube", "skills": ["nets"] },
   { "grade": 4, "why": "five figures without names: which one stroke draws", "skills": ["paths"] },
-  { "grade": 4, "why": "four buildings: which one the view fits", "skills": ["views"] }
+  { "grade": 4, "why": "four buildings: which one the view fits", "skills": ["views"] },
+  {
+    "grade": 5,
+    "why": "the piece whose copies never cover a four by four square",
+    "skills": ["cutting"]
+  },
+  { "grade": 5, "why": "which of five figures goes in one stroke", "skills": ["paths"] }
 ]

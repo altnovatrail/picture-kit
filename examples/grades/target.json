@@ -20,14 +20,14 @@
   },
   { "grade": 4, "why": "finding a peg's score from the total", "skills": ["shape-sums"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "checking totals, finding a missing score",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["totals-weights-and-binary"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "five darts, scores up to twenty, a total",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["totals-weights-and-binary"]
   },
   {
     "grade": 6,
@@ -64,22 +64,22 @@
   {
     "grade": 5,
     "why": "two unknown parts found from two totals",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["shape-sums"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many different totals three hoops can make",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["totals-weights-and-binary"]
   },
   {
     "grade": 5,
     "why": "three boards, pair sums of unknown pegs, find each",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["shape-sums"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a ring's score from one total three times another",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["totals-weights-and-binary"]
   },
   {
     "grade": 6,

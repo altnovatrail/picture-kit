@@ -41,12 +41,12 @@
   {
     "grade": 5,
     "why": "turns repeat every four, colours every three: tile twenty",
-    "skills": ["turns-and-dials"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "touching hexagons differ in colour; deduce the asked one",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,

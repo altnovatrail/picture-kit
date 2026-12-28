@@ -14,15 +14,15 @@
   { "grade": 3, "why": "five squares round a middle one, in order", "skills": ["mirror-and-turn"] },
   { "grade": 3, "why": "five shapes: which was put down third", "skills": ["mirror-and-turn"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "strips laid in a lattice: their order",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   { "grade": 4, "why": "six labelled sheets: the whole order", "skills": ["mirror-and-turn"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "seven sheets: the order from the overlaps",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,
@@ -62,24 +62,24 @@
     "skills": ["mirror-and-turn"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "seven hexagons in a honeycomb: the order they were laid",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "six sheets: the two whose order cannot be told",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "triangles pointing up and down in a band: their order",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the red and blue sheets never touch: which came first",
-    "skills": ["folds-cuts-and-layers"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 6,

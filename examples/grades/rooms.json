@@ -1,38 +1,38 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a walk through every door once ends at the other odd room",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three animals round a ring of four rooms: the fewest moves",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "closed doors cut the plan: count the rooms one reaches",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the fewest doors to close to shut a room off",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the rooms with an odd number of doors",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two guards watch their rooms and the rooms next door",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "four places with odd doors: no walk through every door once",
-    "skills": ["networks-and-colours"]
+    "skills": ["networks-doors-and-guards"]
   },
   {
     "grade": 6,

@@ -218,6 +218,15 @@ test("asked-sum refuses a rule, a tag asked and more places than six", () => {
   assert.deepEqual(refused(tag, together), [
     "sums[0]: asks the sum of a line, and asked-sum asks a place",
   ]);
+  // The three places of a side make what the statement says they make; two of them do not.
+  const pool = [1, 2, 3, 4, 5, 6];
+  const side = figure("triangle", [asked, asked, asked, null, null, null], { pool });
+  const told =
+    "slots: the places asked are one whole line, whose sum 9 is told, so nothing is left to find";
+  assert.deepEqual(refused(side, together, { sum: 9 }), [told]);
+  assert.deepEqual(refused({ ...side, sums: [9, 9, 9] }, together), [told]);
+  const free = prove("magic", side, together);
+  assert.deepEqual(!free.proved && free.candidates, numbers(9, 10, 11, 12));
 });
 
 /** orders lists every order of the cards. */

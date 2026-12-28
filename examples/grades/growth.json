@@ -100,5 +100,20 @@
     "why": "rectangles of dots, a stage left out in the middle",
     "skills": ["patterns"]
   },
-  { "grade": 4, "why": "layers of one, three and five squares: stage nine", "skills": ["patterns"] }
+  {
+    "grade": 4,
+    "why": "layers of one, three and five squares: stage nine",
+    "skills": ["patterns"]
+  },
+  {
+    "grade": 5,
+    "why": "frames of dots: all the dots of the first ten stages",
+    "skills": ["clever-counting"]
+  },
+  { "grade": 5, "why": "big triangles of matches: steps of 6, 9, 12", "skills": ["patterns"] },
+  {
+    "grade": 5,
+    "why": "squares with a border: the white tiles are a square",
+    "skills": ["patterns"]
+  }
 ]

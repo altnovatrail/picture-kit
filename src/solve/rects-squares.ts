@@ -21,8 +21,11 @@ function insideOf(scene: RectsScene): boolean[][] {
   return out;
 }
 
-/** checkSquares holds a scene to one sheet: a figure of at most four parts, or a frame cut into parts. */
-export function checkSquares(want: unknown, scene: RectsScene, problems: Problems): void {
+/**
+ * checkSquares holds a scene to one sheet, no square itself: a figure of at most four parts, or a
+ * frame cut into parts.
+ */
+export function checkSquares(want: unknown, scene: RectsScene, r: Rects, problems: Problems): void {
   if (want !== "side" && want !== "count")
     problems.push(
       "question.want: must be side, how long a square is, or count, how many there are",
@@ -34,8 +37,14 @@ export function checkSquares(want: unknown, scene: RectsScene, problems: Problem
   }
   if (mode === "figure" && scene.parts!.length > mostParts)
     problems.push(`parts: equal-squares reads a figure of at most ${mostParts} parts`);
-  if (holesOf(insideOf(scene)).length > 0)
+  const inside = insideOf(scene);
+  if (holesOf(inside).length > 0)
     problems.push("parts: leave a hole between them; equal-squares reads a figure with none");
+  const [wide, high] = [r.model.truth.w, r.model.truth.h].map((lengths) =>
+    lengths.reduce((sum, l) => sum + l.toNumber(), 0),
+  );
+  if (wide === high && inside.every((row) => row.every((on) => on)))
+    problems.push("facts: make the sheet a square itself, and there is no cut");
 }
 
 /**

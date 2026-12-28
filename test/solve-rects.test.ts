@@ -81,7 +81,7 @@ const strip = {
 };
 
 /** The question each scene of the gallery is drawn for, and its answer. */
-const asked: [number, RectsQuestion, number][] = [
+const asked: [number, RectsQuestion, number, object?][] = [
   [0, { ask: "value" }, 35],
   [1, { ask: "value" }, 30],
   [2, { ask: "value" }, 4],
@@ -105,12 +105,18 @@ const asked: [number, RectsQuestion, number][] = [
   [20, { ask: "covered", exactly: 0 }, 28],
   [21, { ask: "value" }, 88],
   [22, { ask: "value" }, 54],
+  [23, { ask: "value" }, 2800],
+  [24, { ask: "equal-squares", want: "side" }, 12],
+  [25, { ask: "equal-squares", want: "side" }, 12],
+  [26, { ask: "largest-by-perimeter" }, 144, { perimeter: 48 }],
+  [27, { ask: "value" }, 27],
+  [28, { ask: "value" }, 6],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
   assert.equal(asked.length, gallery.length);
-  for (const [i, question, number] of asked) {
-    const proof = prove("rects", gallery[i], question);
+  for (const [i, question, number, givens] of asked) {
+    const proof = prove("rects", gallery[i], question, givens);
     assert.deepEqual(proof.proved && proof.answer, { number }, `scene ${i}`);
     assert.deepEqual(unread(rectsSolver.facts(gallery[i]!), proof.reads), [], `scene ${i}`);
   }

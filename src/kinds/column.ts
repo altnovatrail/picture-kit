@@ -37,7 +37,8 @@ import { ordinal, plural, sayList } from "./magic-parts.ts";
  * down: of 864 ÷ 12 the partials are 84 and 24, and the one rest 24. The 0 left
  * at the end is not drawn. An answer of one digit has one partial and no rests,
  * left out or []. Refused with partials: a 0 in the answer, whose step takes
- * nothing away. facts then give the rests too.
+ * nothing away. A row of a division that shows a 0 before its other digits is
+ * refused. facts then give the rests too.
  */
 export const operators = ["+", "-", "×", "÷"] as const;
 export type Operator = (typeof operators)[number];
@@ -313,6 +314,13 @@ function checkDivided(
 const zeroAnswer =
   "a 0 in the answer takes nothing away, and a division with partials has no row for that step";
 
+/** checkFirst refuses a row of a division that shows a 0 as its first digit of two or more. */
+function checkFirst(row: Row, path: string, problems: Problems): void {
+  const cells = cellsOf(row);
+  if (cells.length > 1 && cells[0] === "0")
+    problems.push(`${path}: a number of two or more digits does not start with 0`);
+}
+
 /** checkDivision checks the rows of a division: their cells, and the room its work has. */
 function checkDivision(scene: Obj, operands: readonly unknown[], problems: Problems): void {
   const before = problems.length;
@@ -320,6 +328,10 @@ function checkDivision(scene: Obj, operands: readonly unknown[], problems: Probl
   if (operands[1] !== undefined) checkRow(operands[1], "operands[1]", problems, mostDivisor);
   checkRow(scene.result, "result", problems, mostAnswer);
   if (problems.length > before || operands.length !== 2) return;
+  operands.forEach((row, i) => {
+    checkFirst(row as Row, `operands[${i}]`, problems);
+  });
+  checkFirst(scene.result as Row, "result", problems);
   const [shared, divisor] = operands.map((row) => cellsOf(row as Row).length);
   const answer = cellsOf(scene.result as Row);
   if (shared! < 2) problems.push("operands[0]: the number shared has at least 2 cells");
@@ -338,14 +350,19 @@ function checkDivision(scene: Obj, operands: readonly unknown[], problems: Probl
   if (answer.includes("0")) problems.push(`result: ${zeroAnswer}`);
   const steps = answer.length;
   const rows = (name: "partials" | "rests", want: number, of: string, room: number) => {
-    const given = Array.isArray(scene[name]) ? scene[name] : [];
-    if (given.length !== want)
+    const drawn = scene[name];
+    const given = Array.isArray(drawn) ? drawn : [];
+    if (!Array.isArray(drawn) || drawn.length !== want)
       problems.push(`${name}: must be a list of ${plural(want, "row")}, one for ${of}`);
     given.slice(0, want).forEach((r, i) => {
       const path = `${name}[${i}]`;
       const good = problems.length;
       checkRow(r, path, problems);
-      if (problems.length > good || cellsOf(r as Row).length <= room + i) return;
+      if (problems.length > good) return;
+      if (cellsOf(r as Row).length <= room + i) {
+        checkFirst(r as Row, path, problems);
+        return;
+      }
       problems.push(
         `${path}: at most ${plural(room + i, "cell")}, for it stands in the columns of the number shared`,
       );

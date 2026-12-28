@@ -1,7 +1,8 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, nameOf, narrowWide, type Tongue } from "../lang.ts";
-import { Pen } from "../pen.ts";
+import { Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { adjective, described, listRu, type Noun, noun, ordinalRu, plural } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
@@ -26,9 +27,10 @@ import { mix } from "./cubes.ts";
  *
  * A group holds 1 to 4 items and a scene 1 to 6 groups, but for empty holders, for things to be put
  * into: a box, a jar, a basket, a tree or a plate whose items are []. A scene that has one has 2 to
- * 12 of them, all of one holder, with no rows, each with a label of at most 8 characters or none with one, and beside them at
- * most one group of things, no fence, before the first or after the last of them. The picture puts
- * them up to four on a line, on a narrow sheet too, and that group on a line of its own over or under
+ * 12 of them, all of one holder, with no rows, each with a label of at most 8 characters or none with
+ * one, and beside them at most one group of things, no fence, before the first or after the last of
+ * them. The picture puts them up to four on a line, on a narrow sheet too — fewer where their labels,
+ * in the language of the picture, need the room —, and that group on a line of its own over or under
  * them, as it comes before or after them; the words count them, "5 empty boxes".
  */
 export const holders = [
@@ -59,6 +61,9 @@ export const mostEmpty = 12;
 const emptyOnLine = 4;
 /** The longest label of an empty holder: four in a line stand close on a narrow sheet. */
 const emptyLabel = 8;
+/** The size of a label, and the least room between the labels of two empty holders in a line. */
+const labelSize = 18;
+const labelGap = 6;
 /** How many things an empty holder is drawn to have room for where none beside it holds more. */
 const emptyRoom = 2;
 
@@ -624,20 +629,38 @@ function linesOf(widths: readonly number[]): { lines: number[][]; scale: number 
   }
 }
 
-/** Lines are the groups of each line, by index, and the scale each group is drawn at. */
-type Lines = { lines: number[][]; scales: number[] };
+/**
+ * Lines are the groups of each line, by index, the scale each group is drawn at, and the width it
+ * takes on its line, in whose middle it stands.
+ */
+type Lines = { lines: number[][]; scales: number[]; cells: number[] };
 
 /** evenLines gives every group of a scene with no empty holder one scale, on the lines of linesOf. */
 function evenLines(widths: readonly number[]): Lines {
   const { lines, scale } = linesOf(widths);
-  return { lines, scales: widths.map(() => scale) };
+  return { lines, scales: widths.map(() => scale), cells: widths.map((w) => w * scale) };
 }
 
-/** emptyLines puts empty holders up to four on a line, and the group of things on a line of its own. */
-function emptyLines(list_: readonly Group[], widths: readonly number[], room: number): Lines {
+/**
+ * emptyLines puts empty holders up to four on a line, as many as leave their labels room, and the
+ * group of things on a line of its own. It refuses a label too long for a line of its own.
+ */
+function emptyLines(list_: readonly Group[], widths: readonly number[], tongue: Tongue): Lines {
+  const room = tongue.narrow ? narrowWide : widest;
   const things = list_.findIndex((g) => !isEmpty(g));
   const at = list_.flatMap((g, i) => (isEmpty(g) ? [i] : []));
-  const count = Math.ceil(at.length / emptyOnLine);
+  const labels = at.map((i) => {
+    const { label } = list_[i]!;
+    return label === undefined ? 0 : textWidth(tongue.own(label), labelSize);
+  });
+  const long = labels.findIndex((w) => w > room);
+  if (long >= 0)
+    throw new SceneError([`groups[${at[long]}].label: is too long for its line in ${tongue.lang}`]);
+  // What a label takes of its line: its neighbours stand off by between already.
+  const least = Math.max(...labels) + labelGap - between;
+  const fits = (n: number) => n * least + between * (n - 1) <= room;
+  let count = Math.ceil(at.length / emptyOnLine);
+  while (count < at.length && !fits(Math.ceil(at.length / count))) count++;
   const lines: number[][] = [];
   for (let l = 0, from = 0; l < count; l++) {
     const take = Math.floor(at.length / count) + (l < at.length % count ? 1 : 0);
@@ -647,14 +670,20 @@ function emptyLines(list_: readonly Group[], widths: readonly number[], room: nu
   const longest = lines[0]!.length;
   const width = longest * widths[at[0]!]!;
   let scale = Math.min(1, (room - between * (longest - 1)) / width);
-  if (things < 0) return { lines, scales: widths.map(() => scale) };
+  const cellsAt = (scales: number[]) =>
+    widths.map((w, i) => (i === things ? w * scales[i]! : Math.max(w * scales[i]!, least)));
+  if (things < 0) {
+    const scales = widths.map(() => scale);
+    return { lines, scales, cells: cellsAt(scales) };
+  }
   let own = Math.min(1, room / widths[things]!);
   if (held(list_[things]!)) {
     scale = Math.min(scale, own);
     own = scale;
   }
   lines.splice(things === 0 ? 0 : lines.length, 0, [things]);
-  return { lines, scales: widths.map((_, i) => (i === things ? own : scale)) };
+  const scales = widths.map((_, i) => (i === things ? own : scale));
+  return { lines, scales, cells: cellsAt(scales) };
 }
 
 type Placed = Box & {
@@ -669,7 +698,7 @@ type Placed = Box & {
 
 /**
  * layOut draws each group with a pen of its own and places it in the picture. Empty holders stand in
- * lines of up to four, and the group of things beside them on its own line, at its own scale unless
+ * lines of their own, and the group of things beside them on its own line, at its own scale unless
  * it is a holder too, whose size then says nothing beside theirs.
  */
 function layOut(
@@ -691,16 +720,15 @@ function layOut(
     };
   });
   const widths = drawn.map((d) => d.width);
-  const { lines, scales } = list_.some(isEmpty)
-    ? emptyLines(list_, widths, pen.tongue.narrow ? narrowWide : widest)
+  const { lines, scales, cells } = list_.some(isEmpty)
+    ? emptyLines(list_, widths, pen.tongue)
     : evenLines(widths);
   drawn.forEach((d, i) => {
     d.scale = scales[i]!;
   });
   const labelled = drawn.some((d) => d.label);
   const lineW = lines.map(
-    (line) =>
-      line.reduce((sum, i) => sum + drawn[i]!.width * scales[i]!, 0) + between * (line.length - 1),
+    (line) => line.reduce((sum, i) => sum + cells[i]!, 0) + between * (line.length - 1),
   );
   const width = Math.max(...lineW);
   let y = margin;
@@ -709,10 +737,10 @@ function layOut(
     let x = margin + (width - lineW[l]!) / 2;
     for (const i of line) {
       const d = drawn[i]!;
-      d.x = x;
+      d.x = x + (cells[i]! - d.width * d.scale) / 2;
       d.y = y + height - d.height * d.scale;
       d.labelY = y + height + 18;
-      x += d.width * d.scale + between;
+      x += cells[i]! + between;
     }
     y += height + (labelled ? 34 : 0) + between;
   });
@@ -961,7 +989,9 @@ export const groups: Kind = {
     for (const d of laid.groups) {
       pen.place(d.sub, d.x, d.y, d.scale);
       if (d.label)
-        pen.text(d.x + (d.width * d.scale) / 2, d.labelY, pen.tongue.own(d.label), { size: 18 });
+        pen.text(d.x + (d.width * d.scale) / 2, d.labelY, pen.tongue.own(d.label), {
+          size: labelSize,
+        });
     }
     return { width: laid.width, height: laid.height };
   },

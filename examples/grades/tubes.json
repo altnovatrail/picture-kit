@@ -1,93 +1,93 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one tube, four cards: take and put in turn",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "sort two colours with a spare tube, fewest moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a pile of books: who took which, from the top",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "move a tower of two discs, never big on small",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "tower of three discs: seven moves, the halves twice",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "five moves between two tubes of fruit, follow each",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a pile of boxes with undo cards, track the top",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two colours mixed in two tubes, sort them with a spare",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "four discs: fifteen moves, by doubling and one more",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "which disc moves sixth on the fewest way",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "rearrange two piles of boxes to the goal",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a lift of toys: children take, undo, who took which",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "ball onto its own colour only, fewest moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a tower in pieces on two pegs, gather it fastest",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the disc of move twelve, by the doubling pattern",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "ten cards, two undos in a row, count what stays",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three colours in four tubes: plan nine moves ahead",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a fourth peg: how few moves for four discs",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,

@@ -88,5 +88,7 @@
     "grade": 6,
     "why": "water poured round a tall block rises over a smaller base",
     "skills": ["jugs-tanks-and-volume"]
-  }
+  },
+  { "grade": 5, "why": "a stone in a tank: its volume by the rise", "skills": ["volume"] },
+  { "grade": 5, "why": "the water of one tank poured into a wider one", "skills": ["volume"] }
 ]

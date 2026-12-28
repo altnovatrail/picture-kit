@@ -220,6 +220,40 @@ test("a ratio left open is told in candidates, and one of large numbers or of on
   const open = ratio(plain([3, 4]).kind ? model([[[{}, 4]], [[{}, 6]]]) : undefined, [0, 1]);
   assert.ok(!open.proved && open.candidates.length >= 2);
   assert.match(open.proved ? "" : open.why, /^the picture leaves the ratio of the two bars open: /);
+  // Alike, the parts left free break the total: the facts, moved, still give two ratios.
+  const tight = model(
+    [
+      [
+        [{ units: 4 }, 20],
+        [{}, 12],
+        [{ units: 1 }, 5],
+      ],
+      [[{ units: 4 }, 20]],
+    ],
+    { total: { bars: [0, 1], label: 57 } },
+  );
+  const left = ratio(tight, [0, 1]);
+  assert.ok(!left.proved && left.candidates.length >= 2, JSON.stringify(left));
+  // Here one ratio alone is found, and the reason says that there are others.
+  const one = model(
+    [
+      [
+        [{}, 1],
+        [{ units: 2 }, 4],
+      ],
+      [
+        [{ units: 4 }, 8],
+        [{ units: 3 }, 6],
+        [{}, 1],
+      ],
+    ],
+    { braces: [{ from: [0, 1], to: [0, 2], label: 4 }], mean: { label: 10 } },
+  );
+  const lone = ratio(one, [0, 1]);
+  assert.equal(
+    lone.proved ? "" : lone.why,
+    "the picture leaves the ratio of the two bars open: 1 : 3 fits, and is not the only one",
+  );
   const refuses = (scene: unknown, of: unknown, problem: RegExp, when?: string) =>
     assert.throws(() => ratio(scene, of, when), problem);
   refuses(plain([100, 101]), [0, 1], /question.of: the two bars are 100 : 101; a ratio has no num/);

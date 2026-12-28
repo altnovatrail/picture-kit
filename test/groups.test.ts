@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
 import { type GroupsScene, groupsLayout, holders } from "../src/kinds/groups.ts";
+import { textWidth } from "../src/pen.ts";
 import { check, describe, render } from "../src/render.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
 
@@ -570,6 +571,56 @@ test("empty holders stand up to four on a line on both sheets, all of one size, 
     Math.round(g.box.x1 - g.box.x0),
   );
   assert.equal(new Set(sizes).size, 1);
+});
+
+test("the labels of empty holders keep apart and inside the picture in the words of either language", () => {
+  const texts: Record<string, string> = {
+    Sunday: "Воскресенье",
+    Monday: "Понедельник",
+    Tuesday: "Вторник",
+    WWWWWWWW: "Самая длинная подпись",
+  };
+  const label = /<text x="([\d.]+)" y="([\d.]+)" font-size="18"[^>]*>([^<]+)</g;
+  const days = Object.keys(texts).map((l) => ({ label: l }));
+  const named = (count: number) =>
+    empty(
+      count,
+      "box",
+      Array.from({ length: count }, (_, i) => days[i % days.length]!),
+    );
+  const full = { holder: "box", items: [{ thing: "fruit.apple", count: 24 }] };
+  for (const groups of [
+    named(2),
+    named(4),
+    named(12),
+    [...named(4), full],
+    [seventeen, ...named(5)],
+  ])
+    for (const sheet of ["wide", "narrow"] as const)
+      for (const lang of ["en", "ru"] as const) {
+        const say = { lang, sheet, texts };
+        assert.deepEqual(check(sceneOf(...groups), say), []);
+        const { svg, width } = render(sceneOf(...groups), emoji, say);
+        assert.ok(width <= (sheet === "narrow" ? 424.01 : 640.01), `${width}`);
+        const drawn = [...svg.matchAll(label)].map(([, x, y, words]) => {
+          const half = textWidth(words!, 18) / 2;
+          return { y, from: Number(x) - half, to: Number(x) + half };
+        });
+        assert.equal(drawn.length, groups.filter((g) => "label" in g).length);
+        for (const [i, a] of drawn.entries()) {
+          assert.ok(a.from >= 0 && a.to <= width, `${lang} ${sheet}: ${a.from} to ${a.to}`);
+          const next = drawn[i + 1];
+          if (next?.y === a.y) assert.ok(next!.from - a.to >= 5, `${lang} ${sheet}: label ${i}`);
+        }
+      }
+  const long = {
+    lang: "ru",
+    sheet: "narrow",
+    texts: { ...texts, Sunday: "Ж".repeat(40) },
+  } as const;
+  assert.deepEqual(check(sceneOf(...named(2)), long), [
+    "groups[0].label: is too long for its line in ru",
+  ]);
 });
 
 test("the words count the empty holders, in English and in Russian", () => {

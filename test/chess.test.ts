@@ -17,9 +17,10 @@ import {
   shadeOf,
   stepsOf,
 } from "../src/kinds/chess-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { drawnWords, examples } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -291,6 +292,111 @@ test("the words say the board, every piece and what else it shows, never an answ
     ]),
     "2 white knights on a1 and c3, and a black king on e8",
   );
+});
+
+const inRu = (scene: Obj, texts: Record<string, string> = {}): string =>
+  chess.describe(scene, new Tongue("ru", texts));
+
+test("the words say the board, the pieces and what else it shows in Russian", () => {
+  const scenes = examples("chess") as Obj[];
+  assert.equal(
+    inRu(
+      board({
+        rows: 2,
+        shading: "stripes",
+        off: ["e2"],
+        blocked: ["c1", "a2"],
+        pieces: [
+          { piece: "rook", at: "a1", color: "white" },
+          { piece: "rook", at: "e1", color: "white" },
+          { piece: "bishop", at: "b2" },
+          { piece: "queen", at: "d2" },
+        ],
+        attacked: true,
+      }),
+    ),
+    "Доска: 2 ряда по 5 клеток, раскрашена полосами: ряд 1 серый, остальные белые. Столбцы обозначены буквами от a до e слева направо, ряды — числами от 1 до 2 снизу вверх; клетку называют по столбцу и ряду, например b3. Клетка e2 вырезана из доски. Клетки a2 и c1 закрыты и заштрихованы: на закрытой клетке фигура не стоит, и перепрыгнуть её может только конь. На доске стоят 2 белые ладьи на a1 и e1, чёрный слон на b2, чёрный ферзь на d2. Ферзь ходит на любое число клеток по ряду, по столбцу или по диагонали. Ладья ходит на любое число клеток по ряду или по столбцу. Слон ходит на любое число клеток по диагонали. Ферзь, ладья и слон не проходят через фигуру, закрытую клетку и вырез в доске. Фигура бьёт каждую клетку, на которую могла бы пойти, если бы та была пуста; от цвета фигур это не зависит. Красной точкой отмечена каждая пустая клетка, которую бьют фигуры: b1, c2 и d1. Красной рамкой обведена каждая фигура, которую бьют фигуры: на a1, b2 и e1.",
+  );
+  assert.match(
+    inRu(scenes[0]!),
+    /^Доска: 5 рядов по 5 клеток, раскрашена как шахматная: клетка a1 .* На доске стоит чёрный конь на c2\. Конь прыгает на две клетки /,
+  );
+  assert.match(
+    inRu(board({ rows: 6, shading: "stripes", off: ["a1", "b1"], blocked: ["c3"] })),
+    /ряды 1, 3 и 5 серые, остальные белые\. .* Клетки a1 и b1 вырезаны из доски\. Клетка c3 закрыта и заштрихована: .* Фигур на доске нет\.$/,
+  );
+  assert.match(inRu(board({ shading: "none" })), /^Доска: 5 рядов по 5 клеток, все клетки белые\./);
+  assert.match(
+    inRu(scenes[8]!),
+    /которую бьют чёрные фигуры: a2, .* Из фигур под боем чёрных фигур нет ни одной\. Клетка f6 отмечена «B»\.$/,
+  );
+  assert.match(
+    inRu(
+      board({
+        rows: 2,
+        cols: 2,
+        pieces: [
+          { piece: "rook", at: "a1" },
+          { piece: "rook", at: "b2" },
+          { piece: "king", at: "a2", color: "white" },
+          { piece: "knight", at: "b1", color: "white" },
+        ],
+        attacked: true,
+      }),
+    ),
+    /Из пустых клеток под боем нет ни одной\. Красной рамкой .* на a1, a2, b1 и b2\.$/,
+  );
+  assert.match(
+    inRu(
+      board({
+        marks: [
+          { at: "e5", label: "Ed" },
+          { at: "c3", label: "?" },
+        ],
+      }),
+      { Ed: "Эд" },
+    ),
+    /Клетка e5 отмечена «Эд» и клетка c3 отмечена знаком вопроса\.$/,
+  );
+  assert.match(
+    inRu(scenes[18]!),
+    /Синяя линия показывает путь коня, ход за ходом: a1, .* c4; там он и стоит\. Начал он на a1, где нарисовано кольцо\.$/,
+  );
+  assert.match(
+    inRu(board({ pieces: [{ piece: "rook", at: "a5" }], path: ["a1", "a5"] })),
+    /путь ладьи, ход за ходом: a1, a5; там она и стоит\. Начала она на a1, где нарисовано кольцо\.$/,
+  );
+  assert.match(
+    inRu(scenes[13]!),
+    /Цель нарисована справа: та же доска, на ней стоят 2 белых коня на a3 и c3, 2 чёрных коня на a1 и c1\.$/,
+  );
+  assert.match(
+    inRu({
+      kind: "chess",
+      rows: 3,
+      cols: 8,
+      pieces: [{ piece: "rook", at: "a1" }],
+      goal: [{ piece: "rook", at: "h3" }],
+    }),
+    /Цель нарисована ниже: та же доска, на ней стоит чёрная ладья на h3\.$/,
+  );
+});
+
+test("a board is drawn alike in Russian, its titles and marks in Russian words", () => {
+  const drawnIn = (scene: Obj, tongue: Tongue): string => {
+    const pen = new Pen(new Set(), tongue);
+    chess.draw(scene, pen);
+    return pen.markup();
+  };
+  const goal = (examples("chess") as Obj[])[13]!;
+  const ru = drawnWords(drawnIn(goal, new Tongue("ru")));
+  assert.ok(ru.includes("Начало") && ru.includes("Цель"));
+  assert.ok(drawnWords(drawnIn(goal, new Tongue())).includes("Start"));
+  const marked = board({ marks: [{ at: "e5", label: "Ed" }] });
+  assert.ok(drawnWords(drawnIn(marked, new Tongue("ru", { Ed: "Эд" }))).includes("Эд"));
+  const long = new Tongue("ru", { Ed: "Эдуард" });
+  for (const say of [() => drawnIn(marked, long), () => chess.describe(marked, long)])
+    assert.throws(say, /marks: e5: "Эдуард" has more than 2 characters in ru; give a shorter one/);
 });
 
 test("every limit refuses with its path", () => {

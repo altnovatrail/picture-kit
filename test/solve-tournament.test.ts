@@ -52,6 +52,8 @@ const tasks: [number, object, Value, Option[]][] = [
   [12, { ask: "games" }, number(10), numbers(5, 15, 20, 25)],
   [13, { ask: "games-left" }, number(9), numbers(6, 15, 18, 24)],
   [14, { ask: "games-left" }, number(2), numbers(1, 3, 4, 6)],
+  [15, { ask: "points" }, number(2), numbers(1, 3, 4, 6)],
+  [16, { ask: "draws-from-points" }, number(2), numbers(1, 3, 4, 6)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

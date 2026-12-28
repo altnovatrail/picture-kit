@@ -1269,5 +1269,203 @@
       { "label": "Green", "color": "green", "parts": [{ "units": 15 }] }
     ],
     "facts": { "values": [[8], [12], [15]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "parts": [{ "label": 16 }] },
+      { "parts": [{ "label": 21 }] },
+      { "parts": [{ "label": 13 }] },
+      { "parts": [{ "label": "?" }] }
+    ],
+    "mean": { "label": 17 },
+    "facts": { "values": [[16], [21], [13], [18]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Mia", "parts": [{ "units": 1 }] },
+      { "label": "Leo", "parts": [{ "units": 1 }, { "label": 8, "color": "yellow" }] },
+      { "label": "Ben", "parts": [{ "units": 2 }] }
+    ],
+    "total": { "bars": [0, 1, 2], "label": 88 },
+    "braces": [{ "from": [2, 0], "to": [2, 1], "label": "?" }],
+    "facts": { "values": [[20], [20, 8], [40]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Mia", "parts": [{ "units": 3 }] },
+      { "label": "Tom", "parts": [{ "units": 1 }] }
+    ],
+    "moves": [{ "from": "Mia", "to": "Tom", "label": 15 }],
+    "after": {
+      "bars": [
+        { "label": "Mia", "parts": [{ "units": 1 }] },
+        { "label": "Tom", "parts": [{ "units": 1 }] }
+      ]
+    },
+    "total": { "bars": [0, 1], "label": "?" },
+    "facts": { "values": [[45], [15]], "after": [[30], [30]], "moves": [15] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "parts": [{ "units": 5 }, { "label": 4, "color": "yellow" }] },
+      { "parts": [{ "units": 7, "color": "green" }] }
+    ],
+    "braces": [{ "from": [0, 2], "to": [1, 1], "label": 6 }],
+    "facts": { "values": [[25, 4], [35]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "parts": [{ "units": 3 }, { "label": 9, "color": "yellow" }] },
+      { "parts": [{ "units": 4 }] }
+    ],
+    "braces": [{ "from": [0, 2], "to": [1, 1], "label": 5 }],
+    "facts": { "values": [[42, 9], [56]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "parts": [
+          {
+            "units": 2,
+            "color": "red"
+          },
+          {
+            "units": 1,
+            "color": "blue"
+          },
+          {
+            "units": 2,
+            "color": "white"
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [0, 3],
+        "label": "?"
+      },
+      {
+        "from": [0, 2],
+        "to": [0, 3],
+        "label": 12
+      }
+    ],
+    "facts": {
+      "values": [[12, 6, 12]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Out", "color": "blue", "parts": [{ "units": 3 }] },
+      { "label": "Back", "color": "orange", "parts": [{ "units": 2 }] }
+    ],
+    "unit": "h",
+    "total": { "bars": [0, 1], "label": 10 },
+    "braces": [{ "from": [1, 0], "to": [1, 1], "label": "?" }],
+    "facts": { "values": [[6], [4]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Red", "color": "red", "parts": [{ "units": 2 }] },
+      { "label": "Blue", "color": "blue", "parts": [{ "units": 3 }] },
+      { "label": "Green", "color": "green", "parts": [{ "units": 5 }] }
+    ],
+    "unit": "kg",
+    "braces": [{ "from": [1, 0], "to": [1, 1], "label": 18 }],
+    "total": { "bars": [0, 1, 2], "label": "?" },
+    "facts": { "values": [[12], [18], [30]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Ann", "color": "blue", "parts": [{ "label": 3 }] },
+      { "label": "Ben", "color": "orange", "parts": [{ "label": 6 }] }
+    ],
+    "unit": "h",
+    "facts": { "values": [[3], [6]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Pump A", "color": "blue", "parts": [{ "label": 20 }] },
+      { "label": "Pump B", "color": "green", "parts": [{ "label": 30 }] },
+      { "label": "Pump C", "color": "red", "parts": [{ "label": 60 }] }
+    ],
+    "unit": "min",
+    "facts": { "values": [[20], [30], [60]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "The job",
+        "parts": [
+          {
+            "units": 3,
+            "color": "blue"
+          },
+          {
+            "units": 1,
+            "color": "orange"
+          },
+          {
+            "units": 3,
+            "color": "blue"
+          },
+          {
+            "units": 1,
+            "color": "orange"
+          },
+          {
+            "units": 3,
+            "color": "blue"
+          },
+          {
+            "units": 1,
+            "color": "orange"
+          }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [[15, 5, 15, 5, 15, 5]]
+    },
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [0, 6],
+        "label": 60
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 1],
+        "label": "?"
+      }
+    ]
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "The job",
+        "parts": [
+          { "label": "1/4", "color": "blue" },
+          { "label": "1/6", "color": "orange" },
+          { "label": 35, "color": "white" }
+        ]
+      }
+    ],
+    "braces": [{ "from": [0, 0], "to": [0, 3], "label": "?" }],
+    "facts": { "values": [[15, 10, 35]] }
   }
 ]

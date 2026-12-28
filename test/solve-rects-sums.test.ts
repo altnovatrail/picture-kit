@@ -462,6 +462,11 @@ test("equal-squares is refused but for one flat sheet with no hole", () => {
   const cases: [unknown, unknown, string][] = [
     [ring, side, "parts: leave a hole between them; equal-squares reads a figure with none"],
     [five, side, "parts: equal-squares reads a figure of at most 4 parts"],
+    [
+      sheet([[0, 0, 2, 1]], [5, 7], [12], [mark([0, 0], [2, 0], 12), mark([0, 0], [0, 1], 12)]),
+      side,
+      "facts: make the sheet a square itself, and there is no cut",
+    ],
     [mats, side, "overlap: equal-squares cuts one flat sheet, a frame or a figure of parts"],
     [strip, side, "folds: equal-squares cuts one flat sheet, a frame or a figure of parts"],
     [

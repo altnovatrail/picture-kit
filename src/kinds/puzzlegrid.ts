@@ -1004,7 +1004,7 @@ const lineGap = 14;
 /** The side of a place of three tables: the least where some stand side by side, and the largest by how many do. */
 const leastPlace = 40;
 const largestPlace: Record<1 | 2 | 3, number> = { 1: 44, 2: 60, 3: 68 };
-/** The least room for the words above one of three tables, two lines of them, and how small they may be written side by side. */
+/** The least room for the words above one of several tables, two lines of them, and how small three lists of them may be written side by side. */
 const leastHead = 54;
 const leastWord = 12;
 /** The widest a picture is. */
@@ -1081,7 +1081,7 @@ function layoutOf(pen: Pen, g: PuzzlegridScene): Layout {
   if (!g.second) return { s: sizeOf(cols), head: sizeOf(cols), tables: [{ x: 0, y: 0 }] };
   if (!g.third) {
     const s = lineSize(pen, g, 2, full, sizeOf(cols));
-    return lines(2, s, s);
+    return lines(2, s, Math.max(s, leastHead));
   }
   const wide = pen.tongue.narrow ? narrowWide : full;
   const word = Math.max(...listsOf(g).map((items) => widestWord(pen, items)));

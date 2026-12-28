@@ -32,9 +32,9 @@
   },
   { "grade": 4, "why": "sort numbers by even and more than ten", "skills": ["attributes"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "family relations across three generations, upward tree",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["liars-and-statements"]
   },
   {
     "grade": 6,
@@ -42,9 +42,9 @@
     "skills": ["totals-weights-and-binary"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "decode Morse code by walking dots and dashes",
-    "skills": ["codes-and-displays"]
+    "skills": ["codes-pixels-and-displays"]
   },
   {
     "grade": 2,
@@ -60,5 +60,23 @@
     "grade": 4,
     "why": "two tests of sharing send each number to its box",
     "skills": ["divisibility"]
+  },
+  {
+    "grade": 5,
+    "why": "a tree of choices: each place multiplies the ways",
+    "skills": ["enumeration"]
+  },
+  { "grade": 5, "why": "a tree of factors down to the primes of 84", "skills": ["gcd-lcm"] },
+  { "grade": 5, "why": "a tree with a hidden number at the top", "skills": ["primes-and-factors"] },
+  { "grade": 5, "why": "a tree with a hidden prime at one end", "skills": ["primes-and-factors"] },
+  {
+    "grade": 5,
+    "why": "two letters to find on the way to the prime",
+    "skills": ["primes-and-factors"]
+  },
+  {
+    "grade": 5,
+    "why": "a knock-out of four teams: one match fewer than teams",
+    "skills": ["tournaments"]
   }
 ]

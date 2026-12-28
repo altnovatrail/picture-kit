@@ -1,38 +1,38 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three children, three gifts, two lines each: count the pairings",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "handshakes between two groups: both columns' counts add up alike",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a card with one line must take it, and the rest follows",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two pupils want the same one club: the most pairs",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "first and second choices of three: the most first choices",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one pair already made: count the ways to finish",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "who must take the drum: one player has a single line",
-    "skills": ["pairs-and-choices"]
+    "skills": ["pairs-and-handshakes"]
   },
   {
     "grade": 6,

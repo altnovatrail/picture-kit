@@ -126,7 +126,7 @@ const second = (base: Obj, change: (t: Obj) => void) =>
   variant(base, (s) => change((s.tanks as Obj[])[1]!));
 
 test("every example scene passes the check, keeps its width and draws the same bytes twice", () => {
-  assert.equal(gallery.length, 18);
+  assert.equal(gallery.length, 20);
   for (const [i, s] of gallery.entries()) {
     const a = paint(s);
     assert.ok(a.width <= 640, `example ${i}: ${a.width} wide`);

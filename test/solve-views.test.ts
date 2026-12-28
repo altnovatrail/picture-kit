@@ -144,6 +144,7 @@ const asked: [number, ViewsQuestion, unknown[] | undefined, unknown][] = [
   [19, { ask: "stack" }, undefined, { number: 4 }],
   [20, { ask: "most-cubes" }, undefined, { number: 9 }],
   [21, { ask: "fewest-cubes" }, undefined, { number: 8 }],
+  [22, { ask: "fewest-cubes" }, undefined, { number: 6 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

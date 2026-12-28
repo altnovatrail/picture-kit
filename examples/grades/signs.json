@@ -63,32 +63,32 @@
   {
     "grade": 5,
     "why": "a square of chests with above, below and next to",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "a ring of six: the most and fewest knights",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "a ring of eight speaking of the one opposite",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "a grid of gold boxes, signs about neighbours and counts",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "a square of children, one lying: who has the football",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "six in a row: counts of knights and neighbours",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
@@ -174,11 +174,11 @@
   {
     "grade": 5,
     "why": "a list that speaks of itself: which lines are true",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 5,
     "why": "five lines of a list, two sentences joined in some",
-    "skills": ["liars-rules-and-sets"]
+    "skills": ["true-and-false"]
   }
 ]
