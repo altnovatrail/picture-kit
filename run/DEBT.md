@@ -7,7 +7,7 @@ Table 4 of [RUN.md](../RUN.md): what was put off on purpose, its risk, when to r
 
 ## Table 4. Technical debt
 
-Numbers are not reused: next — Д13.
+Numbers are not reused: next — Д14.
 
 | ID | Debt | From | Risk while open | When to return |
 |---|---|---|---|---|
@@ -20,3 +20,4 @@ Numbers are not reused: next — Д13.
 | Д10 | What grade 5 found in the drawing: every `square` part of `rects` gets the same single tick, so squares of different sizes read as equal (seven tasks of `squares-and-powers` and `lengths`; a tick count per size must keep the released pictures byte for byte); the mean line of `bars` runs through a part's label and hides the edge of a bar that ends on it; "50 g", "80 g" and "1 kg" touch the sides of the weight on a `balance`; `groups` draws empty holders only from two up, beside at most one full group; `bars` takes a `unit` of at most 4 characters | T1203–T1208, T1212 spec (E63) | small: the statement and the numbers settle each of these pictures | the next task on `rects`, `bars`, `balance` or `groups` |
 | Д11 | What grade 5 found in the words of a picture: a stack of `cubes` wholly hidden behind others is told as "0" cubes high (`views-snail-trail-no-corners`, where one cube stands there); under `knights-liars` the banner of `signs` never tells the number of liars given in `givens`; `calendar.d.ts` does not say that a strip's `first` is the weekday of `start`, not of the 1st, and no gate sees a wrong one | T1203–T1208, T1212 spec (E63) | small: the statement tells the same; two wrong strips were found by eye | the next task on `cubes`, `signs` or `calendar` |
 | Д12 | The solver `ages` leaves one sum of four ages unproved from about 90 together (its search stops after 200,000 tries), and refuses `years-ago` told by one sum alone | T1203, T1212 spec (E63) | none: the writer takes three ages, or another clue | a task that needs four |
+| Д13 | Words of pictures that grade 5's readers found: `rects` says of a figure of one part "A figure of 1 part that touch along their sides", then "Their sides make a grid", and in Russian «Стороны частей образуют сетку» (eight tasks of `squares-and-powers`); a tick is «штрих» in `plane` and «чёрточка» in `rects`; «весь прямоугольник — квадрат» in `rects` is odd to a child, «вся фигура — квадрат» is plainer; `nature.wood` is «полено» where a log to jump over is a «бревно» (`ordering-log-jump-lola-place`) | T1212 spec (E63) | small: the numbers and the statement settle each picture; a screen reader says a clumsy sentence | the next task on the words of `rects` or `plane`; the released pictures' words change with it |
