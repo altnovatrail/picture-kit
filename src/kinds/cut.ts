@@ -78,6 +78,8 @@ const gap = 30;
 const captionHigh = 26;
 /** The side of a square at most: a small figure is drawn big enough to read. */
 const biggest = 56;
+/** The tint of a figure with a hole and of its target on a phone's sheet, darker than soft: a hole is a few pixels there. */
+const cloth = "#d3deef";
 /** The largest square of a figure that is a small option: its cut stays bold beside its squares. */
 const biggestSmall = 24;
 
@@ -785,12 +787,32 @@ function labelCell(shape: Shape, marked: ReadonlySet<string>): [number, number] 
   return square ? [square[0], square[1]] : undefined;
 }
 
+/** holed tells whether a figure has a square with none of it that the figure closes in on every side. */
+export function holed(grid: Grid): boolean {
+  const empty = (r: number, c: number) => grid.at[r]?.[c]?.includes(".") === true;
+  const out = new Set<string>();
+  const reach = (r: number, c: number) => {
+    if (!empty(r, c) || out.has(`${r},${c}`)) return;
+    out.add(`${r},${c}`);
+    reach(r - 1, c);
+    reach(r + 1, c);
+    reach(r, c - 1);
+    reach(r, c + 1);
+  };
+  grid.at.forEach((row, r) => {
+    row.forEach((_, c) => {
+      if (r === 0 || c === 0 || r === grid.rows - 1 || c === grid.cols - 1) reach(r, c);
+    });
+  });
+  return grid.at.some((row, r) => row.some((_, c) => empty(r, c) && !out.has(`${r},${c}`)));
+}
+
 function drawFigure(pen: Pen, s: CutScene, x: number, y: number, size: number): void {
-  const { shape } = figureOf(s);
+  const { grid, shape } = figureOf(s);
+  // On a phone's sheet the squares are small, and a white hole in a white figure reads as one more part.
+  const plain = pen.tongue.phone && holed(grid) ? cloth : "#ffffff";
   const grey = new Set((s.shaded ?? []).map((a) => `${a[0]},${a[1]}`));
-  fillShape(pen, shape, x, y, size, (r, c) =>
-    grey.has(`${r},${c}`) ? colors.gray.fill : "#ffffff",
-  );
+  fillShape(pen, shape, x, y, size, (r, c) => (grey.has(`${r},${c}`) ? colors.gray.fill : plain));
   if (s.lines === "diagonals") diagonals(pen, shape, x, y, size);
   lines(pen, shape, x, y, size, s.parts ? partsOf(s) : undefined);
   for (const m of s.marks ?? []) {
@@ -812,10 +834,10 @@ function drawFigure(pen: Pen, s: CutScene, x: number, y: number, size: number): 
   }
 }
 
-function drawBlock(pen: Pen, b: Block, x: number, y: number, size: number): void {
+function drawBlock(pen: Pen, b: Block, x: number, y: number, size: number, tint = soft): void {
   pen.text(x, y + 9, b.title!, { size: titleOn(pen), weight: 600, anchor: "start" });
   const top = y + captionHigh;
-  fillShape(pen, b.shape, x, top, size, () => soft);
+  fillShape(pen, b.shape, x, top, size, () => tint);
   lines(pen, b.shape, x, top, size);
 }
 
@@ -881,18 +903,19 @@ function drawScene(s: CutScene, pen: Pen): { width: number; height: number } {
       weight: 600,
       anchor: "start",
     });
+  const tint = pen.tongue.phone && holed(grid) ? cloth : soft;
   drawFigure(pen, s, margin, top, size);
   let width = across(grid.cols, own);
   let bottom = top + grid.rows * size;
   let x = margin + width + gap;
   for (const b of others) {
     if (l.beside) {
-      drawBlock(pen, b, x, margin, size);
+      drawBlock(pen, b, x, margin, size, tint);
       x += across(b.cols, b.title) + gap;
       width = x - gap - margin;
       bottom = Math.max(bottom, margin + captionHigh + b.rows * size);
     } else {
-      drawBlock(pen, b, margin, bottom + 18, size);
+      drawBlock(pen, b, margin, bottom + 18, size, tint);
       bottom += 18 + captionHigh + b.rows * size;
       width = Math.max(width, across(b.cols, b.title));
     }

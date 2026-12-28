@@ -2,7 +2,7 @@ import { phoneLooks } from "../lang.ts";
 import { textWidth } from "../pen.ts";
 import type { ColorName } from "../style.ts";
 import type { P } from "../svg.ts";
-import type { Thing } from "../things.ts";
+import { roomyWidth, type Thing } from "../things.ts";
 import {
   type Box,
   boxAt,
@@ -69,8 +69,8 @@ export type Layout = {
 
 /** The size of a thing drawn as a node. */
 export const thingSize = 44;
-/** Room is how large a graph is laid out: the most of a step of its places, of its width and its height, and the size of its labels. */
-export type Room = { unit: number; wide: number; high: number; size: number };
+/** Room is how large a graph is laid out: the most of a step of its places, of its width and its height, and the size of its labels; roomy keeps their edges clear of the tag's by the larger guess of their width. */
+export type Room = { unit: number; wide: number; high: number; size: number; roomy?: boolean };
 export const wideRoom: Room = { unit: 80, wide: 500, high: 360, size: 16 };
 /** The rooms of a phone's sheet: its places nearer, between margins and nodes, its labels as large or larger. */
 export const phoneRooms: readonly Room[] = phoneLooks.map(({ wide, size }) => ({
@@ -78,6 +78,7 @@ export const phoneRooms: readonly Room[] = phoneLooks.map(({ wide, size }) => ({
   wide: wide - 80,
   high: 360,
   size,
+  roomy: true,
 }));
 const pad = 6;
 const sideGap = 4;
@@ -191,8 +192,9 @@ export function middleOf(cv: Curve): P {
 }
 
 /** tagSize is the width of the tag an edge's label stands in. */
-export function tagWidth(label: string, size = wideRoom.size): number {
-  return Math.max(label === "?" ? 28 : 0, textWidth(label, size) + 12);
+export function tagWidth(label: string, { size, roomy }: Room = wideRoom): number {
+  const wide = roomy ? roomyWidth(label) * size : textWidth(label, size);
+  return Math.max(label === "?" ? 28 : 0, wide + 12);
 }
 
 function nameWidth(name: string, size: number): number {
@@ -271,7 +273,7 @@ export function layout(
           `edges[${i}]: runs through ${nd.id}, which it does not join; move ${nd.id}, bend the edge, or join through ${nd.id} with two edges`,
         );
     }
-    const least = e.label === undefined ? 22 : tagWidth(e.label, most.size) + 18;
+    const least = e.label === undefined ? 22 : tagWidth(e.label, most) + 18;
     if (cv.length < least)
       problems.push(
         `edges[${i}]: ${e.from} and ${e.to} stand too close for ${e.label === undefined ? "an edge" : "an edge with a label"}`,
@@ -281,7 +283,7 @@ export function layout(
   const rawTags = edges.map((e, i) =>
     e.label === undefined
       ? undefined
-      : boxAt(middleOf(rawCurves[i]!), tagWidth(e.label, most.size), tagHeight),
+      : boxAt(middleOf(rawCurves[i]!), tagWidth(e.label, most), tagHeight),
   );
   rawTags.forEach((tag, i) => {
     if (!tag) return;

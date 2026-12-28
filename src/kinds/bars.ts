@@ -660,16 +660,27 @@ function drawMean(pen: Pen, s: BarsScene, pl: Layout): void {
   pen.text(cx, foot + 13, label, { size: labelSize, fill: color });
 }
 
+/**
+ * partSize is the size of a label in a part of a bar so wide: on a phone's sheet a little smaller where
+ * it would all but touch the part's sides, never under 9 px of the 255 px such a picture has.
+ */
+function partSize({ size, widest, pad }: Look, words: string, wide: number, phone: boolean) {
+  if (!phone) return size;
+  const least = Math.min(size, (widest * 9.05) / 255);
+  return Math.min(size, Math.max(least, (wide - 2 * pad - 2) / roomyWidth(words)));
+}
+
 function drawBar(
   pen: Pen,
   s: BarsScene,
-  { size: labelSize, barH }: Look,
+  look: Look,
   w: Which,
   i: number,
   bar: Bar,
   top: number,
   x: (end: BarEnd) => number,
 ): void {
+  const { size: labelSize, barH } = look;
   const cy = top + barH / 2;
   if (bar.thing) drawThing(pen, bar.thing, margin + thingSize / 2, cy, thingSize);
   if (bar.label)
@@ -708,11 +719,12 @@ function drawBar(
         "stroke-linejoin": "round",
         "stroke-dasharray": part.dashed ? "6 4" : undefined,
       });
-    if (part.label !== undefined)
-      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit, pen.tongue, part.of), {
-        size: labelSize,
-        fill: part.dashed ? ink : textOn(color),
-      });
+    if (part.label === undefined) return;
+    const words = labelText(part.label, s.unit, pen.tongue, part.of);
+    pen.text((x1 + x2) / 2, cy, words, {
+      size: partSize(look, words, x2 - x1, look !== wideLook),
+      fill: part.dashed ? ink : textOn(color),
+    });
   });
 }
 

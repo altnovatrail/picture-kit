@@ -468,6 +468,8 @@ type BarsLayout = {
   top: number;
   scale: number;
   labelEvery: number;
+  /** unitGap is how far to the left of the first mark the word of the unit ends. */
+  unitGap: number;
   /** lower is how far the labels of every second labelled mark stand under the others: 0 in one line. */
   lower: number;
   height: number;
@@ -523,7 +525,13 @@ function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsL
   const to = timeOf(s.to!);
   const step = stepOf(s);
   const unitLabel = isClock(s) ? 0 : textWidth(unitWord(s, tongue), tickLabelSize);
-  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)));
+  // On a phone's sheet the first label is as wide as it is large, and the unit stands clear of it.
+  const half = textWidth(tickText(s, from), tickLabelSize) / 2;
+  const unitGap = lines > 1 || tongue.phone ? Math.max(18, half + 9) : 18;
+  const labels = Math.max(
+    unitLabel + unitGap - 18,
+    ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)),
+  );
   const x0 = margin + labels + 18;
   const last = textWidth(tickText(s, to), tickLabelSize) / 2;
   const x1 = margin + widest - last;
@@ -566,7 +574,7 @@ function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsL
   const top = margin + header;
   const lower = lines > 1 ? tickLabelSize + 3 : 0;
   const height = top + rows.length * rowHeight + 34 + lower + margin;
-  return { setting, x0, x1, top, scale, labelEvery, lower, height, problems };
+  return { setting, x0, x1, top, scale, labelEvery, unitGap, lower, height, problems };
 }
 
 function slotTitle(s: TimelineScene, tongue: Tongue): string {
@@ -613,8 +621,15 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
       "stroke-width": labelled ? 1.5 : 1,
       "stroke-dasharray": labelled ? "none" : "3 4",
     });
+    // The line down to a label in the second row runs between two of the first: faint, not to be read as "1".
+    if (lower > 0)
+      pen.el("path", {
+        d: `M${n(x(t))} ${n(bottom)}V${n(bottom + 9 + lower)}`,
+        stroke: "#b4bccb",
+        "stroke-width": 1.5,
+      });
     pen.el("path", {
-      d: `M${n(x(t))} ${n(bottom)}V${n(bottom + (labelled ? 9 + lower : 5))}`,
+      d: `M${n(x(t))} ${n(bottom)}V${n(bottom + (labelled ? 9 : 5))}`,
       stroke: ink,
       "stroke-width": 2,
     });
@@ -628,7 +643,7 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
     class: "axis",
   });
   if (!isClock(s))
-    pen.text(x0 - 18, bottom + 22, unitWord(s, pen.tongue), {
+    pen.text(x0 - lay.unitGap, bottom + 22, unitWord(s, pen.tongue), {
       size: tickLabelSize,
       weight: 600,
       anchor: "end",

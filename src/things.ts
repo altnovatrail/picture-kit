@@ -310,10 +310,13 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
   }
   if ("weight" in thing) {
     const words = pen.tongue.own(thing.weight);
-    // "600 g" is as wide as the body of "5 kg": a longer label takes a wider body, near upright.
-    const long = words.length > 4;
+    // "600 g" is as wide as the body of "5 kg": a longer label takes a wider body, near upright. On a
+    // phone's sheet the letters are larger, and "90 g" is long too.
+    const long = words.length > (pen.tongue.phone ? 3 : 4);
     const longer = words.length > 6 || /^\d{4,}$/.test(words);
-    const w = size * (longer ? 1.08 : long ? 1 : 0.86);
+    const roomy = long && pen.tongue.phone;
+    const w = size * (roomy ? 1.1 : 1) * (longer ? 1.08 : long ? 1 : 0.86);
+    const topHalf = roomy ? 0.48 : long ? 0.45 : 0.36;
     const top = cy - size * 0.18;
     const bottom = cy + size * 0.42;
     pen.el("circle", {
@@ -326,8 +329,8 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
     });
     pen.el("path", {
       d: poly([
-        { x: cx - w * (long ? 0.45 : 0.36), y: top },
-        { x: cx + w * (long ? 0.45 : 0.36), y: top },
+        { x: cx - w * topHalf, y: top },
+        { x: cx + w * topHalf, y: top },
         { x: cx + w / 2, y: bottom },
         { x: cx - w / 2, y: bottom },
       ]),
@@ -340,9 +343,9 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       // "10000 g", or "1000" with no unit, is measured: its letters fill the widest body.
       size: longer
         ? Math.min(size * 0.38, size / textWidth(words, 1))
-        : long && pen.tongue.phone
-          ? // On a phone's sheet "630 g" is measured too, and fills its body.
-            Math.min(size * 0.38, (w * 0.92) / textWidth(words, 1))
+        : roomy
+          ? // "630 g" is measured there too.
+            Math.min(size * 0.38, (size * 0.89) / textWidth(words, 1))
           : Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
       fill: "#ffffff",
     });

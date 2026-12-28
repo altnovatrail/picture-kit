@@ -35,8 +35,9 @@ const labels = (svg: string) =>
 
 /** The kinds that draw for a phone otherwise than for a narrow sheet. */
 const drawnForPhones = [
-  ...["balance", "bars", "blocks", "chess", "graph", "groups", "growth", "map", "motion"],
-  ...["pie", "pieces", "plane", "pyramid", "rects", "signs", "tanks", "timeline", "tournament"],
+  ...["balance", "bars", "blocks", "chess", "cut", "graph", "groups", "growth", "map"],
+  ...["motion", "pie", "pieces", "plane", "pyramid", "rects", "shade", "signs", "tanks"],
+  ...["timeline", "tournament"],
 ];
 
 test("every example is drawn on a phone's sheet, and is said there as on a narrow one", () => {
@@ -178,4 +179,95 @@ test("each of several things over a tank has its size over it on a phone's sheet
   for (const say of [{}, { lang: "ru" }] as Say[])
     assert.ok(leastOf(blocks, "phone", say) >= legible, say.lang);
   assert.equal(describe(blocks, phone), describe(blocks));
+});
+
+/** A pane 40 by 60, its corners joined to a point of its right side, both its sides measured. */
+const pane = {
+  kind: "shade",
+  frame: { rectangle: [40, 60] },
+  points: [{ name: "E", on: ["B", "C"], at: "1/3" }],
+  regions: [{ path: ["A", "E", "D"], color: "yellow" }],
+  lengths: [
+    { from: "D", to: "C", label: 40 },
+    { from: "B", to: "C", label: 60 },
+  ],
+  unit: "cm",
+};
+
+test("a length keeps its label in every language and on every sheet", () => {
+  assert.deepEqual(check(pane), []);
+  for (const sheet of ["wide", "narrow", "phone"] as const)
+    for (const lang of ["en", "ru"] as const) {
+      const { svg } = render(pane, noto, { sheet, lang });
+      const said = labels(svg).map((l) => l.words);
+      const unit = lang === "ru" ? "см" : "cm";
+      assert.deepEqual(said, [`40 ${unit}`, `60 ${unit}`], `${sheet} ${lang}`);
+    }
+});
+
+test("a length whose label finds no room in a language is refused there, never left out", () => {
+  const scene = { ...pane, unit: "el" };
+  const texts = { el: "очень длинная старинная пядь" };
+  assert.deepEqual(check(scene), []);
+  const problems = check(scene, { lang: "ru", texts });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0]!, /^lengths\[1\]\.label: finds no room beside its line, .* in ru$/);
+  assert.throws(() => render(scene, noto, { lang: "ru", texts }), /finds no room/);
+});
+
+/** A cloth of 7 by 4 squares with a hole of three, and one whose gap opens at its edge. */
+const cloth = {
+  kind: "cut",
+  cells: ["#######", "##...##", "#######", "#######"],
+  target: ["#####", "#####", "#####", "#####", "#####"],
+};
+
+test("on a phone's sheet a figure with a hole is tinted, so that the hole is no part of it", () => {
+  const fills = (svg: string) =>
+    new Set([...svg.matchAll(/fill="(#[^"]*)" class="square"/g)].map((m) => m[1]));
+  assert.ok(fills(narrowOf(cloth).svg).has("#ffffff"));
+  assert.equal(fills(phoneOf(cloth).svg).size, 1);
+  assert.ok(!fills(phoneOf(cloth).svg).has("#ffffff"));
+  const open = { kind: "cut", cells: ["##...##", "#######"] };
+  assert.equal(phoneOf(open).svg, narrowOf(open).svg);
+});
+
+test("on a phone's sheet the ticks of two squares side by side do not stand together like =", () => {
+  const quilt = {
+    kind: "rects",
+    unit: "cm",
+    parts: [
+      { at: [0, 0, 3, 3], area: 196, square: true, fill: "orange" },
+      { at: [3, 1, 2, 2], area: 64, square: true, fill: "blue" },
+      { at: [0, 3, 5, 5], square: true, fill: "green" },
+    ],
+    marks: [{ from: [0, 0], to: [0, 8], length: "?" }],
+    facts: { widths: [5, 5, 4, 4, 4], heights: [6, 4, 4, 5, 5, 4, 4, 4] },
+  };
+  assert.deepEqual(check(quilt), []);
+  /** The ticks across the sides that run down, each by its place across and down. */
+  const across = [...phoneOf(quilt).svg.matchAll(/ d="([^"]*)"[^>]*class="tick"/g)].flatMap(
+    ([, d]) =>
+      [...d!.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)]
+        .filter((m) => m[2] === m[4])
+        .map((m) => ({ x: Number(m[1]), y: Number(m[2]) })),
+  );
+  assert.equal(across.length, 6);
+  for (const [i, a] of across.entries())
+    for (const b of across.slice(0, i))
+      if (Math.abs(a.x - b.x) < 0.1) assert.ok(Math.abs(a.y - b.y) >= 20, `${a.y} and ${b.y}`);
+});
+
+test("on a phone's sheet a weight is wider than its words", () => {
+  const scene = {
+    kind: "balance",
+    scales: [{ left: ["fruit.pear"], right: [{ weight: "630 g" }], tilt: "level" }],
+  };
+  const body = (svg: string) => {
+    const d = / d="M([\d.]+) [\d.]+L([\d.]+) [^"]*"[^>]*fill="#5d6676"/.exec(svg)!;
+    return Number(d[2]) - Number(d[1]);
+  };
+  const size = Number(/font-size="([\d.]+)"[^>]*>630 g</.exec(phoneOf(scene).svg)![1]);
+  assert.ok(body(phoneOf(scene).svg) > size * 2.66 + 4);
+  assert.ok(body(phoneOf(scene).svg) > body(narrowOf(scene).svg));
 });

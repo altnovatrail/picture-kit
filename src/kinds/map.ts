@@ -83,6 +83,8 @@ const tagHigh = 24;
 function tagWide(label: string, size = tagSize): number {
   const width = Math.max(label === "?" ? 26 : 0, textWidth(label, size) + 10);
   const letters = lettersWidth(label) * size;
+  // On a phone's sheet every tag has the letters' own width beside its edges.
+  if (size === phoneTag) return Math.max(width, letters + 10);
   return letters + 2 > width ? letters + 10 : width;
 }
 
