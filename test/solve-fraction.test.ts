@@ -482,6 +482,12 @@ test("steps take several parts of the whole or of the rest", () => {
   assert.deepEqual(answer(green, { ask: "left-after", taken: 2 }, { takes }), { number: 12 });
   const nine = { whole: 3600, takes: [{ share: parts(5, 9) }] };
   assert.deepEqual(answer(uncut, { ask: "left-after" }, nine), { number: 1600 });
+  const percent = { whole: 2400, takes: [{ share: parts(15, 100) }] };
+  assert.deepEqual(answer(uncut, { ask: "left-after" }, percent), { number: 2040 });
+  // Parts of a hundred are percents, and stand as they are said.
+  const grid = Array.from({ length: 4 }, () => Array(5).fill("white"));
+  const colour = { ask: "parts-to-colour", share: parts(15, 100) };
+  assert.deepEqual(answer(scene({ shape: "rectangle", grid }), colour), { number: 3 });
   const back = { ask: "whole-from-part" };
   const two = [{ share: parts(3, 5) }, { share: parts(2, 3) }];
   assert.deepEqual(answer(uncut, back, { takes: two, left: 8 }), { number: 60 });
@@ -525,7 +531,7 @@ test("steps of several parts lead back to the whole they were told of", () => {
 
 test("a share of parts is refused outside its limits, or when it is a simpler one", () => {
   const why = (share: unknown) => refused(bar, { ask: "parts-to-colour", share });
-  assert.deepEqual(why(parts(1, 11)), ["question.share.of: must be from 2 to 10"]);
+  assert.deepEqual(why(parts(1, 101)), ["question.share.of: must be from 2 to 100"]);
   assert.deepEqual(why(parts(4, 4)), ["question.share.parts: must be from 1 to 3"]);
   assert.deepEqual(why(parts(0, 5)), ["question.share.parts: must be from 1 to 4"]);
   assert.deepEqual(why(parts(4, 10)), ["question.share: 4 parts of 10 are 2 of 5; write that"]);

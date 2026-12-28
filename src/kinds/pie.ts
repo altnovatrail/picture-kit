@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, type Noun, noun, percentRu, unitRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, textOn } from "../style.ts";
 import { n } from "../svg.ts";
 import { capital } from "../words.ts";
@@ -74,14 +77,24 @@ const labelMost = 12;
 const titleMost = 24;
 const unitMost = 12;
 const totalMost = 100_000;
-/** The widest picture, its margins left out. */
-const wide = 616;
-const radii = [118, 100, 78];
+/**
+ * Room is what a picture is laid out in: the width of a row of pies and their key, its margins left
+ * out, the radii of one, two and three pies, and the width of a bar. A narrow sheet tries the
+ * narrow ones first, and takes a wider one where what is written does not fit it.
+ */
+type Room = { wide: number; radii: readonly [number, number, number]; bar: number };
+const wideRoom: Room = { wide: 616, radii: [118, 100, 78], bar: 520 };
+const narrowRooms: readonly Room[] = [
+  { wide: narrowWide, radii: [110, 90, 58], bar: narrowWide },
+  { wide: 460, radii: [118, 100, 66], bar: 460 },
+  wideRoom,
+];
+/** Said is a scene in the words of a tongue, its names and titles translated, and its room. */
+type Said = PieScene & { tongue: Tongue; room: Room };
 const valueSize = 18;
 const keySize = 15;
 const titleSize = 16;
 const totalSize = 15;
-const barWidth = 520;
 const barHeight = 54;
 const cell = 26;
 /** The smallest sector a pie draws, in degrees, and the narrowest part of a bar, in pixels. */
@@ -150,16 +163,33 @@ export function countOf(chart: PieChart, part: PiePart): number | undefined {
   return c.q === 1 ? c.p : undefined;
 }
 
+/** said puts a scene's own words, but for the unit after its total, into a tongue. */
+function said(s: PieScene, tongue: Tongue, room: Room): Said {
+  const own = (words: string | undefined) => (words === undefined ? undefined : tongue.own(words));
+  const charts = s.charts.map((chart) => {
+    const title = own(chart.title);
+    const parts = chart.parts.map((part) => {
+      const label = own(part.label);
+      return label === undefined ? part : { ...part, label };
+    });
+    return title === undefined ? { ...chart, parts } : { ...chart, title, parts };
+  });
+  return { ...s, charts, tongue, room };
+}
+
 /** The written value of a part: what is drawn on it or beside it, undefined for none. */
 type Written = { pieces: Pieces; ask: boolean } | undefined;
 
-function writtenOf(s: PieScene, chart: PieChart, part: PiePart): Written {
+function writtenOf(s: Said, chart: PieChart, part: PiePart): Written {
   const plain = (whole: string): Pieces => ({ sign: "", whole, top: "", bottom: "" });
   switch (writingOf(s, part)) {
     case "ask":
       return { pieces: plain("?"), ask: true };
-    case "percent":
-      return { pieces: plain(percentOf(shareOf(part))!), ask: false };
+    case "percent": {
+      const percent = percentOf(shareOf(part))!;
+      const words = s.tongue.lang === "ru" ? percentRu(percent) : percent;
+      return { pieces: plain(words), ask: false };
+    }
     case "fraction":
       return { pieces: piecesOf(shareOf(part), "fraction"), ask: false };
     case "degrees":
@@ -240,7 +270,7 @@ function inside(x: number, y: number, r: number, a0: number, a1: number): boolea
  * spotsOf places each part's written value: inside its sector, as near the
  * middle of it as fits, or outside the circle by the middle of its arc.
  */
-function spotsOf(s: PieScene, chart: PieChart, r: number): (Spot | undefined)[] {
+function spotsOf(s: Said, chart: PieChart, r: number): (Spot | undefined)[] {
   const angles = anglesOf(chart);
   return chart.parts.map((part, i) => {
     const w = writtenOf(s, chart, part);
@@ -279,7 +309,7 @@ function keyOf(s: PieScene): { label: string; color: ColorName }[] {
 const swatch = 18;
 
 /** keyRows lays a key out in rows no wider than a width: the entries of each row, and its width. */
-function keyRows(s: PieScene, width: number): { entries: number[]; w: number }[] {
+function keyRows(s: Said, width: number): { entries: number[]; w: number }[] {
   const rows: { entries: number[]; w: number }[] = [];
   keyOf(s).forEach((k, i) => {
     const w = swatch + 8 + textWidth(k.label, keySize);
@@ -306,15 +336,29 @@ type PieLayout = {
   problem?: string;
 };
 
-function totalWords(s: PieScene, chart: PieChart): string {
-  const shown = totalShown(chart);
-  const value = shown === "ask" ? "?" : String(chart.total);
-  return `Total: ${value}${s.unit ? ` ${s.unit}` : ""}`;
+/** The words before a chart's total: its lead, the number or "?", and the unit after it. */
+function totalPieces(s: Said, chart: PieChart): { lead: string; value: string; unit: string } {
+  const ask = totalShown(chart) === "ask";
+  const lead = s.tongue.lang === "ru" ? "Всего: " : "Total: ";
+  const value = ask ? "?" : String(chart.total);
+  if (!s.unit) return { lead, value, unit: "" };
+  // A number and its unit are translated together, as Russian counts: "21 ребёнок", "40 детей".
+  if (ask) {
+    const measure = s.tongue.lang === "ru" ? unitRu(s.unit) : undefined;
+    return { lead, value, unit: ` ${measure ?? s.tongue.own(s.unit)}` };
+  }
+  return { lead, value: s.tongue.own(`${value} ${s.unit}`), unit: "" };
 }
 
-function pieLayout(s: PieScene): PieLayout {
+function totalWords(s: Said, chart: PieChart): string {
+  const { lead, value, unit } = totalPieces(s, chart);
+  return `${lead}${value}${unit}`;
+}
+
+function pieLayout(s: Said): PieLayout {
   const k = s.charts.length;
-  const r = radii[k - 1]!;
+  const r = s.room.radii[k - 1]!;
+  const { wide } = s.room;
   const spots = s.charts.map((c) => spotsOf(s, c, r));
   const titled = s.charts.some((c) => c.title !== undefined);
   const totalled = s.charts.some((c) => totalShown(c) !== "none");
@@ -381,7 +425,8 @@ function pieLayout(s: PieScene): PieLayout {
   return { width, height, at, r, spots, key, totalY, ...(problem ? { problem } : {}) };
 }
 
-function barLayout(s: PieScene): PieLayout {
+function barLayout(s: Said): PieLayout {
+  const barWidth = s.room.bar;
   const headed = (c: PieChart) => c.title !== undefined || totalShown(c) !== "none";
   let y = margin;
   const at = s.charts.map((c) => {
@@ -412,6 +457,8 @@ function barLayout(s: PieScene): PieLayout {
   let key: PieLayout["key"];
   if (keyOf(s).length > 0) {
     const rows = keyRows(s, barWidth);
+    if (rows.some((row) => row.w > barWidth) && !problem)
+      problem = `charts: a name of the key is wider than the bar, ${barWidth} px; shorten it`;
     key = { x: margin, y: height - margin + 6, column: false };
     height += rows.length * 30 + 6;
   }
@@ -434,36 +481,52 @@ function namesWidth(chart: PieChart): number {
 }
 
 /** The width of the key of a hundred square: a swatch, a column of names, then what is written. */
-function squareKeyWidth(s: PieScene): number {
+function squareKeyWidth(s: Said): number {
   const chart = s.charts[0]!;
   const written = chart.parts.map((part) => boxOf(writtenOf(s, chart, part), 16).w);
   return swatch + 10 + namesWidth(chart) + Math.max(...written);
 }
 
-function squareLayout(s: PieScene): PieLayout {
+function squareLayout(s: Said): PieLayout {
   const chart = s.charts[0]!;
   const top = margin + (chart.title ? 30 : 0);
   const side = cell * 10;
   const keyW = squareKeyWidth(s);
   const width = margin + side + 24 + keyW + margin;
+  const most = wideRoom.wide + 2 * margin;
   const height = top + side + (totalShown(chart) !== "none" ? 34 : 0) + margin;
-  // Names of 12 letters at most and values of 6 keep the key, and a title of 24 letters, in the width.
   const title = chart.title ? textWidth(chart.title, titleSize) : 0;
   const rows = chart.parts.length;
+  const whole = Math.max(width, margin * 2 + title);
   return {
-    width: Math.max(width, margin * 2 + title),
+    width: whole,
     height,
     at: [{ x: margin, y: top }],
     r: 0,
     spots: [],
     key: { x: margin + side + 24, y: top + side / 2 - (rows * 38) / 2, column: true },
     totalY: top + side + 20,
+    ...(whole > most
+      ? {
+          problem: `charts: the square and its key would be ${Math.round(whole)} px wide, more than ${most}; shorten the names or the title`,
+        }
+      : {}),
   };
 }
 
-function layoutOf(s: PieScene): PieLayout {
+function layoutIn(s: Said): PieLayout {
   const style = styleOf(s);
   return style === "pie" ? pieLayout(s) : style === "bar" ? barLayout(s) : squareLayout(s);
+}
+
+/** layoutOf words a scene in a tongue and lays it out in the first room of its sheet that holds it. */
+function layoutOf(scene: PieScene, tongue: Tongue): { s: Said; lay: PieLayout } {
+  const rooms = tongue.narrow ? narrowRooms : [wideRoom];
+  const laid = rooms.map((room) => {
+    const s = said(scene, tongue, room);
+    return { s, lay: layoutIn(s) };
+  });
+  return laid.find(({ lay }) => !lay.problem) ?? laid.at(-1)!;
 }
 
 // --- drawing ----------------------------------------------------------------------------------
@@ -473,17 +536,17 @@ function drawTitle(pen: Pen, x: number, y: number, title: string | undefined, an
     pen.text(x, y, title, { size: titleSize, anchor: anchor as "middle" | "start" | "end" });
 }
 
-function drawTotal(pen: Pen, s: PieScene, chart: PieChart, x: number, y: number, anchor: string) {
+function drawTotal(pen: Pen, s: Said, chart: PieChart, x: number, y: number, anchor: string) {
   const shown = totalShown(chart);
   if (shown === "none") return;
-  const words = totalWords(s, chart);
+  const { lead: before, value, unit } = totalPieces(s, chart);
+  const words = `${before}${value}${unit}`;
   const w = textWidth(words, totalSize);
   const left = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
   pen.add('<g class="total">');
   if (shown === "number")
     pen.text(left, y, words, { size: totalSize, weight: 600, anchor: "start" });
   else {
-    const before = "Total: ";
     pen.text(left, y, before, { size: totalSize, weight: 600, anchor: "start" });
     const qx = left + textWidth(before, totalSize) + 16;
     drawWritten(
@@ -494,12 +557,12 @@ function drawTotal(pen: Pen, s: PieScene, chart: PieChart, x: number, y: number,
       16,
       ink,
     );
-    if (s.unit) pen.text(qx + 20, y, s.unit, { size: totalSize, weight: 600, anchor: "start" });
+    if (unit) pen.text(qx + 20, y, unit.trim(), { size: totalSize, weight: 600, anchor: "start" });
   }
   pen.add("</g>");
 }
 
-function drawPies(pen: Pen, s: PieScene, lay: PieLayout): void {
+function drawPies(pen: Pen, s: Said, lay: PieLayout): void {
   const cells = cellsOf(s);
   s.charts.forEach((chart, i) => {
     const c = lay.at[i]!;
@@ -550,7 +613,8 @@ function drawPies(pen: Pen, s: PieScene, lay: PieLayout): void {
   });
 }
 
-function drawBars(pen: Pen, s: PieScene, lay: PieLayout): void {
+function drawBars(pen: Pen, s: Said, lay: PieLayout): void {
+  const barWidth = s.room.bar;
   const cells = cellsOf(s);
   s.charts.forEach((chart, i) => {
     const { x, y } = lay.at[i]!;
@@ -614,7 +678,7 @@ export function squareCells(chart: PieChart): ColorName[] {
   });
 }
 
-function drawSquare(pen: Pen, s: PieScene, lay: PieLayout): void {
+function drawSquare(pen: Pen, s: Said, lay: PieLayout): void {
   const chart = s.charts[0]!;
   const { x, y } = lay.at[0]!;
   squareCells(chart).forEach((color, i) => {
@@ -666,7 +730,7 @@ function drawSwatch(pen: Pen, x: number, cy: number, color: ColorName): void {
   });
 }
 
-function drawKey(pen: Pen, s: PieScene, lay: PieLayout): void {
+function drawKey(pen: Pen, s: Said, lay: PieLayout): void {
   const key = lay.key;
   if (!key || styleOf(s) === "square") return;
   const names = keyOf(s);
@@ -678,7 +742,7 @@ function drawKey(pen: Pen, s: PieScene, lay: PieLayout): void {
       pen.text(key.x + swatch + 8, cy, nm.label, { size: keySize, weight: 600, anchor: "start" });
     });
   } else {
-    const width = styleOf(s) === "bar" ? barWidth : wide;
+    const width = styleOf(s) === "bar" ? s.room.bar : s.room.wide;
     keyRows(s, width).forEach((row, r) => {
       const cy = key.y + r * 30 + 15;
       let x = key.x + (lay.width - 2 * margin - row.w) / 2;
@@ -817,7 +881,7 @@ function checkNames(s: PieScene, problems: Problems): void {
 
 // --- words ----------------------------------------------------------------------------------
 
-function writtenWords(s: PieScene, chart: PieChart, part: PiePart): string {
+function writtenWords(s: Said, chart: PieChart, part: PiePart): string {
   const w = writtenOf(s, chart, part);
   if (!w) return "nothing written";
   if (w.ask) return "a question mark";
@@ -826,7 +890,7 @@ function writtenWords(s: PieScene, chart: PieChart, part: PiePart): string {
   return top ? `${sign}${whole ? `${whole} ` : ""}${top}/${bottom}` : `${sign}${whole}`;
 }
 
-function partWords(s: PieScene, chart: PieChart, part: PiePart): string {
+function partWords(s: Said, chart: PieChart, part: PiePart): string {
   const cells = cellsOf(s);
   const name = part.label === undefined ? "" : ` "${part.label}"`;
   const count =
@@ -836,16 +900,18 @@ function partWords(s: PieScene, chart: PieChart, part: PiePart): string {
   return `${colors[part.color].word}${name}${count}, ${writtenWords(s, chart, part)}`;
 }
 
-function totalSentence(s: PieScene, chart: PieChart, where: string): string {
+function totalSentence(s: Said, chart: PieChart, where: string): string {
   const shown = totalShown(chart);
   if (shown === "none") return "";
+  if (s.tongue.lang === "ru")
+    return ` ${where}: «${totalWords(s, chart)}»${shown === "ask" ? ", вместо числа знак вопроса" : ""}.`;
   const unit = s.unit ? ` ${s.unit}` : "";
   return shown === "ask"
     ? ` ${where}: "Total: ?${unit}", with a question mark for the total.`
     : ` ${where}: "Total: ${chart.total}${unit}".`;
 }
 
-function chartWords(s: PieScene, chart: PieChart): string {
+function chartWords(s: Said, chart: PieChart): string {
   const k = chart.parts.length;
   const cells = cellsOf(s);
   const parts = chart.parts.map((p) => partWords(s, chart, p)).join("; ");
@@ -869,7 +935,7 @@ function chartWords(s: PieScene, chart: PieChart): string {
   }
 }
 
-function sceneWords(s: PieScene): string {
+function sceneWords(s: Said): string {
   const style = styleOf(s);
   if (style === "square") {
     const chart = s.charts[0]!;
@@ -893,9 +959,87 @@ function sceneWords(s: PieScene): string {
   return [intro, ...each].join(" ");
 }
 
+// --- words in Russian ----------------------------------------------------------------------
+
+const sectorRu = noun("m", "сектор", "сектора", "секторов", "секторы");
+const partRu = noun("f", "часть", "части", "частей", "части");
+const sliceRu = noun("f", "долька", "дольки", "долек", "дольки");
+const sliceEqualRu = noun("f", "равную дольку", "равные дольки", "равных долек", "");
+const cellRu = noun("f", "клетка", "клетки", "клеток", "клетки");
+const styleRu: Record<PieStyle, { one: Noun; many: string; part: Noun; under: string }> = {
+  pie: {
+    one: noun("f", "Круговая диаграмма", "круговые диаграммы", "", ""),
+    many: "рядом, слева направо",
+    part: sectorRu,
+    under: "Под ней",
+  },
+  bar: {
+    one: noun("f", "Полоса", "полосы", "", ""),
+    many: "одна под другой, сверху вниз",
+    part: partRu,
+    under: "Над ней справа",
+  },
+  square: {
+    one: noun("m", "Квадрат", "", "", ""),
+    many: "",
+    part: cellRu,
+    under: "Под ним",
+  },
+};
+
+function writtenRu(s: Said, chart: PieChart, part: PiePart): string {
+  const w = writtenOf(s, chart, part);
+  if (!w) return "без подписи";
+  if (w.ask) return "знак вопроса";
+  return w.pieces.top ? `${w.pieces.top}/${w.pieces.bottom}` : w.pieces.whole;
+}
+
+function partWordsRu(s: Said, chart: PieChart, part: PiePart): string {
+  const style = styleOf(s);
+  const cells = cellsOf(s);
+  const name = part.label === undefined ? "" : ` «${part.label}»`;
+  const slices = times(shareOf(part), frac(cells)).p;
+  const count = cells > 0 ? `, ${counted(slices, style === "square" ? cellRu : sliceRu)}` : "";
+  // A colour of the hundred square's key is named alone, so it stands as the colour's own name.
+  const color = colorsRu[part.color][style === "bar" ? "f" : "m"];
+  return `${color}${name}${count}, ${writtenRu(s, chart, part)}`;
+}
+
+function chartRu(s: Said, chart: PieChart): string {
+  const style = styleOf(s);
+  const k = chart.parts.length;
+  const cells = cellsOf(s);
+  const parts = chart.parts.map((p) => partWordsRu(s, chart, p)).join("; ");
+  const title = chart.title ? ` «${chart.title}»` : "";
+  if (style === "square")
+    return `${title} из 10 рядов по 10 клеток раскрашен рядами, начиная с левой верхней клетки; сбоку подписан каждый цвет: ${parts}.`;
+  const { part } = styleRu[style];
+  const how = style === "pie" ? "разрезана от центра" : "разделена поперёк";
+  const into =
+    cells > 0
+      ? `тонкими линиями на ${counted(cells, sliceEqualRu)} и по цвету на ${counted(k, part)}`
+      : `на ${counted(k, part)}`;
+  const from = style === "pie" ? "первый начинается сверху; по часовой стрелке" : "слева направо";
+  return `${title} ${how} ${into}${style === "pie" ? ", " : "; "}${from}: ${parts}.`;
+}
+
+/** sceneRu says a scene in Russian, the same facts as sceneWords, in its order. */
+function sceneRu(s: Said): string {
+  const { one, many, under } = styleRu[styleOf(s)];
+  if (s.charts.length === 1) {
+    const chart = s.charts[0]!;
+    return `${one.one}${chartRu(s, chart)}${totalSentence(s, chart, under)}`;
+  }
+  const each = s.charts.map(
+    (chart, i) => `${one.one} ${i + 1}${chartRu(s, chart)}${totalSentence(s, chart, under)}`,
+  );
+  return [`${s.charts.length} ${one.few}, ${many}.`, ...each].join(" ");
+}
+
 export const pie: Kind = {
   kind: "pie",
   members: ["kind", "style", "charts", "write", "unit", "cells"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -917,12 +1061,13 @@ export const pie: Kind = {
     const s = scene as unknown as PieScene;
     checkNames(s, problems);
     if (problems.length > before) return;
-    const lay = layoutOf(s);
+    const { lay } = layoutOf(s, english);
     if (lay.problem) problems.push(lay.problem);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as PieScene;
-    const lay = layoutOf(s);
+    const { s, lay } = layoutOf(scene as unknown as PieScene, pen.tongue);
+    // The check laid the scene out in English; another language's words may need more room.
+    if (lay.problem) throw new SceneError([lay.problem]);
     const style = styleOf(s);
     if (style === "pie") drawPies(pen, s, lay);
     else if (style === "bar") drawBars(pen, s, lay);
@@ -930,7 +1075,8 @@ export const pie: Kind = {
     drawKey(pen, s, lay);
     return { width: lay.width, height: lay.height };
   },
-  describe(scene: Obj) {
-    return sceneWords(scene as unknown as PieScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = said(scene as unknown as PieScene, tongue, wideRoom);
+    return tongue.lang === "ru" ? sceneRu(s) : sceneWords(s);
   },
 };

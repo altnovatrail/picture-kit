@@ -97,14 +97,11 @@ test("each wrong question, scene or givens is refused with its path", () => {
   assert.deepEqual(refused(gallery[4], { ask: "digit" }), [
     "carries: the solver reads no carries; the carry is the step asked",
   ]);
-  const product = gallery.find(
-    (s) => (s as { partials?: unknown }).partials !== undefined,
-  ) as object;
-  assert.deepEqual(refused(product, { ask: "fillings" }).slice(0, 1), [
-    "partials: the solver reads no partials",
+  assert.deepEqual(refused(sum(["______", "______"], "______"), { ask: "fillings" }), [
+    "scene: its letters and hidden cells take more than 2000000 digits to try; show more of them",
   ]);
-  assert.deepEqual(refused(sum(["ABCD", "EFG"], "_"), { ask: "fillings" }), [
-    "operands: hold 7 letters and hidden cells, more than 6",
+  assert.deepEqual(refused(sum(["ABCDEF", "GHIJK"], "_"), { ask: "fillings" }), [
+    "scene: 11 letters cannot be 10 different digits",
   ]);
   assert.deepEqual(refused(undefined, { ask: "digit" }), [
     "scene: digit reads a scene of a column, and the task has none",

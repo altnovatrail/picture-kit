@@ -126,5 +126,21 @@
   },
   { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] },
   { "grade": 4, "why": "a block painted on all sides but the bottom, sawn", "skills": ["views"] },
-  { "grade": 4, "why": "only the top and the front painted: cubes with paint", "skills": ["views"] }
+  {
+    "grade": 4,
+    "why": "only the top and the front painted: cubes with paint",
+    "skills": ["views"]
+  },
+  { "grade": 5, "why": "a block told by its three edges", "skills": ["painted-cubes-and-views"] },
+  { "grade": 5, "why": "a box and the bricks that fill it", "skills": ["painted-cubes-and-views"] },
+  {
+    "grade": 5,
+    "why": "a painted cube, its size found from the plain cubes",
+    "skills": ["painted-cubes-and-views"]
+  },
+  {
+    "grade": 5,
+    "why": "the height of a block, from its volume",
+    "skills": ["painted-cubes-and-views"]
+  }
 ]

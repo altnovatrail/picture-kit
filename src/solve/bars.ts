@@ -1,8 +1,10 @@
 import {
+  type Asked,
   askedOf,
   type BarsScene,
   equationsOf,
   evaluate,
+  fixedAsk,
   lengthTerms,
   minus,
   type Panel,
@@ -13,7 +15,6 @@ import {
 } from "../kinds/bars-parts.ts";
 import {
   type Equation,
-  fixedBy,
   mul,
   neg,
   type Rat,
@@ -45,7 +46,7 @@ export type When = "before" | "after";
  * picture by when, before when not given. A bar holds its parts but for the
  * dashed ones.
  *
- * - `value`: the number the one "?" of the picture stands for.
+ * - `value`: the number the one "?" of the picture stands for; of a "?%", the percent.
  * - `unit`: what one unit of the picture is worth.
  * - `bar`: how much the bar of holds.
  * - `difference`: how much more one of the two bars of holds than the other.
@@ -165,10 +166,15 @@ function component(s: BarsScene, target: Terms): { path: string; eq: Equation }[
   return all.filter((_, i) => taken.has(i));
 }
 
-/** readsOf names what the equations read, and every part in units of a picture whose unit they read. */
-function readsOf(s: BarsScene, eqs: { path: string; eq: Equation }[], also: string[]): string[] {
+/** readsOf names what the equations read, and every part in units of a picture whose unit they or the question read. */
+function readsOf(
+  s: BarsScene,
+  eqs: { path: string; eq: Equation }[],
+  asked: string[],
+  also: string[],
+): string[] {
   const reads = new Set([...also, ...eqs.map((e) => e.path)]);
-  const names = new Set(eqs.flatMap((e) => [...e.eq.terms.keys()]));
+  const names = new Set([...asked, ...eqs.flatMap((e) => [...e.eq.terms.keys()])]);
   for (const w of panels(s)) {
     if (!names.has(unitName(w))) continue;
     panelOf(s, w).bars.forEach((bar, i) => {
@@ -202,15 +208,17 @@ function samples(solvedSet: Solved, names: string[], target: Terms): Rat[] {
 type Found = { value: Rat | undefined; reads: string[]; open: Rat[] };
 
 /** find solves for a sum of unknowns: its value when the picture fixes it, else the values it could take. */
-function find(s: BarsScene, target: Terms, also: string[]): Found {
-  const eqs = component(s, target);
-  const names = [...new Set([...eqs.flatMap((e) => [...e.eq.terms.keys()]), ...namesOf(target)])];
+function find(s: BarsScene, target: Terms, also: string[], whole?: Asked["whole"]): Found {
+  const all = [...target, ...(whole ?? [])];
+  const eqs = component(s, all);
+  const names = [...new Set([...eqs.flatMap((e) => [...e.eq.terms.keys()]), ...namesOf(all)])];
   const reduced = reduce(
     eqs.map((e) => e.eq),
     names,
   );
-  const reads = readsOf(s, eqs, also);
-  const value = fixedBy(reduced, target);
+  const reads = readsOf(s, eqs, namesOf(all), also);
+  const value = fixedAsk(reduced, whole ? { terms: target, whole } : { terms: target });
+  // A scene is refused when it leaves its question mark open, so what is open is a sum, never a percent.
   return { value, reads, open: value === undefined ? samples(reduced, names, target) : [] };
 }
 
@@ -272,7 +280,7 @@ function solve(scene: BarsScene | undefined, question: BarsQuestion): Proof {
   switch (question.ask) {
     case "value": {
       const a = askedOf(scene)[0]!;
-      return answer(scene, find(scene, a.terms, [a.path]), "the question mark");
+      return answer(scene, find(scene, a.terms, [a.path], a.whole), "the question mark");
     }
     case "unit":
       return answer(scene, find(scene, [[unitName(w), rat(1)]], []), "one unit");

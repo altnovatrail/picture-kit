@@ -268,5 +268,12 @@
     "facts": { "operands": ["21", "1"], "result": "22" }
   },
   { "kind": "column", "operator": "+", "operands": ["_5", "3_"], "result": 82 },
-  { "kind": "column", "operator": "+", "operands": [27, "__"], "result": 63 }
+  { "kind": "column", "operator": "+", "operands": [27, "__"], "result": 63 },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["_2", "_3"],
+    "partials": ["__6", "_4"],
+    "result": "___"
+  }
 ]

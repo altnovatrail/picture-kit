@@ -112,23 +112,53 @@ export function reduce(equations: readonly Equation[], order: readonly string[])
 }
 
 /**
+ * restOf writes a sum of unknowns by the free ones alone, each pivot by its row: what is left of the
+ * sum, and a number.
+ */
+function restOf(solved: Solved, target: readonly [string, Rat][]): Equation {
+  const terms = equation(target, zero).terms;
+  let value = zero;
+  solved.pivots.forEach((name, i) => {
+    const f = terms.get(name);
+    if (f === undefined) return;
+    const row = solved.rows[i]!;
+    for (const [k, c] of row.terms) {
+      const v = sub(terms.get(k) ?? zero, mul(f, c));
+      if (isZero(v)) terms.delete(k);
+      else terms.set(k, v);
+    }
+    value = add(value, mul(f, row.value));
+  });
+  return { terms, value };
+}
+
+/**
  * fixedBy is what reduced equations say of a sum of unknowns, given as
  * pairs of a name and a coefficient: a fraction when they fix it, undefined
  * when they leave it open.
  */
 export function fixedBy(solved: Solved, target: readonly [string, Rat][]): Rat | undefined {
-  const left = equation(target, zero).terms;
-  let value = zero;
-  solved.pivots.forEach((name, i) => {
-    const f = left.get(name);
-    if (f === undefined) return;
-    const row = solved.rows[i]!;
-    for (const [k, c] of row.terms) {
-      const v = sub(left.get(k) ?? zero, mul(f, c));
-      if (isZero(v)) left.delete(k);
-      else left.set(k, v);
-    }
-    value = add(value, mul(f, row.value));
-  });
-  return left.size === 0 ? value : undefined;
+  const { terms, value } = restOf(solved, target);
+  return terms.size === 0 ? value : undefined;
+}
+
+/**
+ * ratioBy is how many times a whole, a sum of unknowns, goes into another by reduced equations, or
+ * undefined when they leave it open: a part may be a fifth of a bar although no equation tells how
+ * much either is.
+ */
+export function ratioBy(
+  solved: Solved,
+  target: readonly [string, Rat][],
+  whole: readonly [string, Rat][],
+): Rat | undefined {
+  const a = restOf(solved, target);
+  const b = restOf(solved, whole);
+  const [name, lead] = [...b.terms][0] ?? [undefined, b.value];
+  if (isZero(lead)) return undefined;
+  const ratio = div(name === undefined ? a.value : (a.terms.get(name) ?? zero), lead);
+  const kept = [...new Set([...a.terms.keys(), ...b.terms.keys()])].every((k) =>
+    same(a.terms.get(k) ?? zero, mul(ratio, b.terms.get(k) ?? zero)),
+  );
+  return kept && same(a.value, mul(ratio, b.value)) ? ratio : undefined;
 }

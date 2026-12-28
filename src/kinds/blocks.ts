@@ -8,6 +8,7 @@ import { colorsRu, listRu, plural } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, soft } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article, listOf } from "../words.ts";
+import { type CuboidsScene, checkCuboids, describeCuboids, drawCuboids } from "./blocks-cuboids.ts";
 import {
   type Corner,
   cellKey,
@@ -42,7 +43,8 @@ import { boxAt, gap, type Box as Tag } from "./plane-parts.ts";
  * right walls glass, drawn as their edges; a block lies in it or beside it
  * on its right. A room's corner is a floor and two walls, ruled. Or, with
  * show, the scene draws the flat view of its blocks from the front, from the
- * right or from above: the squares they fill.
+ * right or from above: the squares they fill. A scene of cuboids, in place of
+ * blocks, draws blocks of any size with the lengths of their edges written.
  */
 export const sides6 = ["top", "bottom", "front", "back", "left", "right"] as const;
 export type Side6 = (typeof sides6)[number];
@@ -65,6 +67,11 @@ export type BlocksScene = {
   room?: Xyz;
   show?: Show;
 };
+
+/** isCuboids tells a scene of cuboids, measured by their edges, from one of blocks ruled in cubes. */
+export function isCuboids(s: BlocksScene | CuboidsScene | Obj): s is CuboidsScene {
+  return "cuboids" in s;
+}
 
 const mostBlocks = 24;
 const mostUnits = 512;
@@ -309,6 +316,10 @@ function checkTags(tags: readonly (Tag | undefined)[], problems: Problems): void
 }
 
 function check(scene: Obj, problems: Problems): void {
+  if (isCuboids(scene)) {
+    checkCuboids(scene, problems);
+    return;
+  }
   only(scene, ["kind", "blocks", "box", "room", "show"], "scene", problems);
   const before = problems.length;
   list(scene.blocks, "blocks", problems, 1, mostBlocks).forEach((b, i) => {
@@ -685,6 +696,7 @@ function describeRu(s: BlocksScene, tongue: Tongue): string {
 }
 
 function describe(scene: Obj, tongue: Tongue = english): string {
+  if (isCuboids(scene)) return describeCuboids(scene, tongue);
   const s = scene as unknown as BlocksScene;
   if (tongue.lang === "ru") return describeRu(s, tongue);
   const show = s.show ?? "picture";
@@ -713,10 +725,11 @@ function describe(scene: Obj, tongue: Tongue = english): string {
 
 export const blocks: Kind = {
   kind: "blocks",
-  members: ["kind", "blocks", "box", "room", "show"],
+  members: ["kind", "blocks", "box", "room", "show", "cuboids", "unit"],
   languages: ["en", "ru"],
   check,
   draw(scene: Obj, pen: Pen) {
+    if (isCuboids(scene)) return drawCuboids(scene, pen);
     const s = scene as unknown as BlocksScene;
     const show = s.show ?? "picture";
     if (show !== "picture") return drawView(pen, s, show);

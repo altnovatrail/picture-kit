@@ -1195,5 +1195,46 @@
       { "label": "Pump B", "parts": [{ "label": 90 }] }
     ],
     "facts": { "values": [[60], [90]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [{ "parts": [{ "label": "100%" }, { "label": "15%", "color": "orange" }] }],
+    "braces": [
+      { "from": [0, 0], "to": [0, 2], "label": 2300 },
+      { "from": [0, 0], "to": [0, 1], "label": "?", "below": true }
+    ],
+    "facts": { "values": [[2000, 300]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Was", "parts": [{ "label": 400 }] },
+      { "label": "Then", "parts": [{}, { "color": "green" }] },
+      { "label": "Now", "parts": [{}, { "dashed": true }] }
+    ],
+    "braces": [
+      { "from": [1, 1], "to": [1, 2], "label": "20%", "of": "Was" },
+      { "from": [2, 1], "to": [2, 2], "label": "20%", "of": "Then", "below": true },
+      { "from": [2, 0], "to": [2, 1], "label": "?", "below": true }
+    ],
+    "lines": [[[0, 1], [1, 1]], [[1, 2], [2, 2]]],
+    "facts": { "values": [[400], [400, 80], [384, 96]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Class", "parts": [{ "label": "3/4" }, { "label": 7, "color": "yellow" }] }
+    ],
+    "braces": [{ "from": [0, 0], "to": [0, 2], "label": "?" }],
+    "facts": { "values": [[21, 7]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "Was", "parts": [{ "label": 50 }] },
+      { "label": "Now", "parts": [{ "label": 60 }] }
+    ],
+    "braces": [{ "from": [0, 1], "to": [1, 1], "label": "?%", "of": "Was", "below": true }],
+    "facts": { "values": [[50], [60]] }
   }
 ]

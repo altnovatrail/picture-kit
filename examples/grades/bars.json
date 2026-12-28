@@ -157,5 +157,21 @@
     "grade": 4,
     "why": "two pumps fill a pool together, the litres each gives",
     "skills": ["motion"]
-  }
+  },
+  {
+    "grade": 5,
+    "why": "a price with 15 per cent on top: the price before",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "up by a fifth, then down by a fifth: not the same",
+    "skills": ["charts-and-percents"]
+  },
+  {
+    "grade": 5,
+    "why": "three quarters of a class, and the seven others",
+    "skills": ["fractions-decimals-and-ratios"]
+  },
+  { "grade": 5, "why": "by how many per cent a price went up", "skills": ["charts-and-percents"] }
 ]

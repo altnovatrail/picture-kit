@@ -399,7 +399,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
     "scene.kind: how-many-pairs reads a scene of groups",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many" }), [
-    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, group-from-pairs, which-is-missing, how-many-orders, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, which-keeps, last-digit, times-written, ways-to-pay",
+    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, group-from-pairs, which-is-missing, how-many-orders, how-many-chosen, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, which-keeps, which-digit, last-digit, times-written, ways-to-pay",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs" }, 3), ["givens: must be an object"]);
   assert.deepEqual(enumerateSolver.facts(snacks as never).length, 6);
@@ -408,7 +408,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   assert.deepEqual(facts.slice(0, 3), ["places[0].id", "places[0].look", "places[0].label"]);
   assert.equal(facts.length, 4 * 3 + 5);
   assert.ok(facts.every((f) => !f.endsWith(".at")));
-  assert.equal(enumerateSolver.questions.length, 15);
+  assert.equal(enumerateSolver.questions.length, 17);
 });
 
 test("a fence hides its things, so it is no group of choices", () => {
@@ -492,15 +492,16 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
   ]);
   assert.deepEqual(
     refused({ kind: "groups", groups: [once("none", ["thing.scarf"])] }, { ask: "how-many-picks" }),
-    ["groups: how-many-picks reads two or three groups"],
+    ["groups: how-many-picks reads two, three or four groups"],
   );
   assert.deepEqual(told("how-many-picks", { counts: [20, 10, 2] }), { number: 400 });
-  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [20, 7, 3] }), [
-    "question.ask: 420 ways; how-many-picks counts at most 400",
+  assert.deepEqual(told("how-many-picks", { counts: [5, 4, 3, 2, 1, 100] }), { number: 12000 });
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [100, 100, 100, 2] }), [
+    "question.ask: 2000000 ways; how-many-picks counts at most 1000000",
   ]);
-  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [21] }), [
+  assert.deepEqual(refused(undefined, { ask: "how-many-picks" }, { counts: [101] }), [
     "givens.counts: must hold at least 2",
-    "givens.counts[0]: must be from 1 to 20",
+    "givens.counts[0]: must be from 1 to 100",
   ]);
   assert.deepEqual(
     refused(cards("1", "1", "12"), { ask: "how-many-numbers" }, { digits: [1, 2], repeat: 1 }),
@@ -536,7 +537,7 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
     ],
   );
   assert.deepEqual(refused(cards("5"), { ask: "how-many-numbers" }), [
-    "groups[0].items: how-many-numbers reads two to five cards",
+    "groups[0].items: how-many-numbers reads two to ten cards",
   ]);
   assert.deepEqual(
     refused(
@@ -606,13 +607,16 @@ test("a number of three or four places needs as many cards or a digit that stand
     "givens.places: two cards make no number of three digits; givens.repeat lets a digit stand again";
   assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 3 }), [short]);
   assert.deepEqual(refused(cards("2", "5"), ask, { places: 3, repeat: false }), [short]);
-  assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 5 }), [
-    "givens.places: must be from 2 to 4",
+  assert.deepEqual(refused(undefined, ask, { digits: [2, 5], places: 7 }), [
+    "givens.places: must be from 2 to 6",
   ]);
   assert.deepEqual(
-    refused(undefined, ask, { digits: [2, 5], keep: [{ "more-than": 10001 }, { parity: "both" }] }),
+    refused(undefined, ask, {
+      digits: [2, 5],
+      keep: [{ "more-than": 1000001 }, { parity: "both" }],
+    }),
     [
-      "givens.keep[0].more-than: must be from 0 to 10000",
+      "givens.keep[0].more-than: must be from 0 to 1000000",
       "givens.keep[1].parity: must be one of even, odd",
     ],
   );
@@ -814,7 +818,7 @@ test("each clue keeps the numbers a list by hand keeps", () => {
 test("a clue that says nothing, says it twice or names no place of the number is refused", () => {
   const clued = (places: unknown, keep: unknown, ask = "largest-number") =>
     refused(undefined, { ask }, { places, keep });
-  assert.deepEqual(clued(5, [{ different: true }]), ["givens.places: must be from 1 to 4"]);
+  assert.deepEqual(clued(7, [{ different: true }]), ["givens.places: must be from 1 to 6"]);
   assert.deepEqual(clued(3, []), ["givens.keep: must hold at least 1"]);
   assert.deepEqual(clued(2, Array(6).fill({ different: true })), [
     "givens.keep: must hold at most 5",
@@ -853,18 +857,18 @@ test("a clue that says nothing, says it twice or names no place of the number is
   );
   assert.deepEqual(
     clued(3, [
-      { "digit-sum": 37 },
+      { "digit-sum": 55 },
       { different: false },
       { color: "red" },
       { odd: true },
       { place: "units", is: 3 },
     ]),
     [
-      "givens.keep[0].digit-sum: must be from 0 to 36",
+      "givens.keep[0].digit-sum: must be from 0 to 54",
       "givens.keep[1].different: must be true",
       "givens.keep[2]: a number is kept by a test of a number",
       'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}',
-      "givens.keep[4].place: must be one of ones, tens, hundreds, thousands",
+      "givens.keep[4].place: must be one of ones, tens, hundreds, thousands, ten-thousands, hundred-thousands",
     ],
   );
   assert.deepEqual(refused(snacks, { ask: "only-number" }, { places: 3, keep: locker }), [
@@ -883,8 +887,8 @@ test("a number is told by what it leaves when it is shared", () => {
   const clued = (clue: unknown) =>
     refused(undefined, { ask: "smallest-number" }, { places: 2, keep: [clue] });
   assert.deepEqual(clued(shared(3, 3)), ["givens.keep[0].leaves.left: must be from 0 to 2"]);
-  assert.deepEqual(clued(shared(1)), ["givens.keep[0].leaves.by: must be from 2 to 100"]);
-  assert.deepEqual(clued(shared(101, 99)), ["givens.keep[0].leaves.by: must be from 2 to 100"]);
+  assert.deepEqual(clued(shared(1)), ["givens.keep[0].leaves.by: must be from 2 to 10000"]);
+  assert.deepEqual(clued(shared(10001, 99)), ["givens.keep[0].leaves.by: must be from 2 to 10000"]);
   assert.deepEqual(told("smallest-number", { places: 3, keep: [shared(100, 99)] }), {
     number: 199,
   });
@@ -1030,9 +1034,9 @@ test("a range refuses what stands in its place and clues that tell nothing of it
     "givens.places: from and to tell the numbers tried; leave it out",
   ]);
   assert.deepEqual(no({ from: 60, to: 60, keep }), ["givens.to: must be above givens.from, 60"]);
-  assert.deepEqual(no({ from: 0, to: 10001, keep }, "largest-number"), [
-    "givens.from: must be from 1 to 10000",
-    "givens.to: must be from 1 to 10000",
+  assert.deepEqual(no({ from: 0, to: 1000001, keep }, "largest-number"), [
+    "givens.from: must be from 1 to 1000000",
+    "givens.to: must be from 1 to 1000000",
   ]);
   assert.deepEqual(no({ from: 5, keep }), ["givens.to: must be a whole number"]);
   assert.deepEqual(no({ to: 5, keep }, "only-number"), ["givens.from: must be a whole number"]);
@@ -1098,11 +1102,11 @@ test("which-keeps finds the one option that keeps every clue", () => {
   assert.deepEqual(
     no(
       [shared(3)],
-      [{ number: 0 }, { number: 10000 }, { number: 10001 }, { text: "9" }, { undecided: true }],
+      [{ number: 0 }, { number: 10000 }, { number: 1000001 }, { text: "9" }, { undecided: true }],
     ),
     [
-      "options[0]: must be from 1 to 10000",
-      "options[2]: must be from 1 to 10000",
+      "options[0]: must be from 1 to 1000000",
+      "options[2]: must be from 1 to 1000000",
       "options[3]: must be a whole number",
       "options[4]: must be a whole number",
     ],
@@ -1189,8 +1193,8 @@ test("the last digit of a product of equal numbers", () => {
         { number: Number(String(BigInt(factor) ** BigInt(count)).at(-1)) },
         `${count} times ${factor}`,
       );
-  assert.deepEqual(refused(undefined, { ask: "last-digit" }, { factor: 10, count: 1 }), [
-    "givens.factor: must be from 2 to 9",
+  assert.deepEqual(refused(undefined, { ask: "last-digit" }, { factor: 1001, count: 1 }), [
+    "givens.factor: must be from 2 to 1000",
     "givens.count: must be from 2 to 10000",
   ]);
   assert.deepEqual(refused(snacks, { ask: "last-digit" }, { factor: 7, count: 50 }), [
@@ -1290,9 +1294,9 @@ test("how many times a digit, or every digit, is written from one number to anot
   assert.deepEqual(refused(undefined, ask, { from: 9, to: 8 }), [
     "givens.to: 8 is below givens.from, 9",
   ]);
-  assert.deepEqual(refused(undefined, ask, { from: 0, to: 10001, digit: 10 }), [
-    "givens.from: must be from 1 to 10000",
-    "givens.to: must be from 1 to 10000",
+  assert.deepEqual(refused(undefined, ask, { from: 0, to: 1000001, digit: 10 }), [
+    "givens.from: must be from 1 to 1000000",
+    "givens.to: must be from 1 to 1000000",
     "givens.digit: must be from 0 to 9",
   ]);
   assert.deepEqual(refused(undefined, ask, { from: "A" }), [

@@ -212,3 +212,40 @@ export function measuresRu(text: string): string {
     (_, digit: string, unit: string) => `${digit} ${unitsRu[unit]}`,
   );
 }
+
+/** unitRu is a unit alone in Russian, "kg" → "кг", or undefined for a word that is none. */
+export function unitRu(unit: string): string | undefined {
+  return Object.hasOwn(unitsRu, unit) ? unitsRu[unit] : undefined;
+}
+
+/** percentRu writes a percent, or a decimal, in Russian: "12.5%" → "12,5 %". */
+export function percentRu(text: string): string {
+  return text.replace(/(\d)\.(?=\d)/g, "$1,").replace(/(?<=[\d?])%/g, " %");
+}
+
+/** numberRu writes a number in Russian, with a decimal comma. */
+export function numberRu(x: number): string {
+  return percentRu(String(x));
+}
+
+const metresRu = { mm: "миллиметр", cm: "сантиметр", dm: "дециметр", m: "метр" } as const;
+
+/** The forms of an adjective before a unit: after 1, 2, 5 and a decimal. */
+const powersRu = {
+  square: ["квадратный", "квадратных", "квадратных", "квадратного"],
+  cubic: ["кубический", "кубических", "кубических", "кубического"],
+} as const;
+
+/** measureRu says a length, or with a power an area or a volume: "2 метра", "0,5 кубического метра". */
+export function measureRu(
+  x: number,
+  of: keyof typeof metresRu,
+  power?: keyof typeof powersRu,
+): string {
+  const metre = metresRu[of];
+  const unit = plural(x, metre, `${metre}а`, `${metre}ов`);
+  if (!power) return `${numberRu(x)} ${unit}`;
+  const [one, few, many, part] = powersRu[power];
+  const word = Number.isInteger(x) ? plural(x, one, few, many) : part;
+  return `${numberRu(x)} ${word} ${unit}`;
+}

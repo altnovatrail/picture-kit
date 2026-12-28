@@ -127,5 +127,10 @@
     "why": "two empty boxes, what their digits add up to",
     "skills": ["missing-digits"]
   },
-  { "grade": 2, "why": "the number added to 27 to make 63", "skills": ["missing-digits"] }
+  { "grade": 2, "why": "the number added to 27 to make 63", "skills": ["missing-digits"] },
+  {
+    "grade": 5,
+    "why": "a long multiplication with its partials half hidden",
+    "skills": ["letter-and-shape-equations"]
+  }
 ]

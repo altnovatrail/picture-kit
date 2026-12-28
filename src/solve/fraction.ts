@@ -7,7 +7,7 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
  * A share a question asks of a figure, or a step takes: a half, a third or a quarter; or parts of
- * so many equal parts of it, three eighths as {"parts": 3, "of": 8}: of 2 to 10, and parts from 1 to
+ * so many equal parts of it, three eighths as {"parts": 3, "of": 8}: of 2 to 100, and parts from 1 to
  * one fewer. {"parts": 1, "of": 4} is "1/4". Refused: parts and of that a number from 2 shares
  * both, as 2 of 4.
  */
@@ -75,12 +75,17 @@ type Ask = keyof typeof members;
 
 const shares = ["1/2", "1/3", "1/4"] as const;
 /** The most equal parts the whole of a share has. */
-const partMost = 10;
+const partMost = 100;
+/** A whole of a hundred parts, whose parts are percents. */
+const percents = 100;
 /** A share in numbers: p of d equal parts. */
 type Told = { p: number; d: number };
 const told = (share: FractionShare): Told =>
-  typeof share === "string" ? { p: 1, d: Number(share[2]) } : { p: share.parts, d: share.of };
-const sayShare = (share: FractionShare) => `${told(share).p}/${told(share).d}`;
+  typeof share === "string"
+    ? { p: 1, d: Number(share[2]) }
+    : { p: share.parts / gcd(share.parts, share.of), d: share.of / gcd(share.parts, share.of) };
+const sayShare = (share: FractionShare) =>
+  typeof share === "string" ? share : `${share.parts}/${share.of}`;
 /** The most steps of a story, and the most its whole holds. */
 const stepMost = 3;
 const wholeMost = largestNumber;
@@ -101,7 +106,7 @@ const lowest = (n: number, d: number): [number, number] => [n / gcd(n, d), d / g
 const isShare = ([n, d]: [number, number], share: FractionShare) =>
   n * told(share).d === told(share).p * d;
 
-/** checkShare reads a share: a text of shares, or so many parts of so many, in lowest terms. */
+/** checkShare reads a share: a text of shares, or so many parts of so many, in lowest terms unless they are percents, parts of 100. */
 function checkShare(value: unknown, path: string, problems: Problems): void {
   if (!isObj(value)) {
     if (!(shares as readonly unknown[]).includes(value))
@@ -116,7 +121,7 @@ function checkShare(value: unknown, path: string, problems: Problems): void {
   if (problems.length > before) return;
   const parts = int(value.parts, `${path}.parts`, problems, 1, of - 1);
   const by = gcd(parts, of);
-  if (problems.length === before && by > 1)
+  if (problems.length === before && by > 1 && of !== percents)
     problems.push(`${path}: ${parts} parts of ${of} are ${parts / by} of ${of / by}; write that`);
 }
 

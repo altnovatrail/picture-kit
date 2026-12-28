@@ -2,16 +2,16 @@
 // numbers a count keeps: each read the same way, and worded the same way as a set's label and as a
 // question box of a tree say it.
 
-import { int, isObj, largestNumber, oneOf, only, type Problems, wholeOf } from "../read.ts";
+import { int, isObj, oneOf, only, type Problems, wholeOf } from "../read.ts";
 import { type ColorName, colorNames, colors } from "../style.ts";
 import { type ShapeName, shapeNames, type Thing } from "../things.ts";
 import { article, capital } from "../words.ts";
 
 /**
  * A test of a shape — its colour, or what shape it is — or of a whole
- * number: more than or less than a number from 0 to 10 000, that number itself
+ * number: more than or less than a number from 0 to 1 000 000, that number itself
  * not included, ends in a digit, has a digit, is even or odd, or shared
- * equally by `by`, 2 to 100, leaves `left` over, 0 to one less than `by`:
+ * equally by `by`, 2 to 10 000, leaves `left` over, 0 to one less than `by`:
  * with `left` 0 it can be shared by `by`. A set of a diagram and a box of a
  * tree take `leaves` with `left` 0 alone.
  */
@@ -32,7 +32,8 @@ export type Parity = "even" | "odd";
 export type Sortable = { shape: ShapeName; color: ColorName } | number;
 
 const numberTests = ["more-than", "less-than", "ends-in", "has-digit", "parity", "leaves"] as const;
-const sharersMost = 100;
+const sharersMost = 10_000;
+const boundMost = 1_000_000;
 const shapeTests = ["color", "shape"] as const;
 const testKeys = [...shapeTests, ...numberTests] as const;
 
@@ -72,7 +73,7 @@ export function checkTest(
   if (key === "color") oneOf(v, colorNames, `${path}.color`, problems);
   else if (key === "shape") oneOf(v, shapeNames, `${path}.shape`, problems);
   else if (key === "more-than" || key === "less-than")
-    int(v, `${path}.${key}`, problems, 0, largestNumber);
+    int(v, `${path}.${key}`, problems, 0, boundMost);
   else if (key === "parity") oneOf(v, ["even", "odd"], `${path}.parity`, problems);
   else if (key === "leaves") checkLeaves(v, `${path}.leaves`, problems);
   else int(v, `${path}.${key}`, problems, 0, 9);

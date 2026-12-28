@@ -19,7 +19,7 @@ import { faces, tones, triangles } from "../src/kinds/cubes.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { check, describe, render } from "../src/render.ts";
-import { drawnWords, examples, latin } from "./uses.ts";
+import { drawnWords, examples, latin, texts } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -421,10 +421,10 @@ test("a room, a table, dice, paint, labels and views are said in Russian", () =>
 
 test("every example draws and says itself in Russian, its words as many blocks as the scene", () => {
   for (const [i, scene] of (examples("blocks") as Obj[]).entries()) {
-    const drawn = render(scene, noto, { lang: "ru" });
+    const drawn = render(scene, noto, { lang: "ru", texts });
     assert.deepEqual(latin(drawn.alt), [], `example ${i}`);
     assert.deepEqual(latin(drawnWords(drawn.svg).join(" ")), [], `example ${i}`);
-    if (scene.show === undefined)
+    if (scene.show === undefined && scene.blocks)
       assert.equal(
         drawn.alt.split("на месте (").length - 1,
         (scene.blocks as unknown[]).length,

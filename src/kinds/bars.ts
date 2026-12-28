@@ -5,6 +5,7 @@ import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { isObj, type Obj, only, type Problems, text } from "../read.ts";
+import { percentRu } from "../ru.ts";
 import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n } from "../svg.ts";
 import { drawThing, wordOf } from "../things.ts";
@@ -26,6 +27,7 @@ import {
   endOf,
   factProblems,
   isAsk,
+  isAskShare,
   isNumber,
   type Move,
   type Panel,
@@ -41,8 +43,8 @@ import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
  * one under another, lined up at the left unless a bar is shifted right by
  * an offset. A bar is cut into parts: a run of equal units, drawn as boxes
  * of one size across the picture, or a part of a value of its own; a part
- * shows a number, "?", a name or nothing, and may be dashed — a part given
- * away, used or still missing. Braces span a run of a bar, or reach from an
+ * shows a number, a share of a whole, as "20%" or "3/4", "?", a name or
+ * nothing, and may be dashed — a part given away, used or still missing. Braces span a run of a bar, or reach from an
  * end on one bar to an end on another, above or below, each with a number
  * or "?"; a brace at the right may span whole bars, their total; a dashed
  * line may show ends of bars in line. A second picture, after, may show the
@@ -107,12 +109,19 @@ export function shown(value: number, unit: string | undefined): string {
 
 /**
  * labelText writes a label in a tongue: a number with its unit, in Russian with a comma for the
- * point and the unit's Russian abbreviation, or by the caller's texts; a name by its words there.
+ * point and the unit's Russian abbreviation, or by the caller's texts; a name by its words there;
+ * a share with the bar it is of, when it says one: "20% of Was".
  */
-function labelText(l: BarLabel, unit: string | undefined, tongue: Tongue): string {
+function labelText(
+  l: BarLabel,
+  unit: string | undefined,
+  tongue: Tongue,
+  of: string | undefined = undefined,
+): string {
   const words = isNumber(l) ? shown(l, unit) : String(l);
-  if (tongue.lang === "en") return words;
-  return tongue.own(words).replace(/(\d)\.(?=\d)/g, "$1,");
+  if (tongue.lang === "en") return of === undefined ? words : `${words} of ${of}`;
+  const said = percentRu(tongue.own(words));
+  return of === undefined ? said : `${said} от «${tongue.own(of)}»`;
 }
 
 // --- the layout -------------------------------------------------------------------------------
@@ -217,7 +226,7 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
             `${path}: comes out ${Math.round(wide)}px wide, less than ${partLeast}; its value is too small against the longest bar`,
           );
         if (part.label === undefined) return;
-        const words = textWidth(labelText(part.label, s.unit, tongue), labelSize) + 10;
+        const words = textWidth(labelText(part.label, s.unit, tongue, part.of), labelSize) + 10;
         if (words > wide)
           problems.push(
             `${path}.label: needs ${Math.round(words)}px and the part is ${Math.round(wide)}px wide; put the value on a brace over the part`,
@@ -228,7 +237,7 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
       const [a, b] = [brace.from[0], brace.to[0]];
       const side: Side = brace.below ? "below" : "above";
       const row = side === "above" ? Math.min(a, b) : Math.max(a, b);
-      const words = labelText(brace.label, s.unit, tongue);
+      const words = labelText(brace.label, s.unit, tongue, brace.of);
       const x1 = x(w, brace.from);
       const x2 = x(w, brace.to);
       const half = textWidth(words, labelSize) / 2;
@@ -349,7 +358,7 @@ function check(scene: Obj, problems: Problems): void {
   factProblems(s, problems);
   if (problems.length > before) return;
   for (const a of asked)
-    if (determined(s, a.terms) === undefined)
+    if (determined(s, a) === undefined)
       problems.push(
         `${a.path}.label: the numbers shown leave the question mark open; show another number or brace`,
       );
@@ -436,6 +445,11 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       fill: "none",
     });
     const ty = b.side === "above" ? by - depth - 11 : by + depth + 11;
+    // A share that names its bar is long, so a line or a guide may pass where it stands.
+    if (b.brace.of !== undefined) {
+      const wide = textWidth(b.text, labelSize) + 8;
+      pen.el("rect", { x: b.cx - wide / 2, y: ty - 10, width: wide, height: 20, fill: "#ffffff" });
+    }
     pen.text(b.cx, ty, b.text, { size: labelSize });
   }
   if (p.total) {
@@ -508,7 +522,7 @@ function drawBar(
         "stroke-dasharray": part.dashed ? "6 4" : undefined,
       });
     if (part.label !== undefined)
-      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit, pen.tongue), {
+      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit, pen.tongue, part.of), {
         size: labelSize,
         fill: part.dashed ? ink : textOn(color),
       });
@@ -556,8 +570,10 @@ function barName(p: Panel, i: number): string {
   return p.bars.length === 1 ? "the bar" : `the ${ordinals[i]} bar`;
 }
 
-function sayLabel(l: BarLabel, unit: string | undefined): string {
-  return isAsk(l) ? "a question mark" : labelText(l, unit, english);
+function sayLabel(l: BarLabel, unit: string | undefined, of?: string): string {
+  if (isAsk(l)) return "a question mark";
+  if (isAskShare(l)) return `a question mark for a percent${of === undefined ? "" : ` of ${of}`}`;
+  return labelText(l, unit, english, of);
 }
 
 function sayPart(s: BarsScene, part: BarPart): string {
@@ -568,9 +584,9 @@ function sayPart(s: BarsScene, part: BarPart): string {
   const marked =
     label === undefined
       ? ""
-      : isAsk(label)
-        ? " with a question mark"
-        : ` marked ${sayLabel(label, s.unit)}`;
+      : isAsk(label) || isAskShare(label)
+        ? ` with ${sayLabel(label, s.unit, part.of)}`
+        : ` marked ${sayLabel(label, s.unit, part.of)}`;
   if (part.units !== undefined)
     return part.units === 1
       ? `1 ${dashed}${color}unit${marked}${not}`
@@ -648,7 +664,7 @@ function sayRun(p: Panel, i: number, a: number, z: number): string {
 
 function sayBrace(s: BarsScene, p: Panel, b: Brace): string {
   const side = b.below ? "below" : "above";
-  const label = sayLabel(b.label, s.unit);
+  const label = sayLabel(b.label, s.unit, b.of);
   if (b.from[0] === b.to[0])
     return `A brace ${side} spans ${sayRun(p, b.from[0], b.from[1], b.to[1])} and shows ${label}.`;
   return `A brace ${side} the bars runs from ${sayEnd(p, b.from)} to ${sayEnd(p, b.to)} and shows ${label}.`;
@@ -680,7 +696,7 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as BarsScene;
   if (tongue.lang === "ru")
     return sayRu(s, tongue, {
-      label: (l) => labelText(l, s.unit, tongue),
+      label: (l, of) => labelText(l, s.unit, tongue, of),
       bar: (w, i) => toldBar(s, w, i),
     });
   const count = (p: Panel) => (p.bars.length === 1 ? "1 bar" : `${p.bars.length} bars`);
