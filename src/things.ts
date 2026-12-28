@@ -207,9 +207,19 @@ export function shapePath(shape: ShapeName, cx: number, cy: number, size: number
 export function lettersWidth(words: string): number {
   let width = 0;
   for (const c of words)
-    width += /[MWmwЖМШЩЫЮжмшщыюф]/.test(c) ? 0.95 : /[Iijlt1]/.test(c) ? 0.36 : textWidth(c, 1);
+    width += /[MWmwЖМШЩЫЮжмшщыюф]/.test(c)
+      ? 0.95
+      : c === "%"
+        ? 0.85
+        : /[Iijlt1]/.test(c)
+          ? 0.36
+          : textWidth(c, 1);
   return width;
 }
+
+/** roomyWidth is the width of bold words in ems by the larger of the two guesses, for a place with no room to spare. */
+export const roomyWidth = (words: string): number =>
+  Math.max(textWidth(words, 1), lettersWidth(words));
 
 /** drawThing draws a thing centred at cx, cy, size pixels across. */
 export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: number): void {
@@ -330,7 +340,10 @@ export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: 
       // "10000 g", or "1000" with no unit, is measured: its letters fill the widest body.
       size: longer
         ? Math.min(size * 0.38, size / textWidth(words, 1))
-        : Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
+        : long && pen.tongue.phone
+          ? // On a phone's sheet "630 g" is measured too, and fills its body.
+            Math.min(size * 0.38, (w * 0.92) / textWidth(words, 1))
+          : Math.min(size * 0.38, (size * 0.86 * 1.7) / Math.max(2, words.length)),
       fill: "#ffffff",
     });
     return;

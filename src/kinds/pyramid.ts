@@ -76,6 +76,7 @@ function textFor(text: string, w: number): number {
 }
 
 function drawKey(pen: Pen, rule: Rule): void {
+  const size = pen.tongue.phone ? 17 : 15;
   pen.el("rect", {
     x: 0,
     y: 0,
@@ -101,7 +102,7 @@ function drawKey(pen: Pen, rule: Rule): void {
       stroke: ink,
       "stroke-width": 2,
     });
-    pen.text(x + w / 2, y + h / 2, words, { size: 15, weight: 600 });
+    pen.text(x + w / 2, y + h / 2, words, { size, weight: 600 });
   }
 }
 

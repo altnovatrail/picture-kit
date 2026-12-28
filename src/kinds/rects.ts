@@ -1,6 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Lang, type Tongue } from "../lang.ts";
+import { english, type Lang, phoneLooks, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import {
   int,
@@ -1395,12 +1395,34 @@ const widest = 640 - 2 * margin;
  * they leave; the labels inside the parts then tell whether it is still large enough.
  */
 function layoutOf(s: RectsScene, lang: Lang = "en"): Layout {
+  return layoutIn(s, lang, { across: 540, down: 360, widest })!;
+}
+
+/**
+ * phoneLayoutOf lays out a scene of parts for a phone's sheet: in the first of its widths in which
+ * every label has its room, or as for a wide one when there is none.
+ */
+function phoneLayoutOf(s: RectsScene, lang: Lang): Layout {
+  for (const wide of new Set(phoneLooks.map((look) => look.wide))) {
+    const room = wide - 2 * margin;
+    const out = layoutIn(s, lang, { across: room, down: 320, widest: room });
+    if (out && out.problems.length === 0 && out.bounds.w <= room) return out;
+  }
+  return layoutOf(s, lang);
+}
+
+/** Room is the most the grid takes across and down, and the widest a picture draws in it. */
+type Room = { across: number; down: number; widest: number };
+
+/** layoutIn lays the parts out in a room, or gives none when the lengths beside the grid leave it none. */
+function layoutIn(s: RectsScene, lang: Lang, room: Room): Layout | undefined {
   const [w, h] = sizeOf(s);
-  let u = Math.min(84, 540 / w, 360 / h);
+  let u = Math.min(84, room.across / w, room.down / h);
   let out = layoutAt(s, u, lang);
-  for (let k = 0; k < 3 && out.bounds.w > widest; k++) {
+  for (let k = 0; k < 3 && out.bounds.w > room.widest; k++) {
     const beside = out.bounds.w - w * u;
-    u = (widest - 2 - beside) / w;
+    u = (room.widest - 2 - beside) / w;
+    if (u <= 0) return undefined;
     out = layoutAt(s, u, lang);
   }
   return out;
@@ -1640,7 +1662,8 @@ function fillOf(s: RectsScene, p: RectPart, i: number): ColorName {
 }
 
 function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
-  const layout = layoutOf(s, pen.tongue.lang);
+  const { lang, phone } = pen.tongue;
+  const layout = phone ? phoneLayoutOf(s, lang) : layoutOf(s, lang);
   const u = layout.unit;
   const dx = margin - layout.bounds.x;
   const dy = margin - layout.bounds.y;

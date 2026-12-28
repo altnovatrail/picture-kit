@@ -59,6 +59,7 @@ const gap = 30;
 /** The size of the stages' names, and on a narrow sheet. */
 const labelSize = 15;
 const narrowLabel = 18;
+const phoneLabel = 20;
 /** The rooms a narrow sheet tries before the whole one, the narrowest first. */
 const narrowRooms = [narrowWide, 460, 520];
 /** The least sizes of a stage's name once a narrow sheet has shrunk the picture, the best first. */
@@ -183,7 +184,8 @@ function layout(scene: GrowthScene, tongue: Tongue = english): Laid | undefined 
   };
   if (!tongue.narrow) return fit(room, labelSize);
   const shrink = (l: Laid) => Math.min(1, narrowWide / l.width);
-  const all = [...narrowRooms, room].flatMap((wide) => fit(wide, narrowLabel) ?? []);
+  const name = tongue.phone ? phoneLabel : narrowLabel;
+  const all = [...narrowRooms, room].flatMap((wide) => fit(wide, name) ?? []);
   if (all.length === 0) return fit(room, labelSize);
   const read = leastShown.map((least) => all.filter((l) => l.label * shrink(l) >= least));
   const best = read.find((some) => some.length > 0)!;

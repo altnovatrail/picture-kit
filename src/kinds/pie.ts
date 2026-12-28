@@ -92,7 +92,8 @@ const narrowRooms: readonly Room[] = [
 /** Said is a scene in the words of a tongue, its names and titles translated, and its room. */
 type Said = PieScene & { tongue: Tongue; room: Room };
 const valueSize = 18;
-const keySize = 15;
+/** The size of the words of a key and of a bar's parts: larger on a phone's sheet. */
+const keySizeOf = ({ tongue }: Said): number => (tongue.phone ? 17 : 15);
 const titleSize = 16;
 const totalSize = 15;
 const barHeight = 54;
@@ -312,7 +313,7 @@ const swatch = 18;
 function keyRows(s: Said, width: number): { entries: number[]; w: number }[] {
   const rows: { entries: number[]; w: number }[] = [];
   keyOf(s).forEach((k, i) => {
-    const w = swatch + 8 + textWidth(k.label, keySize);
+    const w = swatch + 8 + textWidth(k.label, keySizeOf(s));
     const last = rows.at(-1);
     if (last && last.w + 22 + w <= width) {
       last.entries.push(i);
@@ -407,7 +408,7 @@ function pieLayout(s: Said): PieLayout {
   const names = keyOf(s);
   let key: PieLayout["key"];
   if (names.length > 0) {
-    const column = Math.max(...names.map((nm) => swatch + 8 + textWidth(nm.label, keySize)));
+    const column = Math.max(...names.map((nm) => swatch + 8 + textWidth(nm.label, keySizeOf(s))));
     if (k === 1 && width + 18 + column <= wide + 2 * margin) {
       const tall = names.length * 30;
       key = { x: width - margin + 18, y: cy - tall / 2, column: true };
@@ -475,8 +476,10 @@ function barLayout(s: Said): PieLayout {
 }
 
 /** The column of names in the key of a hundred square: its width, 0 when the parts have none. */
-function namesWidth(chart: PieChart): number {
-  const widths = chart.parts.map((part) => (part.label ? textWidth(part.label, keySize) + 14 : 0));
+function namesWidth(s: Said, chart: PieChart): number {
+  const widths = chart.parts.map((part) =>
+    part.label ? textWidth(part.label, keySizeOf(s)) + 14 : 0,
+  );
   return Math.max(...widths);
 }
 
@@ -484,7 +487,7 @@ function namesWidth(chart: PieChart): number {
 function squareKeyWidth(s: Said): number {
   const chart = s.charts[0]!;
   const written = chart.parts.map((part) => boxOf(writtenOf(s, chart, part), 16).w);
-  return swatch + 10 + namesWidth(chart) + Math.max(...written);
+  return swatch + 10 + namesWidth(s, chart) + Math.max(...written);
 }
 
 function squareLayout(s: Said): PieLayout {
@@ -709,10 +712,11 @@ function drawSquare(pen: Pen, s: Said, lay: PieLayout): void {
     const ky = key.y + j * 38 + 19;
     drawSwatch(pen, key.x, ky, part.color);
     const kx = key.x + swatch + 10;
-    if (part.label) pen.text(kx, ky, part.label, { size: keySize, weight: 600, anchor: "start" });
+    if (part.label)
+      pen.text(kx, ky, part.label, { size: keySizeOf(s), weight: 600, anchor: "start" });
     const w = writtenOf(s, chart, part);
     const b = boxOf(w, 16);
-    drawWritten(pen, w, kx + namesWidth(chart) + b.w / 2, ky, 16, ink);
+    drawWritten(pen, w, kx + namesWidth(s, chart) + b.w / 2, ky, 16, ink);
   });
 }
 
@@ -739,7 +743,11 @@ function drawKey(pen: Pen, s: Said, lay: PieLayout): void {
     names.forEach((nm, i) => {
       const cy = key.y + i * 30 + 15;
       drawSwatch(pen, key.x, cy, nm.color);
-      pen.text(key.x + swatch + 8, cy, nm.label, { size: keySize, weight: 600, anchor: "start" });
+      pen.text(key.x + swatch + 8, cy, nm.label, {
+        size: keySizeOf(s),
+        weight: 600,
+        anchor: "start",
+      });
     });
   } else {
     const width = styleOf(s) === "bar" ? s.room.bar : s.room.wide;
@@ -749,8 +757,12 @@ function drawKey(pen: Pen, s: Said, lay: PieLayout): void {
       for (const i of row.entries) {
         const nm = names[i]!;
         drawSwatch(pen, x, cy, nm.color);
-        pen.text(x + swatch + 8, cy, nm.label, { size: keySize, weight: 600, anchor: "start" });
-        x += swatch + 8 + textWidth(nm.label, keySize) + 22;
+        pen.text(x + swatch + 8, cy, nm.label, {
+          size: keySizeOf(s),
+          weight: 600,
+          anchor: "start",
+        });
+        x += swatch + 8 + textWidth(nm.label, keySizeOf(s)) + 22;
       }
     });
   }

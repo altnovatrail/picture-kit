@@ -9,7 +9,7 @@ import { type Obj, only, type Problems } from "../read.ts";
 import { colorsRu, counted as countRu, listRu, noun } from "../ru.ts";
 import { colors, faint, ink, outline, soft, textOn } from "../style.ts";
 import { n } from "../svg.ts";
-import { nounOf } from "../things.ts";
+import { lettersWidth, nounOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { label as drawLabel } from "./plane-parts.ts";
 import { ownShort } from "./spoken.ts";
@@ -46,6 +46,9 @@ const narrowest = 54;
 const widest = 640;
 const cellH = 42;
 const sideW = 76;
+/** The widest a table lies on a phone's sheet with its columns' names along them, and a column's width else. */
+const phoneWide = 480;
+const turnedW = 44;
 const textSize = 20;
 const headSize = 17;
 const thingSize = 26;
@@ -88,15 +91,40 @@ const labelsIn = (s: TournamentScene, tongue: Tongue): string[] =>
     ),
   );
 
-type Layout = { cellW: number; headW: number; headH: number; cols: ("points" | "goals")[] };
+/**
+ * Layout is the sizes of a table. Its columns' names lie along their columns or, turned, stand up in
+ * them: on a phone's sheet a table with long names is turned, its columns as narrow as their cells.
+ */
+type Layout = {
+  turned: boolean;
+  sideW: number;
+  cellW: number;
+  headW: number;
+  headH: number;
+  cols: ("points" | "goals")[];
+};
 
 function layoutOf(s: TournamentScene, tongue: Tongue): Layout {
+  const lay = layoutIn(s, tongue, false);
+  return tongue.phone && wideOf(s, lay) > phoneWide ? layoutIn(s, tongue, true) : lay;
+}
+
+/** wideOf is how wide the picture of a table is. */
+const wideOf = (s: TournamentScene, l: Layout): number =>
+  l.headW + s.teams.length * l.cellW + l.cols.length * l.sideW + 2 * margin;
+
+function layoutIn(s: TournamentScene, tongue: Tongue, turned: boolean): Layout {
   const things = s.teams.some((t) => typeof t !== "string" && t.thing !== undefined);
-  const longest = Math.max(...labelsIn(s, tongue).map((l) => textWidth(l, headSize)));
+  const measured = (l: string) =>
+    Math.max(textWidth(l, headSize), turned ? lettersWidth(l) * headSize : 0);
+  const longest = Math.max(...labelsIn(s, tongue).map(measured));
   return {
-    cellW: Math.max(narrowest, Math.ceil(longest) + 12),
-    headW: Math.max(64, Math.ceil(longest) + 20 + (things ? thingSize + 6 : 0)),
-    headH: cellH + (things ? thingSize + 4 : 0),
+    turned,
+    sideW: turned ? 64 : sideW,
+    cellW: turned ? turnedW : Math.max(narrowest, Math.ceil(longest) + 12),
+    headW: Math.max(64, Math.ceil(longest) + (turned ? 12 : 20) + (things ? thingSize + 6 : 0)),
+    headH:
+      (turned ? Math.max(cellH, Math.ceil(longest) + 16) : cellH) + (things ? thingSize + 4 : 0),
     cols: [
       ...(s.points !== undefined ? (["points"] as const) : []),
       ...(s.goals !== undefined ? (["goals"] as const) : []),
@@ -107,7 +135,7 @@ function layoutOf(s: TournamentScene, tongue: Tongue): Layout {
 /** tooWide is the refusal of a table wider than a picture may be, in the language of the tongue. */
 function tooWide(s: TournamentScene, tongue: Tongue): string | undefined {
   const l = layoutOf(s, tongue);
-  const wide = l.headW + s.teams.length * l.cellW + l.cols.length * sideW + 2 * margin;
+  const wide = wideOf(s, l);
   return wide > widest
     ? `teams: the table is ${Math.ceil(wide)} px wide, more than ${widest}; give the teams shorter labels`
     : undefined;
@@ -158,6 +186,15 @@ function drawHead(
   const thing = typeof team === "string" ? undefined : team.thing;
   const fill = color ? textOn(color) : ink;
   const name = labelsIn(s, pen.tongue)[i]!;
+  if (!row && l.turned) {
+    // Read from the bottom up, over the emoji of its team, if it has one.
+    const under = thing ? thingSize + 4 : 0;
+    pen.add(`<g transform="translate(${n(x + w / 2)} ${n(y + (h - under) / 2)}) rotate(-90)">`);
+    pen.text(0, 0, name, { size: headSize, fill });
+    pen.add("</g>");
+    if (thing) pen.emoji(objects[thing]!.code, x + w / 2, y + h - 4 - thingSize / 2, thingSize);
+    return;
+  }
   if (!thing) {
     pen.text(x + w / 2, y + h / 2, name, { size: headSize, fill });
     return;
@@ -189,6 +226,7 @@ function draw(scene: Obj, pen: Pen) {
   const l = layoutOf(s, tongue);
   const x0 = margin;
   const y0 = margin;
+  const { sideW } = l;
   const width = l.headW + k * l.cellW + l.cols.length * sideW;
   const height = l.headH + k * cellH;
   const colX = (j: number) => x0 + l.headW + j * l.cellW;

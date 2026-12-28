@@ -51,8 +51,9 @@ const widest = 340;
 const leastHole = 8;
 const leastWall = 4;
 const between = 30;
-const labelSize = 16;
 const labelHigh = 22;
+/** The size of the lengths and the names on a sheet: larger on a phone's. */
+const sizeOn = (tongue: Tongue): number => (tongue.phone ? 20 : 16);
 /** The widths of the contents that a sheet tries, the narrowest first. */
 const wideWidths = [640 - 2 * margin] as const;
 const narrowWidths = [narrowWide, 460, 520, 570, ...wideWidths] as const;
@@ -259,6 +260,7 @@ function place(s: CuboidsScene, c: Cuboid, scale: number, tongue: Tongue): Place
   const origin = projector(scale, 0, 0)(w, d, 0);
   const at = projector(scale, -origin.x, -origin.y);
   const middle = (a: P, b: P): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const labelSize = sizeOn(tongue);
   const [low, high] = [at(0, d, 0), at(0, d, h)];
   const [front, side, up] = [
     middle(low, at(w, d, 0)),
@@ -460,10 +462,12 @@ export function drawCuboids(scene: CuboidsScene, pen: Pen): { width: number; hei
     }
     for (const m of marks) {
       const p = on(m);
-      pen.text(p.x, p.y, m.words, { size: labelSize, anchor: m.anchor });
+      pen.text(p.x, p.y, m.words, { size: sizeOn(pen.tongue), anchor: m.anchor });
     }
     if (c.label !== undefined)
-      pen.text(ox, lay.base + labelHigh + 10, pen.tongue.own(c.label), { size: labelSize });
+      pen.text(ox, lay.base + labelHigh + 10, pen.tongue.own(c.label), {
+        size: sizeOn(pen.tongue),
+      });
     x += right - left + between;
   }
   return { width: lay.width, height: lay.height };

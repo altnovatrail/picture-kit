@@ -533,6 +533,8 @@ type Geo = {
   /** How far along the bottom its things reach, in units. */
   filled: number;
   groups: Group[];
+  /** Whether the marks of the things dropped stand over them, not beside. */
+  over: boolean;
   dropWidth: number;
   dropHeight: number;
   legend: { words: string; ask: boolean }[];
@@ -598,8 +600,13 @@ function groupOf(scene: TanksScene, s: Sinker, scale: number, tongue: Tongue): G
   };
 }
 
-function markWidth(mark: string): number {
-  return Math.max(mark === "?" ? 26 : 0, textWidth(mark, 15) + 10);
+/** sizeOn is the size of the lengths and the marks on a sheet: larger on a phone's. */
+const sizeOn = (tongue: Tongue): number => (tongue.phone ? 20 : 15);
+
+const captionOn = (tongue: Tongue): number => (tongue.phone ? 20 : 16);
+
+function markWidth(mark: string, tongue: Tongue): number {
+  return Math.max(mark === "?" ? 26 : 0, textWidth(mark, sizeOn(tongue)) + 10);
 }
 
 /** legendName names what a line of the legend measures: "the cube", "each rock"; in Russian "куб", "каждый камень". */
@@ -623,9 +630,16 @@ function legendOf(scene: TanksScene, t: Tank, tongue: Tongue): { words: string; 
   });
 }
 
-function legendWidth(line: { words: string; ask: boolean }): number {
-  return textWidth(line.words, 15) + (line.ask ? 34 : 0);
+function legendWidth(line: { words: string; ask: boolean }, tongue: Tongue): number {
+  return textWidth(line.words, sizeOn(tongue)) + (line.ask ? 34 : 0);
 }
+
+/** The room of a mark over what it measures. */
+const markOver = 30;
+
+/** slotOf is how wide a group of things dropped is with its mark. */
+const slotOf = (g: Group, over: boolean, tongue: Tongue): number =>
+  over ? Math.max(g.width, markWidth(g.mark, tongue)) : g.width + 6 + markWidth(g.mark, tongue);
 
 function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
   const t = scene.tanks[i]!;
@@ -659,31 +673,33 @@ function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
     }
   }
   const groups = (t.drop ?? []).map((sinker) => groupOf(scene, sinker, s, tongue));
+  // On a phone's sheet the marks of several things stand over them, so that they take less width.
+  const over = tongue.phone && groups.length > 1;
   const dropWidth =
-    groups.reduce((m, g) => m + g.width + 6 + markWidth(g.mark), 0) +
-    Math.max(0, groups.length - 1) * 16;
-  const dropHeight = Math.max(0, ...groups.map((g) => g.height));
+    groups.reduce((m, g) => m + slotOf(g, over, tongue), 0) + Math.max(0, groups.length - 1) * 16;
+  const dropHeight = Math.max(0, ...groups.map((g) => g.height)) + (over ? markOver : 0);
   const legend = legendOf(scene, t, tongue);
   const level = levelMark(scene, t, tongue);
   // the extents about the tank's front bottom left corner
   const tankW = (l + q * w) * s;
   const rimBack = -(h + q * w) * s;
-  let left = level ? -(textWidth(level, 15) + 26) : 0;
+  let left = level ? -(textWidth(level, sizeOn(tongue)) + 26) : 0;
   let right = tankW;
   if (show === "edges") {
     const wm = at(s, l, w / 2, 0);
     const hm = at(s, l, w, h / 2);
     right = Math.max(
       right,
-      wm.x + 10 + textWidth(len2(scene, w, tongue), 15),
-      hm.x + 10 + textWidth(len2(scene, h, tongue), 15),
+      wm.x + 10 + textWidth(len2(scene, w, tongue), sizeOn(tongue)),
+      hm.x + 10 + textWidth(len2(scene, h, tongue), sizeOn(tongue)),
     );
   }
   if (show === "faces") {
     const [, , side] = facesOf(size);
     const face = q * w * s;
     const mark = areaMark(scene, side, tongue);
-    if (markWidth(mark) + 6 > face) right = Math.max(right, tankW + 30 + markWidth(mark));
+    if (markWidth(mark, tongue) + 6 > face)
+      right = Math.max(right, tankW + 30 + markWidth(mark, tongue));
   }
   let top = rimBack - 6;
   if (groups.length > 0) {
@@ -695,8 +711,8 @@ function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
   if (t.tap !== undefined) {
     const spout = at(s, l * 0.2, w / 2, h).x;
     const mark = markIn(tongue, rateMark(scene, t.tap));
-    left = Math.min(left, spout - 36, spout - 14 - markWidth(mark) / 2);
-    right = Math.max(right, spout - 14 + markWidth(mark) / 2);
+    left = Math.min(left, spout - 36, spout - 14 - markWidth(mark, tongue) / 2);
+    right = Math.max(right, spout - 14 + markWidth(mark, tongue) / 2);
     top = rimBack - 14 - 66;
   }
   if (show === "faces") {
@@ -713,22 +729,22 @@ function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
   if (t.drain !== undefined) {
     const px = l * s * 0.82;
     const mark = markIn(tongue, rateMark(scene, t.drain));
-    const lw = show === "edges" ? textWidth(len2(scene, l, tongue), 15) : 0;
+    const lw = show === "edges" ? textWidth(len2(scene, l, tongue), sizeOn(tongue)) : 0;
     drainBelow = show === "edges" && l * s * 0.5 + lw / 2 + 8 > px + 10;
-    right = Math.max(right, px + 12 + markWidth(mark));
+    right = Math.max(right, px + 12 + markWidth(mark, tongue));
     y = Math.max(y, drainBelow ? 64 : 36);
   }
   const legendY = y + 10;
   y += legend.length * 22;
   for (const line of legend) {
-    const lw = legendWidth(line);
+    const lw = legendWidth(line, tongue);
     left = Math.min(left, tankW / 2 - lw / 2);
     right = Math.max(right, tankW / 2 + lw / 2);
   }
   const captionY = y + 14;
   if (t.label !== undefined) {
     y += 26;
-    const cw = textWidth(tongue.own(t.label), 16);
+    const cw = textWidth(tongue.own(t.label), captionOn(tongue));
     left = Math.min(left, (l * s) / 2 - cw / 2);
     right = Math.max(right, (l * s) / 2 + cw / 2);
   }
@@ -739,6 +755,7 @@ function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
     inside,
     filled: x,
     groups,
+    over,
     dropWidth,
     dropHeight,
     legend,
@@ -854,7 +871,7 @@ function drawStone(pen: Pen, s: Stone, cx: number, cy: number, px: number): void
 }
 
 function drawMark(pen: Pen, x: number, y: number, mark: string): void {
-  tag(pen, x, y, mark);
+  tag(pen, x, y, mark, sizeOn(pen.tongue));
 }
 
 function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: State): void {
@@ -995,15 +1012,18 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       "stroke-width": 1.8,
       class: "level",
     });
-    pen.text(x - 8, (oy + y1) / 2, mark, { size: 15, anchor: "end" });
+    pen.text(x - 8, (oy + y1) / 2, mark, { size: sizeOn(tongue), anchor: "end" });
   }
   // the measures
   if (show === "edges") {
-    pen.text(ox + (l * s) / 2, oy + g.lengthY, len2(scene, l, tongue), { size: 15 });
+    pen.text(ox + (l * s) / 2, oy + g.lengthY, len2(scene, l, tongue), { size: sizeOn(tongue) });
     const wm = to(l, w / 2, 0);
-    pen.text(wm.x + 10, wm.y + 8, len2(scene, w, tongue), { size: 15, anchor: "start" });
+    pen.text(wm.x + 10, wm.y + 8, len2(scene, w, tongue), {
+      size: sizeOn(tongue),
+      anchor: "start",
+    });
     const hm = to(l, w, h / 2);
-    pen.text(hm.x + 10, hm.y, len2(scene, h, tongue), { size: 15, anchor: "start" });
+    pen.text(hm.x + 10, hm.y, len2(scene, h, tongue), { size: sizeOn(tongue), anchor: "start" });
   }
   if (show === "faces") {
     const [front, top, side] = facesOf(g.size);
@@ -1014,11 +1034,11 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     drawMark(pen, tc.x, topRoom >= 30 ? tc.y : to(0, w, h).y - 16, areaMark(scene, top, tongue));
     const sm = areaMark(scene, side, tongue);
     const sc = to(l, w / 2, h / 2);
-    if (markWidth(sm) + 6 <= q * w * s) drawMark(pen, sc.x, sc.y, sm);
+    if (markWidth(sm, tongue) + 6 <= q * w * s) drawMark(pen, sc.x, sc.y, sm);
     else {
-      const x = ox + (l + q * w) * s + 26 + markWidth(sm) / 2;
+      const x = ox + (l + q * w) * s + 26 + markWidth(sm, tongue) / 2;
       pen.el("path", {
-        d: `M${n(sc.x)} ${n(sc.y)}H${n(x - markWidth(sm) / 2)}`,
+        d: `M${n(sc.x)} ${n(sc.y)}H${n(x - markWidth(sm, tongue) / 2)}`,
         stroke: ink,
         "stroke-width": 1.5,
       });
@@ -1034,6 +1054,9 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     let x = cx - g.dropWidth / 2;
     for (const gr of g.groups) {
       const k = gr.sinker.count ?? 1;
+      const slot = slotOf(gr, g.over, tongue);
+      const from = x;
+      if (g.over) x += (slot - gr.width) / 2;
       if (isBlock(gr.sinker)) {
         const [bl, bw, bh] = gr.sinker.block;
         const one = (bl + q * bw) * s;
@@ -1048,9 +1071,19 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       } else
         for (let j = 0; j < k; j++)
           drawStone(pen, gr.sinker, x + gr.px / 2 + j * (gr.px + 5), bottom - gr.px / 2, gr.px);
+      if (g.over) {
+        drawMark(pen, from + slot / 2, bottom - gr.height - markOver / 2, gr.mark);
+        x = from + slot + 16;
+        continue;
+      }
       x += gr.width + 6;
-      drawMark(pen, x + markWidth(gr.mark) / 2, bottom - Math.min(gr.height, 40) / 2, gr.mark);
-      x += markWidth(gr.mark) + 16;
+      drawMark(
+        pen,
+        x + markWidth(gr.mark, tongue) / 2,
+        bottom - Math.min(gr.height, 40) / 2,
+        gr.mark,
+      );
+      x += markWidth(gr.mark, tongue) + 16;
     }
     const tip = to(l / 2, w / 2, h).y - 4;
     pen.el("path", {
@@ -1101,17 +1134,19 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     });
     const mark = markIn(tongue, rateMark(scene, t.drain));
     const ty = g.drainBelow ? oy + 46 : oy + 16;
-    drawMark(pen, px + 12 + markWidth(mark) / 2, ty, mark);
+    drawMark(pen, px + 12 + markWidth(mark, tongue) / 2, ty, mark);
   }
   g.legend.forEach((line, k) => {
     const cx = ox + ((l + q * w) * s) / 2;
     const y = oy + g.legendY + k * 22;
-    const lw = legendWidth(line);
-    pen.text(cx - lw / 2, y, line.words, { size: 15, weight: 600, anchor: "start" });
+    const lw = legendWidth(line, tongue);
+    pen.text(cx - lw / 2, y, line.words, { size: sizeOn(tongue), weight: 600, anchor: "start" });
     if (line.ask) drawMark(pen, cx + lw / 2 - 14, y, "?");
   });
   if (t.label !== undefined)
-    pen.text(ox + (l * s) / 2, oy + g.captionY, tongue.own(t.label), { size: 16 });
+    pen.text(ox + (l * s) / 2, oy + g.captionY, tongue.own(t.label), {
+      size: captionOn(tongue),
+    });
 }
 
 function drawPour(pen: Pen, scene: TanksScene, lay: Layout): void {

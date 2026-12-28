@@ -172,6 +172,12 @@ const narrowSettings: readonly Setting[] = [
   { wide: 480, sign: 16, gap: 20, lines: 6, banner: 17 },
   { wide: 540, sign: 16, gap: 20, lines: 6, banner: 17 },
 ];
+/** RingLook is the sizes in the card in the middle of a ring: its words, its head, and a line of it. */
+type RingLook = { size: number; head: number; line: number };
+const wideRing: RingLook = { size: 15, head: 14, line: 20 };
+const phoneRing: RingLook = { size: 17, head: 17, line: 22 };
+/** The rule over a ring on a phone's sheet. */
+const phoneBanner = 18;
 /** A list is one sheet, as wide as a narrow one: its words read on either. */
 const listSetting: Setting = { wide: narrowWide, sign: 18, gap: 23, lines: 0, banner: 17 };
 /** How many of the settings that hold the words are tried for one that leaves no short word alone. */
@@ -1025,7 +1031,7 @@ type Plan = {
   lines: number;
   banner: string[];
   width: number;
-  ring?: { r: number; card: string[]; labelR: number };
+  ring?: { r: number; card: string[]; labelR: number; look: RingLook };
 };
 
 /** Sign is what a sign or a bubble says, laid out: the lines of its sentence, or of each of its two. */
@@ -1073,23 +1079,35 @@ function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
   const k = s.items.length;
   const prizeRoom = s.prize === undefined ? 0 : 44;
   if (layout === "ring") {
-    const r = Math.max(150, (k * 78) / (2 * Math.PI));
-    const labelR = r + peopleSize / 2 + 18;
+    const look = tongue.phone ? phoneRing : wideRing;
     // The card in the middle keeps its corners clear of the people: as wide as three lines let it.
-    const room = r - peopleSize / 2 - 10;
-    const cardOf = (lines: number) =>
-      wrap(say(s.all!), 2 * Math.sqrt(room ** 2 - (cardTall(lines) / 2) ** 2) - 24, 15);
-    // Two sentences joined take up to six lines, on a narrower card; a ring's words name no one, so
-    // none are longer.
-    const tall = joinedOf(s.all!) ? [3, 4, 5].find((lines) => cardOf(lines).length <= lines) : 3;
-    const card = cardOf(tall ?? 6);
+    const cardIn = (r: number) => {
+      const room = r - peopleSize / 2 - 10;
+      const wideAt = (lines: number) =>
+        2 * Math.sqrt(room ** 2 - (cardTall(lines, look) / 2) ** 2) - 24;
+      const cardOf = (lines: number) => wrap(say(s.all!), wideAt(lines), look.size);
+      const most = tongue.phone ? [3, 4, 5, 6] : joinedOf(s.all!) ? [3, 4, 5] : [];
+      // Two sentences joined take up to six lines, on a narrower card; a ring's words name no one, so
+      // none are longer.
+      const tall =
+        most.find((lines) => cardOf(lines).length <= lines) ?? (joinedOf(s.all!) ? 6 : 3);
+      const card = cardOf(tall);
+      const whole = card.every((l) => textWidth(l, look.size) <= wideAt(tall));
+      return { r, card, fits: whole && card.length <= tall };
+    };
+    const least = Math.max(150, (k * 78) / (2 * Math.PI));
+    // Larger words may ask for a larger ring.
+    const rings = (tongue.phone ? [0, 8, 16, 24, 32] : [0]).map((more) => cardIn(least + more));
+    const { r, card } = rings.find((ring) => ring.fits) ?? rings.at(-1)!;
+    const labelR = r + peopleSize / 2 + 18;
     const sides = s.items.map(
       (item, i) => nameAt(r, labelR, ringAngle(i, k), tongue.own(item.label)).side,
     );
     const width = 2 * Math.max(labelR + 14, ...sides);
-    const banner = wrap(rule, width - 24 - prizeRoom, setting.banner);
+    const ruled = tongue.phone ? { ...setting, banner: phoneBanner } : setting;
+    const banner = wrap(rule, width - 24 - prizeRoom, ruled.banner);
     return {
-      setting,
+      setting: ruled,
       staggered: false,
       boards: [],
       cell: 0,
@@ -1100,7 +1118,7 @@ function planIn(s: SignsScene, tongue: Tongue, setting: Setting): Plan {
       lines: 0,
       banner,
       width,
-      ring: { r, card, labelR },
+      ring: { r, card, labelR, look },
     };
   }
   const columns = columnsOf(s);
@@ -1262,9 +1280,9 @@ function drawContainer(pen: Pen, s: SignsScene, item: SignsItem, cx: number, top
   }
 }
 
-const cardWidth = (card: readonly string[], head: string) =>
-  Math.max(textWidth(head, 14), ...card.map((l) => textWidth(l, 15))) + 24;
-const cardTall = (lines: number) => lines * 20 + 34;
+const cardWidth = (card: readonly string[], head: string, look: RingLook) =>
+  Math.max(textWidth(head, look.head), ...card.map((l) => textWidth(l, look.size))) + 24;
+const cardTall = (lines: number, look: RingLook) => lines * look.line + 34;
 
 /** drawPerson draws one who speaks: a disc, coloured if the item has a fill, with the thing on it. */
 function drawPerson(pen: Pen, item: SignsItem, cx: number, cy: number): void {
@@ -1479,7 +1497,7 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
   const y0 = drawBanner(pen, s, plan);
   const people = lookOf(s) === "people";
   if (plan.ring) {
-    const { r, card, labelR } = plan.ring;
+    const { r, card, labelR, look } = plan.ring;
     const cx = margin + plan.width / 2;
     const cy = y0 + labelR + 4;
     pen.el("circle", {
@@ -1491,8 +1509,8 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       "stroke-width": 2,
       "stroke-dasharray": "6 6",
     });
-    const ch = cardTall(card.length);
-    const cw = cardWidth(card, head);
+    const ch = cardTall(card.length, look);
+    const cw = cardWidth(card, head, look);
     pen.add('<g class="sign">');
     pen.el("rect", {
       x: cx - cw / 2,
@@ -1505,12 +1523,12 @@ function layout(s: SignsScene, pen: Pen): { width: number; height: number } {
       "stroke-width": outline,
     });
     pen.text(cx, cy - ch / 2 + 15, head, {
-      size: 14,
+      size: look.head,
       weight: 500,
       fill: colors.gray.dark,
     });
     card.forEach((l, j) => {
-      pen.text(cx, cy - ch / 2 + 36 + j * 20, l, { size: 15, weight: 600 });
+      pen.text(cx, cy - ch / 2 + 36 + j * look.line, l, { size: look.size, weight: 600 });
     });
     pen.add("</g>");
     const k = s.items.length;

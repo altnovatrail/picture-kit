@@ -563,7 +563,7 @@ function edges(pen: Pen, p: Place): void {
 
 function drawCells(pen: Pen, p: Place): void {
   const { s, b, cell } = p;
-  const label = { size: 14, weight: 600, fill: colors.blue.dark };
+  const label = { size: pen.tongue.phone ? 17 : 14, weight: 600, fill: colors.blue.dark };
   for (let r = 1; r <= s.rows; r++)
     pen.text(p.x - gutter / 2, p.y + (s.rows - r + 0.5) * cell, String(r), label);
   for (let c = 1; c <= s.cols; c++)

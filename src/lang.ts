@@ -20,13 +20,20 @@ export function isLang(value: unknown): value is Lang {
 /**
  * The sheets a picture is drawn for: one as wide as a picture's own size, or a narrow one, a
  * phone's, that shows a wide picture so small that its words cannot be read. On a narrow sheet the
- * kinds whose pictures are wide draw them narrower, with larger words, in more lines.
+ * kinds whose pictures are wide draw them narrower, with larger words, in more lines. A phone sheet is
+ * a narrow one on which more kinds do so: a new name, since a picture of a released module drawn for a
+ * narrow sheet keeps its bytes.
  */
-export const sheets = ["wide", "narrow"] as const;
+export const sheets = ["wide", "narrow", "phone"] as const;
 export type Sheet = (typeof sheets)[number];
 
 /** The width of the contents of a picture for a narrow sheet that a kind tries first, in pixels. */
 export const narrowWide = 400;
+
+/** The widths of a whole picture, margins included, and the sizes of its words that a phone's sheet tries, the words largest on the screen first. */
+export const phoneLooks: readonly { wide: number; size: number }[] = [424, 448, 480, 520, 560]
+  .flatMap((wide) => [18, 17, 16, 15].map((size) => ({ wide, size })))
+  .sort((a, b) => b.size / b.wide - a.size / a.wide);
 
 /**
  * Say is the language to draw and word a picture in, and the translations of the texts a scene
@@ -52,6 +59,8 @@ export class Tongue {
   readonly lang: Lang;
   /** narrow tells whether the picture is drawn for a narrow sheet. */
   readonly narrow: boolean;
+  /** phone tells whether it is drawn for a phone's sheet, a narrow one too. */
+  readonly phone: boolean;
   private readonly texts: Readonly<Record<string, string>>;
   /** called holds each name said so far by its words, with the spelling the scene gave it. */
   private readonly called = new Map<string, string>();
@@ -62,7 +71,8 @@ export class Tongue {
     sheet: Sheet = "wide",
   ) {
     this.lang = lang;
-    this.narrow = sheet === "narrow";
+    this.narrow = sheet !== "wide";
+    this.phone = sheet === "phone";
     this.texts = texts;
   }
 

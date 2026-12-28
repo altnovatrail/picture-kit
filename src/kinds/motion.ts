@@ -748,6 +748,14 @@ const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 540, 590].map(
   label: 19,
   pill: 17,
 }));
+/** A phone's sheet tries larger words before those of a narrow one. */
+const phoneSettings: readonly Setting[] = [narrowWide, 440, 480, 500, 520].map((wide) => ({
+  widest: wide,
+  speed: 19,
+  small: 18,
+  label: 20,
+  pill: 18,
+}));
 /**
  * A train: how short it is drawn at the least, how long about a carriage is with the gap behind it,
  * that gap, and the room over a row for the line that shows its length and the words on it.
@@ -969,7 +977,8 @@ function boxesMeet(a: { l: number; r: number }, b: { l: number; r: number }): bo
 }
 
 function roadLayout(s: MotionScene, tongue: Tongue): RoadLayout {
-  for (const setting of tongue.narrow ? narrowSettings : []) {
+  const settings = [...(tongue.phone ? phoneSettings : []), ...narrowSettings];
+  for (const setting of tongue.narrow ? settings : []) {
     const lay = roadLayoutIn(s, tongue, setting);
     if (lay.problems.length === 0) return lay;
   }
@@ -1276,7 +1285,7 @@ function drawGlyph(
   const a1 = a0 + way * arrow;
   stroke(pen, `M${n(a0)} ${n(cy + 6)}H${n(a1 - way * 10)}`, color.fill, 4, "way");
   arrowHead(pen, { x: a1, y: cy + 6 }, { x: way, y: 0 }, color.fill, 13);
-  pen.text((a0 + a1) / 2, cy - 11, g.speed, { size: setting.speed });
+  pen.text((a0 + a1) / 2, cy - (pen.tongue.phone ? 14 : 11), g.speed, { size: setting.speed });
   if (g.start) {
     const back = x - way * (behind + 6);
     pen.text(back, cy + 2, g.start, {

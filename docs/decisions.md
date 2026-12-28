@@ -133,10 +133,10 @@
 
 ## The sheet a picture is laid out for
 
-**R10. A picture is laid out for one of two sheets, `wide` or `narrow`, and the caller names it; `wide` is the default and never changes with the other.**
+**R10. A picture is laid out for one of three sheets, `wide`, `narrow` or `phone`, and the caller names it; `wide` is the default, and none changes with another.**
 
-— *Why:* a picture 640 px wide has words of 5 px on a phone, and the pictures released must keep their bytes.
+— *Why:* a picture 640 px wide has words of 5 px on a phone, and the pictures released must keep their bytes. A narrow sheet is reckoned at 358 px, but the paper of a task leaves its picture some 255 px of a phone, where the words of many narrow pictures come to 6 or 7 px; `phone` is reckoned at those, at least 9 px a word.
 
-— *Rejected:* larger sizes for all, which redraw every released picture; a member of the scene, which makes the same task another task.
+— *Rejected:* larger sizes for all, which redraw every released picture; larger sizes on the narrow sheet, by which modules are released too; a member of the scene, which makes the same task another task.
 
 — *Consequence:* `src/lang.ts`, `src/render.ts`, `src/index.ts`, `src/pen.ts`, `src/kinds/` and their tests; `docs/kinds.md`; `docs/architecture.md`.

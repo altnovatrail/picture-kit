@@ -7,7 +7,7 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "..
 import { adjective, described, listRu, type Noun, noun, ordinalRu, plural } from "../ru.ts";
 import { colors, faint, ink, outline, soft } from "../style.ts";
 import { type P, poly } from "../svg.ts";
-import { checkThing, count, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, count, drawThing, roomyWidth, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { mix } from "./cubes.ts";
 
@@ -63,6 +63,8 @@ const emptyOnLine = 4;
 const emptyLabel = 8;
 /** The size of a label, and the least room between the labels of two empty holders in a line. */
 const labelSize = 18;
+/** The labels on a phone's sheet are larger, where they have the room: the groups on a line make a picture wide. */
+const sizeFor = (tongue: Tongue) => (tongue.phone ? 24 : labelSize);
 const labelGap = 6;
 /** How many things an empty holder is drawn to have room for where none beside it holds more. */
 const emptyRoom = 2;
@@ -651,7 +653,7 @@ function emptyLines(list_: readonly Group[], widths: readonly number[], tongue: 
   const at = list_.flatMap((g, i) => (isEmpty(g) ? [i] : []));
   const labels = at.map((i) => {
     const { label } = list_[i]!;
-    return label === undefined ? 0 : textWidth(tongue.own(label), labelSize);
+    return label === undefined ? 0 : textWidth(tongue.own(label), sizeFor(tongue));
   });
   const long = labels.findIndex((w) => w > room);
   if (long >= 0)
@@ -745,6 +747,33 @@ function layOut(
     y += height + (labelled ? 34 : 0) + between;
   });
   return { groups: drawn, width: width + 2 * margin, height: y - between + margin };
+}
+
+/**
+ * sizeIn is the size of the labels in a laid out picture: on a phone's sheet the largest at which
+ * each keeps clear of the next one on its line and of the picture's edges.
+ */
+function sizeIn(laid: ReturnType<typeof layOut>, tongue: Tongue): number {
+  if (!tongue.phone) return labelSize;
+  const at = laid.groups.flatMap((d) =>
+    d.label === undefined
+      ? []
+      : [
+          {
+            x: d.x + (d.width * d.scale) / 2,
+            y: d.labelY,
+            half: roomyWidth(tongue.own(d.label)) / 2,
+          },
+        ],
+  );
+  const fits = at.flatMap((l, i) => {
+    const edge = (Math.min(l.x, laid.width - l.x) - labelGap) / l.half;
+    const next = at[i + 1];
+    return next === undefined || next.y !== l.y
+      ? [edge]
+      : [edge, (next.x - l.x - labelGap) / (l.half + next.half)];
+  });
+  return Math.max(labelSize, Math.min(sizeFor(tongue), ...fits));
 }
 
 /**
@@ -986,12 +1015,11 @@ export const groups: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const laid = layOut((scene as unknown as GroupsScene).groups, pen);
+    const size = sizeIn(laid, pen.tongue);
     for (const d of laid.groups) {
       pen.place(d.sub, d.x, d.y, d.scale);
       if (d.label)
-        pen.text(d.x + (d.width * d.scale) / 2, d.labelY, pen.tongue.own(d.label), {
-          size: labelSize,
-        });
+        pen.text(d.x + (d.width * d.scale) / 2, d.labelY, pen.tongue.own(d.label), { size });
     }
     return { width: laid.width, height: laid.height };
   },

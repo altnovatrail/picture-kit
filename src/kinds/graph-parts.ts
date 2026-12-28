@@ -1,3 +1,4 @@
+import { phoneLooks } from "../lang.ts";
 import { textWidth } from "../pen.ts";
 import type { ColorName } from "../style.ts";
 import type { P } from "../svg.ts";
@@ -68,11 +69,18 @@ export type Layout = {
 
 /** The size of a thing drawn as a node. */
 export const thingSize = 44;
-const most = { unit: 80, wide: 500, high: 360 };
+/** Room is how large a graph is laid out: the most of a step of its places, of its width and its height, and the size of its labels. */
+export type Room = { unit: number; wide: number; high: number; size: number };
+export const wideRoom: Room = { unit: 80, wide: 500, high: 360, size: 16 };
+/** The rooms of a phone's sheet: its places nearer, between margins and nodes, its labels as large or larger. */
+export const phoneRooms: readonly Room[] = phoneLooks.map(({ wide, size }) => ({
+  unit: 80,
+  wide: wide - 80,
+  high: 360,
+  size,
+}));
 const pad = 6;
 const sideGap = 4;
-const tagHeight = 24;
-const nameHeight = 22;
 
 /** radiusOf is how far a node reaches from its centre. */
 export function radiusOf(node: GraphNode): number {
@@ -183,20 +191,21 @@ export function middleOf(cv: Curve): P {
 }
 
 /** tagSize is the width of the tag an edge's label stands in. */
-export function tagWidth(label: string): number {
-  return Math.max(label === "?" ? 28 : 0, textWidth(label, 16) + 12);
+export function tagWidth(label: string, size = wideRoom.size): number {
+  return Math.max(label === "?" ? 28 : 0, textWidth(label, size) + 12);
 }
 
-function nameWidth(name: string): number {
-  return textWidth(name, 16) + 10;
+function nameWidth(name: string, size: number): number {
+  return textWidth(name, size) + 10;
 }
 
 /** The eight places a name may stand beside its node, below first. */
-function spotsOf(r: number, w: number): P[] {
+function spotsOf(r: number, w: number, size: number): P[] {
   const d = r * 0.72;
+  const down = r + size / 2 + 7;
   return [
-    { x: 0, y: r + 15 },
-    { x: 0, y: -(r + 15) },
+    { x: 0, y: down },
+    { x: 0, y: -down },
     { x: r + w / 2 + 5, y: 0 },
     { x: -(r + w / 2 + 5), y: 0 },
     { x: d + w / 2, y: d + 9 },
@@ -216,7 +225,10 @@ export function layout(
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
   named = true,
+  most: Room = wideRoom,
 ): Layout {
+  const tagHeight = most.size + 8;
+  const nameHeight = most.size + 6;
   const problems: string[] = [];
   const xs = nodes.map((nd) => nd.at[0]);
   const ys = nodes.map((nd) => nd.at[1]);
@@ -259,7 +271,7 @@ export function layout(
           `edges[${i}]: runs through ${nd.id}, which it does not join; move ${nd.id}, bend the edge, or join through ${nd.id} with two edges`,
         );
     }
-    const least = e.label === undefined ? 22 : tagWidth(e.label) + 18;
+    const least = e.label === undefined ? 22 : tagWidth(e.label, most.size) + 18;
     if (cv.length < least)
       problems.push(
         `edges[${i}]: ${e.from} and ${e.to} stand too close for ${e.label === undefined ? "an edge" : "an edge with a label"}`,
@@ -269,7 +281,7 @@ export function layout(
   const rawTags = edges.map((e, i) =>
     e.label === undefined
       ? undefined
-      : boxAt(middleOf(rawCurves[i]!), tagWidth(e.label), tagHeight),
+      : boxAt(middleOf(rawCurves[i]!), tagWidth(e.label, most.size), tagHeight),
   );
   rawTags.forEach((tag, i) => {
     if (!tag) return;
@@ -294,7 +306,7 @@ export function layout(
       return;
     }
     const here = raw.get(nd.id)!;
-    const w = nameWidth(nameOf(nd));
+    const w = nameWidth(nameOf(nd), most.size);
     // The ways the edges leave this node, to stand the name away from them.
     const ways = edges.flatMap((e, k) => {
       if (e.from !== nd.id && e.to !== nd.id) return [];
@@ -308,7 +320,7 @@ export function layout(
       rawCurves.every((cv) => boxToCurve(box, cv) > 2) &&
       rawTags.every((tag) => !tag || gap(box, tag) > 3) &&
       rawNames.every((name) => !name || gap(box, name) > 3);
-    const scored = spotsOf(radiusOf(nd), w).map((s, k) => {
+    const scored = spotsOf(radiusOf(nd), w, most.size).map((s, k) => {
       const angle = Math.atan2(s.y, s.x);
       const far = Math.min(
         Math.PI,
