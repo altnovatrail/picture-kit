@@ -1144,5 +1144,141 @@
       { "kind": "views", "heights": [[3, 3], [2, 1]] },
       { "kind": "views", "heights": [[3, 2], [2, 1]] }
     ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [0, 1], [0, 2], [1, 1]], "color": "blue" }]
+      },
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [0, 1], [0, 2], [1, 0]], "color": "blue" }]
+      },
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [0, 1], [1, 1], [1, 2]], "color": "blue" }]
+      },
+      {
+        "kind": "pieces",
+        "pieces": [{ "cells": [[0, 0], [1, 0], [2, 0], [3, 0]], "color": "blue" }]
+      }
+    ]
+  },
+  {
+    "kind": "choices",
+    "options": [
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "A", "at": [0, 1.5], "look": "dot" },
+          { "id": "B", "at": [3, 1.5], "look": "dot" },
+          { "id": "C", "at": [3, 4.5], "look": "dot" },
+          { "id": "D", "at": [0, 4.5], "look": "dot" },
+          { "id": "E", "at": [1.5, 3], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B" },
+          { "from": "B", "to": "C" },
+          { "from": "C", "to": "D" },
+          { "from": "D", "to": "A" },
+          { "from": "A", "to": "E" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "E" },
+          { "from": "D", "to": "E" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "A", "at": [0, 0], "look": "dot" },
+          { "id": "B", "at": [3, 0], "look": "dot" },
+          { "id": "C", "at": [6, 0], "look": "dot" },
+          { "id": "D", "at": [0, 3], "look": "dot" },
+          { "id": "E", "at": [3, 3], "look": "dot" },
+          { "id": "F", "at": [6, 3], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B" },
+          { "from": "B", "to": "C" },
+          { "from": "D", "to": "E" },
+          { "from": "E", "to": "F" },
+          { "from": "A", "to": "D" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "F" },
+          { "from": "A", "to": "E" },
+          { "from": "B", "to": "F" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "A", "at": [0, 1.5], "look": "dot" },
+          { "id": "B", "at": [3, 1.5], "look": "dot" },
+          { "id": "C", "at": [3, 4.5], "look": "dot" },
+          { "id": "D", "at": [0, 4.5], "look": "dot" },
+          { "id": "E", "at": [1.5, 0], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "B", "to": "C" },
+          { "from": "C", "to": "D" },
+          { "from": "D", "to": "A" },
+          { "from": "A", "to": "E" },
+          { "from": "B", "to": "E" },
+          { "from": "A", "to": "C" },
+          { "from": "B", "to": "D" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "A", "at": [0, 0], "look": "dot" },
+          { "id": "B", "at": [2.5, 0], "look": "dot" },
+          { "id": "C", "at": [5, 0], "look": "dot" },
+          { "id": "D", "at": [0, 3], "look": "dot" },
+          { "id": "E", "at": [2.5, 3], "look": "dot" },
+          { "id": "F", "at": [5, 3], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B" },
+          { "from": "B", "to": "C" },
+          { "from": "D", "to": "E" },
+          { "from": "E", "to": "F" },
+          { "from": "A", "to": "D" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "F" },
+          { "from": "A", "to": "E" },
+          { "from": "C", "to": "E" }
+        ]
+      },
+      {
+        "kind": "graph",
+        "labels": false,
+        "nodes": [
+          { "id": "A", "at": [2, 0], "look": "dot" },
+          { "id": "B", "at": [4, 0], "look": "dot" },
+          { "id": "C", "at": [6, 2.5], "look": "dot" },
+          { "id": "D", "at": [4, 5], "look": "dot" },
+          { "id": "E", "at": [2, 5], "look": "dot" },
+          { "id": "F", "at": [0, 2.5], "look": "dot" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B" },
+          { "from": "B", "to": "C" },
+          { "from": "C", "to": "D" },
+          { "from": "D", "to": "E" },
+          { "from": "E", "to": "F" },
+          { "from": "F", "to": "A" },
+          { "from": "A", "to": "D" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "F" }
+        ]
+      }
+    ]
   }
 ]

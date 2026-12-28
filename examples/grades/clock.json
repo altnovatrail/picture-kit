@@ -26,7 +26,7 @@
     "why": "each clock an hour and ten minutes later",
     "skills": ["clocks"]
   },
-  { "grade": 5, "why": "24-hour time and a time span across noon", "skills": ["clocks-and-dates"] },
+  { "grade": 5, "why": "24-hour time and a time span across noon", "skills": ["clocks"] },
   {
     "grade": 4,
     "why": "a time span across noon, hours and minutes",
@@ -37,11 +37,11 @@
     "why": "a night trip across midnight, 24-hour times",
     "skills": ["clocks"]
   },
-  { "grade": 5, "why": "a clock without numbers seen in a mirror", "skills": ["clocks-and-dates"] },
+  { "grade": 5, "why": "a clock without numbers seen in a mirror", "skills": ["clocks"] },
   {
     "grade": 5,
     "why": "gaps growing by ten minutes, the next time",
-    "skills": ["clocks-and-dates"]
+    "skills": ["clocks"]
   },
   {
     "grade": 6,
@@ -84,22 +84,22 @@
   {
     "grade": 5,
     "why": "the angle of the hands at half past, hour hand halfway",
-    "skills": ["clocks-and-dates"]
+    "skills": ["clocks"]
   },
   {
     "grade": 5,
     "why": "a mirrored face with four numbers, minutes off the hour",
-    "skills": ["clocks-and-dates"]
+    "skills": ["clocks"]
   },
   {
     "grade": 5,
     "why": "three watches off by known minutes, the real time",
-    "skills": ["clocks-and-dates"]
+    "skills": ["clocks"]
   },
   {
     "grade": 5,
     "why": "six clocks, find two that are 2 hours 35 minutes apart",
-    "skills": ["clocks-and-dates"]
+    "skills": ["clocks"]
   },
   {
     "grade": 6,

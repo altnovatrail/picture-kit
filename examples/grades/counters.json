@@ -1,8 +1,8 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two frogs pass two turtles by slides and jumps",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 4,
@@ -15,59 +15,59 @@
     "skills": ["alternation"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "which jump first leaves one counter of four",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three rabbits pass three hedgehogs: the fewest moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "eight coins into piles of two, each jump over two",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the gap off the middle: which animal moves first",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "counters on a ring swap places by slides and jumps",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the fewest counters left when each jump takes one",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "move two together: sort black and white in fewest moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fewest swaps of any two: cycles of a shuffle",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three pass two: unequal sides, the fewest moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "ten biscuits into piles of two in five moves",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "reverse four numbered balls with one gap",
-    "skills": ["swaps-and-crossings"]
+    "skills": ["fewest-moves-and-invariants"]
   },
   {
     "grade": 6,

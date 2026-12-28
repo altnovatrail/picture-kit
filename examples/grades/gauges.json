@@ -3,39 +3,39 @@
   { "grade": 2, "why": "length on a broken ruler, subtracting two marks", "skills": ["lengths"] },
   { "grade": 2, "why": "comparing two lengths that do not start at 0", "skills": ["lengths"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "length on a ruler broken at 5, subtraction",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "millimetre marks, a length in decimal centimetres",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "reading two scales and comparing kilograms",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "dial where each small mark is 50 grams",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "temperature rise, each small mark worth 2 degrees",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "temperatures below zero and differences across zero",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "measuring jug where each small mark is 100 ml",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,

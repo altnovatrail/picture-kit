@@ -32,7 +32,7 @@
   {
     "grade": 5,
     "why": "which goods fit 235, trying several combinations",
-    "skills": ["darts-and-unknown-scores"]
+    "skills": ["enumeration"]
   },
   { "grade": 1, "why": "paying exactly 5 with coins of 2 and 1", "skills": ["coins"] },
   {
@@ -49,5 +49,15 @@
     "why": "a pack of four balls and a racket, their prices",
     "skills": ["equal-groups"]
   },
-  { "grade": 4, "why": "plenty of each coin: the ways to pay 30", "skills": ["coins"] }
+  { "grade": 4, "why": "plenty of each coin: the ways to pay 30", "skills": ["coins"] },
+  {
+    "grade": 5,
+    "why": "plenty of 25, 10 and 4: the fewest coins for 62",
+    "skills": ["largest-smallest"]
+  },
+  {
+    "grade": 5,
+    "why": "one ball or a pack of three: the least money",
+    "skills": ["largest-smallest"]
+  }
 ]

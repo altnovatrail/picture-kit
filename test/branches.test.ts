@@ -332,7 +332,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/branches.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(scenes.length, 14);
+  assert.equal(scenes.length, 20);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const a = drawn(scene);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
 import { type GroupsScene, groupsLayout, holders } from "../src/kinds/groups.ts";
+import { textWidth } from "../src/pen.ts";
 import { check, describe, render } from "../src/render.ts";
 import { drawnWords, examples, latin, uses } from "./uses.ts";
 
@@ -532,4 +533,145 @@ test("packs are refused in a holder, in rows, past 99 or with more than 24 loose
   assert.deepEqual(with_({ items: [item(19), { thing: "fruit.apple", count: 20 }] }), [
     "groups[0].items: at most 24 loose things in a group",
   ]);
+});
+
+const empty = (count: number, holder = "box", more: object[] = []) =>
+  Array.from({ length: count }, (_, i) => ({ holder, items: [], ...more[i] }));
+const seventeen = { items: [{ thing: { ball: "blue" }, count: 17 }] };
+const sceneOf = (...groups: unknown[]) => ({ kind: "groups", groups });
+
+test("empty holders stand up to four on a line on both sheets, all of one size, the things on a line of their own", () => {
+  const lines = {
+    2: [2],
+    4: [4],
+    5: [3, 2],
+    8: [4, 4],
+    9: [3, 3, 3],
+    11: [4, 4, 3],
+    12: [4, 4, 4],
+  };
+  for (const holder of ["box", "jar", "basket", "tree", "plate"])
+    for (const [count, rows] of Object.entries(lines)) {
+      const boxes = empty(Number(count), holder);
+      assert.deepEqual(check(sceneOf(...boxes)), []);
+      const laid = groupsLayout(sceneOf(...boxes) as GroupsScene);
+      const at = new Map<number, number>();
+      for (const g of laid) at.set(g.box.y1, (at.get(g.box.y1) ?? 0) + 1);
+      assert.deepEqual([...at.values()], rows, `${holder} ${count}`);
+      assert.equal(new Set(laid.map((g) => Math.round(g.box.x1 - g.box.x0))).size, 1);
+      assert.ok(render(sceneOf(...boxes), emoji).width <= 640);
+      assert.ok(render(sceneOf(...boxes), emoji, { sheet: "narrow" }).width <= 424.01);
+    }
+  const [things, first] = groupsLayout(sceneOf(seventeen, ...empty(5)) as GroupsScene);
+  assert.equal(things!.things.length, 17);
+  assert.ok(Math.max(...things!.things.map((t) => t.y1)) < first!.box.y0);
+  // A full box beside them is drawn as large as they are.
+  const full = { holder: "box", items: [{ thing: "fruit.apple", count: 7 }] };
+  const sizes = groupsLayout(sceneOf(...empty(4), full) as GroupsScene).map((g) =>
+    Math.round(g.box.x1 - g.box.x0),
+  );
+  assert.equal(new Set(sizes).size, 1);
+});
+
+test("the labels of empty holders keep apart and inside the picture in the words of either language", () => {
+  const texts: Record<string, string> = {
+    Sunday: "Воскресенье",
+    Monday: "Понедельник",
+    Tuesday: "Вторник",
+    WWWWWWWW: "Самая длинная подпись",
+  };
+  const label = /<text x="([\d.]+)" y="([\d.]+)" font-size="18"[^>]*>([^<]+)</g;
+  const days = Object.keys(texts).map((l) => ({ label: l }));
+  const named = (count: number) =>
+    empty(
+      count,
+      "box",
+      Array.from({ length: count }, (_, i) => days[i % days.length]!),
+    );
+  const full = { holder: "box", items: [{ thing: "fruit.apple", count: 24 }] };
+  for (const groups of [
+    named(2),
+    named(4),
+    named(12),
+    [...named(4), full],
+    [seventeen, ...named(5)],
+  ])
+    for (const sheet of ["wide", "narrow"] as const)
+      for (const lang of ["en", "ru"] as const) {
+        const say = { lang, sheet, texts };
+        assert.deepEqual(check(sceneOf(...groups), say), []);
+        const { svg, width } = render(sceneOf(...groups), emoji, say);
+        assert.ok(width <= (sheet === "narrow" ? 424.01 : 640.01), `${width}`);
+        const drawn = [...svg.matchAll(label)].map(([, x, y, words]) => {
+          const half = textWidth(words!, 18) / 2;
+          return { y, from: Number(x) - half, to: Number(x) + half };
+        });
+        assert.equal(drawn.length, groups.filter((g) => "label" in g).length);
+        for (const [i, a] of drawn.entries()) {
+          assert.ok(a.from >= 0 && a.to <= width, `${lang} ${sheet}: ${a.from} to ${a.to}`);
+          const next = drawn[i + 1];
+          if (next?.y === a.y) assert.ok(next!.from - a.to >= 5, `${lang} ${sheet}: label ${i}`);
+        }
+      }
+  const long = {
+    lang: "ru",
+    sheet: "narrow",
+    texts: { ...texts, Sunday: "Ж".repeat(40) },
+  } as const;
+  assert.deepEqual(check(sceneOf(...named(2)), long), [
+    "groups[0].label: is too long for its line in ru",
+  ]);
+});
+
+test("the words count the empty holders, in English and in Russian", () => {
+  const say = (scene: unknown) => [describe(scene), describe(scene, { lang: "ru" })];
+  assert.deepEqual(say(sceneOf(seventeen, ...empty(5))), [
+    "A group with 17 blue balls; under it, 5 empty boxes.",
+    "Группа — 17 синих шариков; ниже 5 пустых коробок.",
+  ]);
+  assert.deepEqual(say(sceneOf(...empty(3, "jar"), seventeen)), [
+    "3 empty jars; under them, a group with 17 blue balls.",
+    "3 пустые банки; ниже группа — 17 синих шариков.",
+  ]);
+  assert.deepEqual(say(sceneOf(...empty(4, "tree"))), ["4 empty trees.", "4 пустых дерева."]);
+  assert.deepEqual(say(sceneOf(...empty(12, "plate"))), ["12 empty plates.", "12 пустых тарелок."]);
+  assert.deepEqual(say(sceneOf(...empty(2, "basket", [{ label: "A" }, { label: "B" }]))), [
+    "2 empty baskets, A and B.",
+    "2 пустые корзинки, A и B.",
+  ]);
+});
+
+test("empty holders are of one sort, 2 to 12, with one group of things beside them at most", () => {
+  const refuses = (groups: unknown[], ...problems: string[]) =>
+    assert.deepEqual(check(sceneOf(...groups)), problems);
+  refuses(empty(1), "groups: a scene holds 2 to 12 empty holders, and it has 1");
+  refuses(empty(13), "groups: a scene holds 2 to 12 empty holders, and it has 13");
+  refuses(
+    [...empty(2), ...empty(1, "jar")],
+    "groups[2].holder: empty holders are of one sort, and groups[0] is a box",
+  );
+  refuses(
+    [seventeen, ...empty(2), seventeen],
+    "groups: beside empty holders stands at most one group of things",
+  );
+  refuses(
+    [...empty(1), seventeen, ...empty(1)],
+    "groups[1]: must stand before the empty holders or after them",
+  );
+  refuses(
+    [{ holder: "fence", items: [] }, ...empty(2)],
+    "groups[0].holder: no fence stands beside empty holders",
+  );
+  refuses(
+    empty(2, "box", [{ label: "A" }, { rows: 2 }]),
+    "groups[1].rows: an empty holder has no rows",
+    "groups[1].label: give each empty holder a label, or none",
+  );
+  refuses(
+    empty(2, "box", [{ label: "Ninechars" }, { label: "B" }]),
+    "groups[0].label: at most 8 characters",
+  );
+  refuses([{ items: [] }], "groups[0].items: must hold at least 1");
+  refuses([{ holder: "pond", items: [] }], "groups[0].items: must hold at least 1");
+  refuses(Array(7).fill(seventeen), "groups: must hold at most 6");
 });

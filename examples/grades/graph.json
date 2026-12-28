@@ -32,32 +32,32 @@
   {
     "grade": 5,
     "why": "the two points with an odd count start and end",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "fewest colours so that joined countries differ",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "four odd points need two strokes",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "join every house with the least cable",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "five roads join six towns; the rest can close",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
     "why": "every point meets an even count: start anywhere",
-    "skills": ["networks-and-colours"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
@@ -119,5 +119,10 @@
     "why": "the fewest wires for a window frame",
     "skills": ["paths"]
   },
-  { "grade": 4, "why": "two squares that share a corner, no point named", "skills": ["paths"] }
+  { "grade": 4, "why": "two squares that share a corner, no point named", "skills": ["paths"] },
+  {
+    "grade": 5,
+    "why": "a line for each match played: how many are left",
+    "skills": ["tournaments"]
+  }
 ]

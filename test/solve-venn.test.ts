@@ -555,3 +555,100 @@ test("misplaced sorts numbers by who can share them, and a leftover has no words
     'sets[1].label: must be the words of its test, "shared by 10"',
   ]);
 });
+
+test("count-in with at-least counts those in so many of the sets or more, whichever they are", () => {
+  const three = {
+    kind: "venn",
+    sets: [{ label: "tail" }, { label: "bell" }, { label: "ribbon" }],
+    box: true,
+  };
+  const two = { ask: "count-in", in: [1, 2, 3], "at-least": 2 };
+  // 93 in the three lists for 40 kites: 26 in all three, 1 in just two and 13 in one.
+  const kites = { all: 40, sets: [33, 31, 29] };
+  assert.deepEqual(answer(three, { ...two, bound: "least" }, kites), { number: 27 });
+  const open = ask(three, two, kites);
+  assert.deepEqual(!open.proved && open.candidates, numbers(27, 40));
+  // A total told by at-least, and the same of one circle or more as either.
+  const told = { all: 30, totals: [{ in: [1, 2, 3], "at-least": 2, count: 12 }] };
+  assert.deepEqual(answer(three, two, told), { number: 12 });
+  assert.deepEqual(
+    answer(three, { ask: "count-in", in: [1, 2, 3], exactly: 2, bound: "most" }, told),
+    { number: 12 },
+  );
+  assert.deepEqual(
+    answer(pets, { ask: "count-in", in: [1, 2], "at-least": 1 }),
+    answer(pets, { ask: "count-in", in: [1, 2], either: true }),
+  );
+  assert.deepEqual(answer(pets, { ask: "count-in", in: [1], "at-least": 1 }), { number: 9 });
+  assert.deepEqual(answer(pets, { ask: "count-in", in: [1], out: [2], "at-least": 1 }), {
+    number: 6,
+  });
+  const bad = (question: object, givens: object = kites) =>
+    refused(three, { ask: "count-in", ...question }, givens);
+  for (const least of [0, 4, 1.5])
+    assert.match(bad({ ...two, "at-least": least })[0]!, /^question\.at-least: must be /);
+  const one = "goes without either and exactly; give one of the three";
+  assert.deepEqual(bad({ ...two, either: true }), [`question.at-least: ${one}`]);
+  assert.deepEqual(bad({ ...two, exactly: 2 }), [`question.at-least: ${one}`]);
+  assert.deepEqual(bad({ ...two, in: [] }), [
+    "question.at-least: counts the sets of question.in; name at least one",
+  ]);
+  assert.deepEqual(bad(two, { totals: [{ in: [1, 2], "at-least": 2, exactly: 2, count: 3 }] }), [
+    `givens.totals[0].at-least: ${one}`,
+  ]);
+  assert.deepEqual(
+    bad(two, {
+      totals: [
+        { in: [1, 2], count: 3 },
+        { in: [1, 2], "at-least": 2, count: 3 },
+      ],
+    }),
+    ["givens.totals[1]: adds the very parts of givens.totals[0]"],
+  );
+});
+
+test("at-least agrees with every way of filling three circles, tried one by one", () => {
+  const three = {
+    kind: "venn",
+    sets: [{ label: "cat" }, { label: "dog" }, { label: "fish" }],
+    box: true,
+  };
+  const inside = (mask: number) => [1, 2, 4].filter((s) => (mask & s) !== 0).length;
+  // Every way to put so many children into the eight parts.
+  const ways = (left: number, parts: number): number[][] =>
+    parts === 1
+      ? [[left]]
+      : Array.from({ length: left + 1 }, (_, k) => k).flatMap((k) =>
+          ways(left - k, parts - 1).map((rest) => [k, ...rest]),
+        );
+  for (const all of [3, 5, 6]) {
+    const every = ways(all, 8);
+    for (const sets of [
+      [all - 1, all - 1, all - 1],
+      [all, 2, 1],
+      [3, 2, 2],
+    ])
+      for (const least of [1, 2, 3]) {
+        const counts = every
+          .filter((way) =>
+            sets.every(
+              (n, i) => n === way.reduce((sum, c, mask) => sum + (mask & (1 << i) ? c : 0), 0),
+            ),
+          )
+          .map((way) => way.reduce((sum, c, mask) => sum + (inside(mask) >= least ? c : 0), 0));
+        for (const [bound, number] of [
+          ["least", Math.min(...counts)],
+          ["most", Math.max(...counts)],
+        ] as const)
+          assert.deepEqual(
+            answer(
+              three,
+              { ask: "count-in", in: [1, 2, 3], "at-least": least, bound },
+              { all, sets },
+            ),
+            { number },
+            `${all} ${sets} ${least} ${bound}`,
+          );
+      }
+  }
+});

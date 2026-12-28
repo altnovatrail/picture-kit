@@ -4,9 +4,10 @@ import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.t
 import { listOf } from "../words.ts";
 import { checkFacts, type KindFact, type KindRef, solveFacts } from "./groups-facts.ts";
 import { beforeGifts, checkGifts, type Gift } from "./groups-gifts.ts";
+import { checkMeans, type MeanAsk, type MeanFact, solveMeans } from "./groups-means.ts";
 import { checkWorth, type WorthWant, worthOf } from "./groups-worth.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, namedGroups, refOf, sceneless } from "./question.ts";
+import { askOf, groupsFacts, namedGroups, noEmpty, refOf, sceneless } from "./question.ts";
 
 /** A holder of a scene of groups, by its index in groups or by its label. */
 export type HolderRef = number | string;
@@ -60,11 +61,19 @@ export type GroupsGivens = {
   count?: number;
   /** worth-of: the sum the things asked about come to, or that is there to spend, 1 to 10 000. */
   sum?: number;
+  /**
+   * mean, number-from-mean, count-from-mean: 1 to 4 groups of numbers by name, each with how many
+   * numbers it holds, 1 to 1000, a single number a group of 1; "?" for at most one of them.
+   */
+  groups?: Record<string, number | "?">;
+  /** The same three: the means the statement tells, 1 to 5. */
+  means?: MeanFact[];
 };
 
 /**
  * The questions about a scene of groups, every one answered by counting
- * what the picture shows, after the moves of the givens, if any.
+ * what the picture shows, after the moves of the givens, if any, but for the
+ * three of means, which read no scene.
  *
  * - `how-many`: how many things of the selection, a number.
  * - `how-many-kinds`: how many different things the selection holds, a number.
@@ -171,6 +180,23 @@ export type GroupsGivens = {
  *   kind and itself, a thing twice in parts, an of in sight or told by a count, no thing with parts
  *   above 0, a kind behind the fence with parts of 0 or below while heads is left out, and a holder
  *   with no label or two with the same.
+ * - `mean`: the mean of all the numbers of the groups of, 1 to 4 names of givens.groups, none twice,
+ *   together, a number, from givens.groups and givens.means alone: {small 5, large 3}, the mean of
+ *   small 6 and of large 14, of both 9.
+ * - `number-from-mean`: what all the numbers of the groups of make together, a number, so for a
+ *   group of 1 that number itself: {left 9, gone 1}, the mean of left 30 and of both 32, of gone 50.
+ * - `count-from-mean`: how many numbers the one group holds that of names and givens.groups gives
+ *   "?", a number: {dancers "?", teacher 1}, the means 11, 41 and of both 13, of dancers 14.
+ *
+ * mean, number-from-mean and count-from-mean read no scene and refuse one. Each fact of givens.means,
+ * {"of": [names], "is": 1 to 10 000}, is the mean of all the numbers of its groups together. What each
+ * group's numbers make and the unknown count are solved exactly, as equations. No answer: one the
+ * facts leave open, one not whole, below 1 or above 1 000 000; a "?" they leave open, for mean where
+ * of names it, or that comes out not whole or below 1; numbers of a group that would have to make a
+ * sum below 0, for none of them is below 0. Refused: any other given, a name
+ * that givens.groups does not have, a group that no fact names, two facts of the same groups, facts
+ * that contradict each other, a fact the answer follows without, for mean a fact that tells the very
+ * mean asked, and for count-from-mean an of that is not the "?".
  *
  * in-each, shared-left and how-many-groups take groups, 2 to 10 000: there are so many groups like
  * the one holder, in, which is left out when the scene has one, and all their things are shared, up
@@ -209,7 +235,8 @@ export type GroupsQuestion =
   | { ask: "even-out"; of?: Things; not?: Things }
   | ({ ask: "worth-of"; want: WorthWant; round?: "down" } & Selection)
   | { ask: "before-moves"; of: HolderRef }
-  | { ask: "kinds-by-fact"; of: KindRef; "parts-in-all": number; heads?: number };
+  | { ask: "kinds-by-fact"; of: KindRef; "parts-in-all": number; heads?: number }
+  | { ask: MeanAsk; of: string[] };
 
 const members = {
   "how-many": ["of", "not", "in"],
@@ -241,6 +268,9 @@ const members = {
   "worth-of": ["want", "round", "of", "not", "in"],
   "before-moves": ["of"],
   "kinds-by-fact": ["of", "parts-in-all", "heads"],
+  mean: ["of"],
+  "number-from-mean": ["of"],
+  "count-from-mean": ["of"],
 } as const;
 
 type Ask = keyof typeof members;
@@ -253,6 +283,8 @@ const partAsks: readonly Ask[] = [
   "things-from-parts",
   "heads-and-legs",
 ];
+/** The asks of means, which read no scene. */
+const meanAsks: readonly Ask[] = ["mean", "number-from-mean", "count-from-mean"];
 const fenceAsks: readonly Ask[] = ["things-from-parts", "heads-and-legs"];
 /** The asks whose givens are read by checks of their own. */
 const ownGivens: readonly Ask[] = ["worth-of", "before-moves", "kinds-by-fact"];
@@ -735,6 +767,10 @@ function checkShare(
 function check(question: unknown, givens: unknown, scene: GroupsScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
+  if (read && meanAsks.includes(read.ask)) {
+    checkMeans(read.ask as MeanAsk, read.q.of, givens, scene, problems);
+    return problems;
+  }
   const moves = checkGivens(givens, read?.ask, problems);
   if (!read) return problems;
   const { q, ask } = read;
@@ -813,6 +849,7 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
     sceneless(ask, "a scene of groups", problems);
     return problems;
   }
+  noEmpty(scene, ask, problems);
   if (ask === "kinds-by-fact") return problems;
   checkFences(scene, ask, problems);
   const state = stateOf(scene, moves, problems);
@@ -859,6 +896,12 @@ function solve(
   question: GroupsQuestion,
   givens: GroupsGivens | undefined,
 ): Proof {
+  if (
+    question.ask === "mean" ||
+    question.ask === "number-from-mean" ||
+    question.ask === "count-from-mean"
+  )
+    return solveMeans(question.ask, question.of, givens!);
   if (!scene) return noScene;
   const told = question.ask === "before-moves" ? [] : (givens?.moves ?? []);
   const state = stateOf(scene, told, []);
@@ -1087,17 +1130,12 @@ function solve(
   }
 }
 
-/** The facts of a scene of groups are its items, each a thing and its count. */
-function facts(scene: GroupsScene): string[] {
-  return scene.groups.flatMap((g, i) => g.items.map((_, j) => `groups[${i}].items[${j}]`));
-}
-
-/** groupsSolver counts the things of a scene of groups: the questions of GroupsQuestion. */
+/** groupsSolver counts the things of a scene of groups, or works with means: the questions of GroupsQuestion. */
 export const groupsSolver: Solver<GroupsScene, GroupsQuestion, GroupsGivens | undefined> = {
   name: "groups",
   kinds: ["groups"],
   questions: Object.keys(members),
   check,
-  facts,
+  facts: groupsFacts,
   solve,
 };

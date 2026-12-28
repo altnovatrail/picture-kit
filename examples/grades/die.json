@@ -12,7 +12,7 @@
   {
     "grade": 5,
     "why": "three views of one die, deduce opposite faces",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   { "grade": 4, "why": "a die rolled twice, track the top face", "skills": ["nets"] },
   {
@@ -44,12 +44,12 @@
   {
     "grade": 5,
     "why": "a standard die rolled along a path, track every face",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "three views of one die give its opposite faces",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -83,17 +83,17 @@
   {
     "grade": 5,
     "why": "three views of one die, find the number opposite 2",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "which of four views is not the same standard die",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "five standard dice, the total of all the hidden dots",
-    "skills": ["dice-views-and-nets"]
+    "skills": ["views"]
   },
   {
     "grade": 6,

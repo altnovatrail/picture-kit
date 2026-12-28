@@ -63,12 +63,16 @@ const pageSides = ["top", "right", "bottom", "left"] as const;
  *   Each option is a scene of cubes, one structure of one cube with its top,
  *   front and right all painted by `faces`; the right one shows what the
  *   folded cube, turned some way, shows. The answer is a letter.
+ * - `corner-sum`: the sum of the numbers on the three faces that meet at a corner of the cube, with
+ *   `want` "largest" or "smallest" over its eight corners, a number. The scene is one net, every face
+ *   with a text that is a whole number, 1 to 99, or every face with pips; two faces may hold one number.
  *
- * In the last two a mirror image is another cube: the three faces must go the
- * same way round their corner.
+ * For `which-net` and `which-cube` a mirror image is another cube: the three
+ * faces must go the same way round their corner.
  *
  * Refused: more than one net, and a net with `maybe`, in a scene; for
- * `opposite-face` and `meets`, a "?", a face with no name — blank with no
+ * `corner-sum`, a "?" and a face with no number, one with pips where another
+ * has none too; for `opposite-face` and `meets`, a "?", a face with no name — blank with no
  * colour, an empty place, or with pips where another has none — and two faces
  * of one name; for `which-net`, a mark on the drawn cube, a "?" on an option
  * and two options with the same squares and the same faces in the same places
@@ -81,13 +85,15 @@ export type NetQuestion =
   | { ask: "opposite-face"; of: NetFaceRef }
   | { ask: "meets"; of: NetFaceRef; side: SquareSide }
   | { ask: "which-net" }
-  | { ask: "which-cube" };
+  | { ask: "which-cube" }
+  | { ask: "corner-sum"; want: "largest" | "smallest" };
 
 const members = {
   "opposite-face": ["of"],
   meets: ["of", "side"],
   "which-net": [],
   "which-cube": [],
+  "corner-sum": ["want"],
 } as const;
 
 /** Where a side of a square on the page lies, as the kind's rolling names it. */
@@ -220,6 +226,26 @@ function checkOfNet(q: Record<string, unknown>, ask: string, net: Net, problems:
     );
 }
 
+/** numbersOf are the numbers on a net's faces: the pips of all six, or their texts; undefined for none. */
+function numbersOf(net: Net): (number | undefined)[] {
+  const dotted = net.faces.every((f) => f.pips !== undefined);
+  return net.faces.map((f) => {
+    if (dotted) return f.pips;
+    return f.text !== undefined && /^[1-9]\d?$/.test(f.text) ? Number(f.text) : undefined;
+  });
+}
+
+function checkNumbers(net: Net, problems: Problems): void {
+  const numbers = numbersOf(net);
+  net.faces.forEach((f, j) => {
+    if (asked(f)) problems.push(`${at(j)}: shows "?", which corner-sum has to read`);
+    else if (numbers[j] === undefined)
+      problems.push(
+        `${at(j)}: has no number for corner-sum; give every face a text from 1 to 99, or every face pips`,
+      );
+  });
+}
+
 function checkColours(net: Net, problems: Problems): void {
   net.faces.forEach((f, j) => {
     const carried = (["pips", "text", "thing", "ask"] as const).find((m) => f[m] !== undefined);
@@ -296,6 +322,7 @@ function check(
   if (!read) return problems;
   const { q, ask } = read;
   if (ask === "meets") oneOf(q.side, pageSides, "question.side", problems);
+  if (ask === "corner-sum") oneOf(q.want, ["largest", "smallest"], "question.want", problems);
   const kind = ask === "which-net" ? "cubes" : "net";
   const what = kind === "net" ? "a scene of one net" : "a scene of one cube";
   if (!scene) sceneless(ask, what, problems);
@@ -311,6 +338,7 @@ function check(
         `nets[0].maybe: ${ask} folds a net of a cube; maybe is for the options of which-net`,
       );
     else if (ask === "which-cube") checkColours(net!, problems);
+    else if (ask === "corner-sum") checkNumbers(net!, problems);
     else checkOfNet(q, ask, net!, problems);
   }
   if (problems.length === 0 && (ask === "which-net" || ask === "which-cube"))
@@ -329,6 +357,21 @@ function theOne(right: readonly boolean[], reads: string[], what: string): Proof
     reads,
     hits,
   );
+}
+
+/**
+ * cornerSum is the largest or the smallest sum round a corner. A corner takes one face of each pair of
+ * opposite faces, and the eight corners take them in every way, so the best corner has the best of
+ * each pair.
+ */
+function cornerSum(net: Net, want: "largest" | "smallest"): number {
+  const sides = fold(cellsOf(net.rows))!;
+  const numbers = numbersOf(net) as number[];
+  const best = want === "largest" ? Math.max : Math.min;
+  return (["U", "N", "E"] as const).reduce((sum, side) => {
+    const [a, b] = [side, opposite[side]].map((s) => numbers[sides.indexOf(s)]!);
+    return sum + best(a!, b!);
+  }, 0);
 }
 
 function solve(
@@ -351,6 +394,8 @@ function solve(
     const right = (choices as CubesScene[]).map((c) => corners.has(shown(paintOf(c, "", [])!)));
     return theOne(right, reads, "a cube the net makes");
   }
+  if (question.ask === "corner-sum")
+    return solved({ number: cornerSum(net, question.want) }, reads);
   const { of, ask } = question as Extract<NetQuestion, { of: NetFaceRef }>;
   const names = namesOf(net);
   const lies = rolled(cellsOf(net.rows))!;

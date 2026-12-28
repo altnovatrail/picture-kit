@@ -72,15 +72,19 @@ function labelOutside(place: Place): boolean {
 }
 
 const tagSize = 16;
+/** The size on a phone's sheet, of a map whose roads' labels are all short enough for any road. */
+const phoneTag = 19;
 const tagHigh = 24;
 
 /**
  * tagWide is how wide the box of a label is: as wide as a guess of the label's width asks, and
  * wider for a name of wide letters, as "snowman", that would run over the box's frame.
  */
-function tagWide(label: string): number {
-  const width = Math.max(label === "?" ? 26 : 0, textWidth(label, tagSize) + 10);
-  const letters = lettersWidth(label) * tagSize;
+function tagWide(label: string, size = tagSize): number {
+  const width = Math.max(label === "?" ? 26 : 0, textWidth(label, size) + 10);
+  const letters = lettersWidth(label) * size;
+  // On a phone's sheet every tag has the letters' own width beside its edges.
+  if (size === phoneTag) return Math.max(width, letters + 10);
   return letters + 2 > width ? letters + 10 : width;
 }
 
@@ -96,9 +100,10 @@ function labelSpot(
   byId: ReadonlyMap<string, Place>,
   grid: (p: Place) => { x: number; y: number },
   name: string,
+  size: number,
 ): Spot | undefined {
   if (!labelOutside(place)) return undefined;
-  const w = tagWide(name);
+  const w = tagWide(name, size);
   const r = radius(place);
   const here = grid(place);
   const ways = roads
@@ -174,9 +179,9 @@ function tagFits(
 }
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-function tag(pen: Pen, x: number, y: number, label: string): void {
+function tag(pen: Pen, x: number, y: number, label: string, size: number): void {
   const ask = label === "?";
-  const w = tagWide(label);
+  const w = tagWide(label, size);
   pen.el("rect", {
     x: x - w / 2,
     y: y - tagHigh / 2,
@@ -188,7 +193,7 @@ function tag(pen: Pen, x: number, y: number, label: string): void {
     "stroke-width": ask ? 2 : 1.4,
     "stroke-dasharray": ask ? "4 3" : undefined,
   });
-  pen.text(x, y, label, { size: tagSize });
+  pen.text(x, y, label, { size });
 }
 
 const placeRu = noun("n", "место", "места", "мест", "места");
@@ -336,12 +341,16 @@ export const map: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as MapScene;
     const cell = cellOf(s);
+    const short = s.roads.every((r) => pen.tongue.own(r.label ?? "").length <= roadLabelSure);
+    const size = pen.tongue.phone && short ? phoneTag : tagSize;
     const byId = new Map(s.places.map((p) => [p.id, p]));
     const grid = (p: Place) => ({ x: p.at[0] * cell, y: p.at[1] * cell });
     const spots = new Map(
       s.places.map((p) => [
         p.id,
-        s.labels === false ? undefined : labelSpot(p, s.roads, byId, grid, shownOf(p, pen.tongue)),
+        s.labels === false
+          ? undefined
+          : labelSpot(p, s.roads, byId, grid, shownOf(p, pen.tongue), size),
       ]),
     );
     // The picture's box holds every place and every label outside one.
@@ -440,7 +449,7 @@ export const map: Kind = {
     for (const r of s.roads) {
       if (!r.label) continue;
       const e = ends(r.from, r.to);
-      tag(pen, (e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, pen.tongue.own(r.label));
+      tag(pen, (e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, pen.tongue.own(r.label), size);
     }
     for (const p of s.places) {
       const { x, y } = pos(p);
@@ -464,7 +473,7 @@ export const map: Kind = {
         drawThing(pen, look, x, y, thingSize);
       }
       const spot = spots.get(p.id);
-      if (spot) tag(pen, x + spot.x, y + spot.y, shownOf(p, pen.tongue));
+      if (spot) tag(pen, x + spot.x, y + spot.y, shownOf(p, pen.tongue), size);
       pen.add("</g>");
     }
     return { width, height };

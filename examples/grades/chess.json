@@ -1,68 +1,68 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the cells a knight attacks from near the edge",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "most kings on a small board with no two attacking",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "shortest king walk round blocked cells to a marked cell",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
     "grade": 5,
     "why": "cells a knight reaches on a small board, the centre never",
-    "skills": ["chess-placements"]
+    "skills": ["alternation"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the cells safe from a rook and a bishop together",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "check that four kings guard every empty cell",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
     "grade": 5,
     "why": "fewest knight moves from corner to corner of a chessboard",
-    "skills": ["chess-placements"]
+    "skills": ["alternation"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "most queens with no two attacking on five by five",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "king's shortest walk off every cell the black pieces attack",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fewest kings guarding every cell of a long narrow board",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a knight visiting every cell of a three by four board",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "cells a rook reaches in two moves past blocked cells",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "check six queens for a pair attacking along a line",
-    "skills": ["chess-placements"]
+    "skills": ["chessboards-and-colourings"]
   },
   {
     "grade": 6,
@@ -103,5 +103,15 @@
     "grade": 6,
     "why": "a knight's shortest way round a board with its centre cut out",
     "skills": ["chessboards-and-colourings"]
+  },
+  {
+    "grade": 5,
+    "why": "a knight comes to B: an even number of moves or odd",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 5,
+    "why": "two corners of one colour cut out: the most dominoes",
+    "skills": ["alternation"]
   }
 ]

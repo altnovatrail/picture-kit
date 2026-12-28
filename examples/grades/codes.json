@@ -45,32 +45,32 @@
   {
     "grade": 5,
     "why": "no gaps: count every way to split the dots",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "a secret script, meanings shuffled: work out the letters",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "a five by five code square, number pairs",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "write a message into a grid, read columns",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "a prefix code without gaps reads one way",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "which strip spells the word in this code",
-    "skills": ["codes-and-displays"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 6,

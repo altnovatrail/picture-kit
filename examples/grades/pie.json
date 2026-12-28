@@ -2,37 +2,37 @@
   {
     "grade": 5,
     "why": "a percent pie: the part marked ? from the other three",
-    "skills": ["charts-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 5,
     "why": "a hundred square: count the small squares of the asked part",
-    "skills": ["charts-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 5,
     "why": "a percent bar of 240 apples: how many are yellow",
-    "skills": ["charts-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 5,
     "why": "fractions of 40 pupils: how many come by bike",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions"]
   },
   {
     "grade": 5,
     "why": "a pie cut into twelve slices: the fraction for salad",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions"]
   },
   {
     "grade": 5,
     "why": "two classes: a smaller fraction can still be more pupils",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "degrees of a garden plan: the angle of the pond",
-    "skills": ["charts-and-percents"]
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,

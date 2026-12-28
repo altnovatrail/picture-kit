@@ -889,5 +889,16 @@
       { "label": "Boat", "thing": "transport.sailboat", "first": 0, "every": 6 },
       { "label": "Ferry", "thing": "transport.ship", "first": 0, "every": 8 }
     ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "min",
+    "from": 0,
+    "to": 45,
+    "step": 5,
+    "rows": [
+      { "label": "Boat", "thing": "transport.sailboat", "first": 0, "every": 10 },
+      { "label": "Ferry", "thing": "transport.ship", "first": 0, "every": 25 }
+    ]
   }
 ]

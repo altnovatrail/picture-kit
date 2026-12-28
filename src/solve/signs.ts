@@ -8,8 +8,8 @@ type Side = "knights" | "liars";
 
 /**
  * The questions about speakers and signs. The knights are those whose words
- * are true — a knight, a true sign, a box or a chest with gold —, the liars
- * the rest. Every question is answered over every world the statements and
+ * are true — a knight, a true sign, a true sentence of a list, a box or a
+ * chest with gold —, the liars the rest. Every question is answered over every world the statements and
  * the rule allow: every place of the prize, or every order of the racers, with
  * every way of telling truth from lies, at most 120 × 4096 to try for five
  * racers and twelve items.

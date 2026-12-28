@@ -428,7 +428,15 @@ const smallSize = 14;
  * settings that holds the scene and labels as many marks as the wide one, and the wide one when none
  * does: a line with fewer labels would be harder to read than one with smaller.
  */
-type Setting = { widest: number; row: number; small: number; tick: number; apart: number };
+type Setting = {
+  widest: number;
+  row: number;
+  small: number;
+  tick: number;
+  apart: number;
+  /** lines is in how many lines the labels of the marks may stand, by turns: one when none is given. */
+  lines?: number;
+};
 const wideSetting: Setting = { widest: 616, row: 16, small: smallSize, tick: 14, apart: 10 };
 const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 520, 560, 616].map((widest) => ({
   widest,
@@ -437,6 +445,10 @@ const narrowSettings: readonly Setting[] = [narrowWide, 440, 480, 520, 560, 616]
   tick: 15,
   apart: 5,
 }));
+/** A phone's sheet has larger labels, and stands them in two lines where one has no room for them. */
+const phoneSettings: readonly Setting[] = [1, 2].flatMap((lines) =>
+  [narrowWide, 424].map((widest) => ({ widest, row: 18, small: 17, tick: 17, apart: 6, lines })),
+);
 const rowColors: ColorName[] = [
   "blue",
   "red",
@@ -456,6 +468,10 @@ type BarsLayout = {
   top: number;
   scale: number;
   labelEvery: number;
+  /** unitGap is how far to the left of the first mark the word of the unit ends. */
+  unitGap: number;
+  /** lower is how far the labels of every second labelled mark stand under the others: 0 in one line. */
+  lower: number;
   height: number;
   problems: string[];
 };
@@ -495,19 +511,27 @@ function isRound(s: TimelineScene, d: number): boolean {
 function barsLayout(s: TimelineScene, tongue: Tongue = english): BarsLayout {
   const wide = barsLayoutIn(s, tongue, wideSetting);
   if (!tongue.narrow) return wide;
-  const lays = narrowSettings.map((setting) => barsLayoutIn(s, tongue, setting));
+  const settings = [...(tongue.phone ? phoneSettings : []), ...narrowSettings];
+  const lays = settings.map((setting) => barsLayoutIn(s, tongue, setting));
   return lays.find((l) => l.problems.length === 0 && l.labelEvery <= wide.labelEvery) ?? wide;
 }
 
 function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsLayout {
   const { widest, small: smallSize, tick: tickLabelSize, row: rowLabelSize } = setting;
+  const lines = setting.lines ?? 1;
   const problems: string[] = [];
   const rows = s.rows!;
   const from = timeOf(s.from!);
   const to = timeOf(s.to!);
   const step = stepOf(s);
   const unitLabel = isClock(s) ? 0 : textWidth(unitWord(s, tongue), tickLabelSize);
-  const labels = Math.max(unitLabel, ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)));
+  // On a phone's sheet the first label is as wide as it is large, and the unit stands clear of it.
+  const half = textWidth(tickText(s, from), tickLabelSize) / 2;
+  const unitGap = lines > 1 || tongue.phone ? Math.max(18, half + 9) : 18;
+  const labels = Math.max(
+    unitLabel + unitGap - 18,
+    ...rows.map((r) => rowLabelWidth(s, r, tongue, setting)),
+  );
   const x0 = margin + labels + 18;
   const last = textWidth(tickText(s, to), tickLabelSize) / 2;
   const x1 = margin + widest - last;
@@ -523,7 +547,7 @@ function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsL
     ) + setting.apart;
   // Labels go on every k-th mark: the fewest that leave room for them, a round number of the unit
   // apart if one fits, as every hour of a clock.
-  const fits = (k: number) => k * step * scale >= tickWidth && ticks % k === 0;
+  const fits = (k: number) => k * step * scale * lines >= tickWidth && ticks % k === 0;
   const ks = Array.from({ length: ticks }, (_, i) => i + 1);
   const labelEvery =
     ks.find((k) => fits(k) && isRound(s, k * step)) ?? ks.find((k) => fits(k)) ?? ticks;
@@ -548,8 +572,9 @@ function barsLayoutIn(s: TimelineScene, tongue: Tongue, setting: Setting): BarsL
       problems.push("slot: its label and bar do not fit above the line of time; shorten its label");
   }
   const top = margin + header;
-  const height = top + rows.length * rowHeight + 34 + margin;
-  return { setting, x0, x1, top, scale, labelEvery, height, problems };
+  const lower = lines > 1 ? tickLabelSize + 3 : 0;
+  const height = top + rows.length * rowHeight + 34 + lower + margin;
+  return { setting, x0, x1, top, scale, labelEvery, unitGap, lower, height, problems };
 }
 
 function slotTitle(s: TimelineScene, tongue: Tongue): string {
@@ -589,18 +614,27 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
   });
   for (let t = from, k = 0; t <= to; t += step, k++) {
     const labelled = k % lay.labelEvery === 0;
+    const lower = (k / lay.labelEvery) % 2 === 1 ? lay.lower : 0;
     pen.el("path", {
       d: `M${n(x(t))} ${n(top)}V${n(bottom)}`,
       stroke: labelled ? "#b4bccb" : faint,
       "stroke-width": labelled ? 1.5 : 1,
       "stroke-dasharray": labelled ? "none" : "3 4",
     });
+    // The line down to a label in the second row runs between two of the first: faint, not to be read as "1".
+    if (lower > 0)
+      pen.el("path", {
+        d: `M${n(x(t))} ${n(bottom)}V${n(bottom + 9 + lower)}`,
+        stroke: "#b4bccb",
+        "stroke-width": 1.5,
+      });
     pen.el("path", {
       d: `M${n(x(t))} ${n(bottom)}V${n(bottom + (labelled ? 9 : 5))}`,
       stroke: ink,
       "stroke-width": 2,
     });
-    if (labelled) pen.text(x(t), bottom + 22, tickText(s, t), { size: tickLabelSize, weight: 600 });
+    if (labelled)
+      pen.text(x(t), bottom + 22 + lower, tickText(s, t), { size: tickLabelSize, weight: 600 });
   }
   pen.el("path", {
     d: `M${n(x0 - 6)} ${n(bottom)}H${n(x1 + 4)}`,
@@ -609,7 +643,7 @@ function drawBars(s: TimelineScene, pen: Pen): { width: number; height: number }
     class: "axis",
   });
   if (!isClock(s))
-    pen.text(x0 - 18, bottom + 22, unitWord(s, pen.tongue), {
+    pen.text(x0 - lay.unitGap, bottom + 22, unitWord(s, pen.tongue), {
       size: tickLabelSize,
       weight: 600,
       anchor: "end",

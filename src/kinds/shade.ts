@@ -1,3 +1,4 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
@@ -6,6 +7,7 @@ import { type Obj, only, type Problems, text } from "../read.ts";
 import { colorsRu, counted, listRu, measuresRu, noun } from "../ru.ts";
 import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n, type P } from "../svg.ts";
+import { roomyWidth } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { type Rat, rat, toNumber } from "./exact.ts";
 import {
@@ -63,7 +65,10 @@ export const members = [
 
 const frameW = 380;
 const frameH = 300;
-const pad = 56;
+/** How far the frame stands from the edges of the picture, a length's label beside it; more where one finds no room. */
+const pads = [56, 62, 68, 76, 84, 96] as const;
+/** How clear of the lines and the edges a label beside a line stands on a phone's sheet, if a wider pad gives it that. */
+const roomyClear = 4;
 const labelFont = 18;
 const letterFont = 18;
 const dot = 3.5;
@@ -111,6 +116,8 @@ export type ShadeLayout = {
   regions: (Placed | undefined)[];
   lengths: (Placed | undefined)[];
   letters: (Placed & { point: P })[];
+  /** clear is how far the label of a length that stands nearest to a line, a label or an edge keeps from it. */
+  clear: number;
 };
 
 /** clearOf is how far a box keeps from every line, from boxes placed, and inside the picture. */
@@ -145,6 +152,7 @@ export function layout(
   fig: Figure,
   problems: Problems,
   tongue: Tongue = english,
+  pad: number = pads[0],
 ): ShadeLayout {
   const { d } = fig;
   const frame = polyline(d, fig.frame);
@@ -204,10 +212,12 @@ export function layout(
     boxes.push(boxAt(placed.at, size.w, size.h));
     return [{ at: placed.at, text: name, point }];
   });
+  let clearest = Number.POSITIVE_INFINITY;
   const lengths = (s.lengths ?? []).map((l, k): Placed | undefined => {
     if (l.label === undefined) return undefined;
     const shown = words(l.label, unitIn(s.unit, tongue));
     const size = labelSize(shown, labelFont);
+    if (tongue.phone && shown !== "?") size.w = roomyWidth(shown) * labelFont + 2;
     const a = px(floatOf(d, fig.lengths[k]!.from));
     const b = px(floatOf(d, fig.lengths[k]!.to));
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -221,10 +231,28 @@ export function layout(
       problems.push(`lengths[${k}].label: finds no room beside its line`);
       return undefined;
     }
+    clearest = Math.min(clearest, placed.clear);
     boxes.push(boxAt(placed.at, size.w, size.h));
     return { at: placed.at, text: shown };
   });
-  return { width, height, px, scale, segments, regions, lengths, letters };
+  return { width, height, px, scale, segments, regions, lengths, letters, clear: clearest };
+}
+
+/**
+ * laidOut lays out a scene in a tongue with the least pad that gives every label its room: the check
+ * measured the English, and "60 см" is wider than "60 cm". A label that finds none is refused, never
+ * left out.
+ */
+function laidOut(s: ShadeScene, fig: Figure, tongue: Tongue): ShadeLayout {
+  const lays = pads.map((pad) => {
+    const problems: Problems = [];
+    return { problems, ...layout(s, fig, problems, tongue, pad) };
+  });
+  const whole = lays.filter((l) => l.problems.length === 0);
+  const found = (tongue.phone && whole.find((l) => l.clear >= roomyClear)) || whole[0];
+  if (!found)
+    throw new SceneError(lays[0]!.problems.map((p) => `${p}, with its labels in ${tongue.lang}`));
+  return found;
 }
 
 // --- the check --------------------------------------------------------------------------------
@@ -286,7 +314,7 @@ const colorOf = (r: RegionDef): ColorName => (r.color as ColorName | undefined) 
 function draw(scene: Obj, pen: Pen) {
   const s = scene as ShadeScene;
   const fig = figureOf(s, [])!;
-  const pl = layout(s, fig, [], pen.tongue);
+  const pl = laidOut(s, fig, pen.tongue);
   const line = {
     stroke: ink,
     "stroke-width": 2.5,

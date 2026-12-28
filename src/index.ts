@@ -36,6 +36,7 @@ export {
   type Question,
   solve as solveBalance,
 } from "./solve/balance.ts";
+export type { BagsGivens, BagsQuestion } from "./solve/balance-bags.ts";
 export type { OddGivens, OddQuestion } from "./solve/balance-odd.ts";
 export {
   type CalendarGivens,
@@ -75,6 +76,7 @@ export {
   enumerateSolver,
   type ShelfRule,
 } from "./solve/enumerate.ts";
+export type { EnumerateToldGivens, EnumerateToldQuestion } from "./solve/enumerate-asks.ts";
 export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
 export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
 export {
@@ -97,6 +99,7 @@ export {
 } from "./solve/groups.ts";
 export type { KindFact, KindRef } from "./solve/groups-facts.ts";
 export type { Gift } from "./solve/groups-gifts.ts";
+export type { MeanFact } from "./solve/groups-means.ts";
 export { checkTask, prove, solvers, type Task } from "./solve/index.ts";
 export { type LayersGivens, type LayersQuestion, layersSolver } from "./solve/layers.ts";
 export { type MagicGivens, type MagicQuestion, magicSolver } from "./solve/magic.ts";
@@ -111,6 +114,7 @@ export {
   type OrderGivens,
   type OrderQuestion,
   orderSolver,
+  type PlainOrderClue,
   type Who,
 } from "./solve/order.ts";
 export { type OverlayQuestion, overlaySolver } from "./solve/overlay.ts";
@@ -139,7 +143,7 @@ export {
   unread,
   type Value,
 } from "./solve/proof.ts";
-export { type PyramidQuestion, pyramidSolver } from "./solve/pyramid.ts";
+export { type PyramidGivens, type PyramidQuestion, pyramidSolver } from "./solve/pyramid.ts";
 export { type ShapesQuestion, shapesSolver } from "./solve/shapes.ts";
 export {
   type BoardRef,

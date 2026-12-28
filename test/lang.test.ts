@@ -141,7 +141,7 @@ test("a scene's own text is the caller's, a name of the table, or no word at all
   assert.throws(() => ru.own("Field"), SceneError);
   assert.equal(english.own("Field"), "Field");
   assert.equal(nameOf("Zoe")?.ru.gen, "Зои");
-  assert.equal(nameOf("Zob")?.ru.nom, "Зоп");
+  assert.equal(nameOf("Zob")?.ru.nom, "Зеб");
   assert.equal(nameOf("Zogs")?.ru.gen, "Зогов");
   assert.notEqual(nameOf("Mae")?.ru.nom, nameOf("Mei")?.ru.nom);
   assert.notEqual(nameOf("Lucía")?.ru.nom, nameOf("Lucia")?.ru.nom);
@@ -191,11 +191,11 @@ test("a language the package does not speak is refused, and a kind without words
   };
   assert.match(describe(scene, { lang: "ru" }), /^Весы:/);
   assert.equal(describe(scene), describe(scene, { lang: "en" }));
-  const pie = examples("pie")[0];
-  assert.throws(() => describe(pie, { lang: "ru" }), SceneError);
+  const chart = examples("chart")[0];
+  assert.throws(() => describe(chart, { lang: "ru" }), SceneError);
   assert.throws(
-    () => render({ kind: "choices", options: ["fruit.pear", pie] }, noto, { lang: "ru" }),
-    /pie has no words in ru/,
+    () => render({ kind: "choices", options: ["fruit.pear", chart] }, noto, { lang: "ru" }),
+    /chart has no words in ru/,
   );
 });
 
@@ -229,8 +229,8 @@ test("a check in a language lists what only that language refuses", () => {
     '"cat": no words in ru; give them in the texts of the language',
   ]);
   assert.deepEqual(check(scene, { lang: "ru", texts: { cat: "кот" } }), []);
-  assert.deepEqual(check(examples("pie")[0], { lang: "ru" }), [
-    "scene.kind: pie has no words in ru",
+  assert.deepEqual(check(examples("chart")[0], { lang: "ru" }), [
+    "scene.kind: chart has no words in ru",
   ]);
   assert.match(check(scene, { lang: "de" as "ru" })[0] ?? "", /^lang: must be one of en, ru/);
 });

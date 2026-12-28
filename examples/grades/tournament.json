@@ -73,5 +73,15 @@
     "grade": 4,
     "why": "four teams, four matches played: how many are left",
     "skills": ["enumeration"]
+  },
+  {
+    "grade": 5,
+    "why": "the points of the third team from its three matches",
+    "skills": ["tournaments"]
+  },
+  {
+    "grade": 5,
+    "why": "the points of four teams: how many draws there were",
+    "skills": ["tournaments"]
   }
 ]

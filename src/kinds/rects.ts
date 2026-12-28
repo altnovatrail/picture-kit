@@ -1,6 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Lang, type Tongue } from "../lang.ts";
+import { english, type Lang, phoneLooks, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import {
   int,
@@ -1395,12 +1395,34 @@ const widest = 640 - 2 * margin;
  * they leave; the labels inside the parts then tell whether it is still large enough.
  */
 function layoutOf(s: RectsScene, lang: Lang = "en"): Layout {
+  return layoutIn(s, lang, { across: 540, down: 360, widest })!;
+}
+
+/**
+ * phoneLayoutOf lays out a scene of parts for a phone's sheet: in the first of its widths in which
+ * every label has its room, or as for a wide one when there is none.
+ */
+function phoneLayoutOf(s: RectsScene, lang: Lang): Layout {
+  for (const wide of new Set(phoneLooks.map((look) => look.wide))) {
+    const room = wide - 2 * margin;
+    const out = layoutIn(s, lang, { across: room, down: 320, widest: room });
+    if (out && out.problems.length === 0 && out.bounds.w <= room) return out;
+  }
+  return layoutOf(s, lang);
+}
+
+/** Room is the most the grid takes across and down, and the widest a picture draws in it. */
+type Room = { across: number; down: number; widest: number };
+
+/** layoutIn lays the parts out in a room, or gives none when the lengths beside the grid leave it none. */
+function layoutIn(s: RectsScene, lang: Lang, room: Room): Layout | undefined {
   const [w, h] = sizeOf(s);
-  let u = Math.min(84, 540 / w, 360 / h);
+  let u = Math.min(84, room.across / w, room.down / h);
   let out = layoutAt(s, u, lang);
-  for (let k = 0; k < 3 && out.bounds.w > widest; k++) {
+  for (let k = 0; k < 3 && out.bounds.w > room.widest; k++) {
     const beside = out.bounds.w - w * u;
-    u = (widest - 2 - beside) / w;
+    u = (room.widest - 2 - beside) / w;
+    if (u <= 0) return undefined;
     out = layoutAt(s, u, lang);
   }
   return out;
@@ -1539,8 +1561,32 @@ const beside = (y: number, { label }: Full) => y > label.y && y < label.y + labe
  * whole side: in the middle, but where an area fills its part there, off that line in every part,
  * so that no tick beside the number is read as its minus.
  */
-const lowOf = (full: readonly Full[]): number =>
-  [1 / 2, 3 / 4, 1 / 4].find((low) => full.every((f) => !beside(f.top + low * f.side, f))) ?? 1 / 2;
+const lowOf = (full: readonly Full[]): number => lowsOf(full)[0] ?? 1 / 2;
+
+const lowsOf = (full: readonly Full[]): number[] =>
+  [1 / 2, 3 / 4, 1 / 4].filter((low) => full.every((f) => !beside(f.top + low * f.side, f)));
+
+/** The least between two ticks on one line down the picture, so that they are not read as "=", two ticks of one side. */
+const tickApart = 20;
+
+/**
+ * lowOn is lowOf on a phone's sheet, where parts are small: the first of the places off the areas at
+ * which the ticks of two squares side by side stand apart on the side they share.
+ */
+function lowOn(s: RectsScene, u: number, full: readonly Full[]): number {
+  const apart = (low: number) => {
+    const ticks = (s.parts ?? []).flatMap(({ at: [x, y, side], square }) =>
+      square ? [x, x + side].map((at) => ({ at, y: (y + low * side) * u })) : [],
+    );
+    return ticks.every((a, i) =>
+      ticks.slice(0, i).every((b) => {
+        const d = Math.abs(a.y - b.y);
+        return a.at !== b.at || d < 0.01 || d >= tickApart;
+      }),
+    );
+  };
+  return lowsOf(full).find(apart) ?? lowOf(full);
+}
 
 /**
  * drawTicks draws a tick across each side of a square part: in the middle of the top and the
@@ -1591,11 +1637,18 @@ function tickAt(
 }
 
 /** drawWholeTicks draws the ticks across the sides of a whole that is a square. */
-function drawWholeTicks(pen: Pen, s: RectsScene, layout: Layout, dx: number, dy: number): void {
+function drawWholeTicks(
+  pen: Pen,
+  s: RectsScene,
+  layout: Layout,
+  low: number,
+  dx: number,
+  dy: number,
+): void {
   const u = layout.unit;
   const full = fullOf(s, layout);
   const clear = (y: number) => !full.some((f) => beside(y * u, f));
-  const places = [tickAt(s, 0) * u, tickAt(s, 1, lowOf(full), clear) * u];
+  const places = [tickAt(s, 0) * u, tickAt(s, 1, low, clear) * u];
   const count = wholeTicks(s);
   const side = sizeOf(s)[0] * u;
   const t = 6;
@@ -1640,7 +1693,8 @@ function fillOf(s: RectsScene, p: RectPart, i: number): ColorName {
 }
 
 function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
-  const layout = layoutOf(s, pen.tongue.lang);
+  const { lang, phone } = pen.tongue;
+  const layout = phone ? phoneLayoutOf(s, lang) : layoutOf(s, lang);
   const u = layout.unit;
   const dx = margin - layout.bounds.x;
   const dy = margin - layout.bounds.y;
@@ -1678,7 +1732,8 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
   if (overlap)
     for (const p of s.parts ?? [])
       pen.el("rect", { ...rect(p), fill: "none", stroke: ink, "stroke-width": outline });
-  const low = lowOf(fullOf(s, layout));
+  const full = fullOf(s, layout);
+  const low = phone ? lowOn(s, u, full) : lowOf(full);
   for (const p of s.parts ?? [])
     if (p.square) drawTicks(pen, dx + p.at[0] * u, dy + p.at[1] * u, p.at[2] * u, low);
   if (!(overlap && s.frame))
@@ -1690,7 +1745,7 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
       "stroke-linecap": "round",
       class: "outline",
     });
-  if (s.whole?.square) drawWholeTicks(pen, s, layout, dx, dy);
+  if (s.whole?.square) drawWholeTicks(pen, s, layout, low, dx, dy);
   drawInk(pen, layout, dx, dy);
   return { width: layout.bounds.w + 2 * margin, height: layout.bounds.h + 2 * margin };
 }

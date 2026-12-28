@@ -13,7 +13,8 @@ export type Equation = { terms: number[]; rest: number };
 /** Reduced is a system with one leading term in each equation, which no other equation has. */
 export type Reduced = { rows: { lead: number; terms: number[]; rest: number }[]; width: number };
 
-function gcd(a: number, b: number): number {
+/** gcd is the largest whole number that goes into both. */
+export function gcd(a: number, b: number): number {
   let [x, y] = [Math.abs(a), Math.abs(b)];
   while (y > 0) [x, y] = [y, x % y];
   return x;

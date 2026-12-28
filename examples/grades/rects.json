@@ -2,37 +2,37 @@
   {
     "grade": 5,
     "why": "four areas of a split rectangle; the fourth from the other three",
-    "skills": ["rectangle-parts"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "perimeters of four parts: opposite corners add up alike",
-    "skills": ["rectangle-parts"]
+    "skills": ["lengths"]
   },
   {
     "grade": 5,
     "why": "two carpets on a floor; the overlap from the bare floor",
-    "skills": ["rectangle-parts"]
+    "skills": ["area"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a strip folded twice; perimeters drop by twice the fold",
-    "skills": ["folds-cuts-and-layers", "rectangle-parts"]
+    "skills": ["folds-strips-and-stacks"]
   },
   {
     "grade": 5,
     "why": "two overlapping squares; perimeter of the outline from three lengths",
-    "skills": ["rectangle-parts"]
+    "skills": ["lengths"]
   },
   {
     "grade": 5,
     "why": "a floor plan of rooms; one room from the others",
-    "skills": ["rectangle-parts"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "perimeter of the whole from a square and a strip",
-    "skills": ["rectangle-parts"]
+    "skills": ["lengths"]
   },
   {
     "grade": 6,
@@ -101,5 +101,31 @@
     "why": "two mats on a square floor: what they leave bare",
     "skills": ["area"]
   },
-  { "grade": 4, "why": "a wall with a window: what is left of the wall", "skills": ["area"] }
+  { "grade": 4, "why": "a wall with a window: what is left of the wall", "skills": ["area"] },
+  {
+    "grade": 5,
+    "why": "one side in common: the two areas as one product",
+    "skills": ["clever-counting"]
+  },
+  { "grade": 5, "why": "a sheet cut into the largest equal squares", "skills": ["gcd-lcm"] },
+  {
+    "grade": 5,
+    "why": "a floor with a corner: the largest equal square tiles",
+    "skills": ["gcd-lcm"]
+  },
+  {
+    "grade": 5,
+    "why": "a fence of a known length: the largest pen",
+    "skills": ["largest-smallest"]
+  },
+  {
+    "grade": 5,
+    "why": "two square beds side by side: the whole front",
+    "skills": ["squares-and-powers"]
+  },
+  {
+    "grade": 5,
+    "why": "a square in the corner of a larger square",
+    "skills": ["squares-and-powers"]
+  }
 ]

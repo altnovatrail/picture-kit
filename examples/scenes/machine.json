@@ -266,5 +266,15 @@
   {
     "kind": "machine",
     "chains": [{ "color": "purple", "ops": ["+28", "-5"], "values": [9, null, "?"] }]
+  },
+  {
+    "kind": "machine",
+    "chains": [
+      {
+        "color": "orange",
+        "ops": ["halve", "-6", "÷3", "×2"],
+        "values": ["?", null, null, null, 20]
+      }
+    ]
   }
 ]

@@ -16,34 +16,34 @@
     "skills": ["patterns"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count fruit charms in order round a bracelet",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "cut a necklace open: which string do you get",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "read a word clockwise from the clasp, find the letter",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "tell a turned necklace from one turned over",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a pattern of three that does not fit sixteen beads",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "find the two necklaces that match after turning",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,
@@ -72,9 +72,9 @@
     "skills": ["digits"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two blue beads split the ring: most reds, none touching",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 4,
@@ -82,24 +82,24 @@
     "skills": ["remainders"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "four necklaces: the one with no line of symmetry",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "any four neighbours add to 20 round ten cards",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one cut made: the second cut that halves the sum",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "red meets blue an even number of times round any bracelet",
-    "skills": ["rings-beads-and-counting-out"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,

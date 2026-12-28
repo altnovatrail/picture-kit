@@ -135,6 +135,25 @@ export function onFace(corners: readonly P[]): string {
 /** A place of the building: x along a row, y the row from the back, z the height, from 0. */
 export type Place = { x: number; y: number; z: number };
 
+const beside = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+] as const;
+
+/** openFaces counts for each cube how many of its six faces no other cube touches, the bottom too. */
+export function openFaces(cubes: readonly Place[]): number[] {
+  const name = (x: number, y: number, z: number) => `${x},${y},${z}`;
+  const taken = new Set(cubes.map((c) => name(c.x, c.y, c.z)));
+  return cubes.map(
+    ({ x, y, z }) =>
+      beside.filter(([dx, dy, dz]) => !taken.has(name(x + dx, y + dy, z + dz))).length,
+  );
+}
+
 /**
  * The picture is a grid of small triangles, and each face of a cube covers
  * two of them. triangles names them; a triangle shows the face of the cube

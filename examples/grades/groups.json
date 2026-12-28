@@ -81,7 +81,7 @@
   {
     "grade": 5,
     "why": "fractions of a set of twenty-four fruits",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions"]
   },
   {
     "grade": 6,
@@ -267,5 +267,55 @@
     "why": "three boxes as they are now, after two moves",
     "skills": ["working-backwards"]
   },
-  { "grade": 4, "why": "four digit cards: the numbers of three digits", "skills": ["enumeration"] }
+  { "grade": 4, "why": "four digit cards: the numbers of three digits", "skills": ["enumeration"] },
+  {
+    "grade": 5,
+    "why": "balls to share out: what some box is sure to hold",
+    "skills": ["sure-to-get"]
+  },
+  {
+    "grade": 5,
+    "why": "four boxes shared out evenly: how many eggs in each",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 5,
+    "why": "three baskets made even: how many move to the smallest",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 5,
+    "why": "three baskets after two moves: back to the start",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 5,
+    "why": "one thing from each of three boxes: how many sets",
+    "skills": ["enumeration"]
+  },
+  {
+    "grade": 5,
+    "why": "boxes of six and of nine kites: how many of each",
+    "skills": ["excess-deficit"]
+  },
+  {
+    "grade": 5,
+    "why": "three boxes in sight, the others of four or of seven",
+    "skills": ["excess-deficit"]
+  },
+  {
+    "grade": 5,
+    "why": "red, blue and green balls: how many for three alike",
+    "skills": ["sure-to-get"]
+  },
+  {
+    "grade": 5,
+    "why": "a jar of two colours: how many for one of each",
+    "skills": ["sure-to-get"]
+  },
+  {
+    "grade": 5,
+    "why": "seven baskets and apples: what one basket surely holds",
+    "skills": ["sure-to-get"]
+  }
 ]

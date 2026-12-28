@@ -53,7 +53,7 @@ function hexagon(angles?: Obj): Obj {
 }
 
 test("every example scene passes the check and draws the same bytes twice", () => {
-  assert.equal(examples.length, 14);
+  assert.equal(examples.length, 16);
   for (const scene of examples) assert.equal(paint(scene), paint(structuredClone(scene)));
 });
 

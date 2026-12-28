@@ -1,5 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colors, faint, ink, outline } from "../style.ts";
@@ -21,6 +22,7 @@ import {
   slides,
   stepsOf,
 } from "./chess-parts.ts";
+import { type Group, labelOf, sayRu, titlesRu } from "./chess-ru.ts";
 
 /**
  * Chess: a board of rows and columns, its columns lettered from a on the
@@ -367,22 +369,49 @@ function byCell(a: string, b: string): number {
   return a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a.localeCompare(b);
 }
 
+const sorted = (names: readonly string[]) => [...names].sort((a, b) => byCell(a, b));
+
+/** groupsOf gathers pieces by kind and colour, in the order of their first one, each group's cells in order. */
+function groupsOf(pieces: readonly Piece[]): Group[] {
+  const groups: { side: Side; piece: PieceName; at: string[] }[] = [];
+  for (const p of pieces) {
+    const group = groups.find((g) => g.side === sideOf(p) && g.piece === p.piece);
+    if (group) group.at.push(p.at);
+    else groups.push({ side: sideOf(p), piece: p.piece, at: [p.at] });
+  }
+  return groups.map((g) => ({ ...g, at: sorted(g.at) }));
+}
+
 /** sayPieces names pieces by kind and colour, in the order of their first one: "a black knight on b1 and white rooks on a1 and h1". */
 export function sayPieces(pieces: readonly Piece[]): string {
-  const groups: { key: string; side: Side; piece: PieceName; at: string[] }[] = [];
-  for (const p of pieces) {
-    const key = `${sideOf(p)} ${p.piece}`;
-    const group = groups.find((g) => g.key === key);
-    if (group) group.at.push(p.at);
-    else groups.push({ key, side: sideOf(p), piece: p.piece, at: [p.at] });
-  }
   return listOf(
-    groups.map((g) =>
+    groupsOf(pieces).map((g) =>
       g.at.length === 1
-        ? `${article(g.key)} on ${g.at[0]}`
-        : `${g.at.length} ${g.side} ${g.piece}s on ${listOf([...g.at].sort((a, b) => byCell(a, b)))}`,
+        ? `${article(`${g.side} ${g.piece}`)} on ${g.at[0]}`
+        : `${g.at.length} ${g.side} ${g.piece}s on ${listOf(g.at)}`,
     ),
   );
+}
+
+/** hitsOf names the cells the scene shows as attacked, the empty ones and those that hold a piece, in order. */
+function hitsOf(s: ChessScene): { by: Side | undefined; empty: string[]; held: string[] } {
+  const b = boardOf(s);
+  const by = shownBy(s);
+  const hit = [...attackedBy(b, by)];
+  const named = (held: boolean) =>
+    sorted(hit.filter((i) => (b.piece[i] !== undefined) === held).map((i) => nameOf(b, i)));
+  return { by, empty: named(false), held: named(true) };
+}
+
+function describeRu(s: ChessScene, tongue: Tongue): string {
+  return sayRu(s, tongue, {
+    pieces: groupsOf(s.pieces ?? []),
+    goal: groupsOf(s.goal ?? []),
+    off: sorted(s.off ?? []),
+    blocked: sorted(s.blocked ?? []),
+    ...(s.attacked ? { hits: hitsOf(s) } : {}),
+    beside: layoutOf(s).sideBySide,
+  });
 }
 
 /** orList says a list with "or" before the last: "a rook, a bishop or a queen". */
@@ -430,7 +459,6 @@ function describe(s: ChessScene): string {
   const out = [
     `A board of ${s.rows} rows and ${s.cols} columns, ${sayShading(s)}. Its columns are lettered a ${s.cols === 2 ? "and" : "to"} ${last} from the left, and its rows numbered 1 ${s.rows === 2 ? "and" : "to"} ${s.rows} from the bottom; a cell is named by its column and its row, as b3.`,
   ];
-  const sorted = (names: readonly string[]) => [...names].sort((a, b) => byCell(a, b));
   if (s.off)
     out.push(
       `${capital(cellWords(sorted(s.off)))} ${s.off.length === 1 ? "is" : "are"} cut out of the board.`,
@@ -444,21 +472,17 @@ function describe(s: ChessScene): string {
   else out.push(`On the board ${pieces.length === 1 ? "stands" : "stand"} ${sayPieces(pieces)}.`);
   out.push(...rulesOf(s));
   if (s.attacked) {
-    const b = boardOf(s);
-    const by = shownBy(s);
+    const { by, empty, held } = hitsOf(s);
     const who = by ? `the ${by} pieces` : "the pieces";
-    const hit = [...attackedBy(b, by)];
-    const empty = hit.filter((i) => b.piece[i] === undefined).map((i) => nameOf(b, i));
-    const held = hit.filter((i) => b.piece[i] !== undefined).map((i) => nameOf(b, i));
     out.push(
       empty.length === 0
         ? `No empty cell is attacked by ${who}.`
-        : `A red dot marks each empty cell ${who} attack: ${listOf(sorted(empty))}.`,
+        : `A red dot marks each empty cell ${who} attack: ${listOf(empty)}.`,
     );
     out.push(
       held.length === 0
         ? `No piece is attacked by ${who}.`
-        : `A red frame marks each piece ${who} attack: the ${held.length === 1 ? "piece" : "pieces"} on ${listOf(sorted(held))}.`,
+        : `A red frame marks each piece ${who} attack: the ${held.length === 1 ? "piece" : "pieces"} on ${listOf(held)}.`,
     );
   }
   if (s.marks)
@@ -539,7 +563,7 @@ function edges(pen: Pen, p: Place): void {
 
 function drawCells(pen: Pen, p: Place): void {
   const { s, b, cell } = p;
-  const label = { size: 14, weight: 600, fill: colors.blue.dark };
+  const label = { size: pen.tongue.phone ? 17 : 14, weight: 600, fill: colors.blue.dark };
   for (let r = 1; r <= s.rows; r++)
     pen.text(p.x - gutter / 2, p.y + (s.rows - r + 0.5) * cell, String(r), label);
   for (let c = 1; c <= s.cols; c++)
@@ -573,7 +597,7 @@ function drawMarks(pen: Pen, p: Place): void {
     const [c, r] = cellAt(m.at, p.s.rows, p.s.cols)!;
     const at = centre(p, indexOf(b, c, r));
     pen.add('<g class="mark">');
-    pen.text(at.x, at.y, m.label, { size, weight: 700, fill: colors.blue.dark });
+    pen.text(at.x, at.y, labelOf(pen.tongue, m), { size, weight: 700, fill: colors.blue.dark });
     pen.add("</g>");
   }
 }
@@ -657,8 +681,9 @@ function drawScene(s: ChessScene, pen: Pen): { width: number; height: number } {
   const count = s.goal ? 2 : 1;
   const width = Math.max(l.sideBySide ? 2 * boardWide + boardsGap : boardWide, 180);
   const x0 = margin + (width - (l.sideBySide ? 2 * boardWide + boardsGap : boardWide)) / 2;
-  const boards: [string, readonly Piece[]][] = [["Start", s.pieces ?? []]];
-  if (s.goal) boards.push(["Goal", s.goal]);
+  const titles = pen.tongue.lang === "ru" ? titlesRu : { Start: "Start", Goal: "Goal" };
+  const boards: [string, readonly Piece[]][] = [[titles.Start, s.pieces ?? []]];
+  if (s.goal) boards.push([titles.Goal, s.goal]);
   boards.forEach(([title, pieces], k) => {
     const left = x0 + (l.sideBySide ? k * (boardWide + boardsGap) : 0);
     const top = margin + (l.sideBySide ? 0 : k * (boardHigh + (titled ? titleHigh : 0) + 10));
@@ -681,6 +706,7 @@ function drawScene(s: ChessScene, pen: Pen): { width: number; height: number } {
 
 export const chess: Kind = {
   kind: "chess",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "rows",
@@ -701,7 +727,8 @@ export const chess: Kind = {
   draw(scene: Obj, pen: Pen) {
     return drawScene(scene as unknown as ChessScene, pen);
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as ChessScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as ChessScene;
+    return tongue.lang === "ru" ? describeRu(s, tongue) : describe(s);
   },
 };

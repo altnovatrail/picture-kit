@@ -1,4 +1,4 @@
-import type { GroupsScene } from "../kinds/groups.ts";
+import { type GroupsScene, isEmpty } from "../kinds/groups.ts";
 import type { MapScene } from "../kinds/map.ts";
 import {
   int,
@@ -16,13 +16,32 @@ import { choicesOf } from "./choice-scenes.ts";
 import {
   checkClue,
   checkClues,
+  checkTogether,
+  judged,
   keeps,
+  keptOf,
   type NumberClue,
   numbersFrom,
-  numbersKept,
   numbersWith,
+  placesMost,
   type Tried,
+  widest,
 } from "./clues.ts";
+import {
+  checkParts,
+  checkTerms,
+  checkTold,
+  chosen,
+  chosenOfAll,
+  type EnumerateToldGivens,
+  type EnumerateToldQuestion,
+  isTold,
+  lastDigit,
+  lastOfTerms,
+  solveTold,
+  toldMembers,
+  toldTakes,
+} from "./enumerate-asks.ts";
 import { permutations } from "./order.ts";
 import {
   letters,
@@ -35,6 +54,7 @@ import {
   unsolved,
 } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
+import { sumOf } from "./sum-text.ts";
 
 /**
  * A rule of an order of things on a shelf: at and not-at put a thing at an
@@ -46,7 +66,8 @@ export type ShelfRule =
   | { who: string; is: "next-to" | "not-next-to" | "left-of" | "right-of"; of: string };
 
 /**
- * The givens of enumerate, each question's own:
+ * The givens of enumerate, each question's own; those of the questions of EnumerateToldQuestion
+ * are told at EnumerateToldGivens:
  *
  * - `how-many-pairs`: counts, the number in each of two groups, 1 to 100, when
  *   the statement tells them and there is no scene; none when the groups are drawn.
@@ -59,45 +80,59 @@ export type ShelfRule =
  *   to 9900 with eachWay, true when a pair is counted once from each side.
  * - `which-is-missing`: kinds, the things of each kind a way takes one of.
  * - `how-many-orders`: things, the names of the things to order, and rules.
- * - `how-many-picks`: counts, the number in each of two or three groups, 1 to
- *   20, when there is no scene; never, with a scene, one to three pairs of
+ * - `how-many-chosen`: count, how many there are, 2 to 100, size, how many of
+ *   them are chosen, 1 to count, and ordered, true when the order they are
+ *   chosen in tells two ways apart; or parts alone, in their place: two or
+ *   three groups to choose from, each its count and size, as
+ *   `[{"count": 6, "size": 2}, {"count": 4, "size": 1}]`.
+ * - `how-many-picks`: counts, the number in each of two to six groups, 1 to
+ *   100, when there is no scene; never, with a scene, one to three pairs of
  *   things of two different groups that no way takes together.
  * - `how-many-numbers`: digits, the digits of the cards when there is no
- *   scene; places, how many digits a number has, 2 to 4, 2 when it is left
+ *   scene; places, how many digits a number has, 2 to 6, 2 when it is left
  *   out; repeat, true when a digit may stand more than once in a number;
  *   keep, one or two clues (NumberClue) that every number counted keeps.
  *   With no scene digits may be left out, places then given and repeat not:
  *   a number has any digits, each as often as it likes. In the place of
  *   digits, places and repeat, from and to, the first and the last number
- *   tried, each 1 to 10 000, to above from; keep is then one to three clues,
+ *   tried, each 1 to 1 000 000, to above from; keep is then one to three clues,
  *   none of a digit's place, and match may tell how two or three go together:
  *   the numbers counted keep "all" of them, as when it is left out, "any",
- *   at least one, "one", just one, or "none".
+ *   at least one, "one", just one, or "none". With one clue match may be "none"
+ *   alone: the numbers counted are those that do not keep it.
  * - `largest-number`, `smallest-number` and `only-number`: places, how many
- *   digits the number has, 1 to 4, or in its place from and to, as
+ *   digits the number has, 1 to 6, or in its place from and to, as
  *   how-many-numbers takes them; keep, one to five clues (NumberClue) it
  *   keeps, with from and to none of a digit's place.
- * - `which-keeps`: keep, one to three clues (NumberClue).
- * - `last-digit`: factor, 2 to 9, and count, how many times it stands in the
- *   product, 2 to 10 000.
+ * - `which-keeps`: keep, one to three clues (NumberClue), none of a digit's place
+ *   when the options are sums or differences.
+ * - `which-digit`: number, a text of digits with "?" at one place or more, up to
+ *   nine, as "7?32", and keep, one to three clues (NumberClue).
+ * - `last-digit`: factor, 2 to 1000, and count, how many times it stands in the
+ *   product, 2 to 10 000; or in their place terms, two to four such products,
+ *   each its factor and its count, there from 1, and does, "sum" or "product",
+ *   whether they are added or multiplied.
  * - `times-written`: from and to, the first and the last number written, 1
- *   to 10 000, to not below from; digit, 0 to 9, left out for every digit.
+ *   to 1 000 000, to not below from; digit, 0 to 9, left out for every digit.
  * - `ways-to-pay`: coins, the two to four different values of the coins, and
  *   amount, what they pay, each 1 to 10 000.
  */
-export type EnumerateGivens = {
+export type EnumerateGivens = EnumerateToldGivens & {
   counts?: number[];
   never?: [Thing, Thing][];
   from?: string | number;
   via?: string;
   to?: string | number;
   count?: number;
+  size?: number;
+  ordered?: boolean;
+  number?: string;
   eachWay?: boolean;
   kinds?: Thing[][];
   things?: string[];
   rules?: ShelfRule[];
   digits?: number[];
-  places?: number;
+  places?: number | [number, number];
   repeat?: boolean;
   keep?: NumberClue[];
   match?: "all" | "any" | "one" | "none";
@@ -110,7 +145,8 @@ export type EnumerateGivens = {
 
 /**
  * The questions of how many ways there are, each answered by listing every
- * way:
+ * way, or by a count that comes to the same; those of EnumerateToldQuestion
+ * read the statement alone and are told there:
  *
  * - `how-many-pairs`: the ways to take one thing from each of two groups, a
  *   number; it reads the two groups of a scene of groups, each thing once,
@@ -129,17 +165,21 @@ export type EnumerateGivens = {
  *   each of givens.kinds that no group of the scene shows, each group a way,
  *   answered by the letter of the task's picture option that shows it, each
  *   a scene of groups of one group, a way.
- * - `how-many-orders`: the orders of givens.things, at most five, that keep
- *   every rule, a number; it reads no scene.
- * - `how-many-picks`: the ways to take one thing from each of two or three
- *   groups, a hat, a scarf and a bag, a number; it reads every group of a
+ * - `how-many-orders`: the orders of givens.things, at most seven, or ten with no
+ *   rules, that keep every rule, a number; it reads no scene.
+ * - `how-many-chosen`: the ways to choose givens.size of givens.count, a number:
+ *   3 of 10 in 120 ways, or with ordered 720; with givens.parts the ways to
+ *   choose from every part, multiplied: 2 of 6 and 1 of 4 in 60. It reads no
+ *   scene and refuses more than 1 000 000 ways.
+ * - `how-many-picks`: the ways to take one thing from each of two to six
+ *   groups, two to four of them drawn, a hat, a scarf and a bag, a number; it reads every group of a
  *   scene of groups, each thing once, or givens.counts with no scene. With
  *   givens.never a way that holds both things of a pair is not counted. There
- *   are at most 400 ways before that rule. It refuses never with no scene, a
+ *   are at most 10 000 ways before that rule, or 1 000 000 told by counts. It refuses never with no scene, a
  *   thing no group holds, two things of one group, a pair named twice in
  *   either order, and pairs that leave no way.
  * - `how-many-numbers`: the different numbers of givens.places digits that
- *   two to five digit cards make side by side, each card used once in a
+ *   two to ten digit cards make side by side, each card used once in a
  *   number unless givens.repeat, a 0 never first, that keep every clue of
  *   givens.keep, a number, which may be 0; it reads the one group of a scene
  *   of groups, each item a card of one digit, or givens.digits with no scene.
@@ -149,8 +189,10 @@ export type EnumerateGivens = {
  *   digit-sum 4 there are 10 —, and with givens.from and givens.to the
  *   numbers of that range, both ends tried, that keep them as givens.match
  *   says: from 1 to 60, shared by 4 and shared by 6 with nothing left, all 5,
- *   any 20, one 15 and none 40. These two read no scene, and refuse a clue
- *   that every number tried keeps and two that keep the same numbers.
+ *   any 20, one 15 and none 40; from 1000 to 9999, none of the one clue
+ *   different, at least two digits the same, 4464. These two read no scene,
+ *   and refuse a clue that every number tried keeps and two that keep the same
+ *   numbers.
  * - `largest-number` and `smallest-number`: the largest or the smallest of
  *   the numbers of givens.places digits, a 0 never first, or of those from
  *   givens.from to givens.to, that keep every clue of givens.keep, a number:
@@ -167,12 +209,25 @@ export type EnumerateGivens = {
  *   givens.keep, a number: of 215, 241, 342, 413 and 529 only 342 is shared by
  *   3 with nothing left. It reads the numbers from the options, never from the
  *   givens, and no scene; it refuses an option that is no whole number from 1
- *   to 10 000, "it cannot be told" among them, and a clue of a place that a
+ *   to 1 000 000, "it cannot be told" among them, and a clue of a place that a
  *   number of the options has not. It is not proved when two options keep the
- *   clues, and has no answer when none does.
+ *   clues, and has no answer when none does. In the place of numbers the
+ *   options may all be texts of a sum or a difference, two or three whole
+ *   numbers from 1 to 1 000 000 with + or − (U+2212) between them, a space on
+ *   each side of the sign, the digits of a number of five digits or more
+ *   parted by threes with a space: "7200 + 45", "12 600 − 33". The clues are
+ *   tried on what each comes to, worked from the left, and the answer is the
+ *   option as it is written, a text. It then refuses a number among the texts,
+ *   a text that comes to less than 1 or more than 1 000 000 or goes below 0 on
+ *   the way, and a clue of a digit's place.
+ * - `which-digit`: the digit that stands at every "?" of givens.number, one and the
+ *   same, so that the number keeps every clue, a number 0 to 9: 7?32 can be
+ *   shared by 11 with an 8. It reads no scene; a "?" at the front is no 0. It is
+ *   not proved when two digits fit, and has no answer when none does.
  * - `last-digit`: the last digit of the product in which givens.factor stands
- *   givens.count times, a number 0 to 9: of fifty 7s it is 9. It reads no
- *   scene.
+ *   givens.count times, a number 0 to 9: of fifty 7s it is 9; or of the
+ *   products of givens.terms added or multiplied: of 45 twos and 31 threes 9 as
+ *   a sum, 4 as a product. It reads no scene.
  * - `times-written`: how many times givens.digit is written in all the whole
  *   numbers from givens.from to givens.to, both of them written, a number
  *   that holds it twice counted twice; with no digit, how many digits are
@@ -182,24 +237,28 @@ export type EnumerateGivens = {
  *   the order not counted, a number. It reads no scene and refuses an amount
  *   the coins cannot make.
  */
-export type EnumerateQuestion = {
-  ask:
-    | "how-many-pairs"
-    | "how-many-routes"
-    | "how-many-pairs-within"
-    | "group-from-pairs"
-    | "which-is-missing"
-    | "how-many-orders"
-    | "how-many-picks"
-    | "how-many-numbers"
-    | "largest-number"
-    | "smallest-number"
-    | "only-number"
-    | "which-keeps"
-    | "last-digit"
-    | "times-written"
-    | "ways-to-pay";
-};
+export type EnumerateQuestion =
+  | {
+      ask:
+        | "how-many-pairs"
+        | "how-many-routes"
+        | "how-many-pairs-within"
+        | "group-from-pairs"
+        | "which-is-missing"
+        | "how-many-orders"
+        | "how-many-chosen"
+        | "how-many-picks"
+        | "how-many-numbers"
+        | "largest-number"
+        | "smallest-number"
+        | "only-number"
+        | "which-keeps"
+        | "which-digit"
+        | "last-digit"
+        | "times-written"
+        | "ways-to-pay";
+    }
+  | EnumerateToldQuestion;
 
 const members = {
   "how-many-pairs": [],
@@ -208,15 +267,18 @@ const members = {
   "group-from-pairs": [],
   "which-is-missing": [],
   "how-many-orders": [],
+  "how-many-chosen": [],
   "how-many-picks": [],
   "how-many-numbers": [],
   "largest-number": [],
   "smallest-number": [],
   "only-number": [],
   "which-keeps": [],
+  "which-digit": [],
   "last-digit": [],
   "times-written": [],
   "ways-to-pay": [],
+  ...toldMembers,
 } as const;
 
 /** The givens each question takes. */
@@ -227,51 +289,62 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "group-from-pairs": ["pairs", "eachWay"],
   "which-is-missing": ["kinds"],
   "how-many-orders": ["things", "rules"],
+  "how-many-chosen": ["count", "size", "ordered", "parts"],
   "how-many-picks": ["counts", "never"],
   "how-many-numbers": ["digits", "places", "repeat", "from", "to", "keep", "match"],
   "largest-number": ["places", "from", "to", "keep"],
   "smallest-number": ["places", "from", "to", "keep"],
   "only-number": ["places", "from", "to", "keep"],
   "which-keeps": ["keep"],
-  "last-digit": ["factor", "count"],
+  "which-digit": ["number", "keep"],
+  "last-digit": ["factor", "count", "terms", "does"],
   "times-written": ["from", "to", "digit"],
   "ways-to-pay": ["coins", "amount"],
+  ...toldTakes,
 };
 
 /** The scene each question reads: groups or a map, or none. */
-const reading: Record<EnumerateQuestion["ask"], string | undefined> = {
+const reading: Partial<Record<EnumerateQuestion["ask"], string | undefined>> = {
   "how-many-pairs": "groups",
   "how-many-routes": "map",
   "how-many-pairs-within": undefined,
   "group-from-pairs": undefined,
   "which-is-missing": "groups",
   "how-many-orders": undefined,
+  "how-many-chosen": undefined,
   "how-many-picks": "groups",
   "how-many-numbers": "groups",
   "largest-number": undefined,
   "smallest-number": undefined,
   "only-number": undefined,
   "which-keeps": undefined,
+  "which-digit": undefined,
   "last-digit": undefined,
   "times-written": undefined,
   "ways-to-pay": undefined,
 };
 
-/** The most ways how-many-picks counts, before the pairs that never go together. */
-const picksMost = 400;
-/** The most things of one group how-many-picks and how-many-pairs are told of, and of how-many-pairs-within. */
-const pickMost = 20;
+/** The most ways how-many-picks lists of groups drawn, before the pairs that never go together, and the most it counts. */
+const picksMost = largestNumber;
+const waysMost = 1_000_000;
+/** The most groups of how-many-picks told and drawn, and the most things of a group. */
+const pickedMost = 6;
+const drawnMost = 4;
 const pairMost = 100;
-/** The most digit cards, and the most digits of a number they make. */
-const cardsMost = 5;
-const placesMost = 4;
+const cardsMost = 10;
+/** The most digits of a number with a digit to find. */
+const patternMost = 9;
 
 /** How the clues of a range go together, and the most of them. */
 const matchings = ["all", "any", "one", "none"] as const;
 const rangeCluesMost = 3;
 const factorsMost = 10_000;
 
-const orderMost = 5;
+const factorMost = 1000;
+/** The most things to order, with rules, each order of them tried, and with none. */
+const orderMost = 7;
+const counting = ["", "one", "two", "three", "four", "five", "six"] as const;
+const freeOrderMost = 10;
 const shelfRules = ["at", "not-at", "next-to", "not-next-to", "left-of", "right-of"] as const;
 type Scene = GroupsScene | MapScene;
 
@@ -289,8 +362,8 @@ function waysOf(kinds: readonly Thing[][]): Thing[][] {
 }
 
 /**
- * groupThings lists the things of a group, refusing a thing that stands in it twice, and a fence,
- * which hides its things.
+ * groupThings lists the things of a group, refusing a thing that stands in it twice, a fence, which
+ * hides its things, and an empty holder.
  */
 function groupThings(scene: GroupsScene, i: number, problems: Problems, at = ""): Thing[] {
   const out: Thing[] = [];
@@ -298,6 +371,8 @@ function groupThings(scene: GroupsScene, i: number, problems: Problems, at = "")
     problems.push(
       `${at}${at ? "." : ""}groups[${i}].holder: a fence hides what stands behind it; a choice is a thing in sight`,
     );
+  if (isEmpty(scene.groups[i]!))
+    problems.push(`${at}${at ? "." : ""}groups[${i}].items: an empty holder leaves no choice`);
   scene.groups[i]!.items.forEach((item, j) => {
     const path = `${at}${at ? "." : ""}groups[${i}].items[${j}]`;
     if (item.count !== 1)
@@ -369,7 +444,13 @@ function checkMissing(
 
 function checkRules(g: Obj, problems: Problems): void {
   const before = problems.length;
-  const things = list(g.things, "givens.things", problems, 2, orderMost);
+  const things = list(
+    g.things,
+    "givens.things",
+    problems,
+    2,
+    g.rules === undefined ? freeOrderMost : orderMost,
+  );
   things.forEach((t, i) => {
     text(t, `givens.things[${i}]`, problems, 20);
     if (things.indexOf(t) !== i) problems.push(`givens.things[${i}]: ${String(t)} is named twice`);
@@ -412,13 +493,13 @@ function checkPicks(g: Obj, scene: GroupsScene | undefined, problems: Problems):
       problems.push(
         "givens.never: names things of the groups of a scene, and the task has none; counts name no things",
       );
-    sizes = list(g.counts, "givens.counts", problems, 2, 3).map((c, i) =>
-      int(c, `givens.counts[${i}]`, problems, 1, pickMost),
+    sizes = list(g.counts, "givens.counts", problems, 2, pickedMost).map((c, i) =>
+      int(c, `givens.counts[${i}]`, problems, 1, pairMost),
     );
   } else {
     if (g.counts !== undefined) problems.push("givens.counts: the scene draws the groups");
-    if (scene.groups.length < 2 || scene.groups.length > 3)
-      problems.push("groups: how-many-picks reads two or three groups");
+    if (scene.groups.length < 2 || scene.groups.length > drawnMost)
+      problems.push("groups: how-many-picks reads two, three or four groups");
     sizes = scene.groups.map((_, i) => {
       const things = groupThings(scene, i, problems);
       things.forEach((t, j) => {
@@ -430,8 +511,9 @@ function checkPicks(g: Obj, scene: GroupsScene | undefined, problems: Problems):
     });
   }
   const ways = sizes.reduce((a, b) => a * b, 1);
-  if (problems.length === before && ways > picksMost)
-    problems.push(`question.ask: ${ways} ways; how-many-picks counts at most ${picksMost}`);
+  const most = scene ? picksMost : waysMost;
+  if (problems.length === before && ways > most)
+    problems.push(`question.ask: ${ways} ways; how-many-picks counts at most ${most}`);
   if (problems.length === before && g.never !== undefined) checkNever(g.never, all, problems);
 }
 
@@ -481,20 +563,22 @@ function checkRange(g: Obj, beside: readonly string[], most: number, problems: P
     if (g[m] !== undefined)
       problems.push(`givens.${m}: from and to tell the numbers tried; leave it out`);
   const before = problems.length;
-  const from = int(g.from, "givens.from", problems, 1, largestNumber);
-  const to = int(g.to, "givens.to", problems, 1, largestNumber);
+  const from = int(g.from, "givens.from", problems, 1, widest);
+  const to = int(g.to, "givens.to", problems, 1, widest);
   if (problems.length === before && to <= from)
     problems.push(`givens.to: must be above givens.from, ${from}`);
   if (problems.length === before)
     checkClues(g.keep, numbersFrom(from, to), "givens.keep", problems, most);
 }
 
-/** checkMatch reads how the clues of a range go together, which one clue alone does not. */
+/** checkMatch reads how the clues of a range go together; of one clue alone it can tell only that no number keeps it. */
 function checkMatch(g: Obj, problems: Problems): void {
   if (g.match === undefined) return;
   oneOf(g.match, matchings, "givens.match", problems);
-  if (Array.isArray(g.keep) && g.keep.length < 2)
-    problems.push("givens.match: tells how two or three clues go together, and there is one");
+  if (Array.isArray(g.keep) && g.keep.length < 2 && g.match !== "none")
+    problems.push(
+      'givens.match: tells how two or three clues go together, and there is one; with one, only "none", the numbers that do not keep it',
+    );
 }
 
 /** checkAnyDigits reads how-many-numbers told neither cards nor digits: every number of so many digits. */
@@ -509,20 +593,99 @@ function checkAnyDigits(g: Obj, problems: Problems): void {
     checkClues(g.keep, numbersWith(places), "givens.keep", problems, 2);
 }
 
+/** checkSums reads the options of which-keeps written as sums, and clues of what they come to. */
+function checkSums(g: Obj, options: Offered["options"], problems: Problems): void {
+  const before = problems.length;
+  const sums = options.map((o, i) => {
+    const sum = "text" in o ? sumOf(o.text) : undefined;
+    if (sum === undefined)
+      problems.push(
+        `options[${i}]: options[0] is a text, so each is a sum or a difference of two or three numbers up to ${widest}, never below 0 on the way, as "7200 + 45" or "12 600 − 33"`,
+      );
+    else if (sum < 1 || sum > widest)
+      problems.push(`options[${i}]: comes to ${sum}, and must come to 1 to ${widest}`);
+    return sum ?? 0;
+  });
+  if (problems.length > before) return;
+  list(g.keep, "givens.keep", problems, 1, rangeCluesMost).forEach((c, i) => {
+    if (isObj(c) && "place" in c)
+      problems.push(
+        `givens.keep[${i}]: a clue of a digit's place is asked of options that are numbers, not sums`,
+      );
+    else checkClue(c, undefined, `givens.keep[${i}]`, problems);
+  });
+  if (problems.length === before)
+    checkTogether(g.keep as NumberClue[], { most: Math.max(...sums) }, "givens.keep", problems);
+}
+
 /** checkWhich reads which-keeps: the numbers of the options, and clues each of them can be asked. */
 function checkWhich(g: Obj, offered: Offered | undefined, problems: Problems): void {
   const before = problems.length;
   const options = offered?.options ?? [];
+  if (options.length >= 2 && "text" in options[0]!) {
+    checkSums(g, options, problems);
+    return;
+  }
   if (options.length < 2)
     problems.push("options: which-keeps reads the task's options, two numbers or more");
   const numbers = options.map((o, i) =>
-    int("number" in o ? o.number : undefined, `options[${i}]`, problems, 1, largestNumber),
+    int("number" in o ? o.number : undefined, `options[${i}]`, problems, 1, widest),
   );
   const shortest = Math.min(placesMost, ...numbers.map((n) => String(n).length));
   if (problems.length > before) return;
   list(g.keep, "givens.keep", problems, 1, rangeCluesMost).forEach((c, i) => {
     checkClue(c, shortest, `givens.keep[${i}]`, problems);
   });
+  if (problems.length === before)
+    checkTogether(g.keep as NumberClue[], { most: Math.max(...numbers) }, "givens.keep", problems);
+}
+
+/** checkPattern reads which-digit: a number with a digit to find, and clues it can be asked. */
+function checkPattern(g: Obj, problems: Problems): void {
+  const before = problems.length;
+  const { number } = g;
+  if (
+    typeof number !== "string" ||
+    !/^[1-9?][\d?]*$/.test(number) ||
+    !number.includes("?") ||
+    number.length < 2 ||
+    number.length > patternMost
+  ) {
+    problems.push(
+      `givens.number: must be 2 to ${patternMost} digits, "?" for the one to find, as "7?32", no 0 first`,
+    );
+    return;
+  }
+  list(g.keep, "givens.keep", problems, 1, rangeCluesMost).forEach((c, i) => {
+    checkClue(c, Math.min(placesMost, number.length), `givens.keep[${i}]`, problems);
+  });
+  const most = 10 ** number.length - 1;
+  if (problems.length === before)
+    checkTogether(g.keep as NumberClue[], { most }, "givens.keep", problems);
+}
+
+/** patternDigits are the digits that make the number with a digit to find keep every clue. */
+function patternDigits(number: string, clues: readonly NumberClue[]): number[] {
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(
+    (d) =>
+      !(d === 0 && number.startsWith("?")) &&
+      clues.every((c) => keeps(c, Number(number.replaceAll("?", String(d))))),
+  );
+}
+
+function checkChosen(g: Obj, problems: Problems): void {
+  if (g.parts !== undefined) {
+    checkParts(g, problems);
+    return;
+  }
+  const before = problems.length;
+  const count = int(g.count, "givens.count", problems, 2, pairMost);
+  const size = int(g.size, "givens.size", problems, 1, pairMost);
+  flagOf(g.ordered, "givens.ordered", problems);
+  if (problems.length > before) return;
+  if (size > count) problems.push(`givens.size: ${size} cannot be chosen of ${count}`);
+  else if (chosen(count, size, g.ordered === true) > waysMost)
+    problems.push(`givens.size: more than ${waysMost} ways; choose fewer, or of fewer`);
 }
 
 function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems): void {
@@ -545,12 +708,20 @@ function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems
   if (g.keep !== undefined)
     list(g.keep, "givens.keep", problems, 1, 2).forEach((c, i) => {
       checkClue(c, size, `givens.keep[${i}]`, problems);
+      if (g.repeat !== true && isObj(c) && "neighbours" in c)
+        problems.push(
+          `givens.keep[${i}]: cards each used once never put two alike side by side, so it tells nothing`,
+        );
     });
+  if (g.keep !== undefined && problems.length === before)
+    checkTogether(g.keep as NumberClue[], { places: size }, "givens.keep", problems);
   const enough = (cards: number) => {
     const places = (g.places ?? 2) as number;
+    if (problems.length === before && g.keep !== undefined)
+      judged(ofCards(digits, g), g.keep as NumberClue[], "givens.keep", problems);
     if (cards >= 2 && places > cards && places <= placesMost && g.repeat !== true)
       problems.push(
-        `givens.places: ${cards === 2 ? "two" : "three"} cards make no number of ${places === 3 ? "three" : "four"} digits; givens.repeat lets a digit stand again`,
+        `givens.places: ${counting[cards]} cards make no number of ${counting[places]} digits; givens.repeat lets a digit stand again`,
       );
   };
   const digits: number[] = [];
@@ -572,7 +743,7 @@ function checkNumbers(g: Obj, scene: GroupsScene | undefined, problems: Problems
   }
   const items = scene.groups[0]!.items;
   if (items.length < 2 || items.length > cardsMost)
-    problems.push("groups[0].items: how-many-numbers reads two to five cards");
+    problems.push("groups[0].items: how-many-numbers reads two to ten cards");
   items.forEach((item, j) => {
     const path = `groups[0].items[${j}]`;
     const t = item.thing;
@@ -599,8 +770,8 @@ function checkClued(g: Obj, problems: Problems): void {
 
 function checkWritten(g: Obj, problems: Problems): void {
   const before = problems.length;
-  const from = int(g.from, "givens.from", problems, 1, largestNumber);
-  const to = int(g.to, "givens.to", problems, 1, largestNumber);
+  const from = int(g.from, "givens.from", problems, 1, widest);
+  const to = int(g.to, "givens.to", problems, 1, widest);
   if (problems.length === before && to < from)
     problems.push(`givens.to: ${to} is below givens.from, ${from}`);
   if (g.digit !== undefined) int(g.digit, "givens.digit", problems, 0, 9);
@@ -629,12 +800,30 @@ function waysToPay(coins: readonly number[], amount: number): number {
   return ways[amount]!;
 }
 
+/**
+ * writtenUpTo counts a digit in the whole numbers from 1 to n, place by place: the numbers with the
+ * digit at a place are those of every full round of the digits before it, and what the last, broken
+ * round holds. A 0 at the front is not written, so its rounds begin one later.
+ */
+function writtenUpTo(n: number, digit: number): number {
+  let found = 0;
+  for (let unit = 1; unit <= n; unit *= 10) {
+    const rounds = Math.floor(n / (10 * unit)) - (digit === 0 ? 1 : 0);
+    const last = (n % (10 * unit)) - digit * unit + 1;
+    if (rounds >= 0) found += rounds * unit + Math.min(unit, Math.max(0, last));
+  }
+  return found;
+}
+
+/** ofCards are the numbers of the places asked that the digits of cards make. */
+function ofCards(of: readonly number[], { places, repeat }: Obj | EnumerateGivens): Tried {
+  return { ...numbersWith((places ?? 2) as number), cards: { of, repeat: repeat === true } };
+}
+
 /** timesWritten counts a digit, or every digit, in the whole numbers from one to another. */
 function timesWritten(from: number, to: number, digit: number | undefined): number {
-  let found = 0;
-  for (let n = from; n <= to; n++)
-    for (const d of String(n)) if (digit === undefined || Number(d) === digit) found++;
-  return found;
+  const digits = digit === undefined ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [digit];
+  return digits.reduce((sum, d) => sum + writtenUpTo(to, d) - writtenUpTo(from - 1, d), 0);
 }
 
 /** digitsOf are the digits of the cards, drawn or told. */
@@ -643,12 +832,14 @@ function digitsOf(scene: GroupsScene | undefined, g: EnumerateGivens): number[] 
   return scene.groups[0]!.items.map((item) => Number((item.thing as { card: string }).card));
 }
 
-/** triedOf are the numbers a question tries: those of its range, or all of so many digits. */
+/** triedOf are the numbers a question reads: those of its range, or all of so many digits. */
 function triedOf(g: EnumerateGivens): Tried {
-  return inRange(g) ? numbersFrom(g.from as number, g.to as number) : numbersWith(g.places!);
+  return inRange(g)
+    ? numbersFrom(g.from as number, g.to as number)
+    : numbersWith(g.places as number);
 }
 
-/** matched counts the numbers tried that keep the clues as match says. */
+/** matched counts the numbers read that keep the clues as match says. */
 function matched(
   tried: Tried,
   clues: readonly NumberClue[],
@@ -660,37 +851,12 @@ function matched(
     one: (kept: number) => kept === 1,
     none: (kept: number) => kept === 0,
   }[match];
-  return tried.numbers.filter((n) => fits(clues.filter((c) => keeps(c, n)).length)).length;
-}
-
-/** lastDigit is the last digit of a product of so many equal factors, multiplied one at a time. */
-function lastDigit(factor: number, count: number): number {
-  let last = 1;
-  for (let i = 0; i < count; i++) last = (last * factor) % 10;
-  return last;
+  return keptOf(tried, clues, (kept) => fits(kept.filter(Boolean).length)).count;
 }
 
 /** pairsOf counts the pairs a group makes, each once, or once from each side. */
 const pairsOf = (n: number, eachWay: boolean | undefined) =>
   eachWay ? n * (n - 1) : (n * (n - 1)) / 2;
-
-/**
- * numbersOf counts the numbers of so many places the digits, all different, make that keep every
- * clue.
- */
-function numbersOf(
-  digits: readonly number[],
-  places: number,
-  repeat: boolean,
-  clues: readonly NumberClue[],
-): number {
-  let numbers = digits.filter((d) => d !== 0);
-  for (let p = 1; p < places; p++)
-    numbers = numbers.flatMap((n) =>
-      digits.filter((d) => repeat || !String(n).includes(String(d))).map((d) => n * 10 + d),
-    );
-  return numbers.filter((n) => clues.every((c) => keeps(c, n))).length;
-}
 
 function placeOf(scene: MapScene, id: unknown, path: string, problems: Problems): void {
   if (typeof id !== "string" || !scene.places.some((p) => p.id === id))
@@ -719,6 +885,7 @@ function check(
       `scene.kind: ${ask} reads ${wants ? `a scene of ${wants}` : "no scene; the statement tells it all"}`,
     );
   if (problems.length > 0) return problems;
+  if (isTold(read)) checkTold(read, g, problems);
   switch (ask) {
     case "how-many-pairs":
       if (!scene) {
@@ -760,12 +927,24 @@ function check(
       checkWhich(g, offered, problems);
       break;
     case "last-digit":
-      int(g.factor, "givens.factor", problems, 2, 9);
+      if (g.terms !== undefined) {
+        checkTerms(g, problems);
+        break;
+      }
+      if (g.does !== undefined)
+        problems.push("givens.does: tells how givens.terms go together, and there are none");
+      int(g.factor, "givens.factor", problems, 2, factorMost);
       int(g.count, "givens.count", problems, 2, factorsMost);
       break;
     case "which-is-missing":
       if (!scene) sceneless(ask, "the ways shown, a scene of groups", problems);
       else checkMissing(g, scene as GroupsScene, offered, problems);
+      break;
+    case "which-digit":
+      checkPattern(g, problems);
+      break;
+    case "how-many-chosen":
+      checkChosen(g, problems);
       break;
     case "how-many-orders":
       checkRules(g, problems);
@@ -842,6 +1021,7 @@ function solve(
   offered?: Offered,
 ): Proof {
   const g = givens ?? {};
+  if (isTold(question)) return solveTold(question, g);
   switch (question.ask) {
     case "how-many-pairs": {
       if (!scene) return solved({ number: g.counts![0]! * g.counts![1]! }, []);
@@ -865,15 +1045,28 @@ function solve(
     }
     case "which-keeps": {
       const hits = (offered?.options ?? []).filter(
-        (o): o is { number: number } =>
-          "number" in o && g.keep!.every((clue) => keeps(clue, o.number)),
+        (o): o is { number: number } | { text: string } => {
+          const n = "number" in o ? o.number : "text" in o ? sumOf(o.text) : undefined;
+          return n !== undefined && g.keep!.every((clue) => keeps(clue, n));
+        },
       );
       if (hits.length === 1) return solved(hits[0]!, []);
       const why = hits.length === 0 ? "no option keeps" : `${hits.length} options keep`;
       return unsolved(`${why} every clue`, [], hits);
     }
+    case "which-digit": {
+      const digits = patternDigits(g.number!, g.keep!);
+      if (digits.length === 1) return solved({ number: digits[0]! }, []);
+      if (digits.length === 0) return unsolved("no digit makes the number keep every clue", []);
+      return several(digits, `${digits.length} digits fit`, []);
+    }
+    case "how-many-chosen":
+      return solved(
+        { number: g.parts ? chosenOfAll(g.parts) : chosen(g.count!, g.size!, g.ordered === true) },
+        [],
+      );
     case "last-digit":
-      return solved({ number: lastDigit(g.factor!, g.count!) }, []);
+      return solved({ number: g.terms ? lastOfTerms(g) : lastDigit(g.factor!, g.count!) }, []);
     case "which-is-missing": {
       if (!scene) return noScene;
       const groups = scene as GroupsScene;
@@ -903,28 +1096,28 @@ function solve(
       const clues = g.keep ?? [];
       if (!cards && !g.digits)
         return solved({ number: matched(triedOf(g), clues, g.match ?? "all") }, []);
-      const found = numbersOf(digitsOf(cards, g), g.places ?? 2, g.repeat === true, clues);
-      return solved({ number: found }, cards ? itemReads(cards) : []);
+      const found = keptOf(ofCards(digitsOf(cards, g), g), clues);
+      return solved({ number: found.count }, cards ? itemReads(cards) : []);
     }
     case "largest-number":
     case "smallest-number":
     case "only-number": {
       const tried = triedOf(g);
-      const kept = numbersKept(tried, g.keep!);
-      if (kept.length === 0) return unsolved(`no ${tried.one} keeps every clue`, []);
-      if (question.ask === "largest-number") return solved({ number: kept.at(-1)! }, []);
-      if (question.ask === "smallest-number" || kept.length === 1)
-        return solved({ number: kept[0]! }, []);
-      return several(kept, `${kept.length} numbers keep every clue`, []);
+      const { count, low, high } = keptOf(tried, g.keep!);
+      if (count === 0) return unsolved(`no ${tried.one} keeps every clue`, []);
+      if (question.ask === "largest-number") return solved({ number: high }, []);
+      if (question.ask === "smallest-number" || count === 1) return solved({ number: low[0]! }, []);
+      return several(low, `${count} numbers keep every clue`, [], count);
     }
     case "times-written":
       return solved({ number: timesWritten(g.from as number, g.to as number, g.digit) }, []);
     case "ways-to-pay":
       return solved({ number: waysToPay(g.coins!, g.amount!) }, []);
     case "how-many-orders": {
+      if (!g.rules) return solved({ number: chosen(g.things!.length, g.things!.length, true) }, []);
       let ways = 0;
       for (const order of permutations(g.things!))
-        if ((g.rules ?? []).every((r) => keepsRule(order, r))) ways++;
+        if (g.rules.every((r) => keepsRule(order, r))) ways++;
       return solved({ number: ways }, []);
     }
   }
@@ -958,11 +1151,12 @@ function facts(scene: Scene): string[] {
 
 /**
  * enumerateSolver lists the ways to choose, to go and to order, and the
- * numbers that keep clues: the questions of EnumerateQuestion. Every way is
- * listed, at most 12 of all that take one thing of each kind and every order
- * of at most five things; a map holds at most 12 places, and every way
- * through them is walked; clues are tried on every number of so many digits,
- * of a range up to 10 000, or of the task's options.
+ * numbers that keep clues or a told sum or product: the questions of
+ * EnumerateQuestion. Every way is listed, at most 12 of all that take one
+ * thing of each kind and every order of at most seven things; a map holds at
+ * most 12 places, and every way through them is walked; clues are tried on
+ * every number up to 10 000, or of the task's options, and judged by the
+ * digits of numbers up to 1 000 000.
  */
 export const enumerateSolver: Solver<Scene, EnumerateQuestion, EnumerateGivens> = {
   name: "enumerate",

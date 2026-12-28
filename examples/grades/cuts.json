@@ -1,48 +1,48 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three cuts across a cake, each pair crossing inside",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three cuts through the centre of a pizza",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the squares a diagonal of a bar passes through",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "see whether every slice of the cake gets a candle",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the strawberries on each quarter of a pancake",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a cut through the hole of a bagel makes two pieces",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "choose the second cut that gives each cherry its own piece",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "find the piece of the cake with no rose",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one cut across the teeth of a comb",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
     "grade": 6,
@@ -85,9 +85,9 @@
     "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the diagonals and the middle line meet at one point",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
     "grade": 6,
@@ -95,14 +95,14 @@
     "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a cut along a grid line and a diagonal of the board",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three cuts across a chocolate bar that never meet",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   },
   {
     "grade": 6,
@@ -110,8 +110,8 @@
     "skills": ["chords-and-cuts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count the pieces that hold exactly one cherry",
-    "skills": ["straight-cuts-and-pieces"]
+    "skills": ["chords-and-cuts"]
   }
 ]

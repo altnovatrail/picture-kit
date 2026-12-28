@@ -20,34 +20,34 @@
     "skills": ["ordering"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "jobs side by side: the least time until dinner",
-    "skills": ["clocks-and-dates"]
+    "skills": ["dates-and-timetables"]
   },
   {
     "grade": 5,
     "why": "two buses every 10 and 15 min: next together",
-    "skills": ["clocks-and-dates"]
+    "skills": ["gcd-lcm"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three busy friends: the earliest hour all are free",
-    "skills": ["clocks-and-dates"]
+    "skills": ["dates-and-timetables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "lessons on a line of time: the most at once",
-    "skills": ["clocks-and-dates"]
+    "skills": ["dates-and-timetables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two workers bake a cake: the least time",
-    "skills": ["clocks-and-dates"]
+    "skills": ["dates-and-timetables"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "shows twice a day: choose sessions to see the most",
-    "skills": ["clocks-and-dates"]
+    "skills": ["dates-and-timetables"]
   },
   {
     "grade": 6,
@@ -95,5 +95,10 @@
     "skills": ["dates-and-timetables"]
   },
   { "grade": 3, "why": "a bus every 35 minutes: the next one, the wait", "skills": ["clocks"] },
-  { "grade": 4, "why": "two boats that leave together at first", "skills": ["remainders"] }
+  { "grade": 4, "why": "two boats that leave together at first", "skills": ["remainders"] },
+  {
+    "grade": 5,
+    "why": "two boats every 10 and 25 minutes: next off together",
+    "skills": ["gcd-lcm"]
+  }
 ]

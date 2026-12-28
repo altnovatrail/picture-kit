@@ -210,5 +210,14 @@
       { "thing": "toy.basketball", "count": 4, "price": "96" }
     ]
   },
-  { "kind": "coins", "groups": [{ "items": [{ "coin": 20 }, { "coin": 10 }, { "coin": 5 }] }] }
+  { "kind": "coins", "groups": [{ "items": [{ "coin": 20 }, { "coin": 10 }, { "coin": 5 }] }] },
+  { "kind": "coins", "groups": [{ "items": [{ "coin": 25 }, { "coin": 10 }, { "coin": 4 }] }] },
+  {
+    "kind": "coins",
+    "goods": [
+      { "thing": "toy.tennis-racket", "price": "70" },
+      { "thing": "toy.basketball", "price": "45" },
+      { "thing": "toy.basketball", "count": 3, "price": "110" }
+    ]
+  }
 ]

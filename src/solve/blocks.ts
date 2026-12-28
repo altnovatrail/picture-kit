@@ -1,4 +1,5 @@
-import { type Block, type BlocksScene, inBox, type Pips } from "../kinds/blocks.ts";
+import { type Block, type BlocksScene, inBox, isCuboids, type Pips } from "../kinds/blocks.ts";
+import type { CuboidsScene } from "../kinds/blocks-cuboids.ts";
 import {
   cellKey,
   pictureOfBlocks,
@@ -12,9 +13,16 @@ import {
   views,
   type Xyz,
 } from "../kinds/blocks-parts.ts";
-import { faces } from "../kinds/cubes.ts";
+import { faces, openFaces } from "../kinds/cubes.ts";
 import { real } from "../kinds/die.ts";
 import { int, type Obj, oneOf, type Problems } from "../read.ts";
+import {
+  type CuboidsGivens,
+  type CuboidsQuestion,
+  checkCuboidsQuestion,
+  cuboidsFacts,
+  solveCuboids,
+} from "./blocks-cuboids.ts";
 import { alike, choicesOf, pick, shows } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
@@ -59,14 +67,21 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * left lets: the free cubes divided by the block's, and the bound of marked
  * cubes, which is exact for a block that is a cube; a search that stops
  * short has no proof.
+ *
+ * A scene of cuboids, measured by the lengths on their edges, is asked by the questions of
+ * CuboidsQuestion.
  */
-export type BlocksQuestion =
+export type BlocksQuestion = RuledQuestion | CuboidsQuestion;
+type RuledQuestion =
   | {
       ask: "volume" | "surface" | "fill-count" | "pips-seen" | "pips-hidden" | "stack-hidden";
     }
   | { ask: "count-painted"; faces: number }
   | { ask: "fit-count"; of: number | string }
   | { ask: "view-count" | "view"; from: View };
+
+/** The givens are those of a scene of cuboids; a scene of blocks takes none. */
+export type BlocksGivens = CuboidsGivens | undefined;
 
 const members = {
   volume: [],
@@ -79,6 +94,8 @@ const members = {
   "pips-seen": [],
   "pips-hidden": [],
   "stack-hidden": [],
+  edge: [],
+  "side-from-painted": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -135,6 +152,12 @@ function checkScene(
   scene: BlocksScene,
   problems: Problems,
 ): void {
+  if (ask === "edge" || ask === "side-from-painted") {
+    problems.push(
+      `scene: ${ask} reads cuboids measured by their edges, and the scene draws blocks`,
+    );
+    return;
+  }
   if ((scene.show ?? "picture") !== "picture")
     problems.push(`show: ${ask} reads the picture of the blocks, not a view`);
   const dice = scene.blocks.filter((b) => b.die).length;
@@ -183,9 +206,10 @@ function checkScene(
 function check(
   question: unknown,
   givens: unknown,
-  scene: BlocksScene | undefined,
+  scene: BlocksScene | CuboidsScene | undefined,
   offered?: Offered,
 ): string[] {
+  if (scene && isCuboids(scene)) return checkCuboidsQuestion(question, givens, scene);
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
@@ -215,21 +239,7 @@ function check(
 
 /** surfaceOf counts the faces of the cubes of side 1 that no other cube touches. */
 function surfaceOf(blocks: readonly Block[]): number {
-  const cells = new Set(blocks.flatMap((b) => unitsOf(b).map((c) => cellKey(c))));
-  let total = 0;
-  for (const key of cells) {
-    const [x, y, z] = key.split(",").map((v) => Number(v)) as Xyz;
-    for (const [dx, dy, dz] of [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
-      [0, 0, 1],
-      [0, 0, -1],
-    ] as const)
-      if (!cells.has(`${x + dx},${y + dy},${z + dz}`)) total++;
-  }
-  return total;
+  return openFaces(blocks.flatMap((b) => unitsOf(b))).reduce((sum, v) => sum + v, 0);
 }
 
 /** paintedOn counts how many painted faces each cube of side 1 of a painted block has. */
@@ -344,7 +354,7 @@ function fitIn(box: Xyz, taken: ReadonlySet<string>, size: Xyz): number | undefi
   return best;
 }
 
-function solveBox(scene: BlocksScene, question: BlocksQuestion, reads: string[]): Proof {
+function solveBox(scene: BlocksScene, question: RuledQuestion, reads: string[]): Proof {
   const box = scene.box!;
   if (question.ask === "fill-count") {
     const filled = scene.blocks.reduce((sum, b) => sum + unitsOf(b).length, 0);
@@ -361,12 +371,14 @@ function solveBox(scene: BlocksScene, question: BlocksQuestion, reads: string[])
 }
 
 function solve(
-  scene: BlocksScene | undefined,
-  question: BlocksQuestion,
-  _givens?: unknown,
+  scene: BlocksScene | CuboidsScene | undefined,
+  asked: BlocksQuestion,
+  givens?: BlocksGivens,
   offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
+  if (isCuboids(scene)) return solveCuboids(scene, asked as CuboidsQuestion, givens);
+  const question = asked as RuledQuestion;
   const reads = facts(scene);
   const ask = question.ask;
   if (ask === "fill-count" || ask === "fit-count") return solveBox(scene, question, reads);
@@ -400,7 +412,8 @@ function solve(
   );
 }
 
-function facts(scene: BlocksScene): string[] {
+function facts(scene: BlocksScene | CuboidsScene): string[] {
+  if (isCuboids(scene)) return cuboidsFacts(scene);
   return [
     ...scene.blocks.map((_, i) => `blocks[${i}]`),
     ...(scene.box ? ["box"] : []),
@@ -409,7 +422,7 @@ function facts(scene: BlocksScene): string[] {
 }
 
 /** blocksSolver answers the questions of BlocksQuestion about cuboid blocks. */
-export const blocksSolver: Solver<BlocksScene, BlocksQuestion, Record<string, never>> = {
+export const blocksSolver: Solver<BlocksScene | CuboidsScene, BlocksQuestion, BlocksGivens> = {
   name: "blocks",
   kinds: ["blocks"],
   questions: Object.keys(members),

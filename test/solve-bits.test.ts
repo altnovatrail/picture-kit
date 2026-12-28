@@ -107,6 +107,30 @@ const tasks: [number, object, Value, Option[]][] = [
     number(8650),
     numbers(8653, 8635, 8530, 6850),
   ],
+  [
+    37,
+    { ask: "largest-left", strike: 4, keep: [{ parity: "even" }] },
+    number(8392),
+    numbers(8395, 9832, 8932, 7892),
+  ],
+  [38, { ask: "smallest-left", strike: 3 }, number(2013), numbers(1234, 2014, 143, 1023)],
+  [
+    39,
+    { ask: "form", to: "largest", digits: 4, keep: [{ leaves: { by: 36, left: 0 } }] },
+    number(8712),
+    numbers(8742, 8721, 8172, 7812),
+  ],
+  [
+    40,
+    {
+      ask: "form",
+      to: "largest",
+      digits: 4,
+      keep: [{ leaves: { by: 8, left: 0 } }, { leaves: { by: 3, left: 0 } }],
+    },
+    number(6312),
+    numbers(6321, 3216, 6132, 1632),
+  ],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
@@ -277,8 +301,8 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, problem, givens] of cases) refuses(scene, question, problem, givens);
 });
 
-test("a task with no scene is refused, for every question reads the places", () => {
-  for (const a of bitsSolver.questions)
+test("a task with no scene is refused, for every question but one reads the places", () => {
+  for (const a of bitsSolver.questions.filter((q) => q !== "fewest-weights-to"))
     assert.ok(
       bitsSolver
         .check({ ask: a }, undefined, undefined)
@@ -509,4 +533,115 @@ test("largest-left is refused cards that are no digits, and a strike that leaves
     "question.ask: largest-left reads digit cards, and the scene shows lamps",
   );
   refuses(digits(3, 8, 1), left(1), "givens.keep: not a member", { keep: [] });
+});
+
+const weights = (...values: number[]) => ({
+  kind: "bits",
+  look: "weights",
+  places: values.map((value) => ({ value })),
+});
+
+test("first-not finds the smallest mass the weights cannot weigh, reading every weight", () => {
+  const both = { ask: "first-not", pans: "both" };
+  const one = { ask: "first-not", pans: "one" };
+  const proof = ask(weights(1, 3, 10), both);
+  assert.deepEqual(proof, {
+    proved: true,
+    answer: { number: 5 },
+    reads: ["places[0]", "places[1]", "places[2]"],
+  });
+  assert.deepEqual(answer(weights(1, 4, 9), both), number(2));
+  assert.deepEqual(answer(weights(1, 3, 8, 24), both), number(37));
+  assert.deepEqual(answer(weights(2, 3), both), number(4));
+  assert.deepEqual(answer(weights(2, 3), one), number(1));
+  assert.deepEqual(answer(weights(1, 2, 4), one), number(8));
+  assert.deepEqual(answer(weights(1, 3, 9, 27), { ask: "first-not" }), number(41));
+});
+
+test("first-not agrees with laying every weight on every pan", () => {
+  for (const values of [
+    [1, 1],
+    [1, 3, 7],
+    [2, 5, 6],
+    [1, 2, 6, 20],
+    [1, 3, 9, 26, 80, 200],
+  ])
+    for (const pans of ["one", "both"]) {
+      const sides = pans === "one" ? [0, 1] : [-1, 0, 1];
+      const made = (mass: number, from = 0): boolean =>
+        from === values.length
+          ? mass === 0
+          : sides.some((side) => made(mass - side * values[from]!, from + 1));
+      let least = 1;
+      while (made(least)) least++;
+      assert.deepEqual(answer(weights(...values), { ask: "first-not", pans }), number(least));
+    }
+});
+
+test("first-not is refused a thing or a weight on the pans, and places that are no weights", () => {
+  refuses(
+    gallery[9],
+    { ask: "first-not" },
+    "question.ask: first-not reads weights, and the scene shows cards",
+  );
+  refuses(
+    weights(1, 3),
+    { ask: "first-not", pans: "three" },
+    "question.pans: must be one of one, both",
+  );
+  refuses(
+    gallery[8],
+    { ask: "first-not" },
+    "question.ask: first-not asks what the weights can weigh, so nothing stands on the pans",
+  );
+});
+
+test("fewest-weights-to is the fewest weights that weigh every mass up to one", () => {
+  const fewest = (to: number, pans?: string) => {
+    const proof = prove(
+      "bits",
+      undefined,
+      { ask: "fewest-weights-to", ...(pans && { pans }) },
+      { to },
+    );
+    return proof.proved ? (proof.answer as { number: number }).number : proof.why;
+  };
+  assert.deepEqual([fewest(40, "both"), fewest(40, "one")], [4, 6]);
+  assert.deepEqual([fewest(41), fewest(63, "one"), fewest(64, "one")], [5, 6, 7]);
+  assert.deepEqual([fewest(13, "both"), fewest(13, "one")], [3, 4]);
+  assert.deepEqual([fewest(2, "both"), fewest(10000, "both"), fewest(10000, "one")], [2, 10, 14]);
+  // Up to three weights chosen in every way: none fewer than the answer reaches the mass.
+  const reach = { one: [0, 0, 0, 0], both: [0, 0, 0, 0] };
+  for (const pans of ["one", "both"] as const)
+    for (let a = 1; a <= 14; a++)
+      for (let b = 0; b <= 14; b++)
+        for (let c = 0; c <= 14; c++) {
+          const values = [a, b, c].filter((v) => v > 0);
+          const proof = prove("bits", weights(...values, ...(values.length < 2 ? [a] : [])), {
+            ask: "first-not",
+            pans,
+          });
+          if (values.length < 2 || !proof.proved) continue;
+          const to = (proof.answer as { number: number }).number - 1;
+          reach[pans][values.length] = Math.max(reach[pans][values.length]!, to);
+        }
+  assert.deepEqual(reach, { one: [0, 0, 3, 7], both: [0, 0, 4, 13] });
+  for (const pans of ["one", "both"] as const)
+    for (const k of [2, 3]) {
+      assert.equal(fewest(reach[pans][k]!, pans), k);
+      assert.equal(fewest(reach[pans][k]! + 1, pans), k + 1);
+    }
+  refuses(
+    weights(1, 3),
+    { ask: "fewest-weights-to" },
+    "scene: fewest-weights-to asks of weights chosen freely; it takes no scene",
+    { to: 4 },
+  );
+  refuses(undefined, { ask: "fewest-weights-to" }, 'givens: must be an object, as {"to": 40}');
+  refuses(
+    undefined,
+    { ask: "fewest-weights-to", pans: "both" },
+    "givens.to: must be from 2 to 10000",
+    { to: 1 },
+  );
 });

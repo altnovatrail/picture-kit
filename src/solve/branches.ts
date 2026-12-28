@@ -1,8 +1,9 @@
 import type { BranchesScene, TreeNode } from "../kinds/branches.ts";
 import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { checkThing, type Thing } from "../things.ts";
+import { bounds, productsOf, readNumbers } from "./branches-numbers.ts";
 import { type Offered, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
-import { askOf, sceneless } from "./question.ts";
+import { askOf, noGivens, sceneless } from "./question.ts";
 import {
   checkSaidTest,
   fits,
@@ -19,6 +20,7 @@ export type Sorted = Thing | number;
  * The givens of a tree of questions: tests, the test of each question box by
  * its label, `leaves` with `left` 0 alone, and for which-question of each option
  * too; for count-at, sort, the things the statement sends down the tree.
+ * tree-number takes none.
  */
 export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[] };
 
@@ -35,16 +37,35 @@ export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[]
  * - `which-question`: which test, put in the one "?" box, sends every thing
  *   under an end box to that box: the text of the one option that does, each
  *   option a label of givens.tests.
+ *
+ * And a question of a tree of products, in which each number is the product
+ * of the numbers just under it, as the statement says:
+ *
+ * - `tree-number`: the number at the one node with `ask`, from 1 to 10 000.
+ *   A label of digits, 1 to 10 000, is that number; a label of one capital
+ *   letter is a number to find, the same letter the same number. It reads
+ *   every node and works up and down until nothing new follows: 504 over 12,
+ *   itself over 3 and 4, and over A, itself over "?" and 6, gives 7. Refused:
+ *   a node with one node under it, a thing, a label on a line, a bracket, any
+ *   other label, no "?" or two, numbers that disagree, so that no whole
+ *   numbers from 1 to 10 000 fill the tree. A "?" that does not follow has no
+ *   proof; neither has a tree whose other letters stay open and whose filling
+ *   a look at 100 000 numbers does not find.
  */
 export type BranchesQuestion =
-  { ask: "goes-to"; thing: Sorted } | { ask: "count-at"; box: string } | { ask: "which-question" };
+  | { ask: "goes-to"; thing: Sorted }
+  | { ask: "count-at"; box: string }
+  | { ask: "which-question" }
+  | { ask: "tree-number" };
 
 const members = {
   "goes-to": ["thing"],
   "count-at": ["box"],
   "which-question": [],
+  "tree-number": [],
 } as const;
-type Ask = keyof typeof members;
+/** The questions of a tree of questions. */
+type Ask = Exclude<keyof typeof members, "tree-number">;
 
 const takes: Record<Ask, readonly string[]> = {
   "goes-to": ["tests"],
@@ -210,7 +231,17 @@ function check(
   if (!read) return problems;
   const { q, ask } = read;
   if (!scene) {
-    sceneless(ask, "a tree of questions, a scene of branches", problems);
+    const tree = ask === "tree-number" ? "a tree of products" : "a tree of questions";
+    sceneless(ask, `${tree}, a scene of branches`, problems);
+    return problems;
+  }
+  if (ask === "tree-number") {
+    noGivens(givens, problems);
+    const tree = productsOf(scene, problems);
+    if (problems.length === 0 && readNumbers(tree).filled === false)
+      problems.push(
+        "root: the numbers shown disagree: no whole numbers from 1 to 10000 make each the product of those just under it",
+      );
     return problems;
   }
   if (!isObj(givens)) {
@@ -231,6 +262,12 @@ function solve(
 ): Proof {
   if (!scene) return unsolved("the solver reads a scene, and there is none", []);
   const reads = facts(scene);
+  if (question.ask === "tree-number") {
+    const { asked, filled } = readNumbers(productsOf(scene, []));
+    if (asked === undefined) return unsolved('the numbers shown do not fix the "?"', reads);
+    if (filled) return solved({ number: asked }, reads);
+    return unsolved(`the look for the other numbers stops at ${bounds.tries}`, reads);
+  }
   const r = readTree(question.ask, question as unknown as Obj, givens as Obj, scene, offered, [])!;
   if (question.ask === "goes-to") {
     const v = sortOf(question.thing, "", []) as Sortable;
@@ -274,7 +311,10 @@ function facts(scene: BranchesScene): string[] {
   return out;
 }
 
-/** branchesSolver sorts shapes and numbers down a tree of questions: the questions of BranchesQuestion. */
+/**
+ * branchesSolver sorts shapes and numbers down a tree of questions and finds a number of a tree of
+ * products: the questions of BranchesQuestion.
+ */
 export const branchesSolver: Solver<BranchesScene, BranchesQuestion, BranchesGivens> = {
   name: "branches",
   kinds: ["branches"],

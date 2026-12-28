@@ -87,9 +87,14 @@ export function unsolved(why: string, reads: string[], candidates: Value[] = [])
  * smallest first: at most the ten smallest are its candidates, and why names
  * them and says how many more there are.
  */
-export function several(numbers: readonly number[], why: string, reads: string[]): Proof {
+export function several(
+  numbers: readonly number[],
+  why: string,
+  reads: string[],
+  count = numbers.length,
+): Proof {
   const named = numbers.slice(0, 10);
-  const more = numbers.length - named.length;
+  const more = count - named.length;
   return unsolved(
     `${why}: ${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`,
     reads,

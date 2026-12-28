@@ -35,16 +35,20 @@
     "why": "the 8, 5 and 3 pouring puzzle, steps ahead",
     "skills": ["jugs-tanks-and-volume"]
   },
-  { "grade": 5, "why": "tap, sink and two vessels, tracking amounts", "skills": ["jugs-and-taps"] },
+  {
+    "grade": 6,
+    "why": "tap, sink and two vessels, tracking amounts",
+    "skills": ["jugs-tanks-and-volume"]
+  },
   {
     "grade": 2,
     "why": "how much more fills each jug, reading marks",
     "skills": ["compare-groups"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "marks every 20 litres, buckets of 15 to divide",
-    "skills": ["jugs-and-taps"]
+    "skills": ["jugs-tanks-and-volume"]
   },
   {
     "grade": 3,
@@ -77,20 +81,24 @@
     "skills": ["pouring"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a tap and a sink: fewest pours to measure 2 litres",
-    "skills": ["jugs-and-taps"]
+    "skills": ["jugs-tanks-and-volume"]
   },
-  { "grade": 5, "why": "working back from the last row to the first", "skills": ["jugs-and-taps"] },
   {
-    "grade": 5,
+    "grade": 6,
+    "why": "working back from the last row to the first",
+    "skills": ["jugs-tanks-and-volume"]
+  },
+  {
+    "grade": 6,
     "why": "share twelve litres in halves with jugs of 8 and 5",
-    "skills": ["jugs-and-taps"]
+    "skills": ["jugs-tanks-and-volume"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two jugfuls overfill the bucket by 2 l: the jug's size",
-    "skills": ["jugs-and-taps"]
+    "skills": ["jugs-tanks-and-volume"]
   },
   {
     "grade": 6,

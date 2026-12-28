@@ -3,35 +3,35 @@
   { "grade": 2, "why": "shadows of a cylinder from above and the side", "skills": ["views"] },
   { "grade": 2, "why": "which solid casts a rectangular shadow", "skills": ["views"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "matching a tower to its view from above",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["buildings-and-surfaces"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "counting edges and vertices of a hexagonal prism",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["solids-and-sections"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "comparing faces and edges of a pyramid and a prism",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["solids-and-sections"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "front, top and side views of a cuboid",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["buildings-and-surfaces"]
   },
   { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["views"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "the view from the back of three towers",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["buildings-and-surfaces"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "views of a house, finding the one that is not",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["buildings-and-surfaces"]
   },
   {
     "grade": 6,

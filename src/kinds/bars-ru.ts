@@ -10,6 +10,7 @@ import {
   type BarsScene,
   type Brace,
   isAsk,
+  isAskShare,
   type Move,
   type Panel,
   panelOf,
@@ -24,7 +25,7 @@ export type ToldBar = { color?: ColorName; parts: readonly BarPart[] };
 
 /** How bars.ts writes a label in the scene's unit, and what it tells of a bar. */
 export type Told = {
-  label: (l: BarLabel) => string;
+  label: (l: BarLabel, of?: string) => string;
   bar: (w: Which, i: number) => ToldBar;
 };
 
@@ -63,7 +64,12 @@ function nth(k: number, form: Case): string {
 
 /** say words a scene in Russian. */
 export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
-  const said = (l: BarLabel) => (isAsk(l) ? "знак вопроса" : told.label(l));
+  const said = (l: BarLabel, of?: string): string => {
+    if (isAsk(l)) return "знак вопроса";
+    if (!isAskShare(l)) return told.label(l, of);
+    const from = of === undefined ? "" : ` от полоски «${tongue.own(of)}»`;
+    return `знак вопроса вместо числа процентов${from}`;
+  };
 
   /** barName names a bar: "полоска «Энн»", or by its place, "вторая полоска", or alone, "полоска". */
   const barName = (p: Panel, i: number, form: Case): string => {
@@ -88,9 +94,9 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
         ? p.units === undefined
           ? " без подписи"
           : ""
-        : isAsk(p.label)
-          ? " со знаком вопроса"
-          : ` с подписью ${said(p.label)}`;
+        : isAsk(p.label) || isAskShare(p.label)
+          ? ` со ${said(p.label, p.of).replace("знак", "знаком")}`
+          : ` с подписью ${said(p.label, p.of)}`;
     const not = p.dashed ? ` (в полоске ${count > 1 ? "их" : "её"} нет)` : "";
     const head = p.units === undefined ? "" : `${count} `;
     const word = count === 1 ? of.one : counted(count, of).slice(String(count).length + 1);
@@ -153,7 +159,7 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
 
   const sayBrace = (p: Panel, b: Brace): string => {
     const side = b.below ? "снизу" : "сверху";
-    const shows = `показывает ${said(b.label)}`;
+    const shows = `показывает ${said(b.label, b.of)}`;
     if (b.from[0] === b.to[0])
       return `Скобка ${side} охватывает ${sayRun(p, b.from[0], b.from[1], b.to[1])} и ${shows}.`;
     return `Скобка ${side} идёт от ${sayEnd(p, b.from, "gen")} до ${sayEnd(p, b.to, "gen")} и ${shows}.`;
@@ -193,6 +199,10 @@ export function sayRu(s: BarsScene, tongue: Tongue, told: Told): string {
       ? "Схема из одной полоски, части нарисованы в масштабе."
       : `Схема в масштабе: ${count(s)} одна под другой, ${start}.`;
   const out = [head, ...sayPanel("bars")];
+  if (s.mean)
+    out.push(
+      `Пунктирная линия отмечает среднее для ${s.bars.length} полосок и показывает ${said(s.mean.label)}.`,
+    );
   if (s.after) {
     if (s.moves) out.push(`Затем ${listRu(s.moves.map((m) => sayMove(m)))}.`);
     out.push(`Стало: ${count(s.after)}.`, ...sayPanel("after"));

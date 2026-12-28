@@ -4,34 +4,52 @@
 import type { BalanceScene, Scale } from "../kinds/balance.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import {
+  type Aim,
+  aims,
+  fewestSure,
+  firstPans,
+  type Left,
+  mostSure,
+  settled,
+} from "./balance-either.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
 import { sceneless } from "./question.ts";
 
 /**
  * The questions of one different thing: all the things look alike and weigh the same but one, which
- * is lighter or heavier, as `odd` of the givens says, and a balance with no weights finds it. A
- * tilted weighing leaves the things of the pan where such a one would be, a level one those not on
- * the balance. None of the questions has a member.
+ * is lighter or heavier, as `odd` of the givens says, or either, when nobody knows which, and a
+ * balance with no weights finds it. A tilted weighing leaves the things of the pan where such a one
+ * would be — with "either" those of the lower pan, as the heavier one, and those of the higher, as
+ * the lighter —, a level one those not on the balance.
+ *
+ * `find` is a member of the last three questions, needed with odd "either" and refused with
+ * "lighter" and "heavier": what the weighings must settle — "thing", which it is, though its kind
+ * may stay unknown; "kind", whether it is lighter or heavier, though the thing may stay unknown;
+ * "both". The other two questions have no member.
  *
  * - `odd-one`: which thing is the different one, a thing, though it could be the lighter one or the
- *   heavier one. Givens odd — "either" when nobody knows which it is — and beside, left out when
- *   every thing has been on a pan. When several things can be the one it cannot be told, and each of
- *   them is a candidate.
+ *   heavier one. Givens odd and beside, left out when every thing has been on a pan. When several
+ *   things can be the one it cannot be told, and each of them is a candidate.
  * - `suspects`: how many things can still be the different one after the weighings drawn, a number
- *   from 1. Givens odd, "lighter" or "heavier", and things, 2 to 100, those on no pan lying beside.
+ *   from 1; with "either" as the lighter one or as the heavier. Givens odd and things, 2 to 100, with
+ *   "either" 3 to 100, those on no pan lying beside.
  * - `fewest-weighings`: the fewest weighings that are sure to find the different one, whatever the
- *   balance shows, a number from 1. Givens odd, "lighter" or "heavier", and things, 2 to 10 000. With
- *   no scene it starts from the beginning: the least w for which 3 to the power w is at least things.
- *   With a scene the weighings drawn are made, and it is how many more, by the same rule for the
- *   things that suspects counts. Refused: one thing left, which needs no weighing.
+ *   balance shows, a number from 1. Givens odd and things, 2 to 10 000, with "either" 3 to 40. With
+ *   no scene it starts from the beginning: the least w for which 3 to the power w is at least things;
+ *   with "either" every plan of weighings is tried: 12 things take 3 to find the thing, 2 for its
+ *   kind and 3 for both, and 13 take 3, 2 and 4. With a scene the weighings drawn are made, and it is
+ *   how many more. Refused: weighings that leave nothing to find, as one thing.
  * - `most-things`: the largest number of things among which so many weighings are sure to find the
- *   different one, a number. Givens odd, "lighter" or "heavier", and weighings, 1 to 8. With no scene
- *   3 to that power. With a scene of one level weighing, weighings counts those still to come, and
- *   the things on both pans are added. Refused: a tilted weighing, and two or more.
+ *   different one, a number. Givens odd and weighings, 1 to 8, with "either" 2 to 4. With no scene 3
+ *   to that power, and with "either" 4, 13 and 40 to find the thing, 3, 12 and 39 for both. With a
+ *   scene of one level weighing, weighings counts those still to come, with "either" 1 to 3, and the
+ *   things on both pans are added, which with "either" are true ones to weigh against. Refused: a
+ *   tilted weighing, and two or more; find "kind", which two weighings tell of any number of things.
  * - `first-weighing`: how many things go on each pan in the first weighing so that the fewest
- *   weighings are sure to be enough, a number. Givens odd, "lighter" or "heavier", and things, 2 to
- *   10 000; no scene. Refused when more than one number does it: only 2, 3, 8, 9, 26, 27, 80, 81 and
- *   so on, a power of 3 or one less, have one.
+ *   weighings are sure to be enough, a number. Givens odd and things, 2 to 10 000, with "either" 3 to
+ *   40; no scene. Refused when more than one number does it: of "lighter" and "heavier" only 2, 3,
+ *   8, 9, 26, 27, 80, 81 and so on, a power of 3 or one less, have one; and find "kind".
  *
  * odd-one and suspects need a scene, and every question reads all its balances, one to three. The
  * things of the scene are alike but for their labels — a ball's or a shape's label, or what a card
@@ -44,13 +62,13 @@ import { sceneless } from "./question.ts";
 export type OddQuestion =
   | { ask: "odd-one" }
   | { ask: "suspects" }
-  | { ask: "fewest-weighings" }
-  | { ask: "most-things" }
-  | { ask: "first-weighing" };
+  | { ask: "fewest-weighings"; find?: Aim }
+  | { ask: "most-things"; find?: "thing" | "both" }
+  | { ask: "first-weighing"; find?: "thing" | "both" };
 
 /** The givens of the questions of one different thing; each question takes those its text names. */
 export type OddGivens = {
-  /** Whether the different thing is lighter or heavier; "either", nobody knows, for odd-one alone. */
+  /** Whether the different thing is lighter or heavier; "either", nobody knows. */
   odd: "lighter" | "heavier" | "either";
   /** odd-one: 1 to 8 things with labels that were never weighed; 3 to 16 with those on the pans. */
   beside?: Thing[];
@@ -63,9 +81,9 @@ export type OddGivens = {
 export const oddAsks = {
   "odd-one": [],
   suspects: [],
-  "fewest-weighings": [],
-  "most-things": [],
-  "first-weighing": [],
+  "fewest-weighings": ["find"],
+  "most-things": ["find"],
+  "first-weighing": ["find"],
 } as const;
 type OddAsk = keyof typeof oddAsks;
 
@@ -86,6 +104,8 @@ const leastThings = 3;
 const mostThings = 16;
 const mostSuspects = 100;
 const mostWeighings = 8;
+/** The most things a plan is tried for when nobody knows the kind. */
+const mostEither = 40;
 
 /** labelOf is what tells a thing from others alike: its label, or what a card holds. */
 function labelOf(thing: Thing): string | undefined {
@@ -186,6 +206,7 @@ function checkBeside(value: unknown, scene: BalanceScene | undefined, problems: 
 /** checkOdd lists what is wrong with a question of one different thing, its givens and its scene. */
 export function checkOdd(
   ask: OddAsk,
+  question: Obj,
   givens: unknown,
   scene: BalanceScene | undefined,
   problems: Problems,
@@ -202,27 +223,49 @@ export function checkOdd(
     return;
   }
   only(givens, givensOf[ask], "givens", problems, `the givens of ${ask}`);
-  const ways = ask === "odd-one" ? ["lighter", "heavier", "either"] : ["lighter", "heavier"];
-  oneOf(givens.odd, ways, "givens.odd", problems);
-  if (ask === "most-things") int(givens.weighings, "givens.weighings", problems, 1, mostWeighings);
-  else if (ask !== "odd-one") {
-    const top = ask === "suspects" ? mostSuspects : largestNumber;
-    int(givens.things, "givens.things", problems, 2, top);
+  oneOf(givens.odd, ["lighter", "heavier", "either"], "givens.odd", problems);
+  const either = givens.odd === "either";
+  checkFind(ask, question.find, either, problems);
+  if (ask === "most-things") {
+    const [least, most] = !either ? [1, mostWeighings] : scene ? [1, 3] : [2, 4];
+    int(givens.weighings, "givens.weighings", problems, least, most);
+  } else if (ask !== "odd-one") {
+    const top = ask === "suspects" ? mostSuspects : either ? mostEither : largestNumber;
+    int(givens.things, "givens.things", problems, either ? leastThings : 2, top);
   }
   if (problems.length > 0) return;
   if (ask === "odd-one") checkBeside(givens.beside, scene, problems);
-  else checkCounts(ask, givens, scene, problems);
+  else checkCounts(ask, givens, question.find as Aim | undefined, scene, problems);
+}
+
+/** checkFind reads what the weighings must settle: asked only where nobody knows the kind. */
+function checkFind(ask: OddAsk, find: unknown, either: boolean, problems: Problems): void {
+  if (ask === "odd-one" || ask === "suspects") return;
+  if (!either) {
+    if (find !== undefined)
+      problems.push(
+        'question.find: only where givens.odd is "either"; else the kind is known, and the thing is found',
+      );
+    return;
+  }
+  if (find === "kind" && ask !== "fewest-weighings")
+    problems.push(
+      `question.find: must be thing or both; ${ask === "most-things" ? "two weighings tell the kind of one thing among any number" : "many first weighings tell the kind"}`,
+    );
+  else oneOf(find, aims, "question.find", problems);
 }
 
 /** checkCounts checks what a question of a number needs of its scene and its number of things. */
 function checkCounts(
   ask: OddAsk,
   givens: Obj,
+  find: Aim | undefined,
   scene: BalanceScene | undefined,
   problems: Problems,
 ): void {
   if (ask === "first-weighing") {
-    const ways = firstWays(givens.things as number);
+    const things = givens.things as number;
+    const ways = find ? firstPans(things, find) : firstWays(things);
     if (ways.length > 1)
       problems.push(
         `givens.things: with ${givens.things} things ${ways.length} numbers on each pan do it, ${ways[0]} and ${ways[1]} among them; exactly one must`,
@@ -244,9 +287,20 @@ function checkCounts(
     problems.push(`givens.things: ${things} is fewer than the ${stand} things on the pans`);
     return;
   }
-  if (ask === "fewest-weighings" && leftOf(scene, givens.odd as Odd, things) === 1)
+  if (ask !== "fewest-weighings") return;
+  if (find) {
+    const left = eitherLeft(scene, things);
+    if (suspectsOf(left) > 0 && settled(left, find))
+      problems.push(`question.ask: the weighings drawn tell ${told[find]}; no more are needed`);
+  } else if (leftOf(scene, givens.odd as Odd, things) === 1)
     problems.push("question.ask: the weighings drawn leave one thing; no more are needed");
 }
+
+const told: Record<Aim, string> = {
+  thing: "which thing it is",
+  kind: "whether it is lighter or heavier",
+  both: "which thing it is and its kind",
+};
 
 /** standing is how many different things stand on the pans. */
 const standing = (scene: BalanceScene) =>
@@ -277,6 +331,19 @@ function leftOf(scene: BalanceScene, odd: Odd, things: number): number {
   return s!.tilt === "level" ? beside : s!.left.length;
 }
 
+/** eitherLeft is what the weighings drawn leave of each thing when nobody knows the kind. */
+function eitherLeft(scene: BalanceScene, things: number): Left {
+  const stand = standing(scene);
+  const level = scene.scales.every((s) => s.tilt === "level");
+  if (level) return { open: things - stand, heavy: 0, light: 0, cleared: stand };
+  const heavy = leftOf(scene, "heavier", things);
+  const light = leftOf(scene, "lighter", things);
+  return { open: 0, heavy, light, cleared: things - heavy - light };
+}
+
+/** suspectsOf is how many things can still be the different one. */
+const suspectsOf = ({ open, heavy, light }: Left) => open + heavy + light;
+
 /** sure is the fewest weighings that are sure to find one different thing among things. */
 function sure(things: number): number {
   let weighings = 0;
@@ -302,9 +369,11 @@ const noneFits = "no single different thing explains the weighings";
 /** solveOdd answers a question of one different thing. */
 export function solveOdd(
   scene: BalanceScene | undefined,
-  { ask }: OddQuestion,
+  question: OddQuestion,
   givens: OddGivens,
 ): Proof {
+  const { ask } = question;
+  const find = "find" in question ? question.find : undefined;
   const reads = scene ? scene.scales.map((_, i) => `scales[${i}]`) : [];
   if (ask === "odd-one") {
     const ways: Odd[] = givens.odd === "either" ? ["lighter", "heavier"] : [givens.odd];
@@ -319,10 +388,25 @@ export function solveOdd(
     );
   }
   if (ask === "most-things") {
-    const beside = 3 ** givens.weighings!;
-    return solved({ number: beside + (scene ? standing(scene) : 0) }, reads);
+    const stand = scene ? standing(scene) : 0;
+    const beside = find
+      ? mostSure(givens.weighings!, stand, find as "thing" | "both")
+      : 3 ** givens.weighings!;
+    return solved({ number: beside + stand }, reads);
   }
-  if (ask === "first-weighing") return solved({ number: firstWays(givens.things!)[0]! }, reads);
+  if (ask === "first-weighing") {
+    const [pan] = find ? firstPans(givens.things!, find) : firstWays(givens.things!);
+    return solved({ number: pan! }, reads);
+  }
+  if (givens.odd === "either") {
+    const things = givens.things!;
+    const state = scene
+      ? eitherLeft(scene, things)
+      : { open: things, heavy: 0, light: 0, cleared: 0 };
+    const number = suspectsOf(state);
+    if (number === 0) return unsolved(noneFits, reads);
+    return solved({ number: ask === "suspects" ? number : fewestSure(state, find!) }, reads);
+  }
   const left = scene ? leftOf(scene, givens.odd as Odd, givens.things!) : givens.things!;
   if (left === 0) return unsolved(noneFits, reads);
   return solved({ number: ask === "suspects" ? left : sure(left) }, reads);

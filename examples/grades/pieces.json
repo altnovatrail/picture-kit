@@ -46,12 +46,12 @@
   {
     "grade": 5,
     "why": "six pentominoes fit together into a five by six rectangle",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "which pieces cover the board with four copies each",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 6,
@@ -76,22 +76,22 @@
   {
     "grade": 5,
     "why": "five corners of three squares cover a cut four by four",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "which three of five pentominoes make a three by five rectangle",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "four T-pieces cover a four by four square, find how",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 5,
     "why": "dominoes cover a two by eight strip, count the ways",
-    "skills": ["cutting-and-covering"]
+    "skills": ["cutting"]
   },
   {
     "grade": 6,

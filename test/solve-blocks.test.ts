@@ -59,7 +59,7 @@ const rightViews = [
   towers("right", 2, 2, 3),
 ];
 
-const asked: [number, unknown, unknown][] = [
+const asked: [number, unknown, unknown, unknown?][] = [
   [0, { ask: "count-painted", faces: 3 }, { number: 8 }],
   [1, { ask: "pips-seen" }, { number: 26 }],
   [2, { ask: "fill-count" }, { number: 14 }],
@@ -86,15 +86,21 @@ const asked: [number, unknown, unknown][] = [
   [25, { ask: "fill-count" }, { number: 10 }],
   [26, { ask: "count-painted", faces: 0 }, { number: 4 }],
   [27, { ask: "count-painted", faces: 2 }, { number: 5 }],
+  [28, { ask: "surface" }, { number: 9400 }],
+  [29, { ask: "fit-count", of: "Brick", in: "Box" }, { number: 2400 }],
+  [30, { ask: "count-painted", faces: 1 }, { number: 54 }, { known: { faces: 0, count: 27 } }],
+  [31, { ask: "edge" }, { number: 9 }, { volume: 540 }],
+  [32, { ask: "volume" }, { number: 840 }],
+  [33, { ask: "volume" }, { number: 2816 }],
 ];
 const optionsOf = (i: number) => (i === 12 ? frontViews : i === 19 ? rightViews : undefined);
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
   // The two views of the gallery are options of the questions about the buildings before them.
   assert.equal(asked.length, gallery.length - 2);
-  for (const [i, question, value] of asked) {
+  for (const [i, question, value, givens] of asked) {
     const choices = optionsOf(i);
-    const proof = prove("blocks", gallery[i], question, undefined, choices && pictures(choices));
+    const proof = prove("blocks", gallery[i], question, givens, choices && pictures(choices));
     assert.deepEqual(proof.proved && proof.answer, value, `scene ${i}`);
     assert.deepEqual(unread(blocksSolver.facts(gallery[i]!), proof.reads), [], `scene ${i}`);
   }

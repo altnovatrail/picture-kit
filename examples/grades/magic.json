@@ -30,12 +30,12 @@
   {
     "grade": 5,
     "why": "star lines share circles, two-digit sums of 24",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "side sum from 1 to 9 plus corners, unknown sum",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
@@ -72,22 +72,22 @@
   {
     "grade": 5,
     "why": "three lines of five through the middle: which number is it",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "the largest equal side sum with 1 to 12",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "a star whose sum is unknown: each circle on two lines",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "row and column of seven with 1 to 13: which middles work",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
@@ -150,5 +150,10 @@
     "grade": 4,
     "why": "a square of four, one line full: the hidden number",
     "skills": ["rows-and-columns"]
+  },
+  {
+    "grade": 5,
+    "why": "both lines of a cross multiply to 72: the middle card",
+    "skills": ["number-puzzles"]
   }
 ]

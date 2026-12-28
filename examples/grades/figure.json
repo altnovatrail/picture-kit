@@ -25,9 +25,9 @@
   { "grade": 2, "why": "a flip top to bottom with a ladybird", "skills": ["mirror-and-turn"] },
   { "grade": 4, "why": "a quarter turn, then two colours swapped", "skills": ["mirror-and-turn"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a flip then a quarter turn, a cat to track",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 2,
@@ -45,14 +45,14 @@
     "skills": ["mirror-and-turn"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a flip, a quarter turn back and two swaps, in order",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a flip and a half turn equal one other move",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,

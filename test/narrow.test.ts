@@ -55,18 +55,22 @@ function leastOf(scene: unknown, say: Say): number {
 }
 
 test("a sheet the package does not know is refused, and a wide one is the default", () => {
-  assert.deepEqual([...sheets], ["wide", "narrow"]);
+  assert.deepEqual([...sheets], ["wide", "narrow", "phone"]);
   assert.equal(new Tongue().narrow, false);
-  assert.equal(tongueOf(narrow).narrow, true);
+  assert.deepEqual([tongueOf(narrow).narrow, tongueOf(narrow).phone], [true, false]);
+  // What a kind does for every narrow sheet it does for a phone's too.
+  const phones = tongueOf({ sheet: "phone" });
+  assert.deepEqual([phones.narrow, phones.phone], [true, true]);
   assert.throws(
-    () => tongueOf({ sheet: "phone" as Sheet }),
+    () => tongueOf({ sheet: "poster" as Sheet }),
     (e) =>
-      e instanceof SceneError && /sheet: must be one of wide, narrow, not phone/.test(e.message),
+      e instanceof SceneError &&
+      /sheet: must be one of wide, narrow, phone, not poster/.test(e.message),
   );
   const scene = examples("signs")[0];
   assert.deepEqual(render(scene, noto, { sheet: "wide" }), wideOf(scene));
-  assert.deepEqual(check(scene, { sheet: "phone" as Sheet }), [
-    "sheet: must be one of wide, narrow, not phone",
+  assert.deepEqual(check(scene, { sheet: "poster" as Sheet }), [
+    "sheet: must be one of wide, narrow, phone, not poster",
   ]);
 });
 

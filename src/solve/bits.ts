@@ -8,7 +8,7 @@ import {
   totalOf,
   waysOf,
 } from "../kinds/bits.ts";
-import { int, list, oneOf, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, oneOf, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
@@ -37,6 +37,14 @@ import { checkNumberTest, passes, type SortTest } from "./sorting.ts";
  *   rods, with `beads` beads in all; of weights, the whole masses from 1 up
  *   that they weigh, on both pans, or with `pans` "one" only on the pan
  *   opposite the thing.
+ * - `first-not`: of the same weights, as `totals` reads them, with nothing on
+ *   the pans, the smallest whole mass from 1 up that they cannot weigh, on both
+ *   pans or with `pans` "one"; a number. On both pans 1, 3 and 10 give 5.
+ * - `fewest-weights-to`: the fewest weights, chosen freely, that weigh every
+ *   whole mass from 1 to givens `to`, 2 to 10 000, on both pans or with
+ *   `pans` "one"; a number. No scene: w weights weigh at most (3^w - 1) / 2
+ *   masses on both pans and 2^w - 1 on one, and 1, 3, 9 and so on, or 1, 2, 4,
+ *   weigh them all. To 40 they are 4, and 6 on one pan.
  * - `pan`: where the weight `of` — its label, or its value — goes to weigh
  *   the thing: "left", with the thing, "right", or "neither", a text; not
  *   proved when the ways to weigh it differ.
@@ -61,12 +69,15 @@ import { checkNumberTest, passes, type SortTest } from "./sorting.ts";
  *   is left.
  *
  * A total the scene does not show the question gives, as `total`, when the
- * places show no state: "how few cards make 23".
+ * places show no state: "how few cards make 23". Only `fewest-weights-to`
+ * takes givens.
  */
 export type BitsQuestion =
   | { ask: "shown" }
   | { ask: "make" | "fewest" | "can"; total?: number }
   | { ask: "totals"; on?: number; beads?: number; pans?: "one" | "both" }
+  | { ask: "first-not"; pans?: "one" | "both" }
+  | { ask: "fewest-weights-to"; pans?: "one" | "both" }
   | { ask: "pan"; of: string | number }
   | { ask: "move"; to: "largest" | "smallest" }
   | {
@@ -79,12 +90,17 @@ export type BitsQuestion =
   | { ask: "forms"; digits: number; parity?: "even" | "odd" }
   | { ask: "largest-left" | "smallest-left"; strike: number; keep?: SortTest[] };
 
+/** The givens of fewest-weights-to: the largest mass the weights must weigh. */
+export type BitsGivens = { to: number };
+
 const members = {
   shown: [],
   make: ["total"],
   fewest: ["total"],
   can: ["total"],
   totals: ["on", "beads", "pans"],
+  "first-not": ["pans"],
+  "fewest-weights-to": ["pans"],
   pan: ["of"],
   move: ["to"],
   form: ["to", "digits", "parity", "keep"],
@@ -147,6 +163,36 @@ function checkTotals(q: Record<string, unknown>, s: BitsScene, problems: Problem
     else problems.push("question.on: only cards and lamps are on");
   }
   if (q.pans !== undefined && !isWeights(s)) problems.push("question.pans: only weights have pans");
+}
+
+function checkFirstNot(q: Record<string, unknown>, s: BitsScene, problems: Problems): void {
+  if (!isWeights(s)) {
+    problems.push(`question.ask: first-not reads weights, and the scene shows ${s.look}`);
+    return;
+  }
+  if (q.pans !== undefined) oneOf(q.pans, ["one", "both"], "question.pans", problems);
+  if (s.thing !== undefined || s.places.some((p) => (p.pan ?? "off") !== "off"))
+    problems.push(
+      "question.ask: first-not asks what the weights can weigh, so nothing stands on the pans",
+    );
+}
+
+/** checkFewestTo checks the question that takes no scene, and its givens. */
+function checkFewestTo(
+  q: Record<string, unknown>,
+  givens: unknown,
+  scene: BitsScene | undefined,
+  problems: Problems,
+): void {
+  if (q.pans !== undefined) oneOf(q.pans, ["one", "both"], "question.pans", problems);
+  if (scene)
+    problems.push("scene: fewest-weights-to asks of weights chosen freely; it takes no scene");
+  if (!isObj(givens)) {
+    problems.push('givens: must be an object, as {"to": 40}');
+    return;
+  }
+  only(givens, ["to"], "givens", problems, "the givens of fewest-weights-to");
+  int(givens.to, "givens.to", problems, 2, largestNumber);
 }
 
 /** testsOf are the tests a question keeps its numbers by: those of keep, or its parity. */
@@ -272,6 +318,9 @@ function checkAsk(ask: Ask, q: Record<string, unknown>, s: BitsScene, problems: 
     case "totals":
       checkTotals(q, s, problems);
       return;
+    case "first-not":
+      checkFirstNot(q, s, problems);
+      return;
     case "pan":
       if (!isWeights(s)) problems.push("question.ask: pan reads weights");
       else {
@@ -292,6 +341,10 @@ function check(question: unknown, givens: unknown, scene: BitsScene | undefined)
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "fewest-weights-to") {
+    checkFewestTo(q, givens, scene, problems);
+    return problems;
+  }
   noGivens(givens, problems);
   if (!scene) {
     sceneless(ask, "a scene of bits, its places and their values", problems);
@@ -337,15 +390,33 @@ function makeOf(s: BitsScene, way: readonly number[]): Value {
   return { text: listOf(s.places.flatMap((_, i) => (way[i] ? [placeName(s, i)] : []))) };
 }
 
-function totals(s: BitsScene, q: { on?: number; beads?: number; pans?: string }): number {
-  if (isWeights(s)) {
-    let masses = new Set([0]);
-    for (const { value } of s.places) {
-      const sides = q.pans === "one" ? [0, value] : [-value, 0, value];
-      masses = new Set([...masses].flatMap((m) => sides.map((side) => m + side)));
-    }
-    return [...masses].filter((m) => m > 0).length;
+/** massesOf are the whole masses from 1 up that the weights weigh, on one pan or on both. */
+function massesOf(s: BitsScene, pans: string | undefined): Set<number> {
+  let masses = new Set([0]);
+  for (const { value } of s.places) {
+    const sides = pans === "one" ? [0, value] : [-value, 0, value];
+    masses = new Set([...masses].flatMap((m) => sides.map((side) => m + side)));
   }
+  return new Set([...masses].filter((m) => m > 0));
+}
+
+/** firstNot is the smallest whole mass from 1 up that the weights cannot weigh. */
+function firstNot(s: BitsScene, pans: string | undefined): number {
+  const masses = massesOf(s, pans);
+  let mass = 1;
+  while (masses.has(mass)) mass++;
+  return mass;
+}
+
+/** fewestTo is the fewest weights that weigh every whole mass from 1 to to. */
+function fewestTo(to: number, pans: string | undefined): number {
+  let weights = 0;
+  for (let reach = 0; reach < to; weights++) reach = pans === "one" ? 2 * reach + 1 : 3 * reach + 1;
+  return weights;
+}
+
+function totals(s: BitsScene, q: { on?: number; beads?: number; pans?: string }): number {
+  if (isWeights(s)) return massesOf(s, q.pans).size;
   const want = s.look === "rods" ? q.beads : q.on;
   const sums = new Set<number>();
   for (const w of waysOf(s, true)) {
@@ -373,7 +444,9 @@ function move(s: BitsScene, to: "largest" | "smallest"): number {
   return to === "largest" ? Math.max(...out) : Math.min(...out);
 }
 
-function solve(scene: BitsScene | undefined, question: BitsQuestion, _givens: unknown): Proof {
+function solve(scene: BitsScene | undefined, question: BitsQuestion, givens: unknown): Proof {
+  if (question.ask === "fewest-weights-to")
+    return solved({ number: fewestTo((givens as BitsGivens).to, question.pans) }, []);
   if (!scene) return noScene;
   const s = scene;
   const reads = facts(s);
@@ -395,6 +468,8 @@ function solve(scene: BitsScene | undefined, question: BitsQuestion, _givens: un
       return solved({ truth: made(s, question).length > 0 }, reads);
     case "totals":
       return solved({ number: totals(s, question) }, reads);
+    case "first-not":
+      return solved({ number: firstNot(s, question.pans) }, reads);
     case "form": {
       const all = formsOf(s, question.digits, testsOf(question));
       const most = all[all.length - 1]!;

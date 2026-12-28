@@ -14,24 +14,24 @@
     "skills": ["paths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "steps and turns seen from the walker's own facing",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "follow turns through a loop, keeping track of facing",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "find the missing turn among relative steps and turns",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a loop with a condition: jump over each rock",
-    "skills": ["programs-and-rules"]
+    "skills": ["machines-and-flowcharts"]
   },
   {
     "grade": 6,

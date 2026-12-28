@@ -461,9 +461,9 @@ export function arrowHead(pen: Pen, x: number, y: number, dx: number, dy: number
 }
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-export function tag(pen: Pen, x: number, y: number, label: string): void {
+export function tag(pen: Pen, x: number, y: number, label: string, size = 15): void {
   const ask = label === "?";
-  const w = Math.max(ask ? 26 : 0, textWidth(label, 15) + 10);
+  const w = Math.max(ask ? 26 : 0, textWidth(label, size) + 10);
   pen.el("rect", {
     x: x - w / 2,
     y: y - 12,
@@ -475,7 +475,7 @@ export function tag(pen: Pen, x: number, y: number, label: string): void {
     "stroke-width": ask ? 2 : undefined,
     "stroke-dasharray": ask ? "4 3" : undefined,
   });
-  pen.text(x, y, label, { size: 15 });
+  pen.text(x, y, label, { size });
 }
 
 // --- layout --------------------------------------------------------------------------

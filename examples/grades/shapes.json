@@ -44,17 +44,17 @@
   {
     "grade": 5,
     "why": "product and sum fix two numbers, then a difference of squares",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "three pair sums added and halved give all three",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "row totals and column totals share one grand total",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 6,
@@ -100,17 +100,17 @@
   {
     "grade": 5,
     "why": "three shapes in a table, five totals: the last row",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "a shape squared is 49: a chain of three shapes follows",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 5,
     "why": "two inequalities in whole numbers: the least the star can be",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["shape-sums"]
   },
   {
     "grade": 6,

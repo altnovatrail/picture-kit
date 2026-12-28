@@ -456,6 +456,8 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
   const typed = scene as unknown as PiecesScene;
   const room = 640 - 2 * margin;
   const gap = 30;
+  // Pieces in a row make a picture wide, so that on a phone's sheet their letters are larger.
+  const label = pen.tongue.phone ? 23 : 18;
   const shapes = typed.pieces.map((p) => {
     const squares = squaresOf(p.cells);
     const { rows, cols } = extent(squares);
@@ -483,7 +485,7 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
       const c = colors[s.piece.color];
       drawShape(pen, s.squares, x, y + (h - s.h) / 2, size, c.fill, c.dark, "square");
       if (s.piece.label)
-        pen.text(x + s.w / 2, y + h + 20, pen.tongue.own(s.piece.label), { size: 18 });
+        pen.text(x + s.w / 2, y + h + 20, pen.tongue.own(s.piece.label), { size: label });
       x += s.w + gap;
     }
     y += h + (labelled ? 36 : 0) + gap;
@@ -504,7 +506,7 @@ export function drawPieces(scene: Obj, pen: Pen, size = square): Drawn {
     );
     y += boardSize.rows * size;
     if (typed.board.label) {
-      pen.text(margin + width / 2, y + 20, pen.tongue.own(typed.board.label), { size: 18 });
+      pen.text(margin + width / 2, y + 20, pen.tongue.own(typed.board.label), { size: label });
       y += 36;
     }
     y += gap;

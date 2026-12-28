@@ -20,16 +20,18 @@ export type ToldPart = { in: number[]; count: number };
 
 /**
  * A total the statement tells over some parts of a diagram, named as count-in
- * names them — by in and out, and by either or exactly —, and how many stand
- * in them together, 0 to 10 000: in [1, 2] is all who are in both circles,
- * the middle of three circles too, in [1, 2, 3] with exactly 2 those in just
- * two of them, in [] with out [1] those outside circle 1.
+ * names them — by in and out, and by either, exactly or at-least —, and how
+ * many stand in them together, 0 to 10 000: in [1, 2] is all who are in both
+ * circles, the middle of three circles too, in [1, 2, 3] with exactly 2 those
+ * in just two of them, with at-least 2 those in two or in all three, in []
+ * with out [1] those outside circle 1.
  */
 export type ToldTotal = {
   in: number[];
   out?: number[];
   either?: boolean;
   exactly?: number;
+  "at-least"?: number;
   count: number;
 };
 
@@ -61,7 +63,10 @@ export type VennGivens = {
  *   outside. With either, it is the part inside at least one set of in; with
  *   exactly, a number from 1 to as many as in names, the part inside just so
  *   many of the sets of in, whichever they are — in [1, 2] with exactly 1 is
- *   one of the two and not both —, and either is left out. A
+ *   one of the two and not both —; with at-least, a number of the same range,
+ *   the part inside so many of them or more — in [1, 2, 3] with at-least 2 is
+ *   whoever is inside two circles or all three. At most one of either,
+ *   exactly and at-least is given, and none with an empty in. A
  *   part's count is its region's count, or how many things or texts it
  *   holds; a region that asks, a part with no region and a part the givens
  *   do not tell are unknown, each a whole number from 0 to 10 000 that agrees
@@ -86,12 +91,13 @@ export type VennQuestion =
       out?: number[];
       either?: boolean;
       exactly?: number;
+      "at-least"?: number;
       bound?: "least" | "most";
     }
   | { ask: "misplaced" };
 
 const members = {
-  "count-in": ["in", "out", "either", "exactly", "bound"],
+  "count-in": ["in", "out", "either", "exactly", "at-least", "bound"],
   misplaced: [],
 } as const;
 type Ask = keyof typeof members;
@@ -142,7 +148,7 @@ type Total = { of: number[]; total: number };
 type Count = { parts: Part[]; totals: Total[]; asked: number[] };
 
 /**
- * readNamed reads the members that name parts, in and out, and either or exactly, and tells
+ * readNamed reads the members that name parts, in and out, and either, exactly or at-least, and tells
  * whether a part, its sets as a mask, is one of them.
  */
 function readNamed(q: Obj, path: string, n: number, problems: Problems): (mask: number) => boolean {
@@ -160,12 +166,21 @@ function readNamed(q: Obj, path: string, n: number, problems: Problems): (mask: 
       problems.push(`${path}.exactly: counts the sets of ${path}.in; name at least one`);
     else int(q.exactly, `${path}.exactly`, problems, 1, inside.length);
   }
+  const least = q["at-least"];
+  if (least !== undefined) {
+    if (q.either !== undefined || q.exactly !== undefined)
+      problems.push(`${path}.at-least: goes without either and exactly; give one of the three`);
+    if (inside.length === 0)
+      problems.push(`${path}.at-least: counts the sets of ${path}.in; name at least one`);
+    else int(least, `${path}.at-least`, problems, 1, inside.length);
+  }
   const inMask = maskOf(inside);
   const outMask = maskOf(outside);
   return (mask) => {
     if ((mask & outMask) !== 0) return false;
-    if (q.exactly !== undefined)
-      return inside.filter((s) => (mask & maskOf([s])) !== 0).length === q.exactly;
+    const many = inside.filter((s) => (mask & maskOf([s])) !== 0).length;
+    if (q.exactly !== undefined) return many === q.exactly;
+    if (least !== undefined) return many >= (least as number);
     return q.either === true ? (mask & inMask) !== 0 : (mask & inMask) === inMask;
   };
 }
@@ -237,7 +252,7 @@ function readCount(q: Obj, g: Obj, scene: VennScene, problems: Problems): Count 
         problems.push(`${path}: must be a total, as {"in": [1, 2], "count": 12}`);
         return;
       }
-      only(t, ["in", "out", "either", "exactly", "count"], path, problems, "a total");
+      only(t, ["in", "out", "either", "exactly", "at-least", "count"], path, problems, "a total");
       const b = problems.length;
       const is = readNamed(t, path, n, problems);
       const total = int(t.count, `${path}.count`, problems, 0, largestNumber);

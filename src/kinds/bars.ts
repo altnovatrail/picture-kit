@@ -1,13 +1,14 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, phoneLooks, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { isObj, type Obj, only, type Problems, text } from "../read.ts";
+import { percentRu } from "../ru.ts";
 import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n } from "../svg.ts";
-import { drawThing, wordOf } from "../things.ts";
+import { drawThing, roomyWidth, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   askedOf,
@@ -19,6 +20,7 @@ import {
   type Brace,
   barNamed,
   checkFacts,
+  checkMean,
   checkMoves,
   checkNames,
   checkPanel,
@@ -26,8 +28,10 @@ import {
   endOf,
   factProblems,
   isAsk,
+  isAskShare,
   isNumber,
   type Move,
+  meanOf,
   type Panel,
   panelOf,
   panels,
@@ -41,11 +45,14 @@ import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
  * one under another, lined up at the left unless a bar is shifted right by
  * an offset. A bar is cut into parts: a run of equal units, drawn as boxes
  * of one size across the picture, or a part of a value of its own; a part
- * shows a number, "?", a name or nothing, and may be dashed — a part given
- * away, used or still missing. Braces span a run of a bar, or reach from an
+ * shows a number, a share of a whole, as "20%" or "3/4", "?", a name or
+ * nothing, and may be dashed — a part given away, used or still missing. Braces span a run of a bar, or reach from an
  * end on one bar to an end on another, above or below, each with a number
  * or "?"; a brace at the right may span whole bars, their total; a dashed
- * line may show ends of bars in line. A second picture, after, may show the
+ * line may show ends of bars in line. Another dashed line, mean, may go down
+ * across all the bars at their mean, its label, a number or "?", at its
+ * foot: as {"label": 16}, in a picture of two to five bars with no after,
+ * no offset and no dashed part, whose facts give a whole mean. A second picture, after, may show the
  * same bars once moves are made — a part given from one bar to another,
  * taken away or added —, written between the pictures. The facts hold the
  * true value of every part, before and after, and of every move: the
@@ -58,28 +65,72 @@ export const members = [
   "braces",
   "total",
   "lines",
+  "mean",
   "after",
   "moves",
   "unit",
   "facts",
 ] as const;
 
-const barH = 36;
-/** How far a brace reaches out from its line, and the room one level of braces takes, its label included. */
+/** How far a brace reaches out from its line. */
 const depth = 10;
-const level = 34;
 const mostLevels = 3;
-const rowGap = 16;
-const caption = 28;
 /** The room under a bar for the names of its points. */
 const pointsH = 24;
-const movesH = 48;
-const labelSize = 16;
-const unitLeast = 18;
-const partLeast = 16;
-const widest = 640;
-const barsMost = 520;
+/** The room under the bars for the label at the foot of the line at their mean, and how far the line reaches past them. */
+const meanH = 30;
+const meanPast = 8;
 const thingSize = 28;
+/**
+ * Look is how a picture is laid out: the size of its labels; the widest it is, and the widest and the
+ * narrowest its bars; the least width of a unit and of a part; the height of a bar and the gap under
+ * it; the room one level of braces takes, its label included; the room of a caption over a panel and
+ * of a line of moves.
+ */
+type Look = {
+  size: number;
+  widest: number;
+  most: number;
+  least: number;
+  unit: number;
+  part: number;
+  /** pad is the least room of a part beside its label, both sides together. */
+  pad: number;
+  barH: number;
+  rowGap: number;
+  level: number;
+  caption: number;
+  movesH: number;
+};
+const wideLook: Look = {
+  size: 16,
+  widest: 640,
+  most: 520,
+  least: 300,
+  unit: 18,
+  part: 16,
+  pad: 10,
+  barH: 36,
+  rowGap: 16,
+  level: 34,
+  caption: 28,
+  movesH: 48,
+};
+/** On a phone's sheet the bars are as much narrower as the picture is, and lower, so that it stays low. */
+const looks: readonly Look[] = phoneLooks.map(({ wide, size }) => ({
+  size,
+  widest: wide,
+  most: wide,
+  least: wide * 0.45,
+  unit: 12,
+  part: 11,
+  pad: 4,
+  barH: 32,
+  rowGap: 12,
+  level: depth + size + 6,
+  caption: size + 10,
+  movesH: 2 * size + 8,
+}));
 /** The dotted lines from an end of a bar to its brace, drawn over the bars, so a little lighter than ink. */
 const guide = "#4a5263";
 
@@ -107,19 +158,24 @@ export function shown(value: number, unit: string | undefined): string {
 
 /**
  * labelText writes a label in a tongue: a number with its unit, in Russian with a comma for the
- * point and the unit's Russian abbreviation, or by the caller's texts; a name by its words there.
+ * point and the unit's Russian abbreviation, or by the caller's texts; a name by its words there;
+ * a share with the bar it is of, when it says one: "20% of Was".
  */
-function labelText(l: BarLabel, unit: string | undefined, tongue: Tongue): string {
+function labelText(
+  l: BarLabel,
+  unit: string | undefined,
+  tongue: Tongue,
+  of: string | undefined = undefined,
+): string {
   const words = isNumber(l) ? shown(l, unit) : String(l);
-  if (tongue.lang === "en") return words;
-  return tongue.own(words).replace(/(\d)\.(?=\d)/g, "$1,");
+  if (tongue.lang === "en") return of === undefined ? words : `${words} of ${of}`;
+  const said = percentRu(tongue.own(words));
+  return of === undefined ? said : `${said} от «${tongue.own(of)}»`;
 }
 
 // --- the layout -------------------------------------------------------------------------------
 
 type Side = "above" | "below";
-/** spanLeast is the least of the width the bars keep beside their names. */
-const spanLeast = 300;
 /** A brace placed: its picture, its span, the line it stands on and its label's middle. */
 type PlacedBrace = {
   w: Which;
@@ -136,7 +192,10 @@ type PlacedBrace = {
   out: number;
 };
 type PanelPlace = { w: Which; top: number; rows: number[]; bottom: number };
+/** A move written between the pictures, at its place. */
+type PlacedMove = { words: string; x: number; y: number };
 export type Layout = {
+  look: Look;
   width: number;
   height: number;
   left: number;
@@ -145,13 +204,18 @@ export type Layout = {
   panels: PanelPlace[];
   braces: PlacedBrace[];
   movesY: number;
+  moves: PlacedMove[];
 };
 
 const rowsOf = (pl: Layout, w: Which) => pl.panels.find((p) => p.w === w)!.rows;
 
+/** offLine is how far from the line of a brace the middle of its label stands. */
+const offLine = (look: Look) => depth + look.size / 2 + 3;
+
 /** braceY is the line a brace stands on: the edge of its bar, moved out by its level. */
 function braceY(pl: Layout, b: PlacedBrace): number {
   const top = rowsOf(pl, b.w)[b.row]!;
+  const { barH, level } = pl.look;
   return b.side === "above" ? top - 4 - b.level * level : top + barH + b.out + 4 + b.level * level;
 }
 
@@ -164,18 +228,21 @@ function extentOf(s: BarsScene): number {
   return most;
 }
 
-function nameWidth(s: BarsScene, tongue: Tongue): number {
+function nameWidth(s: BarsScene, tongue: Tongue, look: Look): number {
+  // Close to its bar, a name of wide letters, as "Фиолетовый", would touch it by the plain guess.
+  const measured = (name: string) =>
+    (look === wideLook ? textWidth(name, 1) : roomyWidth(name)) * look.size;
   let words = 0;
   let things = false;
   for (const w of panels(s))
     for (const bar of panelOf(s, w).bars) {
-      if (bar.label) words = Math.max(words, textWidth(tongue.own(bar.label), labelSize));
+      if (bar.label) words = Math.max(words, measured(tongue.own(bar.label)));
       if (bar.thing) things = true;
     }
   return words === 0 && !things ? 0 : words + (things ? thingSize + 6 : 0) + 12;
 }
 
-function totalWidth(s: BarsScene, tongue: Tongue): number {
+function totalWidth(s: BarsScene, tongue: Tongue, { size: labelSize }: Look): number {
   let most = 0;
   for (const w of panels(s)) {
     const t = panelOf(s, w).total;
@@ -187,15 +254,26 @@ function totalWidth(s: BarsScene, tongue: Tongue): number {
 /**
  * layout places every bar, brace and line, and records each problem that
  * would keep the picture from showing the scene well: parts or units too
- * narrow for their labels, braces piled too high, a picture too wide.
+ * narrow for their labels, braces piled too high, a picture too wide. On a phone's sheet it takes the
+ * first of its looks that holds the scene, and the wide one when none does.
  */
 export function layout(s: BarsScene, problems: Problems, tongue: Tongue = english): Layout {
-  const names = nameWidth(s, tongue);
-  const right = totalWidth(s, tongue);
+  for (const look of tongue.phone ? looks : []) {
+    const none: Problems = [];
+    const laid = layoutIn(s, none, tongue, look);
+    if (none.length === 0) return laid;
+  }
+  return layoutIn(s, problems, tongue, wideLook);
+}
+
+function layoutIn(s: BarsScene, problems: Problems, tongue: Tongue, look: Look): Layout {
+  const { size: labelSize, widest, barH, rowGap, level, movesH } = look;
+  const names = nameWidth(s, tongue, look);
+  const right = totalWidth(s, tongue, look);
   // The labels are short enough that the bars always keep 340px of the width, at the least; only a
   // translation can be longer.
-  const span = Math.min(barsMost, widest - 2 * margin - names - right);
-  if (span < spanLeast)
+  const span = Math.min(look.most, widest - 2 * margin - names - right);
+  if (span < look.least)
     problems.push("bars: their names leave too little room for the bars; shorten them");
   const scale = span / extentOf(s);
   const left = margin + names;
@@ -208,16 +286,19 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
       bar.parts.forEach((part, j) => {
         const path = `${prefix(w)}bars[${i}].parts[${j}]`;
         const wide = x(w, [i, j + 1]) - x(w, [i, j]);
-        if (part.units !== undefined && wide / part.units < unitLeast)
+        if (part.units !== undefined && wide / part.units < look.unit)
           problems.push(
-            `${path}: each unit comes out ${Math.round(wide / part.units)}px wide, less than ${unitLeast}; use fewer units or shorten the longest bar`,
+            `${path}: each unit comes out ${Math.round(wide / part.units)}px wide, less than ${look.unit}; use fewer units or shorten the longest bar`,
           );
-        else if (wide < partLeast)
+        else if (wide < look.part)
           problems.push(
-            `${path}: comes out ${Math.round(wide)}px wide, less than ${partLeast}; its value is too small against the longest bar`,
+            `${path}: comes out ${Math.round(wide)}px wide, less than ${look.part}; its value is too small against the longest bar`,
           );
         if (part.label === undefined) return;
-        const words = textWidth(labelText(part.label, s.unit, tongue), labelSize) + 10;
+        const label = labelText(part.label, s.unit, tongue, part.of);
+        // On a phone's sheet the parts are narrow, and the plain guess is too little for "30 km".
+        const words =
+          (look === wideLook ? textWidth(label, 1) : roomyWidth(label)) * labelSize + look.pad;
         if (words > wide)
           problems.push(
             `${path}.label: needs ${Math.round(words)}px and the part is ${Math.round(wide)}px wide; put the value on a brace over the part`,
@@ -228,7 +309,7 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
       const [a, b] = [brace.from[0], brace.to[0]];
       const side: Side = brace.below ? "below" : "above";
       const row = side === "above" ? Math.min(a, b) : Math.max(a, b);
-      const words = labelText(brace.label, s.unit, tongue);
+      const words = labelText(brace.label, s.unit, tongue, brace.of);
       const x1 = x(w, brace.from);
       const x2 = x(w, brace.to);
       const half = textWidth(words, labelSize) / 2;
@@ -266,11 +347,12 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
   }
   // Rows, top to bottom: the braces above a bar, the bar, the braces below it.
   const placed: PanelPlace[] = [];
+  const written = movesIn(s, tongue, look, width);
   let y = margin;
   for (const w of panels(s)) {
-    if (w === "after") y += movesH;
+    if (w === "after") y += movesH + written.more;
     const top = y;
-    if (s.after) y += caption;
+    if (s.after) y += look.caption;
     const rows: number[] = [];
     panelOf(s, w).bars.forEach((bar, i) => {
       const levels = (side: Side) =>
@@ -285,16 +367,14 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
     });
     placed.push({ w, top, rows, bottom: y - rowGap });
   }
+  if (s.mean) y += meanH;
   const movesY = placed[0]!.bottom + rowGap + movesH / 2;
-  if (s.moves) {
-    const words = s.moves.reduce(
-      (sum, m) => sum + textWidth(moveText(m, s.unit, tongue), labelSize) + 24,
-      40,
+  if (written.wide > width - 2 * margin)
+    problems.push(
+      `moves: written in a row they need ${Math.round(written.wide)}px; shorten the labels`,
     );
-    if (words > width - 2 * margin)
-      problems.push(`moves: written in a row they need ${Math.round(words)}px; shorten the labels`);
-  }
   return {
+    look,
     width,
     height: Math.round(y - rowGap + margin),
     left,
@@ -303,7 +383,36 @@ export function layout(s: BarsScene, problems: Problems, tongue: Tongue = englis
     panels: placed,
     braces,
     movesY,
+    moves: written.moves.map((m) => ({ ...m, y: movesY + m.y })),
   };
+}
+
+/**
+ * movesIn writes the moves beside their arrow, the first at the height 0: in one row, or on a phone's
+ * sheet in as many as they need. wide is the width of the longest row, the arrow in it, and more the
+ * height of the rows after the first.
+ */
+function movesIn(
+  s: BarsScene,
+  tongue: Tongue,
+  look: Look,
+  width: number,
+): { moves: PlacedMove[]; wide: number; more: number } {
+  const start = margin + 36;
+  const moves: PlacedMove[] = [];
+  let [x, y, wide] = [start, 0, 0];
+  for (const m of s.moves ?? []) {
+    const words = moveText(m, s.unit, tongue);
+    const next = x + textWidth(words, look.size) + 24;
+    if (look !== wideLook && x > start && next - 24 > width - margin) {
+      x = start;
+      y += look.size + 8;
+    }
+    moves.push({ words, x, y });
+    x += textWidth(words, look.size) + 24;
+    wide = Math.max(wide, x - start + 40);
+  }
+  return { moves, wide, more: y };
 }
 
 /** moveText writes a move between the pictures: "Ann → Ben: 12", "Ann: −20", "Ben: +15". */
@@ -338,6 +447,7 @@ function check(scene: Obj, problems: Problems): void {
   if (problems.length > before) return;
   const s = scene as BarsScene;
   checkNames(s, problems);
+  checkMean(s, problems);
   checkMoves(s, problems);
   if (problems.length > before) return;
   if (!checkFacts(scene, problems)) return;
@@ -349,7 +459,7 @@ function check(scene: Obj, problems: Problems): void {
   factProblems(s, problems);
   if (problems.length > before) return;
   for (const a of asked)
-    if (determined(s, a.terms) === undefined)
+    if (determined(s, a) === undefined)
       problems.push(
         `${a.path}.label: the numbers shown leave the question mark open; show another number or brace`,
       );
@@ -370,6 +480,7 @@ function bracePath(x1: number, x2: number, y: number, side: Side): string {
 
 function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void {
   const { w } = place;
+  const { size: labelSize, barH } = pl.look;
   const p = panelOf(s, w);
   const x = (end: BarEnd) => pl.left + endOf(s, w, end) * pl.scale;
   const [was, is] = pen.tongue.lang === "ru" ? ["Было", "Стало"] : ["Before", "After"];
@@ -380,7 +491,7 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       fill: ink,
     });
   p.bars.forEach((bar, i) => {
-    drawBar(pen, s, w, i, bar, place.rows[i]!, x);
+    drawBar(pen, s, pl.look, w, i, bar, place.rows[i]!, x);
   });
   // The lines and the guides of the braces go over the bars, so that they show where they cross one.
   p.lines?.forEach((line) => {
@@ -406,6 +517,30 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       fill: "none",
     });
   });
+  // A guide at gx from one height to another. On a phone's sheet the labels of the parts are large
+  // against their parts, so a guide over the bars stops above a label and goes on below it.
+  const clearOf = (gx: number, from: number, to: number): string => {
+    const [top, bottom] = [Math.min(from, to), Math.max(from, to)];
+    const over = p.bars.flatMap((bar, i) =>
+      bar.parts.flatMap((part, j): [number, number][] => {
+        if (part.label === undefined) return [];
+        const words = labelText(part.label, s.unit, pen.tongue, part.of);
+        const half = (roomyWidth(words) * labelSize) / 2 + 2;
+        const cy = place.rows[i]! + barH / 2;
+        return Math.abs(gx - (x([i, j]) + x([i, j + 1])) / 2) < half
+          ? [[cy - labelSize / 2, cy + labelSize / 2]]
+          : [];
+      }),
+    );
+    let d = "";
+    let y = top;
+    for (const [a, b] of [...over, [bottom, bottom] as const]) {
+      if (b < y || a > bottom) continue;
+      if (a > y) d += `M${n(gx)} ${n(y)}V${n(a)}`;
+      y = b;
+    }
+    return d;
+  };
   for (const b of pl.braces.filter((pb) => pb.w === w)) {
     const by = braceY(pl, b);
     for (const end of [b.brace.from, b.brace.to]) {
@@ -415,7 +550,7 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       if (Math.abs(by - edge) <= 4) continue;
       pen.el("path", {
         class: "guide",
-        d: `M${n(x(end))} ${n(edge)}V${n(by)}`,
+        d: pl.look === wideLook ? `M${n(x(end))} ${n(edge)}V${n(by)}` : clearOf(x(end), edge, by),
         stroke: guide,
         "stroke-width": 2,
         "stroke-dasharray": "1 5",
@@ -435,11 +570,23 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
       "stroke-linejoin": "round",
       fill: "none",
     });
-    const ty = b.side === "above" ? by - depth - 11 : by + depth + 11;
+    const ty = b.side === "above" ? by - offLine(pl.look) : by + offLine(pl.look);
+    // A share that names its bar is long, so a line or a guide may pass where it stands.
+    if (b.brace.of !== undefined) {
+      const wide = textWidth(b.text, labelSize) + 8;
+      const high = labelSize + 4;
+      pen.el("rect", {
+        x: b.cx - wide / 2,
+        y: ty - high / 2,
+        width: wide,
+        height: high,
+        fill: "#ffffff",
+      });
+    }
     pen.text(b.cx, ty, b.text, { size: labelSize });
   }
   if (p.total) {
-    const tx = pl.width - margin - totalWidth(s, pen.tongue) + 8;
+    const tx = pl.width - margin - totalWidth(s, pen.tongue, pl.look) + 8;
     const y1 = place.rows[p.total.bars[0]!]!;
     const y2 = place.rows[p.total.bars[p.total.bars.length - 1]!]! + barH;
     const mid = (y1 + y2) / 2;
@@ -460,15 +607,80 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
   }
 }
 
+/**
+ * drawMean draws the line at the mean of all the bars, its label at its foot. The line stops above
+ * each number it would cross and goes on below it, so that every number reads.
+ */
+function drawMean(pen: Pen, s: BarsScene, pl: Layout): void {
+  const { rows, bottom } = pl.panels[0]!;
+  const { size: labelSize, barH } = pl.look;
+  const mx = pl.left + meanOf(s) * pl.scale;
+  const words = (label: BarLabel, of?: string) => labelText(label, s.unit, pen.tongue, of);
+  /** What stands where the line passes, from its top to its bottom. */
+  const over: [number, number][] = [];
+  const cross = (cx: number, cy: number, said: string, size = labelSize) => {
+    if (Math.abs(cx - mx) < textWidth(said, size) / 2 + 4) over.push([cy - 11, cy + 11]);
+  };
+  s.bars.forEach((bar, i) => {
+    const top = rows[i]!;
+    const x = (k: number) => pl.left + endOf(s, "bars", [i, k]) * pl.scale;
+    bar.parts.forEach((part, j) => {
+      if (part.label !== undefined)
+        cross((x(j) + x(j + 1)) / 2, top + barH / 2, words(part.label, part.of));
+    });
+    bar.points?.forEach((name, k) => {
+      if (name !== "") cross(x(k), top + barH + 16, name, 15);
+    });
+  });
+  for (const b of pl.braces) {
+    const out = offLine(pl.look);
+    cross(b.cx, braceY(pl, b) + (b.side === "above" ? -out : out), b.text);
+  }
+  over.sort((a, b) => a[0] - b[0]);
+  let y = rows[0]! - meanPast;
+  const foot = bottom + meanPast;
+  let d = "";
+  for (const [from, to] of [...over, [foot, foot] as const]) {
+    if (from > y) d += `M${n(mx)} ${n(y)}V${n(from)}`;
+    y = Math.max(y, to);
+  }
+  const color = colors.red.dark;
+  pen.el("path", { d, stroke: "#ffffff", "stroke-width": 7, fill: "none" });
+  pen.el("path", {
+    class: "mean",
+    d,
+    stroke: color,
+    "stroke-width": 3.5,
+    "stroke-dasharray": "8 5",
+    fill: "none",
+  });
+  const label = words(s.mean!.label);
+  const half = textWidth(label, labelSize) / 2;
+  const cx = Math.min(Math.max(mx, margin + half), pl.width - margin - half);
+  pen.text(cx, foot + 13, label, { size: labelSize, fill: color });
+}
+
+/**
+ * partSize is the size of a label in a part of a bar so wide: on a phone's sheet a little smaller where
+ * it would all but touch the part's sides, never under 9 px of the 255 px such a picture has.
+ */
+function partSize({ size, widest, pad }: Look, words: string, wide: number, phone: boolean) {
+  if (!phone) return size;
+  const least = Math.min(size, (widest * 9.05) / 255);
+  return Math.min(size, Math.max(least, (wide - 2 * pad - 2) / roomyWidth(words)));
+}
+
 function drawBar(
   pen: Pen,
   s: BarsScene,
+  look: Look,
   w: Which,
   i: number,
   bar: Bar,
   top: number,
   x: (end: BarEnd) => number,
 ): void {
+  const { size: labelSize, barH } = look;
   const cy = top + barH / 2;
   if (bar.thing) drawThing(pen, bar.thing, margin + thingSize / 2, cy, thingSize);
   if (bar.label)
@@ -507,15 +719,16 @@ function drawBar(
         "stroke-linejoin": "round",
         "stroke-dasharray": part.dashed ? "6 4" : undefined,
       });
-    if (part.label !== undefined)
-      pen.text((x1 + x2) / 2, cy, labelText(part.label, s.unit, pen.tongue), {
-        size: labelSize,
-        fill: part.dashed ? ink : textOn(color),
-      });
+    if (part.label === undefined) return;
+    const words = labelText(part.label, s.unit, pen.tongue, part.of);
+    pen.text((x1 + x2) / 2, cy, words, {
+      size: partSize(look, words, x2 - x1, look !== wideLook),
+      fill: part.dashed ? ink : textOn(color),
+    });
   });
 }
 
-function drawMoves(pen: Pen, s: BarsScene, pl: Layout): void {
+function drawMoves(pen: Pen, pl: Layout): void {
   const y = pl.movesY;
   const ax = margin + 12;
   pen.el("path", {
@@ -526,12 +739,7 @@ function drawMoves(pen: Pen, s: BarsScene, pl: Layout): void {
     "stroke-width": 2,
     "stroke-linejoin": "round",
   });
-  let tx = ax + 24;
-  for (const m of s.moves ?? []) {
-    const words = moveText(m, s.unit, pen.tongue);
-    pen.text(tx, y, words, { size: labelSize, anchor: "start" });
-    tx += textWidth(words, labelSize) + 24;
-  }
+  for (const m of pl.moves) pen.text(m.x, m.y, m.words, { size: pl.look.size, anchor: "start" });
 }
 
 function draw(scene: Obj, pen: Pen) {
@@ -541,7 +749,8 @@ function draw(scene: Obj, pen: Pen) {
   // The check laid the scene out in English; another language's words may need more room.
   if (problems.length > 0) throw new SceneError(problems);
   for (const place of pl.panels) drawPanel(pen, s, pl, place);
-  if (s.after) drawMoves(pen, s, pl);
+  if (s.mean) drawMean(pen, s, pl);
+  if (s.after) drawMoves(pen, pl);
   return { width: pl.width, height: pl.height };
 }
 
@@ -556,8 +765,10 @@ function barName(p: Panel, i: number): string {
   return p.bars.length === 1 ? "the bar" : `the ${ordinals[i]} bar`;
 }
 
-function sayLabel(l: BarLabel, unit: string | undefined): string {
-  return isAsk(l) ? "a question mark" : labelText(l, unit, english);
+function sayLabel(l: BarLabel, unit: string | undefined, of?: string): string {
+  if (isAsk(l)) return "a question mark";
+  if (isAskShare(l)) return `a question mark for a percent${of === undefined ? "" : ` of ${of}`}`;
+  return labelText(l, unit, english, of);
 }
 
 function sayPart(s: BarsScene, part: BarPart): string {
@@ -568,9 +779,9 @@ function sayPart(s: BarsScene, part: BarPart): string {
   const marked =
     label === undefined
       ? ""
-      : isAsk(label)
-        ? " with a question mark"
-        : ` marked ${sayLabel(label, s.unit)}`;
+      : isAsk(label) || isAskShare(label)
+        ? ` with ${sayLabel(label, s.unit, part.of)}`
+        : ` marked ${sayLabel(label, s.unit, part.of)}`;
   if (part.units !== undefined)
     return part.units === 1
       ? `1 ${dashed}${color}unit${marked}${not}`
@@ -648,7 +859,7 @@ function sayRun(p: Panel, i: number, a: number, z: number): string {
 
 function sayBrace(s: BarsScene, p: Panel, b: Brace): string {
   const side = b.below ? "below" : "above";
-  const label = sayLabel(b.label, s.unit);
+  const label = sayLabel(b.label, s.unit, b.of);
   if (b.from[0] === b.to[0])
     return `A brace ${side} spans ${sayRun(p, b.from[0], b.from[1], b.to[1])} and shows ${label}.`;
   return `A brace ${side} the bars runs from ${sayEnd(p, b.from)} to ${sayEnd(p, b.to)} and shows ${label}.`;
@@ -680,7 +891,7 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   const s = scene as BarsScene;
   if (tongue.lang === "ru")
     return sayRu(s, tongue, {
-      label: (l) => labelText(l, s.unit, tongue),
+      label: (l, of) => labelText(l, s.unit, tongue, of),
       bar: (w, i) => toldBar(s, w, i),
     });
   const count = (p: Panel) => (p.bars.length === 1 ? "1 bar" : `${p.bars.length} bars`);
@@ -690,6 +901,10 @@ function describe(scene: Obj, tongue: Tongue = english): string {
     ? `A bar model in two pictures, before and after, drawn to scale, the bars of each lying one under another, across ${from}. Before: ${count(s)}.`
     : `A bar model of ${count(s)}, drawn to scale, ${s.bars.length > 1 ? "one under another, each lying" : "lying"} across ${from}.`;
   const out = [head, ...sayPanel(s, "bars")];
+  if (s.mean)
+    out.push(
+      `A dashed line stands at the mean of the ${s.bars.length} bars and shows ${sayLabel(s.mean.label, s.unit)}.`,
+    );
   if (s.after) {
     if (s.moves) out.push(`Then ${listOf(s.moves.map((m) => sayMove(m, s.unit)))}.`);
     out.push(`After: ${count(s.after)}.`, ...sayPanel(s, "after"));

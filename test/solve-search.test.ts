@@ -111,9 +111,10 @@ test("a sum, a difference and a product by a digit are filled as a search by han
         for (let y = 0; y < 10; y++)
           if (fits(x, 0) && fits(y, 1) && fits(works[operator](x, y), 2))
             found.add(works[operator](x, y));
+      // An open question names ten answers at most.
       assert.deepEqual(
         told("column", scene, { ask: "number", row: "result" }).answers,
-        sorted(found),
+        sorted(found).slice(0, 10),
         JSON.stringify(scene),
       );
     }

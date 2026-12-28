@@ -181,7 +181,7 @@ test("a ring draws its track, each mover on a disc in its lane, its places, mark
 });
 
 test("two marks of one meeting on a ring stand side by side over one time", () => {
-  const met = gallery.at(-1)!;
+  const met = gallery[28]!;
   const apart = structuredClone(met);
   delete apart.marks![1]!.together;
   const [one, two] = [paint(met), paint(apart)];

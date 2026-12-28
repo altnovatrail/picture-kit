@@ -1,23 +1,27 @@
 [
-  { "grade": 5, "why": "add the dots on the face-up cards", "skills": ["codes-and-displays"] },
-  { "grade": 5, "why": "which lamps light up to make 11", "skills": ["codes-and-displays"] },
+  {
+    "grade": 6,
+    "why": "add the dots on the face-up cards",
+    "skills": ["totals-weights-and-binary"]
+  },
+  { "grade": 6, "why": "which lamps light up to make 11", "skills": ["totals-weights-and-binary"] },
   {
     "grade": 3,
     "why": "beads on hundreds, tens and ones rods",
     "skills": ["digits"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "fewest cards worth 10, 5, 2, 1 for 13",
-    "skills": ["codes-and-displays"]
+    "skills": ["totals-weights-and-binary"]
   },
   {
     "grade": 4,
     "why": "weights on one pan balance the fruit",
     "skills": ["weighings"]
   },
-  { "grade": 5, "why": "five binary cards, some face up", "skills": ["codes-and-displays"] },
-  { "grade": 5, "why": "which of five lamps make 19", "skills": ["codes-and-displays"] },
+  { "grade": 6, "why": "five binary cards, some face up", "skills": ["totals-weights-and-binary"] },
+  { "grade": 6, "why": "which of five lamps make 19", "skills": ["totals-weights-and-binary"] },
   {
     "grade": 4,
     "why": "move one bead to make the largest number",
@@ -25,20 +29,28 @@
   },
   { "grade": 4, "why": "weigh 7 g with 1, 3 and 9", "skills": ["weighings"] },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many numbers four binary cards show",
-    "skills": ["codes-and-displays"]
+    "skills": ["totals-weights-and-binary"]
   },
-  { "grade": 5, "why": "name the lettered cards that make 45", "skills": ["codes-and-displays"] },
-  { "grade": 5, "why": "masses that 1, 3, 9 and 27 weigh", "skills": ["codes-and-displays"] },
+  {
+    "grade": 6,
+    "why": "name the lettered cards that make 45",
+    "skills": ["totals-weights-and-binary"]
+  },
+  { "grade": 5, "why": "masses that 1, 3, 9 and 27 weigh", "skills": ["weighings"] },
   {
     "grade": 5,
     "why": "numbers that three beads on three rods show",
-    "skills": ["codes-and-displays"]
+    "skills": ["digits"]
   },
-  { "grade": 5, "why": "read a seven-lamp binary number", "skills": ["codes-and-displays"] },
-  { "grade": 5, "why": "fewest cards of 1, 2, 3, 5, 8 for 16", "skills": ["codes-and-displays"] },
-  { "grade": 5, "why": "fewest weights to balance 22 kg", "skills": ["codes-and-displays"] },
+  { "grade": 6, "why": "read a seven-lamp binary number", "skills": ["totals-weights-and-binary"] },
+  {
+    "grade": 6,
+    "why": "fewest cards of 1, 2, 3, 5, 8 for 16",
+    "skills": ["totals-weights-and-binary"]
+  },
+  { "grade": 5, "why": "fewest weights to balance 22 kg", "skills": ["weighings"] },
   {
     "grade": 6,
     "why": "numbers that two of five lamps show",
@@ -106,6 +118,26 @@
   {
     "grade": 4,
     "why": "five cards: the largest four-digit number that five can share",
+    "skills": ["divisibility"]
+  },
+  {
+    "grade": 5,
+    "why": "four cards of eight struck out: the largest even number left",
+    "skills": ["digits"]
+  },
+  {
+    "grade": 5,
+    "why": "seven cards with a 0: strike three, the smallest number left",
+    "skills": ["digits"]
+  },
+  {
+    "grade": 5,
+    "why": "four cards of five: the largest number that 36 goes into",
+    "skills": ["divisibility"]
+  },
+  {
+    "grade": 5,
+    "why": "four cards: a number that 8 and 3 both go into",
     "skills": ["divisibility"]
   }
 ]

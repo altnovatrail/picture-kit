@@ -712,5 +712,74 @@
     ],
     "whole": { "bare": "?" },
     "facts": { "widths": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "heights": [1, 1, 1, 1, 1, 1] }
+  },
+  {
+    "kind": "rects",
+    "frame": [8, 3],
+    "unit": "m",
+    "parts": [{ "at": [0, 0, 5, 3], "fill": "yellow" }, { "at": [5, 0, 3, 3], "fill": "green" }],
+    "marks": [
+      { "from": [0, 0], "to": [5, 0], "length": 63 },
+      { "from": [5, 0], "to": [8, 0], "length": 37 },
+      { "from": [0, 0], "to": [0, 3], "length": 28 }
+    ],
+    "whole": { "area": "?" },
+    "facts": { "widths": [12, 12, 13, 13, 13, 12, 12, 13], "heights": [9, 9, 10] }
+  },
+  {
+    "kind": "rects",
+    "unit": "cm",
+    "parts": [{ "at": [0, 0, 7, 5], "fill": "yellow" }],
+    "marks": [
+      { "from": [0, 0], "to": [7, 0], "length": 84 },
+      { "from": [0, 0], "to": [0, 5], "length": 60 }
+    ],
+    "facts": { "widths": [12, 12, 12, 12, 12, 12, 12], "heights": [12, 12, 12, 12, 12] }
+  },
+  {
+    "kind": "rects",
+    "unit": "cm",
+    "parts": [{ "at": [0, 0, 4, 4], "fill": "blue" }, { "at": [4, 2, 4, 2], "fill": "blue" }],
+    "marks": [
+      { "from": [0, 0], "to": [4, 0], "length": 72 },
+      { "from": [0, 0], "to": [0, 4], "length": 96 },
+      { "from": [4, 4], "to": [8, 4], "length": 48 },
+      { "from": [8, 2], "to": [8, 4], "length": 36 }
+    ],
+    "facts": { "widths": [18, 18, 18, 18, 12, 12, 12, 12], "heights": [30, 30, 18, 18] }
+  },
+  {
+    "kind": "rects",
+    "unit": "m",
+    "parts": [
+      {
+        "at": [0, 0, 6, 4],
+        "fill": "green"
+      }
+    ],
+    "facts": {
+      "widths": [2, 2, 2, 2, 2, 2],
+      "heights": [3, 3, 3, 3]
+    }
+  },
+  {
+    "kind": "rects",
+    "unit": "m",
+    "parts": [
+      { "at": [0, 1, 4, 4], "square": true, "area": 144, "name": "A", "fill": "green" },
+      { "at": [4, 0, 5, 5], "square": true, "area": 225, "name": "B", "fill": "yellow" }
+    ],
+    "marks": [{ "from": [0, 5], "to": [9, 5], "length": "?" }],
+    "facts": { "widths": [3, 3, 3, 3, 3, 3, 3, 3, 3], "heights": [3, 3, 3, 3, 3] }
+  },
+  {
+    "kind": "rects",
+    "frame": [7, 7],
+    "overlap": true,
+    "unit": "cm",
+    "parts": [{ "at": [0, 0, 4, 4], "square": true, "area": 64, "fill": "blue" }],
+    "marks": [{ "from": [4, 0], "to": [7, 0], "length": "?" }],
+    "whole": { "square": true, "area": 196 },
+    "facts": { "widths": [2, 2, 2, 2, 2, 2, 2], "heights": [2, 2, 2, 2, 2, 2, 2] }
   }
 ]

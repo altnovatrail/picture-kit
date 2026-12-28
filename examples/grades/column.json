@@ -23,7 +23,7 @@
   {
     "grade": 5,
     "why": "long multiplication with partial products restored",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 6,
@@ -63,27 +63,27 @@
   {
     "grade": 5,
     "why": "a word added to itself gives a word",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "two words make a four-letter word: the carry gives 1",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "a letter number times a digit reuses its letters",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "long multiplication with six digits shown, the rest stars",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["missing-digits"]
   },
   {
     "grade": 5,
     "why": "a number minus its reverse is 45: count the solutions",
-    "skills": ["letter-and-shape-equations"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
@@ -127,5 +127,25 @@
     "why": "two empty boxes, what their digits add up to",
     "skills": ["missing-digits"]
   },
-  { "grade": 2, "why": "the number added to 27 to make 63", "skills": ["missing-digits"] }
+  { "grade": 2, "why": "the number added to 27 to make 63", "skills": ["missing-digits"] },
+  {
+    "grade": 5,
+    "why": "a long multiplication with its partials half hidden",
+    "skills": ["missing-digits"]
+  },
+  {
+    "grade": 5,
+    "why": "a division on one line, a digit of two numbers hidden",
+    "skills": ["missing-digits"]
+  },
+  {
+    "grade": 5,
+    "why": "a division written out below the number shared",
+    "skills": ["missing-digits"]
+  },
+  {
+    "grade": 5,
+    "why": "a turned number is 36 less: the digits by the difference",
+    "skills": ["digits"]
+  }
 ]

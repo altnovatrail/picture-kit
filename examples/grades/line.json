@@ -43,12 +43,12 @@
   {
     "grade": 5,
     "why": "two overlapping distances and the whole give the middle gap",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["lengths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "jumps forward 70 and back 30, a pair gains 40",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["growing-rows-and-figures"]
   },
   {
     "grade": 6,
@@ -113,27 +113,27 @@
   {
     "grade": 5,
     "why": "a frog from 3 jumping by seven: which far numbers it reaches",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "one climbs by twos, one by threes: steps neither treads on",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["remainders"]
   },
   {
     "grade": 5,
     "why": "five points, spans of two gaps each: the whole length",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["lengths"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a log in three pieces, each cut in four: all the cuts",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["growing-rows-and-figures"]
   },
   {
     "grade": 5,
     "why": "each jump one longer than the last: where after ten jumps",
-    "skills": ["jumps-gaps-and-motion"]
+    "skills": ["patterns"]
   },
   {
     "grade": 6,
@@ -267,5 +267,36 @@
     "grade": 4,
     "why": "six cups by turns, two next to each other turned over",
     "skills": ["alternation"]
-  }
+  },
+  {
+    "grade": 5,
+    "why": "two numbers become their difference: odd or even at the end",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 5,
+    "why": "counters turned over two at a time: can all be red",
+    "skills": ["alternation"]
+  },
+  {
+    "grade": 5,
+    "why": "the first cards of a steady row: the sum of thirty",
+    "skills": ["clever-counting"]
+  },
+  {
+    "grade": 5,
+    "why": "two rows in turn: partners that add to a hundred",
+    "skills": ["clever-counting"]
+  },
+  {
+    "grade": 5,
+    "why": "six cards laid as two numbers: the largest product",
+    "skills": ["largest-smallest"]
+  },
+  {
+    "grade": 5,
+    "why": "five behind a flag, the third in sight: who stands where",
+    "skills": ["ordering"]
+  },
+  { "grade": 5, "why": "a row that grows by 3, 5, 7: a far number", "skills": ["patterns"] }
 ]

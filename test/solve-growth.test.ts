@@ -49,6 +49,9 @@ const asked: [number, GrowthQuestion, number | boolean][] = [
   [19, { ask: "total", upto: 6 }, 56],
   [20, { ask: "count", stage: 3 }, 12],
   [21, { ask: "count", stage: 9 }, 81],
+  [22, { ask: "total", upto: 10 }, 220],
+  [23, { ask: "count", stage: 12 }, 234],
+  [24, { ask: "count", stage: 20 }, 484],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

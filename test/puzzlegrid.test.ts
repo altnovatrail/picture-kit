@@ -948,7 +948,7 @@ test("a table of who has what is refused where it does not fit its rule", () => 
           ["", "", ""],
         ],
       },
-      "cells: a table of rule match is square, 2 to 4 a side, one row for each child and one column for each item",
+      "cells: a table of rule match is square, 2 to 5 a side, one row for each child and one column for each item",
     ],
     [{ names: ["Ana", "Ben"] }, "names: must hold at least 3"],
     [
@@ -1215,7 +1215,7 @@ test("two tables of a solution keep the rule of ticks in each half, and say each
 
 test("a second list is refused where it does not fit the table", () => {
   const shape =
-    "cells: a table of rule match with second has 3 or 4 rows, one for each child, and twice as many columns, the first half for items and the second half for second";
+    "cells: a table of rule match with second has 3 to 5 rows, one for each child, and twice as many columns, the first half for items and the second half for second";
   const cases: [Obj, string[]][] = [
     [tables({ cells: empty(3, 3) }), [shape]],
     [
@@ -1409,4 +1409,145 @@ test("words of 8 letters stand above one table and two, and read on a phone", ()
   });
   assert.deepEqual(checked(two), []);
   assert.match(drawn(two).svg, /font-size="16"[^>]*>youngest</);
+});
+
+/** Four friends, their tents and their lamps, the table of lamps below that of tents. */
+const stacked = (more: object = {}): Obj => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  stacked: true,
+  cells: empty(4, 8),
+  names: ["Lea", "Noor", "Otto", "Sami"],
+  items: ["first", "second", "third", "fourth"],
+  second: ["blue", "green", "red", "white"],
+  ...more,
+});
+const five = (more: object = {}): Obj => ({
+  kind: "puzzlegrid",
+  rule: "match",
+  cells: empty(5, 5),
+  names: ["Ana", "Ben", "Cem", "Dot", "Eli"],
+  items: ["shortest", "youngest", "painting", "scooters", "swimming"],
+  ...more,
+});
+const sizeOfWord = (svg: string, word: string) =>
+  Number(new RegExp(`font-size="(\\d+)"[^>]*>${word}<`).exec(svg)?.[1]);
+
+test("a stacked table draws its second list below the first, each as large as one table alone", () => {
+  assert.deepEqual(checked(stacked()), []);
+  const alone = drawn(stacked({ stacked: undefined, second: undefined, cells: empty(4, 4) }));
+  const beside = drawn(stacked({ stacked: undefined }));
+  for (const sheet of ["wide", "narrow"] as const) {
+    const { svg, width, alt } = render(stacked(), noto, { sheet });
+    const [a, b] = corners(svg, 4);
+    assert.ok(a![0] === b![0] && b![1] > a![1] + 4 * a![2]);
+    assert.equal(a![2], 68);
+    assert.equal(width, alone.width);
+    assert.ok(width < beside.width * 0.6);
+    assert.equal(parts(svg, "place"), 32);
+    for (const [word, times] of [
+      ["Lea", 2],
+      ["Sami", 2],
+      ["fourth", 1],
+      ["white", 1],
+    ] as const)
+      assert.equal(texts(svg, word), times, word);
+    assert.ok((sizeOfWord(svg, "fourth") * 358) / width > 12);
+    assert.equal(
+      alt,
+      "Two tables, one below the other, each of 4 rows and 4 columns, every place empty. The rows of both are named on the left, from the top: Lea, Noor, Otto, Sami. Above the columns of the upper table, from the left: first, second, third, fourth. Above the columns of the lower table, from the left: blue, green, red, white.",
+    );
+  }
+});
+
+test("a stacked table of a solution says each row in both, in English and in Russian", () => {
+  const [T, X] = [{ tick: true }, { cross: true }];
+  const solved = stacked({ cells: [[T, X, X, X, X, X, T, X], ...empty(3, 8)] });
+  assert.match(
+    render(solved, noto).alt,
+    / Lea's row, from the left: in the upper table a tick, a cross, a cross, a cross; in the lower table a cross, a cross, a tick, a cross\. /,
+  );
+  const ru = render(solved, noto, {
+    lang: "ru",
+    texts: {
+      first: "первый",
+      second: "второй",
+      third: "третий",
+      fourth: "четвёртый",
+      blue: "синий",
+      green: "зелёный",
+      red: "красный",
+      white: "белый",
+    },
+  }).alt;
+  assert.equal(
+    ru.slice(0, ru.indexOf(" Строка «Нура»")),
+    "Две таблицы, одна под другой, в каждой 4 строки и 4 столбца. Строки обеих таблиц подписаны слева, сверху вниз: Леа, Нура, Отто, Сами. Над столбцами верхней таблицы, слева направо: первый, второй, третий, четвёртый. Над столбцами нижней таблицы, слева направо: синий, зелёный, красный, белый. Строка «Леа», слева направо: в верхней таблице галочка, крестик, крестик, крестик; в нижней таблице крестик, крестик, галочка, крестик.",
+  );
+  assert.deepEqual(checked(stacked({ cells: [["", "", "", "", T, T, "", ""], ...empty(3, 8)] })), [
+    "cells: row 1 of the lower table holds two ticks; each child has one item",
+  ]);
+  assert.deepEqual(checked(stacked({ cells: [[X, X, X, X, "", "", "", ""], ...empty(3, 8)] })), [
+    "cells: row 1 of the upper table has no place left for its tick; each child has one item",
+  ]);
+});
+
+test("stacked is refused but as true on a table with a second list alone", () => {
+  const third = ["one", "two", "three", "four"];
+  const cases: [Obj, string[]][] = [
+    [stacked({ stacked: false }), ["stacked: must be true, or left out"]],
+    [
+      stacked({ second: undefined, cells: empty(4, 4) }),
+      ["stacked: puts the table of second below the first; give second"],
+    ],
+    [
+      stacked({ third, cells: empty(4, 12) }),
+      ["stacked: only a table with second alone is stacked; leave out stacked or third"],
+    ],
+    [
+      { kind: "puzzlegrid", rule: "tour", cells: empty(3, 3), stacked: true },
+      ["stacked: only a grid of rule match has stacked"],
+    ],
+  ];
+  for (const [scene, problems] of cases) assert.deepEqual(checked(scene), problems);
+});
+
+test("a table takes five children, with one list or two, and no more", () => {
+  assert.deepEqual(checked(five()), []);
+  // Long words over five columns stay at their size, every other one lower, and read on a phone.
+  for (const names of [five().names, ["Beatrice", "Ben", "Cem", "Dot", "Eli"]]) {
+    const wide = render(five({ names }), noto);
+    const narrow = render(five({ names }), noto, { sheet: "narrow" });
+    assert.ok(narrow.width <= 424 && wide.width <= 640);
+    for (const word of ["shortest", "youngest", "swimming"]) {
+      assert.equal(sizeOfWord(wide.svg, word), 16);
+      assert.ok((sizeOfWord(narrow.svg, word) * 358) / narrow.width > 12);
+    }
+    assert.equal(narrow.alt, wide.alt);
+  }
+  const second = ["blue", "green", "red", "white", "yellow"];
+  const two = five({ second, cells: empty(5, 10) });
+  assert.deepEqual(checked(two), []);
+  const beside = render(two, noto);
+  assert.ok(beside.width <= 640);
+  assert.equal(parts(beside.svg, "place"), 50);
+  // The lower line of words stands clear of the table's edge, however small the places are.
+  const [edge] = corners(beside.svg, 5);
+  assert.ok(edge![2] < 54);
+  const lower = Number(/ y="(-?[\d.]+)"[^>]*>youngest</.exec(beside.svg)?.[1]);
+  assert.ok(edge![1] - lower >= 8, `${edge![1]} ${lower}`);
+  const under = render({ ...two, stacked: true }, noto, { sheet: "narrow" });
+  assert.ok(under.width <= 424);
+  assert.ok((sizeOfWord(under.svg, "youngest") * 358) / under.width > 12);
+  // Six children, and five with a third list, are refused.
+  assert.match(checked(five({ cells: empty(6, 6) }))[0]!, /is square, 2 to 5 a side/);
+  assert.deepEqual(
+    checked(five({ second, cells: empty(5, 11) })),
+    [0, 1, 2, 3, 4].map((r) => `cells[${r}]: must hold at most 10`),
+  );
+  const third = ["one", "two", "three", "four", "five"];
+  assert.match(
+    checked(five({ second, third, cells: empty(5, 12) }))[0]!,
+    /^cells: a table of rule match with third has 3 or 4 rows/,
+  );
 });

@@ -1,38 +1,38 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two lines with sums; fill the corner first, then the ?",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "three lines through a centre, equal sums, cards to place",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "rows of three trees in a square of nine",
-    "skills": ["trees-in-rows-and-crossings"]
+    "skills": ["points-in-rows-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "count where four segments cross",
-    "skills": ["trees-in-rows-and-crossings"]
+    "skills": ["points-in-rows-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "how many segments the red one crosses",
-    "skills": ["trees-in-rows-and-crossings"]
+    "skills": ["points-in-rows-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a ladder of slots, each line with its sum",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["magic-stars-and-lines"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "rows of three trees in a triangle with its middles",
-    "skills": ["trees-in-rows-and-crossings"]
+    "skills": ["points-in-rows-and-lines"]
   },
   {
     "grade": 6,

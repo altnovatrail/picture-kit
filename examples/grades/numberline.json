@@ -1,33 +1,33 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "quarters between whole numbers: how far apart A and B are",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "tenths of a unit: the decimal at the question mark",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a scale of 25s: read the number at the question mark",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a frog jumps three quarters each time: where after ten jumps",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a kangaroo repeats its jumps: where after twenty-five",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "decimal points on a line of tenths: the number halfway",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["fractions-and-percents"]
   },
   {
     "grade": 6,

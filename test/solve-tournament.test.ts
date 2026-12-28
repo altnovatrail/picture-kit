@@ -52,6 +52,8 @@ const tasks: [number, object, Value, Option[]][] = [
   [12, { ask: "games" }, number(10), numbers(5, 15, 20, 25)],
   [13, { ask: "games-left" }, number(9), numbers(6, 15, 18, 24)],
   [14, { ask: "games-left" }, number(2), numbers(1, 3, 4, 6)],
+  [15, { ask: "points" }, number(2), numbers(1, 3, 4, 6)],
+  [16, { ask: "draws-from-points" }, number(2), numbers(1, 3, 4, 6)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
@@ -157,15 +159,16 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, givens, problem] of cases) refuses(scene, question, givens, problem);
 });
 
-test("a task with no scene is refused, for every question reads the table", () => {
-  for (const ask of tournamentSolver.questions)
+test("a task with no scene is refused by every question that reads the table alone", () => {
+  const told = ["total", "draws-from-points", "knock-out", "points-for-place"];
+  for (const ask of tournamentSolver.questions.filter((q) => !told.includes(q)))
     assert.ok(
       tournamentSolver
         .check({ ask }, undefined, undefined)
         .includes(`scene: ${ask} reads a round-robin table, and the task has none`),
       ask,
     );
-  assert.equal(tournamentSolver.solve(undefined, { ask: "games" }, undefined).proved, false);
+  assert.equal(tournamentSolver.solve(undefined, { ask: "games" }, {}).proved, false);
 });
 
 test("the reads cover every fact: the teams, each cell written, and the points and goals", () => {

@@ -1,10 +1,12 @@
 import { type GraphScene, nodeNames } from "../kinds/graph.ts";
 import { layout } from "../kinds/graph-parts.ts";
-import { list, type Problems } from "../read.ts";
+import { list, oneOf, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, isColor } from "../style.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import { checkTold, type GraphGivens, isToldAsk, solveTold } from "./graph-told.ts";
 import {
   noScene,
+  nothing,
   type Offered,
   type Proof,
   type Solver,
@@ -15,7 +17,8 @@ import {
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
- * The questions about points and lines: a graph's nodes and edges. A node is
+ * The questions about points and lines: a graph's nodes and edges, or, with no
+ * scene, what the givens tell of them; a question of a scene takes no givens. A node is
  * named by its id, by the name it shows, or by its index among the nodes. An
  * edge with no arrow goes both ways, and one with an arrow only from its
  * `from` to its `to`; two or three edges may join one pair. A route is a
@@ -28,7 +31,25 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *
  * - `degree`: how many edges meet the node `of`, a number.
  * - `count-edges`: how many edges there are, a number (arrows and lengths
- *   may stand on them).
+ *   may stand on them). With no scene, half the sum of the lines at every
+ *   point, by the givens: `lines-at`, 2 to 100 numbers from 0 to 99, one for
+ *   each point, or `points`, 2 to 100, and `each`, 1 to 99, the lines at every
+ *   one of them; and `twice` true where several lines may join two points, as
+ *   matches played again do. No answer when the sum is odd or no such lines
+ *   can be drawn, no point joined to itself and, without `twice`, no two
+ *   points joined by two lines.
+ * - `can-be-degrees`: which of the options is a company that can be, no two
+ *   points joined twice and no point joined to itself, or with `not` true
+ *   which one cannot; that option, a number or a text. It reads no scene, and
+ *   refuses one. Its givens are one of three. `each`, 1 to 20: every point has
+ *   so many lines, and the options are numbers of points, 1 to 1000.
+ *   `lines-at`, 2 to 12 numbers from 0 to 99, the lines at every point but one:
+ *   the options are the number at the last, 0 to 10 000. `points`, 3 to 12:
+ *   the options are texts, each the lines at so many points, in any order, a
+ *   comma and a space between, as "4, 3, 3, 2, 2". A number too large for the
+ *   points is no refusal: that option cannot be. Refused: fewer than two
+ *   different options, an option of another kind, one that is no whole number,
+ *   and a list of another length. Not proved when no option fits, or two do.
  * - `odd-nodes`: how many nodes an odd number of edges meet, a number.
  * - `one-stroke`: whether every edge can be drawn in one stroke, each once,
  *   without lifting the pencil, a truth.
@@ -76,6 +97,13 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   truth.
  * - `least-network`: the least total length of edges to keep so that every
  *   node stays joined to every other, a number; no arrows.
+ * - `shortest-cover`: the length of the shortest walk that goes along every
+ *   edge at least once, a number: all the edges, and the least that joins in
+ *   twos the nodes an odd number of edges meet. It ends where it began, or
+ *   with `ends` "any" ("same" when left out) it may start and end anywhere;
+ *   `from`, beside ends "any" alone, is the node it starts at. Refused:
+ *   arrows, a highlight, a net in two pieces, more than 10 nodes an odd
+ *   number of edges meet, lengths on some edges only.
  * - `marked-total`: the total length of the highlighted edges, or how many
  *   they are when no edge carries a length, a number.
  *
@@ -104,7 +132,9 @@ export type GraphQuestion =
   | { ask: "can-start"; at: NodeRef }
   | { ask: "forced-colour"; of: NodeRef; colours?: ColorName[] }
   | { ask: "shortest" | "count-shortest" | "count-paths"; from: NodeRef; to: NodeRef }
-  | { ask: "reach-count"; from: NodeRef };
+  | { ask: "reach-count"; from: NodeRef }
+  | { ask: "can-be-degrees"; not?: boolean }
+  | { ask: "shortest-cover"; ends?: "same" | "any"; from?: NodeRef };
 
 /** A node's id, the name it shows, or its index among the nodes. */
 type NodeRef = string | number;
@@ -129,6 +159,8 @@ const members = {
   "all-reach": [],
   "least-network": [],
   "marked-total": [],
+  "can-be-degrees": ["not"],
+  "shortest-cover": ["ends", "from"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -138,7 +170,7 @@ type Ask = keyof typeof members;
  * whether the nodes must show no colour.
  */
 const reading: Record<
-  Ask,
+  Exclude<Ask, "can-be-degrees">,
   {
     lengths?: true;
     arrows: "follow" | "refuse" | "any";
@@ -166,10 +198,14 @@ const reading: Record<
   "all-reach": { arrows: "follow" },
   "least-network": { arrows: "refuse", lengths: true },
   "marked-total": { arrows: "any", lengths: true, marked: true },
+  "shortest-cover": { arrows: "refuse", lengths: true },
 };
+type SceneAsk = keyof typeof reading;
 
 /** The most tries of a colouring, and the most steps of the routes that never come back. */
 const bound = 1_000_000;
+/** The most nodes an odd number of edges meet that shortest-cover joins in twos. */
+const oddMost = 10;
 
 // --- the check --------------------------------------------------------------------------------
 
@@ -197,7 +233,7 @@ function nodeRef(
   return undefined;
 }
 
-function checkLengths(ask: Ask, scene: GraphScene, problems: Problems): void {
+function checkLengths(ask: SceneAsk, scene: GraphScene, problems: Problems): void {
   const edges = scene.edges ?? [];
   const labelled = edges.filter((e) => e.label !== undefined).length;
   if (!reading[ask].lengths) {
@@ -215,7 +251,7 @@ function checkLengths(ask: Ask, scene: GraphScene, problems: Problems): void {
   });
 }
 
-function checkScene(ask: Ask, scene: GraphScene, problems: Problems): void {
+function checkScene(ask: SceneAsk, scene: GraphScene, problems: Problems): void {
   const r = reading[ask];
   const edges = scene.edges ?? [];
   if (edges.length === 0 && ask !== "reach-count" && ask !== "all-reach")
@@ -340,17 +376,42 @@ function checkFigures(
   if (problems.length === before) alike(choices, figureOf, problems);
 }
 
+/** checkCover checks where the walk along every edge starts and ends, and that it can be made. */
+function checkCover(q: Record<string, unknown>, scene: GraphScene, problems: Problems): void {
+  if (q.ends !== undefined) oneOf(q.ends, ["same", "any"], "question.ends", problems);
+  if (q.from !== undefined) {
+    if (q.ends !== "any")
+      problems.push(
+        'question.from: a walk that ends where it began is as long from every node; give from with ends "any"',
+      );
+    else nodeRef(q.from, scene, "question.from", problems);
+  }
+  const net = netOf(scene);
+  if (!joined(net))
+    problems.push("edges: shortest-cover reads a net in one piece, and this one is in more");
+  const odd = oddNodes(net).length;
+  if (odd > oddMost)
+    problems.push(
+      `edges: an odd number of edges meets ${odd} nodes; shortest-cover joins at most ${oddMost} in twos`,
+    );
+}
+
 function check(
   question: unknown,
   givens: unknown,
   scene: GraphScene | undefined,
-  offered?: Offered,
+  offered: Offered = nothing,
 ): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "can-be-degrees" || (ask === "count-edges" && !scene)) {
+    if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
+    checkTold(ask, q, givens, offered, problems);
+    return problems;
+  }
+  noGivens(givens, problems, "a task with a scene");
   if (!scene) {
     sceneless(ask, "a scene of a graph", problems);
     return problems;
@@ -372,6 +433,7 @@ function check(
       problems.push("question.to: a route leads from one node to another");
   }
   if (ask === "reach-count") nodeRef(q.from, scene, "question.from", problems);
+  if (ask === "shortest-cover") checkCover(q, scene, problems);
   return problems;
 }
 
@@ -404,6 +466,9 @@ function degrees(net: Net): number[] {
   }
   return d;
 }
+
+/** oddNodes are the nodes an odd number of edges meet. */
+const oddNodes = (net: Net): number[] => degrees(net).flatMap((k, i) => (k % 2 === 1 ? [i] : []));
 
 /** parts are the pieces the edges join the nodes into, each node's piece by number. */
 function parts(net: Net): number[] {
@@ -591,6 +656,46 @@ function leastNetwork(net: Net): number {
   return total;
 }
 
+/**
+ * joinedInTwos is the least length of routes that join the nodes of a list in twos: the first
+ * node left takes each other one for its partner in turn, and a set of nodes left is worked out
+ * once.
+ */
+function joinedInTwos(nodes: readonly number[], far: readonly (readonly number[])[]): number {
+  const known = new Map<number, number>([[0, 0]]);
+  const least = (left: number): number => {
+    const seen = known.get(left);
+    if (seen !== undefined) return seen;
+    const first = nodes.findIndex((_, i) => (left >> i) & 1);
+    let best = Number.POSITIVE_INFINITY;
+    for (let j = first + 1; j < nodes.length; j++)
+      if ((left >> j) & 1) {
+        const rest = left & ~(1 << first) & ~(1 << j);
+        best = Math.min(best, far[nodes[first]!]![nodes[j]!]! + least(rest));
+      }
+    known.set(left, best);
+    return best;
+  };
+  return least(2 ** nodes.length - 1);
+}
+
+/**
+ * shortestCover is the length of the shortest walk along every edge. The edges walked again leave
+ * an even number at every node but the two ends, so they join in twos the nodes that are odd, each
+ * end counted once more; an open walk ends best at an odd node, or where it starts.
+ */
+function shortestCover(net: Net, ends: "same" | "any", from: number | undefined): number {
+  const far = Array.from({ length: net.size }, (_, i) => shortestFrom(net, i).far);
+  const odd = oddNodes(net);
+  const other = (list: readonly number[], node: number) =>
+    list.includes(node) ? list.filter((i) => i !== node) : [...list, node];
+  const starts = from === undefined ? odd : [from];
+  const open = starts.flatMap((s) => [s, ...odd].map((t) => other(other(odd, s), t)));
+  const left = ends === "any" && open.length > 0 ? open : [odd];
+  const all = net.edges.reduce((sum, e) => sum + e.length, 0);
+  return all + Math.min(...left.map((nodes) => joinedInTwos(nodes, far)));
+}
+
 // --- the answers ------------------------------------------------------------------------------
 
 function nodeOf(scene: GraphScene, ref: NodeRef): number {
@@ -678,10 +783,13 @@ function solveRoute(scene: GraphScene, net: Net, question: GraphQuestion, reads:
 function solve(
   scene: GraphScene | undefined,
   question: GraphQuestion,
-  _givens: unknown,
-  offered?: Offered,
+  givens: GraphGivens = {},
+  offered: Offered = nothing,
 ): Proof {
-  if (!scene) return noScene;
+  if (!scene)
+    return isToldAsk(question.ask)
+      ? solveTold(question.ask, "not" in question && question.not === true, givens, offered)
+      : noScene;
   const net = netOf(scene);
   const reads = [
     ...scene.nodes.map((_, i) => `nodes[${i}]`),
@@ -702,7 +810,7 @@ function solve(
       return solveStroke(scene, net, question, reads);
     case "which-one-stroke":
       return pick(
-        (offered?.choices ?? []) as readonly GraphScene[],
+        offered.choices as readonly GraphScene[],
         String(question.can),
         (o) => String(oneStroke(netOf(o))),
         reads,
@@ -719,6 +827,10 @@ function solve(
     }
     case "fewest-watchers":
       return solved({ number: fewestWatchers(net) }, reads);
+    case "shortest-cover": {
+      const from = question.from === undefined ? undefined : nodeOf(scene, question.from);
+      return solved({ number: shortestCover(net, question.ends ?? "same", from) }, reads);
+    }
     case "marked-total":
       return solved(
         { number: scene.highlight!.reduce((s, k) => s + net.edges[k]!.length, 0) },
@@ -738,8 +850,8 @@ function facts(scene: GraphScene): string[] {
   ];
 }
 
-/** graphSolver answers the questions of GraphQuestion about points and lines. */
-export const graphSolver: Solver<GraphScene, GraphQuestion, Record<string, never>> = {
+/** graphSolver answers the questions of GraphQuestion about points and lines, drawn or told. */
+export const graphSolver: Solver<GraphScene, GraphQuestion, GraphGivens> = {
   name: "graph",
   kinds: ["graph"],
   questions: Object.keys(members),

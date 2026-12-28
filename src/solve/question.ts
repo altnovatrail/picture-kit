@@ -1,6 +1,7 @@
 // Reading a question and its givens that came as JSON, the way src/read.ts reads a scene: each
 // problem with its path, so that a refused task says exactly what to fix.
 
+import { type GroupsScene, isEmpty } from "../kinds/groups.ts";
 import { isObj, type Obj, oneOf, only, type Problems } from "../read.ts";
 
 /** askOf reads a question's ask, and refuses a member that its ask does not take. */
@@ -21,11 +22,11 @@ export function askOf<T extends string>(
   return { q: question, ask };
 }
 
-/** noGivens refuses givens for a solver that takes none: what it needs is in the scene. */
-export function noGivens(givens: unknown, problems: Problems): void {
+/** noGivens refuses givens for a solver, or a task, that takes none: what it needs is in the scene. */
+export function noGivens(givens: unknown, problems: Problems, of = "this solver"): void {
   if (givens === undefined) return;
   if (!isObj(givens)) problems.push("givens: must be an object");
-  else only(givens, [], "givens", problems, "the givens of this solver, which takes none");
+  else only(givens, [], "givens", problems, `the givens of ${of}, which takes none`);
 }
 
 /**
@@ -72,6 +73,22 @@ export function namedGroups(
     problems.push(`question.ask: ${ask} names a group by its label, and two groups share one`);
 }
 
+/** The facts of a scene of groups are its items, each a thing and its count, and its empty holders. */
+export function groupsFacts(scene: GroupsScene): string[] {
+  return scene.groups.flatMap((g, i) =>
+    isEmpty(g) ? [`groups[${i}]`] : g.items.map((_, j) => `groups[${i}].items[${j}]`),
+  );
+}
+
+/** noEmpty refuses an empty holder to a question that counts or picks the things that groups hold. */
+export function noEmpty(scene: GroupsScene, ask: string, problems: Problems): void {
+  const at = scene.groups.findIndex(isEmpty);
+  if (at >= 0)
+    problems.push(
+      `groups[${at}].items: ${ask} reads the things of groups, and the holder is empty`,
+    );
+}
+
 /** flagOf reads a member that is true or false, if it is there. */
 export function flagOf(value: unknown, path: string, problems: Problems): void {
   if (value !== undefined && typeof value !== "boolean")
@@ -84,4 +101,31 @@ export function flagOf(value: unknown, path: string, problems: Problems): void {
  */
 export function sceneless(ask: string, what: string, problems: Problems): void {
   problems.push(`scene: ${ask} reads ${what}, and the task has none`);
+}
+
+/**
+ * readIf reads a clue that may be two plain ones joined, {"if": clue, "then": clue}: each part by
+ * read, at its own path. It gives the second as clue and the first as when, which a plain clue has
+ * not, or nothing where a part is refused.
+ */
+export function readIf<T>(
+  clue: unknown,
+  path: string,
+  problems: Problems,
+  read: (part: unknown, path: string) => T | undefined,
+): { when?: T; clue: T } | undefined {
+  const joined = (c: unknown): c is Obj => isObj(c) && (c.if !== undefined || c.then !== undefined);
+  if (!joined(clue)) {
+    const plain = read(clue, path);
+    return plain === undefined ? undefined : { clue: plain };
+  }
+  only(clue, ["if", "then"], path, problems, "a clue with if");
+  const [first, second] = (["if", "then"] as const).map((m) => {
+    if (joined(clue[m])) {
+      problems.push(`${path}.${m}: is a clue with if itself; each part is a plain clue`);
+      return undefined;
+    }
+    return read(clue[m], `${path}.${m}`);
+  });
+  return first === undefined || second === undefined ? undefined : { when: first, clue: second };
 }

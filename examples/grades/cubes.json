@@ -52,12 +52,12 @@
   {
     "grade": 5,
     "why": "a painted cube of twenty-seven, sort small cubes by painted faces",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "a block with a pit, count the faces on the outside",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -98,22 +98,22 @@
   {
     "grade": 5,
     "why": "a painted block three by four by two, sort cubes by faces",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "painted on top and front only, count small cubes left white",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "a tunnel front to back, its walls count in the surface",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "the smallest whole cube it fits in, then the cubes missing",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 6,

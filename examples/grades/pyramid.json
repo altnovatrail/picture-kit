@@ -30,12 +30,12 @@
   {
     "grade": 5,
     "why": "an unknown x used twice, a simple equation",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
     "why": "a wall with gaps, two unknowns found from the rows",
-    "skills": ["equal-sums-lines-and-tables"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
@@ -49,5 +49,10 @@
     "skills": ["number-puzzles"]
   },
   { "grade": 2, "why": "a wall of four rows, sums up to 100", "skills": ["number-puzzles"] },
-  { "grade": 2, "why": "a missing middle brick under 60", "skills": ["number-puzzles"] }
+  { "grade": 2, "why": "a missing middle brick under 60", "skills": ["number-puzzles"] },
+  {
+    "grade": 5,
+    "why": "five cards in the bottom row: the largest top",
+    "skills": ["largest-smallest"]
+  }
 ]

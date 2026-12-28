@@ -3,6 +3,23 @@ import { type Clock, type ClockScene, type Face, parse } from "../kinds/clock.ts
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { choicesOf } from "./choice-scenes.ts";
 import {
+  type ClockFacesQuestion,
+  checkFaces,
+  facesMembers,
+  readsFaces,
+  solveFaces,
+} from "./clock-faces.ts";
+import {
+  between,
+  minutesOf,
+  offBy,
+  over,
+  round,
+  spoken,
+  timeOf,
+  timeProof,
+} from "./clock-parts.ts";
+import {
   letters,
   noScene,
   type Offered,
@@ -19,28 +36,34 @@ export type ClockRef = number | string;
 
 /**
  * A step of time-after or time-before, or a stretch of duration's without: hours, minutes and
- * seconds, one of them at least, seconds 0 to 59; and times, 2 to 100, so many such steps one after
- * another, one when it is left out. All the steps, or stretches, together are whole minutes.
+ * seconds, one of them at least, minutes 0 to 1440 in a step and 0 to 59 in a stretch, seconds 0 to
+ * 59; and times, 2 to 100, so many such steps one after another, one when it is left out. All the
+ * steps, or stretches, together are whole minutes.
  */
 export type ClockStep = { hours?: number; minutes?: number; seconds?: number; times?: number };
 
 /**
  * The givens of clocks: hours, the whole hours of each step of later-by
- * (one step or two, one after the other) or of earlier-by; time, "H:MM",
- * the time which-clock asks for; steps, the steps of time-after and
- * time-before, one to three, each of 0 to 12 hours, 0 to 59 minutes and 0 to
- * 59 seconds, more than 0, and maybe times; without, the stretches of
- * duration that do not count, one to three, the same but of 0 to 11 hours;
- * fast or slow, the minutes, 1 to 59, by which the clock of real-time is fast
+ * (one step or two, one after the other) or of earlier-by, and of hands how
+ * many, a number, 1 to 48; time, "H:MM", the time which-clock asks for; steps, the steps of time-after and
+ * time-before, one to three, each of 0 to 12 hours, 0 to 1440 minutes and 0
+ * to 59 seconds, more than 0, and maybe times; without, the stretches of
+ * duration that do not count, one to three, the same but of 0 to 11 hours and
+ * 0 to 59 minutes; fast or slow, the minutes, 1 to 59, by which the clock of real-time is fast
  * or slow.
  *
- * Of drift: set, "H:MM", when the clock was right; and, but with want "rate",
+ * Of drift: set, "H:MM", when the clock was right, or, with want "set-to",
+ * right, "H:MM", when it will be right; and, but with want "rate",
  * exactly one of gains and loses, 1 to 59, what it goes wrong by each hour, in
  * minutes, or in seconds with unit "seconds". Of drift-gap: off, a list of
  * one or two whole numbers, -59 to 59 but 0, the minutes each clock goes wrong
  * by each hour, below 0 for a slow one, a single one beside a clock that is
  * right; with want "apart" hours, a number here, 1 to 1000; with want "hours"
- * or "time" apart, 1 to 720 minutes.
+ * or "time" apart, 1 to 720 minutes; with want "right" off alone.
+ *
+ * Of drift-pair: off, two different whole numbers, -59 to 59 and 0 too, in
+ * the order of the clocks. Of real-among: wrong, by how many minutes the
+ * clocks are wrong, 0 to 59, one number for each clock, all different.
  */
 export type ClockGivens = {
   hours?: number[] | number;
@@ -55,6 +78,8 @@ export type ClockGivens = {
   unit?: "seconds";
   off?: number[];
   apart?: number;
+  right?: string;
+  wrong?: number[];
 };
 
 /**
@@ -95,15 +120,25 @@ export type ClockGivens = {
  *   and one that asks as the place of the answer. With "rate", the minutes the
  *   clock gains or loses each hour, a number that says not which: it reads
  *   two clocks, clock the wrong one and real the right one, the one left out
- *   being the other of two, less than an hour apart and not alike. An answer
- *   that is no whole minute is not proved.
+ *   being the other of two, less than an hour apart and not alike. With
+ *   "set-to", what the clock must be set to now, ahead for one that loses and
+ *   back for one that gains, so that it is right at givens.right, a time: the
+ *   clock of the scene shows the real time now, more than none and under 12
+ *   hours before. An answer that is no whole minute is not proved.
  * - `drift-gap`: clocks that go wrong by the same each hour, set right
  *   together at the time the scene shows, on one face or on two alike. In an
  *   hour they part by the difference of the two givens.off, or by the single
  *   one. With want "apart", how many minutes they are apart after so many
  *   hours, a number; with "hours", after how many hours they are givens.apart
  *   minutes apart, a number, not proved unless whole; with "time", the real
- *   time then, a time, under 12 hours on. Two that go wrong alike are refused.
+ *   time then, a time, under 12 hours on. With "right", after how many hours
+ *   every clock first shows the right time again at the same moment, each wrong
+ *   by a whole number of times 12 hours, more than none: a number, not proved
+ *   unless whole; or with in "days" the days, refused unless whole. Two that
+ *   go wrong alike are refused.
+ *
+ * The questions of ClockFacesQuestion read all the faces of a scene together:
+ * two wrong clocks, three or four, a way there and back, the hands as they turn.
  *
  * A question that answers with a time answers instead, when the task's
  * options are pictures, by the letter of the picture option whose clock
@@ -122,10 +157,12 @@ export type ClockQuestion =
     }
   | { ask: "how-long"; from?: ClockRef; to?: ClockRef }
   | { ask: "duration"; from?: ClockRef; to?: ClockRef; in?: "minutes" }
-  | { ask: "drift"; want: "shows" | "true"; clock?: ClockRef }
+  | { ask: "drift"; want: "shows" | "true" | "set-to"; clock?: ClockRef }
   | { ask: "drift"; want: "rate"; clock?: ClockRef; real?: ClockRef }
   | { ask: "drift-gap"; want: "apart" | "hours" | "time" }
-  | { ask: "which-clock" | "next-clock" };
+  | { ask: "drift-gap"; want: "right"; in?: "days" }
+  | { ask: "which-clock" | "next-clock" }
+  | ClockFacesQuestion;
 
 const members = {
   "read-time": ["clock"],
@@ -139,38 +176,20 @@ const members = {
   duration: ["from", "to", "in"],
   "real-time": ["clock"],
   drift: ["want", "clock", "real"],
-  "drift-gap": ["want"],
+  "drift-gap": ["want", "in"],
+  ...facesMembers,
 } as const;
 const stepAsks: readonly string[] = ["time-after", "time-before"];
 /** The questions that read a clock in a mirror. */
 const mirrorAsks: readonly string[] = [...stepAsks, "read-time", "duration", "drift"];
 const wants = {
-  drift: ["shows", "true", "rate"],
-  "drift-gap": ["apart", "hours", "time"],
+  drift: ["shows", "true", "rate", "set-to"],
+  "drift-gap": ["apart", "hours", "time", "right"],
 } as const;
 /** The longest duration answered in minutes. */
 const minutesMost = 300;
 
-const round = 12 * 60;
 type Scene = ClockScene | ChoicesScene;
-
-/** minutesOf is a time as minutes round the face, from 12:00. */
-function minutesOf(time: string): number {
-  const { h, m } = parse(time)!;
-  return (h % 12) * 60 + m;
-}
-
-/** timeOf words minutes round the face as a time, "H:MM", H from 1 to 12. */
-function timeOf(minutes: number): string {
-  const m = ((minutes % round) + round) % round;
-  const h = Math.floor(m / 60);
-  return `${h === 0 ? 12 : h}:${String(m % 60).padStart(2, "0")}`;
-}
-
-/** between is the minutes from one time round the face to the next time it is the other. */
-function between(from: number, to: number): number {
-  return (((to - from) % round) + round) % round;
-}
 
 /**
  * checkStretch reads a stretch of hours, minutes and seconds, more than none, and how many times it
@@ -179,7 +198,7 @@ function between(from: number, to: number): number {
 function checkStretch(
   step: unknown,
   path: string,
-  hoursMost: number,
+  most: { hours: number; minutes: number },
   what: { a: string; none: string },
   problems: Problems,
 ): void {
@@ -189,8 +208,12 @@ function checkStretch(
   }
   only(step, ["hours", "minutes", "seconds", "times"], path, problems, what.a);
   const before = problems.length;
-  const h = step.hours === undefined ? 0 : int(step.hours, `${path}.hours`, problems, 0, hoursMost);
-  const m = step.minutes === undefined ? 0 : int(step.minutes, `${path}.minutes`, problems, 0, 59);
+  const h =
+    step.hours === undefined ? 0 : int(step.hours, `${path}.hours`, problems, 0, most.hours);
+  const m =
+    step.minutes === undefined
+      ? 0
+      : int(step.minutes, `${path}.minutes`, problems, 0, most.minutes);
   const s = step.seconds === undefined ? 0 : int(step.seconds, `${path}.seconds`, problems, 0, 59);
   if (step.times !== undefined) int(step.times, `${path}.times`, problems, 2, 100);
   if (problems.length === before && h + m + s === 0) problems.push(`${path}: ${what.none}`);
@@ -216,7 +239,7 @@ function checkSteps(ask: string, givens: unknown, problems: Problems): void {
   const what = { a: "a step", none: "a step moves the time on" };
   const before = problems.length;
   list(givens.steps, "givens.steps", problems, 1, 3).forEach((step, i) => {
-    checkStretch(step, `givens.steps[${i}]`, 12, what, problems);
+    checkStretch(step, `givens.steps[${i}]`, { hours: 12, minutes: 1440 }, what, problems);
   });
   wholeMinutes(givens.steps, "givens.steps", before, problems);
 }
@@ -233,7 +256,7 @@ function checkWithout(givens: unknown, problems: Problems): void {
   const what = { a: "a stretch", none: "a stretch that does not count lasts more than 0 minutes" };
   const before = problems.length;
   list(givens.without, "givens.without", problems, 1, 3).forEach((stretch, i) => {
-    checkStretch(stretch, `givens.without[${i}]`, 11, what, problems);
+    checkStretch(stretch, `givens.without[${i}]`, { hours: 11, minutes: 59 }, what, problems);
   });
   wholeMinutes(givens.without, "givens.without", before, problems);
 }
@@ -244,17 +267,22 @@ function lengthOf(steps: readonly ClockStep[] | undefined): number {
   return (steps ?? []).reduce((sum, s) => sum + one(s) * (s.times ?? 1), 0) / 60;
 }
 
-/** checkDrift reads when a clock of drift was right, and what it goes wrong by each hour. */
+/** checkDrift reads when a clock of drift was or will be right, and what it goes wrong by each hour. */
 function checkDrift(want: unknown, givens: unknown, problems: Problems): void {
+  const when = want === "set-to" ? "right" : "set";
+  const is = want === "set-to" ? "will be" : "was";
   if (!isObj(givens)) {
-    problems.push('givens: must say when the clock was right, as {"set": "7:00", "loses": 6}');
+    problems.push(
+      `givens: must say when the clock ${is} right, as {"${when}": "7:00", "loses": 6}`,
+    );
     return;
   }
   const rate = want === "rate";
-  const own = rate ? ["set"] : ["set", "gains", "loses", "unit"];
+  const own = rate ? ["set"] : [when, "gains", "loses", "unit"];
   only(givens, own, "givens", problems, `the givens of drift${rate ? " that asks the rate" : ""}`);
-  if (typeof givens.set !== "string" || parse(givens.set) === undefined)
-    problems.push('givens.set: must be the time "H:MM" when the clock was right');
+  const time = givens[when];
+  if (typeof time !== "string" || parse(time) === undefined)
+    problems.push(`givens.${when}: must be the time "H:MM" when the clock ${is} right`);
   if (rate) return;
   const said = (["gains", "loses"] as const).filter((m) => givens[m] !== undefined);
   if (said.length !== 1) problems.push("givens: give exactly one of gains and loses");
@@ -266,12 +294,16 @@ function checkDrift(want: unknown, givens: unknown, problems: Problems): void {
 /** checkGap reads what the clocks of drift-gap go wrong by, and how long or how far it is asked for. */
 function checkGap(want: unknown, givens: unknown, problems: Problems): void {
   if (!isObj(givens)) {
-    problems.push('givens: must say how the clocks go wrong, as {"off": [6, -4], "hours": 5}');
+    problems.push(
+      `givens: must say how the clocks go wrong, as {"off": [6, -4]${want === "right" ? "" : ', "hours": 5'}}`,
+    );
     return;
   }
-  const told = want === "apart" ? "hours" : "apart";
-  only(givens, ["off", told], "givens", problems, `the givens of drift-gap that asks ${want}`);
-  int(givens[told], `givens.${told}`, problems, 1, told === "hours" ? 1000 : round);
+  const told = want === "right" ? undefined : want === "apart" ? "hours" : "apart";
+  const own = told === undefined ? ["off"] : ["off", told];
+  only(givens, own, "givens", problems, `the givens of drift-gap that asks ${want}`);
+  if (told !== undefined)
+    int(givens[told], `givens.${told}`, problems, 1, told === "hours" ? 1000 : round);
   const off = list(givens.off, "givens.off", problems, 1, 2);
   off.forEach((o, i) => {
     int(o, `givens.off[${i}]`, problems, -59, 59);
@@ -292,15 +324,6 @@ function checkOff(givens: unknown, problems: Problems): void {
   const said = (["fast", "slow"] as const).filter((m) => givens[m] !== undefined);
   if (said.length !== 1) problems.push("givens: give exactly one of fast and slow");
   for (const m of said) int(givens[m], `givens.${m}`, problems, 1, 59);
-}
-
-/** spoken words minutes as a child says a duration: "45 minutes", "1 hour", "2 hours 5 minutes". */
-function spoken(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = h === 0 ? "" : `${h} hour${h === 1 ? "" : "s"}`;
-  const mins = m === 0 ? "" : `${m} minute${m === 1 ? "" : "s"}`;
-  return [hours, mins].filter((w) => w !== "").join(" ");
 }
 
 /**
@@ -366,6 +389,10 @@ function checkClocks(
   });
   if (ask === "drift-gap") {
     checkTogether(q, givens, scene, problems);
+    return;
+  }
+  if (readsFaces(ask)) {
+    checkFaces(q, ask, givens, scene, problems);
     return;
   }
   const asking = scene.clocks.flatMap((c, i) => (c.ask ? [i] : []));
@@ -437,7 +464,16 @@ function checkClocks(
   if (ask === "read-time" && asking.length > 0)
     problems.push(`clocks[${asking[0]}]: asks a time that read-time does not answer`);
   if (ask === "drift" && shown !== undefined && givensRead)
-    sinceSet(scene.clocks[shown]!.time!, (givens as ClockGivens).set!, problems);
+    checkSince(q.want, scene.clocks[shown]!.time!, givens as ClockGivens, problems);
+}
+
+/** checkSince refuses a clock with no time between the one it shows and the one it is right at. */
+function checkSince(want: unknown, time: string, givens: ClockGivens, problems: Problems): void {
+  if (want !== "set-to") sinceSet(time, givens.set!, problems);
+  else if (minutesOf(time) === minutesOf(givens.right!))
+    problems.push(
+      `givens.right: it is ${givens.right} now; the clock is to be right later, under 12 hours on`,
+    );
 }
 
 /** sinceSet refuses a clock that shows the time it was set right at: no hours have gone. */
@@ -466,12 +502,6 @@ function rateClocks(q: Obj, scene: ClockScene, problems: Problems): [number, num
   return undefined;
 }
 
-/** offBy is how many minutes a wrong clock is ahead of the right one, or behind it below 0, the nearer way round. */
-function offBy(wrong: number, real: number): number {
-  const on = between(real, wrong);
-  return on > round / 2 ? on - round : on;
-}
-
 /** checkRate reads the two clocks of drift's rate: alike they show no rate, an hour apart too much. */
 function checkRate(q: Obj, scene: ClockScene, set: string | undefined, problems: Problems): void {
   const asks = scene.clocks.findIndex((c) => c.ask);
@@ -489,7 +519,17 @@ function checkRate(q: Obj, scene: ClockScene, set: string | undefined, problems:
 /** checkTogether reads the clocks of drift-gap: one or two, alike, at the time they were set right. */
 function checkTogether(q: Obj, givens: unknown, scene: ClockScene, problems: Problems): void {
   const want = oneOf(q.want, wants["drift-gap"], "question.want", problems);
+  const before = problems.length;
   checkGap(want, givens, problems);
+  if (q.in !== undefined && (want !== "right" || q.in !== "days"))
+    problems.push('question.in: must be "days", with want "right" alone, or left out for hours');
+  else if (q.in === "days" && problems.length === before) {
+    const hours = rightAgain((givens as ClockGivens).off!);
+    if (!Number.isInteger(hours / 24))
+      problems.push(
+        `question.in: both are right again after ${round} ÷ ${round / hours} hours, no whole number of days`,
+      );
+  }
   if (scene.clocks.length > 2)
     problems.push("clocks: drift-gap reads one clock or two, at the time they were set right");
   const asks = scene.clocks.findIndex((c) => c.ask);
@@ -548,7 +588,9 @@ function checkWhich(
 function noTime(ask: string, want: unknown): string | undefined {
   if (ask === "how-long") return "with a number of hours, not a picture option";
   if (ask === "duration") return "how long it is, not by a picture option";
-  if (want === "rate" || want === "apart" || want === "hours")
+  if (ask === "there-and-back") return "how long it is, not by a picture option";
+  if (ask === "hands") return "with a number of times, not a picture option";
+  if (want === "rate" || want === "apart" || want === "hours" || want === "right")
     return `${want} with a number, not a picture option`;
   return undefined;
 }
@@ -624,27 +666,28 @@ function solve(
   return shows(offers, minutesOf(proof.answer.text), proof.reads);
 }
 
-/** timeProof answers a time some minutes round the face, if they are whole. */
-function timeProof(minutes: number, reads: string[]): Proof {
-  if (Number.isInteger(minutes)) return solved({ text: timeOf(minutes) }, reads);
-  return unsolved("the time lies between two minutes, which a clock face does not show", reads);
+/** rightAgain is after how many hours clocks that go wrong by some minutes each hour are all right at once. */
+function rightAgain(off: readonly number[]): number {
+  const common = (a: number, b: number): number => (b === 0 ? a : common(b, a % b));
+  return round / off.map(Math.abs).reduce((a, b) => common(a, b), 0);
 }
-
-/** over is a / b, whole only when b goes into a: the numbers here are far below where that rounds. */
-const over = (a: number, b: number): number => (a % b === 0 ? a / b : Number.NaN);
 
 /**
  * drifted answers the time of drift from the clock shown. The wrong clock runs `goes` minutes, or
  * seconds, in a real hour of `hour` of them; every quotient is taken last, of whole numbers.
  */
 function drifted(
-  want: "shows" | "true",
+  want: "shows" | "true" | "set-to",
   shown: number,
   givens: ClockGivens,
   reads: string[],
 ): Proof {
   const hour = givens.unit === "seconds" ? 3600 : 60;
   const goes = hour + (givens.gains ?? -givens.loses!);
+  if (want === "set-to") {
+    const until = between(shown, minutesOf(givens.right!));
+    return timeProof(shown + over(until * (hour - goes), hour), reads);
+  }
   const set = minutesOf(givens.set!);
   const since = between(set, shown);
   if (want === "shows") return timeProof(set + over(since * goes, hour), reads);
@@ -663,11 +706,21 @@ function drifted(
 
 /** parted answers drift-gap: the clocks part by one number of minutes each hour. */
 function parted(
-  want: "apart" | "hours" | "time",
+  question: Extract<ClockQuestion, { ask: "drift-gap" }>,
   shown: number,
   givens: ClockGivens,
   reads: string[],
 ): Proof {
+  const { want } = question;
+  if (want === "right") {
+    const again = rightAgain(givens.off!);
+    if (question.in === "days") return solved({ number: again / 24 }, reads);
+    if (Number.isInteger(again)) return solved({ number: again }, reads);
+    return unsolved(
+      `both are right again after ${round} ÷ ${round / again} hours, no whole number of hours`,
+      reads,
+    );
+  }
   const [a, b = 0] = givens.off!;
   const each = Math.abs(a! - b);
   if (want === "apart") return solved({ number: each * (givens.hours as number) }, reads);
@@ -684,6 +737,7 @@ function parted(
 }
 
 function solveClocks(s: ClockScene, question: ClockQuestion, givens: ClockGivens): Proof {
+  if (readsFaces(question.ask)) return solveFaces(s, question as ClockFacesQuestion, givens);
   const labels = s.clocks.map((c) => c.label);
   const indexOf = (ref: ClockRef | undefined, fallback: number) =>
     ref === undefined ? fallback : typeof ref === "number" ? ref : labels.indexOf(ref);
@@ -744,7 +798,7 @@ function solveClocks(s: ClockScene, question: ClockQuestion, givens: ClockGivens
     }
     case "drift-gap":
       return parted(
-        question.want,
+        question,
         at(0),
         givens,
         s.clocks.map((_, i) => `clocks[${i}]`),

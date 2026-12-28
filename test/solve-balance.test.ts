@@ -288,9 +288,9 @@ test("weight-of asked with no check before it says which weight it cannot read",
 
 test("weight-of refuses a weight written another way and what is on no balance", () => {
   const q = { ask: "weight-of", of: [A] };
-  for (const weight of ["200g", "0 g", "10001 g", "1.5 kg", "5", "200 ml"])
+  for (const weight of ["200g", "0 g", "10001 g", "1.5 kg", "05", "0", "10001", "200 ml"])
     assert.deepEqual(refused(scene({ left: [A], right: [g(weight)], tilt: "level" }), q), [
-      'scales[0].right[0].weight: weight-of reads a whole number from 1 to 10000, a space, and g or kg, as "200 g"',
+      'scales[0].right[0].weight: weight-of reads a whole number from 1 to 10000, a space, and g or kg, as "200 g", or in every weight the number alone, as "50"',
     ]);
   assert.deepEqual(
     refused(
@@ -409,4 +409,47 @@ test("weight-of finds a contradiction exactly where no weights from 1 to 12 agre
     seen[some ? "agree" : "clash"]++;
   }
   assert.ok(Math.min(...Object.values(seen)) >= 30, JSON.stringify(seen));
+});
+
+test("weight-of reads weights written as bare numbers, and answers with one", () => {
+  const card = (name: string) => ({ card: name });
+  const bare = (left: object[], weight: string) =>
+    ({ left, right: [{ weight }], tilt: "level" }) as BalanceScene["scales"][0];
+  const [pencil, notebook, ruler] = ["x", "y", "n"].map(card) as [object, object, object];
+  const pairs = scene(
+    bare([pencil, notebook], "50"),
+    bare([notebook, ruler], "70"),
+    bare([pencil, ruler], "60"),
+  );
+  assert.deepEqual(weigh(pairs, { of: [pencil, notebook, ruler] }), { number: 90 });
+  assert.deepEqual(weigh(pairs, { of: [ruler], than: [pencil] }), { number: 20 });
+  assert.deepEqual(weigh(scene(bare([pencil], "10000")), { of: [pencil, pencil] }), {
+    number: 20000,
+  });
+  // A letter with a number beside it on one pan.
+  const beside = scene(bare([pencil, { weight: "8" }], "50"));
+  assert.deepEqual(weigh(beside, { of: [pencil] }), { number: 42 });
+  assert.equal(
+    weigh(scene(bare([pencil, pencil], "7")), { of: [pencil] }),
+    "the answer is 7/2, no whole number above 0",
+  );
+  const q = { ask: "weight-of", of: [pencil] };
+  assert.deepEqual(refused(pairs, { ...q, unit: "g" }), [
+    "question.unit: the weights are bare numbers, and so is the answer",
+  ]);
+  const mixed = scene(bare([pencil, notebook], "50"), bare([notebook], "20 g"));
+  assert.deepEqual(refused(mixed, q), [
+    'scales[1].right[0].weight: "20 g" beside "50"; every weight of a scene has a unit, or none has',
+  ]);
+  // Asked with no check before it, solve says the same.
+  const told = (s: BalanceScene, question: object) =>
+    solve(s, { ask: "weight-of", of: [{ card: "x" }], ...question });
+  assert.deepEqual(told(mixed, {}), {
+    proved: false,
+    candidates: ['the weight "20 g" is not written as "50"'],
+  });
+  assert.deepEqual(told(pairs, { unit: "kg" }), {
+    proved: false,
+    candidates: ["the weights are bare numbers and have no unit"],
+  });
 });

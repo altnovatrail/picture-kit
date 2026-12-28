@@ -31,39 +31,39 @@
     "skills": ["rows-and-columns"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "numbers count the hidden stars around them",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "number the path from 1 to 12 step by step",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
     "grade": 5,
     "why": "each cage adds up to its number, no repeats",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["number-puzzles"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a six by six sudoku with boxes of six",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "one coin in every two by two window: how many ways?",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "find the hidden stars from the counts and the total",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a king walks the board, numbering each square it visits",
-    "skills": ["sudoku-cages-and-hidden-stars"]
+    "skills": ["grid-puzzles-and-placements"]
   },
   {
     "grade": 6,
@@ -168,6 +168,21 @@
   {
     "grade": 4,
     "why": "three children, three lists, the last of clubs",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 5,
+    "why": "four friends, their tents and lamps: two tables, one below the other",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 5,
+    "why": "five children, a pet and a hat each: two tables",
+    "skills": ["ordering"]
+  },
+  {
+    "grade": 5,
+    "why": "five children and five hats: one table",
     "skills": ["ordering"]
   }
 ]

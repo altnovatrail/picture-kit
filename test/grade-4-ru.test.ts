@@ -39,21 +39,21 @@ test("every grade-4 scene draws and says itself in Russian on both sheets, no En
 test("cups turned over, a train, a painted block and a rolled die are said in Russian", () => {
   const said = (kind: string, i: number) => describe(examples(kind).at(i), phone);
   assert.equal(
-    said("line", -1),
+    said("line", 72),
     "6 картинок в ряд, слева направо: чашка дном вниз, чашка дном вверх, чашка дном вниз, чашка дном вверх, чашка дном вниз, чашка дном вверх.",
   );
   assert.equal(
-    said("motion", -3),
+    said("motion", 26),
     "Прямая дорога идёт дальше в обе стороны от точки A. Точка на ней: A. Паровоз с вагонами длиной 180 м, начало поезда в точке A, движется вправо, 15 м в секунду.",
   );
   assert.match(
-    said("blocks", -1),
+    said("blocks", 27),
     /расчерчен на кубики со стороной 1, покрашены грани: верхняя и передняя, остальные грани белые\.$/,
   );
   assert.match(
-    said("die", -1),
+    said("die", 31),
     /с клетки на клетку: вправо, вправо, вправо, к нам, к нам, влево, влево, к нам\.$/,
   );
-  assert.match(said("venn", -1), /^Диаграмма из трёх кругов в рамке с надписью «60 учеников»: /);
-  assert.match(said("puzzlegrid", -1), /^Три таблицы, в каждой 3 строки и 3 столбца, /);
+  assert.match(said("venn", 33), /^Диаграмма из трёх кругов в рамке с надписью «60 учеников»: /);
+  assert.match(said("puzzlegrid", 38), /^Три таблицы, в каждой 3 строки и 3 столбца, /);
 });

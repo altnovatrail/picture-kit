@@ -268,5 +268,28 @@
     "facts": { "operands": ["21", "1"], "result": "22" }
   },
   { "kind": "column", "operator": "+", "operands": ["_5", "3_"], "result": 82 },
-  { "kind": "column", "operator": "+", "operands": [27, "__"], "result": 63 }
+  { "kind": "column", "operator": "+", "operands": [27, "__"], "result": 63 },
+  {
+    "kind": "column",
+    "operator": "×",
+    "operands": ["_2", "_3"],
+    "partials": ["__6", "_4"],
+    "result": "___"
+  },
+  { "kind": "column", "operator": "÷", "operands": ["8*4", 12], "result": "7*" },
+  {
+    "kind": "column",
+    "operator": "÷",
+    "operands": ["8*4", 12],
+    "result": "7*",
+    "partials": [84, "**"],
+    "rests": ["*4"],
+    "facts": {
+      "operands": ["864", "12"],
+      "result": "72",
+      "partials": ["84", "24"],
+      "rests": ["24"]
+    }
+  },
+  { "kind": "column", "operator": "-", "operands": ["AB", "BA"], "result": "36" }
 ]

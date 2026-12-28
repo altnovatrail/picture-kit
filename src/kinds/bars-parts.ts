@@ -4,6 +4,7 @@ import { checkThing } from "../things.ts";
 import {
   add,
   decimal,
+  div,
   type Equation,
   equation,
   fixedBy,
@@ -15,6 +16,7 @@ import {
   one,
   type Rat,
   rat,
+  ratioBy,
   reduce,
   type Solved,
   same,
@@ -26,14 +28,25 @@ import {
 // The reading and the arithmetic of bar models: what a scene of bars says, as equations in the
 // values of its parts, and the exact values the facts give them.
 
-/** A label: a number shows a value, "?" asks for one, a text names. */
+/**
+ * A label: a number shows a value, "?" asks for one, a text names. "20%" and "3/4" are shares: how
+ * much of a whole the part, the brace or the move is, the whole being the bar it is on, or what the
+ * label "100%" marks there; "?%" asks for a percent.
+ */
 export type BarLabel = number | string;
 /**
  * A part of a bar: a run of equal units, or a value of its own. A dashed
  * part is drawn but is not there — given away, used, or still missing —, so
  * it counts in where the bar's ends stand, not in how much the bar holds.
  */
-export type BarPart = { units?: number; label?: BarLabel; color?: string; dashed?: boolean };
+export type BarPart = {
+  units?: number;
+  label?: BarLabel;
+  /** The label of the bar a share is of, when it is another. */
+  of?: string;
+  color?: string;
+  dashed?: boolean;
+};
 /** A bar; points name its start, the places between its parts and its end, "" for none. */
 export type Bar = {
   label?: string;
@@ -45,13 +58,20 @@ export type Bar = {
 };
 /** An end of a brace or a line: a bar, and a boundary of it — 0 its start, its parts' count its end. */
 export type BarEnd = [number, number];
-export type Brace = { from: BarEnd; to: BarEnd; label: BarLabel; below?: boolean };
+export type Brace = { from: BarEnd; to: BarEnd; label: BarLabel; of?: string; below?: boolean };
 export type BarTotal = { bars: number[]; label: BarLabel };
+/**
+ * The mean of all the bars of a picture, a dashed line down across them with its label at its foot:
+ * a number, or "?". Only a picture of two to five bars with no after has one, none of them with an
+ * offset or a dashed part, and the facts give a whole mean.
+ */
+export type BarMean = { label: number | "?" };
 export type Panel = { bars: Bar[]; braces?: Brace[]; total?: BarTotal; lines?: BarEnd[][] };
 export type Move = { from?: string; to?: string; label: BarLabel };
 export type BarsFacts = { values: number[][]; after?: number[][]; moves?: number[] };
 export type BarsScene = Panel & {
   kind: "bars";
+  mean?: BarMean;
   after?: Panel;
   moves?: Move[];
   unit?: string;
@@ -63,7 +83,8 @@ export type Which = "bars" | "after";
 
 export const mostBars = 5;
 export const mostParts = 8;
-export const mostUnits = 12;
+/** The most units of a bar, of one part of it or of several. */
+export const mostUnits = 20;
 export const mostBraces = 6;
 export const mostLines = 4;
 export const mostMoves = 3;
@@ -71,6 +92,23 @@ export const largest = 100000;
 const nameMost = 8;
 
 export const isAsk = (l: BarLabel | undefined): l is "?" => l === "?";
+/** isAskShare tells the label that asks how many percent of a whole its place is. */
+export const isAskShare = (l: BarLabel | undefined): l is "?%" => l === "?%";
+const whole = "100%";
+const percentMost = 1000;
+const bottomMost = 100;
+
+/** shareOf reads a share, "20%" or "3/4", as a fraction; undefined for a label of another sort. */
+export function shareOf(l: BarLabel | undefined): Rat | undefined {
+  if (typeof l !== "string") return undefined;
+  const percent = /^(\d{1,4}(?:\.\d{1,2})?)%$/.exec(l);
+  if (percent) return div(ofDecimal(Number(percent[1])), rat(100));
+  const [, top, bottom] = /^(\d{1,4})\/(\d{1,3})$/.exec(l) ?? [];
+  return bottom === undefined || Number(bottom) === 0 ? undefined : rat(+top!, +bottom);
+}
+
+/** shares tells whether a label is a share or asks for one, so that it has a whole. */
+const shares = (l: BarLabel | undefined) => isAskShare(l) || shareOf(l) !== undefined;
 export const isNumber = (l: BarLabel | undefined): l is number => typeof l === "number";
 
 export function panelOf(s: BarsScene, which: Which): Panel {
@@ -91,6 +129,7 @@ function checkLabel(
   path: string,
   problems: Problems,
   names: boolean,
+  share = false,
 ): BarLabel | undefined {
   if (typeof value === "number") {
     if (!Number.isFinite(value) || value <= 0 || value > largest)
@@ -104,6 +143,10 @@ function checkLabel(
     return undefined;
   }
   if (value === "?") return value;
+  if (share && /^(?:\?%|\d[^%/\n\r\u2028\u2029]*[%/].*)$/.test(value)) {
+    checkShare(value, path, problems);
+    return value;
+  }
   if (!names) {
     problems.push(`${path}: must be a number or "?"`);
     return undefined;
@@ -112,6 +155,28 @@ function checkLabel(
     problems.push(`${path}: write a value as a number, as 12, not as text`);
   text(value, path, problems, nameMost);
   return value;
+}
+
+function checkShare(value: string, path: string, problems: Problems): void {
+  if (isAskShare(value)) return;
+  const share = shareOf(value);
+  const [, bottom = "1"] = value.split("/");
+  if (share === undefined || isZero(share) || Number(bottom) > bottomMost)
+    problems.push(
+      `${path}: a share is a percent with at most 2 decimal places, as "20%", or a fraction, as "3/4", its bottom at most ${bottomMost}`,
+    );
+  else if (less(rat(percentMost, 100), share))
+    problems.push(`${path}: a share is at most ${percentMost}% of its whole`);
+}
+
+/** checkOf reads the bar a share is of: another bar of the same picture, by its label. */
+function checkOf(member: Obj, path: string, problems: Problems, own: Bar | undefined): void {
+  if (member.of === undefined) return;
+  text(member.of, `${path}.of`, problems, nameMost);
+  if (!shares(member.label as BarLabel))
+    problems.push(`${path}.of: says which bar a share is of; give a label as "20%" or "3/4"`);
+  else if (own?.label === member.of)
+    problems.push(`${path}.of: is the bar the share is on; leave it out`);
 }
 
 function checkEnd(value: unknown, path: string, problems: Problems, p: Panel): BarEnd | undefined {
@@ -159,19 +224,21 @@ function checkBar(value: unknown, path: string, problems: Problems): Bar | undef
       problems.push(`${at}: must be a part, as {"units": 2} or {"label": 15}`);
       return;
     }
-    only(part, ["units", "label", "color", "dashed"], at, problems);
+    only(part, ["units", "label", "of", "color", "dashed"], at, problems);
     if (part.units !== undefined) units += int(part.units, `${at}.units`, problems, 1, mostUnits);
     if (typeof part.units === "number" && part.units > 1 && part.label !== undefined)
       problems.push(
         `${at}.label: a part of ${part.units} units shows its value on a brace over it, not inside`,
       );
-    if (part.label !== undefined) checkLabel(part.label, `${at}.label`, problems, true);
+    if (part.label !== undefined) checkLabel(part.label, `${at}.label`, problems, true, true);
+    checkOf(part, at, problems, value as Bar);
     if (part.color !== undefined && !isColor(part.color))
       problems.push(`${at}.color: must be a colour: ${colorNames.join(", ")}`);
     if (part.dashed !== undefined && typeof part.dashed !== "boolean")
       problems.push(`${at}.dashed: must be true or false`);
   });
-  if (units > 20) problems.push(`${path}.parts: hold ${units} units; at most 20 in a bar`);
+  if (units > mostUnits)
+    problems.push(`${path}.parts: hold ${units} units; at most ${mostUnits} in a bar`);
   return problems.length > before ? undefined : (value as Bar);
 }
 
@@ -190,10 +257,15 @@ export function checkPanel(value: Obj, at: string, problems: Problems): Panel | 
         problems.push(`${path}: must be a brace, as {"from": [0, 0], "to": [0, 2], "label": 30}`);
         return;
       }
-      only(b, ["from", "to", "label", "below"], path, problems);
-      checkEnd(b.from, `${path}.from`, problems, p);
-      checkEnd(b.to, `${path}.to`, problems, p);
-      checkLabel(b.label, `${path}.label`, problems, true);
+      only(b, ["from", "to", "label", "of", "below"], path, problems);
+      const from = checkEnd(b.from, `${path}.from`, problems, p);
+      const to = checkEnd(b.to, `${path}.to`, problems, p);
+      checkLabel(b.label, `${path}.label`, problems, true, true);
+      if (!from || !to) return;
+      const one = from[0] === to[0];
+      checkOf(b, path, problems, one ? p.bars[from[0]] : undefined);
+      if (!one && b.of === undefined && shares(b.label as BarLabel))
+        problems.push(`${path}.of: a share between two bars says which bar it is of, by its label`);
       if (b.below !== undefined && typeof b.below !== "boolean")
         problems.push(`${path}.below: must be true or false`);
     });
@@ -220,7 +292,26 @@ export function checkPanel(value: Obj, at: string, problems: Problems): Panel | 
       if (read.every((e) => e !== undefined) && rows.size !== read.length)
         problems.push(`${path}: each end must be on a bar of its own`);
     });
+  if (problems.length === before) checkWholes(p, at, problems);
   return problems.length > before ? undefined : p;
+}
+
+/** checkWholes holds the bars that shares name, and the one whole that "100%" marks on a bar. */
+function checkWholes(p: Panel, at: string, problems: Problems): void {
+  const named = (of: string | undefined, path: string) => {
+    if (of !== undefined && barNamed(p, of) < 0)
+      problems.push(`${path}.of: no bar of the picture is labelled ${of}`);
+  };
+  p.bars.forEach((bar, i) => {
+    bar.parts.forEach((part, j) => {
+      named(part.of, `${at}bars[${i}].parts[${j}]`);
+    });
+    if (marksOf(p, i).length > 1)
+      problems.push(`${at}bars[${i}]: two labels "100%" mark a whole on it; keep one`);
+  });
+  p.braces?.forEach((b, k) => {
+    named(b.of, `${at}braces[${k}]`);
+  });
 }
 
 /** checkFacts reads the facts: one value for each part, in order, and one for each move. */
@@ -255,6 +346,26 @@ export function checkFacts(s: Obj, problems: Problems): BarsFacts | undefined {
     });
   } else if (f.moves !== undefined) problems.push("facts.moves: there are no moves");
   return problems.length > before ? undefined : (f as BarsFacts);
+}
+
+/** checkMean reads the line at the mean of all the bars, whose picture shows them whole, side by side. */
+export function checkMean(s: BarsScene, problems: Problems): void {
+  const mean: unknown = s.mean;
+  if (mean === undefined) return;
+  if (!isObj(mean)) {
+    problems.push('mean: must be the line at the mean of the bars, as {"label": 16}');
+    return;
+  }
+  only(mean, ["label"], "mean", problems);
+  checkLabel(mean.label, "mean.label", problems, false);
+  if (s.after) problems.push("mean: only a picture with no after has a line at its mean");
+  if (s.bars.length < 2) problems.push("mean: is of two bars or more");
+  s.bars.forEach((bar, i) => {
+    if (bar.offset !== undefined)
+      problems.push(`bars[${i}].offset: every bar starts at the left where the mean is drawn`);
+    if (bar.parts.some((part) => part.dashed))
+      problems.push(`bars[${i}].parts: none is dashed where the mean is drawn`);
+  });
 }
 
 /** checkNames holds the labels of the bars: each its own in a picture, and every bar after named as a bar before. */
@@ -295,7 +406,7 @@ export function checkMoves(s: BarsScene, problems: Problems): void {
         problems.push(`${path}.${key}: no bar before is labelled ${String(m[key])}`);
     if (m.from !== undefined && m.from === m.to)
       problems.push(`${path}.to: is the bar it comes from`);
-    checkLabel(m.label, `${path}.label`, problems, false);
+    checkLabel(m.label, `${path}.label`, problems, false, true);
   });
 }
 
@@ -346,6 +457,12 @@ export function totalTerms(s: BarsScene, w: Which, t: BarTotal): Terms {
   return t.bars.flatMap((i) => lengthTerms(s, w, i));
 }
 
+/** meanTerms is the mean of a picture's bars: all they hold together, shared out evenly. */
+export function meanTerms(s: BarsScene): Terms {
+  const all = s.bars.flatMap((_, i) => lengthTerms(s, "bars", i));
+  return all.map(([k, c]) => [k, mul(c, rat(1, s.bars.length))]);
+}
+
 export const moveTerms = (k: number): Terms => [[moveName(k), one]];
 
 /** The bar of a picture with a label, its index, or -1. */
@@ -353,32 +470,77 @@ export function barNamed(p: Panel, name: string | undefined): number {
   return p.bars.findIndex((b) => b.label !== undefined && b.label === name);
 }
 
+/** marksOf are the runs of a bar that a label "100%" marks as the whole of the shares on it. */
+function marksOf(p: Panel, i: number): [number, number][] {
+  const parts = p.bars[i]!.parts.flatMap((part, j): [number, number][] =>
+    part.label === whole && part.of === undefined ? [[j, j + 1]] : [],
+  );
+  const braces = (p.braces ?? []).flatMap((b): [number, number][] =>
+    b.label === whole && b.of === undefined && b.from[0] === i ? [[b.from[1], b.to[1]]] : [],
+  );
+  return [...parts, ...braces];
+}
+
+/**
+ * wholeTerms is what a share on a bar is a share of: all that the bar of holds, else the run that
+ * "100%" marks on its own bar, else that bar from its start to its end, dashed parts with it.
+ */
+function wholeTerms(s: BarsScene, w: Which, i: number, of: string | undefined): Terms {
+  const p = panelOf(s, w);
+  if (of !== undefined) return lengthTerms(s, w, barNamed(p, of));
+  const [from, to] = marksOf(p, i)[0] ?? [0, p.bars[i]!.parts.length];
+  return braceTerms(s, w, { from: [i, from], to: [i, to], label: whole });
+}
+
+/** moveWhole is what a move's share is a share of: the bar before that it leaves, else the one it reaches. */
+function moveWhole(s: BarsScene, m: Move): Terms {
+  return lengthTerms(s, "bars", barNamed(s, m.from ?? m.to));
+}
+
+/** Said is an equation of the picture: its path, and, when a share says it, its place and the whole it is of. */
+export type Said = { path: string; eq: Equation; share?: { terms: Terms; whole: Terms } };
+
+/** labelled is what a label says of its place: a value, or a share of a whole; nothing for a name. */
+function labelled(
+  path: string,
+  label: BarLabel | undefined,
+  terms: Terms,
+  wholeOf: () => Terms,
+): Said[] {
+  if (isNumber(label)) return [{ path, eq: equation(terms, ofDecimal(label)) }];
+  const share = shareOf(label);
+  if (share === undefined) return [];
+  const of = wholeOf();
+  const eq = equation(
+    [...terms, ...of.map(([k, c]): [string, Rat] => [k, neg(mul(c, share))])],
+    zero,
+  );
+  // "100%" on the whole it marks says nothing: it is the whole.
+  return eq.terms.size === 0 ? [] : [{ path, eq, share: { terms, whole: of } }];
+}
+
 /**
  * equationsOf lists what the picture says, each equation with the path of
- * the member that says it: a number on a part, a brace or the total; a line
+ * the member that says it: a number or a share on a part or a brace, a number on the total or at
+ * the mean; a line
  * that shows two ends in line; a move's amount; and each bar after, as long
  * as the same bar before less what it gave and with what it got.
  */
-export function equationsOf(s: BarsScene): { path: string; eq: Equation }[] {
-  const out: { path: string; eq: Equation }[] = [];
+export function equationsOf(s: BarsScene): Said[] {
+  const out: Said[] = [];
   for (const w of panels(s)) {
     const p = panelOf(s, w);
     const at = prefix(w);
     p.bars.forEach((bar, i) => {
       bar.parts.forEach((part, j) => {
-        if (isNumber(part.label))
-          out.push({
-            path: `${at}bars[${i}].parts[${j}]`,
-            eq: equation(partTerms(w, bar, i, j), ofDecimal(part.label)),
-          });
+        const path = `${at}bars[${i}].parts[${j}]`;
+        const terms = partTerms(w, bar, i, j);
+        out.push(...labelled(path, part.label, terms, () => wholeTerms(s, w, i, part.of)));
       });
     });
     p.braces?.forEach((b, k) => {
-      if (isNumber(b.label))
-        out.push({
-          path: `${at}braces[${k}]`,
-          eq: equation(braceTerms(s, w, b), ofDecimal(b.label)),
-        });
+      const of = () => wholeTerms(s, w, b.from[0], b.of);
+      out.push(...labelled(`${at}braces[${k}]`, b.label, braceTerms(s, w, b), of));
     });
     if (p.total && isNumber(p.total.label))
       out.push({
@@ -394,9 +556,10 @@ export function equationsOf(s: BarsScene): { path: string; eq: Equation }[] {
         });
     });
   }
+  if (s.mean && isNumber(s.mean.label))
+    out.push({ path: "mean", eq: equation(meanTerms(s), ofDecimal(s.mean.label)) });
   s.moves?.forEach((m, k) => {
-    if (isNumber(m.label))
-      out.push({ path: `moves[${k}]`, eq: equation(moveTerms(k), ofDecimal(m.label)) });
+    out.push(...labelled(`moves[${k}]`, m.label, moveTerms(k), () => moveWhole(s, m)));
   });
   s.after?.bars.forEach((bar, i) => {
     const was = barNamed(s, bar.label);
@@ -417,8 +580,21 @@ export function solvedOf(s: BarsScene): Solved {
   return reduce(eqs, names);
 }
 
-/** The place a scene asks with "?", its path, and the sum of unknowns it stands for. */
-export type Asked = { path: string; terms: Terms };
+/**
+ * The place a scene asks with "?", its path, and the sum of unknowns it stands for; with "?%", also
+ * the whole that its percent is of.
+ */
+export type Asked = { path: string; terms: Terms; whole?: Terms };
+
+function askedAt(
+  path: string,
+  label: BarLabel | undefined,
+  terms: Terms,
+  of: () => Terms,
+): Asked[] {
+  if (isAsk(label)) return [{ path, terms }];
+  return isAskShare(label) ? [{ path, terms, whole: of() }] : [];
+}
 
 /** askedOf finds every "?" of a scene. */
 export function askedOf(s: BarsScene): Asked[] {
@@ -428,25 +604,38 @@ export function askedOf(s: BarsScene): Asked[] {
     const at = prefix(w);
     p.bars.forEach((bar, i) => {
       bar.parts.forEach((part, j) => {
-        if (isAsk(part.label))
-          out.push({ path: `${at}bars[${i}].parts[${j}]`, terms: partTerms(w, bar, i, j) });
+        const path = `${at}bars[${i}].parts[${j}]`;
+        const terms = partTerms(w, bar, i, j);
+        out.push(...askedAt(path, part.label, terms, () => wholeTerms(s, w, i, part.of)));
       });
     });
     p.braces?.forEach((b, k) => {
-      if (isAsk(b.label)) out.push({ path: `${at}braces[${k}]`, terms: braceTerms(s, w, b) });
+      const of = () => wholeTerms(s, w, b.from[0], b.of);
+      out.push(...askedAt(`${at}braces[${k}]`, b.label, braceTerms(s, w, b), of));
     });
     if (p.total && isAsk(p.total.label))
       out.push({ path: `${at}total`, terms: totalTerms(s, w, p.total) });
   }
+  if (isAsk(s.mean?.label)) out.push({ path: "mean", terms: meanTerms(s) });
   s.moves?.forEach((m, k) => {
-    if (isAsk(m.label)) out.push({ path: `moves[${k}]`, terms: moveTerms(k) });
+    out.push(...askedAt(`moves[${k}]`, m.label, moveTerms(k), () => moveWhole(s, m)));
   });
   return out;
 }
 
-/** determined is what the picture fixes of a sum of unknowns: a fraction, or undefined when it leaves it open. */
-export function determined(s: BarsScene, terms: Terms): Rat | undefined {
-  return fixedBy(solvedOf(s), terms);
+/** fixedAsk is what reduced equations fix of a "?": its value, or of a "?%", the percent. */
+export function fixedAsk(
+  solved: Solved,
+  { terms, whole: of }: Omit<Asked, "path">,
+): Rat | undefined {
+  if (of === undefined) return fixedBy(solved, terms);
+  const ratio = ratioBy(solved, terms, of);
+  return ratio && mul(ratio, rat(100));
+}
+
+/** determined is what the picture fixes of a "?": a fraction, or undefined when it leaves it open. */
+export function determined(s: BarsScene, asked: Asked): Rat | undefined {
+  return fixedAsk(solvedOf(s), asked);
 }
 
 // --- the facts --------------------------------------------------------------------------------
@@ -514,6 +703,11 @@ export function factProblems(s: BarsScene, problems: Problems): void {
         );
     });
   }
+  if (s.mean) {
+    const mean = evaluate(values, meanTerms(s));
+    if (!decimal(mean, 0))
+      problems.push(`facts.values: the mean of the bars comes to ${say(mean)}, which is not whole`);
+  }
   for (const e of equationsOf(s)) {
     const terms = [...e.eq.terms];
     const off = sub(evaluate(values, terms), e.eq.value);
@@ -526,7 +720,13 @@ export function factProblems(s: BarsScene, problems: Problems): void {
       );
     } else if (e.path.includes("lines"))
       problems.push(`${e.path}: the facts do not put these ends in line`);
-    else
+    else if (e.share) {
+      const all = evaluate(values, e.share.whole);
+      const got = evaluate(values, e.share.terms);
+      problems.push(
+        `${e.path}.label: the facts make it ${say(got)} of a whole of ${say(all)}, another share; a share is of its own bar, or of what "100%" marks on it, unless of names another bar`,
+      );
+    } else
       problems.push(
         `${e.path}.label: the facts make it ${say(evaluate(values, terms))}, not ${say(e.eq.value)}`,
       );
@@ -536,6 +736,12 @@ export function factProblems(s: BarsScene, problems: Problems): void {
 /** say writes an exact value for a problem: a whole number or a decimal, else a fraction. */
 export function say(v: Rat): string {
   return decimal(v, 2) ? String(Number((v.n * 100n) / v.d) / 100) : sayRat(v);
+}
+
+/** meanOf is the mean of the bars by the facts, a number, for drawing. */
+export function meanOf(s: BarsScene): number {
+  const v = evaluate(factValues(s), meanTerms(s));
+  return Number(v.n) / Number(v.d);
 }
 
 /** endOf is where an end stands by the facts, a number, for drawing. */

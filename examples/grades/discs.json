@@ -1,53 +1,53 @@
 [
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a clock under a card with three windows, a quarter turn",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "eight animals, two windows: which turn shows the bear",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a dial over six colours, turned one place at a time",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a card slides along a board of numbers; add what shows",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a lock of ten digits: which turn shows 7 first",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "letters under a half turn: read the windows",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "two cards, one still: both windows must meet",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a card slides down and right across a board",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "which turn gives the largest sum in three windows",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a dial with two arrows turned five places",
-    "skills": ["turns-and-dials"]
+    "skills": ["rings-and-turning-discs"]
   },
   {
     "grade": 6,

@@ -1,10 +1,24 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, narrowWide, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import {
+  coloured,
+  counted,
+  listRu,
+  measureRu,
+  measuresRu,
+  type Noun,
+  noun,
+  numberRu,
+  percentRu,
+  plural,
+} from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, type Thing, thingKey, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, thingKey, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { arrowHead, drawTap, tag } from "./containers.ts";
 import { mix, tones } from "./cubes.ts";
@@ -91,6 +105,8 @@ export const sinkers = [
 const most = { tanks: 4, edge: 500, groups: 3, blocks: 4, stones: 12, volume: 100_000, rate: 1000 };
 const tallest = 200;
 const widest = 640 - 2 * margin;
+/** The widths a narrow sheet tries, the narrowest first; to 570 its words are 9 px on a phone or more. */
+const narrowWidths = [narrowWide, 460, 520, 570, widest] as const;
 /** A stone of volume "?" is drawn this big, so that its size tells nothing. */
 const askedStone = 30;
 const panelGap = 34;
@@ -102,6 +118,10 @@ const lineStyle = { stroke: ink, "stroke-width": outline, "stroke-linejoin": "ro
 
 export function isBlock(s: Sinker): s is Block {
   return "block" in s;
+}
+
+function isCube(b: Block): boolean {
+  return b.block.every((v) => v === b.block[0]);
 }
 
 export function unitOf(scene: TanksScene): Unit {
@@ -314,8 +334,13 @@ function volumeWords(scene: TanksScene, x: number): string {
   return `${x} cubic ${x === 1 ? lengthWord[unitOf(scene)].slice(0, -1) : lengthWord[unitOf(scene)]}`;
 }
 
-function volumeMark(scene: TanksScene, x: number | "?"): string {
-  if (x === "?") return "?";
+/** markIn writes a number and its unit in a tongue: "0.5 l/min" is "0,5 л/мин" in Russian. */
+function markIn(tongue: Tongue, mark: string): string {
+  if (tongue.lang === "en") return mark;
+  return measuresRu(percentRu(mark)).replace("/min", "/мин");
+}
+
+function volumeMark(scene: TanksScene, x: number): string {
   return scene.litres ? `${x} l` : `${x} ${unitOf(scene)}³`;
 }
 
@@ -325,13 +350,13 @@ function rateMark(scene: TanksScene, x: number): string {
 
 function blockMark(scene: TanksScene, b: Block): string {
   const [l, w, h] = b.block;
-  return l === w && w === h ? `${l} ${unitOf(scene)}` : `${l} × ${w} × ${h} ${unitOf(scene)}`;
+  return isCube(b) ? `${l} ${unitOf(scene)}` : `${l} × ${w} × ${h} ${unitOf(scene)}`;
 }
 
 function blockWords(scene: TanksScene, b: Block, many: boolean): string {
   const [l, w, h] = b.block;
   const c = colors[b.color ?? "red"].word;
-  if (l === w && w === h) return `${c} ${many ? "cubes" : "cube"} with edges of ${len(scene, l)}`;
+  if (isCube(b)) return `${c} ${many ? "cubes" : "cube"} with edges of ${len(scene, l)}`;
   return `${c} ${many ? "blocks" : "block"} ${len(scene, l)} long, ${len(scene, w)} wide and ${len(scene, h)} tall`;
 }
 
@@ -399,6 +424,99 @@ function sayPanel(scene: TanksScene, i: number): string {
   return `${capital(parts[0]!)}${parts.length > 1 ? `; ${parts.slice(1).join("; ")}` : ""}.`;
 }
 
+// --- the words in Russian -----------------------------------------------------------------
+
+const cubeRu = noun("m", "куб", "куба", "кубов", "кубы");
+const slabRu = noun("m", "брусок", "бруска", "брусков", "бруски");
+const litreRu = noun("m", "литр", "литра", "литров", "литры");
+const eachRu: Record<Noun["g"], { nom: string; gen: string }> = {
+  m: { nom: "каждый", gen: "каждого" },
+  f: { nom: "каждая", gen: "каждой" },
+  n: { nom: "каждое", gen: "каждого" },
+};
+function blockRu(b: Block): Noun {
+  return isCube(b) ? cubeRu : slabRu;
+}
+
+function lengthRu(scene: TanksScene, x: number, power?: "square" | "cubic"): string {
+  return measureRu(x, unitOf(scene), power);
+}
+
+function volumeRu(scene: TanksScene, x: number): string {
+  if (!scene.litres) return lengthRu(scene, x, "cubic");
+  return `${numberRu(x)} ${plural(x, litreRu.one, litreRu.few, litreRu.many)}`;
+}
+
+function sizeRu(scene: TanksScene, size: Size): string {
+  const [l, w, h] = size.map((x) => lengthRu(scene, x)) as [string, string, string];
+  return `длиной ${l}, шириной ${w} и высотой ${h}`;
+}
+
+function sinkerRu(scene: TanksScene, s: Sinker, tongue: Tongue): string {
+  const k = s.count ?? 1;
+  const some = (word: Noun) => (k === 1 ? word.one : counted(k, word));
+  if (isBlock(s)) {
+    const how = isCube(s) ? `с ребром ${lengthRu(scene, s.block[0])}` : sizeRu(scene, s.block);
+    return `${some(coloured(s.color ?? "red", blockRu(s)))} ${how}`;
+  }
+  const word = nounOf(thingOf(s), tongue);
+  const each = eachRu[word.g];
+  if (s.stone === "?")
+    return `${some(word)} со знаком вопроса вместо объёма${k === 1 ? "" : ` ${each.gen}`}`;
+  return `${some(word)}${k === 1 ? "" : `, ${each.nom}`} объёмом ${volumeRu(scene, s.stone)}`;
+}
+
+function waterRu(scene: TanksScene, t: Tank, show: Show): string[] {
+  if (t.water === "?") return ["вместо глубины воды в нём знак вопроса"];
+  if (t.water === "full") return ["он полон воды до краёв"];
+  if (t.water !== undefined) return [`вода в нём стоит на высоте ${lengthRu(scene, t.water)}`];
+  return !t.after && show !== "faces" ? ["воды в нём нет"] : [];
+}
+
+/** panelRu says a panel in Russian, the same facts as sayPanel, in its order. */
+function panelRu(scene: TanksScene, i: number, tongue: Tongue): string {
+  const t = scene.tanks[i]!;
+  const size = sizeOf(scene, i);
+  const show = showOf(scene, i);
+  const some = (items: readonly Sinker[]) => listRu(items.map((s) => sinkerRu(scene, s, tongue)));
+  const alone = (items: readonly Sinker[]) => items.length === 1 && (items[0]!.count ?? 1) === 1;
+  const parts: string[] = [];
+  if (!t.after)
+    parts.push(
+      `${lidOf(scene, i) ? "закрытый стеклянный бак" : "стеклянный бак, открытый сверху"}${show === "edges" ? `, ${sizeRu(scene, size)}` : ""}`,
+    );
+  else if (turned(scene, i))
+    parts.push(
+      `стрелка ведёт к тому же закрытому баку, повёрнутому на другую грань: теперь он ${sizeRu(scene, size)}`,
+    );
+  else parts.push("стрелка ведёт к тому же баку, когда в него упало то, что было над ним");
+  if (show === "faces") {
+    const [front, top, side] = facesOf(size).map((x) => lengthRu(scene, x, "square"));
+    parts.push(`на гранях написаны их площади: передняя ${front}, верхняя ${top}, правая ${side}`);
+  }
+  parts.push(...waterRu(scene, t, show));
+  if (t.things) parts.push(`на дне ${alone(t.things) ? "лежит" : "лежат"} ${some(t.things)}`);
+  if (t.drop) parts.push(`над ним, со стрелкой вниз в бак, ${some(t.drop)}`);
+  if (t.tap !== undefined) parts.push(`кран наливает в него ${volumeRu(scene, t.tap)} в минуту`);
+  if (t.drain !== undefined)
+    parts.push(`через слив у дна из него уходит ${volumeRu(scene, t.drain)} в минуту`);
+  const name = t.label === undefined ? "" : `${tongue.own(t.label)}: `;
+  return `${capital(`${name}${parts.join("; ")}`)}.`;
+}
+
+function sceneRu(s: TanksScene, tongue: Tongue): string {
+  const k = s.tanks.length;
+  const head =
+    k === 1
+      ? ""
+      : `${k} ${plural(k, "рисунок", "рисунка", "рисунков")} баков рядом, слева направо, в одном масштабе. `;
+  const panels = s.tanks.map((_, i) => panelRu(s, i, tongue)).join(" ");
+  if (!s.pour) return `${head}${panels}`;
+  const from = tongue.own(s.pour.from);
+  const to = tongue.own(s.pour.to);
+  return `${head}${panels} Изогнутая стрелка от бака ${from} к баку ${to}: всю воду из бака ${from} переливают в бак ${to}.`;
+}
+
 // --- the layout ---------------------------------------------------------------------------
 
 type Spot = { x: number; y: number; z: number };
@@ -415,6 +533,8 @@ type Geo = {
   /** How far along the bottom its things reach, in units. */
   filled: number;
   groups: Group[];
+  /** Whether the marks of the things dropped stand over them, not beside. */
+  over: boolean;
   dropWidth: number;
   dropHeight: number;
   legend: { words: string; ask: boolean }[];
@@ -434,8 +554,8 @@ function at(s: number, x: number, y: number, z: number): P {
   return { x: s * (x + q * y), y: -s * (z + q * y) };
 }
 
-function levelMark(scene: TanksScene, t: Tank): string | undefined {
-  if (typeof t.water === "number") return `${t.water} ${unitOf(scene)}`;
+function levelMark(scene: TanksScene, t: Tank, tongue: Tongue): string | undefined {
+  if (typeof t.water === "number") return markIn(tongue, `${t.water} ${unitOf(scene)}`);
   return undefined;
 }
 
@@ -449,7 +569,15 @@ function stonePx(scene: TanksScene, st: Stone, s: number): number {
   return Math.min(56, Math.max(20, 1.24 * Math.cbrt(v) * s));
 }
 
-function groupOf(scene: TanksScene, s: Sinker, scale: number): Group {
+/** stoneMark writes the volume of a heap's stones beside it, "?" where it is asked. */
+function stoneMark(scene: TanksScene, s: Stone, tongue: Tongue): string {
+  if (s.stone === "?") return "?";
+  const mark = markIn(tongue, volumeMark(scene, s.stone));
+  if ((s.count ?? 1) === 1) return mark;
+  return tongue.lang === "ru" ? `по ${mark}` : `${mark} each`;
+}
+
+function groupOf(scene: TanksScene, s: Sinker, scale: number, tongue: Tongue): Group {
   const k = s.count ?? 1;
   if (isBlock(s)) {
     const [l, w, h] = s.block;
@@ -458,7 +586,7 @@ function groupOf(scene: TanksScene, s: Sinker, scale: number): Group {
       sinker: s,
       width: k * one + (k - 1) * 6,
       height: (h + q * w) * scale,
-      mark: blockMark(scene, s),
+      mark: markIn(tongue, blockMark(scene, s)),
       px: 0,
     };
   }
@@ -467,37 +595,53 @@ function groupOf(scene: TanksScene, s: Sinker, scale: number): Group {
     sinker: s,
     width: k * px + (k - 1) * 5,
     height: px,
-    mark: s.stone === "?" ? "?" : `${volumeMark(scene, s.stone)}${k > 1 ? " each" : ""}`,
+    mark: stoneMark(scene, s, tongue),
     px,
   };
 }
 
-function markWidth(mark: string): number {
-  return Math.max(mark === "?" ? 26 : 0, textWidth(mark, 15) + 10);
+/** sizeOn is the size of the lengths and the marks on a sheet: larger on a phone's. */
+const sizeOn = (tongue: Tongue): number => (tongue.phone ? 20 : 15);
+
+const captionOn = (tongue: Tongue): number => (tongue.phone ? 20 : 16);
+
+function markWidth(mark: string, tongue: Tongue): number {
+  return Math.max(mark === "?" ? 26 : 0, textWidth(mark, sizeOn(tongue)) + 10);
 }
 
-function legendOf(scene: TanksScene, t: Tank): { words: string; ask: boolean }[] {
+/** legendName names what a line of the legend measures: "the cube", "each rock"; in Russian "куб", "каждый камень". */
+function legendName(s: Sinker, tongue: Tongue): string {
+  const many = (s.count ?? 1) > 1;
+  if (tongue.lang === "ru") {
+    const word = isBlock(s) ? blockRu(s) : nounOf(thingOf(s), tongue);
+    return many ? `${eachRu[word.g].nom} ${word.one}` : word.one;
+  }
+  const word = isBlock(s) ? (isCube(s) ? "cube" : "block") : wordOf(thingOf(s));
+  return `${many ? "each" : "the"} ${word}`;
+}
+
+function legendOf(scene: TanksScene, t: Tank, tongue: Tongue): { words: string; ask: boolean }[] {
   if (t.after) return [];
   return (t.things ?? []).map((s) => {
-    const k = s.count ?? 1;
-    const lead = k === 1 ? "the" : "each";
-    if (isBlock(s)) {
-      const [l, w, h] = s.block;
-      const word = l === w && w === h ? "cube" : "block";
-      return { words: `${lead} ${word}: ${blockMark(scene, s)}`, ask: false };
-    }
-    const word = wordOf(thingOf(s));
-    return s.stone === "?"
-      ? { words: `${lead} ${word}:`, ask: true }
-      : { words: `${lead} ${word}: ${volumeMark(scene, s.stone)}`, ask: false };
+    const name = legendName(s, tongue);
+    if (!isBlock(s) && s.stone === "?") return { words: `${name}:`, ask: true };
+    const mark = isBlock(s) ? blockMark(scene, s) : volumeMark(scene, s.stone as number);
+    return { words: `${name}: ${markIn(tongue, mark)}`, ask: false };
   });
 }
 
-function legendWidth(line: { words: string; ask: boolean }): number {
-  return textWidth(line.words, 15) + (line.ask ? 34 : 0);
+function legendWidth(line: { words: string; ask: boolean }, tongue: Tongue): number {
+  return textWidth(line.words, sizeOn(tongue)) + (line.ask ? 34 : 0);
 }
 
-function geoOf(scene: TanksScene, i: number, s: number): Geo {
+/** The room of a mark over what it measures. */
+const markOver = 30;
+
+/** slotOf is how wide a group of things dropped is with its mark. */
+const slotOf = (g: Group, over: boolean, tongue: Tongue): number =>
+  over ? Math.max(g.width, markWidth(g.mark, tongue)) : g.width + 6 + markWidth(g.mark, tongue);
+
+function geoOf(scene: TanksScene, i: number, s: number, tongue: Tongue): Geo {
   const t = scene.tanks[i]!;
   const size = sizeOf(scene, i);
   const [l, w, h] = size;
@@ -528,32 +672,34 @@ function geoOf(scene: TanksScene, i: number, s: number): Geo {
       }
     }
   }
-  const groups = (t.drop ?? []).map((sinker) => groupOf(scene, sinker, s));
+  const groups = (t.drop ?? []).map((sinker) => groupOf(scene, sinker, s, tongue));
+  // On a phone's sheet the marks of several things stand over them, so that they take less width.
+  const over = tongue.phone && groups.length > 1;
   const dropWidth =
-    groups.reduce((m, g) => m + g.width + 6 + markWidth(g.mark), 0) +
-    Math.max(0, groups.length - 1) * 16;
-  const dropHeight = Math.max(0, ...groups.map((g) => g.height));
-  const legend = legendOf(scene, t);
-  const level = levelMark(scene, t);
+    groups.reduce((m, g) => m + slotOf(g, over, tongue), 0) + Math.max(0, groups.length - 1) * 16;
+  const dropHeight = Math.max(0, ...groups.map((g) => g.height)) + (over ? markOver : 0);
+  const legend = legendOf(scene, t, tongue);
+  const level = levelMark(scene, t, tongue);
   // the extents about the tank's front bottom left corner
   const tankW = (l + q * w) * s;
   const rimBack = -(h + q * w) * s;
-  let left = level ? -(textWidth(level, 15) + 26) : 0;
+  let left = level ? -(textWidth(level, sizeOn(tongue)) + 26) : 0;
   let right = tankW;
   if (show === "edges") {
     const wm = at(s, l, w / 2, 0);
     const hm = at(s, l, w, h / 2);
     right = Math.max(
       right,
-      wm.x + 10 + textWidth(len2(scene, w), 15),
-      hm.x + 10 + textWidth(len2(scene, h), 15),
+      wm.x + 10 + textWidth(len2(scene, w, tongue), sizeOn(tongue)),
+      hm.x + 10 + textWidth(len2(scene, h, tongue), sizeOn(tongue)),
     );
   }
   if (show === "faces") {
     const [, , side] = facesOf(size);
     const face = q * w * s;
-    const mark = areaMark(scene, side);
-    if (markWidth(mark) + 6 > face) right = Math.max(right, tankW + 30 + markWidth(mark));
+    const mark = areaMark(scene, side, tongue);
+    if (markWidth(mark, tongue) + 6 > face)
+      right = Math.max(right, tankW + 30 + markWidth(mark, tongue));
   }
   let top = rimBack - 6;
   if (groups.length > 0) {
@@ -564,9 +710,9 @@ function geoOf(scene: TanksScene, i: number, s: number): Geo {
   }
   if (t.tap !== undefined) {
     const spout = at(s, l * 0.2, w / 2, h).x;
-    const mark = rateMark(scene, t.tap);
-    left = Math.min(left, spout - 36, spout - 14 - markWidth(mark) / 2);
-    right = Math.max(right, spout - 14 + markWidth(mark) / 2);
+    const mark = markIn(tongue, rateMark(scene, t.tap));
+    left = Math.min(left, spout - 36, spout - 14 - markWidth(mark, tongue) / 2);
+    right = Math.max(right, spout - 14 + markWidth(mark, tongue) / 2);
     top = rimBack - 14 - 66;
   }
   if (show === "faces") {
@@ -582,23 +728,23 @@ function geoOf(scene: TanksScene, i: number, s: number): Geo {
   let drainBelow = false;
   if (t.drain !== undefined) {
     const px = l * s * 0.82;
-    const mark = rateMark(scene, t.drain);
-    const lw = show === "edges" ? textWidth(len2(scene, l), 15) : 0;
+    const mark = markIn(tongue, rateMark(scene, t.drain));
+    const lw = show === "edges" ? textWidth(len2(scene, l, tongue), sizeOn(tongue)) : 0;
     drainBelow = show === "edges" && l * s * 0.5 + lw / 2 + 8 > px + 10;
-    right = Math.max(right, px + 12 + markWidth(mark));
+    right = Math.max(right, px + 12 + markWidth(mark, tongue));
     y = Math.max(y, drainBelow ? 64 : 36);
   }
   const legendY = y + 10;
   y += legend.length * 22;
   for (const line of legend) {
-    const lw = legendWidth(line);
+    const lw = legendWidth(line, tongue);
     left = Math.min(left, tankW / 2 - lw / 2);
     right = Math.max(right, tankW / 2 + lw / 2);
   }
   const captionY = y + 14;
   if (t.label !== undefined) {
     y += 26;
-    const cw = textWidth(t.label, 16);
+    const cw = textWidth(tongue.own(t.label), captionOn(tongue));
     left = Math.min(left, (l * s) / 2 - cw / 2);
     right = Math.max(right, (l * s) / 2 + cw / 2);
   }
@@ -609,6 +755,7 @@ function geoOf(scene: TanksScene, i: number, s: number): Geo {
     inside,
     filled: x,
     groups,
+    over,
     dropWidth,
     dropHeight,
     legend,
@@ -623,12 +770,12 @@ function geoOf(scene: TanksScene, i: number, s: number): Geo {
   };
 }
 
-function len2(scene: TanksScene, x: number): string {
-  return `${x} ${unitOf(scene)}`;
+function len2(scene: TanksScene, x: number, tongue: Tongue): string {
+  return markIn(tongue, `${x} ${unitOf(scene)}`);
 }
 
-function areaMark(scene: TanksScene, x: number): string {
-  return `${x} ${unitOf(scene)}²`;
+function areaMark(scene: TanksScene, x: number, tongue: Tongue): string {
+  return markIn(tongue, `${x} ${unitOf(scene)}²`);
 }
 
 /** Layout is every panel laid out at one scale, each with the x of its tank's corner. */
@@ -650,18 +797,19 @@ function spanOf(scene: TanksScene, geos: readonly Geo[]): number {
   return geos.reduce((m, g, i) => m + g.right - g.left + (i > 0 ? gapBefore(scene, i) : 0), 0);
 }
 
-export function layout(scene: TanksScene): Layout {
+/** layout lays the panels out in the words of a tongue, no wider than wide where they can be. */
+export function layout(scene: TanksScene, tongue: Tongue = english, wide: number = widest): Layout {
   const sizes = scene.tanks.map((_, i) => sizeOf(scene, i));
   let s = Math.min(...sizes.map(([, w, h]) => tallest / (h + q * w)));
   for (let k = 0; k < 4; k++) {
-    const geos = scene.tanks.map((_, i) => geoOf(scene, i, s));
+    const geos = scene.tanks.map((_, i) => geoOf(scene, i, s, tongue));
     const span = spanOf(scene, geos);
-    if (span <= widest) break;
+    if (span <= wide) break;
     const tanks = sizes.reduce((m, [l, w]) => m + (l + q * w) * s, 0);
     const fixed = span - tanks;
-    s = (s * Math.max(widest - fixed, widest * 0.2)) / tanks;
+    s = (s * Math.max(wide - fixed, wide * 0.2)) / tanks;
   }
-  const geos = scene.tanks.map((_, i) => geoOf(scene, i, s));
+  const geos = scene.tanks.map((_, i) => geoOf(scene, i, s, tongue));
   const xs: number[] = [];
   let x = margin;
   geos.forEach((g, i) => {
@@ -723,7 +871,7 @@ function drawStone(pen: Pen, s: Stone, cx: number, cy: number, px: number): void
 }
 
 function drawMark(pen: Pen, x: number, y: number, mark: string): void {
-  tag(pen, x, y, mark);
+  tag(pen, x, y, mark, sizeOn(pen.tongue));
 }
 
 function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: State): void {
@@ -739,6 +887,7 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
   };
   const show = showOf(scene, i);
   const lid = lidOf(scene, i);
+  const { tongue } = pen;
   // the walls behind, seen through the glass
   pen.add('<g class="tank">');
   face(pen, [to(0, w, 0), to(l, w, 0), to(l, w, h), to(0, w, h)], glass, { stroke: "none" });
@@ -853,7 +1002,7 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     pen.text(c.x, c.y, "?", { size: 20 });
   }
   // the level, marked on the left
-  const mark = levelMark(scene, t);
+  const mark = levelMark(scene, t, tongue);
   if (mark && lv > 0) {
     const x = ox - 10;
     const y1 = oy - lv * s;
@@ -863,30 +1012,33 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       "stroke-width": 1.8,
       class: "level",
     });
-    pen.text(x - 8, (oy + y1) / 2, mark, { size: 15, anchor: "end" });
+    pen.text(x - 8, (oy + y1) / 2, mark, { size: sizeOn(tongue), anchor: "end" });
   }
   // the measures
   if (show === "edges") {
-    pen.text(ox + (l * s) / 2, oy + g.lengthY, len2(scene, l), { size: 15 });
+    pen.text(ox + (l * s) / 2, oy + g.lengthY, len2(scene, l, tongue), { size: sizeOn(tongue) });
     const wm = to(l, w / 2, 0);
-    pen.text(wm.x + 10, wm.y + 8, len2(scene, w), { size: 15, anchor: "start" });
+    pen.text(wm.x + 10, wm.y + 8, len2(scene, w, tongue), {
+      size: sizeOn(tongue),
+      anchor: "start",
+    });
     const hm = to(l, w, h / 2);
-    pen.text(hm.x + 10, hm.y, len2(scene, h), { size: 15, anchor: "start" });
+    pen.text(hm.x + 10, hm.y, len2(scene, h, tongue), { size: sizeOn(tongue), anchor: "start" });
   }
   if (show === "faces") {
     const [front, top, side] = facesOf(g.size);
     const fc = to(l / 2, 0, h / 2);
-    drawMark(pen, fc.x, fc.y, areaMark(scene, front));
+    drawMark(pen, fc.x, fc.y, areaMark(scene, front, tongue));
     const tc = to(l / 2, w / 2, h);
     const topRoom = q * w * s;
-    drawMark(pen, tc.x, topRoom >= 30 ? tc.y : to(0, w, h).y - 16, areaMark(scene, top));
-    const sm = areaMark(scene, side);
+    drawMark(pen, tc.x, topRoom >= 30 ? tc.y : to(0, w, h).y - 16, areaMark(scene, top, tongue));
+    const sm = areaMark(scene, side, tongue);
     const sc = to(l, w / 2, h / 2);
-    if (markWidth(sm) + 6 <= q * w * s) drawMark(pen, sc.x, sc.y, sm);
+    if (markWidth(sm, tongue) + 6 <= q * w * s) drawMark(pen, sc.x, sc.y, sm);
     else {
-      const x = ox + (l + q * w) * s + 26 + markWidth(sm) / 2;
+      const x = ox + (l + q * w) * s + 26 + markWidth(sm, tongue) / 2;
       pen.el("path", {
-        d: `M${n(sc.x)} ${n(sc.y)}H${n(x - markWidth(sm) / 2)}`,
+        d: `M${n(sc.x)} ${n(sc.y)}H${n(x - markWidth(sm, tongue) / 2)}`,
         stroke: ink,
         "stroke-width": 1.5,
       });
@@ -902,6 +1054,9 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     let x = cx - g.dropWidth / 2;
     for (const gr of g.groups) {
       const k = gr.sinker.count ?? 1;
+      const slot = slotOf(gr, g.over, tongue);
+      const from = x;
+      if (g.over) x += (slot - gr.width) / 2;
       if (isBlock(gr.sinker)) {
         const [bl, bw, bh] = gr.sinker.block;
         const one = (bl + q * bw) * s;
@@ -916,9 +1071,19 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       } else
         for (let j = 0; j < k; j++)
           drawStone(pen, gr.sinker, x + gr.px / 2 + j * (gr.px + 5), bottom - gr.px / 2, gr.px);
+      if (g.over) {
+        drawMark(pen, from + slot / 2, bottom - gr.height - markOver / 2, gr.mark);
+        x = from + slot + 16;
+        continue;
+      }
       x += gr.width + 6;
-      drawMark(pen, x + markWidth(gr.mark) / 2, bottom - Math.min(gr.height, 40) / 2, gr.mark);
-      x += markWidth(gr.mark) + 16;
+      drawMark(
+        pen,
+        x + markWidth(gr.mark, tongue) / 2,
+        bottom - Math.min(gr.height, 40) / 2,
+        gr.mark,
+      );
+      x += markWidth(gr.mark, tongue) + 16;
     }
     const tip = to(l / 2, w / 2, h).y - 4;
     pen.el("path", {
@@ -934,7 +1099,7 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
     const spout = to(l * 0.2, w / 2, h);
     const sy = to(0, w, h).y - 14;
     drawTap(pen, spout.x, sy);
-    drawMark(pen, spout.x - 14, sy - 54, rateMark(scene, t.tap));
+    drawMark(pen, spout.x - 14, sy - 54, markIn(tongue, rateMark(scene, t.tap)));
   }
   if (t.drain !== undefined) {
     const px = ox + l * s * 0.82;
@@ -967,18 +1132,21 @@ function drawTank(pen: Pen, scene: TanksScene, lay: Layout, i: number, state: St
       stroke: water.dark,
       "stroke-width": 1.2,
     });
-    const mark = rateMark(scene, t.drain);
+    const mark = markIn(tongue, rateMark(scene, t.drain));
     const ty = g.drainBelow ? oy + 46 : oy + 16;
-    drawMark(pen, px + 12 + markWidth(mark) / 2, ty, mark);
+    drawMark(pen, px + 12 + markWidth(mark, tongue) / 2, ty, mark);
   }
   g.legend.forEach((line, k) => {
     const cx = ox + ((l + q * w) * s) / 2;
     const y = oy + g.legendY + k * 22;
-    const lw = legendWidth(line);
-    pen.text(cx - lw / 2, y, line.words, { size: 15, weight: 600, anchor: "start" });
+    const lw = legendWidth(line, tongue);
+    pen.text(cx - lw / 2, y, line.words, { size: sizeOn(tongue), weight: 600, anchor: "start" });
     if (line.ask) drawMark(pen, cx + lw / 2 - 14, y, "?");
   });
-  if (t.label !== undefined) pen.text(ox + (l * s) / 2, oy + g.captionY, t.label, { size: 16 });
+  if (t.label !== undefined)
+    pen.text(ox + (l * s) / 2, oy + g.captionY, tongue.own(t.label), {
+      size: captionOn(tongue),
+    });
 }
 
 function drawPour(pen: Pen, scene: TanksScene, lay: Layout): void {
@@ -1231,15 +1399,17 @@ function checkRules(s: TanksScene, problems: Problems): void {
   }
 }
 
-/** checkWater proves every level the picture shows from the others, and that stones lie under water. */
-function checkWater(s: TanksScene, problems: Problems): void {
+/**
+ * checkWater proves every level the picture shows from the others, and that stones lie under water,
+ * as a layout draws them.
+ */
+function checkWater(s: TanksScene, lay: Layout, problems: Problems): void {
   const u = unknownOf(s);
   if (u && u.volume !== undefined && cmp(u.volume, zero) <= 0)
     problems.push(
       `tanks[${u.panel + 1}].water: the water does not rise, so the stone dropped in has no volume; raise the level after it`,
     );
   const states = statesOf(s, u?.volume);
-  const lay = layout(s);
   s.tanks.forEach((t, i) => {
     const path = `tanks[${i}]`;
     const st = states[i]!;
@@ -1273,11 +1443,11 @@ function checkWater(s: TanksScene, problems: Problems): void {
   });
 }
 
-function checkDrawing(s: TanksScene, problems: Problems): void {
-  const lay = layout(s);
-  if (lay.width > 640 + 1e-9)
+function checkDrawing(s: TanksScene, lay: Layout, wide: number, problems: Problems): void {
+  const most_ = wide + 2 * margin;
+  if (lay.width > most_ + 1e-9)
     problems.push(
-      `tanks: ${s.tanks.length} tanks with their labels and lines are ${Math.round(lay.width)} px across, more than 640; use fewer tanks, shorter labels or fewer things`,
+      `tanks: ${s.tanks.length} tanks with their labels and lines are ${Math.round(lay.width)} px across, more than ${most_}; use fewer tanks, shorter labels or fewer things`,
     );
   lay.geos.forEach((g, i) => {
     const path = `tanks[${i}]`;
@@ -1305,10 +1475,24 @@ function checkDrawing(s: TanksScene, problems: Problems): void {
   });
 }
 
+/** layoutFor lays a scene out in a tongue, in the first width of its sheet that holds it. */
+function layoutFor(s: TanksScene, tongue: Tongue): Layout {
+  let problems: string[] = [];
+  for (const wide of tongue.narrow ? narrowWidths : [widest]) {
+    const lay = layout(s, tongue, wide);
+    problems = [];
+    checkDrawing(s, lay, wide, problems);
+    if (problems.length === 0) checkWater(s, lay, problems);
+    if (problems.length === 0) return lay;
+  }
+  throw new SceneError(problems);
+}
+
 // --- the kind -----------------------------------------------------------------------------
 
 export const tanks: Kind = {
   kind: "tanks",
+  languages: ["en", "ru"],
   members: ["kind", "unit", "litres", "tanks", "pour"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -1333,13 +1517,14 @@ export const tanks: Kind = {
     const s = scene as unknown as TanksScene;
     checkRules(s, problems);
     if (problems.length > 0) return;
-    checkDrawing(s, problems);
+    const lay = layout(s);
+    checkDrawing(s, lay, widest, problems);
     if (problems.length > 0) return;
-    checkWater(s, problems);
+    checkWater(s, lay, problems);
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as TanksScene;
-    const lay = layout(s);
+    const lay = layoutFor(s, pen.tongue);
     const states = statesOf(s, unknownOf(s)?.volume);
     s.tanks.forEach((t, i) => {
       drawTank(pen, s, lay, i, states[i]!);
@@ -1354,8 +1539,9 @@ export const tanks: Kind = {
     drawPour(pen, s, lay);
     return { width: lay.width, height: lay.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as TanksScene;
+    if (tongue.lang === "ru") return sceneRu(s, tongue);
     const k = s.tanks.length;
     const head =
       k === 1

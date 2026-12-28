@@ -2,62 +2,62 @@
   {
     "grade": 5,
     "why": "half a square: the diagonal cuts it in two",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "a triangle on the whole base: half the rectangle",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "a square on the midpoints: the corners fold in",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "an L-shape: the whole less the corner cut away",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "a triangle in a rectangle: half, wherever its top",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "strips of a third: half of one strip",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "grey against white: two triangles and one",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "the same height: a triangle on half the side",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "a parallelogram: base times height",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
-    "grade": 5,
+    "grade": 6,
     "why": "a quarter circle: a quarter of πr²",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["lattice-areas"]
   },
   {
     "grade": 5,
     "why": "a regular hexagon: the triangle on every other corner",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   {
     "grade": 5,
     "why": "squares on midpoints twice: half of a half",
-    "skills": ["areas-perimeters-and-angles"]
+    "skills": ["area"]
   },
   { "grade": 6, "why": "a square less a quarter circle, π kept", "skills": ["lattice-areas"] },
   {

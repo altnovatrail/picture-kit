@@ -18,7 +18,16 @@ import {
   stepsOf,
 } from "../kinds/chess-parts.ts";
 import { int, oneOf, type Problems } from "../read.ts";
-import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
+import { among, checkNumbers, numbersOf } from "./among.ts";
+import {
+  noScene,
+  nothing,
+  type Offered,
+  type Proof,
+  type Solver,
+  solved,
+  unsolved,
+} from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
 /**
@@ -51,6 +60,13 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   at a time — from the start of the path drawn, the path's cells counted
  *   as visited already; with `closed`, its last move then ends one move from
  *   where it started; a truth.
+ * - `moves-can-be`: which of the numbers a task offers can be the number of
+ *   moves that take the piece `of`, a king or a knight alone on the board, to
+ *   the cell `to`, its own cell too, or with `not` true which one never can; a
+ *   number, that option. A cell may be entered again. It reads two or more
+ *   different number options, whole ones from 1 to 100, passes over options of
+ *   another kind, and proves nothing where none of them answers, or more than
+ *   one does. Refused with a goal.
  *
  * Of a board with no piece, the pieces placed by the question, all of the
  * kind `piece`:
@@ -59,6 +75,12 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   attacking each other, a number.
  * - `fewest-cover`: the fewest of them that stand on or attack every cell a
  *   piece may stand on, a number.
+ *
+ * Of a board of 2 to 8 cells a side with no piece, no marks and no goal:
+ *
+ * - `most-dominoes`: the most dominoes that lie on it at once, each on two
+ *   cells that share a side, no cell covered twice and none that is cut out or
+ *   blocked covered at all, a number.
  *
  * The searches are bounded: moves to the goal try at most 200 000 places of
  * the pieces; a tour, at most 2 000 000 steps of the walk, a knight's turned
@@ -76,6 +98,8 @@ export type ChessQuestion =
   | { ask: "fewest-moves" | "can-reach"; of?: string; to?: string; safe?: boolean }
   | { ask: "reach-count"; of?: string; within?: number; safe?: boolean }
   | { ask: "can-tour"; of?: string; closed?: boolean }
+  | { ask: "moves-can-be"; of?: string; to: string; not?: boolean }
+  | { ask: "most-dominoes" }
   | { ask: "most" | "fewest-cover"; piece: PieceName };
 
 const members = {
@@ -89,6 +113,8 @@ const members = {
   "can-tour": ["of", "closed"],
   most: ["piece"],
   "fewest-cover": ["piece"],
+  "moves-can-be": ["of", "to", "not"],
+  "most-dominoes": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -96,6 +122,8 @@ type Ask = keyof typeof members;
 export const bounds = { places: 200_000, steps: 2_000_000, tries: 1_000_000 };
 
 const mostWithin = 20;
+const movesMost = 100;
+const dominoSide = 8;
 const seen: readonly Ask[] = ["attacks", "safe-cells", "all-attacked", "peaceful"];
 
 // --- the check --------------------------------------------------------------------------------
@@ -133,16 +161,23 @@ function checkTo(q: Record<string, unknown>, s: ChessScene, problems: Problems):
     problems.push("question.to: name the cell to reach, or draw a goal");
     return;
   }
-  const at = cellAt(q.to, s.rows, s.cols);
+  const i = checkCell(q.to, s, problems);
+  if (i !== undefined && boardOf(s).piece[i] !== undefined)
+    problems.push(`question.to: ${String(q.to)} holds a piece`);
+}
+
+/** checkCell reads the cell `to` as one a piece may stand on, and gives it from 0. */
+function checkCell(to: unknown, s: ChessScene, problems: Problems): number | undefined {
+  const at = cellAt(to, s.rows, s.cols);
   if (!at) {
     problems.push('question.to: must name a cell of the board, as "e5"');
-    return;
+    return undefined;
   }
   const b = boardOf(s);
   const i = indexOf(b, at[0], at[1]);
-  if (!b.on[i]) problems.push(`question.to: ${String(q.to)} is cut out of the board`);
-  else if (b.rock[i]) problems.push(`question.to: ${String(q.to)} is blocked`);
-  else if (b.piece[i] !== undefined) problems.push(`question.to: ${String(q.to)} holds a piece`);
+  if (isFree(b, i)) return i;
+  problems.push(`question.to: ${String(to)} is ${b.on[i] ? "blocked" : "cut out of the board"}`);
+  return undefined;
 }
 
 function checkSafe(q: Record<string, unknown>, s: ChessScene, problems: Problems): void {
@@ -162,16 +197,52 @@ const otherSide = (side: Side): Side => (side === "white" ? "black" : "white");
 
 function checkTour(q: Record<string, unknown>, s: ChessScene, problems: Problems): void {
   flagOf(q.closed, "question.closed", problems);
+  checkWalker("a tour is walked", q, s, problems);
+}
+
+/** checkWalker reads the piece of a question that a king or a knight alone on the board answers. */
+function checkWalker(
+  what: string,
+  q: Record<string, unknown>,
+  s: ChessScene,
+  problems: Problems,
+): void {
   checkOf(q, s, problems);
   const pieces = s.pieces ?? [];
-  if (pieces.length > 1) problems.push("pieces: a tour is walked by one piece alone on the board");
+  if (pieces.length > 1) problems.push(`pieces: ${what} by one piece alone on the board`);
   else if (pieces.length === 1 && !["king", "knight"].includes(pieces[0]!.piece))
     problems.push(
-      `pieces[0].piece: a tour is walked by a king or a knight, one cell a move, and this is a ${pieces[0]!.piece}`,
+      `pieces[0].piece: ${what} by a king or a knight, one cell a move, and this is a ${pieces[0]!.piece}`,
     );
 }
 
-function check(question: unknown, givens: unknown, scene: ChessScene | undefined): string[] {
+function checkMovesCanBe(
+  q: Record<string, unknown>,
+  s: ChessScene,
+  offered: Offered,
+  problems: Problems,
+): void {
+  flagOf(q.not, "question.not", problems);
+  checkWalker("the moves of moves-can-be are made", q, s, problems);
+  checkCell(q.to, s, problems);
+  if (s.goal) problems.push("goal: moves-can-be goes to the cell to; leave the goal out");
+  checkNumbers("moves-can-be", offered, 1, movesMost, problems);
+}
+
+function checkDominoes(s: ChessScene, problems: Problems): void {
+  if (Math.max(s.rows, s.cols) > dominoSide)
+    problems.push(`rows, cols: most-dominoes reads a board of at most ${dominoSide} cells a side`);
+  for (const m of ["pieces", "marks", "goal"] as const)
+    if (s[m] !== undefined)
+      problems.push(`${m}: most-dominoes covers a board that holds nothing; leave ${m} out`);
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  scene: ChessScene | undefined,
+  offered: Offered = nothing,
+): string[] {
   const problems: Problems = [];
   noGivens(givens, problems);
   const read = askOf(question, members, problems);
@@ -196,6 +267,8 @@ function check(question: unknown, givens: unknown, scene: ChessScene | undefined
     if (q.within !== undefined) int(q.within, "question.within", problems, 1, mostWithin);
   }
   if (ask === "can-tour") checkTour(q, scene, problems);
+  if (ask === "moves-can-be") checkMovesCanBe(q, scene, offered, problems);
+  if (ask === "most-dominoes") checkDominoes(scene, problems);
   if (ask === "most" || ask === "fewest-cover") {
     oneOf(q.piece, pieceNames, "question.piece", problems);
     if (scene.pieces)
@@ -240,6 +313,18 @@ export function distancesOf(b: Board, from: number, safe: boolean): number[] {
     layer = next;
   }
   return far;
+}
+
+/** walksTo lists, for each number of moves up to most, whether so many end on the cell `to`, cells entered again allowed. */
+function walksTo(b: Board, from: number, to: number, most: number): boolean[] {
+  const empty: Board = { ...b, piece: b.piece.map(() => undefined) };
+  const out = [from === to];
+  let on = new Set([from]);
+  for (let k = 1; k <= most; k++) {
+    on = new Set([...on].flatMap((i) => attacksOf(empty, b.piece[from]!, i)));
+    out.push(on.has(to));
+  }
+  return out;
 }
 
 // --- moves to the goal ------------------------------------------------------------------------
@@ -350,10 +435,14 @@ export function tourOf(
   return walk(from);
 }
 
+/** colourOf is a cell's colour on a chessboard, 0 grey as a1, or 1. */
+const colourOf = (b: Board, i: number): number => ((i % b.cols) + Math.floor(i / b.cols)) % 2;
+
 /** coloursAlternate tells whether a knight on `from` could stand on the cells left in turn by colour: it changes colour at every move. */
 function coloursAlternate(b: Board, done: boolean[], from: number, remaining: number): boolean {
-  const colour = (i: number) => ((i % b.cols) + Math.floor(i / b.cols)) % 2;
-  const own = done.filter((d, i) => !d && isFree(b, i) && colour(i) === colour(from)).length;
+  const own = done.filter(
+    (d, i) => !d && isFree(b, i) && colourOf(b, i) === colourOf(b, from),
+  ).length;
   return own === Math.floor(remaining / 2) && remaining - own === Math.ceil(remaining / 2);
 }
 
@@ -449,6 +538,35 @@ export function fewestCover(b: Board, piece: PieceName, most = bounds.tries): nu
   return free.length;
 }
 
+// --- dominoes ---------------------------------------------------------------------------------
+
+/**
+ * mostDominoes finds the most dominoes that lie on the free cells, two cells that share a side to
+ * each: a domino covers a cell of either colour of a chessboard, so each grey cell in turn looks
+ * for a white one, and one that is taken is given up when the grey cell that holds it finds
+ * another.
+ */
+export function mostDominoes(b: Board): number {
+  const free = b.on.flatMap((_, i) => (isFree(b, i) ? [i] : []));
+  const beside = (i: number, j: number) => {
+    const across = Math.abs((i % b.cols) - (j % b.cols));
+    return across + Math.abs(Math.floor(i / b.cols) - Math.floor(j / b.cols)) === 1;
+  };
+  const held = new Map<number, number>();
+  const lay = (grey: number, tried: Set<number>): boolean => {
+    for (const white of free) {
+      if (tried.has(white) || !beside(grey, white)) continue;
+      tried.add(white);
+      const holder = held.get(white);
+      if (holder !== undefined && !lay(holder, tried)) continue;
+      held.set(white, grey);
+      return true;
+    }
+    return false;
+  };
+  return free.filter((i) => colourOf(b, i) === 0 && lay(i, new Set())).length;
+}
+
 // --- the answers ------------------------------------------------------------------------------
 
 function boardReads(s: ChessScene): string[] {
@@ -516,6 +634,20 @@ function tourProof(s: ChessScene, q: { of?: string; closed?: boolean }): Proof {
   return solved({ truth: found }, reads);
 }
 
+function movesCanBeProof(
+  s: ChessScene,
+  q: ChessQuestion & { ask: "moves-can-be" },
+  offered: Offered,
+): Proof {
+  const reads = [...boardReads(s), "pieces"];
+  if (s.marks?.some((m) => m.at === q.to)) reads.push("marks");
+  const b = boardOf(s);
+  const [c, r] = cellAt(q.to, s.rows, s.cols)!;
+  const numbers = numbersOf(offered);
+  const can = walksTo(b, pieceAt(s, b, q.of), indexOf(b, c, r), Math.max(...numbers));
+  return among(numbers, (n) => can[n]!, q.not === true, reads);
+}
+
 function placedProof(s: ChessScene, q: { ask: "most" | "fewest-cover"; piece: PieceName }): Proof {
   const reads = boardReads(s);
   const b = boardOf(s);
@@ -524,7 +656,12 @@ function placedProof(s: ChessScene, q: { ask: "most" | "fewest-cover"; piece: Pi
   return solved({ number: found }, reads);
 }
 
-function solve(scene: ChessScene | undefined, q: ChessQuestion): Proof {
+function solve(
+  scene: ChessScene | undefined,
+  q: ChessQuestion,
+  _givens?: unknown,
+  offered: Offered = nothing,
+): Proof {
   if (!scene) return noScene;
   switch (q.ask) {
     case "attacks":
@@ -539,6 +676,10 @@ function solve(scene: ChessScene | undefined, q: ChessQuestion): Proof {
       return reachProof(scene, q);
     case "can-tour":
       return tourProof(scene, q);
+    case "moves-can-be":
+      return movesCanBeProof(scene, q, offered);
+    case "most-dominoes":
+      return solved({ number: mostDominoes(boardOf(scene)) }, boardReads(scene));
     default:
       return placedProof(scene, q);
   }

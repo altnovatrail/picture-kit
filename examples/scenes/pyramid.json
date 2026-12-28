@@ -237,5 +237,17 @@
     "showRule": true,
     "color": "orange",
     "facts": { "values": [[60], [27, 33], [12, 15, 18]] }
+  },
+  {
+    "kind": "pyramid",
+    "rule": "sum",
+    "color": "blue",
+    "rows": [
+      [null],
+      [null, null],
+      [null, null, null],
+      [null, null, null, null],
+      [null, null, null, null, null]
+    ]
   }
 ]

@@ -520,5 +520,19 @@
       { "in": [1, 2, 3], "count": 4 },
       { "in": [], "count": 6 }
     ]
+  },
+  {
+    "kind": "venn",
+    "box": true,
+    "sets": [
+      { "label": "shared by 4", "color": "blue" },
+      { "label": "shared by 11", "color": "yellow" }
+    ],
+    "regions": [
+      { "in": [1], "texts": ["316", "524"] },
+      { "in": [1, 2], "texts": ["748"] },
+      { "in": [2], "texts": ["583", "924"] },
+      { "in": [], "texts": ["614"] }
+    ]
   }
 ]

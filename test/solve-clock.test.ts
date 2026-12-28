@@ -312,7 +312,7 @@ test("digits, mirrors and questions the scene does not fit are refused", () => {
     ["clocks: more than one clock asks its time"],
   );
   assert.deepEqual(refused(gallery[0], { ask: "what-time" }), [
-    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time, drift, drift-gap",
+    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time, drift, drift-gap, drift-pair, real-among, there-and-back, hands",
   ]);
 });
 
@@ -325,7 +325,7 @@ test("the facts are the clocks, or the options, and no scene proves nothing", ()
   ]);
   assert.equal(clockSolver.facts(choices[15] as never).length, 5);
   assert.equal(clockSolver.solve(undefined, { ask: "read-time" }, {}).proved, false);
-  assert.equal(clockSolver.questions.length, 12);
+  assert.equal(clockSolver.questions.length, 16);
 });
 
 test("grade 2 moves a clock on or back by hours and minutes, and says how long", () => {
@@ -392,11 +392,11 @@ test("the questions of grade 2 refuse bad steps and the wrong clocks", () => {
     refused(
       one("9:45"),
       { ask: "time-before" },
-      { steps: [{ minutes: 60 }, {}, 2, { hours: 13 }] },
+      { steps: [{ minutes: 1441 }, {}, 2, { hours: 13 }] },
     ),
     [
       "givens.steps: must hold at most 3",
-      "givens.steps[0].minutes: must be from 0 to 59",
+      "givens.steps[0].minutes: must be from 0 to 1440",
       "givens.steps[1]: a step moves the time on",
       'givens.steps[2]: must be a step, as {"hours": 1, "minutes": 15}',
       "givens.steps[3].hours: must be from 0 to 12",

@@ -133,7 +133,7 @@ test("a question that does not fit the container is refused with its path", () =
     "givens: must be an object",
   ]);
   assert.deepEqual(refused(gallery[15], { ask: "sure" }), [
-    "question.ask: must be one of sure-k-of, sure-one-of-each, sure-set, sure-pair, sure-kinds",
+    "question.ask: must be one of sure-k-of, sure-one-of-each, sure-set, sure-pair, sure-kinds, sure-in-one, things-for, boxes-for, count-from-sure",
   ]);
 });
 
@@ -145,7 +145,7 @@ test("the facts are the container's items, and no scene proves nothing", () => {
     "groups[1].items[1]",
   ]);
   assert.equal(pigeonholeSolver.solve(undefined, { ask: "sure-k-of" }, { k: 2 }).proved, false);
-  assert.equal(pigeonholeSolver.questions.length, 5);
+  assert.equal(pigeonholeSolver.questions.length, 9);
 });
 
 test("a fence hides its things, so nothing is taken from it", () => {
@@ -358,4 +358,166 @@ test("the tasks of sets, pairs and kinds prove their keys under every order of t
   for (const task of tasks)
     for (const turned of turns({ solver: "pigeonhole", ...task }))
       assert.deepEqual(checkTask(turned), [], JSON.stringify(task.question));
+});
+
+const empty = (count: number, holder = "box") =>
+  Array.from({ length: count }, () => ({ holder, items: [] as unknown[] }));
+const loose = (count: number) => ({ items: [{ thing: { ball: "blue" }, count }] });
+const scene = (...groups: unknown[]) => ({ kind: "groups", groups });
+
+test("sure-in-one and things-for count the boxes and the things, told or drawn", () => {
+  const most = { ask: "sure-in-one" };
+  for (const [things, boxes, number] of [
+    [37, 6, 7],
+    [36, 9, 4],
+    [370, 12, 31],
+    [3, 2, 2],
+  ] as const)
+    assert.deepEqual(answer(undefined, most, { things, boxes }), { number });
+  assert.deepEqual(prove("pigeonhole", scene(loose(17), ...empty(5)), most), {
+    proved: true,
+    answer: { number: 4 },
+    reads: ["groups[0]", "groups[1]", "groups[2]", "groups[3]", "groups[4]", "groups[5]"],
+  });
+  const packs = { items: [{ thing: "fruit.apple", count: 37, packs: true }] };
+  assert.deepEqual(answer(scene(...empty(12, "jar"), packs), most), { number: 4 });
+  const fewest = { ask: "things-for" };
+  for (const [boxes, together, number] of [
+    [12, 3, 25],
+    [4, 5, 17],
+    [3, 4, 10],
+    [366, 3, 733],
+    [9999, 2, 10000],
+  ] as const)
+    assert.deepEqual(answer(undefined, fewest, { boxes, together }), { number });
+  assert.deepEqual(answer(scene(...empty(4)), fewest, { together: 5 }), { number: 17 });
+  assert.deepEqual(
+    checkTask({
+      solver: "pigeonhole",
+      scene: scene(loose(17), ...empty(5)),
+      question: most,
+      options: numbers(2, 3, 4, 5, 17),
+      key: 2,
+    }),
+    [],
+  );
+});
+
+test("boxes-for and count-from-sure read the statement alone", () => {
+  const boxes = { ask: "boxes-for" };
+  assert.deepEqual(answer(undefined, boxes, { things: 40, together: 6 }), { number: 7 });
+  assert.deepEqual(answer(undefined, boxes, { things: 30, together: 4 }), { number: 9 });
+  assert.deepEqual(answer(undefined, boxes, { things: 3, together: 2 }), { number: 2 });
+  const back = { ask: "count-from-sure" };
+  assert.deepEqual(answer(undefined, back, { things: 30, take: 12, k: 1 }), { number: 19 });
+  assert.deepEqual(answer(undefined, back, { things: 30, take: 30, k: 3 }), { number: 3 });
+  // The way back agrees with sure-k-of on the container it tells of.
+  const jar = balls("jar", ["red", 7], ["blue", 9]);
+  assert.deepEqual(answer(jar, { ask: "sure-k-of" }, { k: 2, of: { ball: "red" } }), {
+    number: 11,
+  });
+  assert.deepEqual(answer(undefined, back, { things: 16, take: 11, k: 2 }), { number: 7 });
+});
+
+/** fullest gives the fullest box of every way to share things out among boxes. */
+function fullest(things: number, boxes: number): number[] {
+  if (boxes === 1) return [things];
+  return Array.from({ length: things + 1 }, (_, here) =>
+    fullest(things - here, boxes - 1).map((most) => Math.max(most, here)),
+  ).flat();
+}
+
+test("what is sure of some box is what every way to share the things out keeps", () => {
+  const sure = (things: number, boxes: number) => Math.min(...fullest(things, boxes));
+  for (let boxes = 2; boxes <= 4; boxes++) {
+    for (let things = boxes + 1; things <= 11; things++)
+      assert.deepEqual(answer(undefined, { ask: "sure-in-one" }, { things, boxes }), {
+        number: sure(things, boxes),
+      });
+    for (let together = 2; together <= 4; together++) {
+      let things = 1;
+      while (sure(things, boxes) < together) things++;
+      assert.deepEqual(answer(undefined, { ask: "things-for" }, { boxes, together }), {
+        number: things,
+      });
+    }
+  }
+  for (let things = 3; things <= 9; things++)
+    for (let together = 2; together <= 4; together++) {
+      let boxes = 1;
+      while (sure(things, boxes + 1) >= together) boxes++;
+      if (boxes < 2) continue;
+      assert.deepEqual(answer(undefined, { ask: "boxes-for" }, { things, together }), {
+        number: boxes,
+      });
+    }
+});
+
+test("a sharing question refuses numbers that make nothing sure, and any other scene", () => {
+  const most = { ask: "sure-in-one" };
+  const fewest = { ask: "things-for" };
+  const boxes = "2 to 12 empty holders of one sort";
+  assert.deepEqual(refused(undefined, most), [
+    "givens.things: must be a whole number",
+    "givens.boxes: must be a whole number",
+  ]);
+  assert.deepEqual(refused(undefined, most, { things: 6, boxes: 6 }), [
+    "givens.things: must be more than givens.boxes, or no box is sure to hold two",
+  ]);
+  assert.deepEqual(refused(scene(loose(5), ...empty(5)), most), [
+    "groups: there are no more things than boxes, so no box is sure to hold two",
+  ]);
+  assert.deepEqual(refused(scene(loose(9), ...empty(5)), most, { things: 9, boxes: 5 }), [
+    "givens.things: the scene shows the things; leave the number out",
+    "givens.boxes: the scene shows the boxes; leave the number out",
+  ]);
+  assert.deepEqual(refused(scene(...empty(5)), most), [
+    "groups: sure-in-one reads the things too, a group with no holder",
+  ]);
+  assert.deepEqual(refused(scene(loose(9)), most), [
+    `groups: sure-in-one reads the boxes, ${boxes}, and the scene has none`,
+  ]);
+  const mixed = [
+    { thing: { ball: "blue" }, count: 5 },
+    { thing: { ball: "red" }, count: 5 },
+  ];
+  assert.deepEqual(refused(scene({ holder: "basket", items: mixed }, ...empty(5)), most), [
+    "groups[0].holder: the things to share stand with no holder",
+    "groups[0].items[1].thing: the things to share are of one kind",
+  ]);
+  assert.deepEqual(refused(scene(loose(9), ...empty(5)), fewest, { together: 1, boxes: 5 }), [
+    `groups[0]: things-for reads ${boxes} and nothing else`,
+    "givens.boxes: the scene shows the boxes; leave the number out",
+    "givens.together: must be from 2 to 100",
+  ]);
+  assert.deepEqual(refused(undefined, fewest, { boxes: 5000, together: 3 }), [
+    "givens.together: it takes 10001 things, more than 10000",
+  ]);
+  assert.deepEqual(refused(scene(...empty(3)), { ask: "boxes-for" }, { things: 9, together: 2 }), [
+    "scene: boxes-for reads no scene; the statement tells the numbers",
+  ]);
+  assert.deepEqual(refused(undefined, { ask: "boxes-for" }, { things: 10, together: 6 }), [
+    "givens.together: even in two boxes 10 things may lie with fewer than 6 in each",
+  ]);
+  const back = { ask: "count-from-sure" };
+  assert.deepEqual(refused(undefined, back, { things: 9, take: 2, k: 3 }), [
+    "givens.take: 2 things never hold 3 alike",
+  ]);
+  assert.deepEqual(refused(undefined, back, { things: 9, take: 10, k: 3 }), [
+    "givens.take: the container holds 9, fewer than 10",
+  ]);
+  assert.deepEqual(refused(undefined, back, { things: 1, take: 1.5, k: 0, boxes: 2 }), [
+    "givens.boxes: not a member of the givens of count-from-sure",
+    "givens.things: must be from 2 to 10000",
+    "givens.k: must be from 1 to 24",
+    "givens.take: must be a whole number",
+  ]);
+  assert.deepEqual(refused(scene(...empty(3)), { ask: "sure-k-of" }, { k: 2 }), [
+    "groups: the things are taken from one container, one group",
+  ]);
+  assert.deepEqual(pigeonholeSolver.facts(scene(loose(9), ...empty(2)) as never), [
+    "groups[0].items[0]",
+    "groups[1]",
+    "groups[2]",
+  ]);
 });

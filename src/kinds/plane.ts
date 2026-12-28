@@ -118,14 +118,26 @@ type Layout = {
   box: Box;
 };
 
-/** unitOf is how many pixels a unit of the scene takes: the figure fits 500 × 330. */
-function unitOf(s: PlaneScene): { unit: number; x0: number; y0: number } {
+/** Room is the most a figure takes across and down, its labels left out. */
+type Room = { across: number; down: number };
+const wideRoom: Room = { across: 500, down: 330 };
+/** The rooms a phone's sheet tries before the wide one, whose words come out small there. */
+const phoneRooms: readonly Room[] = [320, 350, 380, 410, 440].map((across) => ({
+  across,
+  down: 300,
+}));
+
+/** unitOf is how many pixels a unit of the scene takes in a room. */
+function unitOf(
+  s: PlaneScene,
+  { across, down }: Room = wideRoom,
+): { unit: number; x0: number; y0: number } {
   const all = s.shapes.flatMap((sh) => sh.corners);
   const xs = all.map((c) => c[0]);
   const ys = all.map((c) => c[1]);
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  const unit = Math.min(48, w > 0 ? 500 / w : 48, h > 0 ? 330 / h : 48);
+  const unit = Math.min(48, w > 0 ? across / w : 48, h > 0 ? down / h : 48);
   return { unit, x0: Math.min(...xs), y0: Math.min(...ys) };
 }
 
@@ -136,8 +148,12 @@ function unitOf(s: PlaneScene): { unit: number; x0: number; y0: number } {
  * no place is a problem, with its path. own gives the scene's texts in the
  * language they are drawn in, so that each is measured as it is written.
  */
-function layout(s: PlaneScene, own: (text: string) => string = (t) => t): Layout {
-  const { unit, x0, y0 } = unitOf(s);
+function layout(
+  s: PlaneScene,
+  own: (text: string) => string = (t) => t,
+  room: Room = wideRoom,
+): Layout {
+  const { unit, x0, y0 } = unitOf(s, room);
   const polys = s.shapes.map((sh) =>
     sh.corners.map(([x, y]) => ({ x: (x - x0) * unit, y: (y - y0) * unit })),
   );
@@ -747,7 +763,9 @@ export const plane: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as PlaneScene;
     const own = (t: string) => pen.tongue.own(t);
-    let l = layout(s, own);
+    const rooms = pen.tongue.phone ? phoneRooms : [];
+    const roomy = rooms.map((room) => layout(s, own, room)).find((l) => l.problems.length === 0);
+    let l = roomy ?? layout(s, own);
     // A text in another language may be wider than the English one the check found room for, and
     // find none: it then stands where the English one does, rather than be left out.
     if (l.problems.length > 0) {

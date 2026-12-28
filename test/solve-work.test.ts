@@ -9,6 +9,7 @@ import { turns } from "./uses.ts";
 type Given = WorkGivens | Record<string, unknown>;
 const time = { ask: "work-time" };
 const alone = { ask: "work-alone" };
+const part = (at: number) => ({ ask: "part-done", at });
 const answer = (question: unknown, givens: Given, scene?: unknown) => {
   const proof = prove("work", scene, question, givens);
   return proof.proved ? (proof.answer as { number: number }).number : proof.why;
@@ -152,9 +153,37 @@ test("work refuses workers named twice, not at all, by a wrong number or without
     [time, { rates: [4, "?"], job: 5 }, undefined, /ask work-alone of one given as "\?"/],
     [time, { rates: [4, 5] }, undefined, /givens.job: must be a whole number/],
     [time, { rates: [4, 5], job: 10001 }, undefined, /givens.job: must be from 1 to 10000/],
-    [time, { times: [4, -5] }, undefined, /givens.times\[1\]: must be from 1 to 1000/],
-    [time, { times: [4, 5], job: 3 }, undefined, /givens.job: not a member of the givens of work-/],
-    [time, { times: [4, 5], late: [0, 3] }, undefined, /givens.late: not a member/],
+    [alone, { times: ["?", -5], together: 9 }, undefined, /times\[1\]: must be from 1 to 1000/],
+    [alone, { times: [4, "?"], together: 2, leave: [1, null] }, undefined, /givens.leave: not a/],
+    [time, { times: [4, 1001] }, undefined, /givens.times\[1\]: must be from -1000 to 1000/],
+    [time, { times: [-4, -5] }, undefined, /givens.times: only drains/],
+    [time, { times: [4, 5], job: 0 }, undefined, /givens.job: must be from 1 to 10000/],
+    [time, { times: [4, 5], late: [1, 3] }, undefined, /one worker at least begins at/],
+    [time, { bars: "times", late: [0, 1, 2] }, bars(3, 6), /givens.late: must hold at most 2/],
+    [time, { times: [4, 5], leave: [2] }, undefined, /givens.leave: must hold at least 2/],
+    [time, { times: [4, 5], leave: [2, 3] }, undefined, /givens.leave: all of them leave/],
+    [time, { times: [4, 5], leave: [null, null] }, undefined, /givens.leave: nobody leaves/],
+    [time, { times: [4, 5], leave: [null, 0] }, undefined, /leave\[1\]: must be from 1 to 100/],
+    [
+      time,
+      { times: [4, 5], late: [0, 3], leave: [null, 3] },
+      undefined,
+      /givens.leave\[1\]: it begins after 3; it stops later than that/,
+    ],
+    [part(4), { rates: [4, 5] }, undefined, /part-done asks a part of one job; name the workers/],
+    [part(4), { bars: "rates" }, bars(4), /part-done asks a part of one job/],
+    [part(0), { times: [4, 5] }, undefined, /question.at: must be from 1 to 1000/],
+    [{ ask: "part-done" }, { times: [4, 5] }, undefined, /question.at: must be a whole number/],
+    [part(2), { times: [4, 5], job: 2 }, undefined, /givens.job: not a member/],
+    [part(2), { times: [4, "?"] }, undefined, /givens.times: part-done knows every worker/],
+    [part(2), { times: [1, 2, 3, 4] }, undefined, /givens.times: must hold at most 3/],
+    [part(6), { times: [10, 15] }, undefined, /question.at: the job is done after 6; ask an ea/],
+    [part(9), { times: [4, -6], leave: [2, null] }, undefined, /givens: before 9 more is let out/],
+    [part(6), { times: [4, -2], leave: [null, 3] }, undefined, /givens: before 3 more is let/],
+    [part(3), { times: [4, -4] }, undefined, /question.at: nothing is done after 3/],
+    [part(3), { times: [9, 9], late: [0, 3] }, undefined, /givens.late\[1\]: is not before 3/],
+    [part(3), { times: [9, 9], leave: [null, 4] }, undefined, /givens.leave\[1\]: is not before/],
+    [part(2), { bars: "times" }, bars(9, 9, 9, 9), /bars: part-done reads 1 to 3 bars/],
     [time, { rates: null, job: 9, late: [0, 3] }, undefined, /givens.rates: must be a list/],
     [time, { rates: [4, 5], job: 9, late: [0] }, undefined, /givens.late: must hold at least 2/],
     [time, { rates: [4, 5], job: 9, late: [1, 2] }, undefined, /one worker at least begins at/],
@@ -207,4 +236,104 @@ test("a bar model that shows more than workers is refused", () => {
   const shifted = bars(3, 6) as { bars: { offset?: number }[] };
   shifted.bars[1]!.offset = 2;
   assert.match(refused(time, givens, shifted), /bars\[1\].offset: the bar of a worker starts at/);
+});
+
+test("workers told by their times begin late, leave, drain and do many like jobs", () => {
+  assert.equal(answer(time, { times: [10, 15], late: [0, 5] }), 8);
+  assert.equal(answer(time, { times: [4, 6], job: 20 }), 48);
+  assert.equal(answer(time, { times: [4, -6] }), 12);
+  assert.equal(answer(time, { times: [9, 12, 18], job: 2 }), 8);
+  assert.equal(answer(time, { times: [10, 15], leave: [2, null] }), 12);
+  assert.equal(answer(time, { rates: [4, 2], job: 60, leave: [null, 4] }), 13);
+  assert.equal(answer(time, { bars: "times", late: [0, 5] }, bars(10, 15)), 8);
+  assert.equal(answer(time, { bars: "times", job: 2, leave: [2, null] }, bars(10, 15)), 27);
+  // A drain that is shut leaves the tap alone.
+  assert.equal(answer(time, { times: [4, -8], leave: [null, 4] }), 6);
+  assert.match(String(answer(time, { times: [4, -4] })), /never done/);
+  assert.match(String(answer(time, { times: [10, -5], leave: [2, null] })), /before 2 more is let/);
+});
+
+test("a job done before one leaves, or as it does, proves nothing", () => {
+  assert.match(
+    String(answer(time, { times: [3, 6], leave: [5, null] })),
+    /^the job is done after 2, and one leaves only after 5$/,
+  );
+  assert.match(String(answer(time, { times: [3, 6], leave: [2, null] })), /is done after 2, and/);
+  assert.equal(answer(time, { times: [3, 6], leave: [1, null] }), 4);
+});
+
+test("part-done tells the part of a job done by a time in lowest terms", () => {
+  const done = (at: number, givens: Given, scene?: unknown) => {
+    const proof = prove("work", scene, part(at), givens);
+    return proof.proved && proof.answer;
+  };
+  assert.deepEqual(done(4, { times: [10, 15] }), { text: "2/3" });
+  assert.deepEqual(done(3, { times: [4, -6] }), { text: "1/4" });
+  assert.deepEqual(done(1, { times: [6] }), { text: "1/6" });
+  assert.deepEqual(done(4, { times: [6, 12], late: [0, 2] }), { text: "5/6" });
+  assert.deepEqual(done(4, { times: [6, 12], leave: [2, null] }), { text: "2/3" });
+  const scene = bars(20, 30);
+  assert.deepEqual(done(6, { bars: "times" }, scene), { text: "1/2" });
+  assert.deepEqual(prove("work", scene, part(6), { bars: "times" }).reads, ["bars[0]", "bars[1]"]);
+  const task = {
+    solver: "work",
+    question: part(4),
+    givens: { times: [10, 15] },
+    options: ["1/3", "2/3", "4/25", "2/5", "1/6"].map((text) => ({ text })),
+    key: 1,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  const twice = { ...task, options: [...task.options.slice(0, 4), { text: "4/6" }] };
+  assert.deepEqual(checkTask(twice), ["options[4]: 4/6 is the same part as options[1], 2/3"]);
+});
+
+test("late starts, leaves, drains and parts done agree with a count by small steps", () => {
+  let [proved, parts] = [0, 0];
+  const signed = [-6, -4, 2, 3, 4, 6];
+  for (const a of [2, 3, 4, 6])
+    for (const b of signed)
+      for (const late of [0, 1, 2])
+        for (const leave of [null, 1, 3])
+          for (const job of [1, 2]) {
+            if (leave !== null && leave <= late) continue;
+            const givens = {
+              times: [a, b],
+              job,
+              late: [0, late],
+              ...(leave === null ? {} : { leave: [null, leave] }),
+            };
+            // Sixtieths of a unit of time: each worker does 60 / time of the 3600 parts of a job.
+            let done = 0;
+            let at: number | undefined;
+            let under = false;
+            const after: number[] = [];
+            for (let t = 0; t < 60 * 60 && at === undefined; t++) {
+              if (t % 60 === 0) after.push(done);
+              const works = t >= 60 * late && (leave === null || t < 60 * leave);
+              done += 60 / a + (works ? 60 / b : 0);
+              if (done < 0) under = true;
+              if (done >= job * 3600) at = (t + (job * 3600 - done) / (done || 1) + 1) / 60;
+            }
+            const whole = at !== undefined && done === job * 3600 && Number.isInteger(at);
+            const want = under || !whole || (leave ?? 0) >= at! ? undefined : at;
+            const got = answer(time, givens);
+            const label = JSON.stringify(givens);
+            assert.equal(typeof got === "number" ? got : undefined, want, label);
+            if (want !== undefined) proved++;
+            if (job > 1 || under) continue;
+            const { job: _, ...told } = givens;
+            const from = Math.max(late, leave ?? 0) + 1;
+            for (const [t, count] of after.entries()) {
+              if (t < from || count === 0 || t > 9) continue;
+              const proof = prove("work", undefined, part(t), told);
+              const [top, bottom] = (
+                proof.proved && "text" in proof.answer ? proof.answer.text : ""
+              )
+                .split("/")
+                .map(Number);
+              assert.equal(top! * 3600, count * bottom!, `${label} at ${t}`);
+              parts++;
+            }
+          }
+  assert.ok(proved > 60 && parts > 100, `${proved} ${parts}`);
 });

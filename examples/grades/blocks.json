@@ -37,37 +37,37 @@
   {
     "grade": 5,
     "why": "a ruled block painted all over, sawn into cubes",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "a bigger painted block with cubes deep inside",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "three dice in a row, the pips out of sight",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "an empty box and a brick beside it",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["volume"]
   },
   {
     "grade": 5,
     "why": "one ruled block for its surface",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "a building of three blocks to see from the front",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 5,
     "why": "a flat view of squares, from the front",
-    "skills": ["painted-cubes-and-views"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
@@ -126,5 +126,31 @@
   },
   { "grade": 3, "why": "a box begun as stairs: the cubes that fill it", "skills": ["views"] },
   { "grade": 4, "why": "a block painted on all sides but the bottom, sawn", "skills": ["views"] },
-  { "grade": 4, "why": "only the top and the front painted: cubes with paint", "skills": ["views"] }
+  {
+    "grade": 4,
+    "why": "only the top and the front painted: cubes with paint",
+    "skills": ["views"]
+  },
+  { "grade": 5, "why": "a block told by its three edges", "skills": ["volume"] },
+  { "grade": 5, "why": "a box and the bricks that fill it", "skills": ["volume"] },
+  {
+    "grade": 5,
+    "why": "a painted cube, its size found from the plain cubes",
+    "skills": ["views"]
+  },
+  {
+    "grade": 5,
+    "why": "the height of a block, from its volume",
+    "skills": ["volume"]
+  },
+  {
+    "grade": 5,
+    "why": "a cube with a square hole from top to bottom",
+    "skills": ["volume"]
+  },
+  {
+    "grade": 5,
+    "why": "a frame, its opening seen through, beside a cube",
+    "skills": ["volume"]
+  }
 ]

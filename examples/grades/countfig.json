@@ -17,7 +17,7 @@
   {
     "grade": 5,
     "why": "segments between four points on one line",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 3,
@@ -42,12 +42,12 @@
   {
     "grade": 5,
     "why": "rectangles in a four-by-two grid, by choosing pairs of lines",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 5,
     "why": "triangles of several sizes, some upside down, in a cut triangle",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
@@ -84,22 +84,22 @@
   {
     "grade": 5,
     "why": "squares of every size in a four by four grid",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 5,
     "why": "rectangles in an L-shaped figure, not a rectangle itself",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 5,
     "why": "a square with diagonals and midlines, triangles of three sizes",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 5,
     "why": "two lines from one corner, one from another, count triangles",
-    "skills": ["figures-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,

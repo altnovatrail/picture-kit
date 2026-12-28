@@ -62,27 +62,27 @@
   {
     "grade": 5,
     "why": "ratio before, equal after: the move is one unit",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["ratio-sharing"]
   },
   {
     "grade": 5,
     "why": "points on a road: the middle gap counted twice",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["lengths"]
   },
   {
     "grade": 5,
     "why": "three bars: one more, one less, and their total",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 5,
     "why": "before and after with three: who has most after the moves",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["compare-groups"]
   },
   {
     "grade": 5,
     "why": "units across three bars: a difference of 2 units",
-    "skills": ["fractions-decimals-and-ratios"]
+    "skills": ["ratio-sharing"]
   },
   {
     "grade": 6,
@@ -157,5 +157,80 @@
     "grade": 4,
     "why": "two pumps fill a pool together, the litres each gives",
     "skills": ["motion"]
+  },
+  {
+    "grade": 5,
+    "why": "a price with 15 per cent on top: the price before",
+    "skills": ["percents"]
+  },
+  {
+    "grade": 5,
+    "why": "up by a fifth, then down by a fifth: not the same",
+    "skills": ["percents"]
+  },
+  {
+    "grade": 5,
+    "why": "three quarters of a class, and the seven others",
+    "skills": ["fractions"]
+  },
+  { "grade": 5, "why": "by how many per cent a price went up", "skills": ["percents"] },
+  {
+    "grade": 5,
+    "why": "four days of reading: the mean shown as a line",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 5,
+    "why": "a hidden bar found from the mean of all five",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 5,
+    "why": "three amounts in equal units: the ratio of two",
+    "skills": ["ratio-sharing"]
+  },
+  {
+    "grade": 5,
+    "why": "three numbers and the mean of four: the one still to come",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 5,
+    "why": "three amounts told by the first, one with 8 more",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 5,
+    "why": "a gift that makes two sums equal: the move is known",
+    "skills": ["compare-groups"]
+  },
+  {
+    "grade": 5,
+    "why": "five to each leaves 4, seven to each lacks 6",
+    "skills": ["excess-deficit"]
+  },
+  {
+    "grade": 5,
+    "why": "three full shelves and 9 over, a fourth shelf lacks 5",
+    "skills": ["excess-deficit"]
+  },
+  { "grade": 5, "why": "a part of all, then a part of the rest", "skills": ["fractions"] },
+  { "grade": 5, "why": "one road out and back: the times are as 3 to 2", "skills": ["motion"] },
+  {
+    "grade": 5,
+    "why": "shares of 2, 3 and 5 parts: the whole from one",
+    "skills": ["ratio-sharing"]
+  },
+  { "grade": 5, "why": "two workers and their times: together", "skills": ["work-rate"] },
+  { "grade": 5, "why": "three pumps, each with its time for one pool", "skills": ["work-rate"] },
+  {
+    "grade": 5,
+    "why": "two in turns, an hour each: three equal pieces and one",
+    "skills": ["work-rate"]
+  },
+  {
+    "grade": 5,
+    "why": "what two do in an hour, and the things left to make",
+    "skills": ["work-rate"]
   }
 ]

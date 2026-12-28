@@ -135,5 +135,13 @@
     "off": ["c3", "d3", "e3", "c4", "d4", "e4", "c5", "d5", "e5"],
     "pieces": [{ "piece": "knight", "at": "a1", "color": "white" }],
     "marks": [{ "at": "g7", "label": "B" }]
-  }
+  },
+  {
+    "kind": "chess",
+    "rows": 6,
+    "cols": 6,
+    "pieces": [{ "piece": "knight", "at": "b1" }],
+    "marks": [{ "at": "e4", "label": "B" }]
+  },
+  { "kind": "chess", "rows": 4, "cols": 7, "off": ["a1", "g1"] }
 ]

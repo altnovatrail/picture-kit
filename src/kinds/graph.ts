@@ -20,10 +20,13 @@ import {
   nameOf,
   pairOf,
   part,
+  phoneRooms,
+  type Room,
   radiusOf,
   sideOf,
   tangent,
   thingSize,
+  wideRoom,
 } from "./graph-parts.ts";
 import type { Box } from "./plane-parts.ts";
 
@@ -232,7 +235,7 @@ function drawEdge(pen: Pen, e: GraphEdge, cv: Curve, water: boolean): void {
 }
 
 /** tag writes a label on a white ground; "?" stands in a dashed box. */
-function tag(pen: Pen, box: Box, label: string, cls: string): void {
+function tag(pen: Pen, box: Box, label: string, cls: string, size: number): void {
   const asked = label === ask;
   pen.el("rect", {
     x: box.x0,
@@ -246,10 +249,10 @@ function tag(pen: Pen, box: Box, label: string, cls: string): void {
     "stroke-dasharray": asked ? "4 3" : undefined,
     class: cls,
   });
-  pen.text((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, label, { size: 16 });
+  pen.text((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, label, { size });
 }
 
-function drawNode(pen: Pen, nd: GraphNode, at: P, name: Box | undefined): void {
+function drawNode(pen: Pen, nd: GraphNode, at: P, name: Box | undefined, size: number): void {
   const look = nd.look ?? "circle";
   pen.add('<g class="node">');
   if (look === "dot") pen.el("circle", { cx: at.x, cy: at.y, r: radiusOf(nd), fill: ink });
@@ -265,14 +268,14 @@ function drawNode(pen: Pen, nd: GraphNode, at: P, name: Box | undefined): void {
     });
     const shown = nameOf(nd);
     pen.text(at.x, at.y, shown, {
-      size: shown.length > 2 ? 14 : 18,
+      size: shown.length > 2 ? size - 2 : 18,
       fill: textOn(color),
     });
   } else drawThing(pen, look, at.x, at.y, thingSize);
   pen.add("</g>");
   if (name) {
     const label = nameOf(nd);
-    if (label === ask) tag(pen, name, label, "name");
+    if (label === ask) tag(pen, name, label, "name", size);
     else {
       pen.el("rect", {
         x: name.x0,
@@ -284,7 +287,7 @@ function drawNode(pen: Pen, nd: GraphNode, at: P, name: Box | undefined): void {
         "fill-opacity": 0.85,
         class: "name",
       });
-      pen.text((name.x0 + name.x1) / 2, (name.y0 + name.y1) / 2, label, { size: 16 });
+      pen.text((name.x0 + name.x1) / 2, (name.y0 + name.y1) / 2, label, { size });
     }
   }
 }
@@ -411,9 +414,20 @@ function spokenIn(s: GraphScene, tongue: Tongue): GraphScene {
   return { ...s, nodes: s.nodes.map(own), ...(s.edges ? { edges: s.edges.map(own) } : {}) };
 }
 
-/** laidOut lays out a scene in a tongue, refusing words too long for it: check measured the English. */
-function laidOut(s: GraphScene, tongue: Tongue): Layout {
-  const lay = layout(s.nodes, s.edges ?? [], s.labels !== false);
+/**
+ * laidOut lays out a scene in a tongue, refusing words too long for it: check measured the English.
+ * On a phone's sheet it takes the first of its rooms that holds the scene, and the wide one when none
+ * does.
+ */
+function laidOut(s: GraphScene, tongue: Tongue): Layout & { size: number } {
+  const inRoom = (room: Room) => ({
+    ...layout(s.nodes, s.edges ?? [], s.labels !== false, room),
+    size: room.size,
+  });
+  const fitting = tongue.phone
+    ? phoneRooms.map(inRoom).find((lay) => lay.problems.length === 0)
+    : undefined;
+  const lay = fitting ?? inRoom(wideRoom);
   const long = s.nodes.flatMap((nd, i) =>
     inside(nd) && [...nameOf(nd)].length > mostInside
       ? [`nodes[${i}].label: at most ${mostInside} characters`]
@@ -490,10 +504,10 @@ export const graph: Kind = {
     });
     edges.forEach((e, i) => {
       const box = lay.tags[i];
-      if (box && e.label !== undefined) tag(pen, box, e.label, "label");
+      if (box && e.label !== undefined) tag(pen, box, e.label, "label", lay.size);
     });
     s.nodes.forEach((nd, i) => {
-      drawNode(pen, nd, lay.at.get(nd.id)!, lay.names[i]);
+      drawNode(pen, nd, lay.at.get(nd.id)!, lay.names[i], lay.size);
     });
     return { width: lay.width, height: lay.height };
   },
