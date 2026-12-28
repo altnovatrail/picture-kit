@@ -289,8 +289,8 @@ export const names: Readonly<Record<string, Name>> = {
 export const creatures: Readonly<Record<string, Name>> = {
   Pib: n("m", "Пиб", "Пиба"),
   Pibs: n("m", "Пибы", "Пибов"),
-  Zob: n("m", "Зоп", "Зопа"),
-  Zobs: n("m", "Зопы", "Зопов"),
+  Zob: n("m", "Зеб", "Зеба"),
+  Zobs: n("m", "Зебы", "Зебов"),
   Gub: n("m", "Габ", "Габа"),
   Gubs: n("m", "Габы", "Габов"),
   Tib: n("m", "Тиб", "Тиба"),
