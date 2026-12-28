@@ -669,7 +669,7 @@ function solve(
 /** rightAgain is after how many hours clocks that go wrong by some minutes each hour are all right at once. */
 function rightAgain(off: readonly number[]): number {
   const common = (a: number, b: number): number => (b === 0 ? a : common(b, a % b));
-  return round / off.map(Math.abs).reduce(common);
+  return round / off.map(Math.abs).reduce((a, b) => common(a, b), 0);
 }
 
 /**

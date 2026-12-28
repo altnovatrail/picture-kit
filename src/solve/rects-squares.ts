@@ -156,7 +156,7 @@ export function largestSquares(
 ): { side: number; count: number } {
   const blocks = rowsOf(scene, r);
   const area = blocks.reduce((sum, b) => sum + (b.x1 - b.x0) * (b.y1 - b.y0), 0);
-  const shared = sides.reduce(gcd);
+  const shared = sides.reduce((a, b) => gcd(a, b), 0);
   // A block of the top row has a corner at each end, so its width holds whole squares.
   const top = blocks[0]!.x1 - blocks[0]!.x0;
   for (let side = top; side > shared; side--)

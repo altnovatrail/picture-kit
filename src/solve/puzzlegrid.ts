@@ -357,6 +357,8 @@ function checkClue(clue: unknown, path: string, scene: PuzzlegridScene, problems
   }
 }
 
+const inOrder = (a: string, b: string) => a.localeCompare(b);
+
 /**
  * saidBy writes what a plain clue says, the same for two clues that say the same: a child and an
  * item, or two items, that go together or not whichever is named first, and places in one order.
@@ -374,11 +376,12 @@ function saidBy(
   };
   if (clue.is !== undefined) {
     const two = [one(clue.who), one(clue.of)];
-    return [clue.is, clue.by, ...(clue.is === "next-to" ? two.sort() : two)].join();
+    return [clue.is, clue.by, ...(clue.is === "next-to" ? two.sort(inOrder) : two)].join();
   }
-  if (clue["one-of"]) return ["one-of", one(clue.who), ...clue["one-of"].map(one).sort()].join();
+  if (clue["one-of"])
+    return ["one-of", one(clue.who), ...clue["one-of"].map(one).sort(inOrder)].join();
   const is = clue.not === undefined ? "has" : "not";
-  return [is, ...[one(clue.who), one(clue[is])].sort()].join();
+  return [is, ...[one(clue.who), one(clue[is])].sort(inOrder)].join();
 }
 
 /** askedOf gives the index, row by row, of the places that hold a "?". */

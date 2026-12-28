@@ -384,7 +384,7 @@ function factsOf(c: Cuboid, i: number): string[] {
 }
 
 export function cuboidsFacts(s: CuboidsScene): string[] {
-  return s.cuboids.flatMap(factsOf);
+  return s.cuboids.flatMap((c, i) => factsOf(c, i));
 }
 
 /** solvePainted counts the small cubes, over every size that fits when the lengths are not told. */

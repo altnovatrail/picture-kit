@@ -271,7 +271,8 @@ export function lastDigit(factor: number, count: number): number {
 /** lastOfTerms is the last digit of the products of equal numbers, added or multiplied. */
 export function lastOfTerms({ terms, does }: EnumerateToldGivens): number {
   const last = terms!.map((t) => lastDigit(t.factor, t.count));
-  return last.reduce((a, b) => (does === "sum" ? a + b : a * b)) % 10;
+  const none = does === "sum" ? 0 : 1;
+  return last.reduce((a, b) => (does === "sum" ? a + b : a * b), none) % 10;
 }
 
 /** checkBounds reads the least and the most a number may be, either of them left out. */
@@ -483,8 +484,8 @@ type Shared = { want: (typeof sharedWants)[number]; of?: number };
  * the first shared number is not exact, but every count of it is then far above the largest answer.
  */
 function sharedOf(ask: string, q: Shared, numbers: number[]): number {
-  const largest = numbers.reduce(gcd);
-  const first = numbers.reduce((a, b) => (a / gcd(a, b)) * b);
+  const largest = numbers.reduce((a, b) => gcd(a, b), 0);
+  const first = numbers.reduce((a, b) => (a / gcd(a, b)) * b, 1);
   const counts = numbers.map((n) => (ask === "largest-shared" ? n / largest : first / n));
   if (q.want === "one") return counts[q.of! - 1]!;
   return q.want === "sum" ? added(counts) : multiplied(counts);
@@ -583,7 +584,8 @@ function bestOfCards(
 function restOf({ by, rests, does }: EnumerateGivens): number {
   const left = rests!.map((r) => r % by!);
   if (does === "difference") return (left[0]! - left[1]! + by!) % by!;
-  return left.reduce((a, b) => (does === "sum" ? a + b : a * b) % by!);
+  const none = does === "sum" ? 0 : 1;
+  return left.reduce((a, b) => (does === "sum" ? a + b : a * b) % by!, none);
 }
 
 /** solveTold answers a question that the statement alone tells. */

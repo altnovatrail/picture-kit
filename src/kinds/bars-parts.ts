@@ -143,7 +143,7 @@ function checkLabel(
     return undefined;
   }
   if (value === "?") return value;
-  if (share && /^(?:\?%|\d.*[%/].*)$/.test(value)) {
+  if (share && /^(?:\?%|\d[^%/\n\r\u2028\u2029]*[%/].*)$/.test(value)) {
     checkShare(value, path, problems);
     return value;
   }
