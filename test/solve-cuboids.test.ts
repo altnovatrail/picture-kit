@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noto } from "../src/emoji.ts";
 import { check, describe, render, SceneError } from "../src/render.ts";
+import { blocksSolver } from "../src/solve/blocks.ts";
 import { prove } from "../src/solve/index.ts";
 import { drawnWords, texts } from "./uses.ts";
 
@@ -429,7 +430,13 @@ test("a cuboid built from another keeps its volume, which gives the asked edge",
   assert.deepEqual(proof, {
     proved: true,
     answer: { number: 8 },
-    reads: ["cuboids[1]", "cuboids[0]"],
+    reads: [
+      "cuboids[1].size[0]",
+      "cuboids[1].size[1]",
+      "cuboids[1].label",
+      "cuboids[1].ask",
+      "cuboids[0]",
+    ],
   });
   assert.deepEqual(refused(scene(cube, bar(9)), edge, { as: "Cube" }), [
     "givens: they make the height 8, and it is drawn 9",
@@ -473,6 +480,46 @@ test("cubes fit a cuboid as often as they go whole along its edges, though room 
       answer(pack([2, 2, 2], [w, d, h]), fit),
       answer(ruled, { ask: "fit-count", of: 0 }),
       `${w} ${d} ${h}`,
+    );
+  }
+});
+
+test("a length that the picture hides is no fact and no read, and each one shown is", () => {
+  const size = [12, 5, 9];
+  for (const [k, ask] of ["width", "depth", "height"].entries()) {
+    const s = scene(box(size, { ask }));
+    const shown = [0, 1, 2].filter((i) => i !== k).map((i) => `cuboids[0].size[${i}]`);
+    const { reads } = prove("blocks", s, { ask: "edge" }, { volume: 540 });
+    assert.deepEqual(reads.toSorted(), blocksSolver.facts(s as never).toSorted());
+    assert.deepEqual(
+      reads.filter((r) => r.includes("size")),
+      shown,
+    );
+    assert.ok(reads.includes("cuboids[0].ask"));
+    // The words leave out just the length that no read names.
+    const words = describe(s);
+    const other = (i: number) =>
+      describe(
+        scene(
+          box(
+            size.map((v, j) => (j === i ? v + 1 : v)),
+            { ask },
+          ),
+        ),
+      );
+    for (const i of [0, 1, 2]) assert.equal(other(i) === words, i === k, `${ask} ${i}`);
+  }
+  const bare = scene(box([4, 4, 4], { bare: true, painted: true, color: "red" }));
+  const known = { faces: 1, count: 24 };
+  for (const question of [
+    { ask: "side-from-painted", want: "side" },
+    { ask: "count-painted", faces: 2 },
+  ]) {
+    const { reads } = prove("blocks", bare, question, { known });
+    assert.deepEqual(reads, blocksSolver.facts(bare as never));
+    assert.deepEqual(
+      reads.filter((r) => /size|\]$/.test(r)),
+      [],
     );
   }
 });

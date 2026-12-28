@@ -343,6 +343,52 @@ test("row-value is proved when the equations fix the row though a shape stays op
   );
 });
 
+test("a total the equations fix is found in any order of the rows and the shapes, however large", () => {
+  const times = { op: "×" };
+  const parts = {
+    five: [[N(5), times, triangle], [circle], [square]],
+    two: [[N(2), times, triangle], [circle], [square]],
+    asks: [[circle], [square]],
+  };
+  const orders = (ways: unknown[][]): unknown[][][] =>
+    ways.length < 2
+      ? [ways]
+      : ways.flatMap((w, i) => orders(ways.filter((_, j) => j !== i)).map((o) => [w, ...o]));
+  const sum = (ways: unknown[][]) => ways.flatMap((w, i) => (i === 0 ? w : [plus, ...w]));
+  for (const five of orders(parts.five))
+    for (const two of orders(parts.two))
+      for (const asks of orders(parts.asks)) {
+        const three = [
+          [...sum(five), eq, N(231)],
+          [...sum(two), eq, N(117)],
+          [...sum(asks), eq, asked],
+        ];
+        for (const lines of [three, three.toReversed()])
+          assert.deepEqual(answer(rows(...lines), { ask: "row-value" }), { number: 41 });
+      }
+  assert.deepEqual(
+    answer(lettered("7 × x + y + n = 99999", "2 × x + y + n = 49999", "y + n = ?"), {
+      ask: "row-value",
+    }),
+    { number: 29999 },
+  );
+  // Two rows that contradict each other, or an odd total of pairs, have no filling at all.
+  const nothing = "no whole numbers for the letters make every row hold";
+  assert.equal(
+    answer(lettered("x + y = 50000", "x + y = 50001", "x + y + n = ?"), { ask: "row-value" }),
+    nothing,
+  );
+  assert.equal(
+    answer(lettered("2 × x + 2 × y = 90001", "x + y + 1 = ?"), { ask: "row-value" }),
+    nothing,
+  );
+  // The comparisons leave the open letters no room, or just enough.
+  const pinched = (row: string) =>
+    answer(lettered("x + y = 5000", "x > 4998", row, "x + y + 1 = ?"), { ask: "row-value" });
+  assert.equal(pinched("y > 1"), nothing);
+  assert.deepEqual(pinched("y < 2"), { number: 5001 });
+});
+
 test("a proof of rows of sums is the one answer of every number tried", () => {
   let x = 3;
   const roll = (n: number) => {

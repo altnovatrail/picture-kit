@@ -44,7 +44,8 @@ export type CuboidsGivens = {
  *   four walls counted and its two mouths not.
  * - `edge`: the length at the question mark, from givens.volume, from givens.surface or from
  *   givens.as, another cuboid that has the same volume, as when one is melted or built anew into the
- *   other. Refused when they do not make the length drawn.
+ *   other. Refused when they do not make the length drawn. The scene holds that length for the drawing
+ *   alone, so it is no fact of the picture, and a proof names the other two and the question mark.
  * - `count-painted`: how many of the equal cubes that a painted cuboid is sawn into have exactly
  *   `faces` painted faces, 0 to 6. The cubes are of edge givens.cube, which goes into every edge; a
  *   cube with no lengths takes givens.known or givens.alike in its place, and the answer is proved when
@@ -370,8 +371,20 @@ export function checkCuboidsQuestion(
 
 // --- the answers ------------------------------------------------------------------------------
 
+/**
+ * factsOf are the facts of one cuboid: the whole of it, or, where it hides a length, every member but
+ * the lengths not written, which only the drawing reads.
+ */
+function factsOf(c: Cuboid, i: number): string[] {
+  const at = `cuboids[${i}]`;
+  if (!c.ask && !c.bare) return [at];
+  const lengths = edges.flatMap((e, k) => (c.bare || e === c.ask ? [] : [`${at}.size[${k}]`]));
+  const members = Object.keys(c).filter((m) => m !== "size");
+  return [...lengths, ...members.map((m) => `${at}.${m}`)];
+}
+
 export function cuboidsFacts(s: CuboidsScene): string[] {
-  return s.cuboids.map((_, i) => `cuboids[${i}]`);
+  return s.cuboids.flatMap(factsOf);
 }
 
 /** solvePainted counts the small cubes, over every size that fits when the lengths are not told. */
@@ -404,28 +417,28 @@ export function solveCuboids(
   question: CuboidsQuestion,
   givens: CuboidsGivens | undefined,
 ): Proof {
-  const all = cuboidsFacts(s);
+  const read = (...at: number[]) => at.flatMap((i) => factsOf(s.cuboids[i]!, i));
   const at = (ref: number | string) => refOf(ref, labelsOf(s), "cuboids", "", [])!;
   if (question.ask === "edge") {
     const i = s.cuboids.findIndex((c) => c.ask);
     const c = s.cuboids[i]!;
-    if (givens!.as === undefined) return solved({ number: edgeFrom(c, givens!) }, [all[i]!]);
+    if (givens!.as === undefined) return solved({ number: edgeFrom(c, givens!) }, read(i));
     const as = at(givens!.as);
     const volume = volumeOf(s.cuboids[as]!);
-    return solved({ number: edgeFrom(c, { volume }) }, [all[i]!, all[as]!]);
+    return solved({ number: edgeFrom(c, { volume }) }, read(i, as));
   }
   if (question.ask === "fit-count") {
     const [of, box] = [at(question.of), at(question.in)];
     const [brick, room] = [s.cuboids[of]!, s.cuboids[box]!.size];
     const number = isCube(brick) ? cubesInto(brick.size[0], room) : boxOf(room) / boxOf(brick.size);
-    return solved({ number }, [all[of]!, all[box]!]);
+    return solved({ number }, read(of, box));
   }
   if (question.ask === "volume" && question.of === undefined)
-    return solved({ number: s.cuboids.reduce((sum, c) => sum + volumeOf(c), 0) }, all);
+    return solved({ number: s.cuboids.reduce((sum, c) => sum + volumeOf(c), 0) }, cuboidsFacts(s));
   const i = question.of === undefined ? 0 : at(question.of);
   const c = s.cuboids[i]!;
-  if (question.ask === "count-painted") return solvePainted(c, question.faces, givens!, [all[i]!]);
-  if (question.ask === "side-from-painted") return solveSide(question.want, givens!, [all[i]!]);
+  if (question.ask === "count-painted") return solvePainted(c, question.faces, givens!, read(i));
+  if (question.ask === "side-from-painted") return solveSide(question.want, givens!, read(i));
   const number = question.ask === "volume" ? volumeOf(c) : surfaceOf(c);
-  return solved({ number }, [all[i]!]);
+  return solved({ number }, read(i));
 }

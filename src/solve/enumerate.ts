@@ -98,7 +98,8 @@ export type ShelfRule =
  *   tried, each 1 to 1 000 000, to above from; keep is then one to three clues,
  *   none of a digit's place, and match may tell how two or three go together:
  *   the numbers counted keep "all" of them, as when it is left out, "any",
- *   at least one, "one", just one, or "none".
+ *   at least one, "one", just one, or "none". With one clue match may be "none"
+ *   alone: the numbers counted are those that do not keep it.
  * - `largest-number`, `smallest-number` and `only-number`: places, how many
  *   digits the number has, 1 to 6, or in its place from and to, as
  *   how-many-numbers takes them; keep, one to five clues (NumberClue) it
@@ -188,8 +189,10 @@ export type EnumerateGivens = EnumerateToldGivens & {
  *   digit-sum 4 there are 10 —, and with givens.from and givens.to the
  *   numbers of that range, both ends tried, that keep them as givens.match
  *   says: from 1 to 60, shared by 4 and shared by 6 with nothing left, all 5,
- *   any 20, one 15 and none 40. These two read no scene, and refuse a clue
- *   that every number tried keeps and two that keep the same numbers.
+ *   any 20, one 15 and none 40; from 1000 to 9999, none of the one clue
+ *   different, at least two digits the same, 4464. These two read no scene,
+ *   and refuse a clue that every number tried keeps and two that keep the same
+ *   numbers.
  * - `largest-number` and `smallest-number`: the largest or the smallest of
  *   the numbers of givens.places digits, a 0 never first, or of those from
  *   givens.from to givens.to, that keep every clue of givens.keep, a number:
@@ -568,12 +571,14 @@ function checkRange(g: Obj, beside: readonly string[], most: number, problems: P
     checkClues(g.keep, numbersFrom(from, to), "givens.keep", problems, most);
 }
 
-/** checkMatch reads how the clues of a range go together, which one clue alone does not. */
+/** checkMatch reads how the clues of a range go together; of one clue alone it can tell only that no number keeps it. */
 function checkMatch(g: Obj, problems: Problems): void {
   if (g.match === undefined) return;
   oneOf(g.match, matchings, "givens.match", problems);
-  if (Array.isArray(g.keep) && g.keep.length < 2)
-    problems.push("givens.match: tells how two or three clues go together, and there is one");
+  if (Array.isArray(g.keep) && g.keep.length < 2 && g.match !== "none")
+    problems.push(
+      'givens.match: tells how two or three clues go together, and there is one; with one, only "none", the numbers that do not keep it',
+    );
 }
 
 /** checkAnyDigits reads how-many-numbers told neither cards nor digits: every number of so many digits. */

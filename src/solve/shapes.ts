@@ -3,14 +3,12 @@ import {
   type Equation,
   equation,
   fixedBy,
-  less,
   mul,
   neg,
   one,
   type Rat,
   rat,
   reduce,
-  same,
   sub,
   zero,
 } from "../kinds/exact.ts";
@@ -20,6 +18,7 @@ import { check as checkScene } from "../render.ts";
 import { colors } from "../style.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
+import { type Row, someWhole } from "./whole.ts";
 
 /**
  * The questions about rows of shapes that stand for numbers, "▲ + ▲ = 8":
@@ -42,11 +41,14 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * whole number from 1.
  *
  * Where no row multiplies a kind by a kind, the equations are solved exactly,
- * with no search and no largest number, and prove the answer once they fix it
+ * with no largest number, and prove the answer once they fix it
  * and whole numbers from 1 make every row hold, the comparisons among them:
  * `value` when they fix every other kind too, `row-value` though they leave
  * single kinds open, as ▲ + ● = 30, ● + ■ = 40 and ■ + ♥ = 50 give
- * ▲ + ♥ = 40.
+ * ▲ + ♥ = 40, and 5 × ▲ + ● + ■ = 231 and 2 × ▲ + ● + ■ = 117 give
+ * ● + ■ = 41. The order of the rows and of the kinds changes nothing. That
+ * such whole numbers there are is tried only among those the rows leave room
+ * for, so 200000 tries, where this too stops, are nearly always enough.
  *
  * Any other scene is searched. The solver tries every whole number from 1 to 20 — or to the
  * largest number the rows show, when that is larger, at most 10 000 — for each kind, or, where an
@@ -262,52 +264,57 @@ function linearOf(items: readonly Item[]): Linear {
 const relationOf = (items: readonly Item[]) =>
   items.findIndex((item) => "op" in item && relations.includes(item.op));
 
-/**
- * Exactly is what the equations alone say of the asked side: its number, whether they leave a kind
- * open, and, when they leave none, whether whole numbers from 1 make every row hold.
- */
-type Exactly = { answer: Rat; open: boolean; holds: boolean };
+const opOf = (items: readonly Item[]) => (items[relationOf(items)] as { op: Op }).op;
+
+/** apart is an equation or a comparison with every kind on its left and the number on its right. */
+function apart(items: readonly Item[]): Equation {
+  const at = relationOf(items);
+  const left = linearOf(items.slice(0, at));
+  const right = linearOf(items.slice(at + 1));
+  const minus = right.terms.map(([name, by]): [string, Rat] => [name, neg(by)]);
+  return equation([...left.terms, ...minus], sub(right.value, left.value));
+}
+
+/** Exactly is what the equations alone say of the asked side: its number, and whether they leave a kind open. */
+type Exactly = { answer: Rat; open: boolean };
 
 /**
- * exact solves the equations of rows with no kind times a kind; undefined when they leave the asked
- * side open or contradict each other.
+ * exact solves the equations of rows with no kind times a kind that do not contradict each other;
+ * undefined when they leave the asked side open.
  */
 function exact(
-  scene: ShapesScene,
+  others: readonly { items: Item[] }[],
   kinds: readonly Piece[],
-  asked: number,
   side: readonly Item[],
 ): Exactly | undefined {
-  const others = scene.rows!.filter((_, i) => i !== asked);
-  if (others.some((row) => kindTimesKind(row.items))) return undefined;
-  const equations = others.flatMap(({ items }): Equation[] => {
-    const at = relationOf(items);
-    if ((items[at] as { op: Op }).op !== "=") return [];
-    const left = linearOf(items.slice(0, at));
-    const right = linearOf(items.slice(at + 1));
-    const minus = right.terms.map(([name, by]): [string, Rat] => [name, neg(by)]);
-    return [equation([...left.terms, ...minus], sub(right.value, left.value))];
-  });
-  const solved = reduce(equations, kinds.map(keyOf));
-  if (solved.clash) return undefined;
+  const equations = others.filter(({ items }) => opOf(items) === "=");
+  const solved = reduce(
+    equations.map(({ items }) => apart(items)),
+    kinds.map(keyOf),
+  );
   const { terms, value } = linearOf(side);
   const found = fixedBy(solved, terms);
   if (!found) return undefined;
-  const answer = add(found, value);
-  const values = new Map(kinds.map((p) => [keyOf(p), fixedBy(solved, [[keyOf(p), one]])]));
-  if ([...values.values()].includes(undefined)) return { answer, open: true, holds: false };
-  const whole = [...values.values()].every((v) => v!.d === 1n && v!.n >= 1n);
-  const worth = (part: readonly Item[]) => {
-    const { terms, value } = linearOf(part);
-    return terms.reduce((sum, [name, by]) => add(sum, mul(by, values.get(name)!)), value);
-  };
-  const holds = others.every(({ items }) => {
-    const at = relationOf(items);
-    const [left, right] = [worth(items.slice(0, at)), worth(items.slice(at + 1))];
-    const { op } = items[at] as { op: Op };
-    return op === "=" ? same(left, right) : op === "<" ? less(left, right) : less(right, left);
-  });
-  return { answer, open: false, holds: whole && holds };
+  const open = kinds.some((p) => fixedBy(solved, [[keyOf(p), one]]) === undefined);
+  return { answer: add(found, value), open };
+}
+
+/** filling tells whether whole numbers from 1 make every row hold, of rows with no kind times a kind. */
+function filling(others: readonly { items: Item[] }[], kinds: readonly Piece[]) {
+  const equations: Row[] = [];
+  const bounds: Row[] = kinds.map((_, i) => ({
+    by: kinds.map((_k, j) => (i === j ? 1n : 0n)),
+    value: 1n,
+  }));
+  for (const { items } of others) {
+    const { terms, value } = apart(items);
+    const by = kinds.map((p) => (terms.get(keyOf(p)) ?? zero).n);
+    const op = opOf(items);
+    if (op === "=") equations.push({ by, value: value.n });
+    else if (op === ">") bounds.push({ by, value: value.n + 1n });
+    else bounds.push({ by: by.map((v) => -v), value: 1n - value.n });
+  }
+  return someWhole(equations, bounds, kinds.length, tries);
 }
 
 /** straight tells whether no product of a row holds the shape twice. */
@@ -329,21 +336,19 @@ type Search = { answers: Set<number>; seen: Set<number>[]; stopped: boolean };
 
 /**
  * search tries the numbers of the kinds of shape, one kind after another,
- * and gives each answer the rows allow, and every number each kind takes; with
- * first it ends at the first numbers, to 10 000, that make every row hold.
+ * and gives each answer the rows allow, and every number each kind takes.
  */
 function search(
   scene: ShapesScene,
   kinds: Piece[],
   asked: number,
   answerOf: (v: number[]) => number,
-  first: boolean,
 ): Search {
   const rows = scene.rows!;
   const numbers = rows.flatMap((r) =>
     r.items.flatMap((item) => ("number" in item ? [Number(item.number)] : [])),
   );
-  const top = first ? most : Math.min(most, Math.max(least, ...numbers));
+  const top = Math.min(most, Math.max(least, ...numbers));
   const index = new Map(kinds.map((p, i) => [keyOf(p), i]));
   // Each row is tried once the last of its kinds has a number: at that depth.
   const due: number[][] = kinds.map(() => []);
@@ -355,7 +360,6 @@ function search(
   const out: Search = { answers: new Set(), seen: kinds.map(() => new Set()), stopped: false };
   const values: number[] = [];
   let left = tries;
-  const done = () => out.stopped || (first && out.answers.size > 0);
   const holds = (d: number) => {
     if (due[d]!.length === 0) return true;
     const facts = {
@@ -399,7 +403,7 @@ function search(
       return;
     }
     for (const v of numbersFor(d)) {
-      if (done()) break;
+      if (out.stopped) return;
       if (--left < 0) {
         out.stopped = true;
         return;
@@ -434,16 +438,20 @@ function solve(drawn: ShapesScene | undefined, question: ShapesQuestion): Proof 
     );
   const what = lettered ? "letters" : "shapes";
   const none = `no whole numbers for the ${what} make every row hold`;
-  const fixed = exact(scene, kinds, asked, side);
-  if (fixed && !fixed.open)
-    return fixed.holds ? solved({ number: Number(fixed.answer.n) }, reads) : unsolved(none, reads);
+  const stopped = unsolved(`the search stopped after ${tries} tries`, reads);
+  const others = rows.filter((_, i) => i !== asked);
+  const filled = others.some((row) => kindTimesKind(row.items))
+    ? undefined
+    : filling(others, kinds);
+  if (filled === "none") return unsolved(none, reads);
+  const fixed = filled && exact(others, kinds, side);
   // A total the equations fix though they leave a kind open needs only one filling that holds.
-  const witness = fixed !== undefined && question.ask === "row-value";
-  const all = search(scene, kinds, asked, answerOf, witness);
-  if (all.stopped) return unsolved(`the search stopped after ${tries} tries`, reads);
+  if (fixed && (!fixed.open || question.ask === "row-value"))
+    return filled === "some" ? solved({ number: Number(fixed.answer.n) }, reads) : stopped;
+  const all = search(scene, kinds, asked, answerOf);
+  if (all.stopped) return stopped;
   const told = [...all.answers].sort((a, b) => a - b);
   if (told.length === 0) return unsolved(none, reads);
-  if (witness) return solved({ number: told[0]! }, reads);
   const wanted = question.ask === "row-value" ? "the row" : lettered ? "the letter" : "the shape";
   if (told.length > 1)
     return unsolved(

@@ -1005,9 +1005,10 @@ test("match counts the numbers that keep every clue, some, just one or none", ()
   assert.deepEqual(no({ ...given, match: "both" }), [
     "givens.match: must be one of all, any, one, none",
   ]);
-  assert.deepEqual(no({ from: 1, to: 60, keep: [shared(4)], match: "all" }), [
-    "givens.match: tells how two or three clues go together, and there is one",
-  ]);
+  for (const match of ["all", "any", "one"])
+    assert.deepEqual(no({ from: 1, to: 60, keep: [shared(4)], match }), [
+      'givens.match: tells how two or three clues go together, and there is one; with one, only "none", the numbers that do not keep it',
+    ]);
   assert.deepEqual(no({ places: 2, keep: [shared(4), shared(6)], match: "any" }), [
     "givens.match: goes with a range of numbers, givens.from and givens.to",
   ]);
@@ -1019,6 +1020,30 @@ test("match counts the numbers that keep every clue, some, just one or none", ()
     key: 2,
   }))
     assert.deepEqual(checkTask(t), []);
+});
+
+test("none of one clue counts the numbers of a range that do not keep it", () => {
+  const without = (from: number, to: number, clue: object) =>
+    told("how-many-numbers", { from, to, keep: [clue], match: "none" });
+  assert.deepEqual(without(1000, 9999, { different: true }), { number: 4464 });
+  assert.deepEqual(without(1, 60, shared(4)), { number: 45 });
+  for (const [from, to] of [
+    [1, 30],
+    [95, 1203],
+    [990, 10_000],
+  ] as const) {
+    const all = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const alike = all.filter((n) => new Set(String(n)).size < String(n).length);
+    assert.deepEqual(without(from, to, { different: true }), { number: alike.length });
+  }
+  assert.deepEqual(
+    refused(
+      undefined,
+      { ask: "how-many-numbers" },
+      { from: 1, to: 9, keep: [{ different: true }], match: "none" },
+    ),
+    ["givens.keep[0]: every number from 1 to 9 keeps it, so it tells nothing"],
+  );
 });
 
 test("a range refuses what stands in its place and clues that tell nothing of it", () => {
