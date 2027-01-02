@@ -214,8 +214,11 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, givens, problem] of cases) refuses(scene, question, givens, problem);
 });
 
-test("a task with no scene is refused, for every question reads the signs", () => {
-  for (const ask of signsSolver.questions)
+/** The questions that a statement alone may tell, each with a test file of its own. */
+const told = ["two-kinds", "talk-day", "told-crowd", "round-talk"];
+
+test("a task with no scene is refused by every question that reads the signs", () => {
+  for (const ask of signsSolver.questions.filter((q) => !told.includes(q)))
     assert.ok(
       signsSolver
         .check({ ask, are: "knights", of: "A" }, undefined, undefined)

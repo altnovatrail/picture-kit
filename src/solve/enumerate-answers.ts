@@ -2,6 +2,7 @@
 // people each of whom always lies or never does.
 
 import type { GridScene } from "../kinds/grid.ts";
+import type { LineScene } from "../kinds/line.ts";
 import {
   int,
   isObj,
@@ -88,7 +89,7 @@ export type ByAnswersQuestion = { ask: "by-answers"; want?: "hidden" | "who" | "
 const wants = ["hidden", "who", "question"] as const;
 
 /** Hidden is one thing that may be hidden: a number, or a shape as its scene draws it. */
-type Hidden = { value: Sortable; thing?: Thing };
+export type Hidden = { value: Sortable; thing?: Thing };
 
 /** cellsOf are the things and the texts of a grid's cells, each with its path, or what is no such cell. */
 function cellsOf(scene: GridScene): { path: string; thing: Thing | undefined }[] {
@@ -103,22 +104,32 @@ function cellsOf(scene: GridScene): { path: string; thing: Thing | undefined }[]
   );
 }
 
-const shownOf = (scene: AskedScene) =>
+/** What a scene that shows what may be hidden is, a row or a grid. */
+type Shown = LineScene | GridScene;
+
+const shownOf = (scene: Shown) =>
   scene.kind === "line"
     ? scene.things!.map((thing, i) => ({ path: `things[${i}]`, thing }))
-    : cellsOf(scene as GridScene);
+    : cellsOf(scene);
+
+/** shownFacts are the paths of all that may be hidden, as a row or a grid shows it. */
+export const shownFacts = (scene: Shown): string[] =>
+  scene.kind === "line" ? cardReads(scene) : cellFacts(scene);
+
+/** hiddenIn lists what may be hidden, as a checked row or grid shows it. */
+export const hiddenIn = (scene: Shown): Hidden[] =>
+  shownOf(scene).map(({ thing }) =>
+    typeof thing === "object" && "card" in thing
+      ? { value: cardNumber(thing.card)! }
+      : { value: sortableOf(thing!)!, thing: thing! },
+  );
 
 /** cellFacts are the cells of a grid, each of which shows one thing that may be hidden. */
 export const cellFacts = (scene: GridScene): string[] => cellsOf(scene).map(({ path }) => path);
 
 /** hiddenOf lists what may be hidden, drawn or told. */
 function hiddenOf(g: ByAnswersGivens, scene: AskedScene | undefined): Hidden[] {
-  if (scene)
-    return shownOf(scene).map(({ thing }) =>
-      typeof thing === "object" && "card" in thing
-        ? { value: cardNumber(thing.card)! }
-        : { value: sortableOf(thing!)!, thing: thing! },
-    );
+  if (scene) return hiddenIn(scene as Shown);
   if (g.from === undefined) return [];
   return Array.from({ length: g.to! - g.from + 1 }, (_, i) => ({ value: g.from! + i }));
 }
@@ -167,31 +178,40 @@ function checkClueOf(clue: unknown, pool: Pool, path: string, problems: Problems
   for (const p of found) problems.push(path + p.slice("[0]".length));
 }
 
-/** checkShown reads what a scene shows that may be hidden, and tells whether it is numbers or shapes. */
-function checkShown(scene: AskedScene, problems: Problems): Pool {
+/**
+ * checkShown reads what a scene shows that may be hidden, for a question, and tells whether it is
+ * numbers or shapes: at least so many, at most 12, and no two alike but where the question lets them.
+ */
+export function checkShown(
+  scene: Shown,
+  ask: string,
+  problems: Problems,
+  { least = 4, alike = false } = {},
+): Pool {
   const before = problems.length;
-  if (scene.kind === "line") rowAlone(scene, "by-answers", problems);
+  if (scene.kind === "line") rowAlone(scene, ask, problems);
   else
     for (const m of Object.keys(scene))
       if (m !== "kind" && m !== "cells")
-        problems.push(`${m}: by-answers reads the cells of the grid alone`);
+        problems.push(`${m}: ${ask} reads the cells of the grid alone`);
   if (problems.length > before) return undefined;
   const shown = shownOf(scene);
-  if (shown.length < 4 || shown.length > 12)
+  if (shown.length < least || shown.length > 12)
     problems.push(
-      `${scene.kind === "line" ? "things" : "cells"}: by-answers reads 4 to 12 cards or shapes`,
+      `${scene.kind === "line" ? "things" : "cells"}: ${ask} reads ${least} to 12 cards or shapes`,
     );
   const isShape = (t: Thing | undefined) =>
     typeof t === "object" && "shape" in t && t.label === undefined;
   const shapes = shown.some(({ thing }) => isShape(thing));
   const numbers = shown.map(({ path, thing }) => {
     if (shapes ? !isShape(thing) : typeof thing !== "object" || !("card" in thing))
-      problems.push(`${path}: by-answers reads number cards alone, or coloured shapes alone`);
+      problems.push(`${path}: ${ask} reads number cards alone, or coloured shapes alone`);
     else if (!shapes)
       return checkCard((thing as { card: string }).card, [0, largestNumber], path, problems);
     return 0;
   });
   if (problems.length > before) return undefined;
+  if (alike) return shapes ? "shapes" : [Math.min(...numbers), Math.max(...numbers)];
   shown.forEach(({ path, thing }, i) => {
     const same = shapes
       ? shown.findIndex((o) => sameThing(o.thing!, thing!))
@@ -216,7 +236,7 @@ function checkPool(
   }
   if (scene) {
     if (ranged) problems.push("givens.from: the scene shows what may be hidden");
-    return checkShown(scene, problems);
+    return checkShown(scene as Shown, "by-answers", problems);
   }
   const before = problems.length;
   const from = int(g.from, "givens.from", problems, 1, largestNumber);
@@ -252,22 +272,23 @@ function checkAsked(
   } else checkClueOf(value.keep, pool, `${path}.keep`, problems);
 }
 
-/** checkOffered holds the texts that givens.ask reads to the texts that the task offers. */
-function checkOffered(
+/** checkOffered holds the texts that a list of the givens reads to the texts that the task offers. */
+export function checkOffered(
   asked: readonly { text: string }[],
   offered: Offered | undefined,
   problems: Problems,
+  path = "givens.ask",
 ): void {
   const texts = asked.map((a) => a.text);
   texts.forEach((t, i) => {
-    if (texts.indexOf(t) !== i) problems.push(`givens.ask[${i}].text: stands twice`);
+    if (texts.indexOf(t) !== i) problems.push(`${path}[${i}].text: stands twice`);
   });
   const options = (offered?.options ?? []).flatMap((o) => ("text" in o ? [o.text] : []));
   if (options.length === 0) return;
   for (const [i, t] of texts.entries())
-    if (!options.includes(t)) problems.push(`givens.ask[${i}].text: is no option of the task`);
+    if (!options.includes(t)) problems.push(`${path}[${i}].text: is no option of the task`);
   for (const t of options)
-    if (!texts.includes(t)) problems.push(`givens.ask: the option "${t}" is not among them`);
+    if (!texts.includes(t)) problems.push(`${path}: the option "${t}" is not among them`);
 }
 
 function check(

@@ -45,6 +45,8 @@ import { graphSolver } from "./graph.ts";
 import { gridSolver } from "./grid.ts";
 import { groupsSolver } from "./groups.ts";
 import { growthSolver } from "./growth.ts";
+import { knowsSolver } from "./knows.ts";
+import { labelsSolver } from "./labels.ts";
 import { layersSolver } from "./layers.ts";
 import { leverSolver } from "./lever.ts";
 import { linesSolver } from "./lines.ts";
@@ -85,6 +87,7 @@ import { rectsSolver } from "./rects.ts";
 import { riverSolver } from "./river.ts";
 import { roomsSolver } from "./rooms.ts";
 import { roundSolver } from "./round.ts";
+import { rulesSolver } from "./rules.ts";
 import { sectionsSolver } from "./sections.ts";
 import { shadeSolver } from "./shade.ts";
 import { shapesSolver } from "./shapes.ts";
@@ -202,6 +205,9 @@ export const solvers: readonly Solver[] = [
   mirrorSolver,
   neighboursSolver,
   claimsSolver,
+  knowsSolver,
+  rulesSolver,
+  labelsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

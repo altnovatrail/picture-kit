@@ -1,10 +1,32 @@
 import { type SignsScene, type World, worlds } from "../kinds/signs.ts";
 import { int, isObj, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
-import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
+import {
+  noScene,
+  nothing,
+  type Offered,
+  type Proof,
+  type Solver,
+  say,
+  solved,
+  unsolved,
+  type Value,
+} from "./proof.ts";
 import { askOf, sceneless } from "./question.ts";
+import { type ToldCrowdGivens, type ToldCrowdQuestion, toldCrowd } from "./signs-crowd.ts";
+import { type TalkDayGivens, type TalkDayQuestion, talkDay } from "./signs-days.ts";
+import { type TwoKindsGivens, type TwoKindsQuestion, twoKinds } from "./signs-kinds.ts";
+import { type RoundTalkGivens, type RoundTalkQuestion, roundTalk } from "./signs-ring.ts";
+import { facts, type SignsAsking, type SignsRead } from "./signs-scenes.ts";
 
 type Side = "knights" | "liars";
+
+/** The questions of a scene of signs, answered over every world it allows. */
+type WorldQuestion =
+  | { ask: "where" }
+  | { ask: "at-place"; place: number }
+  | { ask: "which" | "how-many" | "most" | "fewest"; are: Side }
+  | { ask: "truthful"; of: string };
 
 /**
  * The questions about speakers and signs. The knights are those whose words
@@ -32,15 +54,35 @@ type Side = "knights" | "liars";
  * names what they answer. givens.liars or givens.knights is a count the
  * statement tells, and keeps only the worlds with it; a scene that tells its
  * own count, in liars, takes none.
+ *
+ * Four more questions are told whole at their own types, with what they read and take: `two-kinds`
+ * at TwoKindsQuestion, who calls whom a knight or a liar, of a scene of graph or signs or of none;
+ * `talk-day` at TalkDayQuestion, speakers who lie on some weekdays, of a scene of grid or of none;
+ * `told-crowd` at ToldCrowdQuestion, each of a crowd saying how many knights or liars there are, and
+ * `round-talk` at RoundTalkQuestion, all round a ring saying the same of those near them, of none.
  */
 export type SignsQuestion =
-  | { ask: "where" }
-  | { ask: "at-place"; place: number }
-  | { ask: "which" | "how-many" | "most" | "fewest"; are: Side }
-  | { ask: "truthful"; of: string };
+  WorldQuestion | TwoKindsQuestion | TalkDayQuestion | ToldCrowdQuestion | RoundTalkQuestion;
 
-/** What the statement adds to the picture: how many liars or knights there are. */
-export type SignsGivens = { liars?: number; knights?: number };
+/**
+ * What the statement adds to a scene of signs: how many liars or knights there are; or the givens of a
+ * question told at its own type.
+ */
+export type SignsGivens =
+  | { liars?: number; knights?: number }
+  | TwoKindsGivens
+  | TalkDayGivens
+  | ToldCrowdGivens
+  | RoundTalkGivens;
+type Told = { liars?: number; knights?: number };
+
+/** The questions told whole by files of their own. */
+const files: Record<string, SignsAsking<never, never>> = {
+  "two-kinds": twoKinds,
+  "talk-day": talkDay,
+  "told-crowd": toldCrowd,
+  "round-talk": roundTalk,
+};
 
 const members = {
   where: [],
@@ -50,14 +92,53 @@ const members = {
   fewest: ["are"],
   truthful: ["of"],
   "at-place": ["place"],
+  "two-kinds": twoKinds.members,
+  "talk-day": talkDay.members,
+  "told-crowd": toldCrowd.members,
+  "round-talk": roundTalk.members,
 } as const;
 const sides = ["knights", "liars"] as const;
 
-function check(question: unknown, givens: unknown, scene: SignsScene | undefined): string[] {
+/** checkFile checks a question told by a file of its own: the kind of its scene, its givens, and the rest there. */
+function checkFile(
+  file: SignsAsking<never, never>,
+  { q, ask }: { q: Obj; ask: string },
+  givens: unknown,
+  scene: SignsRead | undefined,
+  offered: Offered,
+  problems: Problems,
+): void {
+  if (scene && !file.reads.includes(scene.kind)) {
+    const reads = file.reads.length > 0 ? `a scene of ${file.reads.join(" or ")}` : "no scene";
+    problems.push(`scene.kind: ${ask} reads ${reads}, not one of ${scene.kind}`);
+    return;
+  }
+  if (givens !== undefined && !isObj(givens)) problems.push("givens: must be an object");
+  const g: Obj = isObj(givens) ? givens : {};
+  only(g, file.takes, "givens", problems, `the givens of ${ask}`);
+  if (problems.length === 0) file.check(q, g, scene, problems, offered);
+}
+
+function check(
+  question: unknown,
+  givens: unknown,
+  read: SignsRead | undefined,
+  offered: Offered = nothing,
+): string[] {
   const problems: Problems = [];
-  const read = askOf(question, members, problems);
-  if (!read) return problems;
-  const { q, ask } = read;
+  const asked = askOf(question, members, problems);
+  if (!asked) return problems;
+  const { q, ask } = asked;
+  const file = files[ask];
+  if (file) {
+    checkFile(file, asked, givens, read, offered, problems);
+    return problems;
+  }
+  if (read && read.kind !== "signs") {
+    problems.push(`scene.kind: ${ask} reads a scene of signs, not one of ${read.kind}`);
+    return problems;
+  }
+  const scene = read;
   if ((members[ask] as readonly string[]).includes("are"))
     oneOf(q.are, sides, "question.are", problems);
   if (givens !== undefined && !isObj(givens)) problems.push("givens: must be an object");
@@ -98,24 +179,12 @@ function check(question: unknown, givens: unknown, scene: SignsScene | undefined
   return problems;
 }
 
-/** The facts of a scene of signs: its rule, its prize or its racers, and what every item and everyone says. */
-function facts(s: SignsScene): string[] {
-  return [
-    "rule",
-    ...(s.prize !== undefined ? ["prize"] : []),
-    ...(s.racers !== undefined ? ["racers"] : []),
-    ...(s.liars !== undefined ? ["liars"] : []),
-    ...(s.all !== undefined ? ["all"] : []),
-    ...s.items.map((_, i) => `items[${i}]`),
-  ];
-}
-
 function count(w: World, are: Side): number {
   const knights = w.truth.filter((v) => v).length;
   return are === "knights" ? knights : w.truth.length - knights;
 }
 
-function answerIn(s: SignsScene, question: SignsQuestion, w: World): Value {
+function answerIn(s: SignsScene, question: WorldQuestion, w: World): Value {
   switch (question.ask) {
     case "where":
       return { text: s.items[w.prize!]!.label };
@@ -134,14 +203,18 @@ function answerIn(s: SignsScene, question: SignsQuestion, w: World): Value {
 }
 
 function solve(
-  scene: SignsScene | undefined,
-  question: SignsQuestion,
+  scene: SignsRead | undefined,
+  asked: SignsQuestion,
   givens: SignsGivens | undefined,
+  offered: Offered = nothing,
 ): Proof {
+  const file = files[asked.ask];
+  if (file) return file.solve(asked as never, (givens ?? {}) as never, scene, offered);
   if (!scene) return noScene;
-  const s = scene;
+  const s = scene as SignsScene;
+  const question = asked as WorldQuestion;
   const reads = facts(s);
-  const g = givens ?? {};
+  const g: Told = (givens as Told | undefined) ?? {};
   const fitting = worlds(s).filter(
     (w) =>
       (g.liars === undefined || count(w, "liars") === g.liars) &&
@@ -172,9 +245,9 @@ function solve(
 }
 
 /** signsSolver answers the questions of SignsQuestion about speakers and signs. */
-export const signsSolver: Solver<SignsScene, SignsQuestion, SignsGivens> = {
+export const signsSolver: Solver<SignsRead, SignsQuestion, SignsGivens> = {
   name: "signs",
-  kinds: ["signs"],
+  kinds: ["signs", "graph", "grid"],
   questions: Object.keys(members),
   check,
   facts,

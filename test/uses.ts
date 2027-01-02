@@ -401,3 +401,50 @@ export const rowOf = (...things: (string | object)[]): object => ({
   style: "row",
   things: things.map((t) => (typeof t === "string" ? { card: t } : t)),
 });
+
+/** A task's offer in a test: its options, and the scenes of its picture options. */
+type Offer = { options?: readonly unknown[]; choices?: readonly unknown[] };
+
+/**
+ * asker asks a solver: found is what it answers, bare — a number, a text, a letter, a truth or a
+ * thing —, or why it does not; left are what it could not tell apart, bare; and refused are the
+ * problems with which it refuses a question.
+ */
+export function asker(solver: string) {
+  const ask = (question: object, givens?: object, scene?: unknown, offer?: Offer) =>
+    prove(solver, scene, question, givens, offer);
+  return {
+    found(question: object, givens?: object, scene?: unknown, offer?: Offer): unknown {
+      const proof = ask(question, givens, scene, offer);
+      return proof.proved ? Object.values(proof.answer)[0] : proof.why;
+    },
+    left(question: object, givens?: object, scene?: unknown, offer?: Offer): unknown[] {
+      const proof = ask(question, givens, scene, offer);
+      assert.ok(!proof.proved, "proved");
+      return proof.candidates.map((c) => Object.values(c)[0]);
+    },
+    refused(question: object, givens?: unknown, scene?: unknown, offer?: Offer): string[] {
+      try {
+        ask(question, givens as object, scene, offer);
+      } catch (error) {
+        assert.ok(error instanceof SceneError, String(error));
+        return [...error.problems];
+      }
+      return assert.fail("the question was not refused");
+    },
+  };
+}
+
+/** offers are options of bare values: numbers, and texts. */
+export const offers = (...values: (number | string)[]): { options: object[] } => ({
+  options: values.map((v) => (typeof v === "number" ? { number: v } : { text: v })),
+});
+
+/** lot gives whole numbers from 0 to one less than most, the same row of them for the same seed. */
+export function lot(seed: number): (most: number) => number {
+  let state = seed;
+  return (most) => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return Math.floor((state / 2_147_483_648) * most);
+  };
+}
