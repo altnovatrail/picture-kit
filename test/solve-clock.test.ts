@@ -312,7 +312,7 @@ test("digits, mirrors and questions the scene does not fit are refused", () => {
     ["clocks: more than one clock asks its time"],
   );
   assert.deepEqual(refused(gallery[0], { ask: "what-time" }), [
-    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time, drift, drift-gap, drift-pair, real-among, there-and-back, hands",
+    "question.ask: must be one of read-time, which-clock, later-by, earlier-by, how-long, next-clock, time-after, time-before, duration, real-time, drift, drift-gap, drift-pair, real-among, there-and-back, hands, hands-at",
   ]);
 });
 
@@ -325,7 +325,7 @@ test("the facts are the clocks, or the options, and no scene proves nothing", ()
   ]);
   assert.equal(clockSolver.facts(choices[15] as never).length, 5);
   assert.equal(clockSolver.solve(undefined, { ask: "read-time" }, {}).proved, false);
-  assert.equal(clockSolver.questions.length, 16);
+  assert.equal(clockSolver.questions.length, 17);
 });
 
 test("grade 2 moves a clock on or back by hours and minutes, and says how long", () => {

@@ -10,7 +10,7 @@ import {
   type TimelineScene,
   timeOf,
 } from "../kinds/timeline.ts";
-import type { Problems } from "../read.ts";
+import { int, isObj, largestNumber, type Obj, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
@@ -43,6 +43,13 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   a number.
  * - `count-departures`: how many times the bus `of` leaves from `from` to `until`, by default from
  *   its first to its last, a number.
+ * - `oncoming`: how many of the row `of`, which leave the other end of one's road, one meets on the way
+ *   when one sets off at `at`, a number: those on the road already then, and those that leave while
+ *   one is under way; before its first departure and after its last none leaves. Givens: `ride`, how
+ *   long each of them is on the way, and `own`, how long one is oneself, as long when left out, whole
+ *   numbers of the scene's unit, of minutes with a clock, 1 to 10000. One that arrives at the moment
+ *   one sets off, or leaves at the moment one arrives, is met in the station and not on the way, and
+ *   counts with `ends`, true, alone. No other question takes givens.
  *
  * Buses that leave together leave together again after the least common multiple of their
  * periods, and the search goes over the departures of the bus of the longest period, at most
@@ -69,8 +76,12 @@ export type TimelineQuestion =
   | { ask: "next-together"; of?: Ref[]; after: Time }
   | { ask: "count-together"; of?: Ref[]; from: Time; until: Time }
   | { ask: "count-departures"; of: Ref; from?: Time; until?: Time }
+  | { ask: "oncoming"; of: Ref; at: Time }
   | { ask: "shortest" | "first" | "last" | "count-orders" }
   | { ask: "earliest-finish"; of: Ref };
+
+/** The givens of oncoming, which says what they are; every other question takes none. */
+export type TimelineGivens = { ride?: number; own?: number; ends?: true };
 
 type Ref = number | string;
 type Time = number | string;
@@ -86,6 +97,7 @@ const members = {
   "next-together": ["of", "after"],
   "count-together": ["of", "from", "until"],
   "count-departures": ["of", "from", "until"],
+  oncoming: ["of", "at"],
   shortest: [],
   "earliest-finish": ["of"],
   first: [],
@@ -107,6 +119,7 @@ const ofBuses: readonly Ask[] = [
   "next-together",
   "count-together",
   "count-departures",
+  "oncoming",
 ];
 const ofJobs: readonly Ask[] = ["shortest", "earliest-finish", "first", "last", "count-orders"];
 
@@ -184,9 +197,23 @@ function momentOf(
   return value;
 }
 
+/** checkRides reads how long they and oneself are on the way. */
+function checkRides(givens: unknown, problems: Problems): void {
+  if (!isObj(givens)) {
+    problems.push('givens: must give how long each is on the way, as {"ride": 50}');
+    return;
+  }
+  only(givens, ["ride", "own", "ends"], "givens", problems, "the givens of oncoming");
+  int(givens.ride, "givens.ride", problems, 1, largestNumber);
+  if (givens.own !== undefined) int(givens.own, "givens.own", problems, 1, largestNumber);
+  if (givens.ends !== undefined && givens.ends !== true)
+    problems.push("givens.ends: must be true, or left out");
+}
+
 function check(question: unknown, givens: unknown, scene: TimelineScene | undefined): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  if ((question as Obj | null)?.ask === "oncoming") checkRides(givens, problems);
+  else noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
@@ -212,7 +239,7 @@ function check(question: unknown, givens: unknown, scene: TimelineScene | undefi
     problems.push(`question.ask: ${ask} counts bars, and no row holds any`);
   if (ask === "slot-start" && s.slot === undefined)
     problems.push("question.ask: slot-start places the slot, and the scene has none");
-  if (ask === "first-after" || ask === "wait" || ask === "count-departures")
+  if (ask === "first-after" || ask === "wait" || ask === "count-departures" || ask === "oncoming")
     busRef(q.of, s, "question.of", problems);
   if (ask === "next-together" || ask === "count-together") busesOf(q.of, s, problems);
   for (const key of ["at", "after", "from", "until"] as const) {
@@ -448,7 +475,11 @@ function readsOfRows(rows: readonly number[], extra: string[] = []): string[] {
   return [...extra, ...[...rows].sort((a, b) => a - b).map((i) => `rows[${i}]`)];
 }
 
-function solve(scene: TimelineScene | undefined, question: TimelineQuestion): Proof {
+function solve(
+  scene: TimelineScene | undefined,
+  question: TimelineQuestion,
+  givens?: TimelineGivens,
+): Proof {
   if (!scene) return noScene;
   const s = scene;
   const q = question as Record<string, unknown>;
@@ -507,6 +538,15 @@ function solve(scene: TimelineScene | undefined, question: TimelineQuestion): Pr
       const from = q.from === undefined ? timeOf(row.first!) : moment(q.from);
       const until = q.until === undefined ? timeOf(row.last!) : moment(q.until);
       return solved({ number: departures(row, from, until).length }, readsOfRows([i]));
+    }
+    case "oncoming": {
+      const i = rowRef(q.of, s, "", [])!;
+      const { ride, own = ride, ends } = givens!;
+      // Times are whole, so the one just outside the station leaves a unit later, or earlier.
+      const on = ends ? 0 : 1;
+      const at = moment(q.at);
+      const met = departures(s.rows![i]!, at - ride! + on, at + own! - on);
+      return solved({ number: met.length }, readsOfRows([i]));
     }
     case "shortest":
     case "earliest-finish": {
@@ -576,7 +616,7 @@ function facts(s: TimelineScene): string[] {
 }
 
 /** timelineSolver answers the questions of TimelineQuestion about bars, buses and jobs. */
-export const timelineSolver: Solver<TimelineScene, TimelineQuestion, Record<string, never>> = {
+export const timelineSolver: Solver<TimelineScene, TimelineQuestion, TimelineGivens> = {
   name: "timeline",
   kinds: ["timeline"],
   questions: Object.keys(members),

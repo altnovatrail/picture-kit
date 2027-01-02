@@ -8,13 +8,13 @@ import { timelineSolver } from "../src/solve/timeline.ts";
 import { examples, turns } from "./uses.ts";
 
 const gallery = examples("timeline") as TimelineScene[];
-const answer = (scene: unknown, question: unknown) => {
-  const proof = prove("timeline", scene, question);
+const answer = (scene: unknown, question: unknown, givens?: unknown) => {
+  const proof = prove("timeline", scene, question, givens);
   return proof.proved ? proof.answer : proof;
 };
-const refused = (scene: unknown, question: unknown) => {
+const refused = (scene: unknown, question: unknown, givens?: unknown) => {
   try {
-    prove("timeline", scene, question);
+    prove("timeline", scene, question, givens);
   } catch (error) {
     assert.ok(error instanceof SceneError, String(error));
     return [...error.problems];
@@ -298,4 +298,98 @@ test("a question that does not fit the scene is refused, with what to ask instea
       `${problem}\n${problems.join("\n")}`,
     );
   }
+});
+
+/** line is a row of departures on a clock's scale. */
+const line = (first: string, every: number, more: object = {}, from = first, to = "14:00") => ({
+  kind: "timeline",
+  unit: "clock",
+  from,
+  to,
+  step: every,
+  rows: [{ label: "Bus", first, every, ...more }],
+});
+const meets = (at: unknown, of: unknown = 0) => ({ ask: "oncoming", of, at });
+
+test("one meets those on the road already and those that leave while one is on it", () => {
+  assert.deepEqual(answer(line("10:00", 20), meets("12:00"), { ride: 50 }), { number: 5 });
+  const early = line("6:00", 15, {}, "6:00", "8:00");
+  assert.deepEqual(answer(early, meets("6:10", "Bus"), { ride: 40, own: 90 }), { number: 7 });
+  const noon = line("11:00", 12);
+  assert.deepEqual(answer(noon, meets("12:00"), { ride: 20, own: 60 }), { number: 6 });
+  // Who arrives as one leaves, or leaves as one arrives, is met in the station.
+  const hourly = line("8:00", 60);
+  assert.deepEqual(answer(hourly, meets("10:00"), { ride: 120 }), { number: 3 });
+  assert.deepEqual(answer(hourly, meets("10:00"), { ride: 120, ends: true }), { number: 5 });
+  // None leaves after the last one, nor before the first one.
+  assert.deepEqual(answer(line("8:00", 60, { last: "10:00" }), meets("10:00"), { ride: 120 }), {
+    number: 2,
+  });
+  assert.deepEqual(answer(hourly, meets("8:00"), { ride: 120 }), { number: 2 });
+  const proof = prove("timeline", noon, meets("12:00"), { ride: 20, own: 60 });
+  assert.deepEqual(unread(timelineSolver.facts(noon as TimelineScene), proof.reads), []);
+  const task = {
+    solver: "timeline",
+    scene: noon,
+    question: meets("12:00"),
+    givens: { ride: 20, own: 60 },
+    options: numbers(4, 5, 6, 7, 8),
+    key: 2,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+});
+
+test("those met agree with going along the road and looking where each is", () => {
+  const wall = (minutes: number) =>
+    `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  for (const every of [10, 15, 30])
+    for (const [ride, own] of [
+      [45, 45],
+      [30, 60],
+      [20, 10],
+    ] as const)
+      for (const at of [360, 370, 390, 415, 480])
+        for (const last of [420, 540]) {
+          let [way, ends] = [0, 0];
+          for (let leaves = 360; leaves <= last; leaves += every) {
+            // Both on the road at the time t, one at t - at of own and it at 1 - (t - leaves) of ride.
+            const t = (1 + at / own + leaves / ride) / (1 / own + 1 / ride);
+            const gone = (t - at) / own;
+            if (gone > 1e-9 && gone < 1 - 1e-9) way++;
+            if (gone > -1e-9 && gone < 1 + 1e-9) ends++;
+          }
+          const scene = line("6:00", every, { last: wall(last) }, "6:00", "9:00");
+          const what = `${every} ${ride} ${own} ${at} ${last}`;
+          const g = { ride, own };
+          assert.deepEqual(answer(scene, meets(wall(at)), g), { number: way }, what);
+          assert.deepEqual(answer(scene, meets(wall(at)), { ...g, ends: true }), { number: ends });
+        }
+});
+
+test("oncoming refuses what tells no ride, a row with no departures, and givens of another question", () => {
+  const bus = line("10:00", 20);
+  for (const [question, givens, problem] of [
+    [
+      meets("12:00"),
+      undefined,
+      /^givens: must give how long each is on the way, as \{"ride": 50\}/,
+    ],
+    [meets("12:00"), { own: 50 }, /^givens\.ride: must be a whole number/],
+    [meets("12:00"), { ride: 50, own: 0 }, /^givens\.own: must be from 1 to 10000/],
+    [meets("12:00"), { ride: 50, ends: false }, /^givens\.ends: must be true, or left out/],
+    [
+      meets("12:00"),
+      { ride: 50, back: 5 },
+      /^givens\.back: not a member of the givens of oncoming/,
+    ],
+    [meets(12), { ride: 50 }, /^question\.at: /],
+    [meets("12:00", 1), { ride: 50 }, /^question\.of: /],
+    [
+      { ask: "wait", of: 0, at: "12:05" },
+      { ride: 50 },
+      /^givens\.ride: not a member .* takes none/,
+    ],
+  ] as const)
+    assert.match(refused(bus, question, givens).join("\n"), problem, JSON.stringify(givens));
+  assert.notDeepEqual(refused(gallery[0], meets(1), { ride: 5 }), []);
 });

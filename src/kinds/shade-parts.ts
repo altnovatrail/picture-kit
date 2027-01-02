@@ -19,7 +19,16 @@ import {
   toNumber,
   zero,
 } from "./exact.ts";
-import { covered, crossing, inside, overlap, toSegment } from "./plane-parts.ts";
+import {
+  covered,
+  crossing,
+  edgesOf,
+  inside,
+  lerp,
+  meet,
+  overlap,
+  toSegment,
+} from "./plane-parts.ts";
 
 // The exact numbers of shaded figures. A scene of shade lives in one field of numbers a + b√d,
 // d 3 — enough for squares, rectangles, triangles, equilateral triangles, hexagons and turns of
@@ -92,9 +101,6 @@ export function onSegment(d: number, p: Pt, q: Pt, r: Pt): boolean {
 
 // --- turns ------------------------------------------------------------------------------------
 
-/** The step of the turns a field can take exactly: 30° with √3, 45° with √2. */
-export const stepOf = (d: number) => (d === 2 ? 45 : 30);
-
 /** cosSin is cos and sin of a turn of a whole number of steps, exactly, in the field. */
 export function cosSin(d: number, degrees: number): [F, F] {
   const half = rat(1, 2);
@@ -133,27 +139,52 @@ export function rotate(d: number, v: Pt, degrees: number): Pt {
 
 export type Way = "clockwise" | "anticlockwise";
 
+/** The square of the cosine of every turn of whole steps of 30° or of 45°, by the degrees past a half turn. */
+const cosine2: Record<number, Rat> = {
+  0: one,
+  30: rat(3, 4),
+  45: rat(1, 2),
+  60: rat(1, 4),
+  90: zero,
+  120: rat(1, 4),
+  135: rat(1, 2),
+  150: rat(3, 4),
+};
+
 /**
- * turnOf is the turn, in degrees, from p to q round o the way given —
- * above 0 clockwise on the page, below anticlockwise, a whole circle when q
- * is p —; undefined unless it is a whole number of the field's steps,
- * proved exactly by turning p round o onto q.
+ * wholeTurn is the turn from vector u to vector v, known nearly in degrees,
+ * when it is a whole number of steps of 30° or of 45°, whichever root the
+ * field holds: the square of its cosine, exact in the field, proves it.
  */
-export function turnOf(d: number, o: Pt, p: Pt, q: Pt, way: Way): number | undefined {
-  const u = ptSub(p, o);
-  const v = ptSub(q, o);
-  const fu = floatOf(d, u);
-  const fv = floatOf(d, v);
+export function wholeTurn(d: number, u: Pt, v: Pt, nearly: number): number | undefined {
+  const degrees = [30, 45]
+    .map((step) => Math.round(nearly / step) * step)
+    .find((whole) => Math.abs(whole - nearly) < 1e-6);
+  if (degrees === undefined) return undefined;
+  const dot = dotF(d, u, v);
+  const all = fMul(d, dotF(d, u, u), dotF(d, v, v));
+  const want = cosine2[((degrees % 180) + 180) % 180]!;
+  return fSame(fMul(d, dot, dot), fScale(all, want)) ? degrees : undefined;
+}
+
+/**
+ * nearTurn is the turn, in degrees and nearly, from p to q round o the way given — above 0 clockwise
+ * on the page, below anticlockwise, a whole circle when q is p.
+ */
+export function nearTurn(d: number, o: Pt, p: Pt, q: Pt, way: Way): number {
+  const fu = floatOf(d, ptSub(p, o));
+  const fv = floatOf(d, ptSub(q, o));
   const raw = Math.atan2(fv.y, fv.x) - Math.atan2(fu.y, fu.x);
   const full = 2 * Math.PI;
   let turn = ((raw % full) + full) % full;
   if (turn < 1e-9) turn = full;
   if (way === "anticlockwise") turn -= full;
-  const step = stepOf(d);
-  const steps = Math.round((turn * 180) / Math.PI / step);
-  const degrees = steps * step;
-  return ptSame(rotate(d, u, degrees), v) ? degrees : undefined;
+  return (turn * 180) / Math.PI;
 }
+
+/** turnOf is nearTurn exactly, undefined unless it is a whole number of steps of 30° or of 45°. */
+export const turnOf = (d: number, o: Pt, p: Pt, q: Pt, way: Way): number | undefined =>
+  wholeTurn(d, ptSub(p, o), ptSub(q, o), nearTurn(d, o, p, q, way));
 
 /** shortWay is the way round o from p to q that turns less, or undefined for a half turn or none. */
 export function shortWay(d: number, o: Pt, p: Pt, q: Pt): Way | undefined {
@@ -165,35 +196,105 @@ export function shortWay(d: number, o: Pt, p: Pt, q: Pt): Way | undefined {
 
 // --- pieces, areas and lengths -----------------------------------------------------------------
 
-/** A piece of a boundary: straight from one point to the next, or along an arc round o by degrees. */
-export type Piece = { from: Pt; to: Pt; arc?: { o: Pt; r2: F; degrees: number } };
+/**
+ * A piece of a boundary: straight from one point to the next, or along an arc round o by degrees,
+ * exact, but for a loose arc: one that turns by no whole steps of 30° or 45°, its degrees nearly.
+ */
+export type Piece = {
+  from: Pt;
+  to: Pt;
+  arc?: { o: Pt; r2: F; degrees: number; loose?: boolean };
+};
 
 const half = rat(1, 2);
+
+/**
+ * The turn of a loose arc of a circle of radius squared r2: nearly, in degrees, and exactly, as the
+ * vector a radius pointing right turns to, of any length.
+ */
+type Loose = { r2: Rat; degrees: number; to: Pt };
+
+/**
+ * Sweep is an area still being added up: what is exact of it, and the turns of its loose arcs, each
+ * of which adds r2 · degrees / 360 times π.
+ */
+export type Sweep = { exact: Amount; loose: readonly Loose[] };
+
+/** sweepOf adds sweeps, each taken as many times as its sign says: 1, or -1 to take it off. */
+export function sweepOf(parts: readonly (readonly [1 | -1, Sweep])[]): Sweep {
+  let exact = noAmount;
+  const loose: Loose[] = [];
+  for (const [times, part] of parts) {
+    exact = times > 0 ? addAmount(exact, part.exact) : subAmount(exact, part.exact);
+    for (const l of part.loose)
+      loose.push(
+        times > 0
+          ? l
+          : { r2: l.r2, degrees: -l.degrees, to: ptOf(l.to.x, fScale(l.to.y, rat(-1))) },
+      );
+  }
+  return { exact, loose };
+}
+
+/** sweepNumber is an area still being added up, nearly. */
+export const sweepNumber = (d: number, s: Sweep): number =>
+  s.loose.reduce(
+    (sum, l) => sum + (toNumber(l.r2) * l.degrees * Math.PI) / 360,
+    amountNumber(d, s.exact),
+  );
+
+/**
+ * settled is the amount an area comes to: the turns of its loose arcs of each radius add up to whole
+ * steps of 30° or 45°, as those of the moons on a triangle's sides do, proved exactly by turning one
+ * vector by them all; undefined where those of some radius do not.
+ */
+export function settled(d: number, s: Sweep): Amount | undefined {
+  let sum = s.exact;
+  const radii = new Map<string, { r2: Rat; degrees: number; to: Pt }>();
+  for (const l of s.loose) {
+    const key = sayRat(l.r2);
+    const now = radii.get(key) ?? { r2: l.r2, degrees: 0, to: right };
+    const to = ptOf(
+      fSub(fMul(d, now.to.x, l.to.x), fMul(d, now.to.y, l.to.y)),
+      fAdd(fMul(d, now.to.x, l.to.y), fMul(d, now.to.y, l.to.x)),
+    );
+    radii.set(key, { r2: l.r2, degrees: now.degrees + l.degrees, to });
+  }
+  for (const { r2, degrees, to } of radii.values()) {
+    const whole = wholeTurn(d, right, to, degrees);
+    if (whole === undefined) return undefined;
+    sum = addAmount(sum, amountOf(zero, zero, mul(r2, rat(whole, 360))));
+  }
+  return sum;
+}
+
+const right: Pt = ptOf(fOf(one), fZero);
 
 /**
  * swept is the signed area a piece sweeps, by Green's theorem: half the
  * integral of x dy − y dx along it. Along a whole boundary the pieces add up
  * to the area inside, above 0 when the boundary runs clockwise on the page.
  */
-export function swept(d: number, piece: Piece): { f: F; p: Rat } {
+export function swept(d: number, piece: Piece): Sweep {
   const { from: a, to: b, arc } = piece;
-  if (!arc) return { f: fScale(fSub(fMul(d, a.x, b.y), fMul(d, b.x, a.y)), half), p: zero };
+  const exact = (f: F, p = zero): Amount => amountOf(f.a, f.b, p);
+  if (!arc)
+    return {
+      exact: exact(fScale(fSub(fMul(d, a.x, b.y), fMul(d, b.x, a.y)), half)),
+      loose: [],
+    };
   const { o, r2, degrees } = arc;
-  const lines = fAdd(fMul(d, o.x, fSub(b.y, a.y)), fMul(d, o.y, fSub(a.x, b.x)));
-  return { f: fScale(lines, half), p: mul(r2.a, rat(degrees, 360)) };
+  const lines = fScale(fAdd(fMul(d, o.x, fSub(b.y, a.y)), fMul(d, o.y, fSub(a.x, b.x))), half);
+  if (!arc.loose) return { exact: exact(lines, mul(r2.a, rat(degrees, 360))), loose: [] };
+  const [u, v] = [ptSub(a, o), ptSub(b, o)];
+  const to = ptOf(dotF(d, u, v), cross(d, u, v));
+  return { exact: exact(lines), loose: [{ r2: r2.a, degrees, to }] };
 }
 
-/** areaOf is the area a closed boundary holds, exactly, never below 0. */
-export function areaOf(d: number, pieces: readonly Piece[]): Amount {
-  let f = fZero;
-  let p = zero;
-  for (const piece of pieces) {
-    const s = swept(d, piece);
-    f = fAdd(f, s.f);
-    p = add(p, s.p);
-  }
-  const area: Amount = { r: f.a, s: f.b, p };
-  return amountNumber(d, area) < 0 ? scaleAmount(area, rat(-1)) : area;
+/** areaOf is the area a closed boundary holds, never below 0. */
+export function areaOf(d: number, pieces: readonly Piece[]): Sweep {
+  const area = sweepOf(pieces.map((piece) => [1, swept(d, piece)]));
+  return sweepNumber(d, area) < 0 ? sweepOf([[-1, area]]) : area;
 }
 
 export const amountOf = (r: Rat, s: Rat = zero, p: Rat = zero): Amount => ({ r, s, p });
@@ -251,7 +352,9 @@ export function pieceLength(d: number, piece: Piece): Amount | undefined {
     return root ? amountOf(root.a, root.b) : undefined;
   }
   const r = isZero(piece.arc.r2.b) ? ratSqrt(piece.arc.r2.a) : undefined;
-  return r ? amountOf(zero, zero, mul(r, rat(Math.abs(piece.arc.degrees), 180))) : undefined;
+  return r && !piece.arc.loose
+    ? amountOf(zero, zero, mul(r, rat(Math.abs(piece.arc.degrees), 180)))
+    : undefined;
 }
 
 // --- writing an amount ------------------------------------------------------------------------
@@ -359,7 +462,8 @@ export type FrameDef =
   | { triangle: [number, number]; apex?: Num }
   | { equilateral: number }
   | { hexagon: number }
-  | { circle: number };
+  | { circle: number }
+  | { polygon: [Num, Num][] };
 /**
  * A point the scene names: at x, y; a fraction at of the way along the
  * segment on, half way when at is left out; where two lines meet; or on the
@@ -396,6 +500,7 @@ export type LengthDef = { from: string; to: string; label?: number | string; tic
 export type ShadeScene = {
   kind: "shade";
   frame: FrameDef;
+  sheet?: boolean;
   points?: PointDef[];
   curves?: CurveDef[];
   regions: RegionDef[];
@@ -411,6 +516,7 @@ export const shapes = [
   "equilateral",
   "hexagon",
   "circle",
+  "polygon",
 ] as const;
 export type Shape = (typeof shapes)[number];
 export const ways = ["clockwise", "anticlockwise"] as const;
@@ -420,18 +526,23 @@ export const mostCurves = 10;
 export const mostRegions = 10;
 export const mostLengths = 8;
 const largestSize = largestNumber;
+/** How near two lines count as touching. */
+const near = 1e-7;
 export const pointName = /^[A-Z][0-9]?$/;
 
 /** The figure a scene builds: the points by name, every boundary, every area and length exact. */
 export type Figure = {
   d: number;
   shape: Shape;
+  /** sheet is whether the frame is a sheet of paper that is not drawn. */
+  sheet: boolean;
   points: Map<string, Pt>;
   corners: string[];
   frame: Piece[];
   frameArea: Amount;
   curves: { pieces: Piece[]; dashed: boolean }[];
-  regions: { outer: Piece[]; holes: Piece[][]; area: Amount }[];
+  /** Each region: sweep, its area as it adds up with others, and area, undefined where loose arcs leave it no amount. */
+  regions: { outer: Piece[]; holes: Piece[][]; sweep: Sweep; area: Amount | undefined }[];
   lengths: { from: Pt; to: Pt; length: Amount | undefined }[];
 };
 
@@ -489,6 +600,45 @@ export function apexOf(value: unknown, problems: Problems): Rat {
 const f = (r: Rat): F => fOf(r);
 const p2 = (x: Rat, y: Rat): Pt => ptOf(f(x), f(y));
 
+/** polygonOf reads the corners of a shape of straight sides, in their order round it. */
+function polygonOf(value: unknown, problems: Problems): Pt[] {
+  const at = "frame.polygon";
+  const before = problems.length;
+  const corners = list(value, at, problems, 3, 8).map((c, i): Pt => {
+    const path = `${at}[${i}]`;
+    if (!Array.isArray(c) || c.length !== 2) {
+      problems.push(`${path}: must be a corner, as [4, 0]`);
+      return p2(zero, zero);
+    }
+    const [x, y] = c.map((v, k) => (v === 0 ? zero : numOf(v, `${path}[${k}]`, problems)));
+    return p2(x!, y!);
+  });
+  if (problems.length > before) return corners;
+  for (const axis of ["x", "y"] as const)
+    if (!corners.some((c) => fIsZero(c[axis])))
+      problems.push(`${at}: the least ${axis} of the corners must be 0`);
+  const n = corners.length;
+  corners.forEach((c, i) => {
+    const next = corners[(i + 1) % n]!;
+    if (ptSame(c, next)) problems.push(`${at}[${(i + 1) % n}]: stands on the corner before it`);
+    else if (fIsZero(cross(3, ptSub(next, c), ptSub(corners[(i + 2) % n]!, next))))
+      problems.push(
+        `${at}[${(i + 1) % n}]: lies on one line with its neighbours, so it is no corner`,
+      );
+  });
+  if (
+    problems.length === before &&
+    crossing(
+      corners.map((c) => floatOf(3, c)),
+      near,
+    )
+  )
+    problems.push(
+      `${at}: two sides cross or touch; give the corners in their order round the shape`,
+    );
+  return corners;
+}
+
 function frameOf(
   frame: unknown,
   problems: Problems,
@@ -518,7 +668,7 @@ function frameOf(
   const mulR = (a: Rat, b: Rat) => rat(a.n * b.n, a.d * b.d);
   const polygon = (corners: [string, Pt][]) =>
     corners.map(([, p], i) => ({ from: p, to: corners[(i + 1) % corners.length]![1] }));
-  const names = (k: number) => "ABCDEF".slice(0, k).split("");
+  const names = (k: number) => "ABCDEFGH".slice(0, k).split("");
   let out: { corners: [string, Pt][]; centre?: Pt; pieces: Piece[]; d?: number };
   if (shape === "square" || shape === "rectangle") {
     const side = shape === "square" ? numOf(frame.square, at, problems) : undefined;
@@ -551,6 +701,10 @@ function frameOf(
     const centre =
       shape === "equilateral" ? ptOf(x(half), fOf(zero, mulR(a, rat(1, 3)))) : ptOf(x(rat(1)), h);
     out = { corners, centre, pieces: polygon(corners), d: 3 };
+  } else if (shape === "polygon") {
+    const pts = polygonOf(frame.polygon, problems);
+    const corners = names(pts.length).map((n, i): [string, Pt] => [n, pts[i]!]);
+    out = { corners, pieces: polygon(corners) };
   } else {
     const r = numOf(frame.circle, at, problems);
     const o = p2(r, r);
@@ -774,23 +928,24 @@ function arcPiece(
     return undefined;
   }
   const degrees = turnOf(d, o, a, b, w);
-  if (degrees === undefined) {
-    problems.push(`${path}: the arc must turn a whole number of ${stepOf(d)}° steps`);
-    return undefined;
-  }
-  return { from: a, to: b, arc: { o, r2, degrees } };
+  const arc =
+    degrees === undefined
+      ? { o, r2, degrees: nearTurn(d, o, a, b, w), loose: true }
+      : { o, r2, degrees };
+  return { from: a, to: b, arc };
 }
 
-/** boundaryOf builds a closed boundary from its steps: straight, or along arcs, back to the start. */
-function boundaryOf(
+/** wayOf builds a way from its steps: straight to a point, or along an arc to it. */
+export function wayOf(
   d: number,
   pts: Map<string, Pt>,
   steps: unknown,
   path: string,
   problems: Problems,
-): Piece[] | undefined {
+  most: number,
+): { first: Pt; here: Pt; pieces: Piece[] } | undefined {
   const before = problems.length;
-  const items = list(steps, path, problems, 2, 24);
+  const items = list(steps, path, problems, 2, most);
   if (problems.length > before) return undefined;
   const first = refPoint(pts, items[0], `${path}[0]`, problems);
   if (!first) return undefined;
@@ -818,7 +973,20 @@ function boundaryOf(
     if (piece) pieces.push(piece);
     here = next;
   });
-  if (problems.length > before) return undefined;
+  return problems.length > before ? undefined : { first, here, pieces };
+}
+
+/** boundaryOf builds a closed boundary from its steps: a way, and straight back to its start. */
+function boundaryOf(
+  d: number,
+  pts: Map<string, Pt>,
+  steps: unknown,
+  path: string,
+  problems: Problems,
+): Piece[] | undefined {
+  const way = wayOf(d, pts, steps, path, problems, 24);
+  if (!way) return undefined;
+  const { first, here, pieces } = way;
   if (!ptSame(here, first)) pieces.push({ from: here, to: first });
   if (pieces.length < 3 && pieces.every((p) => !p.arc)) {
     problems.push(`${path}: a boundary goes round at least three points or along an arc`);
@@ -831,8 +999,11 @@ function boundaryOf(
 
 const gridStep = 5;
 
-/** polyline is a boundary as points, its arcs cut at every 5° of the page, so that arcs shared by two regions give the same points. */
-export function polyline(d: number, pieces: readonly Piece[]): P[] {
+/**
+ * polyline is a boundary as points, its arcs cut at every 5° of the page and at the points of cuts
+ * that lie on them, so that arcs shared by two regions give the same points, one part of the other too.
+ */
+export function polyline(d: number, pieces: readonly Piece[], cuts: readonly Pt[] = []): P[] {
   const out: P[] = [];
   for (const piece of pieces) {
     const a = floatOf(d, piece.from);
@@ -843,21 +1014,51 @@ export function polyline(d: number, pieces: readonly Piece[]): P[] {
     const start = (Math.atan2(a.y - o.y, a.x - o.x) * 180) / Math.PI;
     const end = start + piece.arc.degrees;
     const up = piece.arc.degrees > 0;
+    const places: { at: number; p: P }[] = [];
     let g = up ? Math.floor(start / gridStep + 1e-9) + 1 : Math.ceil(start / gridStep - 1e-9) - 1;
     while (up ? g * gridStep < end - 1e-9 : g * gridStep > end + 1e-9) {
       const t = (g * gridStep * Math.PI) / 180;
-      out.push({ x: o.x + r * Math.cos(t), y: o.y + r * Math.sin(t) });
+      places.push({ at: g * gridStep, p: { x: o.x + r * Math.cos(t), y: o.y + r * Math.sin(t) } });
       g += up ? 1 : -1;
     }
+    const grid = places.length;
+    for (const cut of cuts) {
+      if (!fSame(length2(d, piece.arc.o, cut), piece.arc.r2)) continue;
+      const p = floatOf(d, cut);
+      const turned = (Math.atan2(p.y - o.y, p.x - o.x) * 180) / Math.PI - start;
+      const at = start + (up ? (turned + 720) % 360 : -((720 - turned) % 360));
+      const within = up
+        ? at > start + 1e-6 && at < end - 1e-6
+        : at < start - 1e-6 && at > end + 1e-6;
+      if (within && !places.some((q) => Math.abs(q.at - at) < 1e-6)) places.push({ at, p });
+    }
+    if (places.length > grid) places.sort((a, b) => (up ? a.at - b.at : b.at - a.at));
+    out.push(...places.map((place) => place.p));
   }
   return out;
 }
 
-const near = 1e-7;
-
 function onOrInside(p: P, polygon: readonly P[]): boolean {
   if (inside(p, polygon)) return true;
   return polygon.some((a, i) => toSegment(p, a, polygon[(i + 1) % polygon.length]!) < 1e-6);
+}
+
+/**
+ * leaves tells whether a side between two points of a shape, both in it, runs out of the shape
+ * between them, as one past a corner that bends in: its parts between the shape's sides tell.
+ */
+function leaves(p: P, q: P, polygon: readonly P[]): boolean {
+  const cuts = [0, 1];
+  for (const [a, b] of edgesOf(polygon)) {
+    const m = meet(p, q, a, b, 1e-9);
+    if (m.how === "point") cuts.push(m.s);
+    else if (m.how === "along") cuts.push(m.from, m.to);
+  }
+  cuts.sort((x, y) => x - y);
+  return cuts.some(
+    (c, i) =>
+      i > 0 && c - cuts[i - 1]! > 1e-9 && !onOrInside(lerp(p, q, (c + cuts[i - 1]!) / 2), polygon),
+  );
 }
 
 // --- the figure -------------------------------------------------------------------------------
@@ -871,8 +1072,15 @@ export function figureOf(s: ShadeScene, problems: Problems): Figure | undefined 
   const frame = frameOf(s.frame, problems);
   if (!frame) return undefined;
   const d = needs(s, problems) ?? frame.d ?? 3;
+  if (s.sheet !== undefined && typeof s.sheet !== "boolean")
+    problems.push("sheet: must be true or false");
+  const sheet = s.sheet === true;
+  const shape = shapeOf(s.frame);
+  if (sheet && shape !== "square" && shape !== "rectangle")
+    problems.push("sheet: a sheet of paper is a square or a rectangle as frame");
   if (problems.length > before) return undefined;
-  const pts = new Map<string, Pt>(frame.corners);
+  const corners = sheet ? [] : frame.corners;
+  const pts = new Map<string, Pt>(corners);
   if (frame.centre) pts.set("O", frame.centre);
   readPoints(s, d, pts, problems);
   if (problems.length > before) return undefined;
@@ -898,8 +1106,11 @@ export function figureOf(s: ShadeScene, problems: Problems): Figure | undefined 
       value.holes === undefined ? [] : list(value.holes, `${path}.holes`, problems, 1, 4)
     ).map((h, j) => boundaryOf(d, pts, h, `${path}.holes[${j}]`, problems));
     if (!outer || holes.some((h) => !h)) return;
-    const area = holes.reduce((sum, h) => subAmount(sum, areaOf(d, h!)), areaOf(d, outer));
-    regions.push({ outer, holes: holes as Piece[][], area });
+    const sweep = sweepOf([
+      [1, areaOf(d, outer)],
+      ...holes.map((h): [-1, Sweep] => [-1, areaOf(d, h!)]),
+    ]);
+    regions.push({ outer, holes: holes as Piece[][], sweep, area: settled(d, sweep) });
   });
   const lengths: Figure["lengths"] = [];
   if (s.lengths !== undefined)
@@ -919,12 +1130,13 @@ export function figureOf(s: ShadeScene, problems: Problems): Figure | undefined 
         });
     });
   if (problems.length > before) return undefined;
-  const frameArea = areaOf(d, frame.pieces);
+  const frameArea = settled(d, areaOf(d, frame.pieces))!;
   return {
     d,
-    shape: shapeOf(s.frame),
+    shape,
+    sheet,
     points: pts,
-    corners: frame.corners.map(([n]) => n),
+    corners: corners.map(([n]) => n),
     frame: frame.pieces,
     frameArea,
     curves,
@@ -998,10 +1210,11 @@ function readCurve(
  */
 export function figureProblems(s: ShadeScene, fig: Figure, problems: Problems): void {
   const { d } = fig;
-  const frame = polyline(d, fig.frame);
+  const named = [...fig.points.values()];
+  const frame = polyline(d, fig.frame, named);
   const shapes = fig.regions.map((r) => ({
-    outer: polyline(d, r.outer),
-    holes: r.holes.map((h) => polyline(d, h)),
+    outer: polyline(d, r.outer, named),
+    holes: r.holes.map((h) => polyline(d, h, named)),
   }));
   shapes.forEach((r, k) => {
     const path = `regions[${k}]`;
@@ -1010,14 +1223,17 @@ export function figureProblems(s: ShadeScene, fig: Figure, problems: Problems): 
       ...r.holes.map((h, j) => [h, `${path}.holes[${j}]`] as const),
     ] as const) {
       if (crossing(poly, near)) problems.push(`${at}: the boundary crosses or touches itself`);
-      if (!poly.every((p) => onOrInside(p, frame)))
+      if (
+        !poly.every((p) => onOrInside(p, frame)) ||
+        (fig.shape === "polygon" && edgesOf(poly).some(([p, q]) => leaves(p, q, frame)))
+      )
         problems.push(`${at}: reaches outside the frame`);
     }
     r.holes.forEach((h, j) => {
       if (!h.every((p) => onOrInside(p, r.outer)))
         problems.push(`${path}.holes[${j}]: must lie inside the region`);
     });
-    if (amountNumber(d, fig.regions[k]!.area) <= 1e-9) problems.push(`${path}: holds no area`);
+    if (sweepNumber(d, fig.regions[k]!.sweep) <= 1e-9) problems.push(`${path}: holds no area`);
   });
   for (let a = 0; a < shapes.length; a++)
     for (let b = a + 1; b < shapes.length; b++) {
@@ -1057,6 +1273,13 @@ export function figureProblems(s: ShadeScene, fig: Figure, problems: Problems): 
     const label = r.label;
     if (label === undefined) return;
     const area = fig.regions[k]!.area;
+    if (!area) {
+      if (label !== "?" && !(typeof label === "string" && pointName.test(label)))
+        problems.push(
+          `regions[${k}].label: its arcs turn by no whole number of steps of 30° or 45°, so its area is no number to write; name it with a capital letter`,
+        );
+      return;
+    }
     labelProblem(label, area, d, `regions[${k}].label`, "area", problems, true);
   });
   (s.lengths ?? []).forEach((l, k) => {
@@ -1121,7 +1344,7 @@ function labelProblem(
     problems.push(`${path}: write it as ${sayAmount(amount, d)}`);
 }
 
-/** segmentsOf lists every line the picture draws, as short straight segments: the frame, the curves and the regions' boundaries. */
+/** segmentsOf lists every line the picture draws, as short straight segments: the frame but a sheet, the curves and the regions' boundaries. */
 export function segmentsOf(fig: Figure): [P, P][] {
   const out: [P, P][] = [];
   const add = (pieces: readonly Piece[]) => {
@@ -1132,7 +1355,7 @@ export function segmentsOf(fig: Figure): [P, P][] {
       else if (closed) out.push([p, line[0]!]);
     });
   };
-  add(fig.frame);
+  if (!fig.sheet) add(fig.frame);
   for (const c of fig.curves) {
     if (c.pieces.length === 1 && !c.pieces[0]!.arc)
       out.push([floatOf(fig.d, c.pieces[0]!.from), floatOf(fig.d, c.pieces[0]!.to)]);

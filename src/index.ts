@@ -85,7 +85,13 @@ export {
   type GapsScene,
   gapsSolver,
 } from "./solve/gaps.ts";
-export { type GearsQuestion, gearsSolver, type Spin } from "./solve/gears.ts";
+export {
+  type GearsGivens,
+  type GearsQuestion,
+  type GearTrain,
+  gearsSolver,
+  type Spin,
+} from "./solve/gears.ts";
 export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
 export {
   type GroupsGivens,

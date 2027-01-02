@@ -1021,5 +1021,40 @@
       { "thing": "transport.bicycle", "from": "A", "way": "right", "speed": 12, "turns": true },
       { "thing": "person.boy", "from": "A", "way": "right", "speed": 4, "turns": true }
     ]
+  },
+  {
+    "kind": "motion",
+    "hills": ["up", "down", "up", "down", "up"],
+    "places": [{ "label": "A", "thing": "place.house" }, { "label": "B", "thing": "place.tent" }]
+  },
+  {
+    "kind": "motion",
+    "track": "river",
+    "rate": "untold",
+    "current": { "way": "right" },
+    "places": [{ "at": 0, "label": "A" }, { "at": 50, "label": "C" }, { "at": 100, "label": "B" }],
+    "movers": [
+      { "thing": "transport.sailboat", "from": "C", "way": "left" },
+      { "thing": "toy.soccer-ball", "from": "C", "way": "right", "speed": 0 }
+    ]
+  },
+  {
+    "kind": "motion",
+    "track": "ring",
+    "rate": "untold",
+    "places": [{ "at": 0, "label": "S" }],
+    "movers": [
+      { "thing": "person.boy", "label": "Tom", "from": "S", "way": "clockwise" },
+      { "thing": "person.girl", "label": "Ann", "from": "S", "way": "clockwise" }
+    ]
+  },
+  {
+    "kind": "motion",
+    "rate": "untold",
+    "places": [{ "at": 0, "label": "A", "thing": "place.house" }, { "at": 10, "label": "B" }],
+    "movers": [
+      { "thing": "transport.bus", "from": "A", "way": "right" },
+      { "thing": "person.girl", "from": "B", "way": "left" }
+    ]
   }
 ]

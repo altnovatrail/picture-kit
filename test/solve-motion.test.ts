@@ -36,7 +36,7 @@ function variant(base: unknown, change: (s: MotionScene) => void): MotionScene {
 }
 
 /** The question each scene of the gallery is drawn for, and its answer. */
-const asked: [number, unknown, unknown][] = [
+const asked: [number, unknown, unknown, unknown?][] = [
   [0, { ask: "meet-time", of: [0, 1] }, { number: 1 }],
   [1, { ask: "arrive-time", of: 0, to: "B" }, { number: 12 }],
   [2, { ask: "apart-at", of: ["Mia", "Leo"], at: 3 }, { number: 27 }],
@@ -69,12 +69,16 @@ const asked: [number, unknown, unknown][] = [
   [29, { ask: "meet-time", of: [0, 1], in: "clock" }, { text: "12:00" }],
   [30, { ask: "meet-time", of: [0, 1], meeting: 2 }, { number: 9 }],
   [31, { ask: "meet-place", of: [0, 1], from: "A" }, { number: 8 }],
+  [32, { ask: "hills", want: "length" }, { number: 16 }, { up: 3, down: 6, both: 8 }],
+  [33, { ask: "lost-thing", want: "when" }, { text: "10:24" }, { lost: "10:00", turn: "10:12" }],
+  [34, { ask: "ring-pair", want: "same" }, { number: 6 }, { fast: 4, slow: 12 }],
+  [35, { ask: "usual-day", want: "walk" }, { number: 25 }, { late: 30, early: 0, home: -20 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
   assert.equal(asked.length, gallery.length);
-  for (const [i, question, value] of asked) {
-    const proof = prove("motion", gallery[i], question);
+  for (const [i, question, value, givens] of asked) {
+    const proof = prove("motion", gallery[i], question, givens);
     assert.deepEqual(proof.proved && proof.answer, value, `scene ${i}`);
     assert.deepEqual(unread(motionSolver.facts(gallery[i]!), proof.reads), [], `scene ${i}`);
   }

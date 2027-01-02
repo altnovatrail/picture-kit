@@ -111,6 +111,30 @@ const tasks: [number, object, object | undefined, Option, Option[]][] = [
     [...texts("yellow", "green"), undecided],
   ],
   [25, { ask: "area" }, undefined, { number: 24 }, numbers(28, 20, 48, 34)],
+  [26, { ask: "area" }, undefined, { number: 60 }, numbers(30, 45.87, 74.13, 120)],
+  [
+    27,
+    { ask: "larger-by", a: "green", b: "white" },
+    { pi: 3.14 },
+    { number: 37 },
+    numbers(41.5, 78.5, 80.75, 157),
+  ],
+  [28, { ask: "shaded" }, undefined, { number: 24 }, numbers(48, 12, 25, 39.25)],
+  [
+    29,
+    { ask: "rolls", wheel: "P", round: ["O"], want: "turns" },
+    undefined,
+    { number: 6 },
+    numbers(1, 7, 8, 12),
+  ],
+  [
+    30,
+    { ask: "rope-area", round: ["K", "L", "M", "N"], at: "G" },
+    { rope: 10, pi: 3.14 },
+    { number: 213.52 },
+    numbers(157, 185.26, 270.04, 314),
+  ],
+  [31, { ask: "shaded" }, undefined, { number: 52 }, numbers(100, 16, 48, 40)],
 ];
 
 /** said is how the words would give the key away: a colour compared is named in them anyway. */

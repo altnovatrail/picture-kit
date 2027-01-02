@@ -100,5 +100,35 @@
     "grade": 3,
     "why": "a triangle across a rectangle, its white corners known",
     "skills": ["area"]
+  },
+  {
+    "grade": 6,
+    "why": "on a sheet: the bulge fills the hollow, a rectangle",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "two quarter circles: what lies twice less what lies bare",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "two moons on the short sides: as large as the triangle",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a lid rolls inside a hoop: follow its centre",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a rope tied at a shed bends round its corners",
+    "skills": ["lattice-areas"]
+  },
+  {
+    "grade": 6,
+    "why": "a tilted square by itself, with no rectangle round it",
+    "skills": ["lattice-areas"]
   }
 ]

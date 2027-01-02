@@ -30,9 +30,13 @@ import {
   rotate,
   type ShadeScene,
   sayAmount,
+  settled,
   shortWay,
   sqrtF,
+  sweepNumber,
+  sweepOf,
   turnOf,
+  wholeTurn,
 } from "../src/kinds/shade-parts.ts";
 import { english, Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
@@ -87,7 +91,7 @@ test("every example scene passes the check, keeps its width and draws the same b
 test("each region's area is exact, π and roots kept", () => {
   const areas = gallery.map((s) =>
     figureOf(s as ShadeScene, [])!.regions.map((region) =>
-      sayAmount(region.area, figureOf(s as ShadeScene, [])!.d),
+      region.area ? sayAmount(region.area, figureOf(s as ShadeScene, [])!.d) : "none",
     ),
   );
   assert.deepEqual(areas[0], ["32"]);
@@ -100,6 +104,8 @@ test("each region's area is exact, π and roots kept", () => {
   assert.deepEqual(areas[17], ["9√3/4"]);
   assert.deepEqual(areas[10], ["27√3"]);
   assert.deepEqual(areas[19], ["16 - 4π", "16 - 4π", "16 - 4π", "16 - 4π"]);
+  assert.deepEqual(areas[27], ["none", "none", "none", "none"], "arcs of no whole step");
+  assert.deepEqual(areas[31], ["52"]);
 });
 
 test("every region, curve, tick, dot and letter is drawn once", () => {
@@ -465,19 +471,6 @@ test("every limit refuses with its path", () => {
     },
     "curves[0]: its two ends are not",
   );
-  refuses(
-    {
-      kind: "shade",
-      frame: { square: 8 },
-      points: [
-        { name: "P", xy: [4, 3] },
-        { name: "Q", xy: [3, 4] },
-      ],
-      curves: [{ arc: "A", from: "P", to: "Q" }],
-      regions: [{ path: ["A", "B", "C"] }],
-    },
-    "curves[0]: the arc must turn a whole number of 30° steps",
-  );
   refuses(curve({ polygon: ["A"] }), "curves[0].polygon: must hold at least 2");
   refuses(square({ curves: Array(11).fill({ line: ["A", "C"] }) }), "curves: must hold at most 10");
   const region = (rg: unknown) => square({ regions: [rg] });
@@ -757,4 +750,325 @@ test("every example of shaded figures has its words in Russian, in the picture a
     assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
     assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
   }
+});
+
+/** A shape told by its corners, all of it one region, a length from a corner to a point inside. */
+const shape = (polygon: unknown, more: Obj = {}): Obj => ({
+  kind: "shade",
+  frame: { polygon },
+  regions: [{ path: ["A", "B", "C"] }],
+  ...more,
+});
+const tilted = [
+  [0, 6],
+  [4, 0],
+  [10, 4],
+  [6, 10],
+];
+const bent = [
+  [0, 0],
+  [8, 0],
+  [8, 3],
+  [5, 3],
+  [5, 7],
+  [0, "9/2"],
+];
+
+test("a polygon as frame: its corners in order, its area, and a corner that bends in", () => {
+  const whole = paint(
+    shape(tilted, {
+      points: [{ name: "O", xy: [4, 6] }],
+      curves: [{ line: ["A", "O"] }],
+      regions: [{ path: ["A", "B", "C", "D"], label: "?" }],
+      lengths: [{ from: "A", to: "O", label: 4 }],
+      letters: true,
+    }),
+  );
+  const fig = figureOf(whole.scene as ShadeScene, [])!;
+  assert.deepEqual(fig.frameArea, amountOf(r(52)));
+  assert.deepEqual(fig.corners, ["A", "B", "C", "D"]);
+  for (const letter of ["A", "B", "C", "D", "O"]) assert.equal(texts(whole.svg, letter), 1, letter);
+  assert.equal(
+    shade.describe(whole.scene),
+    "A shape with four straight sides, ABCD. From the top left corner of the smallest upright rectangle round it, A stands 0 across and 6 down, B 4 across and 0 down, C 10 across and 4 down, and D 6 across and 10 down. The figure is drawn to scale. O stands 4 across and 6 down from the top left corner of that rectangle. A line joins A and O. A grey region with corners A, B, C and D, marked with a question mark. The line from A to O is marked 4.",
+  );
+  // The corners may run the other way round, and the shape may bend in.
+  assert.deepEqual(refuse(shape([...tilted].reverse())), []);
+  const hook = shape(bent, {
+    regions: [{ path: ["A", "B", "C", "D"] }, { path: ["A", "D", "E", "F"], color: "blue" }],
+  });
+  assert.deepEqual(refuse(hook), []);
+  assert.match(
+    shade.describe(hook, new Tongue("ru")),
+    /^Фигура с шестью прямыми сторонами и вершинами A, B, C, D, E и F\. Если заключить её в прямоугольник, от его верхнего левого угла вершины отстоят так: A — на 0 вправо и на 0 вниз; B — на 8 и на 0; /,
+  );
+  refuses(
+    shape(bent, { regions: [{ path: ["A", "C", "E"] }] }),
+    "regions[0].path: reaches outside",
+  );
+  refuses(
+    shape(bent, { regions: [{ path: ["B", "C", "E"] }] }),
+    "regions[0].path: reaches outside",
+  );
+  // A line may leave the shape, as a side made longer does, but not the rectangle round it.
+  assert.deepEqual(refuse(shape(bent, { curves: [{ line: ["C", "E"] }] })), []);
+  const pair = (x: unknown, y: unknown) =>
+    shape([
+      [0, 0],
+      [x, y],
+      [0, 4],
+    ]);
+  assert.deepEqual(refuse(pair(4.5, 4)), []);
+  refuses(pair(4, 0.125), "frame.polygon[1][1]: at most 2 decimal places");
+  refuses(pair(10_001, 4), "frame.polygon[1][0]: must be a number above 0, at most 10000");
+  refuses(pair(-1, 4), "frame.polygon[1][0]: must be a number above 0");
+  refuses(pair(0, 2), "frame.polygon[1]: lies on one line with its neighbours");
+  refuses(pair(0, 0), "frame.polygon[1]: stands on the corner before it");
+  refuses(
+    shape([
+      [0, 0],
+      [4, 0],
+    ]),
+    "frame.polygon: must hold at least 3",
+  );
+  refuses(shape(Array(9).fill([0, 0])), "frame.polygon: must hold at most 8");
+  refuses(shape([[0, 0], 4, [0, 4]]), "frame.polygon[1]: must be a corner, as [4, 0]");
+  refuses(
+    shape([
+      [1, 0],
+      [4, 0],
+      [1, 4],
+    ]),
+    "frame.polygon: the least x of the corners must be 0",
+  );
+  refuses(
+    shape([
+      [0, 1],
+      [4, 1],
+      [1, 4],
+    ]),
+    "frame.polygon: the least y of the corners must be 0",
+  );
+  refuses(
+    shape([
+      [0, 0],
+      [4, 4],
+      [4, 0],
+      [0, 4],
+    ]),
+    "frame.polygon: two sides cross or touch",
+  );
+  refuses(shape(tilted, { sheet: true }), "sheet: a sheet of paper is a square or a rectangle");
+});
+
+test("a sheet of paper as frame is not drawn, names no corner, and the words say where O is", () => {
+  const sheet = (more: Obj = {}): Obj => ({
+    kind: "shade",
+    frame: { rectangle: [9, 7] },
+    sheet: true,
+    points: [
+      { name: "A", xy: [2, 2] },
+      { name: "B", xy: [7, 2] },
+    ],
+    regions: [{ path: ["A", "B", "O"] }],
+    ...more,
+  });
+  const plain = paint(sheet({ letters: true }));
+  assert.equal(drawn(plain.svg, "frame"), 0);
+  assert.equal(drawn(plain.svg, "dot"), 3, "A, B and O are points, no corners");
+  for (const corner of ["C", "D"]) assert.equal(texts(plain.svg, corner), 0);
+  assert.equal(
+    shade.describe(plain.scene),
+    "A drawing on a sheet of paper. The figure is drawn to scale. O is the centre of the sheet, 4.5 across and 3.5 down from its top left corner. A stands 2 across and 2 down from the top left corner of the sheet. B stands 7 across and 2 down from the top left corner of the sheet. A grey region with corners A, B and O.",
+  );
+  const ru = shade.describe(plain.scene, new Tongue("ru"));
+  assert.match(
+    ru,
+    /^Рисунок на листе бумаги\. Фигура нарисована в масштабе\. O — центр листа: на 4,5 вправо и на 3,5 вниз от его верхнего левого угла\./,
+  );
+  assert.match(ru, /Точка A отстоит от верхнего левого угла листа на 2 вправо и на 2 вниз\./);
+  assert.match(shade.describe(sheet({ frame: { square: 9 } })), /sheet, 4\.5 across and 4\.5 down/);
+  // Round a sheet less ground is left than round a frame, so the figure is larger on a phone.
+  const free: Obj = {
+    kind: "shade",
+    frame: { square: 9 },
+    points: [
+      { name: "P", xy: [2, 2] },
+      { name: "Q", xy: [7, 2] },
+    ],
+    regions: [{ path: ["P", "Q", "O"] }],
+  };
+  assert.ok(paint({ ...free, sheet: true }).width < paint(free).width);
+  assert.equal(paint({ ...free, sheet: false }).svg, paint(free).svg);
+  // A label near the edge of the sheet gets more room round it.
+  const edge = sheet({
+    points: [
+      { name: "A", xy: [0, 0] },
+      { name: "B", xy: [9, 0] },
+    ],
+    curves: [{ line: ["A", "B"] }],
+    lengths: [{ from: "A", to: "B", label: 9 }],
+  });
+  assert.ok(paint(edge).height > paint(sheet()).height - 1);
+  refuses(sheet({ sheet: 1 }), "sheet: must be true or false");
+  refuses(sheet({ letters: ["C"] }), "letters[0]: names no point");
+  const tiny = [
+    { name: "A", xy: [2, 2] },
+    { name: "B", xy: [2.25, 2] },
+    { name: "P", xy: [2, 2.25] },
+  ];
+  refuses(
+    sheet({ points: tiny, regions: [{ path: ["A", "B", "P"], label: "?" }] }),
+    "regions[0].label: finds no room inside the region",
+  );
+});
+
+/** A right triangle 6, 8, 10 with a half circle outwards on each short side, less the one on the longest. */
+const moons = (more: Obj = {}): Obj => ({
+  kind: "shade",
+  frame: { rectangle: [13, 11] },
+  sheet: true,
+  points: [
+    { name: "P", xy: [4, 10] },
+    { name: "C", xy: [4, 4] },
+    { name: "Q", xy: [12, 4] },
+    { name: "M", xy: [8, 7] },
+    { name: "K", xy: [4, 7] },
+    { name: "L", xy: [8, 4] },
+  ],
+  regions: [
+    {
+      path: ["C", { arc: "L", to: "Q", way: "clockwise" }, { arc: "M", to: "C" }],
+      color: "blue",
+    },
+    { path: ["P", { arc: "K", to: "C", way: "clockwise" }, { arc: "M", to: "P" }], color: "blue" },
+  ],
+  ...more,
+});
+
+/** measuredArea is the area of a region by many short sides, its arcs cut fine. */
+function measuredArea(scene: ShadeScene, k: number): number {
+  const { d, regions } = figureOf(scene, [])!;
+  const points = regions[k]!.outer.flatMap((piece) => {
+    const a = { x: fNumber(d, piece.from.x), y: fNumber(d, piece.from.y) };
+    if (!piece.arc) return [a];
+    const o = { x: fNumber(d, piece.arc.o.x), y: fNumber(d, piece.arc.o.y) };
+    const start = Math.atan2(a.y - o.y, a.x - o.x);
+    const radius = Math.hypot(a.x - o.x, a.y - o.y);
+    const turn = (piece.arc.degrees * Math.PI) / 180;
+    return Array.from({ length: 5000 }, (_, i) => {
+      const t = start + (turn * i) / 5000;
+      return { x: o.x + radius * Math.cos(t), y: o.y + radius * Math.sin(t) };
+    });
+  });
+  return Math.abs(
+    points.reduce((sum, p, i) => {
+      const q = points[(i + 1) % points.length]!;
+      return sum + (p.x * q.y - q.x * p.y) / 2;
+    }, 0),
+  );
+}
+
+test("an arc of any turn between two points as far from its centre: its area adds up with others", () => {
+  const { d, regions } = figureOf(moons() as unknown as ShadeScene, [])!;
+  assert.deepEqual(
+    regions.map((region) => region.area),
+    [undefined, undefined],
+  );
+  const both = sweepOf(regions.map((region) => [1, region.sweep]));
+  assert.deepEqual(settled(d, both), amountOf(r(24)));
+  assert.ok(Math.abs(sweepNumber(d, both) - 24) < 1e-9);
+  for (const [k, region] of regions.entries()) {
+    const near = measuredArea(moons() as unknown as ShadeScene, k);
+    assert.ok(Math.abs(sweepNumber(d, region.sweep) - near) < 1e-3);
+  }
+  assert.equal(
+    settled(
+      d,
+      sweepOf([
+        [1, regions[0]!.sweep],
+        [-1, regions[1]!.sweep],
+      ]),
+    ),
+    undefined,
+  );
+  // Moons of every right triangle with whole sides are together as large as the triangle.
+  for (const [a, b] of [
+    [3, 4],
+    [5, 12],
+    [8, 15],
+    [20, 21],
+    [9, 12],
+  ] as const) {
+    const at = (name: string, x: number, y: number) => ({ name, xy: [x, y] });
+    const fig = figureOf(
+      {
+        kind: "shade",
+        frame: { square: 2 * (a + b) },
+        sheet: true,
+        points: [
+          at("P", b, b + a),
+          at("C", b, b),
+          at("Q", 2 * b, b),
+          at("M", b + b / 2, b + a / 2),
+          at("K", b, b + a / 2),
+          at("L", b + b / 2, b),
+        ],
+        regions: moons().regions,
+      } as unknown as ShadeScene,
+      [],
+    )!;
+    const sum = settled(fig.d, sweepOf(fig.regions.map((region) => [1, region.sweep])));
+    assert.deepEqual(sum, amountOf(r(a * b, 2)), `${a}, ${b}`);
+  }
+});
+
+test("a region with arcs of any turn is drawn, said, and carries no number", () => {
+  const scene = moons({
+    curves: [{ arc: "M", from: "P", to: "C", way: "anticlockwise" }],
+    regions: [...(moons().regions as Obj[]), { path: ["P", "C", "Q"], color: "white" }],
+  });
+  // That arc is the long way round, out of the sheet.
+  refuses(scene, "curves[0]: reaches beyond the frame");
+  const shown = paint({
+    ...scene,
+    curves: [{ arc: "M", from: "P", to: "C", way: "clockwise", dashed: true }],
+  });
+  assert.equal(drawn(shown.svg, "region"), 3);
+  const words = shade.describe(shown.scene);
+  assert.match(words, /An arc centred at M, dashed, runs clockwise from P to C\./);
+  assert.match(
+    words,
+    /A blue region bounded from C along a semicircle centred at L, clockwise, to Q and along an arc centred at M, anticlockwise, back to C\./,
+  );
+  const said = shade.describe(shown.scene, new Tongue("ru"));
+  assert.match(said, /Дуга с центром M идёт пунктиром по часовой стрелке от P к C\./);
+  assert.match(said, /по дуге с центром M против часовой стрелки обратно к C\./);
+  const labelled = (label: unknown) =>
+    moons({
+      regions: [{ ...(moons().regions as Obj[])[0], label }, (moons().regions as Obj[])[1]],
+    });
+  assert.deepEqual(refuse(labelled("?")), []);
+  assert.deepEqual(refuse(labelled("R")), []);
+  for (const label of [12, "4π"])
+    refuses(labelled(label), "regions[0].label: its arcs turn by no whole number of steps of 30°");
+  // A region beside a part of an arc: the point where a third one begins lies exactly on it.
+  const beside = {
+    kind: "shade",
+    frame: { square: 10 },
+    points: [
+      { name: "X", xy: [6, 2] },
+      { name: "Y", xy: [8, 4] },
+    ],
+    regions: [
+      { path: ["D", "A", { arc: "D", to: "C" }] },
+      { path: ["A", "B", "X", { arc: "D", to: "A" }], color: "blue" },
+      { path: ["X", "B", "Y", { arc: "D", to: "X" }], color: "red" },
+      { path: ["Y", "B", "C", { arc: "D", to: "Y" }], color: "white" },
+    ],
+  };
+  assert.deepEqual(refuse(beside), []);
+  assert.equal(turnOf(3, pt(0, 0), pt(7, 1), pt(3, 4), "clockwise"), 45, "no root needed");
+  assert.equal(wholeTurn(3, pt(1, 0), pt(1, 1), 45), 45, "45° with the root of 3 in the field");
+  assert.equal(wholeTurn(3, pt(1, 0), pt(4, 3), 36.87), undefined);
 });

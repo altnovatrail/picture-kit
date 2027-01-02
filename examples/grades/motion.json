@@ -146,5 +146,25 @@
     "grade": 5,
     "why": "the faster one turns and meets the slower one",
     "skills": ["motion"]
+  },
+  {
+    "grade": 6,
+    "why": "there and back over hills nobody measures: how long is the path",
+    "skills": ["meetings-overtaking-and-rivers"]
+  },
+  {
+    "grade": 6,
+    "why": "a ball drifts and a boat turns back for it",
+    "skills": ["meetings-overtaking-and-rivers"]
+  },
+  {
+    "grade": 6,
+    "why": "two runners on one ring, told by the times of a round",
+    "skills": ["meetings-overtaking-and-rivers"]
+  },
+  {
+    "grade": 6,
+    "why": "today the bus meets its passenger on the road",
+    "skills": ["meetings-overtaking-and-rivers"]
   }
 ]

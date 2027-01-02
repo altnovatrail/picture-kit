@@ -332,3 +332,167 @@ test("a step may tell its minutes alone, up to a whole day of them", () => {
     ["givens.without[0].minutes: must be from 0 to 59"],
   );
 });
+
+const handsAt = (want: string, more: object = {}) => ({ ask: "hands-at", want, ...more });
+const inHours = { in: "h" };
+
+test("the hands make a told angle, at a time, after minutes or after parts of an hour", () => {
+  const past = { angle: 42, side: "past" };
+  assert.deepEqual(answer(clocks("3:00"), handsAt("minutes"), past), { number: 24 });
+  assert.deepEqual(answer(clocks("3:00"), handsAt("time"), past), { text: "3:24" });
+  const behind = { angle: 18, side: "behind" };
+  assert.deepEqual(answer(clocks("5:00"), handsAt("time"), behind), { text: "5:24" });
+  assert.deepEqual(answer(clocks("4:00"), handsAt("between"), { angle: 66 }), { number: 24 });
+  assert.deepEqual(answer(clocks("4:00"), handsAt("minutes", inHours), { angle: 66, nth: 2 }), {
+    text: "31/55",
+  });
+  // As the minute hand at 12:00 is where the hour hand is, the start is not counted.
+  const meets = handsAt("minutes", inHours);
+  assert.deepEqual(answer(clocks("12:00"), meets, { angle: 0 }), { text: "12/11" });
+  assert.deepEqual(answer(clocks("12:00"), meets, { angle: 0, nth: 11 }), { text: "12" });
+  assert.deepEqual(answer(clocks("3:00"), meets, past), { text: "2/5" });
+  assert.deepEqual(answer(clocks("12:00"), handsAt("between", inHours), { angle: 0 }), {
+    text: "12/11",
+  });
+  assert.equal(
+    answer(clocks("12:00"), handsAt("minutes"), { angle: 0 }),
+    "it is 65 whole minutes and 5/11 of one",
+  );
+  assert.deepEqual(answer(undefined, meets, { swap: true }), { text: "12/13" });
+  assert.deepEqual(prove("clock", clocks("3:00"), handsAt("minutes"), past).reads, ["clocks[0]"]);
+  const task = {
+    solver: "clock",
+    scene: clocks("3:00"),
+    question: handsAt("minutes"),
+    givens: past,
+    options: [8, 18, 20, 24, 42].map((number) => ({ number })),
+    key: 3,
+  };
+  for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
+  const faces = pictures(["3:12", "3:20", "3:24", "3:42", "4:24"].map((time) => clocks(time)));
+  const drawn = { ...task, question: handsAt("time"), ...faces, key: 2 };
+  assert.deepEqual(checkTask(drawn), []);
+  assert.notDeepEqual(checkTask({ ...drawn, key: 1 }), []);
+});
+
+test("the told angles agree with turning both hands by elevenths of a minute", () => {
+  const whole = 720 * 11;
+  const parts = (text: string) => {
+    const [n, d = 1] = text.split("/").map(Number) as [number, number?];
+    return n / d;
+  };
+  for (const start of [0, 180, 245, 317, 540, 719])
+    for (const angle of [0, 1, 18, 42, 66, 90, 135, 179, 180])
+      for (const side of angle % 180 === 0 ? [undefined] : [undefined, "behind", "past"]) {
+        // In elevenths of half a degree the minute hand turns 12 at a step, and the hour hand 1.
+        const at: number[] = [];
+        for (let k = 1; at.length < 23; k++) {
+          const gap = (11 * (11 * start + k)) % whole;
+          const [past, behind] = [gap === 22 * angle, gap === (whole - 22 * angle) % whole];
+          if (side === "past" ? past : side === "behind" ? behind : past || behind) at.push(k);
+        }
+        for (const nth of [1, 2, 3, 22]) {
+          const g = { angle, ...(side ? { side } : {}), nth };
+          const what = `${start} ${JSON.stringify(g)}`;
+          const [hit, next] = [at[nth - 1]!, at[nth]!];
+          const face = clocks(clockAt(start));
+          const told = (want: string, more?: object) => answer(face, handsAt(want, more), g);
+          for (const [want, k] of [
+            ["minutes", hit],
+            ["between", next - hit],
+          ] as const) {
+            const { text } = told(want, inHours) as { text: string };
+            assert.ok(Math.abs(parts(text) * 660 - k) < 1e-6, `${what} ${want}`);
+            if (k % 11 === 0) assert.deepEqual(told(want), { number: k / 11 }, what);
+            else assert.match(String(told(want)), /whole minutes and \d+\/11 of one/, what);
+          }
+          if (hit % 11 === 0)
+            assert.deepEqual(told("time"), { text: clockAt(start + hit / 11) }, what);
+          else assert.match(String(told("time")), /of one/, what);
+        }
+      }
+  // To change places the hour hand has to go on by what the minute hand lacks of whole rounds: so
+  // both together have gone whole rounds. Stepped in 1001sts of 12 hours, 77 of which are a 13th.
+  const together = Array.from({ length: 1001 }, (_, k) => k + 1).find((k) => (13 * k) % 1001 === 0);
+  const { text } = answer(undefined, handsAt("minutes", inHours), { swap: true }) as {
+    text: string;
+  };
+  assert.ok(Math.abs(parts(text) - (12 * together!) / 1001) < 1e-9);
+});
+
+test("a told angle refuses a side it has not, a changing of places on a face, and other faces", () => {
+  const swap = { swap: true };
+  const minutes = handsAt("minutes");
+  for (const [scene, question, givens, problem] of [
+    [
+      clocks("3:00"),
+      minutes,
+      { angle: 0, side: "past" },
+      /^givens\.side: an angle of 0 has no side/,
+    ],
+    [clocks("3:00"), minutes, { angle: 180, side: "behind" }, /^givens\.side: an angle of 180/],
+    [clocks("3:00"), minutes, { angle: 181 }, /^givens\.angle: must be from 0 to 180/],
+    [clocks("3:00"), minutes, { angle: 7.5 }, /^givens\.angle: must be a whole number/],
+    [
+      clocks("3:00"),
+      minutes,
+      { angle: 90, side: "left" },
+      /^givens\.side: must be one of behind, past/,
+    ],
+    [clocks("3:00"), minutes, { angle: 90, nth: 0 }, /^givens\.nth: must be from 1 to 22/],
+    [
+      clocks("3:00"),
+      minutes,
+      { angle: 90, hours: 3 },
+      /^givens\.hours: not a member of the givens of hands-at/,
+    ],
+    [clocks("3:00"), minutes, undefined, /^givens: must give the angle, as \{"angle": 42/],
+    [
+      clocks("3:00"),
+      handsAt("hours"),
+      { angle: 90 },
+      /^question\.want: must be one of minutes, time, between/,
+    ],
+    [
+      clocks("3:00"),
+      handsAt("time", inHours),
+      { angle: 90 },
+      /^question\.in: must be "h", with want/,
+    ],
+    [
+      clocks("3:00"),
+      handsAt("minutes", { in: "min" }),
+      { angle: 90 },
+      /^question\.in: must be "h"/,
+    ],
+    [clocks("3:00", "4:00"), minutes, { angle: 90 }, /reads one clock, the start/],
+    [undefined, minutes, { angle: 90 }, /^scene: /],
+    [clocks("3:00"), handsAt("minutes", inHours), swap, /^clocks: from a whole minute of a face/],
+    [undefined, minutes, swap, /^question\.want: with swap ask the "minutes", with in "h"/],
+    [undefined, handsAt("between", inHours), swap, /^question\.want: with swap/],
+    [undefined, handsAt("minutes", inHours), { swap: 1 }, /^givens\.swap: must be true/],
+    [undefined, handsAt("minutes", inHours), { ...swap, angle: 9 }, /^givens\.angle: not a member/],
+    [
+      { kind: "clock", clocks: [{ time: "3:00", mirror: true }] },
+      minutes,
+      { angle: 90 },
+      /^clocks\[0\]\.mirror/,
+    ],
+    [
+      { kind: "clock", clocks: [{ time: "3:00", digital: true }] },
+      minutes,
+      { angle: 90 },
+      /^clocks\[0\]\.digital/,
+    ],
+  ] as const)
+    assert.match(refused(scene, question, givens).join("\n"), problem, JSON.stringify(givens));
+  const offer = pictures([clocks("4:00"), clocks("3:00")]);
+  for (const [scene, givens] of [
+    [clocks("3:00"), { angle: 90 }],
+    [undefined, swap],
+  ] as const)
+    assert.match(
+      refused(scene, handsAt("minutes", inHours), givens, offer).join("\n"),
+      /^choices: hands-at answers minutes with a length of time, not a picture option/,
+    );
+});

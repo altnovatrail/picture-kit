@@ -10,7 +10,7 @@ import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { roomyWidth } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
-import { type Rat, rat, toNumber } from "./exact.ts";
+import { mul, type Rat, rat, toNumber } from "./exact.ts";
 import {
   around,
   type Box,
@@ -36,26 +36,35 @@ import {
   type RegionDef,
   type ShadeScene,
   type Step,
+  sayNumber,
   segmentsOf,
 } from "./shade-parts.ts";
 
 /**
  * Shade: a figure drawn to scale — a square, a rectangle, a triangle, an
- * equilateral triangle, a regular hexagon or a circle — with lines, circles
- * and arcs inside it, and regions shaded, each with a label: its area, "?",
+ * equilateral triangle, a regular hexagon, a circle or a polygon told by its
+ * corners — with lines, circles and arcs inside it, and regions shaded, each with a label: its area, "?",
  * or a capital letter that names it. The frame's corners are A, B, C …
- * clockwise from the top left, or from the top for a triangle; O is the
- * centre of every frame but a triangle. More points are named on segments at
+ * clockwise from the top left, or from the top for a triangle; those of a
+ * polygon, {"polygon": [[0, 6], [4, 0], [10, 4], [6, 10]]}, three to eight,
+ * in the order given round the shape, which may bend in at a corner, its
+ * least x and least y 0. O is the centre of every frame but a triangle and a
+ * polygon. With `sheet` true, a square or a rectangle as frame is the sheet of
+ * paper the figure stands on: it is not drawn, its corners have no names, and
+ * O is its centre. More points are named on segments at
  * a fraction of the way, where two lines meet, at x, y, or on a circle at an
  * angle. A region is the inside of a boundary that runs straight from point
- * to point or along an arc round a centre, maybe with holes; the check finds
- * its area exactly, π kept as a symbol and roots of 3 or 2 kept too, and
- * holds every label to it. Lengths may be marked along lines: a number, the
+ * to point or along an arc round a centre to a point as far from it, maybe
+ * with holes; the check finds its area exactly, π kept as a symbol and roots
+ * of 3 or 2 kept too, and holds every label to it. Where its arcs turn by no
+ * whole steps of 30° or 45°, and do not add up to some, its area is no amount
+ * to write, so its label is "?", a name or none. Lengths may be marked along lines: a number, the
  * length written out, "?", or ticks that show equal lengths.
  */
 export const members = [
   "kind",
   "frame",
+  "sheet",
   "points",
   "curves",
   "regions",
@@ -68,6 +77,8 @@ const frameW = 380;
 const frameH = 300;
 /** How far the frame stands from the edges of the picture, a length's label beside it; more where one finds no room. */
 const pads = [56, 62, 68, 76, 84, 96] as const;
+/** The same round a sheet, whose edge is not drawn, so that a label may stand near it. */
+const sheetPads = [14, 24, 36, 48, 62, 84] as const;
 /** How clear of the lines and the edges a label beside a line stands on a phone's sheet, if a wider pad gives it that. */
 const roomyClear = 4;
 const labelFont = 18;
@@ -94,9 +105,16 @@ export function unitIn(unit: string | undefined, tongue: Tongue): string | undef
   return measured !== unit ? measured : tongue.own(unit);
 }
 
+/** centred is whether the words say where O is: a circle's do so themselves, and a polygon's O is a point like any other. */
+const centred = (fig: Figure) => fig.shape !== "circle" && fig.shape !== "polygon";
+
 /** usesCentre is whether the scene names the figure's centre O anywhere but in its letters. */
 function usesCentre(s: ShadeScene, fig: Figure): boolean {
-  return fig.points.has("O") && JSON.stringify({ ...s, letters: undefined }).includes('"O"');
+  return (
+    fig.shape !== "polygon" &&
+    fig.points.has("O") &&
+    JSON.stringify({ ...s, letters: undefined }).includes('"O"')
+  );
 }
 
 /** shownLetters lists the names the picture writes beside their points. */
@@ -248,7 +266,7 @@ export function layout(
  * left out.
  */
 function laidOut(s: ShadeScene, fig: Figure, tongue: Tongue): ShadeLayout {
-  const lays = pads.map((pad) => {
+  const lays = (fig.sheet ? sheetPads : pads).map((pad) => {
     const problems: Problems = [];
     return { problems, ...layout(s, fig, problems, tongue, pad) };
   });
@@ -282,7 +300,16 @@ function check(scene: Obj, problems: Problems): void {
   }
   figureProblems(s, fig, problems);
   if (problems.length > before) return;
-  layout(s, fig, problems);
+  if (!fig.sheet) {
+    layout(s, fig, problems);
+    return;
+  }
+  const tries = sheetPads.map((pad) => {
+    const found: Problems = [];
+    layout(s, fig, found, english, pad);
+    return found;
+  });
+  if (tries.every((found) => found.length > 0)) problems.push(...tries.at(-1)!);
 }
 
 // --- the drawing ------------------------------------------------------------------------------
@@ -335,12 +362,13 @@ function draw(scene: Obj, pen: Pen) {
       ...line,
     });
   });
-  pen.el("path", {
-    class: "frame",
-    d: pathOf(fig, fig.frame, pl.px, pl.scale),
-    fill: "none",
-    ...line,
-  });
+  if (!fig.sheet)
+    pen.el("path", {
+      class: "frame",
+      d: pathOf(fig, fig.frame, pl.px, pl.scale),
+      fill: "none",
+      ...line,
+    });
   for (const c of fig.curves)
     pen.el("path", {
       class: "curve",
@@ -422,7 +450,29 @@ export function arcWords(degrees: number): string {
   return `${fractions[key] ?? key} of a circle`;
 }
 
+/** arcSaid is arcWords of an arc of a figure, a loose one plainly an arc: its ends and its way tell it. */
+const arcSaid = (arc: NonNullable<Piece["arc"]>) => (arc.loose ? "an arc" : arcWords(arc.degrees));
+
 const sayPair = (a: string, b: string) => `${a}${b}`;
+
+/** The numbers of straight sides a polygon has, in words. */
+const sidesSaid = ["three", "four", "five", "six", "seven", "eight"];
+
+/** placesOf are the corners of a polygon, as its words tell them: how far across and down each stands. */
+const placesOf = (s: ShadeScene, fig: Figure, lang: Lang) =>
+  (s.frame as { polygon: (number | string)[][] }).polygon.map((place, i) => ({
+    name: fig.corners[i]!,
+    x: numbersIn(String(place[0]), lang),
+    y: numbersIn(String(place[1]), lang),
+  }));
+
+/** middleOf is how far across and down the centre of a sheet stands. */
+function middleOf(s: ShadeScene, lang: Lang): [string, string] {
+  const frame = s.frame as Obj;
+  const sides = frame.square === undefined ? (frame.rectangle as unknown[]) : [frame.square];
+  const half = (v: unknown) => numbersIn(sayNumber(mul(numOf(v, "frame", []), rat(1, 2))), lang);
+  return [half(sides[0]), half(sides.at(-1))];
+}
 
 function sayFrame(s: ShadeScene, fig: Figure): string {
   const shape = fig.shape;
@@ -431,6 +481,15 @@ function sayFrame(s: ShadeScene, fig: Figure): string {
     "A at the top left, B at the top right, C at the bottom right and D at the bottom left";
   const where3 = "A at the top, B at the bottom right and C at the bottom left";
   const frame = s.frame as Obj;
+  if (fig.sheet) return "A drawing on a sheet of paper.";
+  if (shape === "polygon") {
+    const places = placesOf(s, fig, "en").map((c, i) =>
+      i === 0
+        ? `${c.name} stands ${c.x} across and ${c.y} down`
+        : `${c.name} ${c.x} across and ${c.y} down`,
+    );
+    return `A shape with ${sidesSaid[fig.corners.length - 3]} straight sides, ${corners}. From the top left corner of the smallest upright rectangle round it, ${listOf(places)}.`;
+  }
   if (shape === "square") return `A square ${corners}: ${where4}.`;
   if (shape === "rectangle") {
     const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
@@ -463,7 +522,7 @@ function sayFrame(s: ShadeScene, fig: Figure): string {
   return "A circle, its centre O.";
 }
 
-function sayPoint(s: ShadeScene, k: number): string {
+function sayPoint(s: ShadeScene, fig: Figure, k: number): string {
   const p = s.points![k]!;
   if (p.on) {
     const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
@@ -474,7 +533,12 @@ function sayPoint(s: ShadeScene, k: number): string {
     return `${p.name} is where the lines ${sayPair(...p.meet[0])} and ${sayPair(...p.meet[1])} cross.`;
   if (p.xy) {
     const [x, y] = p.xy.map((v) => String(v));
-    return `${p.name} stands ${x} across and ${y} down from the top left corner of the frame.`;
+    const corner = fig.sheet
+      ? "the top left corner of the sheet"
+      : fig.shape === "polygon"
+        ? "the top left corner of that rectangle"
+        : "the top left corner of the frame";
+    return `${p.name} stands ${x} across and ${y} down from ${corner}.`;
   }
   const circle = p.through ? `through ${p.through}` : `of radius ${p.radius}`;
   return `${p.name} lies on the circle centred at ${p.around} ${circle}, ${p.angle}° anticlockwise from the right of ${p.around}.`;
@@ -495,7 +559,7 @@ function sayBoundary(steps: readonly Step[], pieces: readonly Piece[]): string {
     const back = to === first && i === pieces.length - 1 ? "back " : "";
     if (!p.arc || typeof step === "string" || step === undefined) return `straight ${back}to ${to}`;
     const way = p.arc.degrees > 0 ? "clockwise" : "anticlockwise";
-    return `along ${arcWords(p.arc.degrees)} centred at ${step.arc}, ${way}, ${back}to ${to}`;
+    return `along ${arcSaid(p.arc)} centred at ${step.arc}, ${way}, ${back}to ${to}`;
   });
   return `bounded from ${first} ${listOf(parts)}`;
 }
@@ -514,10 +578,14 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   const out = [`${sayFrame(s, fig)} The figure is drawn to scale.`];
   const letters = shownLetters(s, fig);
   // The words name O even where the picture writes no letters, so they say where O is.
-  if (fig.shape !== "circle" && (letters.includes("O") || usesCentre(s, fig)))
-    out.push("O is its centre.");
+  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig)))
+    out.push(
+      fig.sheet
+        ? `O is the centre of the sheet, ${middleOf(s, "en").join(" across and ")} down from its top left corner.`
+        : "O is its centre.",
+    );
   (s.points ?? []).forEach((_, k) => {
-    out.push(sayPoint(s, k));
+    out.push(sayPoint(s, fig, k));
   });
   if (letters.length === 0) out.push("The picture writes no letters; they name the points here.");
   for (const c of s.curves ?? []) {
@@ -534,11 +602,11 @@ function describe(scene: Obj, tongue: Tongue = english): string {
       );
     else {
       const k = (s.curves ?? []).indexOf(c);
-      const degrees = fig.curves[k]!.pieces[0]!.arc!.degrees;
-      const way = degrees > 0 ? "clockwise" : "anticlockwise";
+      const arc = fig.curves[k]!.pieces[0]!.arc!;
+      const way = arc.degrees > 0 ? "clockwise" : "anticlockwise";
       out.push(
         capital(
-          `${arcWords(degrees)} centred at ${c.arc}${c.dashed ? ", dashed," : ""} runs ${way} from ${c.from} to ${c.to}.`,
+          `${arcSaid(arc)} centred at ${c.arc}${c.dashed ? ", dashed," : ""} runs ${way} from ${c.from} to ${c.to}.`,
         ),
       );
     }
@@ -625,11 +693,23 @@ const tick = noun("f", "чёрточка", "чёрточки", "чёрточек
 
 const segmentRu = (a: string, b: string) => `отрезка от ${a} до ${b}`;
 
+/** The numbers of straight sides a polygon has, in the instrumental. */
+const sidesRu = ["тремя", "четырьмя", "пятью", "шестью", "семью", "восемью"];
+
 function sayFrameRu(s: ShadeScene, fig: Figure): string {
   const shape = fig.shape;
   const where4 = "A вверху слева, B вверху справа, C внизу справа и D внизу слева";
   const where3 = "A вверху, B внизу справа и C внизу слева";
   const frame = s.frame as Obj;
+  if (fig.sheet) return "Рисунок на листе бумаги.";
+  if (shape === "polygon") {
+    const places = placesOf(s, fig, "ru").map((c, i) =>
+      i === 0
+        ? `${c.name} — на ${c.x} вправо и на ${c.y} вниз`
+        : `${c.name} — на ${c.x} и на ${c.y}`,
+    );
+    return `Фигура с ${sidesRu[fig.corners.length - 3]} прямыми сторонами и вершинами ${listRu(fig.corners)}. Если заключить её в прямоугольник, от его верхнего левого угла вершины отстоят так: ${places.join("; ")}.`;
+  }
   if (shape === "square") return `Квадрат: ${where4}.`;
   if (shape === "rectangle") {
     const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
@@ -658,7 +738,7 @@ function sayFrameRu(s: ShadeScene, fig: Figure): string {
   return "Круг с центром O.";
 }
 
-function sayPointRu(s: ShadeScene, k: number): string {
+function sayPointRu(s: ShadeScene, fig: Figure, k: number): string {
   const p = s.points![k]!;
   if (p.on) {
     const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
@@ -670,7 +750,8 @@ function sayPointRu(s: ShadeScene, k: number): string {
     return `${p.name} — точка, где пересекаются прямая через ${listRu(p.meet[0])} и прямая через ${listRu(p.meet[1])}.`;
   if (p.xy) {
     const [x, y] = p.xy.map((v) => numbersIn(String(v), "ru"));
-    return `Точка ${p.name} отстоит от верхнего левого угла рамки на ${x} вправо и на ${y} вниз.`;
+    const corner = fig.sheet ? "листа" : fig.shape === "polygon" ? "этого прямоугольника" : "рамки";
+    return `Точка ${p.name} отстоит от верхнего левого угла ${corner} на ${x} вправо и на ${y} вниз.`;
   }
   const circle = p.through
     ? `, проходящей через ${p.through}`
@@ -692,7 +773,8 @@ function sayBoundaryRu(steps: readonly Step[], pieces: readonly Piece[]): string
     const to = i + 1 < names.length ? names[i + 1]! : first;
     const back = to === first && i === pieces.length - 1 ? "обратно " : "";
     if (!p.arc || typeof step === "string" || step === undefined) return `прямо ${back}к ${to}`;
-    return `по дуге с центром ${step.arc} (${arcWordsRu(p.arc.degrees)}) ${wayRu(p.arc.degrees)} ${back}к ${to}`;
+    const part = p.arc.loose ? "" : ` (${arcWordsRu(p.arc.degrees)})`;
+    return `по дуге с центром ${step.arc}${part} ${wayRu(p.arc.degrees)} ${back}к ${to}`;
   });
   return `с границей, которая идёт от ${first} ${listRu(parts)}`;
 }
@@ -708,10 +790,14 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
   const unit = unitIn(s.unit, tongue);
   const out = [`${sayFrameRu(s, fig)} Фигура нарисована в масштабе.`];
   const letters = shownLetters(s, fig);
-  if (fig.shape !== "circle" && (letters.includes("O") || usesCentre(s, fig)))
-    out.push("O — её центр.");
+  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig)))
+    out.push(
+      fig.sheet
+        ? `O — центр листа: на ${middleOf(s, "ru").join(" вправо и на ")} вниз от его верхнего левого угла.`
+        : "O — её центр.",
+    );
   (s.points ?? []).forEach((_, k) => {
-    out.push(sayPointRu(s, k));
+    out.push(sayPointRu(s, fig, k));
   });
   if (letters.length === 0) out.push("Буквы на картинке не написаны, здесь ими названы точки.");
   (s.curves ?? []).forEach((c, k) => {
@@ -726,8 +812,8 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
         `${c.dashed ? "Пунктирная окружность" : "Окружность"} с центром ${c.circle} ${c.through ? `проходит через ${c.through}` : `имеет радиус ${words(c.radius!, unit, "ru")}`}.`,
       );
     else {
-      const degrees = fig.curves[k]!.pieces[0]!.arc!.degrees;
-      const arc = arcWordsRu(degrees);
+      const { degrees, loose } = fig.curves[k]!.pieces[0]!.arc!;
+      const arc = loose ? "дуга" : arcWordsRu(degrees);
       out.push(
         `${arc[0]!.toUpperCase()}${arc.slice(1)} с центром ${c.arc} идёт ${c.dashed ? "пунктиром " : ""}${wayRu(degrees)} от ${c.from} к ${c.to}.`,
       );

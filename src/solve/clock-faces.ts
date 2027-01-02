@@ -12,7 +12,7 @@ import {
   timeProof,
 } from "./clock-parts.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
-import { noGivens } from "./question.ts";
+import { noGivens, sceneless } from "./question.ts";
 
 /**
  * The questions that read all the faces of a scene together, in the order the scene gives them. Each
@@ -41,18 +41,34 @@ import { noGivens } from "./question.ts";
  * - `hands`: how many times the two hands `make` "together", one over the other, "opposite", one straight
  *   line, or "right-angle". The scene is one face, the start; givens.hours, how long it goes on, a whole
  *   number, 1 to 48. The moment of the start is not counted, that of the end is. A number.
+ * - `hands-at`: when the two hands, which move evenly, make a told angle. The scene is one face, the
+ *   start, whose moment does not count. Givens: `angle`, the smaller one between the hands, a whole
+ *   number of degrees, 0 to 180; `side`, where the minute hand is, "behind" the hour hand or "past" it,
+ *   either when left out, and refused with 0 and 180, which have no side; and `nth`, the how-manieth time
+ *   they make it, 1 to 22, 1 when left out. With want "minutes", how many minutes from the start, a
+ *   number; with "time", the time then; with "between", how many minutes from then to the next time the
+ *   hands are as the givens say, a number. Not proved where it is no whole minute; but minutes and
+ *   between with `in` "h" answer as a part of an hour in its lowest terms, a text, "12/11", "2/5" or
+ *   for whole hours "1".
+ *   Or givens `swap`, true, alone, with want "minutes" and in "h": how long it is until the hands have
+ *   changed places, the hour hand where the minute hand was and the other way round, for the first time,
+ *   "12/13". It reads no scene, and refuses one: from a whole minute of a face they do so never but at
+ *   12:00, where both are at one place.
  */
 export type ClockFacesQuestion =
   | { ask: "drift-pair"; want: "true" | "set" | "hours" }
   | { ask: "real-among" }
   | { ask: "there-and-back"; want: "way" | "ahead" }
-  | { ask: "hands"; make: "together" | "opposite" | "right-angle" };
+  | { ask: "hands"; make: "together" | "opposite" | "right-angle" }
+  | { ask: "hands-at"; want: "minutes" | "between"; in?: "h" }
+  | { ask: "hands-at"; want: "time" };
 
 export const facesMembers = {
   "drift-pair": ["want"],
   "real-among": [],
   "there-and-back": ["want"],
   hands: ["make"],
+  "hands-at": ["want", "in"],
 } as const;
 type Ask = keyof typeof facesMembers;
 
@@ -70,6 +86,7 @@ const counts: Record<Ask, { least: number; most: number; what: string }> = {
     what: "four clocks: the start at home, the landing there, the start there, the landing at home",
   },
   hands: { least: 1, most: 1, what: "one clock, the start" },
+  "hands-at": { least: 1, most: 1, what: "one clock, the start" },
 };
 
 type Make = Extract<ClockFacesQuestion, { ask: "hands" }>["make"];
@@ -160,6 +177,44 @@ function checkWays(want: string, times: number[], problems: Problems): void {
     );
 }
 
+/** checkAngle reads the angle the hands are to make, or that they are to change places. */
+export function checkAngle(
+  q: Obj,
+  givens: unknown,
+  scene: ClockScene | undefined,
+  problems: Problems,
+): void {
+  const want = oneOf(q.want, ["minutes", "time", "between"], "question.want", problems);
+  if (q.in !== undefined && (q.in !== "h" || want === "time"))
+    problems.push('question.in: must be "h", with want "minutes" or "between", or left out');
+  if (!isObj(givens)) {
+    problems.push('givens: must give the angle, as {"angle": 42, "side": "past"}');
+    return;
+  }
+  if (givens.swap !== undefined) {
+    only(givens, ["swap"], "givens", problems, "the givens of hands-at with swap");
+    if (givens.swap !== true) problems.push("givens.swap: must be true, or left out");
+    if (want !== "minutes" || q.in !== "h")
+      problems.push(
+        'question.want: with swap ask the "minutes", with in "h", for they are not whole',
+      );
+    if (scene)
+      problems.push(
+        "clocks: from a whole minute of a face the hands never come to change places; ask it with no scene",
+      );
+    return;
+  }
+  only(givens, ["angle", "side", "nth"], "givens", problems, "the givens of hands-at");
+  const angle = int(givens.angle, "givens.angle", problems, 0, 180);
+  if (givens.side !== undefined) {
+    oneOf(givens.side, ["behind", "past"], "givens.side", problems);
+    if (angle % 180 === 0)
+      problems.push(`givens.side: an angle of ${angle} has no side; leave side out`);
+  }
+  if (givens.nth !== undefined) int(givens.nth, "givens.nth", problems, 1, 22);
+  if (!scene) sceneless("hands-at", "a scene of clocks", problems);
+}
+
 /** checkFaces refuses what a question of ClockFacesQuestion cannot read; the clocks are plain ones. */
 export function checkFaces(
   q: Obj,
@@ -179,7 +234,8 @@ export function checkFaces(
     oneOf(q.make, Object.keys(turns), "question.make", problems);
     const g = givensOf(givens, "hours", ask, '{"hours": 12}', problems);
     if (g) int(g.hours, "givens.hours", problems, 1, 48);
-  } else if (ask === "real-among") checkAmong(givens, scene, problems);
+  } else if (ask === "hands-at") checkAngle(q, givens, scene, problems);
+  else if (ask === "real-among") checkAmong(givens, scene, problems);
   else if (ask === "drift-pair") {
     oneOf(q.want, ["true", "set", "hours"], "question.want", problems);
     checkPair(givens, times, problems);
@@ -242,6 +298,51 @@ function meetings(make: Make, start: number, hours: number): number {
   return turns[make].reduce((sum, turn) => sum + upTo(to, turn) - upTo(from, turn), 0);
 }
 
+/** partOfHour words some elevenths of a minute, or thirteenths of 12 hours, as a part of an hour. */
+function partOfHour(n: number, d: number): string {
+  const common = (a: number, b: number): number => (b === 0 ? a : common(b, a % b));
+  const by = common(n, d);
+  return d === by ? String(n / by) : `${n / by}/${d / by}`;
+}
+
+/** solveSwap: when the hour hand has gone x of a round to the minute hand's place, that one 12 x to the other's, 13 x is whole. */
+export function solveSwap(): Proof {
+  return solved({ text: partOfHour(12, 13) }, []);
+}
+
+/**
+ * solveAngle finds when the hands make an angle. In half degrees the minute hand gains 11 a minute, so
+ * from the start every place they can be at comes after a whole number of elevenths of a minute.
+ */
+function solveAngle(
+  question: Extract<ClockFacesQuestion, { ask: "hands-at" }>,
+  start: number,
+  { angle, side, nth = 1 }: ClockGivens,
+  reads: string[],
+): Proof {
+  const sides = side === undefined ? [-1, 1] : [side === "past" ? 1 : -1];
+  const wins = new Set(
+    sides.map((way) => {
+      const gap = (((way * 2 * angle! - 11 * start) % fullTurn) + fullTurn) % fullTurn;
+      return gap === 0 ? fullTurn : gap;
+    }),
+  );
+  const first = [...wins].sort((a, b) => a - b);
+  const won = (k: number) => first[k % first.length]! + fullTurn * Math.floor(k / first.length);
+  const at = won(nth - 1);
+  const elevenths = question.want === "between" ? won(nth) - at : at;
+  if (question.want !== "time" && question.in === "h")
+    return solved({ text: partOfHour(elevenths, 11 * 60) }, reads);
+  const minutes = over(elevenths, 11);
+  if (Number.isNaN(minutes))
+    return unsolved(
+      `it is ${Math.floor(elevenths / 11)} whole minutes and ${elevenths % 11}/11 of one`,
+      reads,
+    );
+  if (question.want === "time") return timeProof(start + minutes, reads);
+  return solved({ number: minutes }, reads);
+}
+
 export function solveFaces(
   s: ClockScene,
   question: ClockFacesQuestion,
@@ -254,6 +355,8 @@ export function solveFaces(
       return solvePair(question.want, times, givens.off!, reads);
     case "real-among":
       return solveAmong(times, givens.wrong!, reads);
+    case "hands-at":
+      return solveAngle(question, times[0]!, givens, reads);
     case "hands":
       return solved({ number: meetings(question.make, times[0]!, givens.hours as number) }, reads);
     default: {

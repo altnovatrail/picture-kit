@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { GearsScene } from "../src/kinds/gears.ts";
+import type { Belt, GearsScene, Wheel } from "../src/kinds/gears.ts";
 import { check, SceneError } from "../src/render.ts";
-import { gearsSolver } from "../src/solve/gears.ts";
+import { type GearsGivens, type GearTrain, gearsSolver } from "../src/solve/gears.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { examples, turns } from "./uses.ts";
 
@@ -231,7 +231,7 @@ test("a question the picture answers, or one that names no gear, is refused with
   ]);
   assert.deepEqual(refused(chain, { ask: "turn-of", of: 3 }), ["question.of: must be a text"]);
   assert.deepEqual(refused(chain, { ask: "spin" }), [
-    "question.ask: must be one of turn-of, same-way-as, how-many-same-way, how-many-turn",
+    "question.ask: must be one of turn-of, same-way-as, how-many-same-way, how-many-turn, turns, teeth, back-together",
   ]);
   assert.deepEqual(refused(gallery[1], { ask: "turn-of", of: "A" }), [
     "question.of: A shows its arrow, so the picture answers",
@@ -274,5 +274,214 @@ test("the solver reads no missing scene, and lists its questions", () => {
     "same-way-as",
     "how-many-same-way",
     "how-many-turn",
+    "turns",
+    "teeth",
+    "back-together",
   ]);
+});
+
+/** row is gears that mesh in a row, A, B, C …, by their teeth. */
+const row = (teeth: number[], more: Partial<Wheel>[] = []): GearsScene => ({
+  kind: "gears",
+  gears: teeth.map((count, i) => ({
+    id: "ABCDEF"[i]!,
+    teeth: count,
+    ...(i > 0 ? { next: "ABCDEF"[i - 1]!, at: "right" as const } : {}),
+    ...more[i],
+  })),
+});
+const numbered = (scene: unknown, question: object, givens?: GearsGivens) => {
+  const proof = prove("gears", scene, question, givens);
+  assert.ok(proof.proved && "number" in proof.answer, JSON.stringify(question));
+  return proof.answer.number;
+};
+
+/** pushed counts a train on, tooth by tooth of the first gear, and gives each axle's teeth gone by. */
+function* pushed(train: readonly (number | [number, number])[]) {
+  const axles = train.map((t) => (typeof t === "number" ? [t, t] : t) as [number, number]);
+  // The teeth that go past at each meeting, in parts small enough to stay whole.
+  const part =
+    axles.reduce((all, [, out]) => all * out, 1) * axles.reduce((all, [t]) => all * t, 1);
+  const turned = axles.map(() => 0);
+  for (;;) {
+    let step = part;
+    axles.forEach(([, out], i) => {
+      turned[i]! += step;
+      const next = axles[i + 1];
+      if (next) step = (step * out) / next[0];
+    });
+    yield turned.map((t) => t / part);
+  }
+}
+
+test("turns: as many teeth go past on every gear of a train, those between too", () => {
+  const pair = row([24, 16], [{ turn: "clockwise" }]);
+  assert.equal(numbered(pair, { ask: "turns", of: "B" }, { gear: "A", turns: 6 }), 9);
+  assert.equal(numbered(pair, { ask: "turns", of: "A" }, { gear: "B", turns: 9 }), 6);
+  const three = row([20, 8, 12], [{}, {}, { ask: true }]);
+  assert.equal(numbered(three, { ask: "turns" }, { gear: "A", turns: 6 }), 10);
+  const proof = prove("gears", three, { ask: "turns" }, { gear: "A", turns: 6 });
+  assert.deepEqual(proof.reads, ["gears[0]", "gears[1]", "gears[2]"]);
+  // Smooth wheels and a belt, open or crossed: their sizes stand for teeth.
+  const belted = (crossed: boolean): GearsScene => ({
+    kind: "gears",
+    gears: [
+      { id: "A", size: 18 },
+      { id: "B", size: 12, next: "A", at: "right", gap: 6 },
+    ],
+    belts: [{ from: "A", to: "B", crossed }],
+  });
+  for (const crossed of [false, true])
+    assert.equal(numbered(belted(crossed), { ask: "turns", of: "B" }, { gear: "A", turns: 4 }), 6);
+  const told = (train: GearTrain, turns: number) =>
+    numbered(undefined, { ask: "turns" }, { train, turns });
+  assert.equal(told([12, [36, 10], 40], 12), 1);
+  assert.equal(told([24, 16], 6), 9);
+  assert.equal(told([20, 8, 30, 12], 6), 10);
+  // Counted tooth by tooth: after so many turns of the first gear the last has made as many.
+  for (const train of [
+    [12, [36, 10], 40],
+    [20, 8, 12],
+    [[9, 15], [10, 6], 9],
+  ] as GearTrain[]) {
+    const turns = 24;
+    let last = 0;
+    for (const t of pushed(train as never)) {
+      if (t[0]! >= turns) {
+        last = t.at(-1)!;
+        break;
+      }
+    }
+    const first = train[0] as number | [number, number];
+    assert.ok(first !== undefined);
+    const found = gearsSolver.solve(undefined, { ask: "turns" }, { train, turns });
+    if (found.proved) assert.deepEqual(found.answer, { number: last });
+    else assert.ok(!Number.isInteger(last), JSON.stringify(train));
+  }
+});
+
+test("teeth: the one gear whose teeth fit the turns of the first and the last", () => {
+  const teeth = (train: GearTrain, turns: number, makes: number) =>
+    numbered(undefined, { ask: "teeth" }, { train, turns, makes });
+  assert.equal(teeth([18, "?"], 10, 12), 15);
+  assert.equal(teeth(["?", 18], 12, 10), 15);
+  assert.equal(teeth([12, [36, 10], "?"], 12, 1), 40);
+  assert.equal(teeth(["?", [36, 10], 40], 12, 1), 12);
+  // Put back into its place, the gear makes the turns told, and no other number of teeth does.
+  for (const [train, turns, makes] of [
+    [[18, 7, "?"], 10, 12],
+    [["?", 30, [20, 9], 27], 30, 8],
+  ] as [GearTrain, number, number][]) {
+    const fits = Array.from({ length: 197 }, (_, i) => i + 4).filter((x) => {
+      const full = train.map((t) => (t === "?" ? x : t));
+      const proof = gearsSolver.solve(undefined, { ask: "turns" }, { train: full, turns });
+      return proof.proved && "number" in proof.answer && proof.answer.number === makes;
+    });
+    assert.deepEqual(fits, [teeth(train, turns, makes)]);
+  }
+});
+
+test("back-together: the fewest turns after which every gear has made whole ones", () => {
+  const back = (train: GearTrain) => numbered(undefined, { ask: "back-together" }, { train });
+  assert.equal(back([24, 18]), 3);
+  assert.equal(numbered(row([24, 18]), { ask: "back-together" }), 3);
+  assert.equal(numbered(row([12, 18, 24]), { ask: "back-together" }), 6);
+  assert.equal(back([12, 24]), 2);
+  assert.equal(back([24, 12]), 1);
+  for (const train of [
+    [24, 18],
+    [12, 18, 8],
+    [10, [15, 12], 16],
+    [7, 9, 11],
+  ] as GearTrain[]) {
+    let first = 0;
+    for (const turned of pushed(train as never)) {
+      first++;
+      if (turned.every((t) => Math.abs(t - Math.round(t)) < 1e-9)) break;
+    }
+    assert.equal(back(train), first, JSON.stringify(train));
+  }
+});
+
+test("the counts of turns refuse a train they cannot follow, and givens that do not fit", () => {
+  const no = (scene: unknown, question: object, givens: unknown, problem: string) => {
+    const found = refused(scene, question, givens);
+    assert.ok(
+      found.some((p) => p.startsWith(problem)),
+      `expected "${problem}", got ${JSON.stringify(found)}`,
+    );
+  };
+  const pair = row([24, 16]);
+  const six = { gear: "A", turns: 6 };
+  const of = (id: string) => ({ ask: "turns", of: id });
+  no(pair, of("B"), { gear: "A", turns: 1 }, "givens: the number of turns comes to 3/2, no whole");
+  no(pair, of("B"), 6, "givens: must be an object");
+  no(pair, of("B"), { gear: "A", turns: 0 }, "givens.turns: must be from 1 to 10000");
+  no(pair, of("B"), { turns: 6 }, "givens.gear: must be the id of the gear that is turned");
+  no(
+    pair,
+    of("B"),
+    { ...six, train: [24, 16] },
+    "givens.train: not a member of the givens of turns",
+  );
+  no(pair, of("Z"), six, "question.of: no wheel has the id Z");
+  no(pair, { ask: "turns" }, six, "question.of: name the gear by its id");
+  no(pair, of("A"), six, "question.of: givens.turns tells how often A turns");
+  no(
+    row([24, 16, 8], [{}, { ask: true }]),
+    of("C"),
+    six,
+    "question.of: the question mark stands on B",
+  );
+  const apart = row([24, 16], [{}, { gap: 3 }]);
+  no(apart, of("B"), six, "question.of: no teeth and no belts join B to A");
+  no(apart, { ask: "back-together" }, undefined, "gears[1]: B is not joined to A");
+  no(pair, { ask: "back-together" }, six, "givens.gear: not a member");
+  const ring = gallery[13]!;
+  const ids = ring.gears.map((w) => w.id);
+  no(ring, of(ids[1]!), { gear: ids[0]!, turns: 60 }, "gears: the train of");
+  const belts: Belt[] = [{ from: "A", to: "B" }];
+  const mixed = {
+    kind: "gears",
+    gears: [
+      { id: "A", teeth: 12 },
+      { id: "B", size: 12, next: "A", at: "right", gap: 6 },
+    ],
+    belts,
+  };
+  no(mixed, of("B"), six, "belts[0]: joins a gear to a smooth wheel");
+  no(mixed, { ask: "back-together" }, undefined, "belts[0]: joins a gear to a smooth wheel");
+  no(
+    pair,
+    { ask: "teeth" },
+    { train: [18, "?"], turns: 1, makes: 1 },
+    "scene: teeth reads no scene",
+  );
+  no(
+    undefined,
+    { ask: "turns" },
+    undefined,
+    "scene: turns reads a scene of gears, or givens.train",
+  );
+  no(undefined, of("B"), { train: [24, 16], turns: 6 }, "question.of: with no scene the last gear");
+  const train = (gears: unknown, problem: string) =>
+    no(undefined, { ask: "back-together" }, { train: gears }, problem);
+  train([24], "givens.train: must hold at least 2");
+  train([24, 3], "givens.train[1]: must be from 4 to 200");
+  train([24, [12, 201]], "givens.train[1][1]: must be from 4 to 200");
+  train([24, [12]], "givens.train[1]: two gears on one axle are [pushed, pushes]");
+  train([24, "?"], "givens.train[1]: must be a whole number");
+  const teeth = (gears: unknown, turns: number, makes: number, problem: string) =>
+    no(undefined, { ask: "teeth" }, { train: gears, turns, makes }, problem);
+  teeth([18, 15], 10, 12, "givens.train: teeth asks of one gear");
+  teeth(["?", "?"], 10, 12, "givens.train: teeth asks of one gear");
+  teeth([18, "?", 15], 10, 12, 'givens.train[1]: "?" stands on the first gear or on the last');
+  teeth([18, "?"], 10, 7, "givens: the number of teeth comes to 180/7, no whole number");
+  teeth([18, "?"], 1, 6, "givens: the gear would have 3 teeth, and one has from 4 to 200");
+  teeth([18, "?"], 10, 0, "givens.makes: must be from 1 to 10000");
+  assert.equal(
+    gearsSolver.solve(pair, { ask: "turns", of: "B" }, { gear: "A", turns: 1 }).proved,
+    false,
+  );
+  assert.equal(gearsSolver.solve(undefined, { ask: "turns" }, {}).proved, false);
 });

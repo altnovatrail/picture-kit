@@ -4,10 +4,12 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { choicesOf } from "./choice-scenes.ts";
 import {
   type ClockFacesQuestion,
+  checkAngle,
   checkFaces,
   facesMembers,
   readsFaces,
   solveFaces,
+  solveSwap,
 } from "./clock-faces.ts";
 import {
   between,
@@ -64,6 +66,9 @@ export type ClockStep = { hours?: number; minutes?: number; seconds?: number; ti
  * Of drift-pair: off, two different whole numbers, -59 to 59 and 0 too, in
  * the order of the clocks. Of real-among: wrong, by how many minutes the
  * clocks are wrong, 0 to 59, one number for each clock, all different.
+ *
+ * Of hands-at: angle, 0 to 180 whole degrees, with side and nth, or swap alone,
+ * as the question says.
  */
 export type ClockGivens = {
   hours?: number[] | number;
@@ -80,6 +85,10 @@ export type ClockGivens = {
   apart?: number;
   right?: string;
   wrong?: number[];
+  angle?: number;
+  side?: "behind" | "past";
+  nth?: number;
+  swap?: true;
 };
 
 /**
@@ -138,7 +147,8 @@ export type ClockGivens = {
  *   go wrong alike are refused.
  *
  * The questions of ClockFacesQuestion read all the faces of a scene together:
- * two wrong clocks, three or four, a way there and back, the hands as they turn.
+ * two wrong clocks, three or four, a way there and back, the hands as they turn,
+ * of which `hands-at` with givens.swap reads no scene.
  *
  * A question that answers with a time answers instead, when the task's
  * options are pictures, by the letter of the picture option whose clock
@@ -589,6 +599,8 @@ function noTime(ask: string, want: unknown): string | undefined {
   if (ask === "how-long") return "with a number of hours, not a picture option";
   if (ask === "duration") return "how long it is, not by a picture option";
   if (ask === "there-and-back") return "how long it is, not by a picture option";
+  if (ask === "hands-at" && want !== "time")
+    return `${want} with a length of time, not a picture option`;
   if (ask === "hands") return "with a number of times, not a picture option";
   if (want === "rate" || want === "apart" || want === "hours" || want === "right")
     return `${want} with a number, not a picture option`;
@@ -610,7 +622,11 @@ function check(
     return problems;
   }
   if (!scene) {
-    sceneless(ask, "a scene of clocks", problems);
+    if (ask === "hands-at") {
+      checkAngle(q, givens, undefined, problems);
+      if ((offered?.choices ?? []).length > 0)
+        problems.push(`choices: ${ask} answers ${noTime(ask, q.want)}`);
+    } else sceneless(ask, "a scene of clocks", problems);
     return problems;
   }
   if (scene.kind !== "clock") {
@@ -660,7 +676,7 @@ function solve(
     if (offers.length === 0) return noScene;
     return shows(offers, minutesOf(givens.time!), []);
   }
-  if (!scene) return noScene;
+  if (!scene) return question.ask === "hands-at" ? solveSwap() : noScene;
   const proof = solveClocks(scene as ClockScene, question, givens ?? {});
   if (offers.length === 0 || !proof.proved || !("text" in proof.answer)) return proof;
   return shows(offers, minutesOf(proof.answer.text), proof.reads);

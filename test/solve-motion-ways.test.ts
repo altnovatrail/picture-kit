@@ -117,7 +117,7 @@ function walk(s: MotionScene, i: number, ticks: number): number[] {
   for (let t = 0; t < ticks; t++) {
     if (stand > 0) stand--;
     else
-      for (let step = 0; step < m.speed && stand === 0; step++) {
+      for (let step = 0; step < m.speed! && stand === 0; step++) {
         const [end, side]: [number, Way] = way > 0 ? [high, "right"] : [low, "left"];
         if (at === end && !open(side)) {
           if (!m.turns) break;

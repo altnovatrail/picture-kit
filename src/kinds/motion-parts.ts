@@ -240,6 +240,37 @@ export function meetings(
   return out;
 }
 
+/** Share is a run and how many times where it is counts in a sum. */
+export type Share = { readonly run: Run; readonly times: number };
+
+/** sumAt is a sum of runs at the time t, each so many times. */
+export function sumAt(sum: readonly Share[], t: Q): Q {
+  return sum.reduce((all, { run, times }) => add(all, mul(at(run, t), q(times))), zero);
+}
+
+/**
+ * firstNought is when a sum of runs first comes to nought after being off it, above 0; "always" when
+ * it is never off it, and undefined when it does not come to it. None of the runs turns.
+ */
+export function firstNought(sum: readonly Share[]): Q | "always" | undefined {
+  const cuts = sum.flatMap(({ run }) => [...pieces(run)].map((p) => p.t));
+  cuts.sort(cmp);
+  let off = false;
+  for (const [i, from] of cuts.entries()) {
+    const d = sumAt(sum, from);
+    const next = cuts[i + 1];
+    // After the last change any later time tells the steady speed.
+    const to = next ?? add(from, q(1));
+    if (same(from, to)) continue;
+    const u = div(sub(sumAt(sum, to), d), sub(to, from));
+    if (sign(d) !== 0 || sign(u) !== 0) off = true;
+    if (sign(d) * sign(u) >= 0) continue;
+    const t = sub(from, div(d, u));
+    if (next === undefined || cmp(t, next) <= 0) return t;
+  }
+  return off ? undefined : "always";
+}
+
 /**
  * firstAt is when a run first gets to a place after it sets off: on a road the place must lie
  * ahead before it stops, or on its way back when it turns; on a ring it comes round to it, and to

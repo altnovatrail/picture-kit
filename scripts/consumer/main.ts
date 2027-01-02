@@ -53,8 +53,10 @@ import {
   foldSolver,
   type GapsGivens,
   type GapsQuestion,
+  type GearsGivens,
   type GearsQuestion,
   type GearsScene,
+  type GearTrain,
   type Gift,
   type GridGivens,
   type GridQuestion,
@@ -330,6 +332,9 @@ const bothSides: GapsGivens = { rows: 2, points: 10, from: "row", worth: 20, to:
 export const road: string[] = gapsSolver.check(further, bothSides, undefined);
 const turnOf: GearsQuestion = { ask: "turn-of", of: "B" };
 export const turning: string[] = gearsSolver.check(turnOf, undefined, undefined);
+const axles: GearTrain = [12, [36, 10], 40];
+const wound: GearsGivens = { train: axles, turns: 12 };
+export const windings: string[] = gearsSolver.check({ ask: "turns" }, wound, undefined);
 // The wheels that turn together, by their places in the scene, for a caller that counts their steps.
 const pair: GearsScene = {
   kind: "gears",
@@ -547,6 +552,14 @@ export const again: ClockQuestion = { ask: "drift-gap", want: "right", in: "days
 export const meet: [ClockQuestion, ClockGivens] = [
   { ask: "hands", make: "opposite" },
   { hours: 12 },
+];
+export const makes: [ClockQuestion, ClockGivens] = [
+  { ask: "hands-at", want: "minutes" },
+  { angle: 42, side: "past" },
+];
+export const changed: [ClockQuestion, ClockGivens] = [
+  { ask: "hands-at", want: "minutes", in: "h" },
+  { swap: true },
 ];
 export const ended: [ClockQuestion, ClockGivens] = [{ ask: "time-after" }, clips];
 const row: ShapesScene = {
