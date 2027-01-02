@@ -1,7 +1,7 @@
 import type { Board, Half, PiecesScene, Square } from "../kinds/pieces.ts";
 import type { Apart, Placed, TangramScene } from "../kinds/tangram.ts";
 import type { TilesScene } from "../kinds/tiles.ts";
-import type { Problems } from "../read.ts";
+import { oneOf, type Problems } from "../read.ts";
 import { colors } from "../style.ts";
 import { choicesOf } from "./choice-scenes.ts";
 import {
@@ -49,6 +49,15 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   it can; past 2 000 000 placings in all it stops, and there is no proof. 6
  *   rows of 6 and a strip of 4 give 8, though the bound is 9. Refused too: a
  *   piece that fits the board in no place.
+ * - `fewest-hits`: the fewest squares of the board to hit so that the one
+ *   piece, wherever it lies along the lines, turned too, lies on a hit square,
+ *   a number; with `want` "free" the most squares that can be left so, all the
+ *   others, which is how many can be coloured with no place of the piece all
+ *   coloured; "hit", as when it is left out, asks for the hits. The board has
+ *   at most 36 squares, and board and piece hold no half squares. Every way to
+ *   hit is tried, from as many hits as there are places found with no square in
+ *   common; past 2 000 000 steps there is no proof. 4 rows of 5 and a strip of
+ *   3 give 6. Refused too: a piece that fits the board in no place.
  * - `which-pair`: the two pieces, of a scene of labelled pieces and a board,
  *   that together cover the board with no gap and no overlap, as a text,
  *   their labels in the order of the scene joined by "and": "A and B". Every
@@ -73,6 +82,7 @@ export type PiecesQuestion =
   | { ask: "how-many-cover"; flip?: boolean }
   | { ask: "which-piece-covers"; flip?: boolean }
   | { ask: "most-copies"; flip?: boolean }
+  | { ask: "fewest-hits"; flip?: boolean; want?: "hit" | "free" }
   | { ask: "which-pair"; flip?: boolean }
   | { ask: "left-over"; flip?: boolean }
   | { ask: "odd-one-out"; flip?: boolean; anyColor?: boolean };
@@ -87,6 +97,7 @@ const members = {
   "how-many-cover": ["flip"],
   "which-piece-covers": ["flip"],
   "most-copies": ["flip"],
+  "fewest-hits": ["flip", "want"],
   "which-pair": ["flip"],
   "left-over": ["flip"],
   "odd-one-out": ["flip", "anyColor"],
@@ -99,7 +110,7 @@ const mostLeft = 6;
 /** The largest board most-copies lays pieces on, in squares. */
 const mostPacked = 49;
 
-/** The most placings most-copies tries. */
+/** The most placings most-copies tries, and the most steps of fewest-hits. */
 export const bounds = { tries: 2_000_000 };
 
 // A shape is a set of quarters of squares: each square is cut along both diagonals into its top,
@@ -270,6 +281,61 @@ function mostCopies(
   }
 }
 
+/**
+ * fewestHits is the fewest squares that touch every place of a piece, each place a list of squares
+ * by number. It tries the count of places found apart from one another, then one more, until so many
+ * hits are enough. The place with the fewest squares left to hit is hit next, each of its squares in
+ * turn; a square once tried is left alone after it. undefined when it stops at `tries` steps.
+ */
+function fewestHits(
+  places: readonly (readonly number[])[],
+  size: number,
+  tries: number,
+): number | undefined {
+  const on = Array.from({ length: size }, (_, k) =>
+    places.flatMap((at, i) => (at.includes(k) ? [i] : [])),
+  );
+  const hits = places.map(() => 0);
+  const left = Array.from({ length: size }, () => false);
+  let steps = 0;
+  const open = (at: readonly number[]) => at.filter((k) => !left[k]);
+  /** rest lists what is still to hit, the squares that may be hit of each place, the fewest first. */
+  const rest = () =>
+    places
+      .flatMap((at, i) => (hits[i] === 0 ? [open(at)] : []))
+      .sort((a, b) => a.length - b.length);
+  const apart = (of: readonly (readonly number[])[]) => {
+    const taken = new Set<number>();
+    let count = 0;
+    for (const at of of) {
+      if (at.some((k) => taken.has(k))) continue;
+      for (const k of at) taken.add(k);
+      count++;
+    }
+    return count;
+  };
+  const hit = (more: number): boolean => {
+    const still = rest();
+    const next = still[0];
+    if (!next) return true;
+    if (++steps > tries || apart(still) > more) return false;
+    let done = false;
+    for (const k of next) {
+      for (const i of on[k]!) hits[i]!++;
+      done = hit(more - 1);
+      for (const i of on[k]!) hits[i]!--;
+      if (done) break;
+      left[k] = true;
+    }
+    for (const k of next) left[k] = false;
+    return done;
+  };
+  for (let n = apart(rest()); ; n++) {
+    if (hit(n)) return n;
+    if (steps > tries) return undefined;
+  }
+}
+
 const isPieces = (scene: Scene): scene is PiecesScene => scene.kind === "pieces";
 const isTangram = (scene: Scene): scene is TangramScene => scene.kind === "tangram";
 
@@ -366,17 +432,24 @@ function checkFor(
         `board: how-many-cover lays copies on a board of at most ${mostCovered} squares`,
       );
   }
-  if (ask === "most-copies") {
-    if (pieces.length !== 1) problems.push("pieces: most-copies lays copies of one piece");
-    if (!scene.board) problems.push("board: most-copies needs the board to lay the copies on");
+  if (ask === "most-copies" || ask === "fewest-hits") {
+    const packs = ask === "most-copies";
+    const most = packs ? mostPacked : mostCovered;
+    const lays = packs ? "lays copies" : "hits a piece";
+    if (pieces.length !== 1)
+      problems.push(
+        `pieces: ${packs ? "most-copies lays copies of" : "fewest-hits reads"} one piece`,
+      );
+    if (!scene.board)
+      problems.push(`board: ${ask} needs the board to lay the ${packs ? "copies" : "piece"} on`);
     if (problems.length > 0) return problems;
     const [board, piece] = [boardShape(scene.board!), shapeOf(pieces[0]!.cells)];
     if (scene.board!.cells?.some((s) => s[2]))
-      problems.push("board.cells: most-copies reads whole squares, and one is a half");
+      problems.push(`board.cells: ${ask} reads whole squares, and one is a half`);
     if (pieces[0]!.cells.some((s) => s[2]))
-      problems.push("pieces[0].cells: most-copies reads whole squares, and one is a half");
-    if (board.length > 4 * mostPacked)
-      problems.push(`board: most-copies lays copies on a board of at most ${mostPacked} squares`);
+      problems.push(`pieces[0].cells: ${ask} reads whole squares, and one is a half`);
+    if (board.length > 4 * most)
+      problems.push(`board: ${ask} ${lays} on a board of at most ${most} squares`);
     if (problems.length > 0) return problems;
     if (placesOn(board, piece, q.flip === true).every((p) => p.length === 0))
       problems.push("pieces[0]: fits the board in no place");
@@ -429,6 +502,7 @@ function check(
   if (givens !== undefined) problems.push(`givens: ${read.ask} takes none`);
   flagOf(read.q.flip, "question.flip", problems);
   flagOf(read.q.anyColor, "question.anyColor", problems);
+  if (read.q.want !== undefined) oneOf(read.q.want, ["hit", "free"], "question.want", problems);
   if (scene) problems.push(...checkFor(read.ask, scene, offered, read.q));
   else sceneless(read.ask, "a scene of pieces, a tangram or a floor of tiles", problems);
   return problems;
@@ -483,6 +557,12 @@ function solve(
       if (number === undefined)
         return unsolved(`the search stops at ${bounds.tries} placings`, reads);
       return solved({ number }, reads);
+    }
+    case "fewest-hits": {
+      const places = placesOn(boardShape(scene.board!), shapes[0]!, flip);
+      const hits = fewestHits(places.flat(), places.length, bounds.tries);
+      if (hits === undefined) return unsolved(`the search stops at ${bounds.tries} steps`, reads);
+      return solved({ number: question.want === "free" ? places.length - hits : hits }, reads);
     }
     case "which-piece-covers": {
       const board = boardShape(scene.board!);

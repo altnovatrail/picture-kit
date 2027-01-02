@@ -185,7 +185,7 @@ export function checkOption(value: unknown, path: string, problems: Problems): v
   if (s === "number" && (typeof v !== "number" || !Number.isFinite(v)))
     problems.push(`${path}.number: must be a number`);
   if (s === "thing") checkThing(v, `${path}.thing`, problems);
-  if (s === "text") text(v, `${path}.text`, problems, 40);
+  if (s === "text") text(v, `${path}.text`, problems, 60);
   if (s === "letter" && (typeof v !== "string" || !/^[A-Z]$/.test(v)))
     problems.push(`${path}.letter: must be a capital letter, as "B"`);
   if (s === "truth" && typeof v !== "boolean")

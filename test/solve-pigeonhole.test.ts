@@ -133,7 +133,7 @@ test("a question that does not fit the container is refused with its path", () =
     "givens: must be an object",
   ]);
   assert.deepEqual(refused(gallery[15], { ask: "sure" }), [
-    "question.ask: must be one of sure-k-of, sure-one-of-each, sure-set, sure-pair, sure-kinds, sure-in-one, things-for, boxes-for, count-from-sure",
+    "question.ask: must be one of sure-k-of, sure-one-of-each, sure-set, sure-pair, sure-kinds, sure-in-one, things-for, boxes-for, count-from-sure, from-promises, most-apart, sure-votes, pieces-of-row",
   ]);
 });
 
@@ -145,7 +145,7 @@ test("the facts are the container's items, and no scene proves nothing", () => {
     "groups[1].items[1]",
   ]);
   assert.equal(pigeonholeSolver.solve(undefined, { ask: "sure-k-of" }, { k: 2 }).proved, false);
-  assert.equal(pigeonholeSolver.questions.length, 9);
+  assert.equal(pigeonholeSolver.questions.length, 13);
 });
 
 test("a fence hides its things, so nothing is taken from it", () => {

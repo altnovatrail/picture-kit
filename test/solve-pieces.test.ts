@@ -474,7 +474,7 @@ test("a question the scene does not fit is refused with its path", () => {
     "pieces[3].color: is blue, not red; a piece of another colour stands out, unless the question says anyColor",
   ]);
   assert.deepEqual(refused(ells, { ask: "fits" }), [
-    "question.ask: must be one of fills-gap, how-many-cover, which-piece-covers, most-copies, which-pair, left-over, odd-one-out",
+    "question.ask: must be one of fills-gap, how-many-cover, which-piece-covers, most-copies, fewest-hits, which-pair, left-over, odd-one-out",
   ]);
   assert.deepEqual(refused(ells, { ask: "how-many-cover", anyColor: true }, undefined, {}), [
     "question.anyColor: not a member of a question how-many-cover",
@@ -566,6 +566,7 @@ test("the solver lists its questions and facts, and reads no missing scene", () 
     "how-many-cover",
     "which-piece-covers",
     "most-copies",
+    "fewest-hits",
     "which-pair",
     "left-over",
     "odd-one-out",

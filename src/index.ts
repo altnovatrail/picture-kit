@@ -173,6 +173,12 @@ export {
   pigeonholeSolver,
   type Wanted,
 } from "./solve/pigeonhole.ts";
+export type {
+  BadPair,
+  ContainerPromise,
+  PigeonholeToldGivens,
+  PigeonholeToldQuestion,
+} from "./solve/pigeonhole-told.ts";
 export {
   matches,
   type Offered,

@@ -1,7 +1,17 @@
 import { type GroupsScene, isEmpty, mostEmpty } from "../kinds/groups.ts";
+import type { LineScene } from "../kinds/line.ts";
 import { int, isObj, largestNumber, list, type Obj, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, isColor } from "../style.ts";
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
+import {
+  checkTold,
+  isTold,
+  lineFacts,
+  type PigeonholeToldGivens,
+  type PigeonholeToldQuestion,
+  solveTold,
+  toldMembers,
+} from "./pigeonhole-told.ts";
 import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
 import { askOf, groupsFacts, sceneless } from "./question.ts";
 
@@ -268,9 +278,11 @@ function checkSharing(
     );
 }
 
-function check(question: unknown, givens: unknown, scene: GroupsScene | undefined): string[] {
+type Scene = GroupsScene | LineScene;
+
+function check(question: unknown, givens: unknown, drawn: Scene | undefined): string[] {
   const problems: Problems = [];
-  const read = askOf(question, members, problems);
+  const read = askOf(question, { ...members, ...toldMembers }, problems);
   if (!read) return problems;
   const { ask } = read;
   if (givens !== undefined && !isObj(givens)) {
@@ -278,10 +290,30 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
     return problems;
   }
   const g: Obj = givens ?? {};
+  if (isTold(read)) {
+    checkTold(read, g, drawn, problems);
+    return problems;
+  }
+  const own = ask as PigeonholeQuestion["ask"];
+  if (drawn?.kind === "line") {
+    problems.push(`scene.kind: ${own} reads a scene of groups`);
+    return problems;
+  }
+  checkTaken(own, g, drawn, problems);
+  return problems;
+}
+
+/** checkTaken reads the givens of a question of things taken or shared out, and its scene. */
+function checkTaken(
+  ask: PigeonholeQuestion["ask"],
+  g: Obj,
+  scene: GroupsScene | undefined,
+  problems: Problems,
+): void {
   only(g, takes[ask], "givens", problems, `the givens of ${ask}`);
   if (isSharing(ask)) {
     checkSharing(ask, g, scene, problems);
-    return problems;
+    return;
   }
   const before = problems.length;
   if (!scene) sceneless(ask, "the container, a scene of groups drawn or hidden", problems);
@@ -337,14 +369,17 @@ function check(question: unknown, givens: unknown, scene: GroupsScene | undefine
   const named = ask === "sure-set" || ask === "sure-pair" || g.of !== undefined;
   if (piles && piles.length < 2 && !named)
     problems.push("groups[0]: holds one thing only, so every handful is alike");
-  return problems;
 }
 
 function solve(
-  scene: GroupsScene | undefined,
-  question: PigeonholeQuestion,
-  givens: PigeonholeGivens,
+  drawn: Scene | undefined,
+  question: PigeonholeQuestion | PigeonholeToldQuestion,
+  told: PigeonholeGivens | PigeonholeToldGivens,
 ): Proof {
+  if (isTold(question))
+    return solveTold(question, told as PigeonholeToldGivens, drawn as LineScene | undefined);
+  const scene = drawn as GroupsScene | undefined;
+  const givens = told as PigeonholeGivens;
   if (isSharing(question.ask)) {
     const reads = scene?.groups.map((_, i) => `groups[${i}]`) ?? [];
     return solved({ number: answerOf(question.ask, givens ?? {}, scene) }, reads);
@@ -394,13 +429,18 @@ function solve(
 
 /**
  * pigeonholeSolver finds what one is sure to get from a container, or to find in some box when
- * things are shared out: the questions of PigeonholeQuestion.
+ * things are shared out: the questions of PigeonholeQuestion. Those of PigeonholeToldQuestion are of
+ * promises, numbers, votes and rows that the statement tells.
  */
-export const pigeonholeSolver: Solver<GroupsScene, PigeonholeQuestion, PigeonholeGivens> = {
+export const pigeonholeSolver: Solver<
+  Scene,
+  PigeonholeQuestion | PigeonholeToldQuestion,
+  PigeonholeGivens | PigeonholeToldGivens
+> = {
   name: "pigeonhole",
-  kinds: ["groups"],
-  questions: Object.keys(members),
+  kinds: ["groups", "line"],
+  questions: [...Object.keys(members), ...Object.keys(toldMembers)],
   check,
-  facts: groupsFacts,
+  facts: (scene) => (scene.kind === "line" ? lineFacts(scene) : groupsFacts(scene)),
   solve,
 };

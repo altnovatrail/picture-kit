@@ -134,6 +134,8 @@ import {
   type PiecesScene,
   type PigeonholeGivens,
   type PigeonholeQuestion,
+  type PigeonholeToldGivens,
+  type PigeonholeToldQuestion,
   type PlaceSignsGivens,
   type PlaceSignsQuestion,
   type PlainOrderClue,
@@ -473,7 +475,11 @@ const cover: PiecesQuestion = { ask: "how-many-cover" };
 const none: PiecesGivens = {};
 export const copies: Proof = piecesSolver.solve(domino, cover, none);
 export const spare: PiecesQuestion = { ask: "left-over", flip: true };
-export const laid: PiecesQuestion[] = [{ ask: "most-copies" }, { ask: "which-piece-covers" }];
+export const laid: PiecesQuestion[] = [
+  { ask: "most-copies" },
+  { ask: "which-piece-covers" },
+  { ask: "fewest-hits", want: "free" },
+];
 export const tangram: TangramScene = { kind: "tangram", apart: [{ piece: "square" }] };
 export const floor: TilesScene = {
   kind: "tiles",
@@ -617,6 +623,15 @@ const wanted: Wanted = { thing: { ball: "red" }, count: 2 };
 export const both: Proof = pigeonholeSolver.solve(jar, { ask: "sure-set" }, { want: [wanted] });
 const sharedOut: PigeonholeGivens = { things: 37, boxes: 6 };
 export const inOne: Proof = pigeonholeSolver.solve(undefined, { ask: "sure-in-one" }, sharedOut);
+const held: PigeonholeToldQuestion = { ask: "from-promises", want: "all", which: "most" };
+const promises: PigeonholeToldGivens = {
+  kinds: ["red", "white"],
+  promises: [
+    { among: 8, of: "red" },
+    { among: 12, of: "white" },
+  ],
+};
+export const atMost18: Proof = pigeonholeSolver.solve(undefined, held, promises);
 const after: CalendarQuestion = { ask: "date-after" };
 const week: CalendarGivens = { days: 7 };
 export const date: Proof = calendarSolver.solve(

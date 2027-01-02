@@ -14,6 +14,7 @@ import { calendarSolver } from "./calendar.ts";
 import { chessSolver } from "./chess.ts";
 import { chordsSolver } from "./chords.ts";
 import { circuitSolver } from "./circuit.ts";
+import { claimsSolver } from "./claims.ts";
 import { clockSolver } from "./clock.ts";
 import { codesSolver } from "./codes.ts";
 import { coinsSolver } from "./coins.ts";
@@ -53,6 +54,7 @@ import { mapSolver } from "./map.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
 import { mirrorSolver } from "./mirror.ts";
 import { motionSolver } from "./motion.ts";
+import { neighboursSolver } from "./neighbours.ts";
 import { netSolver } from "./net.ts";
 import { numberlineSolver } from "./numberline.ts";
 import { orderSolver } from "./order.ts";
@@ -198,6 +200,8 @@ export const solvers: readonly Solver[] = [
   workSolver,
   axesSolver,
   mirrorSolver,
+  neighboursSolver,
+  claimsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

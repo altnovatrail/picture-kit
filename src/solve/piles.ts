@@ -11,6 +11,8 @@ import {
 } from "../kinds/piles.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
+import { checkHeaps, type HeapsGivens, heapsEnd } from "./piles-heaps.ts";
+import { checkPlayers, outcomeOf } from "./players.ts";
 import {
   noScene,
   nothing,
@@ -46,6 +48,12 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   but a1, column by column from a, each from the bottom up. A game of
  *   several piles or a bar has too many to list.
  * - `how-many-losing`: how many such positions there are, a number.
+ * - `outcome`: who wins, as `winner` names them, with ", however they play"
+ *   where every play of the game ends so, and else with ", but careless moves
+ *   can change that", a text: "Ama, however they play". It reads any scene, or
+ *   with none a game of heaps parted and joined, told by HeapsGivens. Heaps
+ *   of 5, 6 and 7, two made into three: 15 moves, and the first player wins,
+ *   however they play.
  * - `moves`: how many moves the game lasts, however it is played, a number;
  *   not proved when the players can make it last more or fewer moves.
  * - `losing-number`: which of the heaps the task offers is bad for the player
@@ -63,7 +71,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * task: a translation words "2 from B" and "none" itself.
  */
 export type PilesQuestion =
-  | { ask: "winner" | "move" | "losing" | "how-many-losing" | "moves" }
+  | { ask: "winner" | "outcome" | "move" | "losing" | "how-many-losing" | "moves" }
   | { ask: "losing-number"; not?: true };
 
 /**
@@ -78,6 +86,7 @@ export type PilesGivens = { take: number[]; last?: "wins" | "loses"; heap?: numb
 
 const members = {
   winner: [],
+  outcome: [],
   move: [],
   losing: [],
   "how-many-losing": [],
@@ -107,6 +116,10 @@ function checkTold(givens: Obj, heap: boolean, problems: Problems): void {
   else if (ks.some((k, i) => i > 0 && k <= ks[i - 1]!))
     problems.push("givens.take: list the amounts from the smallest up, each once");
 }
+
+/** nameOf names the player who wins, "first" or "second" where the game gives no names. */
+const nameOf = (players: readonly [string, string] | undefined, first: boolean): string =>
+  (players ?? ["first", "second"])[first ? 0 : 1];
 
 /** heapsOf lists the different heaps a task offers: its number options. */
 const heapsOf = (offered: Offered): number[] => [
@@ -147,6 +160,11 @@ function check(
   }
   if (ask === "move" && !scene && isObj(givens)) {
     checkTold(givens, true, problems);
+    return problems;
+  }
+  if (ask === "outcome" && !scene && isObj(givens)) {
+    checkHeaps(givens, problems);
+    if (givens.players !== undefined) checkPlayers(givens.players, problems);
     return problems;
   }
   noGivens(givens, problems);
@@ -259,12 +277,17 @@ function losingNumber(not: boolean, g: PilesGivens, offered: Offered): Proof {
 function solve(
   scene: PilesScene | undefined,
   question: PilesQuestion,
-  givens: PilesGivens | undefined,
+  givens: PilesGivens | HeapsGivens | undefined,
   offered: Offered = nothing,
 ): Proof {
   if (question.ask === "losing-number")
-    return givens ? losingNumber(question.not === true, givens, offered) : noScene;
-  if (!scene) return question.ask === "move" && givens ? takeFrom(givens) : noScene;
+    return givens ? losingNumber(question.not === true, givens as PilesGivens, offered) : noScene;
+  if (!scene && question.ask === "outcome" && givens) {
+    const g = givens as HeapsGivens;
+    const { wins: first, even, odd } = heapsEnd(g);
+    return solved(outcomeOf(nameOf(g.players, first), !(even && odd)), []);
+  }
+  if (!scene) return question.ask === "move" && givens ? takeFrom(givens as PilesGivens) : noScene;
   const s = scene;
   const reads = facts(s);
   const memo = new Map<string, boolean>();
@@ -272,8 +295,13 @@ function solve(
   switch (question.ask) {
     case "winner": {
       const first = wins(s, start, memo);
-      const name = s.players ? s.players[first ? 0 : 1] : first ? "first" : "second";
-      return solved({ text: name }, s.players ? [...reads, "players"] : reads);
+      return solved({ text: nameOf(s.players, first) }, s.players ? [...reads, "players"] : reads);
+    }
+    case "outcome": {
+      // Who makes the last move, and so who wins, is told by whether the number of moves is even.
+      const settled = new Set(lengthsOf(s, start).map((k) => k % 2)).size === 1;
+      const value = outcomeOf(nameOf(s.players, wins(s, start, memo)), settled);
+      return solved(value, s.players ? [...reads, "players"] : reads);
     }
     case "move": {
       const winning = movesOf(s, start).filter((m) => !wins(s, m.to, memo));
@@ -308,13 +336,14 @@ function solve(
 
 /**
  * pilesSolver answers the questions of PilesQuestion about a game of two
- * players, drawn or told by PilesGivens.
+ * players, drawn or told by PilesGivens or HeapsGivens.
  */
-export const pilesSolver: Solver<PilesScene, PilesQuestion, PilesGivens | undefined> = {
-  name: "piles",
-  kinds: ["piles"],
-  questions: Object.keys(members),
-  check,
-  facts,
-  solve,
-};
+export const pilesSolver: Solver<PilesScene, PilesQuestion, PilesGivens | HeapsGivens | undefined> =
+  {
+    name: "piles",
+    kinds: ["piles"],
+    questions: Object.keys(members),
+    check,
+    facts,
+    solve,
+  };

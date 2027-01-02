@@ -122,6 +122,7 @@ test("an option of no known shape, or a wrong value, is refused with its path", 
     'options[0].thing: "fruit.nothing" is not an object of the list',
   ]);
   assert.deepEqual(problems({ text: "" }), ["options[0].text: must be a text"]);
+  assert.deepEqual(problems({ text: "x".repeat(61) }), ["options[0].text: at most 60 characters"]);
   assert.deepEqual(problems({ letter: "b" }), [
     'options[0].letter: must be a capital letter, as "B"',
   ]);
@@ -134,6 +135,7 @@ test("an option of no known shape, or a wrong value, is refused with its path", 
     { number: 5 },
     { thing: "fruit.pear" },
     { text: "Ann" },
+    { text: "x".repeat(60) },
     { letter: "B" },
     { truth: false },
     { undecided: true },
@@ -254,6 +256,10 @@ test("a task with no scene reaches its solver, which refuses a question that rea
           "ring-pair",
           "meet-places",
           "hands-at",
+          "from-promises",
+          "most-apart",
+          "sure-votes",
+          "pieces-of-row",
         ].includes(ask);
       if (!told) assert.ok(alone, `${solver.name} ${ask}`);
     }
