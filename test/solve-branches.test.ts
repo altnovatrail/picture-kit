@@ -298,3 +298,125 @@ test("a tree asks who can share a number, with nothing left", () => {
     { text: "Shared by 3?" },
   );
 });
+
+/** A fork in two, the left one again in three, the right one in two. */
+const ways = (left: (string | undefined)[] = [], right: (string | undefined)[] = []) => {
+  const end = (label: string, branch: string | undefined) => ({
+    label,
+    ...(branch === undefined ? {} : { branch }),
+  });
+  return {
+    kind: "branches",
+    root: {
+      label: "Start",
+      children: [
+        { label: "Left", children: ["A", "B", "C"].map((l, i) => end(l, left[i])) },
+        { label: "Right", children: ["C", "D"].map((l, i) => end(l, right[i])) },
+      ],
+    },
+  };
+};
+const chance = (of: string) => ({ ask: "chance-at", of });
+
+test("chance-at adds the chances of every end with the label", () => {
+  const proof = prove("branches", ways(), chance("C"));
+  assert.deepEqual(proof.proved && proof.answer, { text: "5/12" });
+  assert.deepEqual(proof.reads, branchesSolver.facts(ways() as never));
+  assert.deepEqual(answer(ways(), chance("A")), { text: "1/6" });
+  assert.deepEqual(answer(ways(), chance("D")), { text: "1/4" });
+  // 1/2 of 1/5 and 1/2 of 3/4; a label need not be in lowest terms.
+  const said = ways(["1/2", "3/10", "2/10"], ["3/4", "1/4"]);
+  assert.deepEqual(answer(said, chance("C")), { text: "19/40" });
+  assert.deepEqual(answer(said, chance("B")), { text: "3/20" });
+  const sure = {
+    kind: "branches",
+    root: { label: "Start", children: [{ label: "A" }, { label: "A" }] },
+  };
+  assert.deepEqual(answer(sure, chance("A")), { text: "1" });
+  const task = {
+    solver: "branches",
+    scene: ways(),
+    question: chance("C"),
+    options: texts("1/3", "2/5", "5/12", "1/2", "7/12"),
+    key: 2,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("the chances of all ends make one whole, as often as walking every way says", () => {
+  let seed = 3;
+  const next = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * n);
+  };
+  type Node = { label: string; children?: Node[] };
+  const grow = (deep: number): Node =>
+    deep === 0 || next(4) === 0
+      ? { label: "ABC"[next(3)]! }
+      : { label: "fork", children: Array.from({ length: 2 + next(2) }, () => grow(deep - 1)) };
+  for (let k = 0; k < 60; k++) {
+    const root = { label: "fork", children: [grow(2), grow(1)] };
+    // 216 walkers part evenly at every fork, in two or in three on three levels.
+    const at = new Map<string, number>();
+    const walk = (node: Node, walkers: number) => {
+      if (node.children) for (const c of node.children) walk(c, walkers / node.children.length);
+      else at.set(node.label, (at.get(node.label) ?? 0) + walkers);
+    };
+    walk(root, 216);
+    for (const [label, walkers] of at) {
+      const { text } = answer({ kind: "branches", grow: "right", root }, chance(label)) as {
+        text: string;
+      };
+      const [top, bottom = 1] = text.split("/").map(Number);
+      assert.equal(top! * 216, walkers * bottom, `${label} ${JSON.stringify(root)}`);
+    }
+  }
+});
+
+test("chance-at refuses a tree that does not say how often each line is taken", () => {
+  const said = (left: (string | undefined)[]) => refused(ways(left), chance("C"));
+  const how = (i: number) =>
+    `root.children[0].children[${i}].branch: must be how often the line is taken, as "1/3", on every line of the fork or on none`;
+  assert.deepEqual(said(["1/3", "1/3", undefined]), [how(2)]);
+  assert.deepEqual(said(["yes", "1/3", "0/3"]), [how(0), how(2)]);
+  assert.deepEqual(said(["1/3", "1/3", "1/4"]), [
+    "root.children[0].children: the lines are taken 11/12 of the times in all; make them add up to 1",
+  ]);
+  assert.deepEqual(refused(ways(), chance("E")), ["question.of: no end has the label E"]);
+  assert.deepEqual(refused(ways(), chance("Left")), [
+    "root.children[0].label: a way goes on from here; only an end may have the label asked",
+    "question.of: no end has the label Left",
+  ]);
+  assert.deepEqual(refused(ways(), { ask: "chance-at" }), ["question.of: must be a text"]);
+  assert.deepEqual(refused(ways(), chance("C"), { tests }), [
+    "givens.tests: not a member of the givens of this solver, which takes none",
+  ]);
+  assert.deepEqual(refused(undefined, chance("C")), [
+    "scene: chance-at reads a tree of chances, a scene of branches, and the task has none",
+  ]);
+  const tree = (children: object[], more: object = {}) => ({
+    kind: "branches",
+    ...more,
+    root: { label: "Start", children },
+  });
+  assert.deepEqual(refused(tree([{ label: "A" }]), chance("A")), [
+    "root.children: a fork of a tree of chances has two lines or more",
+  ]);
+  assert.deepEqual(refused(tree([{ label: "A" }, { ask: true }]), chance("A")), [
+    "root.children[1].ask: chance-at reads every node; show what stands there",
+  ]);
+  assert.ok(
+    refused(
+      {
+        kind: "branches",
+        bracket: true,
+        root: { label: "A", children: [{ label: "A" }, { label: "B" }] },
+      },
+      chance("B"),
+    ).includes("bracket: a tree of chances is no bracket"),
+  );
+  assert.deepEqual(
+    refused(ways(), chance("C"), undefined, { options: texts("5/12", "1/2", "2/4") }),
+    ["options[2]: 2/4 is the same part as options[1], 1/2"],
+  );
+});

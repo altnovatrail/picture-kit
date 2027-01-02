@@ -435,7 +435,7 @@ test("a question that the scene does not fit is refused, saying why", () => {
       square,
       { ask: "walk" },
       [
-        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, which-one-stroke, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total, can-be-degrees, shortest-cover",
+        "question.ask: must be one of degree, count-edges, odd-nodes, one-stroke, stroke-ends, which-one-stroke, can-start, fewest-strokes, fewest-colours, forced-colour, can-close, fewest-watchers, shortest, count-shortest, count-paths, reach-count, all-reach, least-network, marked-total, can-be-degrees, shortest-cover, visit-all, trips, home-again, fewest-calls, repaint, two-sides",
       ],
     ],
     [square, { ask: "degree", of: "Z" }, ["question.of: no node has the id or the name Z"]],

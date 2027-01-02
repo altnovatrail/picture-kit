@@ -372,3 +372,161 @@ test("a task with no scene is refused, and the facts are every card, line and bo
     "scene: chosen[0] is a fact the solver did not read; the task does not need it",
   ]);
 });
+
+// --- groups, and the places of a card's own ---------------------------------------------------
+
+const clubs = {
+  kind: "pairs",
+  left: [{ label: "Ama" }, { label: "Ben" }, { label: "Kim" }, { label: "Leo" }],
+  right: [
+    { label: "chess" },
+    { label: "choir" },
+    { label: "drums" },
+    { label: "chalk" },
+    { label: "maps" },
+  ],
+  links: [
+    [0, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+    [2, 0],
+    [2, 2],
+    [3, 3],
+    [3, 4],
+  ],
+};
+
+/** Two columns of so many cards, every line drawn. */
+const full = (left: number, right = left) => ({
+  kind: "pairs",
+  left: Array.from({ length: left }, (_, i) => ({ label: `L${i}` })),
+  right: Array.from({ length: right }, (_, i) => ({ label: `R${i}` })),
+  links: Array.from({ length: left }, (_, l) => l).flatMap((l) =>
+    Array.from({ length: right }, (_, r) => [l, r]),
+  ),
+});
+
+test("fewest-groups parts the cards that one card of the left is joined to", () => {
+  const question = { ask: "fewest-groups" };
+  const proof = prove("pairs", clubs, question);
+  assert.deepEqual(proof.proved && proof.answer, { number: 3 });
+  assert.deepEqual(unread(pairsSolver.facts(clubs as unknown as PairsScene), proof.reads), []);
+  const task = { solver: "pairs", scene: clubs, question, options: numbers(1, 2, 3, 4, 5), key: 2 };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+  assert.deepEqual(answer({ ...clubs, links: [[0, 0]] }, question), { number: 1 });
+  assert.deepEqual(answer(full(1, 6), question), { number: 6 });
+});
+
+test("fewest-groups agrees with trying every way to part the cards", () => {
+  const next = random(8);
+  for (let k = 0; k < 120; k++) {
+    const s = randomScene(next, false);
+    const p = pairsOf(s);
+    const apart = (groups: readonly number[]) =>
+      p.links.every((a) =>
+        p.links.every((b) => a.l !== b.l || a.r === b.r || groups[a.r] !== groups[b.r]),
+      );
+    let ways: number[][] = [[]];
+    for (let r = 0; r < p.right; r++)
+      ways = ways.flatMap((w) =>
+        Array.from({ length: Math.max(-1, ...w) + 2 }, (_, g) => [...w, g]),
+      );
+    const least = Math.min(...ways.filter(apart).map((w) => Math.max(...w) + 1));
+    assert.deepEqual(answer(s, { ask: "fewest-groups" }), { number: least }, JSON.stringify(s));
+  }
+});
+
+test("count-pairings counts those with so many at their own place, and those with no swap", () => {
+  const count = (scene: unknown, more: object) => answer(scene, { ask: "count-pairings", ...more });
+  assert.deepEqual(count(full(6), { own: 3 }), { number: 40 });
+  assert.deepEqual(count(full(5), { own: 0, swaps: false }), { number: 24 });
+  assert.deepEqual(count(full(6), { own: 0, swaps: false }), { number: 160 });
+  // All but one at their own place leave the last no other.
+  assert.deepEqual(count(full(4), { own: 3 }), { number: 0 });
+  assert.deepEqual(count(full(4), { own: 4 }), { number: 1 });
+  assert.deepEqual(count(full(4), { swaps: true }), { number: 24 });
+  // Own places left out of the lines say nobody takes their own.
+  const others = (n: number) => {
+    const s = full(n);
+    return { ...s, links: s.links.filter(([l, r]) => l !== r) };
+  };
+  assert.deepEqual(count(others(5), { swaps: false }), { number: 24 });
+  const task = {
+    solver: "pairs",
+    scene: others(5),
+    question: { ask: "count-pairings", swaps: false },
+    options: numbers(12, 20, 24, 44, 120),
+    key: 2,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("own places and swaps agree with every order of the cards", () => {
+  const next = random(13);
+  let tried = 0;
+  for (let k = 0; k < 200; k++) {
+    const s = randomScene(next, false);
+    const n = s.left.length;
+    if (s.right.length !== n) continue;
+    tried++;
+    let orders: number[][] = [[]];
+    for (let l = 0; l < n; l++)
+      orders = orders.flatMap((o) =>
+        pairsOf(s).links.flatMap((k) => (k.l === l && !o.includes(k.r) ? [[...o, k.r]] : [])),
+      );
+    for (let own = 0; own <= n; own++) {
+      const mine = orders.filter((o) => o.filter((r, l) => r === l).length === own);
+      const noSwap = mine.filter((o) => !o.some((r, l) => r !== l && o[r] === l));
+      const question = { ask: "count-pairings", own };
+      assert.deepEqual(answer(s, question), { number: mine.length });
+      assert.deepEqual(answer(s, { ...question, swaps: false }), { number: noSwap.length });
+    }
+  }
+  assert.ok(tried > 20);
+});
+
+test("groups and own places refuse what they do not read", () => {
+  const groups = { ask: "fewest-groups" };
+  const cases: [unknown, unknown, string[]][] = [
+    [
+      { ...clubs, links: clubs.links.map(([l, r], i) => [l, r, (i % 2) + 1]) },
+      groups,
+      ["links: fewest-groups reads lines with no rank; leave the choices out"],
+    ],
+    [
+      { ...clubs, chosen: [[0, 0]] },
+      groups,
+      ["chosen: fewest-groups reads the lines alone; leave the bold pairs out"],
+    ],
+    [
+      gallery[1],
+      groups,
+      ["links: fewest-groups reads the lines of the pairs allowed, and the scene draws none"],
+    ],
+    [
+      clubs,
+      { ...groups, keep: true },
+      [
+        "question.keep: not a member of a question fewest-groups",
+        "question.keep: keeps the bold pairs already made, and the scene draws none",
+      ],
+    ],
+    [
+      full(3, 4),
+      { ask: "count-pairings", own: 1, swaps: false },
+      ["own", "swaps"].map(
+        (m) =>
+          `question.${m}: a card has its own place in the other column, and the columns hold 3 and 4`,
+      ),
+    ],
+    [
+      full(4),
+      { ask: "count-pairings", own: 5 },
+      ["question.own: no more than 4 cards can take their own"],
+    ],
+    [full(4), { ask: "count-pairings", own: 7 }, ["question.own: must be from 0 to 6"]],
+  ];
+  for (const [scene, question, problems] of cases)
+    assert.deepEqual(refused(scene, question), problems, JSON.stringify(question));
+});

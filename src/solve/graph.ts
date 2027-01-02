@@ -1,9 +1,36 @@
 import { type GraphScene, nodeNames } from "../kinds/graph.ts";
 import { layout } from "../kinds/graph-parts.ts";
-import { list, oneOf, type Problems } from "../read.ts";
+import { isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, colorNames, colors, isColor } from "../style.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
-import { checkTold, type GraphGivens, isToldAsk, solveTold } from "./graph-told.ts";
+import { lineFacts } from "./gaps.ts";
+import { type AgainGivens, type AgainQuestion, checkAgain, solveAgain } from "./graph-again.ts";
+import { type CallsGivens, type CallsQuestion, checkNews, solveNews } from "./graph-calls.ts";
+import {
+  joined,
+  type Net,
+  type NodeRef,
+  neighbours,
+  netOf,
+  nodeOf,
+  nodeRef,
+  parts,
+  readsOf,
+} from "./graph-net.ts";
+import { checkRepaint, type RepaintQuestion, solveRepaint } from "./graph-repaint.ts";
+import { joinedBy, type RuleGivens, ruledNumbers } from "./graph-rule.ts";
+import { checkSides, type SidesGivens, type SidesQuestion, solveSides } from "./graph-sides.ts";
+import { checkTold, type DegreeGivens, isToldAsk, solveTold } from "./graph-told.ts";
+import {
+  checkTrips,
+  checkWalk,
+  solveTrips,
+  solveWalk,
+  type TripsQuestion,
+  type WalkQuestion,
+  type WalkScene,
+} from "./graph-walks.ts";
+import { fewestGroups } from "./masks.ts";
 import {
   noScene,
   nothing,
@@ -15,6 +42,7 @@ import {
   type Value,
 } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
+import { ringFacts } from "./ring.ts";
 
 /**
  * The questions about points and lines: a graph's nodes and edges, or, with no
@@ -73,7 +101,10 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  * - `fewest-strokes`: the fewest strokes that draw every edge once, a
  *   number.
  * - `fewest-colours`: the fewest colours for the nodes so that no edge joins
- *   two of one colour, a number; every node is drawn white.
+ *   two of one colour, a number; every node is drawn white. With no scene, the
+ *   fewest groups for 2 to 30 numbers so that no two that a rule joins are in
+ *   one group; the givens are those of visit-all with no scene: 2 to 12 with
+ *   {"divides": true} make 3.
  * - `forced-colour`: the colour the white node `of` must take when the other
  *   white nodes are coloured too, no edge joining two of one colour, with the
  *   colours of `colours`, or those the nodes show; a text, the colour's word,
@@ -107,7 +138,75 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  * - `marked-total`: the total length of the highlighted edges, or how many
  *   they are when no edge carries a length, a number.
  *
- * The fewest colours and the forced colour are found by trying colourings,
+ * Of walks along the lines both ways that come to no point twice, with no arrows, no lengths
+ * and no highlight:
+ *
+ * - `visit-all`: walks over the points, or over numbers of which a rule joins two. `want` says
+ *   what is asked. "can": whether one walk comes to every point, a truth. "most": the most points
+ *   one walk comes to, a number. Both take `from` and `to`, the points it starts and ends at, or
+ *   `closed` true, its last point joined to its first, three points or more. "ends": the two ends
+ *   of every walk over all the points, a text, their names in the order of the scene, or the
+ *   smaller number first, joined by "and", as "4 and 6"; or with `from` its other end, a text,
+ *   "6". "at": the number at the "?" of a row or a ring, a number. It reads one of three. A graph
+ *   of 4 to 16 points, with no givens, for every want but at. Cards, for every want but at: a line
+ *   of style row, 4 to 12 cards of different whole numbers from 1 to 10 000, no "?", with the given
+ *   `rule` alone. Numbers of the givens: `from` and `to`, every whole number from the one to the
+ *   other, or `numbers`, 4 to 18 different ones from 1 to 10 000, and `rule`: with no scene, or,
+ *   for at, with the places they lie on, as many as the numbers — a line of style row, or a ring,
+ *   a scene of round, whose last place lies beside its first —, one or more with a number card,
+ *   one "?", the others empty. `rule` is one of {"sum": "square"}, {"sum": "prime"}, {"sum":
+ *   [10, 20]}, two numbers whose sum is so, {"differ": [3, 5]}, two whose difference is one of
+ *   these, and {"divides": true}, two of which one goes into the other; a list holds 1 to 12. With
+ *   numbers from and to of the question are numbers of them. Refused: a rule that joins no two;
+ *   labels, gaps, lengths, a total, jumps or an unseen middle of the row; anything but places,
+ *   their things and their numbers in a ring; names of nodes left out where ends are asked. Not
+ *   proved: ends and at where walks differ, and most where no walk leads from from to to, or none
+ *   closes. 2 to 8 with differ 3 or 5 have the ends "4 and 6".
+ * - `trips`: how many trips go along `roads` edges, 2 or 3, one after another and come to no point
+ *   twice, a number; a trip and the same trip back count once. Refused: two edges between one pair.
+ *
+ * Of a move, each arrow the way one goes from a place:
+ *
+ * - `home-again`: everybody, one at each place, makes the same move again and again. The scene: 3
+ *   to 16 points, every edge an arrow, one at the most out of each point and one into it, and out of
+ *   a point as many as into it, so that one with none stays; no lengths, no highlight. With no scene,
+ *   the given `goes`: for the places 1 to n in turn, 3 to 30 of them, the place each goes to, every
+ *   place once, [2, 3, 1]. `want` says what is asked: "all", after how many moves all are home at
+ *   once for the first time, a number; "home", how many are at home after `steps` moves, 1 to
+ *   10 000, a number; "after", where the one who starts at `of` is after `steps` moves, the name of
+ *   the point, a text, or with goes a number; and "longest", of a scene alone, where 1 to 7 arrows
+ *   are missing: the most that all can be when they are drawn in, one out of each point and one
+ *   into it, a point led to itself too, a number. Rings of 3 and of 5: all 15, home after 100
+ *   moves 5. Refused: a move in which nobody goes anywhere.
+ *
+ * Of news, colours and two kinds:
+ *
+ * - `fewest-calls`: each point has its own news, and a call along an edge, or a call with an arrow,
+ *   a letter, brings all that the one knows to the other, a call both ways and a letter one way: the
+ *   fewest calls until every point knows all, a number. The scene: 3 to 7 points, at most 10 edges,
+ *   no lengths, no highlight. With no scene, the givens `people`, 3 to 6, any two of whom can call
+ *   each other, and `letters` true where they write instead. With `at-once` true, the fewest rounds,
+ *   in each of which calls of different people are made at the same time. With `know` true, and the
+ *   given `calls`, 1 to 30 pairs in order, who calls and who is called, each a point, or a number of
+ *   1 to people: how many know all at the end, a number; not beside at-once. Refused: edges along
+ *   which the news cannot come to all, and a call along no edge. 4 people: 4; 6 people: 8.
+ * - `repaint`: circles of two colours. A move paints one circle in the other colour, one of whose
+ *   neighbours more than half have that other colour, or with `to` "fewer" ("more" when left out)
+ *   more than half have its own. `want` "returns": whether moves can lead back to the colours
+ *   shown, a truth; "most": the most moves there can be one after another, a number. No givens. The
+ *   scene: 3 to 12 circles of two colours, both shown, a circle with no colour white. Refused:
+ *   arrows, lengths, a highlight, two edges between one pair, dots and things, colours from which
+ *   there is no move.
+ * - `two-sides`: two kinds, as children and books: each of the first is joined to `each`[0]
+ *   different ones of the second, and each of the second to `each`[1] of the first. It reads no
+ *   scene, and refuses one. Givens: `each`, two numbers from 1 to 100, and one or two of `first`
+ *   and `second`, how many there are of each kind, 1 to 1000, `all`, [least, most] of both together,
+ *   2 to 10 000, and `more`, how many more the second are than the first, 1 to 1000. `want`: "first",
+ *   "second", "all" or "lines", a number; refused where the givens tell it. Not proved where no
+ *   numbers fit, or several. each [5, 3] and all [21, 29]: second 15, lines 45.
+ *
+ * The walks are found over every set of points, at most 2^18, each with the points a walk over it
+ * may end at; the states of calls in the order of the fewest calls they may need. The fewest colours and the forced colour are found by trying colourings,
  * node by node, up to 1 000 000 tries; the routes that never come to a node
  * twice by trying them all, up to 1 000 000 steps; the watchers by trying
  * every set of nodes, at most 2^16. A search that stops short has no proof.
@@ -134,10 +233,16 @@ export type GraphQuestion =
   | { ask: "shortest" | "count-shortest" | "count-paths"; from: NodeRef; to: NodeRef }
   | { ask: "reach-count"; from: NodeRef }
   | { ask: "can-be-degrees"; not?: boolean }
-  | { ask: "shortest-cover"; ends?: "same" | "any"; from?: NodeRef };
+  | { ask: "shortest-cover"; ends?: "same" | "any"; from?: NodeRef }
+  | WalkQuestion
+  | TripsQuestion
+  | AgainQuestion
+  | CallsQuestion
+  | RepaintQuestion
+  | SidesQuestion;
 
-/** A node's id, the name it shows, or its index among the nodes. */
-type NodeRef = string | number;
+/** What the statement tells: each question with givens takes those of one of these, as GraphQuestion says. */
+export type GraphGivens = DegreeGivens | RuleGivens | AgainGivens | CallsGivens | SidesGivens;
 
 const members = {
   degree: ["of"],
@@ -161,6 +266,12 @@ const members = {
   "marked-total": [],
   "can-be-degrees": ["not"],
   "shortest-cover": ["ends", "from"],
+  "visit-all": ["want", "from", "to", "closed"],
+  trips: ["roads"],
+  "home-again": ["want", "steps", "of"],
+  "fewest-calls": ["at-once", "know"],
+  repaint: ["want", "to"],
+  "two-sides": ["want"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -170,7 +281,7 @@ type Ask = keyof typeof members;
  * whether the nodes must show no colour.
  */
 const reading: Record<
-  Exclude<Ask, "can-be-degrees">,
+  Exclude<Ask, "can-be-degrees" | "two-sides">,
   {
     lengths?: true;
     arrows: "follow" | "refuse" | "any";
@@ -199,8 +310,28 @@ const reading: Record<
   "least-network": { arrows: "refuse", lengths: true },
   "marked-total": { arrows: "any", lengths: true, marked: true },
   "shortest-cover": { arrows: "refuse", lengths: true },
+  "visit-all": { arrows: "refuse" },
+  trips: { arrows: "refuse" },
+  "home-again": { arrows: "follow" },
+  "fewest-calls": { arrows: "follow" },
+  repaint: { arrows: "refuse" },
 };
 type SceneAsk = keyof typeof reading;
+
+/** The asks that files of their own check, once checkScene has read the edges. */
+const apart = {
+  "visit-all": checkWalk,
+  trips: checkTrips,
+  "home-again": checkAgain,
+  "fewest-calls": checkNews,
+  repaint: checkRepaint,
+  "two-sides": checkSides,
+} as const;
+
+/** The asks that may read a scene with no edges. */
+const edgeless: readonly Ask[] = ["reach-count", "all-reach", "home-again"];
+/** The fewest and the most numbers that fewest-colours reads with no scene. */
+const numbersTold = { least: 2, most: 30 };
 
 /** The most tries of a colouring, and the most steps of the routes that never come back. */
 const bound = 1_000_000;
@@ -208,30 +339,6 @@ const bound = 1_000_000;
 const oddMost = 10;
 
 // --- the check --------------------------------------------------------------------------------
-
-function nodeRef(
-  ref: unknown,
-  scene: GraphScene,
-  path: string,
-  problems: Problems,
-): number | undefined {
-  const names = nodeNames(scene);
-  if (typeof ref === "number" && Number.isInteger(ref)) {
-    if (ref >= 0 && ref < scene.nodes.length) return ref;
-    problems.push(`${path}: there is no nodes[${ref}]`);
-    return undefined;
-  }
-  if (typeof ref === "string") {
-    const byId = scene.nodes.findIndex((nd) => nd.id === ref);
-    if (byId >= 0) return byId;
-    const byName = names.indexOf(ref);
-    if (byName >= 0) return byName;
-    problems.push(`${path}: no node has the id or the name ${ref}`);
-    return undefined;
-  }
-  problems.push(`${path}: must be a node's id, its name or its index`);
-  return undefined;
-}
 
 function checkLengths(ask: SceneAsk, scene: GraphScene, problems: Problems): void {
   const edges = scene.edges ?? [];
@@ -254,7 +361,7 @@ function checkLengths(ask: SceneAsk, scene: GraphScene, problems: Problems): voi
 function checkScene(ask: SceneAsk, scene: GraphScene, problems: Problems): void {
   const r = reading[ask];
   const edges = scene.edges ?? [];
-  if (edges.length === 0 && ask !== "reach-count" && ask !== "all-reach")
+  if (edges.length === 0 && !edgeless.includes(ask))
     problems.push(`edges: ${ask} reads edges, and the scene has none`);
   if (r.arrows === "refuse")
     edges.forEach((e, i) => {
@@ -314,9 +421,6 @@ function checkColours(
       "question.colours: the nodes show fewer than two colours; name the colours to use",
     );
 }
-
-/** joined tells whether the edges join every node to every other. */
-const joined = (net: Net): boolean => new Set(parts(net)).size === 1;
 
 /** oneStroke tells whether one stroke draws every edge of a figure in one piece. */
 const oneStroke = (net: Net): boolean => degrees(net).filter((k) => k % 2 === 1).length <= 2;
@@ -399,13 +503,43 @@ function checkCover(q: Record<string, unknown>, scene: GraphScene, problems: Pro
 function check(
   question: unknown,
   givens: unknown,
-  scene: GraphScene | undefined,
+  scene: WalkScene | undefined,
   offered: Offered = nothing,
 ): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "visit-all" && scene?.kind !== "graph") {
+    checkWalk(q, givens, scene, problems);
+    return problems;
+  }
+  if (scene && scene.kind !== "graph") {
+    problems.push(`scene.kind: ${ask} reads a scene of a graph, not of ${scene.kind}`);
+    return problems;
+  }
+  if (ask in apart) {
+    if (scene && ask !== "two-sides") checkScene(ask as SceneAsk, scene, problems);
+    if (problems.length === 0) apart[ask as keyof typeof apart](q, givens, scene, problems);
+    return problems;
+  }
+  if (ask === "fewest-colours" && !scene) {
+    if (!isObj(givens))
+      problems.push(
+        'givens: fewest-colours with no scene needs numbers and the rule that joins them, as {"from": 2, "to": 12, "rule": {"divides": true}}',
+      );
+    else {
+      only(
+        givens,
+        ["from", "to", "numbers", "rule"],
+        "givens",
+        problems,
+        "the givens of fewest-colours",
+      );
+      ruledNumbers(givens, undefined, numbersTold.least, numbersTold.most, problems);
+    }
+    return problems;
+  }
   if (ask === "can-be-degrees" || (ask === "count-edges" && !scene)) {
     if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
     checkTold(ask, q, givens, offered, problems);
@@ -416,7 +550,7 @@ function check(
     sceneless(ask, "a scene of a graph", problems);
     return problems;
   }
-  checkScene(ask, scene, problems);
+  checkScene(ask as SceneAsk, scene, problems);
   if (ask === "stroke-ends" && scene.labels === false)
     problems.push("labels: stroke-ends answers with the names of nodes; draw them");
   if (ask === "which-one-stroke") checkFigures(q.can, scene, offered, problems);
@@ -439,25 +573,6 @@ function check(
 
 // --- the graph as numbers ---------------------------------------------------------------------
 
-/** A graph read off a scene: its nodes by index, and each edge's ends, length and arrow. */
-type Net = {
-  size: number;
-  edges: { a: number; b: number; length: number; oneWay: boolean }[];
-};
-
-function netOf(scene: GraphScene): Net {
-  const at = new Map(scene.nodes.map((nd, i) => [nd.id, i]));
-  return {
-    size: scene.nodes.length,
-    edges: (scene.edges ?? []).map((e) => ({
-      a: at.get(e.from)!,
-      b: at.get(e.to)!,
-      length: e.label === undefined ? 1 : Number(e.label),
-      oneWay: e.arrow === true,
-    })),
-  };
-}
-
 function degrees(net: Net): number[] {
   const d = Array.from({ length: net.size }, () => 0);
   for (const e of net.edges) {
@@ -469,17 +584,6 @@ function degrees(net: Net): number[] {
 
 /** oddNodes are the nodes an odd number of edges meet. */
 const oddNodes = (net: Net): number[] => degrees(net).flatMap((k, i) => (k % 2 === 1 ? [i] : []));
-
-/** parts are the pieces the edges join the nodes into, each node's piece by number. */
-function parts(net: Net): number[] {
-  const piece = Array.from({ length: net.size }, (_, i) => i);
-  const find = (i: number): number => {
-    if (piece[i] !== i) piece[i] = find(piece[i]!);
-    return piece[i]!;
-  };
-  for (const e of net.edges) piece[find(e.a)] = find(e.b);
-  return piece.map((_, i) => find(i));
-}
 
 /** ways lists, from each node, the edges a route may take: to which node, how long, by which edge. */
 function ways(net: Net): { to: number; length: number; edge: number }[][] {
@@ -553,16 +657,6 @@ function countPaths(net: Net, from: number, to: number): number | undefined {
     return total;
   };
   return go(from);
-}
-
-/** neighbours lists, for each node, the nodes an edge joins it to. */
-function neighbours(net: Net): Set<number>[] {
-  const out = Array.from({ length: net.size }, () => new Set<number>());
-  for (const e of net.edges) {
-    out[e.a]!.add(e.b);
-    out[e.b]!.add(e.a);
-  }
-  return out;
 }
 
 /**
@@ -698,12 +792,6 @@ function shortestCover(net: Net, ends: "same" | "any", from: number | undefined)
 
 // --- the answers ------------------------------------------------------------------------------
 
-function nodeOf(scene: GraphScene, ref: NodeRef): number {
-  if (typeof ref === "number") return ref;
-  const byId = scene.nodes.findIndex((nd) => nd.id === ref);
-  return byId >= 0 ? byId : nodeNames(scene).indexOf(ref);
-}
-
 function solveStroke(scene: GraphScene, net: Net, question: GraphQuestion, reads: string[]): Proof {
   const d = degrees(net);
   const odd = d.flatMap((k, i) => (k % 2 === 1 ? [i] : []));
@@ -780,23 +868,49 @@ function solveRoute(scene: GraphScene, net: Net, question: GraphQuestion, reads:
   return solved({ number: count[to]! }, reads);
 }
 
+/** solveColoursTold finds the fewest groups for numbers a rule joins. */
+function solveColoursTold(givens: RuleGivens): Proof {
+  const { least, most } = numbersTold;
+  const numbers = ruledNumbers(givens as Obj, undefined, least, most, []);
+  const groups = fewestGroups(joinedBy(numbers, givens.rule!), bound);
+  if (groups === undefined) return unsolved(`the search stops at ${bound} tries`, []);
+  return solved({ number: groups }, []);
+}
+
 function solve(
-  scene: GraphScene | undefined,
+  scene: WalkScene | undefined,
   question: GraphQuestion,
   givens: GraphGivens = {},
   offered: Offered = nothing,
 ): Proof {
-  if (!scene)
+  if (question.ask === "visit-all") return solveWalk(question, givens as RuleGivens, scene);
+  if (question.ask === "two-sides") return solveSides(question, givens as SidesGivens);
+  const drawn = scene?.kind === "graph" ? scene : undefined;
+  if (question.ask === "home-again") return solveAgain(question, givens as AgainGivens, drawn);
+  if (question.ask === "fewest-calls") return solveNews(question, givens as CallsGivens, drawn);
+  if (!drawn) {
+    if (question.ask === "fewest-colours") return solveColoursTold(givens as RuleGivens);
     return isToldAsk(question.ask)
-      ? solveTold(question.ask, "not" in question && question.not === true, givens, offered)
+      ? solveTold(
+          question.ask,
+          "not" in question && question.not === true,
+          givens as DegreeGivens,
+          offered,
+        )
       : noScene;
+  }
+  return solveDrawn(drawn, question, offered);
+}
+
+/** solveDrawn answers a question about the graph drawn. */
+function solveDrawn(scene: GraphScene, question: GraphQuestion, offered: Offered): Proof {
   const net = netOf(scene);
-  const reads = [
-    ...scene.nodes.map((_, i) => `nodes[${i}]`),
-    ...(scene.edges ?? []).map((_, i) => `edges[${i}]`),
-    ...(scene.highlight ? ["highlight"] : []),
-  ];
+  const reads = readsOf(scene);
   switch (question.ask) {
+    case "trips":
+      return solveTrips(question, scene);
+    case "repaint":
+      return solveRepaint(question, scene);
     case "degree":
       return solved({ number: degrees(net)[nodeOf(scene, question.of)]! }, reads);
     case "count-edges":
@@ -841,19 +955,16 @@ function solve(
   }
 }
 
-/** The facts of a graph are every node, every edge and the highlight. */
-function facts(scene: GraphScene): string[] {
-  return [
-    ...scene.nodes.map((_, i) => `nodes[${i}]`),
-    ...(scene.edges ?? []).map((_, i) => `edges[${i}]`),
-    ...(scene.highlight ? ["highlight"] : []),
-  ];
+/** The facts of a graph are every node, every edge and the highlight; of a row or a ring its places. */
+function facts(scene: WalkScene): string[] {
+  if (scene.kind === "graph") return readsOf(scene);
+  return scene.kind === "line" ? lineFacts(scene) : ringFacts(scene);
 }
 
 /** graphSolver answers the questions of GraphQuestion about points and lines, drawn or told. */
-export const graphSolver: Solver<GraphScene, GraphQuestion, GraphGivens> = {
+export const graphSolver: Solver<WalkScene, GraphQuestion, GraphGivens> = {
   name: "graph",
-  kinds: ["graph"],
+  kinds: ["graph", "line", "round"],
   questions: Object.keys(members),
   check,
   facts,

@@ -34,7 +34,15 @@ test("a ring where two kinds take turns holds twice the count of one kind, read 
     answer: { number: 14 },
     reads: [],
   });
-  assert.deepEqual(paritySolver.questions, ["ring-size", "can-it-be", "can-flip", "fewest-flips"]);
+  assert.deepEqual(paritySolver.questions, [
+    "ring-size",
+    "can-it-be",
+    "can-flip",
+    "fewest-flips",
+    "can-come",
+    "side-by-side",
+    "sums-can-be",
+  ]);
 });
 
 test("the topic's plates round a table prove their key under every order of the options", () => {
@@ -50,7 +58,7 @@ test("the topic's plates round a table prove their key under every order of the 
 
 test("a scene, a wrong question and wrong givens are refused with their paths", () => {
   assert.deepEqual(refused({ kind: "necklace", necklaces: [] }, { ask: "ring-size" }), [
-    "scene.kind: the solver parity reads line",
+    "scene.kind: the solver parity reads line, groups, round",
   ]);
   assert.deepEqual(refused(blue(3), { ask: "ring-size" }, { count: 2 }), [
     "scene: ring-size reads no scene; the statement tells it all",
@@ -64,7 +72,7 @@ test("a scene, a wrong question and wrong givens are refused with their paths", 
     "givens.count: must be from 1 to 5000",
   ]);
   assert.deepEqual(refused(undefined, { ask: "row-size" }, { count: 2 }), [
-    "question.ask: must be one of ring-size, can-it-be, can-flip, fewest-flips",
+    "question.ask: must be one of ring-size, can-it-be, can-flip, fewest-flips, can-come, side-by-side, sums-can-be",
   ]);
 });
 

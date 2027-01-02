@@ -393,3 +393,72 @@ test("oncoming refuses what tells no ride, a row with no departures, and givens 
     assert.match(refused(bus, question, givens).join("\n"), problem, JSON.stringify(givens));
   assert.notDeepEqual(refused(gallery[0], meets(1), { ride: 5 }), []);
 });
+
+/** Jobs A, B… with arrows between them. */
+const jobs = (labels: string, arrows: string[]) => ({
+  kind: "timeline",
+  style: "jobs",
+  jobs: [...labels].map((label) => ({ label })),
+  ...(arrows.length > 0 ? { arrows: arrows.map(([from, to]) => ({ from, to })) } : {}),
+});
+
+test("places-of counts the places a job can stand at in the orders that keep the arrows", () => {
+  const scene = jobs("ABCDEF", ["AC", "BC", "CE", "DE"]);
+  const places = (of: number | string) => answer(scene, { ask: "places-of", of });
+  assert.deepEqual(places("D"), { number: 5 });
+  assert.deepEqual(places("F"), { number: 6 });
+  assert.deepEqual(places("E"), { number: 2 });
+  assert.deepEqual(places(2), { number: 3 });
+  const proof = prove("timeline", scene, { ask: "places-of", of: "D" });
+  assert.deepEqual(unread(timelineSolver.facts(scene as TimelineScene), proof.reads), []);
+  assert.deepEqual(answer(jobs("AB", []), { ask: "places-of", of: "A" }), { number: 2 });
+  assert.deepEqual(answer(jobs("ABC", ["AB", "BC"]), { ask: "places-of", of: "B" }), {
+    number: 1,
+  });
+  // The most jobs, none waiting for another.
+  assert.deepEqual(answer(jobs("ABCDEFGH", []), { ask: "places-of", of: "H" }), { number: 8 });
+  const task = {
+    solver: "timeline",
+    scene,
+    question: { ask: "places-of", of: "D" },
+    options: numbers(2, 3, 4, 5, 6),
+    key: 3,
+  };
+  for (const t of turns(task)) assert.deepEqual(checkTask(t), []);
+});
+
+test("places-of is all the places but one for each job that must come before or after", () => {
+  let seed = 9;
+  const next = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  for (let k = 0; k < 40; k++) {
+    const labels = "ABCDEF".slice(0, 2 + Math.floor(next() * 5));
+    const all = [...labels].flatMap((a, i) => [...labels.slice(i + 1)].map((b) => a + b));
+    const arrows = all.filter(() => next() < 0.25);
+    const leads = (from: string, to: string): boolean =>
+      arrows.some((w) => w[0] === from && (w[1] === to || leads(w[1]!, to)));
+    for (const of of labels) {
+      const tied = [...labels].filter((x) => leads(x, of) || leads(of, x)).length;
+      assert.deepEqual(
+        answer(jobs(labels, arrows), { ask: "places-of", of }),
+        { number: labels.length - tied },
+        `${of} in ${arrows.join()}`,
+      );
+    }
+  }
+});
+
+test("places-of refuses a job that is not there, a timeline of bars and givens", () => {
+  const scene = jobs("ABC", ["AB"]);
+  assert.match(refused(scene, { ask: "places-of", of: "Z" }).join("\n"), /^question\.of: /);
+  assert.match(refused(scene, { ask: "places-of" }).join("\n"), /^question\.of: /);
+  assert.deepEqual(refused(gallery[0], { ask: "places-of", of: "A" }), [
+    "question.ask: places-of asks of jobs, and the timeline shows bars",
+  ]);
+  assert.match(
+    refused(scene, { ask: "places-of", of: "A" }, { ride: 5 }).join("\n"),
+    /^givens\.ride: not a member/,
+  );
+});

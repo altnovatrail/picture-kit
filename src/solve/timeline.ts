@@ -64,6 +64,8 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `last`: the one job no arrow leaves, a text.
  * - `count-orders`: in how many orders one worker can do all the jobs, keeping every arrow, a
  *   number.
+ * - `places-of`: at how many different places, first, second and so on, the job `of` can stand in
+ *   those orders, a number. Arrows from A and B to C and from C and D to E, F free: D at 5.
  *
  * For a count of workers, every order of the jobs that keeps the arrows is tried, at most
  * 8! = 40 320 of them, each job of an order put at the earliest time its jobs before are done and
@@ -78,7 +80,7 @@ export type TimelineQuestion =
   | { ask: "count-departures"; of: Ref; from?: Time; until?: Time }
   | { ask: "oncoming"; of: Ref; at: Time }
   | { ask: "shortest" | "first" | "last" | "count-orders" }
-  | { ask: "earliest-finish"; of: Ref };
+  | { ask: "earliest-finish" | "places-of"; of: Ref };
 
 /** The givens of oncoming, which says what they are; every other question takes none. */
 export type TimelineGivens = { ride?: number; own?: number; ends?: true };
@@ -103,6 +105,7 @@ const members = {
   first: [],
   last: [],
   "count-orders": [],
+  "places-of": ["of"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -121,7 +124,14 @@ const ofBuses: readonly Ask[] = [
   "count-departures",
   "oncoming",
 ];
-const ofJobs: readonly Ask[] = ["shortest", "earliest-finish", "first", "last", "count-orders"];
+const ofJobs: readonly Ask[] = [
+  "shortest",
+  "earliest-finish",
+  "first",
+  "last",
+  "count-orders",
+  "places-of",
+];
 
 /** The most departures of one bus a search goes over. */
 const departureBound = 1_000_000;
@@ -143,6 +153,15 @@ function rowRef(
     problems,
   );
 }
+
+const jobRef = (ref: unknown, s: TimelineScene, path: string, problems: Problems) =>
+  refOf(
+    ref,
+    (s.jobs ?? []).map((j) => j.label),
+    "jobs",
+    path,
+    problems,
+  );
 
 function busRef(
   ref: unknown,
@@ -252,14 +271,7 @@ function check(question: unknown, givens: unknown, scene: TimelineScene | undefi
     if (i !== undefined && s.rows![i]!.last === undefined)
       problems.push("question.until: the bus has no last departure; say until when to count");
   }
-  if (ask === "earliest-finish")
-    refOf(
-      q.of,
-      (s.jobs ?? []).map((j) => j.label),
-      "jobs",
-      "question.of",
-      problems,
-    );
+  if (ask === "earliest-finish" || ask === "places-of") jobRef(q.of, s, "question.of", problems);
   if (
     (ask === "shortest" || ask === "earliest-finish") &&
     s.jobs?.some((j) => j.length === undefined)
@@ -555,18 +567,21 @@ function solve(
       );
       const f = finishes(s);
       if (question.ask === "shortest") return solved({ number: f.all }, reads);
-      const j = refOf(
-        q.of,
-        s.jobs!.map((x) => x.label),
-        "jobs",
-        "",
-        [],
-      )!;
+      const j = jobRef(q.of, s, "", [])!;
       return solved({ number: f.each[j]! }, reads);
     }
     case "first":
     case "last":
       return ends(s, question.ask);
+    case "places-of": {
+      const j = jobRef(q.of, s, "", [])!;
+      const places = new Set<number>();
+      orders(s, (order) => {
+        places.add(order.indexOf(j));
+        return places.size < order.length;
+      });
+      return solved({ number: places.size }, s.arrows ? ["arrows"] : []);
+    }
     default:
       return solved({ number: countOrders(s) }, s.arrows ? ["arrows"] : []);
   }

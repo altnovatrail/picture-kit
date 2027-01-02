@@ -4,6 +4,16 @@ import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.t
 import { among, checkNumbers, numbersOf } from "./among.ts";
 import { lineFacts } from "./gaps.ts";
 import { type BoardGivens, boardGives, checkBoard, tellsBoard } from "./parity-board.ts";
+import {
+  type ComeGivens,
+  type ComeQuestion,
+  type ComeScene,
+  checkCome,
+  comeFacts,
+  solveCome,
+} from "./parity-moves.ts";
+import { checkSide, type SideGivens, type SideQuestion, solveSide } from "./parity-ring.ts";
+import { checkSums, type SumsGivens, solveSums } from "./parity-sums.ts";
 import { nothing, type Offered, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, flagOf } from "./question.ts";
 
@@ -56,6 +66,55 @@ import { askOf, flagOf } from "./question.ts";
  *   the text "never" where no moves do it. Its scene, to, givens and refusals
  *   are those of can-flip, but it takes no not; it is refused too where all
  *   stand right at the start.
+ * - `can-come`: where moves, done as often as one likes, can lead. `want` says what is asked:
+ *   "can", whether the given `goal` can come, a truth; "most", the most there can ever be of one
+ *   kind, or at one place, a number; "last", the one kind that alone can be left, a thing of the
+ *   scene, or its name, a text; "which", the one number offered that can come, a number. goal goes
+ *   with can alone, and is refused where it is so at the start. The start and the moves have one of
+ *   four forms.
+ *   Kinds, for can, most and last: a scene of groups, one group of two to four kinds in sight, or
+ *   the givens `kinds`, 2 to 4 counts from 0 to 99, with `names`, which last needs; and `does`, 1
+ *   to 6 moves, each a list of what it adds to every kind, -9 to 9, in all no more than 0: [-1, -1,
+ *   2] takes one each of the first two and puts two of the third. A move is made only where no
+ *   count falls below 0. goal: "one-kind", things of one kind alone, one or more; or a count for
+ *   each kind, null for any, [7, 7, 7].
+ *   Places, for can and most: a scene of round, 3 to 10 places with one thing at each, or the givens
+ *   `places`, 3 to 10 counts from 0 to 10 round a ring, 2 to 10 things in all; and `at-once`, 1 to 3:
+ *   at each move exactly so many different things step one place on, each the one way or the other.
+ *   goal: "one-place", all at one place.
+ *   Lamps, for can: a scene of round, 3 to 16 places with one thing at each, of two kinds, or the
+ *   givens `lamps`, 3 to 16 numbers, 1 for lit and 0 for dark, round a ring, not all alike; and
+ *   `press`, 2 to one fewer than there are: a move turns over so many side by side, from any place.
+ *   goal: "alike", all lit or all dark.
+ *   A number, for can and which, with no scene: `number`, 1 to 10 000, and `does`, 1 to 4 different
+ *   buttons, each "+18" or "-7", 1 to 10 000, "×4" or "÷2", 2 to 100, which divides only where nothing
+ *   is left over, "reorder", the digits in any order with no 0 in front, or "0 at the end". goal: a
+ *   number from 0 to 10 000. Numbers below 0 and above 10 000 are not followed, and where
+ *   buttons lead there and may lead back, a number that has not come never can only if its rest by a
+ *   divisor from 2 to 100, 3 or 9 beside reorder, is one that no button leads to.
+ *   Not proved: two kinds that can be left alone, or none; two numbers offered that can come, or
+ *   none; a number no rest decides; a search of more than 200 000 states.
+ * - `side-by-side`: places round a ring, or with the given `row` true in a row, each of kind A or B.
+ *   It reads no scene, and refuses one. Givens, two to four of: `all`, `a` and `b`, how many places
+ *   there are, and how many of each kind; `aa`, `bb`, `ab` and `ba`, at how many places of the first
+ *   letter's kind the next one, going one way, is of the second's, each 0 to 1000; `times`, 2 to 10,
+ *   B is so many times A. With row, `first` and `last`, "A" or "B", may say what stands there. `want`
+ *   is one of these names but times, or "same", aa and bb together, a number; refused where the givens
+ *   tell it. Every number of changes is tried, for a ring of three places or more and a row of two or
+ *   more. Where several numbers fit, `which`, "most" or "least", says which one is asked; without it
+ *   they are not proved. Refused: givens that leave numbers without end. Ring, aa 5, bb 17, times 2:
+ *   all 36.
+ * - `sums-can-be`: whether whole numbers, below 0 too, can have the sums told, a truth. It takes no
+ *   members and reads no scene, and refuses one. Givens: `numbers`, 3 to 12 hidden ones, which may be
+ *   alike, or `cards`, 4 to 15, the numbers 1 to so many, each used once; and `of`, what each sum is
+ *   of: "pairs", every two of them; "ring", every two neighbours round a ring; "twos", they fall into
+ *   twos; 3 to 12 lists of different places, from 1 on, as rows and columns, [[1, 2], [3, 4], [1, 3],
+ *   [2, 4]]; or "heaps", cards alone, which fall into heaps of `size`, 3 to 5, in each of which one
+ *   card is the sum of the others. But for heaps, `does` is "sum", as when it is left out, or
+ *   "difference", the larger less the smaller, of pairs, ring and twos alone; and the sums are told by
+ *   one of `sums`, as many as are added, 0 to 10 000, in any order, `from`, the first of as many
+ *   numbers in a row, or `in-a-row` true where that first one is not told. No is proved by the total,
+ *   or by every way tried; yes by numbers found. Not proved after 1 000 000 steps with neither.
  *
  * can-it-be and can-flip read two or more different number options, whole ones
  * from 0 to 10 000, and pass over options of another kind; they prove nothing
@@ -66,15 +125,21 @@ export type ParityQuestion =
   | { ask: "ring-size" }
   | { ask: "can-it-be"; not?: boolean }
   | { ask: "can-flip"; not?: boolean; to?: Thing }
-  | { ask: "fewest-flips"; to?: Thing };
+  | { ask: "fewest-flips"; to?: Thing }
+  | ComeQuestion
+  | SideQuestion
+  | { ask: "sums-can-be" };
+
+/** What the statement tells: each question takes the givens of one of these, as ParityQuestion says. */
+export type ParityGivens = FlipGivens | ComeGivens | SideGivens | SumsGivens;
 
 /**
- * What the statement tells; which a question takes is in ParityQuestion: ring-size takes count;
+ * The givens of the first four questions: ring-size takes count;
  * can-it-be start, by, way and moves, or each alone, or board, write and less or more, or board and
  * add; can-flip and fewest-flips flip, and with no
  * scene things and up too.
  */
-export type ParityGivens = BoardGivens & {
+type FlipGivens = BoardGivens & {
   count?: number;
   start?: number;
   by?: number[];
@@ -91,15 +156,23 @@ const members = {
   "can-it-be": ["not"],
   "can-flip": ["not", "to"],
   "fewest-flips": ["to"],
+  "can-come": ["want"],
+  "side-by-side": ["want", "which"],
+  "sums-can-be": [],
 } as const;
 type FlipAsk = "can-flip" | "fewest-flips";
 
-const needs: Record<"ring-size" | "can-it-be" | FlipAsk, string> = {
+const needs: Record<keyof typeof members, string> = {
   "ring-size": 'count, as {"count": 7}',
   "can-it-be":
     'start, by, way and moves, or each, as {"each": [1, 2, 3]}, or board and write or add, as {"board": [1, 2, 3], "write": "difference"}',
   "can-flip": 'flip, as {"flip": 2}',
   "fewest-flips": 'flip, as {"flip": 2}',
+  "can-come":
+    'the start and the moves, as {"kinds": [4, 6, 11], "does": [[-1, -1, 2]], "goal": "one-kind"}',
+  "side-by-side": 'two to four counts of places, as {"aa": 5, "bb": 17, "times": 2}',
+  "sums-can-be":
+    'the numbers and their sums, as {"numbers": 3, "of": "pairs", "sums": [15, 18, 22]}',
 };
 
 const startMost = 1000;
@@ -206,7 +279,7 @@ function checkFlips(
 function check(
   question: unknown,
   givens: unknown,
-  scene: LineScene | undefined,
+  scene: LineScene | ComeScene | undefined,
   offered: Offered = nothing,
 ): string[] {
   const problems: Problems = [];
@@ -218,18 +291,30 @@ function check(
   }
   if (!read) return problems;
   const { q, ask } = read;
-  if ("not" in q) flagOf(q.not, "question.not", problems);
-  if (ask === "can-flip" || ask === "fewest-flips") checkFlips(ask, q, givens, scene, problems);
-  else {
-    if (ask === "can-it-be") checkReach(givens, scene, problems);
+  if (ask === "ring-size" || ask === "side-by-side" || ask === "sums-can-be") {
+    if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
+    if (ask === "side-by-side") checkSide(q, givens, problems);
+    else if (ask === "sums-can-be") checkSums(givens, problems);
     else {
-      if (scene) problems.push(`scene: ${ask} reads no scene; the statement tells it all`);
       only(givens, ["count"], "givens", problems, "the givens of ring-size");
       int(givens.count, "givens.count", problems, 1, largestNumber / 2);
     }
+    return problems;
   }
-  if (ask === "can-it-be" || ask === "can-flip")
-    checkNumbers(ask, offered, 0, largestNumber, problems);
+  if (ask === "can-come") {
+    if (scene?.kind === "line")
+      problems.push("scene.kind: can-come reads a scene of groups or of round, not of line");
+    else checkCome(q, givens, scene, offered, problems);
+    return problems;
+  }
+  if (scene && scene.kind !== "line") {
+    problems.push(`scene.kind: ${ask} reads a scene of line, not of ${scene.kind}`);
+    return problems;
+  }
+  if ("not" in q) flagOf(q.not, "question.not", problems);
+  if (ask === "can-it-be") checkReach(givens, scene, problems);
+  else checkFlips(ask, q, givens, scene, problems);
+  if (ask !== "fewest-flips") checkNumbers(ask, offered, 0, largestNumber, problems);
   return problems;
 }
 
@@ -241,7 +326,7 @@ type FlipQuestion = Extract<ParityQuestion, { ask: FlipAsk }>;
 function standing(
   scene: LineScene | undefined,
   q: FlipQuestion,
-  g: ParityGivens,
+  g: FlipGivens,
 ): { things: number; up: number } {
   if (!scene) return { things: g.things!, up: g.up! };
   const things = scene.things!;
@@ -277,7 +362,7 @@ function climbed(start: number, by: readonly number[]): (n: number) => boolean {
 }
 
 /** comesOut tells which numbers can come out by the givens of can-it-be. */
-function comesOut(g: ParityGivens): (n: number) => boolean {
+function comesOut(g: FlipGivens): (n: number) => boolean {
   if (g.each) {
     const [first, ...others] = g.each;
     return reached(
@@ -310,11 +395,17 @@ function flips(things: number, up: number, flip: number): Map<number, number> {
 }
 
 function solve(
-  scene: LineScene | undefined,
+  shown: LineScene | ComeScene | undefined,
   question: ParityQuestion,
-  givens: ParityGivens,
+  told: ParityGivens,
   offered: Offered = nothing,
 ): Proof {
+  if (question.ask === "side-by-side") return solveSide(question, told as SideGivens);
+  if (question.ask === "sums-can-be") return solveSums(told as SumsGivens);
+  if (question.ask === "can-come")
+    return solveCome(question, told as ComeGivens, shown as ComeScene | undefined, offered);
+  const givens = told as FlipGivens;
+  const scene = shown as LineScene | undefined;
   if (question.ask === "ring-size") return solved({ number: 2 * givens.count! }, []);
   const reads = scene ? scene.things!.map((_, i) => `things[${i}]`) : [];
   if (question.ask === "can-it-be") {
@@ -330,11 +421,11 @@ function solve(
 }
 
 /** paritySolver tells what can be and what never can by odd and even: the questions of ParityQuestion. */
-export const paritySolver: Solver<LineScene, ParityQuestion, ParityGivens> = {
+export const paritySolver: Solver<LineScene | ComeScene, ParityQuestion, ParityGivens> = {
   name: "parity",
-  kinds: ["line"],
+  kinds: ["line", "groups", "round"],
   questions: Object.keys(members),
   check,
-  facts: lineFacts,
+  facts: (scene) => (scene.kind === "line" ? lineFacts(scene) : comeFacts(scene)),
   solve,
 };

@@ -40,7 +40,7 @@ export type PairsScene = {
   chosen?: [Ref, Ref][];
 };
 
-const mostCards = 6;
+export const mostCards = 6;
 const mostLabel = 8;
 const mostTitle = 14;
 

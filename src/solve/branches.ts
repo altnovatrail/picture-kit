@@ -1,6 +1,7 @@
 import type { BranchesScene, TreeNode } from "../kinds/branches.ts";
 import { int, isObj, largestNumber, list, type Obj, only, type Problems, text } from "../read.ts";
 import { checkThing, type Thing } from "../things.ts";
+import { chanceAt } from "./branches-chance.ts";
 import { bounds, productsOf, readNumbers } from "./branches-numbers.ts";
 import { type Offered, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
@@ -12,6 +13,7 @@ import {
   type SortTest,
   sortableOf,
 } from "./sorting.ts";
+import { checkWritten } from "./written.ts";
 
 /** What a tree sorts: a shape, a number card, or a whole number the statement names. */
 export type Sorted = Thing | number;
@@ -51,21 +53,33 @@ export type BranchesGivens = { tests?: Record<string, SortTest>; sort?: Sorted[]
  *   numbers from 1 to 10 000 fill the tree. A "?" that does not follow has no
  *   proof; neither has a tree whose other letters stay open and whose filling
  *   a look at 100 000 numbers does not find.
+ *
+ * And a question of a tree of chances, whose forks are the nodes with others under them:
+ *
+ * - `chance-at`: the chance to come from the root to an end with the label `of`, a text, a fraction
+ *   in lowest terms, "5/12", or "1" where every end has it. At each fork every line is taken
+ *   equally often, or as often as its label says, "1/3": then every line of that fork carries one
+ *   and they add up to 1. A label may stand at several ends, whose chances are added. It reads every
+ *   node and line and takes no givens. Refused: a "?", a bracket, a fork with one line, any other
+ *   label on a line, no end with the label, a fork with it, and two options that name one part, as
+ *   "2/4" beside "1/2".
  */
 export type BranchesQuestion =
   | { ask: "goes-to"; thing: Sorted }
   | { ask: "count-at"; box: string }
   | { ask: "which-question" }
-  | { ask: "tree-number" };
+  | { ask: "tree-number" }
+  | { ask: "chance-at"; of: string };
 
 const members = {
   "goes-to": ["thing"],
   "count-at": ["box"],
   "which-question": [],
   "tree-number": [],
+  "chance-at": ["of"],
 } as const;
 /** The questions of a tree of questions. */
-type Ask = Exclude<keyof typeof members, "tree-number">;
+type Ask = Exclude<keyof typeof members, "tree-number" | "chance-at">;
 
 const takes: Record<Ask, readonly string[]> = {
   "goes-to": ["tests"],
@@ -231,8 +245,11 @@ function check(
   if (!read) return problems;
   const { q, ask } = read;
   if (!scene) {
-    const tree = ask === "tree-number" ? "a tree of products" : "a tree of questions";
-    sceneless(ask, `${tree}, a scene of branches`, problems);
+    const trees: Record<string, string> = {
+      "tree-number": "a tree of products",
+      "chance-at": "a tree of chances",
+    };
+    sceneless(ask, `${trees[ask] ?? "a tree of questions"}, a scene of branches`, problems);
     return problems;
   }
   if (ask === "tree-number") {
@@ -242,6 +259,12 @@ function check(
       problems.push(
         "root: the numbers shown disagree: no whole numbers from 1 to 10000 make each the product of those just under it",
       );
+    return problems;
+  }
+  if (ask === "chance-at") {
+    noGivens(givens, problems);
+    checkWritten("part", offered, problems);
+    chanceAt(scene, q.of, problems);
     return problems;
   }
   if (!isObj(givens)) {
@@ -268,6 +291,8 @@ function solve(
     if (filled) return solved({ number: asked }, reads);
     return unsolved(`the look for the other numbers stops at ${bounds.tries}`, reads);
   }
+  if (question.ask === "chance-at")
+    return solved({ text: chanceAt(scene, question.of, []) }, reads);
   const r = readTree(question.ask, question as unknown as Obj, givens as Obj, scene, offered, [])!;
   if (question.ask === "goes-to") {
     const v = sortOf(question.thing, "", []) as Sortable;
@@ -313,7 +338,7 @@ function facts(scene: BranchesScene): string[] {
 
 /**
  * branchesSolver sorts shapes and numbers down a tree of questions and finds a number of a tree of
- * products: the questions of BranchesQuestion.
+ * products or a chance of a tree of chances: the questions of BranchesQuestion.
  */
 export const branchesSolver: Solver<BranchesScene, BranchesQuestion, BranchesGivens> = {
   name: "branches",

@@ -11,7 +11,7 @@ import { flagOf } from "./question.ts";
  * `count-edges` lines-at, or points and each, and twice; `can-be-degrees` one of each, lines-at
  * and points alone.
  */
-export type GraphGivens = {
+export type DegreeGivens = {
   /** How many lines meet at each point, one number for each. */
   "lines-at"?: number[];
   /** How many points there are. */
@@ -157,7 +157,7 @@ export function canJoinTwice(lines: readonly number[]): boolean {
   return sum % 2 === 0 && 2 * Math.max(...lines) <= sum;
 }
 
-function countProof(g: GraphGivens): Proof {
+function countProof(g: DegreeGivens): Proof {
   const lines = g["lines-at"] ?? Array.from({ length: g.points! }, () => g.each!);
   const sum = sumOf(lines);
   if (sum % 2 === 1)
@@ -167,7 +167,7 @@ function countProof(g: GraphGivens): Proof {
   return solved({ number: sum / 2 }, []);
 }
 
-function companyProof(g: GraphGivens, not: boolean, offered: Offered): Proof {
+function companyProof(g: DegreeGivens, not: boolean, offered: Offered): Proof {
   if (g.points !== undefined)
     return among(textsOf(offered), (t) => canJoin(listIn(t)!), not, [], "list");
   const at = g["lines-at"];
@@ -176,5 +176,5 @@ function companyProof(g: GraphGivens, not: boolean, offered: Offered): Proof {
 }
 
 /** solveTold answers a question checkTold passed. */
-export const solveTold = (ask: ToldAsk, not: boolean, g: GraphGivens, offered: Offered): Proof =>
+export const solveTold = (ask: ToldAsk, not: boolean, g: DegreeGivens, offered: Offered): Proof =>
   ask === "count-edges" ? countProof(g) : companyProof(g, not, offered);

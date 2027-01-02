@@ -410,6 +410,14 @@ const wiped: ParityGivens = { board: [1, 2, 3, 4, 5, 6], write: "difference" };
 export const last: Proof = prove("parity", undefined, { ask: "can-it-be" }, wiped, {
   options: [{ number: 2 }, { number: 3 }],
 });
+const meets: ParityQuestion = { ask: "can-come", want: "can" };
+const beads: ParityGivens = { kinds: [4, 6, 11], does: [[-1, -1, 2]], goal: "one-kind" };
+const inPairs: ParityGivens = { numbers: 3, of: "pairs", sums: [15, 18, 22] };
+export const come: Proof[] = [
+  paritySolver.solve(undefined, meets, beads),
+  paritySolver.solve(undefined, { ask: "sums-can-be" }, inPairs),
+  paritySolver.solve(undefined, { ask: "side-by-side", want: "all" }, { aa: 5, bb: 17, times: 2 }),
+];
 const turned: ParityQuestion = { ask: "fewest-flips", to: "thing.cup-up" };
 const five: ParityGivens = { flip: 5 };
 export const cups: Proof = paritySolver.solve(

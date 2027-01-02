@@ -49,6 +49,10 @@ import { askOf, sceneless } from "./question.ts";
  *   to the one holding `to`, each step to a cell that shares a side, never
  *   across a wall nor into a cell holding the thing `avoid` or of the fill
  *   `avoidFill`: a number, found by a search of the board breadth first.
+ * - `most-dominoes`: the most pieces of two cells that share a side and lie on
+ *   the board at once, each cell under one of them at most: a number. A cell
+ *   with a fill or a thing is left out. It reads every listed cell, and refuses
+ *   a rule, a text, a mark, a "?" and walls. A triangle of side 4 takes 6.
  * - `perimeter`: how many sides of small cells bound the cells of the
  *   question's `fill`, or the whole board, a number.
  * - `how-many-parts`: how many parts the walls cut the board into, a number.
@@ -77,6 +81,7 @@ export type TrihexQuestion =
   | { ask: "how-many-triangles"; size?: number; fill?: ColorName }
   | { ask: "touching"; fill?: ColorName; thing?: Thing }
   | { ask: "fewest-steps"; from: Thing; to: Thing; avoid?: Thing; avoidFill?: ColorName }
+  | { ask: "most-dominoes" }
   | { ask: "perimeter"; fill?: ColorName }
   | { ask: "how-many-parts" }
   | { ask: "same-parts" }
@@ -91,6 +96,7 @@ const members = {
   "how-many-triangles": ["size", "fill"],
   touching: ["fill", "thing"],
   "fewest-steps": ["from", "to", "avoid", "avoidFill"],
+  "most-dominoes": [],
   perimeter: ["fill"],
   "how-many-parts": [],
   "same-parts": [],
@@ -118,6 +124,20 @@ function isOf(
   if (of.fill !== undefined) return e.fill === of.fill;
   if (of.thing !== undefined) return e.thing !== undefined && sameThing(e.thing, of.thing as Thing);
   return e.text !== undefined && e.text === of.text;
+}
+
+/** checkPlain refuses a board that shows more than cells and those left out to most-dominoes; a "?" is refused before. */
+function checkPlain(scene: TrihexScene, problems: Problems): void {
+  for (const m of ["rule", "walls"] as const)
+    if (scene[m] !== undefined)
+      problems.push(`${m}: most-dominoes covers a board of cells alone; leave ${m} out`);
+  (scene.cells ?? []).forEach((c, i) => {
+    for (const m of ["text", "mark"] as const)
+      if (c[m] !== undefined)
+        problems.push(
+          `cells[${i}].${m}: most-dominoes leaves out a cell with a fill or a thing; leave ${m} out`,
+        );
+  });
 }
 
 function check(question: unknown, givens: unknown, scene: TrihexScene | undefined): string[] {
@@ -173,6 +193,7 @@ function check(question: unknown, givens: unknown, scene: TrihexScene | undefine
     );
   if (ask === "how-many-marks" && scene.rule !== "counts")
     problems.push("question.ask: how-many-marks counts the marks of a board of rule counts");
+  if (ask === "most-dominoes") checkPlain(scene, problems);
   if (ask === "how-many-triangles" && scene.lattice !== "triangle")
     problems.push(
       "question.ask: how-many-triangles counts the triangles of a board of the triangle lattice",
@@ -209,6 +230,35 @@ function check(question: unknown, givens: unknown, scene: TrihexScene | undefine
         problems.push(`question.${m}: one cell holds ${say(m)} to go ${m}, and the board has ${k}`);
     }
   return problems;
+}
+
+/**
+ * mostDominoes goes over the cells in order, each left bare or covered with a later one beside it,
+ * and keeps for each set of later cells already covered the most pieces laid: so few cells lie
+ * beside earlier ones that every way fits in a thousand or so.
+ */
+function mostDominoes(board: Board, out: ReadonlySet<number>): number {
+  let ways = new Map<string, { covered: number[]; laid: number }>([["", { covered: [], laid: 0 }]]);
+  board.cells.forEach((_, i) => {
+    const next: typeof ways = new Map();
+    const keep = (covered: number[], laid: number) => {
+      const key = covered.join();
+      if ((next.get(key)?.laid ?? -1) < laid) next.set(key, { covered, laid });
+    };
+    for (const { covered, laid } of ways.values()) {
+      const later = covered.filter((j) => j !== i);
+      keep(later, laid);
+      if (out.has(i) || later.length < covered.length) continue;
+      for (const j of board.next[i]!)
+        if (j > i && !out.has(j) && !covered.includes(j))
+          keep(
+            [...covered, j].sort((a, b) => a - b),
+            laid + 1,
+          );
+    }
+    ways = next;
+  });
+  return Math.max(...[...ways.values()].map((w) => w.laid));
 }
 
 /** The facts of a board: each cell that holds something, and each wall. */
@@ -264,6 +314,10 @@ function solve(
       { number: trianglesOf(board, (i) => !seeks || of(i), q.size as number | undefined) },
       seeks ? cells : [],
     );
+  if (ask === "most-dominoes") {
+    const out = new Set(all.filter((i) => entries[i]?.fill ?? entries[i]?.thing));
+    return solved({ number: mostDominoes(board, out) }, cells);
+  }
   if (ask === "perimeter")
     return solved(
       { number: perimeterOf(board, new Set(all.filter((i) => !seeks || of(i)))) },
