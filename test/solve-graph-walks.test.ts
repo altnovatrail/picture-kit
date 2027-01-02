@@ -1133,3 +1133,19 @@ test("the longest repainting agrees with playing every way out", () => {
     }
   }
 });
+
+test("two-sides refuses a number told as its least and its most, and finds large ones", () => {
+  const sides = (want: string) => ({ ask: "two-sides", want });
+  assert.deepEqual(refused(undefined, sides("all"), { each: [5, 3], all: [24, 24] }), [
+    "question.want: givens.all tells it already",
+  ]);
+  assert.deepEqual(answer(undefined, sides("lines"), { each: [5, 3], all: [24, 24] }), {
+    number: 45,
+  });
+  assert.deepEqual(answer(undefined, sides("first"), { each: [1, 100], second: 1000 }), {
+    number: 100_000,
+  });
+  assert.deepEqual(answer(undefined, sides("all"), { each: [100, 99], more: 1000 }), {
+    number: 199_000,
+  });
+});

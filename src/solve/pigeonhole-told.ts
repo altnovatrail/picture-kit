@@ -4,6 +4,8 @@
 
 import type { LineScene } from "../kinds/line.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text, wholeOf } from "../read.ts";
+import { notTwice } from "./enumerate-scenes.ts";
+import { placesIn } from "./masks.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
 import { flagOf, sceneless } from "./question.ts";
 
@@ -25,7 +27,8 @@ export type BadPair = { times: number } | { differ: number };
  * - from-promises: `kinds`, 2 to 4 different names of at most 12 characters,
  *   none "all"; `all`, how many things there are, 2 to 100, or left out;
  *   `promises`, 1 to 4, each `among` 2 to 100 and at most `all`, `least` 1 to
- *   `among`, and `kinds` of a promise 2 to as many as there are names.
+ *   `among`, and `kinds` of a promise 2 to as many as there are names; no two
+ *   the same.
  * - most-apart: `from` and `to`, 1 to 200, `from` the smaller; `never`, one or
  *   two different of {"times": 2 to 10} and {"differ": 1 to 50}.
  * - sure-votes: `places`, 1 to 5, how many win, always there. With `votes`, 2 to
@@ -138,27 +141,39 @@ const mostThings = 100;
 const mostKinds = 4;
 const mostPromises = 4;
 
-/** keepsPromise tells whether a sharing keeps a promise, whatever things are taken. */
-function keepsPromise(
-  promise: ContainerPromise,
-  shared: readonly number[],
-  all: number,
-  names: readonly string[],
-): boolean {
-  if (all < promise.among) return false;
+/** Limit is some of the kinds, by their places, and a number that they are fewer than, all together. */
+type Limit = { of: number[]; below: number };
+
+/**
+ * limitsOf says a promise as limits: whatever things are taken, one of those promised is among them
+ * just where the others are too few to be taken alone.
+ */
+function limitsOf(promise: ContainerPromise, names: readonly string[]): Limit[] {
+  const { among } = promise;
   if ("of" in promise) {
-    const others = all - shared[names.indexOf(promise.of)]!;
-    return promise.among - others >= (promise.least ?? 1);
+    const others = placesIn(2 ** names.length - 1).filter((i) => names[i] !== promise.of);
+    return [{ of: others, below: among - (promise.least ?? 1) + 1 }];
   }
-  const largest = [...shared].sort((a, b) => b - a).slice(0, promise.kinds - 1);
-  return sum(largest) < promise.among;
+  return Array.from({ length: 2 ** names.length }, (_, set) => placesIn(set))
+    .filter((of) => of.length === promise.kinds - 1)
+    .map((of) => ({ of, below: among }));
 }
 
-function* sharings(all: number, kinds: number): Generator<number[]> {
-  if (kinds === 1) yield [all];
-  else
-    for (let first = 0; first <= all; first++)
-      for (const rest of sharings(all - first, kinds - 1)) yield [first, ...rest];
+/** eachSharing looks at every sharing of things among so many kinds, in one list that it writes anew. */
+function eachSharing(things: number, kinds: number, look: (shared: readonly number[]) => void) {
+  const shared = Array.from({ length: kinds }, () => 0);
+  const share = (left: number, at: number): void => {
+    if (at === kinds - 1) {
+      shared[at] = left;
+      look(shared);
+      return;
+    }
+    for (let n = 0; n <= left; n++) {
+      shared[at] = n;
+      share(left - n, at + 1);
+    }
+  };
+  share(things, 0);
 }
 
 function fromPromises(
@@ -169,13 +184,20 @@ function fromPromises(
   const fit = new Set<number>();
   // The numbers of the sharings that have a thing of every kind.
   const full = new Set<number>();
-  for (let things = all ?? 2; things <= (all ?? mostThings); things++)
-    for (const shared of sharings(things, names.length)) {
-      if (!promises!.every((p) => keepsPromise(p, shared, things, names))) continue;
-      const number = want === "all" ? things : shared[names.indexOf(want)]!;
+  const limits = promises!.flatMap((p) => limitsOf(p, names));
+  const wanted = names.indexOf(want);
+  const fewest = Math.max(...promises!.map((p) => p.among));
+  for (let things = all ?? fewest; things <= (all ?? mostThings); things++)
+    eachSharing(things, names.length, (shared) => {
+      for (const { of, below } of limits) {
+        let held = 0;
+        for (const i of of) held += shared[i]!;
+        if (held >= below) return;
+      }
+      const number = want === "all" ? things : shared[wanted]!;
       fit.add(number);
       if (!shared.includes(0)) full.add(number);
-    }
+    });
   if (full.size === 0)
     return unsolved("no sharing with a thing of every kind keeps the promises", []);
   const numbers = [...fit].sort((a, b) => a - b);
@@ -232,6 +254,15 @@ function checkPromises(q: Obj, g: Obj, problems: Problems): void {
     if (promise.least !== undefined)
       int(promise.least, `${path}.least`, problems, 1, Math.max(1, among));
   });
+  if (problems.length === before)
+    notTwice(
+      promises.map((p) => {
+        const { among, of, kinds, least = 1 } = p as Obj;
+        return [among, of ?? kinds, least];
+      }),
+      "givens.promises",
+      problems,
+    );
 }
 
 // --- numbers that go together badly -----------------------------------------------------------

@@ -20,8 +20,8 @@ const rules = ["below-next", "goes-into-next", "between", "below-mean"] as const
  * has, in the place of a scene and refused beside one. And, each for its own
  * question:
  *
- * - can-differ: `but`, 0 to 3, 0 when it is left out: so many places are free
- *   of the rule.
+ * - can-differ: `but`, 0 to 3, 0 when it is left out, and no more than there
+ *   are places: so many places are free of the rule.
  * - most-places: `rule`, always there, what a place keeps by its number:
  *   "below-next", it is less than that of the next place clockwise, and
  *   "goes-into-next", it goes into that one with nothing left, both of a ring
@@ -342,6 +342,8 @@ function check(question: unknown, givens: unknown, scene: Scene | undefined): st
     const { row, column } = places.squares![alone]!;
     problems.push(`cells[${row}][${column}]: has no neighbour`);
   }
+  if (ask === "can-differ" && Number(g.but ?? 0) > count)
+    problems.push(`givens.but: must be at most ${count}, for there are no more places`);
   if (ask === "sure-window") {
     if (count < ordered.least || count > ordered.most)
       problems.push(

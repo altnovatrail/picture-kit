@@ -45,7 +45,8 @@ type WorldQuestion =
  * - `truthful`: whether the item labelled `of` tells the truth, yes or no.
  * - `how-many`: how many knights, or liars, there are, a number.
  * - `most`, `fewest`: the most, or the fewest, knights or liars any world
- *   allows, a number.
+ *   allows, a number. These two and how-many are refused where the scene tells
+ *   its own count, in liars, for that is the answer.
  *
  * Under the rule half-true, where each says one true sentence and one false,
  * only `where` and `at-place` can be asked, with no givens.
@@ -156,6 +157,8 @@ function check(
       if (scene.liars !== undefined)
         problems.push(`givens.${m}: the banner of the scene tells how many lie already`);
     }
+  if (scene.liars !== undefined && ["how-many", "most", "fewest"].includes(ask))
+    problems.push("question.ask: the banner of the scene tells how many lie already");
   if (scene.rule === "half-true") {
     if (ask !== "where" && ask !== "at-place")
       problems.push(

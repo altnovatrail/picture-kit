@@ -175,6 +175,8 @@ test("knows agrees with a plain count of what each can know", () => {
     }
     const givens = { deal: people, things, sees, about, says: said };
     const label = JSON.stringify(givens);
+    // Where all the things are alike, everybody knows all of it and nothing is asked.
+    if (new Set(things).size === 1) continue;
     for (const of of upto(people)) {
       const values = [...new Set(cases.map((c) => c[of - 1]!))].sort((a, b) => a - b);
       if (values.length === 0)
@@ -293,4 +295,22 @@ test("knows refuses what it does not read, each with its path", () => {
   assert.deepEqual(refused({ ask: "who-has" }, wrong, board), [
     "question.of: must be one of chosen",
   ]);
+});
+
+test("knows refuses a sentence said twice in one breath, and what is known with none", () => {
+  const cards = rowOf("1", "2", "3", "4", "5");
+  const no = says([1, false], [1, false, 2], [1, false]);
+  assert.deepEqual(refused(still(1), { ...two, says: no }, cards), [
+    "givens.says[2]: tells what givens.says[0] tells already",
+  ]);
+  // Said again after another has spoken, it tells more.
+  const again = says([1, false], [2, false], [1, false]);
+  assert.equal(found(has(1), { ...two, things: upto(7), says: again }), 4);
+  const pair = { pair: { from: 1, to: 2, apart: 1 }, sees: ["sum", [1]], about: "own" };
+  const known = ["question.of: is the same in every case, before anybody speaks"];
+  const said = says([1, false]);
+  assert.deepEqual(refused(has("sum"), { ...pair, says: said }), known);
+  assert.deepEqual(refused(still("product"), { ...pair, says: said }), known);
+  const alike = { deal: 2, things: ["red", "red", "red"], sees: [[1], [2]], about: "own" };
+  assert.deepEqual(refused(has(1), { ...alike, says: says([1, true]) }), known);
 });

@@ -324,3 +324,13 @@ test("what the solver cannot read is refused with its path", () => {
   const givens: NeighboursGivens = { window: 6 };
   assert.deepEqual(answer(ring(7), window, givens), { number: 27 });
 });
+
+test("can-differ refuses more free places than there are", () => {
+  const two = full(1, 2);
+  assert.deepEqual(answer(two, differ, { but: 1 }), { truth: false });
+  assert.deepEqual(answer(two, differ, { but: 2 }), { truth: true });
+  assert.deepEqual(refused(two, differ, { but: 3 }), [
+    "givens.but: must be at most 2, for there are no more places",
+  ]);
+  assert.deepEqual(answer(undefined, differ, { ring: 4, but: 3 }), { truth: true });
+});

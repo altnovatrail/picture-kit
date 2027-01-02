@@ -4,6 +4,7 @@
 import { dayWords, type Weekday, weekdays } from "../kinds/calendar.ts";
 import type { GridScene } from "../kinds/grid.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
 import type { SignsAsking, SignsRead } from "./signs-scenes.ts";
 
@@ -25,10 +26,10 @@ export type Said = { by: string; on?: number } & (
 );
 
 /**
- * The givens of `talk-day`: said, one to five sentences; and lies, left out where a scene shows it: for
- * each of one to three speakers, by the name, up to 20 characters, the weekdays on which he lies, each
- * once, by their first three letters, as ["Mon", "Wed"], none as []; or how many they are, 1 to 3,
- * where nobody knows which. Everybody in lies speaks or is spoken of.
+ * The givens of `talk-day`: said, one to five sentences, no two the same; and lies, left out where a
+ * scene shows it: for each of one to three speakers, by the name, up to 20 characters, the weekdays on
+ * which he lies, each once, by their first three letters, as ["Mon", "Wed"], none as []; or how many
+ * they are, 1 to 3, where nobody knows which. Everybody in lies speaks or is spoken of.
  */
 export type TalkDayGivens = { lies?: Record<string, Weekday[] | number>; said: Said[] };
 
@@ -141,6 +142,15 @@ function checkSaid(value: unknown, path: string, lies: Lies, problems: Problems)
     problems.push(`${path}.lies-on: speaks of one day of lies, and ${value.by} has ${days}`);
 }
 
+/** written is a sentence in one form, whatever is left out of it and in whatever order its days stand. */
+function written(s: Said): unknown[] {
+  const head = [s.by, s.on ?? 0];
+  if ("of" in s) return [...head, s.of, s.off ?? 0, s.lies];
+  return "is" in s
+    ? [...head, "is", ...s.is.toSorted()]
+    : [...head, "on", ...s["lies-on"].toSorted()];
+}
+
 function check(q: Obj, g: Obj, scene: SignsRead | undefined, problems: Problems): void {
   const before = problems.length;
   const want = oneOf(q.want, wants, "question.want", problems);
@@ -155,6 +165,7 @@ function check(q: Obj, g: Obj, scene: SignsRead | undefined, problems: Problems)
     checkSaid(s, `givens.said[${i}]`, lies, problems);
   });
   if (problems.length > before) return;
+  notTwice((said as Said[]).map(written), "givens.said", problems);
   const named = namedIn(said as Said[]);
   for (const name of Object.keys(g.lies ?? {}))
     if (!named.has(name)) problems.push(`givens.lies.${name}: nobody says anything of ${name}`);

@@ -5,7 +5,7 @@ import type { CardRule } from "../src/solve/rules.ts";
 import { passes, type Sortable, type SortTest } from "../src/solve/sorting.ts";
 import { colorNames } from "../src/style.ts";
 import { shapeNames } from "../src/things.ts";
-import { asker, lot, offers, turns } from "./uses.ts";
+import { asker, lot, offers, once, turns } from "./uses.ts";
 
 const { found, refused } = asker("rules");
 /** when is a rule: if the first, then the second. */
@@ -64,8 +64,10 @@ test("must-turn agrees with a try of every shape and number that may be hidden",
       { "ends-in": next(10) },
     ][next(5)]!;
   for (let round = 0; round < 200; round++) {
-    const rules: CardRule[] = Array.from({ length: 1 + next(2) }, () =>
-      next(2) ? when(ofShape(), ofNumber()) : when(ofNumber(), ofShape()),
+    const rules: CardRule[] = once(
+      Array.from({ length: 1 + next(2) }, () =>
+        next(2) ? when(ofShape(), ofNumber()) : when(ofNumber(), ofShape()),
+      ),
     );
     const shown: Sortable[] = Array.from({ length: 3 + next(6) }, () =>
       next(2) ? next(30) : { shape: shapeNames[next(3)]!, color: colorNames[next(3)]! },
@@ -260,4 +262,22 @@ test("rules refuses what it does not read, each with its path", () => {
     "givens.says[1].text: is no option of the task",
     'givens.says: the option "four" is not among them',
   ]);
+});
+
+test("rules refuses a rule told twice, and no word of what is known", () => {
+  const twice = "givens.rules[1]: tells what givens.rules[0] tells already";
+  assert.deepEqual(refused(turn, { rules: [starEven, starEven] }, cards), [twice]);
+  const names = offers("A", "B", "C");
+  const ab = when({ A: true }, { B: true });
+  const bc = when({ B: true }, { C: true });
+  const ask = (givens: object) => refused(follows(true), givens, undefined, names);
+  assert.deepEqual(ask({ rules: [ab, ab, bc] }), [twice]);
+  // Without the second there is no first either: the same rule from its end.
+  assert.deepEqual(ask({ rules: [ab, when({ B: false }, { A: false }), bc] }), [twice]);
+  assert.deepEqual(ask({ rules: [ab, bc], known: null }), [
+    'givens.known: must say what is so and what is not, as {"D": false}',
+  ]);
+  const turned = { rules: [ab, when({ B: true }, { A: true })], known: { A: true } };
+  const signs = ["A", "B", "C"];
+  assert.equal(found(follows(true), { ...turned, signs }, undefined, offers("B", "C")), "B");
 });

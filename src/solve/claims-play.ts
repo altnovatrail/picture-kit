@@ -48,12 +48,13 @@ export type End = { wins: boolean; even: boolean; odd: boolean };
 /** endings tells the end of every position of a game, each worked out once, back from those with no move. */
 export function endings(game: Last): (shut: number) => End {
   const known = new Uint8Array(2 ** game.near.length);
+  const moves = movesOf(game, 0).map((m) => ({ takes: m, shuts: shutBy(game, m) }));
   const look = (shut: number): number => {
     if (known[shut]) return known[shut]!;
-    const moves = movesOf(game, shut);
-    let end = moves.length === 0 ? 1 | 4 : 1;
+    let end = moves.some((m) => (m.takes & shut) === 0) ? 1 : 1 | 4;
     for (const m of moves) {
-      const next = look(shut | shutBy(game, m));
+      if ((m.takes & shut) !== 0) continue;
+      const next = look(shut | m.shuts);
       if (!(next & 2)) end |= 2;
       if (next & 4) end |= 8;
       if (next & 8) end |= 4;

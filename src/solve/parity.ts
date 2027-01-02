@@ -75,9 +75,10 @@ import { askOf, flagOf } from "./question.ts";
  *   Kinds, for can, most and last: a scene of groups, one group of two to four kinds in sight, or
  *   the givens `kinds`, 2 to 4 counts from 0 to 99, with `names`, which last needs; and `does`, 1
  *   to 6 moves, each a list of what it adds to every kind, -9 to 9, in all no more than 0: [-1, -1,
- *   2] takes one each of the first two and puts two of the third. A move is made only where no
- *   count falls below 0. goal: "one-kind", things of one kind alone, one or more; or a count for
- *   each kind, null for any, [7, 7, 7].
+ *   2] takes one each of the first two and puts two of the third. No two moves are the same. A move
+ *   is made only where no count falls below 0, and one at least can be made at the start. goal:
+ *   "one-kind", things of one kind alone, one or more; or a count for each kind, null for any, [7,
+ *   7, 7].
  *   Places, for can and most: a scene of round, 3 to 10 places with one thing at each, or the givens
  *   `places`, 3 to 10 counts from 0 to 10 round a ring, 2 to 10 things in all; and `at-once`, 1 to 3:
  *   at each move exactly so many different things step one place on, each the one way or the other.
@@ -108,8 +109,8 @@ import { askOf, flagOf } from "./question.ts";
  *   members and reads no scene, and refuses one. Givens: `numbers`, 3 to 12 hidden ones, which may be
  *   alike, or `cards`, 4 to 15, the numbers 1 to so many, each used once; and `of`, what each sum is
  *   of: "pairs", every two of them; "ring", every two neighbours round a ring; "twos", they fall into
- *   twos; 3 to 12 lists of different places, from 1 on, as rows and columns, [[1, 2], [3, 4], [1, 3],
- *   [2, 4]]; or "heaps", cards alone, which fall into heaps of `size`, 3 to 5, in each of which one
+ *   twos; 3 to 12 lists of different places, no two alike, from 1 on, as rows and columns,
+ *   [[1, 2], [3, 4], [1, 3], [2, 4]]; or "heaps", cards alone, which fall into heaps of `size`, 3 to 5, in each of which one
  *   card is the sum of the others. But for heaps, `does` is "sum", as when it is left out, or
  *   "difference", the larger less the smaller, of pairs, ring and twos alone; and the sums are told by
  *   one of `sums`, as many as are added, 0 to 10 000, in any order, `from`, the first of as many

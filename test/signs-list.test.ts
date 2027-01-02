@@ -238,11 +238,18 @@ test("the banner tells how many lie, and only the worlds with as many are left",
   const two = { ...pair, liars: 2 };
   assert.match(banner(two, "en"), /Exactly 2 of them are liars\./);
   assert.match(banner(two, "ru"), /Лжецов среди них ровно 2\./);
-  assert.deepEqual(answer(pair, { ask: "how-many", are: "knights" }), { number: 2 });
-  assert.deepEqual(answer(two, { ask: "how-many", are: "knights" }), { number: 1 });
-  const bare = { ...pair, liars: undefined };
-  assert.notDeepEqual(answer(bare, { ask: "how-many", are: "knights" }), { number: 2 });
-  assert.ok(prove("signs", pair, { ask: "how-many", are: "knights" }).reads.includes("liars"));
+  const truthful = { ask: "truthful", of: "C" };
+  assert.deepEqual(answer(pair, truthful), { truth: true });
+  assert.deepEqual(answer(two, truthful), { truth: false });
+  assert.equal(prove("signs", { ...pair, liars: undefined }, truthful).proved, false);
+  assert.ok(prove("signs", pair, truthful).reads.includes("liars"));
+  // The count itself is on the picture.
+  for (const ask of ["how-many", "most", "fewest"])
+    for (const are of ["knights", "liars"])
+      assert.throws(
+        () => answer(pair, { ask, are }),
+        /question\.ask: the banner of the scene tells how many lie already/,
+      );
 });
 
 test("a list and a race tell how many lie in their own words", () => {
@@ -268,7 +275,7 @@ test("the number of liars is of the rule knights-liars, and a statement does not
   );
   const told = { ...list({ liars: 1 }, { liars: 2 }, { liars: 3 }), liars: 2 };
   assert.throws(
-    () => answer(told, { ask: "how-many", are: "liars" }, { liars: 2 }),
+    () => answer(told, { ask: "which", are: "liars" }, { liars: 2 }),
     /givens\.liars: the banner of the scene tells how many lie already/,
   );
 });

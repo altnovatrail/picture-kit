@@ -108,12 +108,12 @@ export type ClaimsGivens = {
  *   ", however they play" where every play ends so, and else with ", but careless moves can change
  *   that".
  * - `plan-holds`: whether a player who answers every move of the other at its partner places can do so
- *   to the end, a truth; in a game "last" on a board, a ring or a row. `mirror` tells the partner: "turn",
- *   the place half a turn away, "left-right" or "up-down", the place across the middle line; the first
- *   place of a ring is at its top, and only one with an even number has a half turn or an "up-down".
- *   `after` is the name of the place that the copying player, whose turn it is, takes first, or a list
- *   of two; left out, the other player moves now. A place that is its own partner, or has none on the
- *   board, breaks the plan.
+ *   to the end, a truth; in a game "last" on a board, a ring or a row. `mirror` tells the partner:
+ *   "turn", the place half a turn away, "left-right" or "up-down", the place across the middle line;
+ *   the first place of a ring is at its top, and only one with an even number has a half turn or an
+ *   "up-down". `after` is the name of the place that the copying player, whose turn it is, takes first,
+ *   or a list of two different ones; left out, the other player moves now. A place that is its own
+ *   partner, or has none on the board, breaks the plan.
  * - `fewest-turns`: with how many places of their own, those already drawn counted, the first player is
  *   sure to have a set at the latest, a number, in a game "line" with `goal` "both"; no answer when it
  *   cannot be forced. 4 by 4, three in a row: 3.
@@ -312,6 +312,11 @@ function checkPlan(q: Obj, board: Board, g: ClaimsGivens, problems: Problems): v
     );
   if (q.after === undefined || problems.length > before) return;
   const places = placesNamed(board, q.after);
+  const twice = places.findIndex((p, i) => p >= 0 && places.indexOf(p) < i);
+  if (twice >= 0) {
+    problems.push(`question.after[${twice}]: ${board.names[places[twice]!]} stands twice`);
+    return;
+  }
   if (places.some((p) => p < 0 || board.names[p] === "")) {
     problems.push(`question.after: must name a place, or two in a list: ${board.names.join(", ")}`);
     return;

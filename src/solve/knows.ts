@@ -16,6 +16,7 @@ import {
 } from "../read.ts";
 import type { ShapeName, Thing } from "../things.ts";
 import { checkShown, type Hidden, hiddenIn, shownFacts } from "./enumerate-answers.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { type Proof, type Solver, say, several, solved, unsolved, type Value } from "./proof.ts";
 import { askOf } from "./question.ts";
 
@@ -74,9 +75,10 @@ export type KnowsGivens = {
  *   the ten first at the most.
  * - `cards-left`: how many different things of, as above, can still be or have, a number.
  *
- * Neither has an answer where no case is left. Where one person says two sentences in a row, "I do not
- * know, and I am sure that you do not either", he may have said them at once or one after the other; if
- * that gives two answers, it is not proved.
+ * Refused: what is the same in every case before anybody speaks, and a sentence that one person says
+ * twice with nobody in between. Neither has an answer where no case is left. Where one person says two
+ * sentences in a row, "I do not know, and I am sure that you do not either", he may have said them at
+ * once or one after the other; if that gives two answers, it is not proved.
  */
 export type KnowsQuestion = { ask: "who-has" | "cards-left"; of: KnowsOf };
 
@@ -119,6 +121,12 @@ function pairsOf({ from, to, apart }: NonNullable<KnowsGivens["pair"]>): Case[] 
   return all.flatMap((a) =>
     [a - apart, a + apart].filter((b) => b >= from && b <= to).map((b) => [a, b]),
   );
+}
+
+/** casesOf lists every way the hidden things may stand. */
+function casesOf(g: KnowsGivens, kinds: readonly Value[]): Case[] {
+  if (g.pair) return pairsOf(g.pair);
+  return g.deal === undefined ? kinds.map((_, i) => [i]) : dealt(kinds, g.deal);
 }
 
 // --- the check ---------------------------------------------------------------
@@ -250,6 +258,16 @@ function checkSays(g: Obj, people: number, problems: Problems): void {
   });
 }
 
+/** checkBreaths refuses a sentence that one person says twice with nobody in between. */
+function checkBreaths(says: readonly KnowsSaid[], problems: Problems): void {
+  let breath = 0;
+  const written = says.map((s, i) => {
+    if (i > 0 && says[i - 1]!.by !== s.by) breath++;
+    return [breath, s.knows, s.of ?? 0];
+  });
+  notTwice(written, "givens.says", problems);
+}
+
 function checkAbout(
   g: Obj,
   { source, numbers }: { source: Source; numbers: boolean },
@@ -297,6 +315,13 @@ function check(question: unknown, givens: unknown, scene: KnowsScene | undefined
     const names = hidden.source === "one" ? ["chosen"] : ["first", "second", "sum", "product"];
     oneOf(of, names, "question.of", problems);
   }
+  if (problems.length > 0) return problems;
+  const g = givens as unknown as KnowsGivens;
+  checkBreaths(g.says, problems);
+  const kinds = kindsOf(g, scene);
+  const values = casesOf(g, kinds).map((c) => say(askedOf(of as KnowsOf, c, g, kinds)));
+  if (new Set(values).size === 1)
+    problems.push("question.of: is the same in every case, before anybody speaks");
   return problems;
 }
 
@@ -368,11 +393,7 @@ function askedOf(of: KnowsOf, c: Case, g: KnowsGivens, kinds: readonly Value[]):
 function solve(scene: KnowsScene | undefined, { ask, of }: KnowsQuestion, g: KnowsGivens): Proof {
   const reads = scene ? shownFacts(scene) : [];
   const kinds = kindsOf(g, scene);
-  const all = g.pair
-    ? pairsOf(g.pair)
-    : g.deal === undefined
-      ? kinds.map((_, i) => [i])
-      : dealt(kinds, g.deal);
+  const all = casesOf(g, kinds);
   const mind = mindOf(g, kinds);
   const leaves = (atOnce: boolean) => {
     const values = new Map<string, Value>();

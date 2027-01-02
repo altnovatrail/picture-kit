@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { turns } from "./uses.ts";
+import { spent, turns } from "./uses.ts";
 
 const ask = (question: unknown, givens: unknown, scene?: unknown) =>
   prove("pigeonhole", scene, question, givens);
@@ -607,4 +607,20 @@ test("what the questions cannot read is refused with its path", () => {
       "scene.kind: sure-k-of reads a scene of groups",
     ],
   ]);
+});
+
+test("from-promises refuses a promise told twice", () => {
+  const promises = [of(8, "red"), { least: 1, of: "red", among: 8 }, of(12, "white")];
+  assert.deepEqual(refused(promised("all", "most"), { ...two, promises }), [
+    "givens.promises[1]: tells what givens.promises[0] tells already",
+  ]);
+});
+
+test("from-promises tries every sharing of four kinds in a moment", () => {
+  const kinds = ["red", "white", "blue", "green"];
+  const promises = [2, 3, 4].map((n) => ({ among: 20 * n, kinds: n }));
+  const run = () => answer(promised("red", "most"), { kinds, promises });
+  assert.equal(run(), 39);
+  const time = spent(run);
+  assert.ok(time < 2500, `${time} ms`);
 });

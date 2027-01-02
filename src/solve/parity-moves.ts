@@ -6,6 +6,7 @@ import type { GroupsScene } from "../kinds/groups.ts";
 import type { RoundScene } from "../kinds/round.ts";
 import { int, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type Thing, thingKey } from "../things.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { checkScreen, solveScreen } from "./parity-screen.ts";
 import { type Offered, type Proof, solved, unsolved, type Value } from "./proof.ts";
 import { groupsFacts } from "./question.ts";
@@ -90,7 +91,8 @@ function checkKinds(q: Obj, g: Obj, scene: GroupsScene | undefined, problems: Pr
     });
   else if (!scene && q.want === "last")
     problems.push("givens.names: want last answers with the name of a kind; tell them");
-  list(g.does, "givens.does", problems, 1, 6).forEach((move, i) => {
+  const does = list(g.does, "givens.does", problems, 1, 6);
+  does.forEach((move, i) => {
     const path = `givens.does[${i}]`;
     const before = problems.length;
     const adds = list(move, path, problems, count, count).map((v, k) =>
@@ -101,6 +103,7 @@ function checkKinds(q: Obj, g: Obj, scene: GroupsScene | undefined, problems: Pr
       problems.push(`${path}: a move never leaves more things than there were`);
     if (adds.every((v) => v === 0)) problems.push(`${path}: changes nothing`);
   });
+  notTwice(does, "givens.does", problems);
   if (q.want !== "can" || g.goal === "one-kind") return;
   if (!Array.isArray(g.goal)) {
     problems.push('givens.goal: must be "one-kind" or a count for each kind, null for any');
@@ -193,9 +196,12 @@ export function checkCome(
   else if (form === "places") checkPlaces(q, givens, scene as RoundScene | undefined, problems);
   else if (form === "lamps") checkLamps(givens, scene as RoundScene | undefined, problems);
   else checkScreen(want === "which", givens, offered, problems);
-  if (problems.length > 0 || want !== "can" || form === "number") return;
-  if (comes(form, startOf(form, scene, givens as ComeGivens), givens.goal as ComeGivens["goal"]))
+  if (problems.length > 0 || form === "number") return;
+  const start = startOf(form, scene, givens as ComeGivens);
+  if (want === "can" && comes(form, start, givens.goal as ComeGivens["goal"]))
     problems.push("givens.goal: it is so at the start already");
+  else if (movesFrom(form, start, givens as ComeGivens).length === 0)
+    problems.push("givens.does: no move can be made at the start, so nothing changes");
 }
 
 // --- the search ------------------------------------------------------------------------------

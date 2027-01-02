@@ -7,7 +7,7 @@ import { wordOf } from "../things.ts";
 import { listOf } from "../words.ts";
 import { among } from "./among.ts";
 import { checkOffered } from "./enumerate-answers.ts";
-import { cardNumber } from "./enumerate-scenes.ts";
+import { cardNumber, notTwice } from "./enumerate-scenes.ts";
 import { nothing, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
 import {
@@ -66,7 +66,8 @@ export type RulesGivens = {
  *   one that the test if could read and that fails it, how many show a side that passes the test then,
  *   and how many one that fails it.
  * - `what-follows`: givens.rules, 1 to 6 SignRules, all hold, and givens.known is so, left out where
- *   nothing is known. The one option, a text, a name not in known, that is then sure to be so, `is`
+ *   nothing is known. No two rules say the same, one from its end either, as "if not the second, then
+ *   not the first". The one option, a text, a name not in known, that is then sure to be so, `is`
  *   true, or sure not to be so, false. Every text the task offers is such a name, two or more. Not
  *   proved where two of them are sure, or none is; no answer where the rules cannot all hold.
  * - `broken`: on how many days givens.rule, a SignRule, is broken, a number. givens.days is a list of 1
@@ -222,10 +223,25 @@ function checkTurn(q: Obj, g: Obj, scene: LineScene | undefined, problems: Probl
   if ((g.rule === undefined) === (g.rules === undefined))
     problems.push("givens: must hold rule, or rules, two of them, and not both");
   else if (g.rule !== undefined) checkCardRule(g.rule, "givens.rule", problems);
-  else
-    list(g.rules, "givens.rules", problems, 2, 2).forEach((r, i) => {
+  else {
+    const before = problems.length;
+    const rules = list(g.rules, "givens.rules", problems, 2, 2);
+    rules.forEach((r, i) => {
       checkCardRule(r, `givens.rules[${i}]`, problems);
     });
+    if (problems.length === before)
+      notTwice(
+        (rules as CardRule[]).map((r) => [r.if, r.then]),
+        "givens.rules",
+        problems,
+      );
+  }
+}
+
+/** keptBy are the two signs one of which at least is so where a rule holds: its first as it is not, and its second. */
+function keptBy({ if: first, then: second }: SignRule): [string, boolean][] {
+  const [a, so] = signOf(first);
+  return [[a, !so], signOf(second)];
 }
 
 const textsOf = (offered: Offered): string[] => [
@@ -244,13 +260,18 @@ function checkFollows(q: Obj, g: Obj, offered: Offered, problems: Problems): voi
   rules.forEach((r, i) => {
     checkSignRule(r, `givens.rules[${i}]`, problems);
   });
-  const known = g.known ?? {};
+  const known = g.known === undefined ? {} : g.known;
   if (!isObj(known) || Object.values(known).some((v) => typeof v !== "boolean")) {
     problems.push('givens.known: must say what is so and what is not, as {"D": false}');
     return;
   }
   for (const name of Object.keys(known)) checkName(name, "givens.known", problems);
   if (problems.length > before) return;
+  notTwice(
+    (rules as SignRule[]).map((r) => keptBy(r).sort(([a], [b]) => (a < b ? -1 : 1))),
+    "givens.rules",
+    problems,
+  );
   const named = signsIn(rules as SignRule[], known as Sign);
   const signs = g.signs === undefined ? named : list(g.signs, "givens.signs", problems);
   signs.forEach((s, i) => {

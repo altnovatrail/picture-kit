@@ -200,10 +200,11 @@ import { ringFacts } from "./ring.ts";
  * - `two-sides`: two kinds, as children and books: each of the first is joined to `each`[0]
  *   different ones of the second, and each of the second to `each`[1] of the first. It reads no
  *   scene, and refuses one. Givens: `each`, two numbers from 1 to 100, and one or two of `first`
- *   and `second`, how many there are of each kind, 1 to 1000, `all`, [least, most] of both together,
- *   2 to 10 000, and `more`, how many more the second are than the first, 1 to 1000. `want`: "first",
- *   "second", "all" or "lines", a number; refused where the givens tell it. Not proved where no
- *   numbers fit, or several. each [5, 3] and all [21, 29]: second 15, lines 45.
+ *   and `second`, how many there are of each kind, 1 to 1000, `all`, [least, most] of both
+ *   together, 2 to 10 000, and `more`, how many more the second are than the first, 1 to 1000.
+ *   `want`: "first", "second", "all" or "lines", a number; refused where the givens tell it, as all
+ *   does with its least and its most the same. Not proved where no numbers fit, or several. each
+ *   [5, 3] and all [21, 29]: second 15, lines 45.
  *
  * The walks are found over every set of points, at most 2^18, each with the points a walk over it
  * may end at; the states of calls in the order of the fewest calls they may need. The fewest colours and the forced colour are found by trying colourings,

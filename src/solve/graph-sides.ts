@@ -57,18 +57,21 @@ export function checkSides(q: Obj, givens: unknown, scene: unknown, problems: Pr
         problems.push("givens.all: must be the least and then the most of both together");
     }
   }
-  if (want !== "all" && told.includes(want as (typeof facts)[number]))
+  const exactly = Array.isArray(givens.all) && givens.all[0] === givens.all[1];
+  if (told.includes(want as (typeof facts)[number]) && (want !== "all" || exactly))
     problems.push(`question.want: givens.${want} tells it already`);
 }
 
 /** solveSides tries every number of lines that both sides share out, and answers where one fits. */
 export function solveSides(q: SidesQuestion, givens: SidesGivens): Proof {
   const [fromFirst, fromSecond] = givens.each!;
-  const [least, most] = givens.all ?? [2, 2 * largestNumber];
+  const [least, most] = givens.all ?? [2, Number.POSITIVE_INFINITY];
   const found: number[] = [];
   // So many of the first kind are joined to so many of the second by no line twice, and then such
   // lines can always be drawn.
-  for (let first = fromSecond; first <= largestNumber; first++) {
+  // No more of the first kind than these fit what the check lets through: they are as the second kind,
+  // or as how many more that is, by the numbers of each.
+  for (let first = fromSecond; first <= eachMost * kindMost; first++) {
     const lines = first * fromFirst;
     const second = lines / fromSecond;
     if (!Number.isInteger(second) || second < fromFirst) continue;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkTask } from "../src/solve/index.ts";
-import { asker, lot, offers, turns } from "./uses.ts";
+import { asker, lot, offers, once, turns } from "./uses.ts";
 
 const { found, left, refused } = asker("signs");
 const week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -90,7 +90,7 @@ test("talk-day agrees with a walk over every week, day by day", () => {
   for (let round = 0; round < 250; round++) {
     const unknown = next(2) === 1;
     const lies: Record<string, string[] | number> = { A: some(0, 7), B: unknown ? 1 : some(0, 7) };
-    const said = Array.from({ length: 2 + next(3) }, () => {
+    const spoken = Array.from({ length: 2 + next(3) }, () => {
       const by = "AB"[next(2)]!;
       const on = next(7);
       const form = next(by === "B" && unknown ? 3 : 2);
@@ -98,7 +98,8 @@ test("talk-day agrees with a walk over every week, day by day", () => {
       if (form === 1) return { by, on, is: some(1, 6) };
       return { by, on, of: "AB"[next(2)]!, off: next(7) - 3, lies: next(2) === 1 };
     });
-    said.push({ by: "A", on: 0, of: "B", off: 0, lies: next(2) === 1 });
+    spoken.push({ by: "A", on: 0, of: "B", off: 0, lies: next(2) === 1 });
+    const said = once(spoken);
     const firsts = new Set<string>();
     const hidden = new Set<string>();
     for (const b of unknown ? week.map((d) => [d]) : [lies.B as string[]])
@@ -206,4 +207,20 @@ test("talk-day refuses what it does not read, each with its path", () => {
   assert.deepEqual(bad({ said: [lie("A", 1)] }, day, tableOf(four)), [
     "cells: talk-day reads one to three rows, a speaker each",
   ]);
+});
+
+test("talk-day refuses a sentence told twice, whatever is left out of it", () => {
+  const twice = ["givens.said[1]: tells what givens.said[0] tells already"];
+  const lies = { K: ["Mon", "Tue"] };
+  const yes = { by: "K", of: "K", lies: true };
+  assert.deepEqual(refused(day, { lies, said: [yes, { ...yes, on: 0, off: 0 }] }), twice);
+  const is = { by: "K", is: ["Sat", "Sun"] };
+  assert.deepEqual(
+    refused(many, { lies, said: [is, { on: 0, is: ["Sun", "Sat"], by: "K" }] }),
+    twice,
+  );
+  const on = { by: "K", "lies-on": ["Mon"] };
+  assert.deepEqual(refused(own, { lies: { K: 1 }, said: [on, on] }), twice);
+  // The same words on another day are another fact.
+  assert.equal(found(many, { lies, said: [is, { ...is, on: 1 }] }), 3);
 });

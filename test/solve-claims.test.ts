@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { type ClaimsGivens, claimsSolver } from "../src/solve/claims.ts";
 import { onOneLine, stringsOf } from "../src/solve/claims-board.ts";
-import { bounds } from "../src/solve/claims-play.ts";
+import { bounds, endings } from "../src/solve/claims-play.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
 import { turns } from "./uses.ts";
 
@@ -786,4 +786,27 @@ test("what the solver cannot read is refused with its path", () => {
     claimsSolver.solve(undefined, { ask: "first-move" }, last as ClaimsGivens).proved,
     false,
   );
+});
+
+test("plan-holds refuses a place named twice in one move", () => {
+  assert.deepEqual(refused(full(1, 6), plan("turn", ["2", "2"]), { ...last, take: [1, 2] }), [
+    "question.after[1]: 2 stands twice",
+  ]);
+});
+
+test("the moves of a game are listed once, not anew in each of its positions", () => {
+  let looked = 0;
+  const beside = Array.from({ length: 12 }, (_, i) => (1 << (i + 1)) | ((1 << i) >> 1));
+  const near = new Proxy(
+    beside.map((set) => set & 0xfff),
+    {
+      get(target, key, self) {
+        if (typeof key === "string" && /^\d+$/.test(key)) looked++;
+        return Reflect.get(target, key, self);
+      },
+    },
+  );
+  // Whoever begins on a row takes the middle and then answers as in a mirror.
+  assert.equal(endings({ near, apart: false, take: [1, 2] })(0).wins, true);
+  assert.ok(looked < 100, `${looked} looks at the neighbours of a place`);
 });

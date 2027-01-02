@@ -2,6 +2,7 @@
 // round a ring, or along rows and columns: what the total must be divisible by, and then every way.
 
 import { int, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { gcd } from "./equal-lines.ts";
 import { placesIn } from "./masks.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
@@ -59,13 +60,21 @@ function checkHeaps(g: Obj, count: number, problems: Problems): void {
 }
 
 function checkLists(of: unknown, count: number, problems: Problems): void {
-  list(of, "givens.of", problems, 3, 12).forEach((places, i) => {
+  const before = problems.length;
+  const lists = list(of, "givens.of", problems, 3, 12);
+  lists.forEach((places, i) => {
     const path = `givens.of[${i}]`;
     list(places, path, problems, 1, count).forEach((p, k, all) => {
       int(p, `${path}[${k}]`, problems, 1, count);
       if (all.indexOf(p) < k) problems.push(`${path}[${k}]: ${String(p)} is there already`);
     });
   });
+  if (problems.length === before)
+    notTwice(
+      (lists as number[][]).map((places) => places.toSorted((a, b) => a - b)),
+      "givens.of",
+      problems,
+    );
 }
 
 /** checkSums checks a question sums-can-be, which reads no scene. */

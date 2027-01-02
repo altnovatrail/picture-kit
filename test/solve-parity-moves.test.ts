@@ -945,3 +945,36 @@ test("sums-can-be refuses sums that no numbers are told for", () => {
     "scene: sums-can-be reads no scene; the statement tells it all",
   ]);
 });
+
+test("can-come refuses a move told twice, and kinds that no move changes", () => {
+  const does = [
+    [-1, 1],
+    [1, -1],
+  ];
+  assert.deepEqual(refused(undefined, come("most"), { kinds: [2, 3], does: [...does, [-1, 1]] }), [
+    "givens.does[2]: tells what givens.does[0] tells already",
+  ]);
+  const stuck = {
+    kinds: [1, 1],
+    does: [
+      [-2, 1],
+      [0, -2],
+    ],
+  };
+  const still = ["givens.does: no move can be made at the start, so nothing changes"];
+  assert.deepEqual(refused(undefined, come("most"), stuck), still);
+  assert.deepEqual(refused(undefined, come("can"), { ...stuck, goal: [0, null] }), still);
+  assert.deepEqual(refused(undefined, come("last"), { ...stuck, names: ["a", "b"] }), still);
+});
+
+test("sums-can-be refuses the same places told twice", () => {
+  const of = [
+    [1, 2],
+    [2, 3],
+    [2, 1],
+  ];
+  assert.deepEqual(
+    refused(undefined, { ask: "sums-can-be" }, { numbers: 3, of, sums: [3, 4, 5] }),
+    ["givens.of[2]: tells what givens.of[0] tells already"],
+  );
+});
