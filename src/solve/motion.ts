@@ -122,7 +122,8 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   along. Without `of`, by `want`: "place", how far the point halfway is from the place `from` at the
  *   time `at`, a distance; "speed", how far that point goes in a unit of time, a number of the scene's
  *   units and with no `in`, refused where one of the two stops, sets off later, or goes to an end of the
- *   road that is not `open`, where it would stop. Movers that turn are refused.
+ *   road that is not `open`, where it would stop. Movers that turn are refused. Each of them, speed
+ *   too, needs the picture to tell how far apart its places are.
  * - `laps-at`: how many whole laps of a ring the mover `of` has run at the time `at`, a number.
  *
  * Of the one value the picture shows as "?", the question that answers it:

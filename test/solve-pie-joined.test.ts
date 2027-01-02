@@ -179,6 +179,14 @@ test("joined charts that do not tell one whole number prove nothing", () => {
     why(counted, { of: "girls", in: "climbing" }, { all: { girls: "90%" } }),
     "some part would hold fewer than none, so the numbers cannot be",
   );
+  // 14 girls and 16 boys paint, of 120 children: 6 or 114 girls in all leave fewer than none elsewhere.
+  const painted = pies(camp, childrenOf("painting", 14, 16));
+  for (const girls of ["5%", "95%"])
+    assert.equal(
+      why(painted, { of: "girls" }, { all: { girls } }),
+      "some part would hold fewer than none, so the numbers cannot be",
+    );
+  assert.equal(answer(painted, { of: "girls" }, { all: { girls: "14/120" } }), 14);
   // The borderline: everyone who climbs is a girl.
   assert.equal(answer(counted, { of: "girls", in: "climbing" }, { all: { girls: "68/120" } }), 42);
   const odd = pies(camp, childrenOf("painting", 10, 5));

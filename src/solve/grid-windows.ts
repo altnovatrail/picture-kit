@@ -62,7 +62,8 @@ export type FromWindowsGivens = {
  * is not told; `diagonals`, what each of the two diagonals of a square grid makes; `parts`, 1 to 8
  * rectangles {"from": [row, column], "to": [row, column], "sum": 35}, counted from 1 at the top left,
  * from above and left of to or the same cell; `all`, what all the cells make, refused with want
- * "all".
+ * "all". Refused too: two sums told of the very same cells, the labels' among them, and a sum of just
+ * the cells that the question asks of.
  *
  * 7, two cells, 2, four cells, 5 in a row of eight, and every three side by side make the same: 14 is
  * that sum. Proved where the sums fix what is asked and whole numbers from 0 make every one of them;
@@ -163,6 +164,7 @@ export function checkFromWindows(q: Obj, g: Obj, scene: GridScene, problems: Pro
     int(g.all, "givens.all", problems, 0, largestNumber);
     if (want === "all") problems.push("givens.all: tells what the question asks");
   }
+  if (problems.length === 0) checkTold(want, g as FromWindowsGivens, scene, problems);
   if (want !== "window") return;
   const untold = Array.isArray(g.windows)
     ? g.windows.filter((w) => isObj(w) && w.sum === undefined).length
@@ -173,8 +175,8 @@ export function checkFromWindows(q: Obj, g: Obj, scene: GridScene, problems: Pro
     );
 }
 
-/** One told sum: its cells, by their names, and the number, or the name of the untold sum of a window. */
-type Told = { cells: string[]; sum: number | string };
+/** One told sum: its path, its cells, by their names, and the number, or the name of the untold sum of a window. */
+type Told = { path: string; cells: string[]; sum: number | string };
 
 /** toldBy lists every sum that the givens and the labels of the grid tell. */
 function toldBy(scene: GridScene, g: FromWindowsGivens): Told[] {
@@ -186,24 +188,53 @@ function toldBy(scene: GridScene, g: FromWindowsGivens): Told[] {
     for (const [h, w] of turned ? [size, [size[1], size[0]] as const] : [size])
       for (let r = 0; r + h <= rows; r++)
         for (let c = 0; c + w <= cols; c++)
-          out.push({ cells: block([r, c], [h, w]), sum: sum ?? `window ${i}` });
+          out.push({
+            path: `givens.windows[${i}]`,
+            cells: block([r, c], [h, w]),
+            sum: sum ?? `window ${i}`,
+          });
   });
-  for (const { from, to, sum } of g.parts ?? [])
+  for (const [i, { from, to, sum }] of (g.parts ?? []).entries())
     out.push({
+      path: `givens.parts[${i}]`,
       cells: block([from[0] - 1, from[1] - 1], [to[0] - from[0] + 1, to[1] - from[1] + 1]),
       sum,
     });
   if (g.diagonals !== undefined)
     for (const at of [(r: number) => r, (r: number) => cols - 1 - r])
-      out.push({ cells: scene.cells.map((_, r) => nameOf(r, at(r))), sum: g.diagonals });
-  if (g.all !== undefined) out.push({ cells: block([0, 0], [rows, cols]), sum: g.all });
+      out.push({
+        path: "givens.diagonals",
+        cells: scene.cells.map((_, r) => nameOf(r, at(r))),
+        sum: g.diagonals,
+      });
+  if (g.all !== undefined)
+    out.push({ path: "givens.all", cells: block([0, 0], [rows, cols]), sum: g.all });
   scene.rightLabels?.forEach((label, r) => {
-    out.push({ cells: block([r, 0], [1, cols]), sum: Number(label) });
+    out.push({ path: "rightLabels", cells: block([r, 0], [1, cols]), sum: Number(label) });
   });
   scene.bottomLabels?.forEach((label, c) => {
-    out.push({ cells: block([0, c], [rows, 1]), sum: Number(label) });
+    out.push({ path: "bottomLabels", cells: block([0, c], [rows, 1]), sum: Number(label) });
   });
   return out;
+}
+
+/** checkTold refuses a sum that tells again what another does, or tells what the question asks. */
+function checkTold(want: string, g: FromWindowsGivens, scene: GridScene, problems: Problems): void {
+  const names = heldIn(scene).flatMap((row, r) =>
+    row.flatMap((h, c) => (want === "all" || h === "ask" ? [nameOf(r, c)] : [])),
+  );
+  const asked = want === "window" ? undefined : names.join(" ");
+  const before = new Map<string, string>();
+  const found = new Set<string>();
+  for (const { path, cells, sum } of toldBy(scene, g)) {
+    const key = cells.toSorted().join(" ");
+    const first = before.get(key);
+    if (first !== undefined) found.add(`${path}: a sum of ${first} is of the very same cells`);
+    else if (key === asked && typeof sum === "number")
+      found.add(`${path}: tells what the question asks`);
+    before.set(key, path);
+  }
+  problems.push(...found);
 }
 
 /** wholeSum writes an equation in whole coefficients, or nothing where they grow too large to add up. */

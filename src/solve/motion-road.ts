@@ -83,7 +83,8 @@ import { type Proof, unsolved } from "./proof.ts";
  *   and `while`, {"of": "Ravi", "goes": 240}. `of` and every name of the givens is a text, with a
  *   scene the label of a mover. With `left`, 1 to 10000, the answer is what is left of so long a way.
  *   Any chain of pairs ties the two; not proved where none does, where pairs contradict each other,
- *   or where the way is longer than `left`.
+ *   or where the way is longer than `left`. Refused: two pairs of the same two, and without `left` a
+ *   pair that tells the way asked as it stands.
  */
 export type MotionRoadQuestion =
   | { ask: "hills"; want: "length" | "time" | "up-there" | "more-down" }
@@ -160,7 +161,8 @@ function hillsOf(g: HillsGivens, want: HillWant, hills?: readonly string[]): Fou
     return `givens.both: a way of ${g.length} there and back takes ${write(whole)}, not ${g.both}`;
   const { both, later } = ways(g, g.both === undefined ? whole : q(g.both));
   const more = later && div(later, k);
-  const odd = contradiction(more, both && div(both, h), level !== undefined, hills);
+  const most = g.length === undefined ? both && div(both, h) : q(g.length);
+  const odd = contradiction(more, most, level !== undefined, hills);
   if (odd) return odd;
   if (want === "more-down") {
     if (!more) return open("how much longer the way back takes");
@@ -183,7 +185,7 @@ const open = (what: string) => `givens: do not tell ${what}, which the question 
 
 /**
  * contradiction says why no road fits what is told: more is how much more of it goes down than up,
- * most how long it would be if it cost what its hills do, which its hills are not longer than.
+ * most how long it is, or would be if it cost what its hills do: its hills are not longer.
  */
 function contradiction(
   more: Q | undefined,
@@ -421,6 +423,18 @@ function checkWays(qq: Obj, givens: unknown, scene: AnyMotion | undefined, probl
   nameIn(told.of, "givens.while.of", names, problems);
   int(told.goes, "givens.while.goes", problems, 1, largestNumber);
   if (told.of === qq.of) problems.push("givens.while.of: is the one whose way is asked");
+  if (problems.length === 0) checkPairs(qq, givens as WaysGivens, problems);
+}
+
+/** checkPairs refuses a pair that tells nothing more, or that tells what is asked with no work left. */
+function checkPairs(qq: Obj, { pairs, while: told }: WaysGivens, problems: Problems): void {
+  pairs.forEach(({ of, go }, i) => {
+    const before = pairs.slice(0, i).findIndex((p) => p.of.every((name) => of.includes(name)));
+    if (before >= 0) problems.push(`givens.pairs[${i}]: is of the same two as pairs[${before}]`);
+    const at = of.indexOf(told.of);
+    if (qq.left === undefined && go[at] === told.goes && of[1 - at] === qq.of)
+      problems.push(`givens.pairs[${i}]: tells the answer as it stands`);
+  });
 }
 
 /** speedsOf gives each one a speed, those of one chain of pairs beside each other, or says what contradicts. */

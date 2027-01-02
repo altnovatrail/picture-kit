@@ -134,6 +134,33 @@ test("from-windows refuses givens that do not fit the grid, and what it does not
     no({ windows: [{ size: [1, 1] }, 5] }),
     /one cell is no window.*\n.*must be a window/,
   );
+  const pairOf = (sum?: number) => ({ size: [1, 2], ...(sum === undefined ? {} : { sum }) });
+  const part = (from: number[], to: number[], sum = 5) => ({ from, to, sum });
+  const very = (path: string, other: string) =>
+    `givens.${path}: a sum of givens.${other} is of the very same cells`;
+  assert.equal(no({ windows: [pairOf(5), pairOf(5)] }), very("windows[1]", "windows[0]"));
+  assert.equal(
+    no({ windows: [pairOf(5), { size: [2, 1], turned: true, sum: 5 }] }),
+    very("windows[1]", "windows[0]"),
+  );
+  assert.equal(
+    no({ windows: [pairOf()], parts: [part([1, 1], [1, 2])] }, grid(". . .", ". . ."), {
+      ...q,
+      want: "window",
+    }),
+    very("parts[0]", "windows[0]"),
+  );
+  assert.equal(
+    no({ parts: [part([1, 1], [2, 2]), part([1, 1], [2, 2])] }),
+    very("parts[1]", "parts[0]"),
+  );
+  const told = (path: string) => `givens.${path}: tells what the question asks`;
+  assert.equal(no({ parts: [part([1, 1], [1, 1])] }), told("parts[0]"));
+  assert.equal(no({ parts: [part([1, 1], [1, 2])] }, grid("? ? .", ". . .")), told("parts[0]"));
+  assert.equal(
+    no({ parts: [part([1, 1], [2, 3])] }, grid(". . .", ". . ."), { ...q, want: "all" }),
+    told("parts[0]"),
+  );
   assert.match(no({ diagonals: 5 }), /only a square grid/);
   assert.match(no({ parts: [{ from: [2, 2], to: [1, 3], sum: 1 }, 4] }), /below and right of from/);
   assert.match(no({ all: 5 }, grid("1 2", "3 4")), /1 to 6 "\?", and it has 0/);
@@ -368,6 +395,13 @@ test("by-marks and same-marks refuse a table that is not of marks", () => {
 
 const ways = (givens: object, scene?: object) =>
   answer(scene, { ask: "how-many-fillings" }, givens);
+
+test("how-many-fillings counts first the way that leaves fewer beginnings side by side", () => {
+  const givens = { values: [1, 9], size: [5, 7], rows: { by: 7, left: 1 } };
+  const start = performance.now();
+  assert.deepEqual(open(undefined, { ask: "how-many-fillings" }, givens), []);
+  assert.ok(performance.now() - start < 1000);
+});
 
 test("how-many-fillings counts the fillings that keep every rule", () => {
   const bits = { values: [0, 1] };

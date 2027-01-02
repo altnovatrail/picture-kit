@@ -24,8 +24,8 @@ export type SameDateGivens = {
  *   the sheet where it is left out, a number, the month of the sheet counted too;
  * - "next", the first later month of the same year that has the date on the weekday of the sheet, a
  *   text, its whole name; no answer where no later month has;
- * - "page", the one other month that begins with the same weekday and has as many days, a text; no
- *   answer where there is none, not proved where there are two, its candidates.
+ * - "page", the one other month that begins with the same weekday and has as many days, a text, for
+ *   no year has two; no answer where there is none.
  *
  * Four read the statement alone, and refuse a scene:
  *

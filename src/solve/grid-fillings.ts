@@ -167,6 +167,11 @@ function ruledIn(
   return { places, rules: out };
 }
 
+/** What a sum makes of a rule so far: itself, or what it leaves. */
+const madeOf = (rule: SumRule, sum: number) => ("by" in rule ? sum % rule.by : sum);
+/** How many different things a sum may make of a rule on the way. */
+const beginningsOf = (rule: SumRule) => ("by" in rule ? rule.by : rule.sum + 1);
+
 /**
  * count fills the cells in order and keeps, of each beginning, only what the rules begun by it have
  * made so far, so that beginnings that go on alike are counted together. It gives nothing where they
@@ -176,51 +181,78 @@ function count(
   { places, rules }: ReturnType<typeof ruledIn>,
   [least, most]: readonly [number, number],
 ): number | undefined {
-  let states = new Map<string, { made: number[]; ways: number }>([["", { made: [], ways: 1 }]]);
+  type State = { made: number[]; ways: number };
+  let states = new Map<string | number, State>([["", { made: [], ways: 1 }]]);
   let open: Ruled[] = [];
   for (const [k, { held }] of places.entries()) {
     const now = [...open, ...rules.filter((r) => r.cells[0] === k)];
-    const next = new Map<string, { made: number[]; ways: number }>();
     const stays = now.map((r) => r.cells.at(-1)! > k);
+    /** The rules the cell counts for; one that ends, ends with a cell of its own. */
+    const on = now.flatMap((r, i) => (r.cells.includes(k) ? [i] : []));
     const values =
       typeof held === "number"
         ? [held]
         : Array.from({ length: most - least + 1 }, (_, i) => least + i);
+    // Values that leave the same in every rule of the cell are tried once, for all of them.
+    const alike = new Map<string, { value: number; many: number }>();
+    for (const value of values) {
+      const key = on.map((i) => madeOf(now[i]!.rule, value)).join(" ");
+      alike.set(key, { value, many: (alike.get(key)?.many ?? 0) + 1 });
+    }
+    // What stays open makes one number, each rule a digit of its own, while a number can hold it.
+    let all = 1;
+    const weights = now.map(({ rule }, i) => {
+      const weight = all;
+      if (stays[i]) all *= beginningsOf(rule);
+      return stays[i] ? weight : 0;
+    });
+    const next = new Map<string | number, State>();
     for (const { made, ways } of states.values())
-      for (const v of values) {
-        const sums = now.map(({ cells, rule }, i) => {
-          const sum = (made[i] ?? 0) + (cells.includes(k) ? v : 0);
-          return "by" in rule ? sum % rule.by : sum;
+      for (const { value, many } of alike.values()) {
+        const sums = now.map((_, i) => made[i] ?? 0);
+        const kept = on.every((i) => {
+          const { rule } = now[i]!;
+          const sum = madeOf(rule, sums[i]! + value);
+          sums[i] = sum;
+          if (stays[i]) return "by" in rule || sum <= rule.sum;
+          return sum === ("by" in rule ? rule.left : rule.sum);
         });
-        const kept = now.every(({ rule }, i) =>
-          stays[i]
-            ? "by" in rule || sums[i]! <= rule.sum
-            : sums[i] === ("by" in rule ? rule.left : rule.sum),
-        );
         if (!kept) continue;
-        const left = sums.filter((_, i) => stays[i]);
-        const key = left.join(" ");
+        const key =
+          all <= Number.MAX_SAFE_INTEGER
+            ? sums.reduce((n, sum, i) => n + sum * weights[i]!, 0)
+            : sums.filter((_, i) => stays[i]).join(" ");
         const same = next.get(key);
-        if (same) same.ways += ways;
-        else next.set(key, { made: left, ways });
+        if (same) same.ways += ways * many;
+        else if (next.size === statesMost) return undefined;
+        else next.set(key, { made: sums.filter((_, i) => stays[i]), ways: ways * many });
       }
-    if (next.size > statesMost) return undefined;
     states = next;
     open = now.filter((_, i) => stays[i]);
   }
   return [...states.values()].reduce((all, s) => all + s.ways, 0);
 }
 
-/** solveFillings counts the fillings along the rows or, where that leaves too many beginnings, down the columns. */
+/** loadOf is how many beginnings an order of the cells may leave side by side at the most, as a logarithm. */
+function loadOf({ places, rules }: ReturnType<typeof ruledIn>): number {
+  const sizes = places.map((_, k) =>
+    rules
+      .filter(({ cells }) => cells[0]! <= k && cells.at(-1)! > k)
+      .reduce((all, { rule }) => all + Math.log(beginningsOf(rule)), 0),
+  );
+  return Math.max(...sizes);
+}
+
+/** solveFillings counts the fillings along the rows or down the columns, first where fewer beginnings stand side by side. */
 export function solveFillings(scene: GridScene | undefined, g: FillingsGivens): Proof {
   const reads = scene ? numbersRead(scene) : [];
   const held: (Held | undefined)[][] = scene
     ? heldIn(scene)
     : Array.from({ length: g.size![0] }, () => Array<Held>(g.size![1]).fill("empty"));
-  // The shorter side first leaves fewer rules begun at a time.
-  const across = held[0]!.length <= held.length;
-  const found =
-    count(ruledIn(held, g, across), g.values!) ?? count(ruledIn(held, g, !across), g.values!);
+  const [one, two] = [true, false]
+    .map((across) => ruledIn(held, g, across))
+    .sort((a, b) => loadOf(a) - loadOf(b));
+  const found = count(one!, g.values!) ?? count(two!, g.values!);
   if (found === undefined)
     return unsolved("the rules leave too many beginnings to count the ways", reads);
   if (found > waysMost) return unsolved(`there are more than ${waysMost} ways`, reads);

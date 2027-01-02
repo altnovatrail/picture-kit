@@ -74,6 +74,11 @@ test("who turns back for a thing that drifts needs as long as they went away", (
   assert.equal(told(lost("when"), { way: 400, current: 40 }), 10);
   assert.deepEqual(told(lost("when"), { lost: "10:00", way: 400, current: 40 }), { text: "10:10" });
   assert.deepEqual(told(lost("when"), { turn: "10:05", way: 400, current: 40 }), { text: "10:10" });
+  assert.deepEqual(told(lost("when"), { lost: "20:00", way: 260, current: 1 }), { text: "0:20" });
+  assert.match(
+    String(told(lost("when"), { lost: "20:00", way: 1440, current: 1 })),
+    /a day later or more/,
+  );
   assert.match(
     String(told(lost("when"), { lost: "10:00", way: 410, current: 40 })),
     /between two whole/,

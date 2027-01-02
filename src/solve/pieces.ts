@@ -281,6 +281,11 @@ function mostCopies(
   }
 }
 
+/** Some squares of a board of 36 at most, a bit for each, halved for numbers hold no more bits. */
+type Bits = readonly [number, number];
+const halfBits = 18;
+const bitOf = (k: number): Bits => (k < halfBits ? [1 << k, 0] : [0, 1 << (k - halfBits)]);
+
 /**
  * fewestHits is the fewest squares that touch every place of a piece, each place a list of squares
  * by number. It tries the count of places found apart from one another, then one more, until so many
@@ -292,46 +297,49 @@ function fewestHits(
   size: number,
   tries: number,
 ): number | undefined {
-  const on = Array.from({ length: size }, (_, k) =>
-    places.flatMap((at, i) => (at.includes(k) ? [i] : [])),
+  const squares = Array.from({ length: size }, (_, k) => bitOf(k));
+  /** What is still to hit: the places with so many squares that may be hit, by that count. */
+  type Still = readonly (readonly Bits[])[];
+  const most = places[0]!.length;
+  const all: Still = Array.from({ length: most + 1 }, (_, n) =>
+    n < most
+      ? []
+      : places.map((at): Bits => {
+          const sum = (half: 0 | 1) => at.reduce((bits, k) => bits | squares[k]![half], 0);
+          return [sum(0), sum(1)];
+        }),
   );
-  const hits = places.map(() => 0);
-  const left = Array.from({ length: size }, () => false);
   let steps = 0;
-  const open = (at: readonly number[]) => at.filter((k) => !left[k]);
-  /** rest lists what is still to hit, the squares that may be hit of each place, the fewest first. */
-  const rest = () =>
-    places
-      .flatMap((at, i) => (hits[i] === 0 ? [open(at)] : []))
-      .sort((a, b) => a.length - b.length);
-  const apart = (of: readonly (readonly number[])[]) => {
-    const taken = new Set<number>();
-    let count = 0;
-    for (const at of of) {
-      if (at.some((k) => taken.has(k))) continue;
-      for (const k of at) taken.add(k);
-      count++;
-    }
+  const apart = (still: Still) => {
+    let [low, high, count] = [0, 0, 0];
+    for (const some of still)
+      for (const at of some) {
+        if ((at[0] & low) | (at[1] & high)) continue;
+        low |= at[0];
+        high |= at[1];
+        count++;
+      }
     return count;
   };
-  const hit = (more: number): boolean => {
-    const still = rest();
-    const next = still[0];
+  const hit = (still: Still, more: number): boolean => {
+    const next = still.find((some) => some.length > 0)?.[0];
     if (!next) return true;
     if (++steps > tries || apart(still) > more) return false;
-    let done = false;
-    for (const k of next) {
-      for (const i of on[k]!) hits[i]!++;
-      done = hit(more - 1);
-      for (const i of on[k]!) hits[i]!--;
-      if (done) break;
-      left[k] = true;
+    let now = still;
+    for (const [low, high] of squares) {
+      if (!((next[0] & low) | (next[1] & high))) continue;
+      const on = (at: Bits) => ((at[0] & low) | (at[1] & high)) !== 0;
+      const off = now.map((some) => some.filter((at) => !on(at)));
+      if (hit(off, more - 1)) return true;
+      now = off.map((some, n) => [
+        ...some,
+        ...(now[n + 1] ?? []).filter(on).map((at): Bits => [at[0] & ~low, at[1] & ~high]),
+      ]);
     }
-    for (const k of next) left[k] = false;
-    return done;
+    return false;
   };
-  for (let n = apart(rest()); ; n++) {
-    if (hit(n)) return n;
+  for (let n = apart(all); ; n++) {
+    if (hit(all, n)) return n;
     if (steps > tries) return undefined;
   }
 }

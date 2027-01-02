@@ -59,6 +59,7 @@ test("a path over hills nobody measures is found from the times there and back",
   assert.equal(told(hills("time"), { up: 3, down: 6, level: 4, length: 10 }), 5);
   // How much more goes down shows in the two times alone, whatever level ground costs.
   assert.equal(told(hills("more-down"), { up: 3, down: 6, level: 5, later: 1 }, level), 6);
+  assert.equal(told(hills("more-down"), { up: 3, down: 6, level: 5, length: 7, later: 1 }), 6);
   const task = {
     solver: "motion",
     scene,
@@ -151,6 +152,8 @@ test("the hills refuse what does not follow, contradicts or is told already", ()
       path("up", "down", "up"),
     ],
     ["more-down", { ...two, level: 4, later: 1 }, /never goes down/, path("up", "level", "up")],
+    // 6 more go down than up, on a road of no more than 6, and a piece of it is level.
+    ["more-down", { ...two, level: 5, length: 6, later: 1 }, /differs from the way there by more/],
     [
       "length",
       { ...two, level: 4, there: 5, back: 4 },
@@ -424,10 +427,10 @@ test("ways in the same time follow any chain of pairs", () => {
   const [ab, bc] = [pair("A", "B", 100, 90), pair("B", "C", 100, 80)];
   assert.equal(told(of("C"), go("A", 100, ab, bc)), 72);
   assert.equal(told(of("A"), go("C", 72, bc, ab)), 100);
-  assert.equal(told(of("C"), go("A", 100, bc, pair("C", "A", 72, 100))), 72);
+  assert.equal(told(of("C"), go("A", 50, bc, pair("C", "A", 72, 100))), 36);
   assert.equal(told(of("C"), go("A", 100, ab, bc, pair("C", "A", 36, 50))), 72);
   assert.match(
-    String(told(of("C"), go("A", 100, ab, bc, pair("A", "C", 100, 70)))),
+    String(told(of("C"), go("A", 100, ab, bc, pair("A", "C", 10, 7)))),
     /contradict each other on A and C/,
   );
   assert.match(
@@ -468,6 +471,12 @@ test("ways in the same time follow any chain of pairs", () => {
       of("Sofi"),
       go("Ravi", 240, pair("Ravi", "Sofi", 0, 2)),
       /^givens\.pairs\[0\]\.go\[0\]: must be from 1/,
+    ],
+    [of("Sofi"), go("Ravi", 200, skate), /^givens\.pairs\[0\]: tells the answer as it stands/],
+    [
+      of("Sofi"),
+      go("Ravi", 240, skate, pair("Sofi", "Ravi", 4, 5)),
+      /^givens\.pairs\[1\]: is of the same two as pairs\[0\]/,
     ],
     [of("Sofi"), undefined, /^givens: must be the numbers of ways-while/],
     [of("Sofi", 0), go("Ravi", 240, skate), /^question\.left: must be from 1/],

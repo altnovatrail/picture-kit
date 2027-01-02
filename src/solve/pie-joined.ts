@@ -37,8 +37,8 @@ const hundred = q(100);
 
 /** Row is an equality: so many times each unknown, added, make value. */
 type Row = { by: Q[]; value: Q };
-/** Fact is an equality that is written or told, at a path; whole tells it of a part whose chart writes a share on every part. */
-type Fact = { path: string; row: Row; whole?: number };
+/** Fact is an equality that is written or told, at a path; whole tells it of a part whose chart writes a share on every part, and name of whom it tells what part of all they are. */
+type Fact = { path: string; row: Row; whole?: number; name?: string };
 
 const named = (chart: PieChart) => chart.parts.map((p) => p.label!);
 const exact = (part: PiePart): Q => q(shareOf(part).p, shareOf(part).q);
@@ -149,7 +149,7 @@ function factsOf(s: PieScene, story: Story, givens: JoinedGivens): Fact[] {
   for (const [name, share] of Object.entries(givens.all ?? {})) {
     const part = readShare(share)!;
     const row = isPart(story, everywhere(s, story, name), q(part.p, part.q), 0);
-    facts.push({ path: "givens.all", row });
+    facts.push({ path: "givens.all", row, name });
   }
   if (givens.total !== undefined)
     facts.push({ path: "givens.total", row: isCount(story, 0, givens.total) });
@@ -226,6 +226,31 @@ function askedOf(s: PieScene, story: Story, question: JoinedQuestion): number[] 
   return [story.innerAt(named(s.charts[0]!).indexOf(question.in), question.of)];
 }
 
+/** drawnOf lists the share of every part as it is drawn, whether it is written there or not. */
+function drawnOf(s: PieScene, story: Story): Row[] {
+  return s.charts.flatMap((chart, c) => {
+    const { whole, parts } = placesOf(s, story, c);
+    return chart.parts.map((p, j) => isPart(story, [parts[j]!], exact(p), whole));
+  });
+}
+
+/**
+ * fitsIn tells whether the parts with no chart of their own have room for what the charts, as they
+ * are drawn, leave them of a name told of all: none of them may hold fewer than none of it, or of
+ * the others.
+ */
+function fitsIn(s: PieScene, story: Story, facts: readonly Fact[]): boolean {
+  const name = facts.find((f) => f.name !== undefined)?.name;
+  if (name === undefined || !story.inner.includes(name)) return true;
+  const own = named(s.charts[0]!).flatMap((first, i) =>
+    s.charts.some((c) => c.title === first) ? [] : [i],
+  );
+  const told = toldBy(story, [...story.cut, ...drawnOf(s, story), ...facts.map((f) => f.row)]);
+  const left = told?.part(own.map((i) => story.innerAt(i, name)));
+  const room = told?.part(own.map(story.partAt));
+  return !left || !room || (sign(left) >= 0 && sign(sub(room, left)) >= 0);
+}
+
 function prove(s: PieScene, story: Story, question: JoinedQuestion, facts: readonly Fact[]): Proof {
   const reads = s.charts.flatMap((c, i) => [
     `charts[${i}].parts`,
@@ -239,11 +264,8 @@ function prove(s: PieScene, story: Story, question: JoinedQuestion, facts: reado
   const what = `${of ?? "all"}${inside === undefined ? "" : ` in ${inside}`}`;
   const value = told[as === "percent" ? "part" : "count"](asked);
   if (!value) return unsolved(`the charts do not tell how many ${what} are`, reads);
-  for (let at = 0; at < story.count; at++) {
-    const some = told.count([at]) ?? told.part([at]);
-    if (some && sign(some) < 0)
-      return unsolved("some part would hold fewer than none, so the numbers cannot be", reads);
-  }
+  if (!fitsIn(s, story, facts))
+    return unsolved("some part would hold fewer than none, so the numbers cannot be", reads);
   const answer = as === "percent" ? mul(value, hundred) : value;
   if (answer.d !== 1n)
     return unsolved(`${what} comes to ${write(answer)}, which is not whole`, reads);
@@ -397,11 +419,7 @@ export function checkJoined(s: PieScene, asked: Obj, givens: unknown, problems: 
   checkMarks(s, question, problems);
   const story = storyOf(s);
   const facts = factsOf(s, story, (givens ?? {}) as JoinedGivens);
-  const drawn = s.charts.flatMap((chart, c) => {
-    const { whole, parts } = placesOf(s, story, c);
-    return chart.parts.map((p, j) => isPart(story, [parts[j]!], exact(p), whole));
-  });
-  if (!toldBy(story, [...story.cut, ...drawn, ...facts.map((f) => f.row)]))
+  if (!toldBy(story, [...story.cut, ...drawnOf(s, story), ...facts.map((f) => f.row)]))
     problems.push(
       "charts: the parts as they are drawn do not agree with the numbers written and told",
     );

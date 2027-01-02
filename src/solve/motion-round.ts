@@ -52,7 +52,8 @@ import { noGivens } from "./question.ts";
  *   turn, or `away`, the minutes between; `way`, how far the thing has drifted when it is reached;
  *   `current`, how far it drifts in a minute; `turned`, how far from where the thing was lost they turn,
  *   -10000 to 10000, above 0 with the current and below 0 against it. With want "when", when it is
- *   reached: a clock time, a text, where lost or turn is given, else the minutes since the loss; with
+ *   reached: a clock time, a text, where lost or turn is given, past midnight that of the next day,
+ *   not proved a whole day or more after the time given; else the minutes since the loss; with
  *   "current", way / (2 x away); with "way"; with "own", how far they go in a minute of themselves.
  *   Refused: what the givens do not tell, or tell already, and givens that contradict one another. The
  *   scene is a river on which one mover at the most drifts, or a road, all movers from one place.
@@ -202,15 +203,18 @@ function checkTurned(s: MotionScene, turned: number, found: Lost, problems: Prob
     );
 }
 
+/** The minutes of a day. */
+const dayLong = 24 * 60;
+
 function solveLost(want: (typeof lostWants)[number], g: LostGivens, reads: string[]): Proof {
   const found = lostOf(g) as Lost;
   if (want !== "when") return numberAnswer(found[want]!, "", reads);
   const { away } = found;
   if (g.lost === undefined && g.turn === undefined) return numberAnswer(add(away, away), "", reads);
-  const at =
-    g.turn === undefined
-      ? add(q(minutesOf(g.lost!)), add(away, away))
-      : add(q(minutesOf(g.turn)), away);
+  const later = g.turn === undefined ? add(away, away) : away;
+  if (cmp(later, q(dayLong)) >= 0)
+    return unsolved("they reach it a day later or more, which no clock tells", reads);
+  const at = add(q(minutesOf(g.turn ?? g.lost!)), later);
   if (at.d !== 1n) return unsolved("they reach it between two whole minutes of the clock", reads);
   return solved({ text: clockText(Number(at.n)) }, reads);
 }
