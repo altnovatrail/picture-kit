@@ -29,6 +29,8 @@ import {
   type CoinsQuestion,
   type CoinsScene,
   type ColorName,
+  type ColoursGivens,
+  type ColoursQuestion,
   type CommandsGivens,
   type CommandsQuestion,
   type CommandsScene,
@@ -134,6 +136,7 @@ import {
   type MeanFact,
   type MissingFromRowGivens,
   type MissingFromRowQuestion,
+  type MixedColour,
   magicSolver,
   matches,
   matchsticksSolver,
@@ -520,6 +523,18 @@ export const kindOnly: Proof = balanceSolver.solve(undefined, unknown, {
   odd: "either",
   things: 12,
 });
+const mixedBeads: MixedColour[] = [
+  { color: "red", odd: "lighter", count: 13 },
+  { color: "blue", odd: "heavier", count: 14 },
+];
+const mixed: ColoursGivens = {
+  colours: mixedBeads,
+  pan: [{ color: "red", count: 6 }],
+  weighings: 3,
+};
+const share: ColoursQuestion = { ask: "first-mix" };
+export const ofEach: Proof = balanceSolver.solve(undefined, share, mixed);
+export const inAll: Proof = balanceSolver.solve(undefined, odd, { colours: mixedBeads });
 const bags: BagsQuestion = { ask: "false-bag" };
 const scales: BagsGivens = { take: [1, 2, 3], real: 10, false: 9, shows: 58 };
 export const falseBag: Proof = balanceSolver.solve(undefined, bags, scales);

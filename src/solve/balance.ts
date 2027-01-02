@@ -5,6 +5,15 @@ import { int, isObj, largestNumber, list, oneOf, only, type Problems, wholeOf } 
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
 import { type BagsGivens, type BagsQuestion, checkBags, solveBags } from "./balance-bags.ts";
 import {
+  type ColoursGivens,
+  type ColoursQuestion,
+  checkColours,
+  coloursAsks,
+  isColours,
+  ofColours,
+  solveColours,
+} from "./balance-colours.ts";
+import {
   checkOdd,
   isOdd,
   type OddGivens,
@@ -50,7 +59,8 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  *   writes it: "1000 g" is not "1 kg".
  *
  * The solver answers the questions of OddQuestion too, of one different thing among things alike,
- * and that of BagsQuestion, of the bag of false coins.
+ * those of ColoursQuestion, of one false thing among things of a few colours, and that of
+ * BagsQuestion, of the bag of false coins.
  */
 export type Question =
   | { ask: "heaviest" }
@@ -336,6 +346,7 @@ const asks = {
   heavier: ["a", "b"],
   "weight-of": ["of", "than", "unit"],
   ...oddAsks,
+  ...coloursAsks,
   "false-bag": [],
 } as const;
 
@@ -376,6 +387,10 @@ function checkQuestion(question: unknown, givens: unknown, scene: BalanceScene |
   const read = askOf(question, asks, problems);
   if (read) {
     const { q, ask } = read;
+    if (isColours(ask)) {
+      checkColours(ask, q, givens, scene, problems);
+      return problems;
+    }
     if (isOdd(ask)) {
       checkOdd(ask, q, givens, scene, problems);
       return problems;
@@ -452,12 +467,13 @@ function valueFor(question: Question, v: Thing | number | string): Value {
  * each other, a weight nothing may have — or a number of things that is not
  * whole, the proof has no candidates, so no option matches it; nor has one of
  * weight-of, whose why says what is missing. The questions of one different thing are solveOdd's,
- * and three of them need no scene; false-bag is solveBags', and takes none.
+ * and three of them need no scene; those of things of a few colours are solveColours', first-mix and
+ * can-find with no scene; false-bag is solveBags', and takes none.
  */
 export const balanceSolver: Solver<
   BalanceScene,
-  Question | OddQuestion | BagsQuestion,
-  Givens | OddGivens | BagsGivens | undefined
+  Question | OddQuestion | ColoursQuestion | BagsQuestion,
+  Givens | OddGivens | ColoursGivens | BagsGivens | undefined
 > = {
   name: "balance",
   kinds: ["balance"],
@@ -465,6 +481,9 @@ export const balanceSolver: Solver<
   check: checkQuestion,
   facts: (scene) => scene.scales.map((_, i) => `scales[${i}]`),
   solve(scene, asked, given) {
+    if (isColours(asked.ask)) return solveColours(asked.ask, given as ColoursGivens, scene);
+    if (ofColours(given) && (asked.ask === "suspects" || asked.ask === "fewest-weighings"))
+      return solveColours(asked.ask, given, scene);
     if (isOdd(asked.ask)) return solveOdd(scene, asked as OddQuestion, given as OddGivens);
     if (asked.ask === "false-bag") return solveBags(given as BagsGivens);
     if (!scene) return noScene;

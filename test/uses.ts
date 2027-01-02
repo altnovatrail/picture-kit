@@ -448,3 +448,33 @@ export function lot(seed: number): (most: number) => number {
     return Math.floor((state / 2_147_483_648) * most);
   };
 }
+
+/** told is the answer of a task that a solver proves, whatever its shape, or why there is none. */
+export function told(
+  solver: string,
+  question: object,
+  givens?: object,
+  scene?: unknown,
+  numbers: readonly number[] = [],
+): unknown {
+  const options = numbers.map((number) => ({ number }));
+  const proof = prove(solver, scene, question, givens, { options });
+  return proof.proved ? Object.values(proof.answer)[0] : proof.why;
+}
+
+/** refusals are the problems a solver refuses a task with. */
+export function refusals(
+  solver: string,
+  question: unknown,
+  givens?: unknown,
+  scene?: unknown,
+  options: readonly object[] = [],
+): string[] {
+  try {
+    prove(solver, scene, question, givens, { options });
+  } catch (error) {
+    assert.ok(error instanceof SceneError);
+    return [...error.problems];
+  }
+  assert.fail("the task was not refused");
+}

@@ -283,6 +283,33 @@ test("fewest-pours agrees with trying every row of moves", () => {
   }
 });
 
+test("can-measure tells whether an amount ever comes, by the pours of fewest-pours", () => {
+  const can = { ask: "can-measure" };
+  const full = (tank: number, a: number, b: number) => pots([tank, a, b], [tank, 0, 0]);
+  const no = { tap: false };
+  const proof = prove("containers", full(17, 8, 6), can, { measure: 9, ...no });
+  assert.deepEqual(proof.proved && proof.answer, { truth: true });
+  assert.deepEqual(unread(containersSolver.facts(full(17, 8, 6) as never), proof.reads), []);
+  assert.deepEqual(told(full(17, 8, 6), can, { measure: 10, ...no }), { truth: false });
+  assert.deepEqual(told(full(19, 12, 8), can, { measure: 16, ...no }), { truth: true });
+  assert.deepEqual(told(full(19, 10, 5), can, { measure: 8, ...no }), { truth: false });
+  for (const scene of [full(17, 8, 6), full(18, 10, 4), pots([5, 7], [0, 0]), pots([6, 9], [0, 0])])
+    for (const tap of [true, false])
+      for (let measure = 1; measure <= scene.vessels[0]!.capacity; measure++) {
+        if (scene.steps[0]!.levels.includes(measure)) continue;
+        const pours = told(scene, { ask: "fewest-pours" }, { measure, tap });
+        const truth = typeof pours !== "string";
+        assert.deepEqual(told(scene, can, { measure, tap }), { truth }, `${measure}`);
+      }
+  assert.deepEqual(refused(full(17, 8, 6), can, { measure: 17, ...no }), [
+    "givens.measure: vessels[0] holds 17 at the start",
+  ]);
+  assert.deepEqual(refused(pots([21, 4], [0, 0]), can, { measure: 20 }), [
+    "givens.tap: say whether there is a tap, true or false",
+    "vessels[0].capacity: can-measure reads at most 20",
+  ]);
+});
+
 test("cannot-measure finds the one number offered that no vessel ever holds", () => {
   const never = { ask: "cannot-measure" };
   const jars = pots([4, 10], [0, 0]);

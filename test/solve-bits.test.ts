@@ -301,8 +301,9 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, problem, givens] of cases) refuses(scene, question, problem, givens);
 });
 
-test("a task with no scene is refused, for every question but one reads the places", () => {
-  for (const a of bitsSolver.questions.filter((q) => q !== "fewest-weights-to"))
+test("a task with no scene is refused, but by the questions that the givens alone answer", () => {
+  const alone = ["fewest-weights-to", "fewest-rounds", "fewest-tests", "most-told"];
+  for (const a of bitsSolver.questions.filter((q) => !alone.includes(q)))
     assert.ok(
       bitsSolver
         .check({ ask: a }, undefined, undefined)

@@ -2,6 +2,13 @@ import type { ContainersScene, Pour } from "../kinds/containers.ts";
 import { int, isObj, list, type Obj, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import {
+  checkPure,
+  type PureGivens,
+  type PureQuestion,
+  pureMembers,
+  solvePure,
+} from "./containers-pure.ts";
+import {
   noScene,
   nothing,
   type Offered,
@@ -38,16 +45,22 @@ export type VesselRef = number | string;
  *   the sink, or pours one into another; with false it only pours. Every vessel and its level is
  *   read. Refused: more than 3 vessels, a capacity above 20, a capacity or a level asked, a measure
  *   above every capacity or held at the start. An amount that never comes has no answer.
+ * - `can-measure`: whether some vessel, whichever, can come to hold exactly givens.measure, a truth:
+ *   the moves, the tap, the reads and the refusals of `fewest-pours`. A full tank of 17 with buckets
+ *   of 8 and 6 and no tap: 9 yes, 10 no.
  * - `cannot-measure`: which of the numbers the task offers no vessel ever holds, however many
  *   moves are made, a number: moves, reads and limits as for fewest-pours, and what a vessel holds
  *   at the start counts as held. The task offers two different numbers or more, each whole, from 1
  *   to the largest capacity. None that never comes, or two, has no answer.
+ *
+ * The solver answers the question of PureQuestion too, of one pure drink in vessels poured together.
  */
 export type ContainersQuestion =
   | { ask: "how-many-fills"; of: VesselRef; from?: VesselRef; into?: VesselRef }
   | { ask: "pour-to-equal"; a: VesselRef; b: VesselRef }
   | { ask: "level-after"; of: VesselRef }
   | { ask: "fewest-pours" }
+  | { ask: "can-measure" }
   | { ask: "cannot-measure" };
 
 /**
@@ -59,8 +72,8 @@ export type ContainersMove = { from: VesselRef | "tap"; to: VesselRef | "out" };
 
 /**
  * What the statement adds: moves, 1 to 8, for a level-after whose scene draws none; tap, whether
- * there is a tap and a sink, for fewest-pours and cannot-measure, always given; and measure, 1 to
- * 20, for fewest-pours. The other questions take none.
+ * there is a tap and a sink, for fewest-pours, can-measure and cannot-measure, always given; and
+ * measure, 1 to 20, for fewest-pours and can-measure. The other questions take none.
  */
 export type ContainersGivens = { moves?: ContainersMove[]; tap?: boolean; measure?: number };
 
@@ -69,8 +82,15 @@ const members = {
   "pour-to-equal": ["a", "b"],
   "level-after": ["of"],
   "fewest-pours": [],
+  "can-measure": [],
   "cannot-measure": [],
+  "pure-after": pureMembers,
 } as const;
+
+/** The questions that try every pour, from the givens of the tap. */
+const measures = ["fewest-pours", "can-measure", "cannot-measure"] as const;
+type Measure = (typeof measures)[number];
+const isMeasure = (ask: string): ask is Measure => (measures as readonly string[]).includes(ask);
 
 const mostMoves = 8;
 const mostVessels = 3;
@@ -165,13 +185,13 @@ function checkLevelAfter(q: Obj, g: Obj, s: ContainersScene, problems: Problems)
 }
 
 function checkMeasure(
-  ask: "fewest-pours" | "cannot-measure",
+  ask: Measure,
   g: Obj,
   s: ContainersScene,
   offered: Offered,
   problems: Problems,
 ): void {
-  const pours = ask === "fewest-pours";
+  const pours = ask !== "cannot-measure";
   only(g, pours ? ["measure", "tap"] : ["tap"], "givens", problems, `the givens of ${ask}`);
   if (g.tap === undefined) problems.push("givens.tap: say whether there is a tap, true or false");
   flagOf(g.tap, "givens.tap", problems);
@@ -217,6 +237,10 @@ function check(
   else if (givens !== undefined && !isObj(givens)) problems.push("givens: must be an object");
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "pure-after") {
+    if (problems.length === 0) checkPure(q, givens, scene, offered, problems);
+    return problems;
+  }
   if (ask === "how-many-fills" && (q.from === undefined) === (q.into === undefined))
     problems.push("question.from: give exactly one of from and into");
   if (!scene) {
@@ -230,7 +254,7 @@ function check(
   }
   if (scene.steps.length > 1)
     problems.push(`steps: ${ask} reads the vessels before any pour, one row of levels and no more`);
-  if (ask === "fewest-pours" || ask === "cannot-measure") {
+  if (isMeasure(ask)) {
     checkMeasure(ask, g, scene, offered, problems);
     return problems;
   }
@@ -349,18 +373,21 @@ function firstHeld(s: ContainersScene, tap: boolean): Map<number, number> {
 
 function solve(
   scene: ContainersScene | undefined,
-  question: ContainersQuestion,
-  givens?: ContainersGivens,
+  question: ContainersQuestion | PureQuestion,
+  given?: ContainersGivens | PureGivens,
   offered: Offered = nothing,
 ): Proof {
+  if (question.ask === "pure-after")
+    return solvePure(question, given as PureGivens, scene, scene ? facts(scene) : []);
   if (!scene) return noScene;
   const s = scene;
-  const g = givens ?? {};
+  const g = (given as ContainersGivens | undefined) ?? {};
   const at = (ref: VesselRef) =>
     typeof ref === "number" ? ref : s.vessels.findIndex((v) => v.label === ref);
   if (question.ask === "level-after") return solveLevelAfter(s, at(question.of), g);
-  if (question.ask === "fewest-pours") {
+  if (question.ask === "fewest-pours" || question.ask === "can-measure") {
     const least = firstHeld(s, g.tap!).get(g.measure!);
+    if (question.ask === "can-measure") return solved({ truth: least !== undefined }, facts(s));
     if (least === undefined) return unsolved(`no vessel ever holds ${g.measure}`, facts(s));
     return solved({ number: least }, facts(s));
   }
@@ -400,8 +427,8 @@ function solve(
 /** containersSolver answers the questions of ContainersQuestion about vessels and their pours. */
 export const containersSolver: Solver<
   ContainersScene,
-  ContainersQuestion,
-  ContainersGivens | undefined
+  ContainersQuestion | PureQuestion,
+  ContainersGivens | PureGivens | undefined
 > = {
   name: "containers",
   kinds: ["containers"],

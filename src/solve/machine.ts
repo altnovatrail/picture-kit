@@ -15,6 +15,12 @@ import {
 import { int, isObj, type Obj, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
 import {
+  checkPresses,
+  type PressesGivens,
+  type PressesQuestion,
+  solvePresses,
+} from "./machine-presses.ts";
+import {
   noScene,
   nothing,
   type Offered,
@@ -64,6 +70,9 @@ export type ChainRef = number | string;
  *   `both` takes no chain and no times.
  * - `same`: the number that, going into both machines, gives the same
  *   number out of each, tried from 0 to 99 999.
+ *
+ * The solver answers the question of PressesQuestion too, of a machine with
+ * buttons, which reads no scene.
  */
 export type MachineQuestion =
   | { ask: "value" | "input" | "could-go-in"; chain?: ChainRef }
@@ -82,8 +91,10 @@ const members = {
   "could-go-in": ["chain"],
   op: ["chain", "both"],
   same: [],
+  "fewest-presses": [],
 } as const;
-type Ask = keyof typeof members;
+/** The questions that read a scene. */
+type Ask = Exclude<keyof typeof members, "fewest-presses">;
 
 const takes: Record<Ask, readonly string[]> = {
   value: [],
@@ -161,6 +172,10 @@ function check(
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "fewest-presses") {
+    checkPresses(givens, scene, problems);
+    return problems;
+  }
   if (givens !== undefined && !isObj(givens)) {
     problems.push("givens: must be an object");
     return problems;
@@ -310,10 +325,11 @@ function solveBoth(scene: MachineScene, n: number | undefined, offered: Offered)
 
 function solve(
   scene: MachineScene | undefined,
-  question: MachineQuestion,
-  givens: MachineGivens,
+  question: MachineQuestion | PressesQuestion,
+  given: MachineGivens | PressesGivens,
   offered: Offered = nothing,
 ): Proof {
+  if (question.ask === "fewest-presses") return solvePresses(given as PressesGivens);
   if (!scene) return noScene;
   if (question.ask === "same") {
     const [a, b] = scene.chains as [MachineChain, MachineChain];
@@ -326,7 +342,7 @@ function solve(
     }
     return answerOf(found, reads, "a number for both machines");
   }
-  const g = givens ?? {};
+  const g = (given as MachineGivens | undefined) ?? {};
   if ("both" in question && question.both)
     return solveBoth(scene, question.ask === "output" ? g.input : undefined, offered);
   const at = chainAt(scene, question.chain, [])!;
@@ -382,7 +398,11 @@ function facts(s: MachineScene): string[] {
 }
 
 /** machineSolver answers the questions of MachineQuestion about number machines. */
-export const machineSolver: Solver<MachineScene, MachineQuestion, MachineGivens> = {
+export const machineSolver: Solver<
+  MachineScene,
+  MachineQuestion | PressesQuestion,
+  MachineGivens | PressesGivens
+> = {
   name: "machine",
   kinds: ["machine"],
   questions: Object.keys(members),

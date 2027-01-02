@@ -213,7 +213,8 @@ test("a task with no scene reaches its solver, which refuses a question that rea
       // order, enumerate, parity and work answer some questions from the statement alone, and so
       // do a few questions of calendar, pattern, piles, balance, bits, graph, tournament, groups,
       // pigeonhole, motion, clock, shade, gears, axes, solids, angles, mirror, signs, knows, rules,
-      // labels, fraction, grid, numberline and decimals.
+      // labels, fraction, grid, numberline, decimals, do, a, few, questions, of, containers and
+      // machine.
       const alone =
         ["order", "enumerate", "parity", "work"].includes(solver.name) ||
         [
@@ -289,6 +290,13 @@ test("a task with no scene reaches its solver, which refuses a question that rea
           "endless-value",
           "from-mean",
           "from-parts",
+          "can-find",
+          "first-mix",
+          "fewest-presses",
+          "fewest-rounds",
+          "fewest-tests",
+          "most-told",
+          "pure-after",
         ].includes(ask);
       if (!told) assert.ok(alone, `${solver.name} ${ask}`);
     }

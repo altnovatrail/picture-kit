@@ -4,6 +4,7 @@
 import type { BalanceScene, Scale } from "../kinds/balance.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import { checkColours, ofColours } from "./balance-colours.ts";
 import {
   type Aim,
   aims,
@@ -58,6 +59,9 @@ import { sceneless } from "./question.ts";
  * different numbers of things; a thing twice in one weighing; things of two sorts; givens.things
  * fewer than stand on the pans. Weighings that no single different thing explains prove nothing, and
  * have no candidates.
+ *
+ * suspects and fewest-weighings take things of a few colours too, each colour false in its own way:
+ * ColoursGivens in the place of OddGivens, as ColoursQuestion tells.
  */
 export type OddQuestion =
   | { ask: "odd-one" }
@@ -213,6 +217,10 @@ export function checkOdd(
 ): void {
   if (!scene && (ask === "odd-one" || ask === "suspects"))
     sceneless(ask, "a scene of balances", problems);
+  if (ofColours(givens) && (ask === "suspects" || ask === "fewest-weighings")) {
+    checkColours(ask, question, givens, scene, problems);
+    return;
+  }
   if (scene && ask === "first-weighing")
     problems.push("scene: first-weighing asks before anything is weighed; it takes no scene");
   else if (scene) checkPans(scene, ask, problems);

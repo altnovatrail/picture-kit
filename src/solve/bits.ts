@@ -10,6 +10,15 @@ import {
 } from "../kinds/bits.ts";
 import { int, isObj, largestNumber, list, oneOf, only, type Problems } from "../read.ts";
 import { listOf } from "../words.ts";
+import {
+  checkRounds,
+  isRounds,
+  type RoundsGivens,
+  type RoundsQuestion,
+  roundsAsks,
+  solveRounds,
+  type TestsGivens,
+} from "./bits-rounds.ts";
 import { noScene, type Proof, type Solver, say, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, noGivens, sceneless } from "./question.ts";
 import { checkNumberTest, passes, type SortTest } from "./sorting.ts";
@@ -70,7 +79,8 @@ import { checkNumberTest, passes, type SortTest } from "./sorting.ts";
  *
  * A total the scene does not show the question gives, as `total`, when the
  * places show no state: "how few cards make 23". Only `fewest-weights-to`
- * takes givens.
+ * takes givens, and so do the questions of RoundsQuestion, which the solver
+ * answers too.
  */
 export type BitsQuestion =
   | { ask: "shown" }
@@ -107,6 +117,7 @@ const members = {
   forms: ["digits", "parity"],
   "largest-left": ["strike", "keep"],
   "smallest-left": ["strike", "keep"],
+  ...roundsAsks,
 } as const;
 type Ask = keyof typeof members;
 
@@ -345,6 +356,10 @@ function check(question: unknown, givens: unknown, scene: BitsScene | undefined)
     checkFewestTo(q, givens, scene, problems);
     return problems;
   }
+  if (isRounds(ask)) {
+    checkRounds(ask, givens, scene, problems);
+    return problems;
+  }
   noGivens(givens, problems);
   if (!scene) {
     sceneless(ask, "a scene of bits, its places and their values", problems);
@@ -444,7 +459,13 @@ function move(s: BitsScene, to: "largest" | "smallest"): number {
   return to === "largest" ? Math.max(...out) : Math.min(...out);
 }
 
-function solve(scene: BitsScene | undefined, question: BitsQuestion, givens: unknown): Proof {
+function solve(
+  scene: BitsScene | undefined,
+  asked: BitsQuestion | RoundsQuestion,
+  givens: unknown,
+): Proof {
+  if (isRounds(asked.ask)) return solveRounds(asked.ask, givens as RoundsGivens | TestsGivens);
+  const question = asked as BitsQuestion;
   if (question.ask === "fewest-weights-to")
     return solved({ number: fewestTo((givens as BitsGivens).to, question.pans) }, []);
   if (!scene) return noScene;
@@ -497,8 +518,8 @@ function solve(scene: BitsScene | undefined, question: BitsQuestion, givens: unk
   }
 }
 
-/** bitsSolver answers the questions of BitsQuestion about places worth values. */
-export const bitsSolver: Solver<BitsScene, BitsQuestion, unknown> = {
+/** bitsSolver answers the questions of BitsQuestion about places worth values, and those of RoundsQuestion. */
+export const bitsSolver: Solver<BitsScene, BitsQuestion | RoundsQuestion, unknown> = {
   name: "bits",
   kinds: ["bits"],
   questions: Object.keys(members),

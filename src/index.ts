@@ -37,6 +37,7 @@ export {
   solve as solveBalance,
 } from "./solve/balance.ts";
 export type { BagsGivens, BagsQuestion } from "./solve/balance-bags.ts";
+export type { ColoursGivens, ColoursQuestion, MixedColour } from "./solve/balance-colours.ts";
 export type { OddGivens, OddQuestion } from "./solve/balance-odd.ts";
 export {
   type CalendarGivens,
