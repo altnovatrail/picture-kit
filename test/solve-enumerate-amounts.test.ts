@@ -276,6 +276,40 @@ test("amounts finds named whole numbers by their sums and bounds", () => {
   assert.equal(found(amounts(["class"], "least"), choir), 11);
 });
 
+test("amounts tells mixtures, moves, debts and paces by their facts alone", () => {
+  const is = (value: number, ...times: number[]) => ({ times, is: value });
+  const told = (names: string, want: string, ...facts: object[]) =>
+    found(amounts(want.split(" ")), { names: names.split(" "), facts });
+  assert.equal(told("weak strong", "strong", is(24, 1, 1), is(480, 10, 50)), 6);
+  assert.equal(told("girls boys", "girls", is(30, 1, 1), is(0, 3, -2)), 12);
+  const trip = [{ times: [1, 1], least: 33 }, { times: [1, 1], most: 39 }, is(0, 20, -5)];
+  assert.equal(told("adults children", "children", ...trip), 28);
+  const moved = [is(30, 1, 0, 1), is(15, 0, -1, 1)];
+  assert.equal(told("stay blue mover", "stay blue", ...moved), 15);
+  const many = { names: ["stay", "blue", "mover"], facts: moved };
+  assert.deepEqual(candidates(amounts(["stay"]), many).slice(0, 3), [1, 2, 3]);
+  assert.equal(told("Omar Ines", "Omar", is(0, 1, -4), is(60, 1, -2)), 120);
+  const balls = [is(2, 2, -1, 0), is(1, 0, 1, -1), is(1, -1, 0, 1)];
+  assert.equal(told("red blue green", "red blue green", ...balls), 15);
+  const parts = [is(0, 3, -2, 0), is(0, 0, 5, -4), is(105, 1, 1, 1)];
+  assert.deepEqual(
+    ["a", "b", "c"].map((n) => told("a b c", n, ...parts)),
+    [24, 36, 45],
+  );
+  assert.equal(told("a b c", "c", is(0, 1, 0, -4), is(0, 0, 1, -6), is(90, 1, 1, -1)), 10);
+  assert.equal(told("ribbon side", "ribbon", is(12, 1, -4), is(24, 1, -3)), 60);
+  assert.equal(told("first second", "second", is(300, 25, 0), is(0, 12, -1)), 144);
+  assert.equal(told("first second", "first", is(26, 1, 1), is(420, 14, 18)), 12);
+  const all = 1800;
+  const pipes = [
+    is(all, 9, 0, 0, 0),
+    is(all, 0, 18, 0, 0),
+    is(all, 0, 10, 10, 0),
+    is(all, 6, 0, 6, 6),
+  ];
+  assert.equal(told("b d t n", "n", ...pipes), 20);
+});
+
 test("amounts is not proved where sets differ, and has no answer where none fits", () => {
   const ten = { names: ["a", "b"], facts: [is(10, 1, 1)] };
   assert.equal(

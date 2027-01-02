@@ -1,11 +1,14 @@
 // The questions of enumerate that the statement alone tells: numbers found by their product or
 // their sum, how large or how small some numbers with a told sum can be, what numbers share, and
-// what is left of a sum or a product. enumerate.ts asks checkTold and solveTold for them.
+// what is left of a sum or a product; four of them may read a row of cards too. enumerate.ts asks
+// checkTold and solveTold for them.
 
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { isPrime } from "./clue-forms.ts";
 import type { SetClue } from "./enumerate-chosen.ts";
+import { type AskedScene, added, multiplied } from "./enumerate-scenes.ts";
 import { signedSets } from "./enumerate-signed.ts";
+import { checkBounds, checkSpread, evenly, solveSpread, spreadOf } from "./enumerate-spread.ts";
 import { gcd } from "./equal-lines.ts";
 import { permutations } from "./order.ts";
 import { type Proof, several, solved, unsolved } from "./proof.ts";
@@ -30,7 +33,10 @@ import { flagOf } from "./question.ts";
  *   there are, 2 to 12; sum, 1 to 10 000; different, true when no two are equal; from and to, the
  *   least and the most each number may be, 0 to 10 000, from 1 when it is left out, to not below
  *   from, left out when nothing bounds them but for `least-smallest`, which needs it; together, how
- *   many of the largest, or of the smallest, are added up, 1 to below count, 1 when it is left out.
+ *   many of the largest, or of the smallest, are added up, 1 to below count, 1 when it is left out;
+ *   middle, 0 to 10 000, with a count from 3 and no together, the number in the middle when they lie
+ *   in order, for an even count the number halfway between the two in the middle. A scene that they
+ *   read stands in the place of count and middle.
  * - `most-count`: sum, 1 to 10 000, and from, the least a number may be, 0 to 10 000, 1 when it is
  *   left out. `fewest-count`: these and to, the most a number may be, not below from.
  * - `largest-product`: count, 2 to 4, sum, 2 to 200, and different, true when no two are equal.
@@ -60,6 +66,7 @@ export type EnumerateToldGivens = {
   prime?: boolean;
   numbers?: number[];
   together?: number;
+  middle?: number;
   by?: number;
   rests?: number[];
   does?: "sum" | "product" | "difference";
@@ -80,7 +87,8 @@ export type ToldGivens = Omit<EnumerateToldGivens, "product" | "sum"> & {
 
 /**
  * The questions of enumerate that only the statement tells. None reads a scene, and each refuses
- * one; every answer is a number, but for can of factors-of.
+ * one, but for the four of the largest and the smallest of numbers with a told sum, which may read a
+ * row of cards; every answer is a number, but for can of factors-of.
  *
  * - `written-to`: the whole numbers are written one after another from givens.from, and each of
  *   their digits is counted: the last number written when the digits come to givens.count. From 1,
@@ -107,7 +115,12 @@ export type ToldGivens = Omit<EnumerateToldGivens, "product" | "sum"> & {
  *   whole numbers with the sum givens.sum can be, or that the givens.together largest of them can
  *   add up to: six different numbers of sum 47 have a largest of 11 or more.
  * - `least-smallest` and `most-smallest`: the same of the smallest: of five different numbers of
- *   sum 62 the smallest is 10 or less. These four have no answer when no numbers fit the givens.
+ *   sum 62 the smallest is 10 or less. With givens.middle the numbers keep it too: of five different
+ *   numbers of sum 60 with 9 in the middle the largest is 38 at the most; of eight of sum 88 with 9
+ *   halfway between the two in the middle, 8 and 10 or further apart, 41. In the place of
+ *   givens.count and givens.middle these four read a scene of a line, style row: an odd row of 3 to
+ *   11 cards in order, the middle one with its number, 0 to 10 000, every other `{"card": "?"}` or
+ *   `{"ask": true}`. They have no answer when no numbers fit the givens.
  * - `most-count` and `fewest-count`: of how many different whole numbers the sum givens.sum can be
  *   made at the most, 50 of 9 numbers, or at the least, 40 of 7 numbers up to 9. One number alone
  *   counts as one. It has no answer when no numbers make the sum.
@@ -166,7 +179,7 @@ export const toldMembers = {
   "rest-of": [],
 } as const satisfies Record<ToldAsk, readonly string[]>;
 
-const spreadGivens = ["count", "sum", "different", "from", "to", "together"] as const;
+const spreadGivens = ["count", "sum", "different", "from", "to", "together", "middle"] as const;
 
 /** The givens each question takes. */
 export const toldTakes: Record<ToldAsk, readonly string[]> = {
@@ -185,6 +198,14 @@ export const toldTakes: Record<ToldAsk, readonly string[]> = {
   "best-of-cards": ["digits", "places"],
   "rest-of": ["by", "rests", "does"],
 };
+
+/** The kind of scene that some of the questions may read in the place of a part of the givens. */
+export const toldReads = {
+  "least-largest": "line",
+  "most-smallest": "line",
+  "most-largest": "line",
+  "least-smallest": "line",
+} as const satisfies Partial<Record<ToldAsk, AskedScene["kind"]>>;
 
 const wants = ["smallest", "largest", "sum", "product", "ways", "can"] as const;
 const sharedWants = ["one", "sum", "product"] as const;
@@ -296,17 +317,6 @@ export function lastOfTerms({ terms, does }: EnumerateToldGivens): number {
   return last.reduce((a, b) => (does === "sum" ? a + b : a * b), none) % 10;
 }
 
-/** checkBounds reads the least and the most a number may be, either of them left out. */
-function checkBounds(g: Obj, least: number, problems: Problems): void {
-  const before = problems.length;
-  const from =
-    g.from === undefined ? 1 : int(g.from, "givens.from", problems, least, largestNumber);
-  if (g.to === undefined) return;
-  const to = int(g.to, "givens.to", problems, least, largestNumber);
-  if (problems.length === before && to < from)
-    problems.push(`givens.to: ${to} is below the least a number may be, ${from}`);
-}
-
 function checkFactors(q: Obj, g: Obj, problems: Problems): void {
   const want = oneOf(q.want, wants, "question.want", problems);
   if ((want === "sum" || want === "product") && g[want] !== undefined)
@@ -352,17 +362,6 @@ function checkShared(ask: string, q: Obj, g: Obj, problems: Problems): void {
     problems.push(`question.want: the answer is above ${largestNumber}; give other numbers`);
 }
 
-function checkSpread(ask: string, g: Obj, problems: Problems): void {
-  const count = int(g.count, "givens.count", problems, 2, 12);
-  int(g.sum, "givens.sum", problems, 1, largestNumber);
-  flagOf(g.different, "givens.different", problems);
-  checkBounds(g, 0, problems);
-  if (ask === "least-smallest" && g.to === undefined)
-    problems.push("givens.to: least-smallest needs it, the most a number may be");
-  if (g.together !== undefined)
-    int(g.together, "givens.together", problems, 1, Math.max(1, count - 1));
-}
-
 function checkCards(q: Obj, g: Obj, problems: Problems): void {
   oneOf(q.which, ["most", "least"], "question.which", problems);
   oneOf(q.does, doings, "question.does", problems);
@@ -400,7 +399,12 @@ function checkRests(g: Obj, problems: Problems): void {
 }
 
 /** checkTold checks the members and the givens of a question that the statement alone tells. */
-export function checkTold({ ask, q }: { ask: ToldAsk; q: Obj }, g: Obj, problems: Problems): void {
+export function checkTold(
+  { ask, q }: { ask: ToldAsk; q: Obj },
+  g: Obj,
+  scene: AskedScene | undefined,
+  problems: Problems,
+): void {
   switch (ask) {
     case "written-to":
       int(g.from, "givens.from", problems, 1, largestNumber);
@@ -417,7 +421,7 @@ export function checkTold({ ask, q }: { ask: ToldAsk; q: Obj }, g: Obj, problems
     case "most-smallest":
     case "most-largest":
     case "least-smallest":
-      checkSpread(ask, g, problems);
+      checkSpread(ask, g, scene, problems);
       break;
     case "most-count":
     case "fewest-count":
@@ -496,9 +500,6 @@ function* setsOf(g: ToldGivens): Generator<number[]> {
   yield* walk([], g.product, g.sum);
 }
 
-const added = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
-const multiplied = (numbers: readonly number[]) => numbers.reduce((a, b) => a * b, 1);
-
 function factorsOf(want: (typeof wants)[number], g: ToldGivens): Proof {
   const answers = new Set<number>();
   let sets = 0;
@@ -529,63 +530,6 @@ function sharedOf(ask: string, q: Shared, numbers: number[]): number {
   const counts = numbers.map((n) => (ask === "largest-shared" ? n / largest : first / n));
   if (q.want === "one") return counts[q.of! - 1]!;
   return q.want === "sum" ? added(counts) : multiplied(counts);
-}
-
-/**
- * spreadOf reads some whole numbers with a told sum as a row that starts as low as it may, each
- * number the same as the one before or, when they differ, 1 more: extra is what the sum leaves over
- * that row, to be shared out so that the numbers keep their order, and room how much of it one
- * number takes at the most. Nothing comes back when no numbers fit.
- */
-function spreadOf(g: ToldGivens) {
-  const [count, step] = [g.count!, g.different ? 1 : 0];
-  const from = g.from ?? 1;
-  const row = Array.from({ length: count }, (_, i) => from + step * i);
-  const extra = g.sum! - added(row);
-  const room = (g.to ?? Infinity) - row.at(-1)!;
-  return extra < 0 || extra > count * room ? undefined : { row, extra, room };
-}
-
-/**
- * evenly shares the extra of a row out as evenly as can be, the larger numbers taking what is over:
- * no numbers of the sum have smaller largest ones, larger smallest ones or a larger product.
- */
-function evenly({ row, extra }: { row: number[]; extra: number }): number[] {
-  const each = Math.floor(extra / row.length);
-  const over = extra % row.length;
-  return row.map((n, i) => n + each + (i >= row.length - over ? 1 : 0));
-}
-
-/**
- * unevenly gives the extra of a row to its largest numbers, each as much as it takes: no numbers of
- * the sum have larger largest ones or smaller smallest ones.
- */
-function unevenly({ row, extra, room }: { row: number[]; extra: number; room: number }): number[] {
-  let left = extra;
-  return row
-    .toReversed()
-    .map((n) => {
-      const more = Math.min(left, room);
-      left -= more;
-      return n + more;
-    })
-    .reverse();
-}
-
-function solveSpread(ask: string, g: ToldGivens): Proof {
-  const spread = spreadOf(g);
-  if (!spread) {
-    const to = g.to === undefined ? "up" : `to ${g.to}`;
-    return unsolved(
-      `no ${g.count} ${g.different ? "different " : ""}whole numbers from ${g.from ?? 1} ${to} add up to ${g.sum}`,
-      [],
-    );
-  }
-  const even = ask === "least-largest" || ask === "most-smallest";
-  const numbers = even ? evenly(spread) : unevenly(spread);
-  const together = g.together ?? 1;
-  const ends = ask.endsWith("largest") ? numbers.slice(-together) : numbers.slice(0, together);
-  return solved({ number: added(ends) }, []);
 }
 
 /** countsOf lists of how many different numbers the sum can be made, the fewest first. */
@@ -629,7 +573,11 @@ function restOf({ by, rests, does }: ToldGivens): number {
 }
 
 /** solveTold answers a question that the statement alone tells. */
-export function solveTold(question: EnumerateToldQuestion, g: ToldGivens): Proof {
+export function solveTold(
+  question: EnumerateToldQuestion,
+  g: ToldGivens,
+  scene: AskedScene | undefined,
+): Proof {
   switch (question.ask) {
     case "written-to":
       return writtenTo(g.from!, g.count!);
@@ -642,7 +590,7 @@ export function solveTold(question: EnumerateToldQuestion, g: ToldGivens): Proof
     case "most-smallest":
     case "most-largest":
     case "least-smallest":
-      return solveSpread(question.ask, g);
+      return solveSpread(question.ask, g, scene);
     case "most-count":
     case "fewest-count":
       return solveCount(question.ask, g);

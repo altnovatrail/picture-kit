@@ -79,6 +79,8 @@ import {
   type FractionRowQuestion,
   type FromMeanGivens,
   type FromMeanQuestion,
+  type FromPairSumsGivens,
+  type FromPairSumsQuestion,
   type FromPartsGivens,
   type FromPartsQuestion,
   type FromWindowsGivens,
@@ -224,6 +226,8 @@ import {
   type TwoNumbersTerm,
   targetSolver,
   trains,
+  type UnknownCardGivens,
+  type UnknownCardQuestion,
   unitOf,
   unread,
   type Value,
@@ -722,6 +726,18 @@ const slab: LaidPiece = { length: 1, kinds: 2 };
 const garden: WaysToLayGivens = { length: 6, pieces: [slab, { length: 2 }] };
 const layAsked: WaysToLayQuestion = { ask: "ways-to-lay" };
 export const lays169: Proof = enumerateSolver.solve(undefined, layAsked, garden);
+const parcels: FromPairSumsGivens = { count: 4, sums: [10, 13, 17, 19, 23, 26] };
+const together: FromPairSumsQuestion = { ask: "from-pair-sums", want: "total" };
+export const parcels36: Proof = enumerateSolver.solve(undefined, together, parcels);
+const fifthCard: UnknownCardGivens = { numbers: [6, 14, 3, 9], mean: 10 };
+const middleThen: UnknownCardQuestion = { ask: "unknown-card", want: "middle" };
+export const middle9: Proof = enumerateSolver.solve(undefined, middleThen, fifthCard);
+const nineInMiddle: EnumerateToldGivens = { sum: 60, different: true, middle: 9 };
+const largestOf: EnumerateToldQuestion = { ask: "most-largest" };
+export const largest38: Proof = enumerateSolver.solve(undefined, largestOf, {
+  ...nineInMiddle,
+  count: 5,
+});
 const jar: GroupsScene = {
   kind: "groups",
   groups: [{ holder: "jar", items: [{ thing: { ball: "red" }, count: 3 }] }],

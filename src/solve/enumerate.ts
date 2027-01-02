@@ -51,6 +51,7 @@ import {
   solveTold,
   type ToldGivens,
   toldMembers,
+  toldReads,
   toldTakes,
 } from "./enumerate-asks.ts";
 import {
@@ -85,6 +86,11 @@ import {
 } from "./enumerate-listed.ts";
 import { type LongDigitsGivens, type LongDigitsQuestion, longDigits } from "./enumerate-long.ts";
 import {
+  type FromPairSumsGivens,
+  type FromPairSumsQuestion,
+  fromPairSums,
+} from "./enumerate-pair-sums.ts";
+import {
   type BestOfPlacesGivens,
   type BestOfPlacesQuestion,
   bestOfPlaces,
@@ -109,6 +115,11 @@ import {
 import type { AskedScene, Asking } from "./enumerate-scenes.ts";
 import { type PlaceSignsGivens, type PlaceSignsQuestion, placeSigns } from "./enumerate-signs.ts";
 import { type TwoNumbersGivens, type TwoNumbersQuestion, twoNumbers } from "./enumerate-two.ts";
+import {
+  type UnknownCardGivens,
+  type UnknownCardQuestion,
+  unknownCard,
+} from "./enumerate-unknown.ts";
 import { lineFacts } from "./gaps.ts";
 import { permutations } from "./order.ts";
 import {
@@ -149,7 +160,9 @@ type GivensOfFiles =
   | ByAnswersGivens
   | HowManyRowsGivens
   | HowManySharesGivens
-  | WaysToLayGivens;
+  | WaysToLayGivens
+  | FromPairSumsGivens
+  | UnknownCardGivens;
 
 /** AnyOf holds every member of some types, each left out or as any one of them has it. */
 type AnyOf<T> = {
@@ -168,7 +181,8 @@ type AnyOf<T> = {
  * of `two-numbers` at TwoNumbersGivens, of `long-digits` at LongDigitsGivens, of `amounts` at
  * AmountsGivens, of `place-signs` at PlaceSignsGivens, of `best-chosen` at BestChosenGivens, of
  * `by-answers` at ByAnswersGivens, of `how-many-rows` at HowManyRowsGivens, of `how-many-shares` at
- * HowManySharesGivens and of `ways-to-lay` at WaysToLayGivens:
+ * HowManySharesGivens, of `ways-to-lay` at WaysToLayGivens, of `from-pair-sums` at
+ * FromPairSumsGivens and of `unknown-card` at UnknownCardGivens:
  *
  * - `how-many-pairs`: counts, the number in each of two groups, 1 to 100, when
  *   the statement tells them and there is no scene; none when the groups are drawn.
@@ -252,14 +266,14 @@ type OwnGivens = {
 /**
  * The questions of how many ways there are, each answered by listing every
  * way, or by a count that comes to the same; those of EnumerateToldQuestion
- * read the statement alone and are told there; `number-at` and
+ * read the statement alone, four of them a row of cards too, and are told there; `number-at` and
  * `sum-of-numbers` are told at EnumerateListedQuestion, `same-rest` at
  * SameRestQuestion and `divisor-count` at DivisorCountQuestion, and each question that stands in a
  * file of its own at its own type: BestOfPlacesQuestion, PutAsideQuestion, TwoNumbersQuestion,
  * LongDigitsQuestion, AmountsQuestion, PlaceSignsQuestion, BestChosenQuestion, ByAnswersQuestion,
- * HowManyRowsQuestion, HowManySharesQuestion and WaysToLayQuestion. With share, `how-many-orders`,
- * `how-many-chosen` and `how-many-numbers` answer
- * the part that the ways counted are of all the ways there are without
+ * HowManyRowsQuestion, HowManySharesQuestion, WaysToLayQuestion, FromPairSumsQuestion and
+ * UnknownCardQuestion. With share, `how-many-orders`, `how-many-chosen` and `how-many-numbers`
+ * answer the part that the ways counted are of all the ways there are without
  * givens.rules, givens.sum or givens.product, or givens.keep and givens.match,
  * a text in lowest terms, "7/15", "0" or "1": from 1 to 30, the numbers that 3
  * or 5 goes into are 7/15 of all. share is refused where none of those givens
@@ -398,7 +412,9 @@ type OwnFileQuestion =
   | ByAnswersQuestion
   | HowManyRowsQuestion
   | HowManySharesQuestion
-  | WaysToLayQuestion;
+  | WaysToLayQuestion
+  | FromPairSumsQuestion
+  | UnknownCardQuestion;
 type FileAsk = OwnFileQuestion["ask"];
 
 const files: Record<FileAsk, Asking<never, never>> = {
@@ -413,6 +429,8 @@ const files: Record<FileAsk, Asking<never, never>> = {
   "how-many-rows": howManyRows,
   "how-many-shares": howManyShares,
   "ways-to-lay": waysToLay,
+  "from-pair-sums": fromPairSums,
+  "unknown-card": unknownCard,
 };
 
 /** ofFiles gathers one member of every question that stands in a file of its own. */
@@ -500,6 +518,7 @@ const reading: Partial<Record<EnumerateQuestion["ask"], string | undefined>> = {
   "last-digit": undefined,
   "times-written": undefined,
   "ways-to-pay": undefined,
+  ...toldReads,
   ...ofFiles((asking) => asking.reads?.join(" or ")),
 };
 
@@ -1080,7 +1099,7 @@ function check(
       `scene.kind: ${ask} reads ${wants ? `a scene of ${wants}` : "no scene; the statement tells it all"}`,
     );
   if (problems.length > 0) return problems;
-  if (isTold(read)) checkTold(read, g, problems);
+  if (isTold(read)) checkTold(read, g, scene as AskedScene | undefined, problems);
   if (inFile(read)) {
     files[read.ask].check(read.q, g, scene as AskedScene | undefined, problems, offered);
     return problems;
@@ -1252,7 +1271,8 @@ function solve(
   offered?: Offered,
 ): Proof {
   const g = givens ?? {};
-  if (isTold(question)) return solveTold(question, g as ToldGivens);
+  if (isTold(question))
+    return solveTold(question, g as ToldGivens, scene as AskedScene | undefined);
   if (inFile(question))
     return files[question.ask].solve(
       question as never,

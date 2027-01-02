@@ -530,7 +530,6 @@ test("each of these questions refuses a scene", () => {
     "factors-of",
     "largest-shared",
     "first-shared",
-    ...spreads,
     "most-count",
     "fewest-count",
     "largest-product",
@@ -539,4 +538,5 @@ test("each of these questions refuses a scene", () => {
     "rest-of",
   ])
     no(ask, {}, [`scene.kind: ${ask} reads no scene; the statement tells it all`], scene);
+  for (const ask of spreads) no(ask, {}, [`scene.kind: ${ask} reads a scene of line`], scene);
 });

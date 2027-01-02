@@ -104,6 +104,7 @@ export type {
   LongDigitsQuestion,
   LongTerm,
 } from "./solve/enumerate-long.ts";
+export type { FromPairSumsGivens, FromPairSumsQuestion } from "./solve/enumerate-pair-sums.ts";
 export type { BestOfPlacesGivens, BestOfPlacesQuestion } from "./solve/enumerate-places.ts";
 export type { SameRestGivens, SameRestQuestion } from "./solve/enumerate-rest.ts";
 export type {
@@ -122,6 +123,7 @@ export type {
   TwoNumbersQuestion,
   TwoNumbersTerm,
 } from "./solve/enumerate-two.ts";
+export type { UnknownCardGivens, UnknownCardQuestion } from "./solve/enumerate-unknown.ts";
 export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
 export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
 export {
