@@ -56,7 +56,14 @@ const tasks: [number, object, Value, Option[]][] = [
   [16, { ask: "letter", of: "x" }, number(50), numbers(30, 60, 75, 100)],
   [17, { ask: "ring" }, number(4), [...numbers(5, 6, 8), { text: "never" }]],
   [18, angle, number(36), numbers(30, 45, 72, 108)],
+  [19, { ask: "sum" }, number(90), numbers(45, 75, 80, 135)],
+  [20, angle, number(45), numbers(30, 40, 50, 60)],
+  [21, { ask: "length" }, number(3), numbers(4, 5, 7, 8)],
+  [22, { ask: "length" }, number(3), numbers(2, 4, 5, 6)],
+  [23, { ask: "perimeter", of: ["A", "M", "N"] }, number(23), numbers(10, 13, 20, 26)],
 ];
+/** The scenes at the end of the gallery that the solver mirror reads. */
+const mirrored = 2;
 
 /** gallery[0] with the 47° alone: the line, two segments, and nothing to fix the second. */
 const loose = { ...gallery[0]!, angles: [gallery[0]!.angles![0]!] } as AnglesScene;
@@ -72,7 +79,7 @@ const apart = {
 };
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {
-  assert.equal(tasks.length, gallery.length);
+  assert.equal(tasks.length, gallery.length - mirrored);
   for (const [n, question, key, others] of tasks) {
     assert.deepEqual(answer(gallery[n], question), key, `scene ${n}`);
     const task = {
@@ -241,8 +248,9 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, givens, problem] of cases) refuses(scene, question, givens, problem);
 });
 
-test("a task with no scene is refused, for every question reads a figure or a clock", () => {
+test("a task with no scene is refused, for every question but sticks reads a figure or a clock", () => {
   for (const ask of anglesSolver.questions) {
+    if (ask === "sticks") continue;
     const what = ask === "hands" ? "a scene of clocks" : "a figure of angles";
     assert.ok(
       anglesSolver

@@ -22,14 +22,19 @@ export type Regular = {
   color?: ColorName;
 };
 export type Shape = Corners | Regular;
+/** How long a segment is, its two lettered points on one drawn line: "4 m", or "?". */
+export type LengthMark = { of: Ref; label: string };
 export type AnglesScene = {
   kind: "angles";
+  /** Squared paper behind the figure, a square a unit: every point stands at whole coordinates. */
+  grid?: true;
   points: Record<string, [number, number]>;
   lines?: string[][];
   shapes?: Shape[];
   parallel?: Ref[][];
   equal?: Ref[][];
   angles?: AngleMark[];
+  lengths?: LengthMark[];
 };
 
 /** A lettered point: a capital letter, maybe with a digit. */
@@ -39,6 +44,8 @@ const unlettered = /^[a-z][0-9]?$/;
 /** The regular shapes, those whose angles are whole degrees. */
 export const regulars = [3, 4, 5, 6, 8, 9, 10, 12] as const;
 export const span = 40;
+/** How many squares the paper of a scene with grid takes, across and down. */
+export const paperSpan = { across: 16, down: 12 } as const;
 const mostPoints = 20;
 const mostCorners = 40;
 
@@ -58,6 +65,8 @@ export type Figure = {
   lines: Line[];
   /** How many pixels a unit of the scene takes. */
   unit: number;
+  /** The squares of the paper behind it, counted from its left and top edges, with grid alone. */
+  paper?: { across: number; down: number };
 };
 
 /** How near a point must be to a line, in pixels, to stand on it, and how far to stand clear. */
@@ -129,8 +138,12 @@ function readPoints(scene: Obj, problems: Problems): Map<string, P> {
       continue;
     }
     const before = problems.length;
-    const x = decimal(v[0], `${path}[0]`, problems, 0, span, 2);
-    const y = decimal(v[1], `${path}[1]`, problems, 0, span, 2);
+    const read = (k: 0 | 1, most: number) =>
+      scene.grid === true
+        ? int(v[k], `${path}[${k}]`, problems, 0, most)
+        : decimal(v[k], `${path}[${k}]`, problems, 0, span, 2);
+    const x = read(0, paperSpan.across);
+    const y = read(1, paperSpan.down);
     if (problems.length === before) at.set(name, { x, y });
   }
   return at;
@@ -150,6 +163,7 @@ function readShape(
   at: Map<string, P>,
   shapes: Figure["shapes"],
   problems: Problems,
+  grid: boolean,
 ): void {
   const path = `shapes[${i}]`;
   if (!isObj(sh)) {
@@ -180,6 +194,10 @@ function readShape(
     problems.push(
       `${path}.regular: must be one of ${regulars.join(", ")}, whose angles are whole degrees`,
     );
+  if (problems.length === before && grid && n !== 4)
+    problems.push(
+      `${path}.regular: on squared paper must be 4; the corners of another regular shape stand off the crossings of its lines`,
+    );
   const on = list(sh.on, `${path}.on`, problems, 2, 2);
   on.forEach((c, k) => {
     nameOf(c, at, `${path}.on[${k}]`, problems);
@@ -199,7 +217,16 @@ function readShape(
       problems.push(`${path}.names[${k}]: must be a name, as "C", or null`);
   });
   if (problems.length > before) return;
-  const corners = regularCorners(at.get(on[0] as string)!, at.get(on[1] as string)!, n);
+  let corners = regularCorners(at.get(on[0] as string)!, at.get(on[1] as string)!, n);
+  if (grid) {
+    corners = corners.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+    if (
+      corners.some((p) => Math.min(p.x, p.y) < 0 || p.x > paperSpan.across || p.y > paperSpan.down)
+    )
+      problems.push(
+        `${path}: a corner falls off the paper, ${paperSpan.across} squares across and ${paperSpan.down} down at most`,
+      );
+  }
   const out = [on[0] as string, on[1] as string];
   for (let k = 2; k < n; k++) {
     const p = corners[k]!;
@@ -288,7 +315,7 @@ export function figureOf(scene: Obj, problems: Problems): Figure | undefined {
   const shapes: Figure["shapes"] = [];
   if (scene.shapes !== undefined)
     list(scene.shapes, "shapes", problems, 1, 10).forEach((sh, i) => {
-      readShape(sh, i, at, shapes, problems);
+      readShape(sh, i, at, shapes, problems, scene.grid === true);
     });
   const throughs: string[][] = [];
   if (scene.lines !== undefined)
@@ -302,11 +329,20 @@ export function figureOf(scene: Obj, problems: Problems): Figure | undefined {
   if (problems.length > before) return undefined;
   if (at.size > mostCorners)
     problems.push(`shapes: the figure has ${at.size} points; at most ${mostCorners}`);
-  if (throughs.length === 0 && shapes.length === 0)
+  if (throughs.length === 0 && shapes.length === 0 && scene.grid !== true)
     problems.push("lines: a figure draws lines, shapes or both");
   if (problems.length > before) return undefined;
-  const unit = unitOf([...at.values()]);
-  const near = onLine / unit;
+  const paper = scene.grid === true ? paperOf([...at.values()]) : undefined;
+  const unit = unitOf(
+    paper
+      ? [
+          { x: 0, y: 0 },
+          { x: paper.across, y: paper.down },
+        ]
+      : [...at.values()],
+  );
+  // On the paper's crossings a point is on a line exactly, or off it.
+  const near = paper ? 1e-6 : onLine / unit;
   // The points of a line stand on it, in their order.
   throughs.forEach((names, i) => {
     const a = at.get(names[0]!)!;
@@ -331,7 +367,23 @@ export function figureOf(scene: Obj, problems: Problems): Figure | undefined {
     ...shapes.flatMap((s) => s.names.map((a, k) => ({ a, b: s.names[(k + 1) % s.names.length]! }))),
   ];
   const lines = joinPieces(at, pieces, near);
-  return { at, shapes, lines, unit };
+  return { at, shapes, lines, unit, ...(paper ? { paper } : {}) };
+}
+
+/** paperOf is the paper behind points: from 0, 0 to the farthest of them, a square more where the first stand off its edge. */
+function paperOf(points: readonly P[]): { across: number; down: number } {
+  const reach = (vs: number[], most: number) =>
+    Math.max(1, Math.min(most, Math.max(...vs) + Math.min(1, ...vs)));
+  return {
+    across: reach(
+      points.map((p) => p.x),
+      paperSpan.across,
+    ),
+    down: reach(
+      points.map((p) => p.y),
+      paperSpan.down,
+    ),
+  };
 }
 
 /**
@@ -701,9 +753,10 @@ export function checkAt(
     problems.push(`${path}: ${a}, ${o} and ${b} lie on one line; mark only angles under 180°`);
     return undefined;
   }
-  if (angle.drawn < 15) {
+  const least = fig.paper ? 7 : 15;
+  if (angle.drawn < least) {
     problems.push(
-      `${path}: the angle is drawn ${degrees(angle.drawn)}°, too thin to mark; draw it at least 15°`,
+      `${path}: the angle is drawn ${degrees(angle.drawn)}°, too thin to mark; draw it at least ${least}°`,
     );
     return undefined;
   }

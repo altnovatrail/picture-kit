@@ -791,3 +791,59 @@ test("jumps-until counts the jumps to a place, and home again to the start", () 
   const unseen = gallery.find((s) => s.unseen)!;
   refuses({ ...unseen, start: 1 }, q(1), clockwise, "unseen: jumps-until needs every place drawn");
 });
+
+/** A ring with a ball at each place: r a red one, w a white one. */
+const ring = (balls: string) => ({
+  kind: "round",
+  count: balls.length,
+  places: [...balls].map((b, i) => ({ at: i + 1, thing: { ball: b === "r" ? "red" : "white" } })),
+});
+const halves = { ask: "halves-by-turn" };
+
+test("halves-by-turn tells whether half a turn carries each thing to one of the other kind", () => {
+  const truth = (t: boolean): Value => ({ truth: t });
+  assert.deepEqual(answer(ring("rwrwrw"), halves), truth(true));
+  assert.deepEqual(answer(ring("rwrwrwrw"), halves), truth(false));
+  assert.deepEqual(answer(ring("rrrwww"), halves), truth(true));
+  // Every ring of six, eight and ten balls of two colours: the red ones turned by half stand just where no red one was.
+  for (const n of [6, 8, 10])
+    for (let m = 1; m < 2 ** n - 1; m++) {
+      const red = Array.from({ length: n }, (_, i) => ((m >> i) & 1) === 1);
+      const turned = new Set(red.flatMap((is, i) => (is ? [(i + n / 2) % n] : [])));
+      const all = red.every((is, i) => is !== turned.has(i));
+      const scene = ring(red.map((is) => (is ? "r" : "w")).join(""));
+      const proof = roundSolver.solve(scene as RoundScene, halves as never, {});
+      assert.deepEqual(proof.proved && proof.answer, truth(all), `${n}: ${m}`);
+    }
+  const task = { solver: "round", scene: ring("rwrwrw"), question: halves, key: 0 };
+  assert.deepEqual(checkTask({ ...task, options: [truth(true), truth(false)] }), []);
+});
+
+test("halves-by-turn refuses an odd ring, an empty place, a mark that is no thing and other than two kinds", () => {
+  const cases: [object, string][] = [
+    [ring("rwrwr"), "count: half a turn carries no place of a ring of 5 to another place"],
+    [
+      { kind: "round", count: 6, places: ring("rwrwr").places },
+      "places: place 6 holds no thing; give each place one",
+    ],
+    [ring("rrrrrr"), "places: the things must be of two kinds, and they are of 1"],
+    [
+      { ...ring("rwrwrw"), places: [...ring("rwrwr").places, { at: 6, thing: { ball: "blue" } }] },
+      "places: the things must be of two kinds, and they are of 3",
+    ],
+    [
+      { ...ring("rwrwrw"), places: [...ring("rwrwr").places, { at: 6, thing: { ask: true } }] },
+      "places: place 6 holds no thing",
+    ],
+    [
+      {
+        ...ring("rwrwrw"),
+        places: [...ring("rwrwr").places, { at: 6, thing: { ball: "white" }, out: true }],
+      },
+      "places[5].out: halves-by-turn reads things alone; leave it out",
+    ],
+    [gallery.find((s) => s.unseen)!, "unseen: halves-by-turn needs every place drawn"],
+  ];
+  for (const [scene, problem] of cases) refuses(scene, halves, undefined, problem);
+  refuses(ring("rwrwrw"), halves, { count: 6 }, "givens.count: not a member");
+});

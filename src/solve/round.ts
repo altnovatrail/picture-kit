@@ -76,6 +76,10 @@ export type RoundClue = {
  *   arcs and of the whole ring, solved exactly.
  * - `who-at`: who sits at the place with "?", when givens.fill names who
  *   sits at the places with no label, in an order givens.clues decide.
+ * - `halves-by-turn`: whether half a turn carries every thing of the ring to the place of a thing of
+ *   the other kind, a truth: then a line that winds out from the centre, and its copy by half a turn,
+ *   part the two kinds. The ring is drawn whole and every place holds one thing, of two kinds in
+ *   all; an odd count is refused, and so are a place with a label, a fill or a cross.
  *
  * An unseen ring does not show its count: a question that needs it takes
  * givens.count, which must be the scene's. The searches are bounded: a
@@ -92,7 +96,8 @@ export type RoundQuestion =
         | "after-turn"
         | "turn-by"
         | "arc"
-        | "who-at";
+        | "who-at"
+        | "halves-by-turn";
     }
   | { ask: "opposite"; of: RoundRef }
   | { ask: "next-to"; of: RoundRef; way: Way }
@@ -121,6 +126,7 @@ const members = {
   "turn-by": [],
   arc: [],
   "who-at": [],
+  "halves-by-turn": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -136,6 +142,7 @@ const takes: Record<Ask, readonly string[]> = {
   "turn-by": [],
   arc: [],
   "who-at": ["fill", "clues"],
+  "halves-by-turn": [],
 };
 
 const mostJumps = largestNumber;
@@ -312,6 +319,28 @@ function checkSeating(s: RoundScene, g: Obj, problems: Problems): void {
   });
 }
 
+/** checkHalves refuses a ring whose things are not of two kinds, one at each place, or that half a turn does not lay on itself. */
+function checkHalves(s: RoundScene, problems: Problems): void {
+  if (s.unseen) problems.push("unseen: halves-by-turn needs every place drawn");
+  if (s.count % 2 === 1)
+    problems.push(`count: half a turn carries no place of a ring of ${s.count} to another place`);
+  const places = s.places ?? [];
+  const bare = drawnPlaces(s).find((at) => {
+    const p = placeAt(places, at);
+    return p?.thing === undefined || isAsk(p.thing) || isEmpty(p.thing);
+  });
+  if (bare !== undefined)
+    problems.push(`places: place ${bare} holds no thing; give each place one`);
+  places.forEach((p, i) => {
+    for (const m of ["label", "fill", "out"] as const)
+      if (p[m] !== undefined)
+        problems.push(`places[${i}].${m}: halves-by-turn reads things alone; leave it out`);
+  });
+  const sorts = new Set(places.flatMap((p) => (p.thing === undefined ? [] : [thingKey(p.thing)])));
+  if (bare === undefined && sorts.size !== 2)
+    problems.push(`places: the things must be of two kinds, and they are of ${sorts.size}`);
+}
+
 function check(question: unknown, givens: unknown, scene: RoundScene | undefined): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
@@ -413,6 +442,9 @@ function check(question: unknown, givens: unknown, scene: RoundScene | undefined
           "numbers: who-at names who sits where by their labels; leave the numbers out",
         );
       checkSeating(s, g, problems);
+      break;
+    case "halves-by-turn":
+      checkHalves(s, problems);
       break;
   }
   return problems;
@@ -592,6 +624,11 @@ function solve(scene: RoundScene | undefined, question: RoundQuestion, givens: R
     }
     case "who-at":
       return whoAt(s, givens, reads);
+    case "halves-by-turn": {
+      const thing = (at: number) => placeAt(s.places!, wrap(s.count, at))!.thing!;
+      const truth = drawnPlaces(s).every((at) => !sameThing(thing(at), thing(at + s.count / 2)));
+      return solved({ truth }, reads);
+    }
   }
 }
 

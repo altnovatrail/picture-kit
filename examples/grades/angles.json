@@ -93,5 +93,40 @@
     "grade": 6,
     "why": "an isosceles triangle cut into two isosceles triangles",
     "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "four narrow angles on squared paper that pair into half right ones",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "an angle on squared paper that is half a right one",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a length between two paths that cut equal sides off a rectangle",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "a ladder's middle, as far from the corner as its ends",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "the way round a small triangle whose sides only add up",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "the post that mirrors another in a slanted line",
+    "skills": ["angles-and-clock-hands"]
+  },
+  {
+    "grade": 6,
+    "why": "the table a ball crosses along the diagonals of its squares",
+    "skills": ["angles-and-clock-hands"]
   }
 ]

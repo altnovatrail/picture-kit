@@ -51,6 +51,7 @@ import { machineSolver } from "./machine.ts";
 import { magicSolver } from "./magic.ts";
 import { mapSolver } from "./map.ts";
 import { matchsticksSolver } from "./matchsticks.ts";
+import { mirrorSolver } from "./mirror.ts";
 import { motionSolver } from "./motion.ts";
 import { netSolver } from "./net.ts";
 import { numberlineSolver } from "./numberline.ts";
@@ -196,6 +197,7 @@ export const solvers: readonly Solver[] = [
   netSolver,
   workSolver,
   axesSolver,
+  mirrorSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */
