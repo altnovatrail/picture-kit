@@ -1125,7 +1125,6 @@ function fits(s: RoundScene, tongue: Tongue, problems: Problems, before: number)
 
 /** ownLabels gives a scene its places' labels in a tongue, the rest as it stands. */
 function ownLabels(s: RoundScene, tongue: Tongue): RoundScene {
-  if (tongue.lang === "en") return s;
   const own = (places: RoundPlace[]) =>
     places.map((p) => (p.label === undefined ? p : { ...p, label: tongue.own(p.label) }));
   return {
@@ -1766,8 +1765,8 @@ export const round: Kind = {
     return { width, height };
   },
   describe(scene: Obj, tongue: Tongue = english) {
-    const s = scene as unknown as RoundScene;
-    if (tongue.lang === "ru") return describeRu(s, tongue);
+    if (tongue.lang === "ru") return describeRu(scene as unknown as RoundScene, tongue);
+    const s = ownLabels(scene as unknown as RoundScene, tongue);
     const out = [sayRing(s), sayPlaces(s, placesOf(s)), ...sayExtras(s)];
     if (s.after) out.push(sayTurned(s));
     return out.join(" ");

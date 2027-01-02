@@ -16,13 +16,14 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   and 8, and a row of 6 with looks 2 takes 3. No answer where no plan is sure.
  * - `may-be`: in how many places it may be when the next look comes, after the places `after` were
  *   looked into, 1 to 6 of them, one each time in this order, and all were empty; a number. A place is
- *   named by its node's id, by the name it shows, or by its index, and may come twice. In a row of 6
- *   after the second and the third it is 5. No answer where it would have been found by then.
+ *   named by its node's id, by the name it shows, or by its index from 0, and may come twice. In a row
+ *   of 6 after the second and the third it is 5. No answer where it would have been found by then.
  * - `can-catch`: whether some plan is sure to find it, a truth. With one look at a time no plan is in
  *   a net with a ring in it, nor in any net where the hidden one may stay.
  *
  * Refused: more than 10 nodes; an edge with an arrow or a label; a highlight; a node that no edge
- * meets, from which there is no way on; looks with may-be, which looks into one place at a time.
+ * meets, from which there is no way on; looks with may-be, which looks into one place at a time;
+ * a place of `after` that two nodes may be meant by, as the index 1 where another node shows "1".
  */
 export type HideQuestion =
   { ask: "sure-looks" } | { ask: "may-be"; after: (string | number)[] } | { ask: "can-catch" };
@@ -34,11 +35,12 @@ const members = { "sure-looks": [], "may-be": ["after"], "can-catch": [] } as co
 const mostNodes = 10;
 const mostAfter = 6;
 
-/** placeOf is the index of the node that a question names by its id, its name or its index. */
-function placeOf(scene: GraphScene, ref: unknown): number {
-  if (typeof ref === "number") return scene.nodes[ref] ? ref : -1;
-  const byId = scene.nodes.findIndex((nd) => nd.id === ref);
-  return byId >= 0 ? byId : nodeNames(scene).indexOf(ref as string);
+/** placesOf are the indexes of the nodes that a question may mean by an id, a name or an index. */
+function placesOf(scene: GraphScene, ref: unknown): number[] {
+  const names = nodeNames(scene);
+  return scene.nodes.flatMap((nd, i) =>
+    i === ref || nd.id === String(ref) || names[i] === String(ref) ? [i] : [],
+  );
 }
 
 function checkNet(scene: GraphScene, ask: string, problems: Problems): void {
@@ -73,8 +75,13 @@ function checkGivens(ask: string, givens: unknown, problems: Problems): void {
 
 function checkAfter(q: Obj, scene: GraphScene, problems: Problems): void {
   list(q.after, "question.after", problems, 1, mostAfter).forEach((ref, i) => {
-    if (placeOf(scene, ref) < 0)
+    const meant = placesOf(scene, ref);
+    if (meant.length === 0)
       problems.push(`question.after[${i}]: no node has the id, the name or the index ${ref}`);
+    if (meant.length > 1)
+      problems.push(
+        `question.after[${i}]: ${JSON.stringify(ref)} may mean nodes ${meant.join(" and ")}, counted from 0, by the id, the name or the index; name the place so that it means one`,
+      );
   });
 }
 
@@ -155,7 +162,7 @@ function solve(
   const next = stepsOf(scene, givens?.stays ?? false);
   if (question.ask === "may-be") {
     let set = (1 << next.length) - 1;
-    for (const ref of question.after) set = moved(set & ~(1 << placeOf(scene, ref)), next);
+    for (const ref of question.after) set = moved(set & ~(1 << placesOf(scene, ref)[0]!), next);
     if (set === 0) return unsolved("it would have been found by then", reads);
     return solved({ number: set.toString(2).replaceAll("0", "").length }, reads);
   }

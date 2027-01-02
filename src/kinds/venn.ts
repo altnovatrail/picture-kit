@@ -551,7 +551,6 @@ function refusals(v: VennScene, p: Plan): string[] {
 
 /** ownLabels gives a scene its labels, its box and its texts in a tongue, the rest as it stands. */
 function ownLabels(v: VennScene, tongue: Tongue): VennScene {
-  if (tongue.lang === "en") return v;
   const own = (t: string) => tongue.own(t);
   return {
     ...v,
@@ -894,9 +893,8 @@ export const venn: Kind = {
     return { width, height: e.y1 - e.y0 + 2 * margin };
   },
   describe(scene: Obj, tongue: Tongue = english) {
-    if (tongue.lang === "ru")
-      return describeRu(ownLabels(scene as unknown as VennScene, tongue), tongue);
-    const v = scene as unknown as VennScene;
+    const v = ownLabels(scene as unknown as VennScene, tongue);
+    if (tongue.lang === "ru") return describeRu(v, tongue);
     const k = v.sets.length;
     const box =
       v.box === undefined

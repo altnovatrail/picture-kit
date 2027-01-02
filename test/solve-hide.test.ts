@@ -61,7 +61,14 @@ test("no plan is sure in a ring, or where the hidden one may stay", () => {
 test("may-be counts the places left when the next look comes", () => {
   const after = (...places: (string | number)[]) => ({ ask: "may-be", after: places });
   assert.equal(told("hide", after("2", "3"), undefined, row(6)), 5);
-  assert.equal(told("hide", after(1, 2), undefined, row(6)), 5);
+  const lettered = JSON.parse(
+    JSON.stringify(row(6)).replace(/"(\d)"/g, (_, i) => `"${"ABCDEFG"[i - 1]}"`),
+  );
+  assert.equal(told("hide", after(1, 2), undefined, lettered), 5);
+  // Where the places show numbers, the index 1 is the second place and its name the first one's.
+  assert.deepEqual(refusals("hide", after(0, 1), undefined, row(6)), [
+    "question.after[1]: 1 may mean nodes 0 and 1, counted from 0, by the id, the name or the index; name the place so that it means one",
+  ]);
   assert.equal(told("hide", after("2"), undefined, row(3)), 1);
   assert.equal(told("hide", after("2"), { stays: true }, row(3)), 3);
   const caught = told("hide", after("2", "2"), undefined, row(3));

@@ -6,7 +6,7 @@ import { isExpression, listNumbers, numbersIn, pointIn } from "../src/numbers.ts
 import { labelOf, textWidth } from "../src/pen.ts";
 import { check, describe, render, SceneError } from "../src/render.ts";
 import { colourOf, noun, numberRu, ofPlaceRu } from "../src/ru.ts";
-import { fitSize, roomyWidth } from "../src/things.ts";
+import { fitSize, roomyWidth, wordOf } from "../src/things.ts";
 import { drawnWords } from "./uses.ts";
 
 test("a number is written with a true minus, and in Russian with a decimal comma", () => {
@@ -20,6 +20,14 @@ test("a number is written with a true minus, and in Russian with a decimal comma
     ["(-2)", "(−2)", "(−2)"],
     ["-x", "−x", "−x"],
     ["-?", "−?", "−?"],
+    ["- 120", "− 120", "− 120"],
+    ["- x + 5", "− x + 5", "− x + 5"],
+    ["5 - 2 kg", "5 − 2 kg", "5 − 2 kg"],
+    ["5 - 2 кг", "5 − 2 кг", "5 − 2 кг"],
+    ["AC - AB", "AC − AB", "AC − AB"],
+    ["1.5, 2", "1.5, 2", "1,5; 2"],
+    ["(-1.5, 2)", "(−1.5, 2)", "(−1,5; 2)"],
+    ["2, -3", "2, −3", "2, −3"],
     ["1.5 kg", "1.5 kg", "1,5 kg"],
     ["2⁵", "2⁵", "2⁵"],
     ["", "", ""],
@@ -31,7 +39,17 @@ test("a number is written with a true minus, and in Russian with a decimal comma
 });
 
 test("a hyphen that joins stays a hyphen", () => {
-  for (const words of ["A-3", "3-4", "x-ray", "10²-3", "Ann - home", "-er"])
+  for (const words of [
+    "A-3",
+    "3-4",
+    "x-ray",
+    "10²-3",
+    "Ann - home",
+    "- home",
+    "AB - home",
+    "USA - UK",
+    "-er",
+  ])
     assert.equal(numbersIn(words, "en"), words);
 });
 
@@ -41,6 +59,56 @@ test("numbers of a list are parted by semicolons where one has a decimal comma",
   assert.equal(listNumbers(["1", "2", "3"], "ru"), "1, 2 и 3");
   assert.equal(listNumbers(["1"], "ru"), "1");
   assert.equal(listNumbers([], "en"), "");
+});
+
+test("a weight is written with the numbers of the language in English too", () => {
+  assert.equal(wordOf({ weight: "-2 kg" }), "weight of −2 kg");
+  assert.equal(wordOf({ weight: "1.5 kg" }, 2, "ru"), "гири 1,5 кг");
+});
+
+test("the numbers of trees, circles, rings and sums are written by the language in both", () => {
+  const scenes = [
+    {
+      kind: "branches",
+      root: { label: "-4", children: [{ label: "-1.5", branch: "-2" }, { label: "3" }] },
+    },
+    { kind: "venn", sets: [{ label: "-4" }], box: "-3", regions: [{ in: [1], texts: ["-1.5"] }] },
+    {
+      kind: "round",
+      count: 3,
+      places: [
+        { at: 1, label: "-1.5" },
+        { at: 2, label: "-2" },
+        { at: 3, label: "3" },
+      ],
+    },
+    {
+      kind: "shapes",
+      rows: [{ items: [{ shape: "star", color: "red" }, { op: "=" }, { number: "-1.5" }] }],
+    },
+    {
+      kind: "shapes",
+      table: {
+        cells: [
+          [
+            { shape: "star", color: "red" },
+            { shape: "heart", color: "red" },
+          ],
+        ],
+        right: ["-3"],
+        below: ["-1.5", "2"],
+      },
+    },
+  ];
+  for (const scene of scenes)
+    for (const lang of ["en", "ru"] as const) {
+      const { svg, alt } = render(scene, noto, { lang });
+      for (const words of [drawnWords(svg).join(" | "), alt]) {
+        assert.ok(words.includes(lang === "en" ? "−1.5" : "−1,5"), `${scene.kind} ${words}`);
+        assert.doesNotMatch(words, /-\d/, scene.kind);
+      }
+    }
+  assert.match(said(scenes[4], "ru").words, /слева направо: −1,5; 2\.$/);
 });
 
 test("a place is written by its two numbers", () => {

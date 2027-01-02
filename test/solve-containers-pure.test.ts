@@ -193,6 +193,21 @@ test("nothing is proved where two amounts fit", () => {
   assert.equal(pure(ask("unknown"), thinned), "16 fits, and so does one between 27 and 28");
 });
 
+test("nothing is proved where an amount that is not whole fits beside the whole one", () => {
+  const found = (capacity: number, level: number, part: string, moves: object[], more: object) =>
+    pure(ask("unknown"), { vessels: vessels([capacity, level]), pure: [part], moves, ...more });
+  const [out, filled] = replaced("?");
+  const no = (fits: number, from: number) =>
+    `${fits} fits, and so does one between ${from} and ${from + 1}`;
+  // No juice is there, whatever is poured, and more than 1 cannot be poured twice from 3.
+  assert.equal(found(6, 3, "0", [out!], { times: 2, ...end(0, 0) }), no(1, 1));
+  // Half an amount does what the whole one does: under 1, and over the last whole one, 3.
+  const half = { from: 0, to: "out", amount: 2 };
+  assert.equal(found(4, 3, "1", [filled!, half], { times: 2, ...end(0, "1/2") }), no(1, 0));
+  const thrice = [out!, filled!, out!];
+  assert.equal(found(8, 7, "1/4", thrice, { times: 2, ...end(0, "5/28") }), no(1, 3));
+});
+
 test("the exact run agrees with one in plain numbers, moves chosen at random", () => {
   let seed = 7;
   const next = (n: number) => {

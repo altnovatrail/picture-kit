@@ -1,6 +1,7 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import {
@@ -19,6 +20,7 @@ import {
   adjective,
   agree,
   colorsRu,
+  commas,
   counted,
   noun,
   plural,
@@ -139,6 +141,34 @@ function box(item: Item): { w: number; h: number } {
   return {
     w: base * pileSize + (Math.max(...xs) - Math.min(...xs)) * pileStep * base + 16,
     h: base * pileSize + (Math.max(...ys) - Math.min(...ys)) * pileStep * base,
+  };
+}
+
+/** written is a scene with its numbers and totals as the language writes them. */
+function written(s: ShapesScene, lang: Lang): ShapesScene {
+  const numbers = (totals: string[]) => totals.map((t) => numbersIn(t, lang));
+  const t = s.table;
+  return {
+    ...s,
+    ...(s.rows
+      ? {
+          rows: s.rows.map((row) => ({
+            ...row,
+            items: row.items.map((item) =>
+              "number" in item ? { number: numbersIn(item.number, lang) } : item,
+            ),
+          })),
+        }
+      : {}),
+    ...(t
+      ? {
+          table: {
+            ...t,
+            ...(t.right ? { right: numbers(t.right) } : {}),
+            ...(t.below ? { below: numbers(t.below) } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -391,7 +421,7 @@ function describeRu(typed: ShapesScene, tongue: Tongue): string {
       const total = t.right ? `; сумма ряда — ${t.right[r]}` : "";
       return `Ряд ${r + 1}: ${row.map(sayPieceRu).join(", ")}${total}.`;
     });
-    const below = t.below ? ` Суммы столбцов слева направо: ${t.below.join(", ")}.` : "";
+    const below = t.below ? ` Суммы столбцов слева направо: ${commas(t.below)}.` : "";
     return `Таблица фигур: ${counted(t.cells.length, rowRu)} по ${cols}. ${lines.join(" ")}${below}`.replace(
       /\?/g,
       "знак вопроса",
@@ -550,7 +580,7 @@ export const shapes: Kind = {
     checkFacts(scene as unknown as ShapesScene, problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const typed = scene as unknown as ShapesScene;
+    const typed = written(scene as unknown as ShapesScene, pen.tongue.lang);
     if (typed.table) {
       const { w, h } = tableSize(typed.table);
       drawTable(pen, typed.table, margin, margin);
@@ -570,7 +600,7 @@ export const shapes: Kind = {
     return { width: widest * scale + 2 * margin, height: y - 14 + margin };
   },
   describe(scene: Obj, tongue: Tongue = english) {
-    const typed = scene as unknown as ShapesScene;
+    const typed = written(scene as unknown as ShapesScene, tongue.lang);
     if (tongue.lang === "ru") return describeRu(typed, tongue);
     if (typed.table) {
       const t = typed.table;

@@ -105,7 +105,7 @@ export function wordOf(thing: Thing, count = 1, lang: Lang | Tongue = "en"): str
   if ("shape" in thing)
     return `${colors[thing.color].word} ${thing.shape}${many ? "s" : ""}${thing.label ? ` ${tongue.own(thing.label)}` : ""}`;
   if ("card" in thing) return `card${many ? "s" : ""} "${tongue.own(thing.card)}"`;
-  if ("weight" in thing) return `weight${many ? "s" : ""} of ${thing.weight}`;
+  if ("weight" in thing) return `weight${many ? "s" : ""} of ${tongue.own(thing.weight)}`;
   if ("ask" in thing) return "question mark";
   return "empty place";
 }

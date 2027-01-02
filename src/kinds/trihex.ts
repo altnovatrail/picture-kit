@@ -1,12 +1,15 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, noun, plural } from "../ru.ts";
 import { type ColorName, colors, ground, ink, isColor, outline, soft, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
 import { article, listOf } from "../words.ts";
 import type { MarkGroup, MarksPuzzle } from "./puzzlegrid-parts.ts";
+import { ownShort } from "./spoken.ts";
 import {
   type Board,
   below,
@@ -66,6 +69,8 @@ const members = ["kind", "lattice", "shape", "cells", "walls", "rule", "colours"
 const lattices = ["triangle", "hex"] as const;
 const contents = ["text", "thing", "ask", "mark"] as const;
 const defaultMark: Thing = { ball: "black" };
+/** The most characters of a cell's text. */
+const textMost = 3;
 /** The sides a shape may have, by lattice: the board stays within 640 px with labels of 14 px. */
 const limits = {
   triangle: { triangle: [1, 8], hexagon: [1, 4] },
@@ -206,7 +211,7 @@ function checkCells(s: Obj, board: Board, problems: Problems): void {
     if (has.length > 1) problems.push(`${path}: holds one of text, thing, mark and ask`);
     if (has.length === 0 && c.fill === undefined)
       problems.push(`${path}: give fill, text, thing, mark or ask`);
-    if (c.text !== undefined) text(c.text, `${path}.text`, problems, 3);
+    if (c.text !== undefined) text(c.text, `${path}.text`, problems, textMost);
     if (c.thing !== undefined) checkThing(c.thing, `${path}.thing`, problems);
     if (c.ask !== undefined && c.ask !== true) problems.push(`${path}.ask: must be true`);
     if (c.mark !== undefined && c.mark !== true) problems.push(`${path}.mark: must be true`);
@@ -396,6 +401,102 @@ function shifted(rows: number): string {
   return `, ${evens.length === 1 ? "row 2 standing" : `rows ${listOf(evens)} standing`} half a hexagon to the right of the ${rows === 2 ? "1st" : "others"}`;
 }
 
+/** cellsSaid are the cells that hold something in the order the words take, their texts as the tongue writes them. */
+function cellsSaid(s: TrihexScene, tongue: Tongue): TrihexCell[] {
+  return textsOf(s, tongue).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
+}
+
+/** textsOf gives a scene's cells with their texts in a tongue. */
+function textsOf(s: TrihexScene, tongue: Tongue): TrihexCell[] {
+  return (s.cells ?? []).map((c, i) =>
+    c.text === undefined
+      ? c
+      : { ...c, text: ownShort(tongue, c.text, textMost, `cells[${i}].text`) },
+  );
+}
+
+/** firstTurns tells of each row of a board of triangles whether its first one points up. */
+function firstTurns(board: Board): boolean[] {
+  return board.rows.map((_, r) => board.cells.find((c) => c.row === r + 1 && c.place === 1)!.up);
+}
+
+const smallRu = noun(
+  "m",
+  "маленький треугольник",
+  "маленьких треугольника",
+  "маленьких треугольников",
+  "маленькие треугольники",
+);
+const rowRu = noun("m", "ряд", "ряда", "рядов", "ряды");
+
+/** boardRu says a board's figure, its rows and which cells are neighbours, in Russian. */
+function boardRu(s: TrihexScene, board: Board): string {
+  const { rows } = board;
+  const long = listRu(rows.map(String));
+  const inRows = `${rows.length} ${plural(rows.length, "ряду", "рядах", "рядах")}`;
+  const { shape } = s;
+  if (s.lattice === "triangle") {
+    const up = firstTurns(board);
+    const ups = up.flatMap((v, r) => (v ? [String(r + 1)] : []));
+    const first = up.every((v) => v)
+      ? "первый — вверх"
+      : up.every((v) => !v)
+        ? "первый — вниз"
+        : `первый в ${ups.length === 1 ? "ряду" : "рядах"} ${listRu(ups)} — вверх, в остальных — вниз`;
+    const figure =
+      "triangle" in shape
+        ? `Большой треугольник со стороной ${shape.triangle}, вершиной вверх,`
+        : `Шестиугольник со стороной ${"hexagon" in shape ? shape.hexagon : 0}`;
+    const turns =
+      board.cells.length === 1
+        ? "он смотрит вверх"
+        : `в каждом ряду слева направо они смотрят вверх и вниз по очереди, ${first}`;
+    return `${figure} разрезан на ${counted(board.cells.length, smallRu)} в ${inRows}, сверху вниз: ${long}; ${turns}. Соседние маленькие треугольники — те, у которых есть общая сторона.`;
+  }
+  const k = board.cells.length;
+  const of = `из ${k} ${plural(k, "шестиугольника", "шестиугольников", "шестиугольников")}`;
+  const even = rows.flatMap((_, r) => (r % 2 === 1 ? [String(r + 1)] : []));
+  const figure =
+    "triangle" in shape
+      ? `Пирамида ${of}, каждый вершиной вверх, в ${inRows}, сверху вниз: ${long}. Каждый шестиугольник выше нижнего ряда опирается на два под ним`
+      : "hexagon" in shape
+        ? `Большой шестиугольник со стороной ${shape.hexagon} ${of}, каждый вершиной вверх, в ${inRows}, сверху вниз: ${long}`
+        : `Соты ${of}, каждый вершиной вверх: ${counted(rows.length, rowRu)} по ${rows[0]}${even.length === 0 ? "" : `; ${even.length === 1 ? "ряд" : "ряды"} ${listRu(even)} ${even.length === 1 ? "сдвинут" : "сдвинуты"} вправо на половину шестиугольника`}`;
+  return `${figure}. Соседние шестиугольники — те, у которых есть общая сторона: в одном ряду или в рядах друг под другом.`;
+}
+
+function describeRu(s: TrihexScene, tongue: Tongue): string {
+  const board = boardOfScene(s);
+  const cells = cellsSaid(s, tongue);
+  const out = [
+    boardRu(s, board),
+    "Клетка названа парой (ряд, место): ряды считаются сверху, места — слева, с 1.",
+  ];
+  const say = (c: TrihexCell) => {
+    const held = c.ask
+      ? "знак вопроса"
+      : c.mark
+        ? wordOf(s.mark ?? defaultMark, 1, tongue)
+        : c.thing !== undefined
+          ? wordOf(c.thing, 1, tongue)
+          : c.text;
+    const words = [c.fill && colorsRu[c.fill].f, held].filter((v) => v !== undefined);
+    return `${placeWords(c.at)} — ${words.join(", в ней ")}`;
+  };
+  if (cells.length === 0) out.push("Все клетки белые и пустые.");
+  else {
+    const rest = cells.length < board.cells.length ? " Остальные клетки белые и пустые." : "";
+    out.push(`${cells.map(say).join("; ")}.${rest}`);
+  }
+  if (s.rule === "counts") out.push("Фон клеток с числами серый.");
+  const walls = (s.walls ?? []).map(([p, q]) => `${placeWords(p)} и ${placeWords(q)}`);
+  if (walls.length > 0)
+    out.push(
+      `${walls.length === 1 ? "Толстая линия проведена между клетками" : "Толстые линии проведены между клетками:"} ${walls.join("; ")}.`,
+    );
+  return out.join(" ");
+}
+
 /** unitOf is the length of a unit of the lattice in px: as large as fits 560 by 520. */
 function unitOf(board: Board): { u: number; x0: number; y0: number; w: number; h: number } {
   const all = board.cells.flatMap((_, i) => cornersOf(board, i));
@@ -410,6 +511,7 @@ function unitOf(board: Board): { u: number; x0: number; y0: number; w: number; h
 export const trihex: Kind = {
   kind: "trihex",
   members,
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, members, "scene", problems);
     const before = problems.length;
@@ -425,7 +527,8 @@ export const trihex: Kind = {
     checkRule(scene as unknown as TrihexScene, board, problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as TrihexScene;
+    const typed = scene as unknown as TrihexScene;
+    const s = typed.cells ? { ...typed, cells: textsOf(typed, pen.tongue) } : typed;
     const board = boardOfScene(s);
     const { u, x0, y0, w, h } = unitOf(board);
     const at = (p: P): P => ({ x: (p.x - x0) * u, y: (p.y - y0) * u });
@@ -506,16 +609,15 @@ export const trihex: Kind = {
     pen.place(sub, margin + 3, margin + 3);
     return { width: w + 2 * margin + 6, height: h + 2 * margin + 6 };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as TrihexScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const board = boardOfScene(s);
     const rows = board.rows;
     const out: string[] = [];
     const nRows = `${rows.length} row${rows.length === 1 ? "" : "s"}`;
     if (s.lattice === "triangle") {
-      const firstUp = rows.map(
-        (_, r) => board.cells.find((c) => c.row === r + 1 && c.place === 1)!.up,
-      );
+      const firstUp = firstTurns(board);
       const turns =
         firstUp.every((v) => v) || firstUp.every((v) => !v)
           ? `in each row from the left they point up and down in turn, the first pointing ${firstUp[0] ? "up" : "down"}`
@@ -547,7 +649,7 @@ export const trihex: Kind = {
     }
     out.push("Cells are (row, place), counted from 1 at the top, and from the left in each row.");
     const mark = s.mark ?? defaultMark;
-    const cells = [...(s.cells ?? [])].sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
+    const cells = cellsSaid(s, tongue);
     const say = (c: TrihexCell) => {
       const held = c.ask
         ? "holds ?"

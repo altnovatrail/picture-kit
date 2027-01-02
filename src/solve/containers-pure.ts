@@ -33,7 +33,7 @@ import { checkWritten } from "./written.ts";
  * Refused: a vessel that would run over, or an amount that a vessel does not hold, with the move that
  * does it; two "?", or one that is not asked for; options that write one ratio twice. No answer where
  * the number asked is not whole, where a ratio has nothing on one side or a number above 100, where
- * no amount or mixture fits, or where a second one fits, a whole amount or one between two of them.
+ * no amount or mixture fits, or where a second one fits, a whole amount or not.
  *
  * A tank of 80, full of juice, loses "?" and gets as much water, twice, and 45 of juice are left: 20.
  * Of 24 full, "1/2" replaced 3 times leaves 3 of juice; "1/4" replaced each time leaves less than
@@ -336,12 +336,15 @@ type Scaled = {
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
-/** scaled puts the amount "?", if there is one, into a plan and brings its numbers to whole ones. */
-function scaled(plan: Plan, unknown: number): Scaled {
+/**
+ * scaled puts the amount "?", if there is one, into a plan and brings its numbers to whole ones, a
+ * "?" that is a part over `fine` too.
+ */
+function scaled(plan: Plan, unknown: number, fine = 1): Scaled {
   const bottoms = plan.moves.flatMap(({ amount: a }) =>
     typeof a === "object" && "part" in a ? [Number(a.part.d)] : [],
   );
-  const scale = bottoms.reduce((all, b) => (all / gcd(all, b)) * b, 1);
+  const scale = bottoms.reduce((all, b) => (all / gcd(all, b)) * b, fine);
   const caps = plan.caps.map((c) => (c ?? unknown) * scale);
   return {
     scale,
@@ -456,29 +459,75 @@ function mixtureOf(plan: Plan, reads: string[]): Proof {
   return ratioOf(part, sub(one, part), reads);
 }
 
+/** How many amounts are tried for each unit: a second amount that fits may lie between two whole ones. */
+const fine = 4;
+/** An amount that stands for next to nothing, where every smaller one can be poured too. */
+const nearZero = 1e-3;
+
+/**
+ * edgeOf comes as near as numbers go to where an amount stops being one that can be poured, between
+ * one that can and one that cannot.
+ */
+function edgeOf(can: number, cannot: number, isPoured: (v: number) => boolean): number {
+  let [inside, outside] = [can, cannot];
+  for (let k = 0; k < 40; k++) {
+    const middle = (inside + outside) / 2;
+    if (isPoured(middle)) inside = middle;
+    else outside = middle;
+  }
+  return inside;
+}
+
 /**
  * amountOf finds the one amount unknown: every whole one that can be poured is run quickly, and one
- * that comes near is worked out exactly. Where the juice passes what is told between two whole
- * amounts, an amount that is not whole fits too.
+ * that comes near is worked out exactly. So are the quarters between them, and the least and the most
+ * that can be poured: where one of them fits too, or the juice passes what is told between two of
+ * them, an amount that is not whole fits. What the vessels hold grows or falls evenly with the amount,
+ * so that the amounts that can be poured lie side by side, with none left out.
  */
 function amountOf(plan: Plan, scene: ContainersScene | undefined, reads: string[]): Proof {
   const most = Math.max(...plan.caps.map((c) => c ?? 0));
+  const gapOf = (v: number): number | undefined => {
+    const s = scaled(plan, v, fine);
+    const held = runOf(quick, plan, s);
+    return isStuck(held) ? undefined : missing(quick, plan.then!, s, held) / s.scale;
+  };
+  const isPoured = (v: number) => gapOf(v) !== undefined;
+  const close = 1e-9 * most;
   const fit: number[] = [];
   let between: number | undefined;
   let near = 0;
-  let last = { at: -1, side: 0 };
-  for (let v = 1; v <= most && fit.length < 2; v++) {
-    const s = scaled(plan, v);
-    const held = runOf(quick, plan, s);
-    if (isStuck(held)) continue;
-    let gap = missing(quick, plan.then!, s, held);
-    if (Math.abs(gap) < 1e-9 * s.scale * most) {
-      if (++near > mostNear) return unsolved("too many amounts come near what is told", reads);
-      gap = numberOf(missing(exact, plan.then!, s, runOf(exact, plan, s) as Held<Rat>));
-      if (gap === 0) fit.push(v);
+  let last: { at: number; side: number } | undefined;
+  const pass = (at: number, side: number) => {
+    const from = last?.at ?? at;
+    if (!Number.isInteger(at) && side === 0) between = Math.floor(at);
+    if (last && last.side * side < 0) between = Math.floor(from);
+    last = { at, side };
+  };
+  const edge = (can: number, cannot: number) => {
+    const at = cannot === 0 && isPoured(nearZero) ? nearZero : edgeOf(can, cannot, isPoured);
+    const gap = gapOf(at)!;
+    // An edge that is a whole amount was tried as one.
+    if (Math.abs(at - Math.round(at)) > close) pass(at, Math.abs(gap) < close ? 0 : Math.sign(gap));
+  };
+  for (let k = 1; k <= most * fine && fit.length < 2; k++) {
+    const v = k / fine;
+    let gap = gapOf(v);
+    if (gap === undefined) {
+      if (last) {
+        edge(last.at, v);
+        break;
+      }
+      continue;
     }
-    if (last.at === v - 1 && last.side * Math.sign(gap) < 0) between = v - 1;
-    last = { at: v, side: Math.sign(gap) };
+    if (Math.abs(gap) < close) {
+      if (++near > mostNear) return unsolved("too many amounts come near what is told", reads);
+      const s = scaled(plan, v, fine);
+      gap = numberOf(missing(exact, plan.then!, s, runOf(exact, plan, s) as Held<Rat>));
+      if (gap === 0 && Number.isInteger(v)) fit.push(v);
+    }
+    if (!last) edge(v, v - 1 / fine);
+    pass(v, Math.sign(gap));
   }
   if (fit.length === 0)
     return unsolved(

@@ -6,22 +6,33 @@ import { commas, listRu, percentRu } from "./ru.ts";
 
 /** A hyphen before a number, a letter or a bracket that nothing it could join stands right before: a minus. */
 const before = /(?<![\p{L}\p{N}.,)\]°%?²³-])-(?=\d|\?|\(|\p{L}(?!\p{L}))/gu;
-/** A hyphen with a space on each side: a minus between two terms. */
-const between = /(?<=\S )-(?= \S)/gu;
-/** Two letters in a row make a word, and a text with a word in it may hold a dash between spaces. */
-const word = /\p{L}{2}/u;
+/** A hyphen with a space after it, and one before it or nothing: a minus between two terms, or before the first. */
+const between = /(?<=^|\S )-(?= \S)/gu;
+/** A unit after a number, in either language, is no word. */
+const units = /(?<=\d ?)(?:kg|km|cm|mm|dm|ml|min|кг|км|см|мм|дм|мл|мин)(?![\p{L}\p{N}])/gu;
+/**
+ * Two letters in a row, one of them small, make a word, and so do three capitals; two capitals are a
+ * segment, AB. A text with a word in it may hold a dash between spaces.
+ */
+const word = /\p{L}{3}|\p{Ll}\p{L}|\p{L}\p{Ll}/u;
+/** A comma between two numbers of a text. */
+const parting = /(?<=[\d?%]), (?=[−(]?[\d?])/g;
 
 /**
  * numbersIn writes a number, or every number of a text, as a picture in the language does: "-3" as
- * "−3", "5 - 2b" as "5 − 2b", and in Russian "1.5" as "1,5" and "12.5%" as "12,5 %". A hyphen that
- * joins — "A-3", "3-4", "x-ray" — stays one, so a difference is written with spaces.
+ * "−3", "5 - 2b" as "5 − 2b", and in Russian "1.5" as "1,5", "12.5%" as "12,5 %" and "1.5, 2" as
+ * "1,5; 2". A hyphen that joins — "A-3", "3-4", "x-ray" — stays one, so a difference is written with
+ * spaces.
  */
 export function numbersIn(value: number | string, lang: "en" | "ru"): string {
   const text = String(value);
   const signed = (
-    word.test(text) && !isExpression(text) ? text : text.replace(between, "−")
+    word.test(text.replace(units, "")) && !isExpression(text) ? text : text.replace(between, "−")
   ).replace(before, "−");
-  return lang === "ru" ? percentRu(signed) : signed;
+  if (lang === "en") return signed;
+  const written = percentRu(signed);
+  const decimal = /\d,\d/;
+  return decimal.test(written) && !decimal.test(signed) ? written.replace(parting, "; ") : written;
 }
 
 /** listNumbers joins written numbers, a semicolon between them where one has a decimal comma: "0,5; 1 и 1,5". */

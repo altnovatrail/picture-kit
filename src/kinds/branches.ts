@@ -401,13 +401,11 @@ const branchWordsRu: Readonly<Record<string, string>> = {
 
 /** ownLabels gives a tree its nodes' labels and the labels on its lines in a tongue. */
 function ownLabels(s: BranchesScene, tongue: Tongue): BranchesScene {
-  if (tongue.lang === "en") return s;
+  const words: Readonly<Record<string, string>> = tongue.lang === "ru" ? branchWordsRu : {};
   const own = (node: TreeNode): TreeNode => ({
     ...node,
     ...(node.label === undefined ? {} : { label: tongue.own(node.label) }),
-    ...(node.branch === undefined
-      ? {}
-      : { branch: branchWordsRu[node.branch] ?? tongue.own(node.branch) }),
+    ...(node.branch === undefined ? {} : { branch: words[node.branch] ?? tongue.own(node.branch) }),
     ...(node.children ? { children: node.children.map(own) } : {}),
   });
   return { ...s, root: own(s.root) };
@@ -644,7 +642,7 @@ export const branches: Kind = {
   },
   describe(scene: Obj, tongue: Tongue = english) {
     if (tongue.lang === "ru") return describeRu(scene as unknown as BranchesScene, tongue);
-    const s = scene as unknown as BranchesScene;
+    const s = ownLabels(scene as unknown as BranchesScene, tongue);
     const grow = s.grow ?? "down";
     const across = grow === "right" || grow === "left";
     const all = nodesOf(s.root);
