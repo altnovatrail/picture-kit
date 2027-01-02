@@ -221,7 +221,7 @@ test("a question the picture cannot answer is refused with its path", () => {
     [
       four,
       { ask: "volume" },
-      "question.ask: must be one of value, area, perimeter, width, height, covered, outline, parts-perimeter, equal-squares, larger-by, largest, smallest, largest-by-perimeter",
+      "question.ask: must be one of value, area, perimeter, width, height, covered, outline, parts-perimeter, equal-squares, larger-by, largest, smallest, largest-by-perimeter, whole-sides",
     ],
     [four, { ask: "value" }, 'question.ask: value asks the "?" of the picture, and it shows none'],
     [
@@ -309,6 +309,7 @@ test("the facts of a picture are the numbers it shows, never its question", () =
     "largest",
     "smallest",
     "largest-by-perimeter",
+    "whole-sides",
   ]);
 });
 

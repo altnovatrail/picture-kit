@@ -44,6 +44,8 @@ export {
   calendarSolver,
   type DayRef,
 } from "./solve/calendar.ts";
+export type { DateRule, HowManyDatesGivens, HowManyDatesQuestion } from "./solve/calendar-dates.ts";
+export type { SameDateGivens, SameDateQuestion } from "./solve/calendar-year.ts";
 export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from "./solve/clock.ts";
 export type { DigitPlace, NumberClue, WorkedClue } from "./solve/clues.ts";
 export {
@@ -62,6 +64,14 @@ export {
   type StructureRef,
   type TakenOut,
 } from "./solve/cubes.ts";
+export { type DecimalsGivens, type DecimalsQuestion, decimalsSolver } from "./solve/decimals.ts";
+export type {
+  EndlessTerm,
+  EndlessValueGivens,
+  EndlessValueQuestion,
+} from "./solve/decimals-endless.ts";
+export type { FromMeanGivens, FromMeanQuestion, ThenMean } from "./solve/decimals-mean.ts";
+export type { FromPartsGivens, FromPartsQuestion, PartTerm } from "./solve/decimals-parts.ts";
 export {
   type DieFace,
   type DieQuestion,
@@ -128,6 +138,16 @@ export {
   type Spin,
 } from "./solve/gears.ts";
 export { type GridGivens, type GridQuestion, gridSolver } from "./solve/grid.ts";
+export type { OneFromEachGivens, OneFromEachQuestion } from "./solve/grid-each.ts";
+export type { FillingsGivens, FillingsQuestion, SumRule } from "./solve/grid-fillings.ts";
+export type { MarksQuestion } from "./solve/grid-marks.ts";
+export type { OddNeighboursGivens, OddNeighboursQuestion } from "./solve/grid-neighbours.ts";
+export type {
+  CellWindow,
+  FromWindowsGivens,
+  FromWindowsQuestion,
+  GridPart,
+} from "./solve/grid-windows.ts";
 export {
   type GroupsGivens,
   type GroupsQuestion,
@@ -166,6 +186,11 @@ export {
   type PatternScene,
   patternSolver,
 } from "./solve/pattern.ts";
+export type { FractionRowGivens, FractionRowQuestion } from "./solve/pattern-fractions.ts";
+export type { MissingFromRowGivens, MissingFromRowQuestion } from "./solve/pattern-missing.ts";
+export type { ByRuleGivens, ByRuleQuestion, RowCase, RowTest } from "./solve/pattern-rule.ts";
+export type { RowFromSumGivens, RowFromSumQuestion } from "./solve/pattern-sum.ts";
+export type { TwoBeforeGivens } from "./solve/pattern-two-before.ts";
 export { type PiecesGivens, type PiecesQuestion, piecesSolver } from "./solve/pieces.ts";
 export {
   type PigeonholeGivens,

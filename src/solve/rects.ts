@@ -22,6 +22,7 @@ import { listOf } from "../words.ts";
 import { noScene, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 import { checkSquares, largestSquares, sidesOf } from "./rects-squares.ts";
+import { checkWholeSides, solveWholeSides, type WholeSidesQuestion } from "./rects-whole.ts";
 
 /**
  * The questions of rectangles cut into rectangles, figures of rectangles, rectangles that overlap
@@ -71,6 +72,8 @@ import { checkSquares, largestSquares, sidesOf } from "./rects-squares.ts";
  *   one side of the rectangle, as wide as it, and the fence makes the other three: the facts of the
  *   scene, its width and two heights, make the fence. A fence of 32 gives 128, 8 by 16, and one of
  *   34 gives 144. The picture shows no wall: the statement tells it.
+ * - `whole-sides`: a measure of a part or of the whole where every width and height is a whole
+ *   number, which decides what the labels alone leave open; it is in WholeSidesQuestion.
  *
  * largest-by-perimeter always takes givens, perimeter, width and height may, and no other question
  * does. A picture with a "?" is read by `value` alone.
@@ -86,7 +89,7 @@ import { checkSquares, largestSquares, sidesOf } from "./rects-squares.ts";
  * label is left out in turn and stays out while the rest still fix it. A question the labels do
  * not fix has no proof. The bound is the 60 rounds the reasoning takes at most, each of which must
  * fix something new; no search runs but that of equal-squares, which lays squares of each larger
- * side that could serve.
+ * side that could serve, and that of whole-sides, which tries whole lengths.
  */
 export type RectsQuestion =
   | { ask: "value" }
@@ -97,7 +100,8 @@ export type RectsQuestion =
   | { ask: "equal-squares"; want: "side" | "count" }
   | { ask: "larger-by"; a: PartName; b: PartName }
   | { ask: "largest" | "smallest"; by: "area" | "perimeter" }
-  | { ask: "largest-by-perimeter" };
+  | { ask: "largest-by-perimeter" }
+  | WholeSidesQuestion;
 
 /**
  * What the statement tells. For largest-by-perimeter, the perimeter, even, 4 to 10 000, or the
@@ -130,6 +134,7 @@ const members = {
   largest: ["by"],
   smallest: ["by"],
   "largest-by-perimeter": [],
+  "whole-sides": ["tell", "of", "which"],
 } as const;
 type Measure = "area" | "perimeter" | "width" | "height";
 
@@ -325,6 +330,7 @@ function check(question: unknown, givens: unknown, scene: RectsScene | undefined
   if (ask === "parts-perimeter") checkCutUp(scene, "scene", problems);
   if (ask === "equal-squares") checkSquares(q.want, scene, r, problems);
   if (ask === "larger-by") checkLarger(q, scene, r, problems);
+  if (ask === "whole-sides") checkWholeSides(q, scene, problems);
   if (ask === "covered") {
     if (mode !== "overlap") problems.push("question.ask: covered reads parts that overlap");
     const by = ["exactly", "least"].filter((m) => q[m] !== undefined);
@@ -349,7 +355,7 @@ function check(question: unknown, givens: unknown, scene: RectsScene | undefined
   return problems;
 }
 
-type Measured = Exclude<RectsQuestion, { ask: "largest-by-perimeter" }>;
+type Measured = Exclude<RectsQuestion, { ask: "largest-by-perimeter" | "whole-sides" }>;
 
 /**
  * targetsOf is the quantity a question asks, or those its answer is made of: every part's measure
@@ -418,6 +424,7 @@ function solve(
     const side = Math.floor(half / 2);
     return solved({ number: side * (half - side) }, ["parts[0].at"]);
   }
+  if (question.ask === "whole-sides") return solveWholeSides(scene, question, structure(scene));
   const r = rectsOf(scene);
   const targets = targetsOf(scene, r, question);
   const givens: Given[] = givensOf(r);

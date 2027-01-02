@@ -477,6 +477,23 @@ test("every example is said and drawn in Russian with no Latin word, a decimal c
   }
 });
 
+test("on a phone a line of many ticks is as narrow as the sheet, its numbers under those listed", () => {
+  const line = (from: string, ticks: number, numbers?: string[]) => ({
+    kind: "numberline",
+    from,
+    step: "1",
+    ticks,
+    ...(numbers ? { numbers } : {}),
+    points: [{ at: from, label: "P" }],
+  });
+  for (const scene of [
+    line("-10", 21, ["-10", "-5", "0", "5", "10"]),
+    line("-5", 11),
+    line("-4", 6),
+  ])
+    assert.ok(render(scene, noto, { sheet: "phone" }).width <= 424);
+});
+
 test("on a phone the letters of neighbouring points keep apart", () => {
   const line = (...labels: string[]) => ({
     kind: "numberline",

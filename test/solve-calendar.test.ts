@@ -259,7 +259,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
     "marks[1]",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "day-of" }), [
-    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday, days-between, first-weekday, weekday-times",
+    "question.ask: must be one of weekday-after, weekday-before, weekday-of-date, date-after, month-after, month-before, count-weekday, days-between, first-weekday, weekday-times, same-date, how-many-dates",
   ]);
   assert.deepEqual(refused(gallery[0], { ask: "weekday-of-date" }, [3]), [
     "givens: must be an object",
@@ -268,7 +268,7 @@ test("the facts are the sheets, or the page and its marks; the question and give
   assert.deepEqual(calendarSolver.check({ ask: "date-after" }, { days: 1 }, undefined), [
     "scene: date-after reads a scene of calendar, and the task has none",
   ]);
-  assert.equal(calendarSolver.questions.length, 10);
+  assert.equal(calendarSolver.questions.length, 12);
 });
 
 test("grade 2 counts months round the year and the dates of a weekday in a month", () => {

@@ -17,9 +17,12 @@ import {
   type Bought,
   type ByAnswersGivens,
   type ByAnswersQuestion,
+  type ByRuleGivens,
+  type ByRuleQuestion,
   balanceSolver,
   type CalendarGivens,
   type CalendarQuestion,
+  type CellWindow,
   type ChoicesScene,
   type ClockGivens,
   type ClockQuestion,
@@ -42,6 +45,9 @@ import {
   commandsSolver,
   countfigSolver,
   cubesSolver,
+  type DateRule,
+  type DecimalsGivens,
+  type DecimalsQuestion,
   type DieFace,
   type DieQuestion,
   type DieScene,
@@ -50,10 +56,14 @@ import {
   type DominoGivens,
   type DominoQuestion,
   type DominoScene,
+  decimalsSolver,
   describe,
   dieSolver,
   dominoSolver,
   type EmojiSource,
+  type EndlessTerm,
+  type EndlessValueGivens,
+  type EndlessValueQuestion,
   type EnumerateGivens,
   type EnumerateListedGivens,
   type EnumerateListedQuestion,
@@ -62,7 +72,17 @@ import {
   type EnumerateToldQuestion,
   enumerateSolver,
   type FigureQuestion,
+  type FillingsGivens,
+  type FillingsQuestion,
   type FoldQuestion,
+  type FractionRowGivens,
+  type FractionRowQuestion,
+  type FromMeanGivens,
+  type FromMeanQuestion,
+  type FromPartsGivens,
+  type FromPartsQuestion,
+  type FromWindowsGivens,
+  type FromWindowsQuestion,
   figureSolver,
   foldSolver,
   type GapsGivens,
@@ -73,6 +93,7 @@ import {
   type GearTrain,
   type Gift,
   type GridGivens,
+  type GridPart,
   type GridQuestion,
   type GridScene,
   type GroupsGivens,
@@ -83,6 +104,8 @@ import {
   gridSolver,
   groupsSolver,
   type HiddenClue,
+  type HowManyDatesGivens,
+  type HowManyDatesQuestion,
   type HowManyRowsGivens,
   type HowManyRowsQuestion,
   type HowManySharesGivens,
@@ -103,9 +126,12 @@ import {
   type MagicGivens,
   type MagicQuestion,
   type MagicScene,
+  type MarksQuestion,
   type MatchsticksGivens,
   type MatchsticksQuestion,
   type MeanFact,
+  type MissingFromRowGivens,
+  type MissingFromRowQuestion,
   magicSolver,
   matches,
   matchsticksSolver,
@@ -114,8 +140,12 @@ import {
   names,
   noto,
   type OddGivens,
+  type OddNeighboursGivens,
+  type OddNeighboursQuestion,
   type OddQuestion,
   type Offered,
+  type OneFromEachGivens,
+  type OneFromEachQuestion,
   type Option,
   type OrderClue,
   type OrderEvent,
@@ -127,6 +157,7 @@ import {
   overlaySolver,
   type ParityGivens,
   type ParityQuestion,
+  type PartTerm,
   type PatternGivens,
   type PatternQuestion,
   type PiecesGivens,
@@ -152,8 +183,14 @@ import {
   provesKey,
   pyramidSolver,
   type Rendered,
+  type RowCase,
+  type RowFromSumGivens,
+  type RowFromSumQuestion,
   type RowKind,
+  type RowTest,
   render,
+  type SameDateGivens,
+  type SameDateQuestion,
   type SameRestGivens,
   type SameRestQuestion,
   type Say,
@@ -164,6 +201,7 @@ import {
   type ShapesScene,
   type Sheet,
   type Solver,
+  type SumRule,
   sameThing,
   sameValue,
   shapeNames,
@@ -177,8 +215,10 @@ import {
   type TargetQuestion,
   type TargetScene,
   type Task,
+  type ThenMean,
   type Thing,
   type TilesScene,
+  type TwoBeforeGivens,
   type TwoNumbersGivens,
   type TwoNumbersQuestion,
   type TwoNumbersTerm,
@@ -405,6 +445,46 @@ export const counted: [PatternQuestion, PatternGivens][] = [
   [signs, { until: 3 }],
   [{ ask: "long-value" }, { terms: [[25, 39, 4], [7]], signs: ["+", "-"] }],
 ];
+const odd7: RowTest = { parity: "odd" };
+const cases: RowCase[] = [{ if: odd7, do: ["+7"] }, { do: ["÷2"] }];
+const byRule: ByRuleQuestion = { ask: "by-rule", want: "round" };
+const ruled: ByRuleGivens = { start: [11], rule: cases };
+const fromSum: RowFromSumQuestion = { ask: "row-from-sum", want: "count", which: "most" };
+const ninety: RowFromSumGivens = { sum: 90 };
+const fractions: FractionRowQuestion = { ask: "fraction-row" };
+const unders: FractionRowGivens = { under: [11, 12], step: 1, count: 9 };
+const leftOut: MissingFromRowQuestion = { ask: "missing-from-row", want: "changed" };
+const hundred: MissingFromRowGivens = { sum: 100, change: "out" };
+const twoBefore: TwoBeforeGivens = { rule: "two-before", total: 108 };
+export const rowsTold: [PatternQuestion, PatternGivens][] = [
+  [byRule, ruled],
+  [fromSum, ninety],
+  [fractions, unders],
+  [leftOut, hundred],
+  [{ ask: "missing-in-row" }, twoBefore],
+];
+const thirds: EndlessTerm = { start: "0", round: "3" };
+const endless: EndlessValueQuestion = { ask: "endless-value", want: "value" };
+const terms: EndlessValueGivens = { terms: [thirds] };
+const fromMean: FromMeanQuestion = { ask: "from-mean", want: "added" };
+const one: ThenMean = { add: "?", mean: "4.4" };
+const quarters: FromMeanGivens = {
+  mean: "4.25",
+  count: 4,
+  // biome-ignore lint/suspicious/noThenProperty: a given of from-mean, awaited nowhere
+  then: one,
+};
+const fromParts: FromPartsQuestion = { ask: "from-parts", want: "all" };
+const wholes: PartTerm = { times: -2, part: "whole" };
+const partly: FromPartsGivens = {
+  facts: [{ terms: [{ times: 5, part: "number" }, wholes], is: "30.5" }],
+};
+export const pointed: [DecimalsQuestion, DecimalsGivens][] = [
+  [endless, terms],
+  [fromMean, quarters],
+  [fromParts, partly],
+];
+export const eleventh: Proof = decimalsSolver.solve(undefined, endless, terms);
 export const plates: Proof = paritySolver.solve(undefined, { ask: "ring-size" }, { count: 7 });
 const wiped: ParityGivens = { board: [1, 2, 3, 4, 5, 6], write: "difference" };
 export const last: Proof = prove("parity", undefined, { ask: "can-it-be" }, wiped, {
@@ -444,6 +524,26 @@ const maze: GridScene = {
 const walk: GridQuestion = { ask: "fewest-steps" };
 const ends: GridGivens = { walker: "animal.mouse", goal: "food.cheese", via: "fruit.pear" };
 export const steps: Proof = gridSolver.solve(maze, walk, ends);
+const numbered: GridScene = { kind: "grid", cells: [["7", "", "2", "", "", "", "", "5"]] };
+const inARow: CellWindow = { size: [1, 3] };
+const firstTwo: GridPart = { from: [1, 1], to: [1, 2], sum: 12 };
+const windowSum: FromWindowsQuestion = { ask: "from-windows", want: "window" };
+const windowGivens: FromWindowsGivens = { windows: [inARow], parts: [firstTwo] };
+export const fourteen: Proof = gridSolver.solve(numbered, windowSum, windowGivens);
+const eachOne: OneFromEachQuestion = { ask: "one-from-each", want: "total" };
+const sameSum: OneFromEachGivens = { same: "sum" };
+const beside: OddNeighboursQuestion = { ask: "odd-neighbours", want: "can" };
+const upTo9: OddNeighboursGivens = { from: 1, to: 9 };
+const marked: MarksQuestion = { ask: "by-marks", on: ["A", "C"] };
+const fillings: FillingsQuestion = { ask: "how-many-fillings" };
+const even: SumRule = { by: 2, left: 0 };
+const bits: FillingsGivens = { values: [0, 1], size: [3, 4], rows: even, cols: even };
+export const tables: [GridQuestion, GridGivens | undefined][] = [
+  [eachOne, sameSum],
+  [beside, upTo9],
+  [marked, undefined],
+  [fillings, bits],
+];
 const board: CommandsScene = {
   kind: "commands",
   start: { at: [2, 1] },
@@ -664,6 +764,15 @@ export const yearBefore: Proof = calendarSolver.solve(
   dated,
   yearAgo,
 );
+const thirteenth: SameDateQuestion = { ask: "same-date", want: "january" };
+const fridays: SameDateGivens = { date: 13, weekday: "Fri", times: 3, year: "leap" };
+const mirror: DateRule = { mirror: true };
+const dates: HowManyDatesQuestion = { ask: "how-many-dates" };
+const readBack: HowManyDatesGivens = { form: "ddmm", rule: mirror };
+export const years: [CalendarQuestion, CalendarGivens][] = [
+  [thirteenth, fridays],
+  [dates, readBack],
+];
 const times: CalendarQuestion = { ask: "weekday-times", is: "most" };
 export const sundays: Proof = calendarSolver.solve(undefined, times, { days: 75 });
 const later: ClockQuestion = { ask: "later-by" };

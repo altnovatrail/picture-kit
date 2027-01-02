@@ -2,6 +2,7 @@ import { type FractionScene, partsOf, shownSize } from "../kinds/fraction.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, isColor } from "../style.ts";
 import { listOf } from "../words.ts";
+import { checkWhichPart, solveWhichPart, type WhichPartQuestion } from "./fraction-part.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 import { checkWritten } from "./written.ts";
@@ -20,7 +21,7 @@ export type FractionShare = "1/2" | "1/3" | "1/4" | { parts: number; of: number 
  */
 export type FractionTake = { share: FractionShare; of?: "whole" | "rest" };
 
-/** The givens of the questions of fraction; the first two questions take none. */
+/** The givens of the questions of fraction; the first two questions and which-part take none. */
 export type FractionGivens = {
   /** left-after, whole-from-part and part-left: the shares taken one after another, 1 to 3 steps. */
   takes?: FractionTake[];
@@ -63,6 +64,9 @@ export type FractionGivens = {
  *   is told: givens hold takes alone, 1 to 3 steps, and the figure is uncut, of one colour. Refused:
  *   a step that takes all that is left or more, a taken beyond the last step, and two options that
  *   name one part, as "2/4" beside "1/2".
+ *
+ * `which-part` compares the fractions that the task's own options write, and reads no scene: it is
+ * in WhichPartQuestion.
  */
 export type FractionQuestion =
   | { ask: "which-figure-share"; share: FractionShare; color?: ColorName }
@@ -70,7 +74,8 @@ export type FractionQuestion =
   | { ask: "left-after"; taken?: number }
   | { ask: "whole-from-part" }
   | { ask: "part-left"; taken?: number }
-  | { ask: "largest-share"; color?: ColorName };
+  | { ask: "largest-share"; color?: ColorName }
+  | WhichPartQuestion;
 
 const members = {
   "which-figure-share": ["share", "color"],
@@ -79,6 +84,7 @@ const members = {
   "whole-from-part": [],
   "part-left": ["taken"],
   "largest-share": ["color"],
+  "which-part": ["want"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -431,6 +437,10 @@ function check(
   if (ask === "part-left") return checkPart(q, givens, scene, offered, problems);
   if (ask === "largest-share") return checkLargest(q, givens, scene, problems);
   noGivens(givens, problems);
+  if (ask === "which-part") {
+    checkWhichPart(q, scene !== undefined, offered, problems);
+    return problems;
+  }
   checkShare(q.share, "question.share", problems);
   checkColor(q, scene, problems);
   if (!scene) {
@@ -496,7 +506,9 @@ function solve(
   scene: FractionScene | undefined,
   question: FractionQuestion,
   givens: FractionGivens | undefined,
+  offered?: Offered,
 ): Proof {
+  if (question.ask === "which-part") return solveWhichPart(question, offered);
   if (!scene) return noScene;
   const s = scene;
   if (question.ask === "largest-share") return solveLargest(s, question.color, givens?.wholes);

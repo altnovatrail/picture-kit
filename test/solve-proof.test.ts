@@ -212,8 +212,8 @@ test("a task with no scene reaches its solver, which refuses a question that rea
       const told = problems.some((p) => p.startsWith(`scene: ${ask} reads `));
       // order, enumerate, parity and work answer some questions from the statement alone, and so
       // do a few questions of calendar, pattern, piles, balance, bits, graph, tournament, groups,
-      // pigeonhole, motion, clock, shade, gears, axes, solids, angles, mirror, signs, knows, rules
-      // and labels.
+      // pigeonhole, motion, clock, shade, gears, axes, solids, angles, mirror, signs, knows, rules,
+      // labels, fraction, grid, numberline and decimals.
       const alone =
         ["order", "enumerate", "parity", "work"].includes(solver.name) ||
         [
@@ -277,6 +277,18 @@ test("a task with no scene reaches its solver, which refuses a question that rea
           "same-rule",
           "where-to-look",
           "fewest-looks",
+          "by-rule",
+          "row-from-sum",
+          "fraction-row",
+          "missing-from-row",
+          "which-part",
+          "same-date",
+          "how-many-dates",
+          "how-many-fillings",
+          "either-side",
+          "endless-value",
+          "from-mean",
+          "from-parts",
         ].includes(ask);
       if (!told) assert.ok(alone, `${solver.name} ${ask}`);
     }

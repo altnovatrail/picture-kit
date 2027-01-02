@@ -4,6 +4,31 @@ import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.
 import { checkThing, sameThing, type Thing, wordOf } from "../things.ts";
 import { article } from "../words.ts";
 import { alike, byCodeUnits, choicesOf, pick } from "./choice-scenes.ts";
+import {
+  checkOneFromEach,
+  type OneFromEachGivens,
+  type OneFromEachQuestion,
+  solveOneFromEach,
+} from "./grid-each.ts";
+import {
+  checkFillings,
+  type FillingsGivens,
+  type FillingsQuestion,
+  solveFillings,
+} from "./grid-fillings.ts";
+import { checkMarks, type MarksQuestion, solveMarks } from "./grid-marks.ts";
+import {
+  checkOddNeighbours,
+  type OddNeighboursGivens,
+  type OddNeighboursQuestion,
+  solveOddNeighbours,
+} from "./grid-neighbours.ts";
+import {
+  checkFromWindows,
+  type FromWindowsGivens,
+  type FromWindowsQuestion,
+  solveFromWindows,
+} from "./grid-windows.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
 
@@ -61,6 +86,15 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  * sheet: the letter of the one option whose pieces are all of one shape,
  * each another turned, or turned over too with `flip`, and `k` of them when
  * the question names k.
+ *
+ * The questions of a table read whole numbers in its cells, "?" and empty cells:
+ * `from-windows`, what follows from the sums of every window of a size, in
+ * FromWindowsQuestion; `one-from-each`, a cell chosen from every row and every
+ * column, in OneFromEachQuestion; `odd-neighbours`, numbers of which every two
+ * neighbours make an odd sum, in OddNeighboursQuestion; and `how-many-fillings`,
+ * in how many ways the cells are filled by rules, in FillingsQuestion, which
+ * also answers with no scene. `by-marks` and `same-marks` read a table of
+ * coloured cells, in MarksQuestion.
  */
 export type GridQuestion =
   | { ask: "reaches" }
@@ -73,13 +107,26 @@ export type GridQuestion =
   | { ask: "at-crossing"; row: Thing; column: Thing }
   | { ask: "pieces-after-cuts" }
   | { ask: "largest-piece" }
-  | { ask: "right-cut"; k?: number; flip?: boolean };
+  | { ask: "right-cut"; k?: number; flip?: boolean }
+  | TableQuestion;
+
+/** The questions of a table of numbers or of marks. */
+type TableQuestion =
+  | FromWindowsQuestion
+  | OneFromEachQuestion
+  | OddNeighboursQuestion
+  | MarksQuestion
+  | FillingsQuestion;
 
 /**
  * The givens of a maze: the thing that walks, and for fewest-steps the thing it walks to and, if
  * there is one, the thing it must come to first.
  */
-export type GridGivens = { walker: Thing; goal?: Thing; via?: Thing };
+export type WalkGivens = { walker: Thing; goal?: Thing; via?: Thing };
+
+/** The givens of the questions of a maze, and of those of a table, each its own type. */
+export type GridGivens =
+  WalkGivens | FromWindowsGivens | OneFromEachGivens | OddNeighboursGivens | FillingsGivens;
 
 const members = {
   reaches: [],
@@ -93,6 +140,12 @@ const members = {
   "pieces-after-cuts": [],
   "largest-piece": [],
   "right-cut": ["k", "flip"],
+  "from-windows": ["want"],
+  "one-from-each": ["want"],
+  "odd-neighbours": ["want"],
+  "by-marks": ["on"],
+  "same-marks": [],
+  "how-many-fillings": [],
 } as const;
 
 type Ask = keyof typeof members;
@@ -112,6 +165,18 @@ const walks = (ask: Ask): ask is "reaches" | "fewest-steps" =>
   ask === "reaches" || ask === "fewest-steps";
 const cuts = (ask: Ask): ask is "pieces-after-cuts" | "largest-piece" =>
   ask === "pieces-after-cuts" || ask === "largest-piece";
+
+/** The questions of a table, which read the numbers or the colours of its cells. */
+const tables = [
+  "from-windows",
+  "one-from-each",
+  "odd-neighbours",
+  "by-marks",
+  "same-marks",
+  "how-many-fillings",
+] as const;
+const ofTable = (ask: Ask): ask is (typeof tables)[number] =>
+  (tables as readonly Ask[]).includes(ask);
 
 const rock = "nature.rock";
 
@@ -161,6 +226,7 @@ function check(
   if (!read) return problems;
   const { q, ask } = read;
   if (walks(ask)) return checkWalk(ask, givens, scene, problems);
+  if (ofTable(ask)) return checkTable(ask, q, givens, scene, problems);
   if (ask === "right-cut") {
     noGivens(givens, problems);
     if (!scene) sceneless(ask, "a scene of grid, the sheet to cut", problems);
@@ -177,6 +243,27 @@ function check(
   if (cuts(ask)) {
     if (scene) checkSheet(ask, scene, problems);
   } else checkPlaces(ask, q, scene, problems);
+  return problems;
+}
+
+/** checkTable reads a question of a table, its givens and the table. */
+function checkTable(
+  ask: (typeof tables)[number],
+  q: Obj,
+  givens: unknown,
+  scene: GridScene | undefined,
+  problems: Problems,
+): string[] {
+  const marks = ask === "by-marks" || ask === "same-marks";
+  if (marks) noGivens(givens, problems, ask);
+  else if (givens !== undefined && !isObj(givens)) problems.push("givens: must be an object");
+  const g = isObj(givens) ? givens : {};
+  if (ask === "how-many-fillings") checkFillings(g, scene, problems);
+  else if (!scene) sceneless(ask, "a scene of grid, the table", problems);
+  else if (marks) checkMarks(ask, q, scene, problems);
+  else if (ask === "from-windows") checkFromWindows(q, g, scene, problems);
+  else if (ask === "one-from-each") checkOneFromEach(q, g, scene, problems);
+  else checkOddNeighbours(q, g, scene, problems);
   return problems;
 }
 
@@ -637,14 +724,23 @@ function solve(
   givens: GridGivens | undefined,
   offered?: Offered,
 ): Proof {
+  if (question.ask === "how-many-fillings") return solveFillings(scene, givens as FillingsGivens);
   if (!scene) return noScene;
+  if (question.ask === "from-windows")
+    return solveFromWindows(scene, question, (givens ?? {}) as FromWindowsGivens);
+  if (question.ask === "one-from-each")
+    return solveOneFromEach(scene, question, givens as OneFromEachGivens | undefined);
+  if (question.ask === "odd-neighbours")
+    return solveOddNeighbours(scene, question, givens as OddNeighboursGivens);
+  if (question.ask === "by-marks" || question.ask === "same-marks")
+    return solveMarks(scene, question);
   if (question.ask === "right-cut") return solveRightCut(scene, question, offered);
   if (cuts(question.ask)) return solveCuts(scene, question.ask);
   if (!walks(question.ask)) return solvePlaces(scene, question);
-  return solveWalk(scene, question, givens!);
+  return solveWalk(scene, question, givens as WalkGivens);
 }
 
-function solveWalk(scene: GridScene, question: GridQuestion, givens: GridGivens): Proof {
+function solveWalk(scene: GridScene, question: GridQuestion, givens: WalkGivens): Proof {
   const reads = readsOf(scene);
   const start = placesOf(scene, givens.walker)[0]!;
   const dist = distances(scene, start);
@@ -707,7 +803,8 @@ function facts(scene: GridScene): string[] {
 
 /**
  * gridSolver walks a maze or a board of squares, finds places on a board of
- * things and counts the pieces of a cut sheet: the questions of GridQuestion.
+ * things, counts the pieces of a cut sheet and reads tables of numbers and of
+ * marks: the questions of GridQuestion.
  */
 export const gridSolver: Solver<GridScene, GridQuestion, GridGivens | undefined> = {
   name: "grid",

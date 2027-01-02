@@ -406,7 +406,7 @@ test("a row that is not one, or a question it cannot ask, is refused with its pa
     "choices: next-in-row answers by the letter of a picture option, and the task has none; give two or more",
   ]);
   assert.deepEqual(refused(lines[23], { ask: "skip" }), [
-    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on, place-of, place-of-number, first-past, row-sum, signed-sum, member-from-sum, long-value",
+    "question.ask: must be one of next-in-row, missing-in-row, at-place, how-many-of, part-of-ring, lands-on, place-of, place-of-number, first-past, row-sum, signed-sum, member-from-sum, long-value, by-rule, row-from-sum, fraction-row, missing-from-row",
   ]);
 });
 
@@ -610,6 +610,10 @@ test("the solver reads no missing scene, and lists its questions", () => {
     "signed-sum",
     "member-from-sum",
     "long-value",
+    "by-rule",
+    "row-from-sum",
+    "fraction-row",
+    "missing-from-row",
   ]);
   assert.deepEqual(patternSolver.facts(tiles[2] as never).at(-1), "centre");
   assert.deepEqual(patternSolver.facts(necklaces[5] as never).slice(6, 8), [

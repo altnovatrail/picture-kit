@@ -26,6 +26,7 @@ import { countfigSolver } from "./countfig.ts";
 import { cubesSolver } from "./cubes.ts";
 import { cutSolver } from "./cut.ts";
 import { cutsSolver } from "./cuts.ts";
+import { decimalsSolver } from "./decimals.ts";
 import { dieSolver } from "./die.ts";
 import { discsSolver } from "./discs.ts";
 import { displaySolver } from "./display.ts";
@@ -208,6 +209,7 @@ export const solvers: readonly Solver[] = [
   knowsSolver,
   rulesSolver,
   labelsSolver,
+  decimalsSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

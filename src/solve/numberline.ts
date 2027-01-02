@@ -1,7 +1,13 @@
 import { changeOf, type NumberlineScene, writingOf } from "../kinds/numberline.ts";
 import { compare, decimalOf, type Num, numText, readNum } from "../kinds/numberline-parts.ts";
 import { frac, minus, over, plus, times } from "../kinds/round.ts";
-import { int, list, type Problems } from "../read.ts";
+import { int, isObj, list, type Problems } from "../read.ts";
+import {
+  checkEitherSide,
+  type EitherSideGivens,
+  type EitherSideQuestion,
+  solveEitherSide,
+} from "./numberline-sides.ts";
 import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
 
@@ -28,6 +34,9 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `reach`: after how many jumps of that chain, jumped again and again, the
  *   walker first stands on the point `to`, a whole number; "never" when it
  *   never does, a text.
+ * - `either-side`: where points stand, or how far apart, that are told by their
+ *   distances alone, in EitherSideQuestion; it alone takes givens, and the
+ *   scene may be left out.
  *
  * A number is answered as a number when it is whole, or when the line is
  * written in decimals and it has four decimal places at most; else as a
@@ -41,7 +50,8 @@ export type NumberlineQuestion =
   | { ask: "point"; at: string }
   | { ask: "distance" | "middle" | "between"; of: [Ref, Ref] }
   | { ask: "after"; count: number }
-  | { ask: "reach"; to: Ref };
+  | { ask: "reach"; to: Ref }
+  | EitherSideQuestion;
 
 /** A point's letter, or its index among the points; a jump's index among the jumps. */
 type Ref = string | number;
@@ -56,6 +66,7 @@ const members = {
   jump: ["of"],
   after: ["count"],
   reach: ["to"],
+  "either-side": ["want", "of", "tell"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -136,10 +147,15 @@ function labelled(s: NumberlineScene, ask: Ask, problems: Problems): void {
 
 function check(question: unknown, givens: unknown, scene: NumberlineScene | undefined): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  const sides = isObj(question) && question.ask === "either-side";
+  if (!sides) noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "either-side") {
+    checkEitherSide(q, givens, scene, problems);
+    return problems;
+  }
   if (!scene) {
     sceneless(ask, "a number line", problems);
     return problems;
@@ -248,7 +264,12 @@ function reach(stops: readonly Num[], round: Num, v: Num): number | undefined {
   return best;
 }
 
-function solve(scene: NumberlineScene | undefined, question: NumberlineQuestion): Proof {
+function solve(
+  scene: NumberlineScene | undefined,
+  question: NumberlineQuestion,
+  givens?: EitherSideGivens,
+): Proof {
+  if (question.ask === "either-side") return solveEitherSide(scene, question, givens!);
   if (!scene) return noScene;
   const s = scene;
   switch (question.ask) {
@@ -312,7 +333,11 @@ function facts(s: NumberlineScene): string[] {
 }
 
 /** numberlineSolver answers the questions of NumberlineQuestion about a number line. */
-export const numberlineSolver: Solver<NumberlineScene, NumberlineQuestion, undefined> = {
+export const numberlineSolver: Solver<
+  NumberlineScene,
+  NumberlineQuestion,
+  EitherSideGivens | undefined
+> = {
   name: "numberline",
   kinds: ["numberline"],
   questions: Object.keys(members),

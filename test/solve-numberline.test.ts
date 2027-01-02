@@ -277,8 +277,8 @@ test("each wrong question or givens is refused with its path", () => {
   for (const [scene, question, givens, problem] of cases) refuses(scene, question, givens, problem);
 });
 
-test("a task with no scene is refused, for every question reads the line", () => {
-  for (const a of numberlineSolver.questions)
+test("a task with no scene is refused, for every question but either-side reads the line", () => {
+  for (const a of numberlineSolver.questions.filter((q) => q !== "either-side"))
     assert.ok(
       numberlineSolver
         .check({ ask: a }, undefined, undefined)

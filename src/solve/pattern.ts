@@ -16,6 +16,27 @@ import { checkThing, sameThing, type Thing, thingKey, wordOf } from "../things.t
 import { choicesOf } from "./choice-scenes.ts";
 import { lineFacts, necklaceFacts } from "./gaps.ts";
 import {
+  checkFractionRow,
+  type FractionRowGivens,
+  type FractionRowQuestion,
+  fractionRowTakes,
+  solveFractionRow,
+} from "./pattern-fractions.ts";
+import {
+  checkMissingFromRow,
+  type MissingFromRowGivens,
+  type MissingFromRowQuestion,
+  missingFromRowTakes,
+  solveMissingFromRow,
+} from "./pattern-missing.ts";
+import {
+  type ByRuleGivens,
+  type ByRuleQuestion,
+  byRuleTakes,
+  checkByRule,
+  solveByRule,
+} from "./pattern-rule.ts";
+import {
   halvesOf,
   type Known,
   multiplied,
@@ -27,6 +48,19 @@ import {
   timesMost,
   turning,
 } from "./pattern-steps.ts";
+import {
+  checkRowFromSum,
+  type RowFromSumGivens,
+  type RowFromSumQuestion,
+  rowFromSumTakes,
+  solveRowFromSum,
+} from "./pattern-sum.ts";
+import {
+  checkTwoBefore,
+  solveTwoBefore,
+  type TwoBeforeGivens,
+  twoBeforeTakes,
+} from "./pattern-two-before.ts";
 import { checkValue, solveValue } from "./pattern-value.ts";
 import {
   letters,
@@ -40,6 +74,7 @@ import {
   type Value,
 } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
+import { checkAmounts } from "./written.ts";
 
 /**
  * The questions of a row that repeats a part, grows by a step or multiplies:
@@ -82,9 +117,17 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *   for a row of number cards or of tiles of dots; or, for a row of tiles
  *   whose options are pictures, the letter of the task's picture option that
  *   draws it, each a tiles scene of one tile of the row's shape, which a row
- *   of tiles but for dots needs.
+ *   of tiles but for dots needs. Where the statement tells that every card from
+ *   the third on is the sum of the two before it, the givens hold `rule`,
+ *   "two-before", and no other rule is tried: the row is a line of style row of
+ *   4 to 10 number cards, the "?" and empty places anywhere, whole numbers from
+ *   0 to 10 000, and `total` of the givens, 1 to 10 000, tells the sum of all
+ *   the cards, or is left out where a card shows a number. Every such row is
+ *   tried that holds the numbers told, for which two of them are enough: 4, "?",
+ *   three empty places, 57 has 9 at the "?". Not proved, the ten smallest its
+ *   candidates, where they leave it open; no answer where no row holds them.
  * - `missing-in-row`: what stands at a "?" that does not end a row, or at a
- *   "?" round a ring, answered as next-in-row is.
+ *   "?" round a ring, answered as next-in-row is, by a told rule too.
  * - `at-place`: what stands at the place `place` of the givens, counted from
  *   the start, 1 to 10 000, past what the row draws: an empty place, a place
  *   after the row, or a "?" that ends the row standing for it; answered as
@@ -170,6 +213,13 @@ import { askOf, flagOf, sceneless } from "./question.ts";
  *
  * Number cards are whole numbers from 0 to 10 000, and so is a number that
  * answers: past that a row has none.
+ *
+ * Four more questions read the statement alone, and refuse a scene: `by-rule`, a
+ * row made by a told rule until it runs round, in ByRuleQuestion;
+ * `row-from-sum`, the rows of whole numbers with one step that make a told sum,
+ * in RowFromSumQuestion; `fraction-row`, what a row of fractions makes, in
+ * FractionRowQuestion; and `missing-from-row`, what was left out of 1, 2, 3 … or
+ * counted twice, in MissingFromRowQuestion.
  */
 export type PatternQuestion =
   | {
@@ -181,6 +231,7 @@ export type PatternQuestion =
         | "member-from-sum"
         | "long-value";
     }
+  | TextQuestion
   | { ask: "at-place"; turns?: 2 }
   | { ask: "row-sum"; turns?: 2 }
   | { ask: "signed-sum"; signs: string; turns?: 2 }
@@ -193,9 +244,19 @@ export type PatternQuestion =
  * What the statement tells besides the picture; which a question takes is in PatternQuestion:
  * at-place takes place and times; how-many-of length; place-of-number number and times; first-past
  * past and times; row-sum upto or until, from and times; signed-sum upto or until;
- * member-from-sum count, sum, place, and step or known; long-value terms and signs.
+ * member-from-sum count, sum, place, and step or known; long-value terms and signs. next-in-row and
+ * missing-in-row take TwoBeforeGivens, and each question of the statement alone its own type.
  */
-export type PatternGivens = {
+export type PatternGivens =
+  | RowGivens
+  | TwoBeforeGivens
+  | ByRuleGivens
+  | RowFromSumGivens
+  | FractionRowGivens
+  | MissingFromRowGivens;
+
+/** The givens of the questions that PatternQuestion lists by name; which takes what is in PatternGivens. */
+export type RowGivens = {
   place?: number;
   length?: number;
   number?: number;
@@ -211,6 +272,10 @@ export type PatternGivens = {
   terms?: number[][];
   signs?: ("+" | "-")[];
 };
+
+/** The questions of a row that the statement alone tells. */
+type TextQuestion =
+  ByRuleQuestion | RowFromSumQuestion | FractionRowQuestion | MissingFromRowQuestion;
 
 export type PatternScene = LineScene | NecklaceScene | TilesScene;
 
@@ -228,12 +293,16 @@ const members = {
   "signed-sum": ["signs", "turns"],
   "member-from-sum": [],
   "long-value": [],
+  "by-rule": ["want"],
+  "row-from-sum": ["want", "which"],
+  "fraction-row": [],
+  "missing-from-row": ["want"],
 } as const;
 type Ask = keyof typeof members;
 
 const takes: Record<Ask, readonly string[]> = {
-  "next-in-row": [],
-  "missing-in-row": [],
+  "next-in-row": twoBeforeTakes,
+  "missing-in-row": twoBeforeTakes,
   "at-place": ["place", "times"],
   "how-many-of": ["length"],
   "part-of-ring": [],
@@ -245,6 +314,10 @@ const takes: Record<Ask, readonly string[]> = {
   "signed-sum": ["upto", "until"],
   "member-from-sum": ["count", "sum", "place", "step", "known"],
   "long-value": ["terms", "signs"],
+  "by-rule": byRuleTakes,
+  "row-from-sum": rowFromSumTakes,
+  "fraction-row": fractionRowTakes,
+  "missing-from-row": missingFromRowTakes,
 };
 
 /** The longest part that repeats, which the search for rules tries up to. */
@@ -488,11 +561,33 @@ function givensOf(givens: unknown, ask: Ask, problems: Problems): Obj {
     return {};
   }
   only(givens, takes[ask], "givens", problems, `the givens of ${ask}`);
+  return givens;
+}
+
+/** checkPlaces reads the givens that more than one question of a drawn row takes. */
+function checkPlaces(givens: Obj, problems: Problems): void {
   if (givens.place !== undefined) int(givens.place, "givens.place", problems, 1, farthest);
   if (givens.length !== undefined) int(givens.length, "givens.length", problems, 2, farthest);
   if (givens.times !== undefined)
     int(givens.times, "givens.times", problems, timesLeast, timesMost);
-  return givens;
+}
+
+/** checkText checks a question that the statement alone tells; it gives false for any other. */
+function checkText(
+  { q, ask }: { q: Obj; ask: Ask },
+  g: Obj,
+  drawn: boolean,
+  offered: Offered | undefined,
+  problems: Problems,
+): boolean {
+  if (ask === "by-rule") checkByRule(q, g, drawn, problems);
+  else if (ask === "row-from-sum") checkRowFromSum(q, g, drawn, problems);
+  else if (ask === "missing-from-row") checkMissingFromRow(q, g, drawn, problems);
+  else if (ask === "fraction-row") {
+    checkFractionRow(g, drawn, problems);
+    checkAmounts(offered, problems);
+  } else return false;
+  return true;
 }
 
 /** choiceKeys are what each picture option draws, in the terms a predicted tile is compared in. */
@@ -930,6 +1025,8 @@ function check(
   if (!read) return problems;
   const { q, ask } = read;
   const g = givensOf(givens, ask, problems);
+  if (checkText(read, g, scene !== undefined, offered, problems)) return problems;
+  checkPlaces(g, problems);
   if (ask === "how-many-of" || ask === "place-of") {
     if (q.of === undefined)
       problems.push(
@@ -974,6 +1071,10 @@ function check(
     return problems;
   }
   if (problems.length > 0) return problems;
+  if ((ask === "next-in-row" || ask === "missing-in-row") && Object.keys(g).length > 0) {
+    checkTwoBefore(ask, g, scene, problems);
+    return problems;
+  }
   if (ask === "part-of-ring") checkRing(scene, problems);
   else if (ask === "lands-on") checkLands(scene, problems);
   else if (ask === "place-of-number") checkNumber(scene, g, problems);
@@ -1041,8 +1142,8 @@ function tell(found: (Value | undefined)[]): Told {
 
 function solveRow(
   scene: PatternScene,
-  question: PatternQuestion,
-  g: PatternGivens,
+  question: Exclude<PatternQuestion, TextQuestion>,
+  g: RowGivens,
   choices: readonly TilesScene[],
 ): Proof {
   const row = rowOf(scene, [])!;
@@ -1158,7 +1259,7 @@ function solvePlace(scene: PatternScene, question: { of: Thing; nth: number }): 
 const noStep = "the row shows no steady, growing or multiplying step, which tells it";
 
 /** solveNumber runs a row of number cards on by its step and finds the place of a number. */
-function solveNumber(scene: PatternScene, g: PatternGivens): Proof {
+function solveNumber(scene: PatternScene, g: RowGivens): Proof {
   const row = rowOf(scene, [])!;
   const reads = row.places.map((p) => p.path);
   const known = numbersOf(row);
@@ -1177,7 +1278,7 @@ function solveNumber(scene: PatternScene, g: PatternGivens): Proof {
 function solvePast(
   scene: PatternScene,
   question: { tell: "place" | "number"; of?: "sum" },
-  g: PatternGivens,
+  g: RowGivens,
 ): Proof {
   const row = rowOf(scene, [])!;
   const reads = row.places.map((p) => p.path);
@@ -1220,7 +1321,7 @@ function signedValue(numbers: readonly number[], signs: string): number | undefi
 function solveSum(
   scene: PatternScene,
   question: { ask: "row-sum" | "signed-sum"; turns?: 2; signs?: string },
-  g: PatternGivens,
+  g: RowGivens,
 ): Proof {
   const row = rowOf(scene, [])!;
   const reads = row.places.map((p) => p.path);
@@ -1264,7 +1365,7 @@ function solveSum(
  * mean of the first and the last, so with a step it gives the first number, and with one number
  * known it gives the step.
  */
-function solveFromSum(g: PatternGivens): Proof {
+function solveFromSum(g: RowGivens): Proof {
   const n = g.count!;
   const sum = g.sum!;
   const known = g.known;
@@ -1317,12 +1418,19 @@ function solveLands(scene: LineScene, question: { not?: boolean }): Proof {
 function solve(
   scene: PatternScene | undefined,
   question: PatternQuestion,
-  givens?: PatternGivens,
+  told?: PatternGivens,
   offered?: Offered,
 ): Proof {
+  if (question.ask === "by-rule") return solveByRule(question, told as ByRuleGivens);
+  if (question.ask === "row-from-sum") return solveRowFromSum(question, told as RowFromSumGivens);
+  if (question.ask === "fraction-row") return solveFractionRow(told as FractionRowGivens);
+  if (question.ask === "missing-from-row")
+    return solveMissingFromRow(question, told as MissingFromRowGivens);
+  const givens = told as RowGivens | undefined;
   if (question.ask === "member-from-sum") return solveFromSum(givens ?? {});
   if (question.ask === "long-value") return solveValue(givens ?? {});
   if (!scene) return noScene;
+  if (told && "rule" in told) return solveTwoBefore(scene as LineScene, told as TwoBeforeGivens);
   if (question.ask === "part-of-ring") return solveRing(scene as NecklaceScene);
   if (question.ask === "lands-on") return solveLands(scene as LineScene, question);
   if (question.ask === "place-of") return solvePlace(scene, question);

@@ -105,6 +105,7 @@ test("the entry point gives the drawing, the check, the words, the lists and the
     "countfigSolver",
     "creatures",
     "cubesSolver",
+    "decimalsSolver",
     "describe",
     "dieSolver",
     "dominoSolver",

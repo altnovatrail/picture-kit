@@ -211,7 +211,7 @@ test("a goal no way leads to has no answer", () => {
 
 test("a question, givens or cells the questions do not read are refused with their paths", () => {
   assert.deepEqual(refused(snail, { ask: "where" }, {}), [
-    "question.ask: must be one of reaches, fewest-steps, next-to, two-steps, between, how-many-beside, at-cell, at-crossing, pieces-after-cuts, largest-piece, right-cut",
+    "question.ask: must be one of reaches, fewest-steps, next-to, two-steps, between, how-many-beside, at-cell, at-crossing, pieces-after-cuts, largest-piece, right-cut, from-windows, one-from-each, odd-neighbours, by-marks, same-marks, how-many-fillings",
   ]);
   assert.deepEqual(refused(snail, { ask: "reaches", of: 1 }, { walker: "animal.snail" }), [
     "question.of: not a member of a question reaches",
@@ -316,6 +316,12 @@ test("the solver lists its questions and facts, and reads no missing scene", () 
     "pieces-after-cuts",
     "largest-piece",
     "right-cut",
+    "from-windows",
+    "one-from-each",
+    "odd-neighbours",
+    "by-marks",
+    "same-marks",
+    "how-many-fillings",
   ]);
   assert.equal(
     gridSolver.solve(undefined, { ask: "reaches" }, { walker: "animal.cat" }).proved,

@@ -11,8 +11,23 @@ import {
   weekdays,
 } from "../kinds/calendar.ts";
 import { int, isObj, type Obj, oneOf, only, type Problems } from "../read.ts";
+import {
+  checkHowManyDates,
+  type HowManyDatesGivens,
+  type HowManyDatesQuestion,
+  solveHowManyDates,
+} from "./calendar-dates.ts";
+import { lengths, type Month, months } from "./calendar-months.ts";
+import {
+  checkSameDate,
+  type SameDateGivens,
+  type SameDateQuestion,
+  solveSameDate,
+} from "./calendar-year.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
 import { askOf, flagOf, sceneless } from "./question.ts";
+
+export { months } from "./calendar-months.ts";
 
 /** A day a count starts from on a month page or a strip: a date, or the nth of a weekday. */
 export type DayRef = number | { weekday: Weekday; nth: number };
@@ -27,7 +42,7 @@ export type DayRef = number | { weekday: Weekday; nth: number };
  * month page or a strip, from, the day the count runs from; and for
  * weekday-of-date, date, when the page marks or asks no one date.
  */
-export type CalendarGivens = {
+export type DaysGivens = {
   days?: number;
   sheet?: number;
   is?: "today" | "yesterday" | "tomorrow";
@@ -64,22 +79,8 @@ export type CalendarGivens = {
   counts?: Partial<Record<Weekday, number>>;
 };
 
-/** The months of a year in order, as a torn-off sheet names them. */
-export const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
-type Month = (typeof months)[number];
+/** The givens of the calendar: DaysGivens, and those of same-date and of how-many-dates. */
+export type CalendarGivens = DaysGivens | SameDateGivens | HowManyDatesGivens;
 
 /**
  * The months in the one run in which the solver counts from month to month, March to February of
@@ -87,20 +88,6 @@ type Month = (typeof months)[number];
  * unless givens.leap tells the leap years.
  */
 const run = [...months.slice(2), ...months.slice(0, 2)];
-const lengths: Readonly<Record<Month, number>> = {
-  January: 31,
-  February: 28,
-  March: 31,
-  April: 30,
-  May: 31,
-  June: 30,
-  July: 31,
-  August: 31,
-  September: 30,
-  October: 31,
-  November: 30,
-  December: 31,
-};
 /** How many places in the run the month asked about may be from the scene's. */
 const monthsAway = 3;
 /** The most days counted for a weekday, and for a date or between two dates over months' ends. */
@@ -161,6 +148,10 @@ const monthLengths = [28, 29, 30, 31] as const;
  * - `weekday-times`: how many times one weekday comes at the most, with `is`
  *   "most", or at the least, with `is` "fewest", in givens.days days in a row,
  *   7 to 366, whatever day they begin with, a number; it reads no scene.
+ * - `same-date`: one date in the twelve months of a year and its weekdays, in
+ *   SameDateQuestion.
+ * - `how-many-dates`: how many dates or times are written by a rule, in
+ *   HowManyDatesQuestion.
  *
  * A page is read whole — its first weekday, its days, its blots and its
  * question marks —, and of its marks the one on a date the question names.
@@ -199,7 +190,9 @@ export type CalendarQuestion =
         | "first-weekday";
     }
   | { ask: "date-after"; across?: boolean }
-  | { ask: "weekday-times"; is: "most" | "fewest" };
+  | { ask: "weekday-times"; is: "most" | "fewest" }
+  | SameDateQuestion
+  | HowManyDatesQuestion;
 
 const members = {
   "weekday-after": [],
@@ -212,6 +205,8 @@ const members = {
   "days-between": [],
   "first-weekday": [],
   "weekday-times": ["is"],
+  "same-date": ["want"],
+  "how-many-dates": [],
 } as const;
 
 const relative = { yesterday: -1, today: 0, tomorrow: 1 } as const;
@@ -712,7 +707,7 @@ function checkFirst(givens: unknown, scene: unknown, problems: Problems): void {
 }
 
 /** firstWeekday tries every weekday for the 1st of a month whose weekdays come as told. */
-function firstWeekday(givens: CalendarGivens): Proof {
+function firstWeekday(givens: DaysGivens): Proof {
   const told = Object.entries(givens.counts!) as [Weekday, number][];
   const tried = givens.days === undefined ? monthLengths : [givens.days];
   const fits = weekdays.filter((first) =>
@@ -837,6 +832,13 @@ function check(question: unknown, givens: unknown, scene: CalendarScene | undefi
     checkTimes(read.q, givens, scene, problems);
     return problems;
   }
+  if (read.ask === "same-date" || read.ask === "how-many-dates") {
+    if (givens !== undefined && !isObj(givens)) problems.push("givens: must be an object");
+    const g = isObj(givens) ? givens : {};
+    if (read.ask === "same-date") checkSameDate(read.q, g, scene, problems);
+    else checkHowManyDates(g, scene !== undefined, problems);
+    return problems;
+  }
   if (read.ask === "date-after") flagOf(read.q.across, "question.across", problems);
   if (scene) work(read.q as CalendarQuestion, givens, scene, problems);
   else sceneless(read.ask, "a scene of calendar", problems);
@@ -846,8 +848,12 @@ function check(question: unknown, givens: unknown, scene: CalendarScene | undefi
 function solve(
   scene: CalendarScene | undefined,
   question: CalendarQuestion,
-  givens: CalendarGivens,
+  told: CalendarGivens | undefined,
 ): Proof {
+  if (question.ask === "same-date")
+    return solveSameDate(scene, question, (told ?? {}) as SameDateGivens);
+  if (question.ask === "how-many-dates") return solveHowManyDates(told as HowManyDatesGivens);
+  const givens = told as DaysGivens;
   if (question.ask === "first-weekday") return firstWeekday(givens);
   if (question.ask === "weekday-times") {
     // Whole weeks hold each weekday once; the days left over hold some of them once more.
@@ -870,7 +876,7 @@ function facts(scene: CalendarScene): string[] {
 }
 
 /** calendarSolver counts the days of the week: the questions of CalendarQuestion. */
-export const calendarSolver: Solver<CalendarScene, CalendarQuestion, CalendarGivens> = {
+export const calendarSolver: Solver<CalendarScene, CalendarQuestion, CalendarGivens | undefined> = {
   name: "calendar",
   kinds: ["calendar"],
   questions: Object.keys(members),
