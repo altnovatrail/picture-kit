@@ -108,6 +108,15 @@ export function distinct(numbers: readonly number[], path: string, problems: Pro
   });
 }
 
+/** notTwice refuses a fact that stands in a list twice, for the second tells nothing. */
+export function notTwice(facts: readonly unknown[], path: string, problems: Problems): void {
+  const written = facts.map((f) => JSON.stringify(f));
+  written.forEach((f, i) => {
+    const first = written.indexOf(f);
+    if (first !== i) problems.push(`${path}[${i}]: tells what ${path}[${first}] tells already`);
+  });
+}
+
 export const added = (numbers: readonly number[]): number => numbers.reduce((a, b) => a + b, 0);
 /** multiplied is a product, and 0 and no −0 where 0 and a number below zero are in it. */
 export const multiplied = (numbers: readonly number[]): number =>

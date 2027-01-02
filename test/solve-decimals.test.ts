@@ -4,6 +4,7 @@ import { decimalsSolver } from "../src/solve/decimals.ts";
 import { checkTask } from "../src/solve/index.ts";
 import { unread } from "../src/solve/proof.ts";
 import { asks, numbers } from "./asks.ts";
+import { spent } from "./uses.ts";
 
 const { ask, answer, open, refused } = asks("decimals");
 const none = undefined;
@@ -298,4 +299,30 @@ test("a task of decimals proves its key among options written as numbers and as 
   assert.match(checkTask({ ...task, key: 1 }).join("\n"), /options\[2\]: names the number/);
   const options = [{ text: "27/10" }, { text: "3/11" }, { number: 0.27 }, { number: 3 }];
   assert.deepEqual(checkTask({ ...task, options, key: 1 }), []);
+});
+
+test("what is taken away from the numbers of a grid is one of them", () => {
+  const q = { ask: "from-mean", want: "hidden" };
+  const gone = { mean: "5", ...after({ add: -9, mean: "3" }) };
+  // With 4 and 1 the mean 5 hides a 10, and then no 9 is there to be taken away.
+  assert.deepEqual(open(row(4, 1, "?"), q, gone), []);
+  assert.deepEqual(mean("hidden", gone, undefined, row(2, 4, "?")), { number: 9 });
+  assert.deepEqual(mean("hidden", gone, undefined, row(9, 4, "?")), { number: 2 });
+});
+
+test("from-mean adds a number to up to a thousand others without trying each pair", () => {
+  const then = after({ add: "?", mean: "3", rounded: true });
+  const givens = { mean: "3", rounded: true, from: 1, to: 1000, ...then };
+  const time = spent(() => {
+    for (let i = 0; i < 4; i++) assert.deepEqual(mean("added", givens, "most"), { number: 1003 });
+  });
+  assert.ok(time < 1500, `${time} ms`);
+});
+
+test("from-parts refuses a fact told twice", () => {
+  const fact = { terms: [{ part: "whole" }, { times: -5, part: "tail" }], is: "0" };
+  assert.match(
+    refused(none, { ask: "from-parts", want: "count" }, { facts: [fact, fact] }),
+    /facts\[1\]: tells what givens\.facts\[0\] tells already/,
+  );
 });

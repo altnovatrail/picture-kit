@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { numberlineSolver } from "../src/solve/numberline.ts";
 import { unread } from "../src/solve/proof.ts";
 import { asks, numbers } from "./asks.ts";
+import { spent } from "./uses.ts";
 
 const { ask, answer, open, refused } = asks("numberline");
 const none = undefined;
@@ -156,5 +157,60 @@ test("either-side refuses what it cannot place", () => {
   assert.match(
     no(place("A"), { facts: givens.facts }, halves),
     /points\[0\]\.at: must be a whole number.*\npoints\[1\]\.label.*\npoints\[2\]\.ask/,
+  );
+});
+
+test("either-side works out where a point may stand, however long the chain", () => {
+  const wide = (x: string, a: string, b: string) => ({
+    sum: [
+      [x, a],
+      [x, b],
+    ],
+    is: 1000,
+  });
+  const twice = (x: string, a: string) => ({ of: [a, x], times: 2, as: [x, "P"] });
+  const facts = [wide("A", "P", "Q"), ..."BCDEFG".split("").map((x, i) => twice(x, "ABCDEF"[i]!))];
+  // So far from P stand A, then B, and so on: a third of the one before, or as far on the other side.
+  let far = new Set(Array.from({ length: 1001 }, (_, i) => i));
+  for (let step = 0; step < 6; step++)
+    far = new Set(
+      [...far].flatMap((a) => [a / 3, 0 - a]).filter((b) => Number.isInteger(b) && b >= -500),
+    );
+  const time = spent(() => {
+    assert.deepEqual(answer(none, place("G", "count"), { facts, at: { P: -500, Q: 500 } }), {
+      number: far.size,
+    });
+  });
+  assert.ok(time < 1000, `${time} ms`);
+});
+
+test("either-side places a point by one distance of a sum or of a multiple", () => {
+  const at = { P: 0, Q: 6 };
+  const sum = {
+    facts: [
+      {
+        sum: [
+          ["P", "Q"],
+          ["X", "Q"],
+        ],
+        is: 10,
+      },
+    ],
+    at,
+  };
+  assert.deepEqual(open(none, place("X"), sum), numbers(2, 10));
+  const long = { facts: [{ of: ["X", "P"], times: 3, as: ["P", "Q"] }], at };
+  assert.deepEqual(open(none, place("X"), long), numbers(-18, 18));
+  const short = { facts: [{ of: ["P", "Q"], times: 3, as: ["X", "P"] }], at };
+  assert.deepEqual(open(none, place("X"), short), numbers(-2, 2));
+  const same = { facts: [{ of: ["X", "P"], times: 3, as: ["X", "P"] }], at: { P: 4 } };
+  assert.deepEqual(answer(none, place("X"), same), { number: 4 });
+});
+
+test("either-side refuses a fact told twice", () => {
+  const facts = [is("A", "P", 5), is("A", "P", 5)];
+  assert.match(
+    refused(none, place("A"), { facts, at: { P: 0 } }),
+    /facts\[1\]: tells what givens\.facts\[0\] tells already/,
   );
 });

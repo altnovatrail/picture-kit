@@ -13,7 +13,7 @@ import {
   checkCard,
   rowAlone,
 } from "./enumerate-scenes.ts";
-import { type Proof, several, solved, unsolved } from "./proof.ts";
+import { type Proof, sameValue, several, solved, unsolved } from "./proof.ts";
 
 /**
  * The givens of `unknown-card`, each a whole number. numbers, two to nine, 0 to 1000 each, equal
@@ -45,6 +45,7 @@ export type UnknownCardGivens = {
  * ones `{"card": "x"}`, the others their numbers; or no scene, and givens.numbers. An answer is a
  * number. "number" and "middle" are not proved where several values fit, the ten smallest at most
  * the candidates; where no number fits none of the five has an answer. It refuses mean beside gap,
+ * with no givens.to an answer that numbers above 10 000 change, as the ways where nothing is told,
  * a row with no card "x" or more than two, and a card with neither "x" nor a whole number.
  */
 export type UnknownCardQuestion = {
@@ -55,6 +56,11 @@ export type UnknownCardQuestion = {
 const wants = ["number", "sum", "ways", "middle", "middles"] as const;
 const numberMost = 1000;
 const [knownLeast, knownMost] = [2, 9];
+/**
+ * How far numbers above the largest are looked for, where the givens set no end: no one number that
+ * a mean or a gap tells lies further.
+ */
+const beyond = 40_000;
 
 const isUnknown = (t: unknown) =>
   typeof t === "object" && t !== null && "card" in t && t.card === "x";
@@ -97,12 +103,26 @@ function check(q: Obj, g: Obj, scene: AskedScene | undefined, problems: Problems
   if (g.mean !== undefined && g.gap !== undefined)
     problems.push("givens.gap: givens.mean is told; tell one of the two");
   const before = problems.length;
-  const [from, to] = [g.from ?? 1, g.to ?? largestNumber].map((n, i) =>
-    int(n, `givens.${i === 0 ? "from" : "to"}`, problems, 0, largestNumber),
-  ) as [number, number];
+  const [from, to] = [
+    g.from === undefined ? 1 : g.from,
+    g.to === undefined ? largestNumber : g.to,
+  ].map((n, i) => int(n, `givens.${i === 0 ? "from" : "to"}`, problems, 0, largestNumber)) as [
+    number,
+    number,
+  ];
   if (problems.length === before && to < from)
     problems.push(`givens.to: ${to} is below the least the number may be, ${from}`);
+  if (problems.length > 0 || g.to !== undefined) return;
+  const [asked, told] = [q as UnknownCardQuestion, g as UnknownCardGivens];
+  const proof = solve(asked, told, scene);
+  if (proof.proved && !sameProof(proof, solve(asked, { ...told, to: beyond }, scene)))
+    problems.push(
+      `givens.to: a number above ${largestNumber} fits too, and the answer is another with it; tell the most that the number may be`,
+    );
 }
+
+/** sameProof tells whether two proofs prove one answer. */
+const sameProof = (a: Proof, b: Proof) => a.proved && b.proved && sameValue(a.answer, b.answer);
 
 /** knownOf are the numbers of the known cards, and how many cards are unknown. */
 function knownOf(

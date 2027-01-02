@@ -12,6 +12,19 @@ export function uses(svg: string, code: string): number {
   return svg.split(`href="#e${code}"`).length - 1;
 }
 
+/** once leaves out what stands in a list already: a fact told twice is refused. */
+export const once = <T>(list: readonly T[]): T[] => [
+  ...new Map(list.map((one) => [JSON.stringify(one), one])).values(),
+];
+
+/** spent is how many milliseconds of the processor's time a run takes, however busy the machine is. */
+export function spent(run: () => void): number {
+  const before = process.cpuUsage();
+  run();
+  const { user, system } = process.cpuUsage(before);
+  return (user + system) / 1000;
+}
+
 /** examples are the example scenes of a kind, as examples/scenes/<kind>.json lists them. */
 export function examples(kind: string): unknown[] {
   return JSON.parse(

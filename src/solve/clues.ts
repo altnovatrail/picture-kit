@@ -14,6 +14,7 @@ import {
 } from "./clue-forms.ts";
 import {
   type Digits,
+  dead,
   hasDigit,
   type Judge,
   leftBy,
@@ -263,6 +264,59 @@ function triedOne(tried: Tried, clues: readonly NumberClue[]): Tally[] {
     }
   }
   return [...out.values()];
+}
+
+/**
+ * eachOf gives the numbers read, from the smallest up, each with the clues it keeps, until take tells
+ * that it has enough. They are built digit by digit, a clue that digits judge judged once for all the
+ * numbers that begin alike; with all, numbers that one of the clues already drops are left out. What
+ * take is given as kept is filled anew for every number.
+ */
+export function eachOf(
+  tried: Tried,
+  clues: readonly NumberClue[],
+  all: boolean,
+  take: (n: number, kept: readonly boolean[]) => boolean,
+): void {
+  const { from, to, cards } = tried;
+  const digits = (cards?.of ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).toSorted((a, b) => a - b);
+  const kept = clues.map(() => false);
+  for (let length = String(from).length; length <= String(to).length; length++) {
+    const judges = [
+      ordered(from, length, (sign) => sign >= 0),
+      ordered(to, length, (sign) => sign <= 0),
+      ...(cards && !cards.repeat ? [noTwoAlike] : []),
+      ...clues.map((c) => judgeOf(c, length)),
+    ];
+    const bounds = judges.length - clues.length;
+    const must = all ? judges.length : bounds;
+    const states = Array.from({ length: length + 1 }, () => judges.map((j) => j?.start ?? 0));
+    const walk = (n: number, place: number): boolean => {
+      if (place < 0) {
+        const last = states[length]!;
+        for (let i = 0; i < bounds; i++) if (!judges[i]!.holds(last[i]!)) return false;
+        clues.forEach((c, i) => {
+          const judge = judges[bounds + i];
+          const state = last[bounds + i]!;
+          kept[i] = judge ? state !== dead && judge.holds(state) : keeps(c, n);
+        });
+        return take(n, kept);
+      }
+      const now = states[length - 1 - place]!;
+      const next = states[length - place]!;
+      digit: for (const d of digits) {
+        if (d === 0 && place === length - 1) continue;
+        for (let i = 0; i < judges.length; i++) {
+          const judge = judges[i];
+          if (judge) next[i] = now[i] === dead ? dead : judge.step(now[i]!, d, place);
+          if (next[i] === dead && i < must) continue digit;
+        }
+        if (walk(10 * n + d, place - 1)) return true;
+      }
+      return false;
+    };
+    if (walk(0, length - 1)) return;
+  }
 }
 
 /**

@@ -4,6 +4,7 @@
 import { add, type Rat, rat } from "../kinds/exact.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { answerIn, decimalForm, decimalIn, settleIn } from "./decimals-read.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
 
 /** So many times a number, its whole part or its tail: see FromPartsQuestion. */
@@ -32,10 +33,11 @@ export type FromPartsGivens = { facts?: { terms: PartTerm[]; is: string }[]; to?
  * where numbers from there to 1000 fit too there is no answer, for then the statement must tell it.
  *
  * 5 numbers less 2 whole parts are 30.5: 9.7 and 10.1, 19.8 together. A whole part is 5 tails: 0, 1.2,
- * 2.4, 3.6 or 4.8. x and the whole part of y make 8.8, y and the whole part of x 8.7: both make 9.5.
- * Every whole part is tried and the tails are worked out, so refused are facts that leave a tail free;
- * and a fact of y where none names x. Not proved where several numbers fit and which is left out, the
- * ten smallest its candidates; no answer where none fits, but for "count".
+ * 2.4, 3.6 or 4.8. x and the whole part of y make 8.8, y and the whole part of x 8.7: both make
+ * 9.5. Every whole part is tried and the tails are worked out, so refused are facts that leave a
+ * tail free, a fact told twice; and a fact of y where none names x. Not proved where several
+ * numbers fit and which is left out, the ten smallest its candidates; no answer where none fits,
+ * but for "count".
  */
 export type FromPartsQuestion = {
   ask: "from-parts";
@@ -116,6 +118,7 @@ export function checkFromParts(q: Obj, g: Obj, problems: Problems): void {
   });
   if (problems.length > before) return;
   const facts = (g as FromPartsGivens).facts!;
+  notTwice(facts, "givens.facts", problems);
   const two = names(facts, "y");
   if (!names(facts, "x")) problems.push("givens.facts: name the number x; y is the second of two");
   if (!two && (want === "y" || want === "both"))

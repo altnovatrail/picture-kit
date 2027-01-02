@@ -52,7 +52,8 @@ export type FromMeanGivens = {
  *
  * 9, 6, 8, 10, 7 and "?" with the rounded mean 8 and most 10: at least 5 is hidden. 20 numbers with
  * the rounded mean 3.4 have 2 sums, and a rounded mean 3.43 needs 7 numbers at least. Not proved
- * where several fit and which is left out, the ten smallest its candidates; no answer where none does.
+ * where several fit and which is left out, the ten smallest its candidates; no answer where none
+ * does, but for "how-many", which is 0 then.
  */
 export type FromMeanQuestion = {
   ask: "from-mean";
@@ -202,6 +203,7 @@ export function solveFromMean(
   const found = new Set<number>();
   for (let n = fewest; n <= largest; n++) {
     const [low, high] = sumsOf(g.mean!, g.rounded, n);
+    let below = Number.POSITIVE_INFINITY;
     for (let sum = low; sum <= Math.min(high, n * most); sum++) {
       if (g.sum !== undefined && sum !== g.sum) continue;
       if (g["goes-into"] !== undefined && sum % g["goes-into"] !== 0) continue;
@@ -212,6 +214,8 @@ export function solveFromMean(
         continue;
       }
       const taken = then.add !== "?" && then.add < 0;
+      // What is taken away is one of the numbers: a cell that shows it, or the hidden one.
+      if (hidden && taken && value !== -then.add && !held.includes(-then.add)) continue;
       const count = taken ? n - 1 : n + 1;
       if (count === 0) continue;
       const [from, to] = sumsOf(then.mean, then.rounded, count);
@@ -220,10 +224,12 @@ export function solveFromMean(
         if (left >= Math.max(0, from) && left <= Math.min(to, count * most)) found.add(value!);
         continue;
       }
-      for (let add = Math.max(0, from - sum); add <= Math.min(most, to - sum); add++) {
-        found.add(value ?? add);
-        if (value !== undefined) break;
-      }
+      const [first, last] = [Math.max(0, from - sum), Math.min(most, to - sum)];
+      if (value !== undefined && first <= last) found.add(value);
+      // The next sum lets the added number be as much smaller: only what is new below is put in.
+      if (value === undefined)
+        for (let add = Math.min(last, below - 1); add >= first; add--) found.add(add);
+      below = Math.min(below, first);
     }
   }
   if (which === "how-many") return solved({ number: found.size }, reads);

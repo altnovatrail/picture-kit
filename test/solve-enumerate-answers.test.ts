@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { candidates, enumerated as found, rowOf, turns, unasked } from "./uses.ts";
+import { candidates, enumerated as found, once, rowOf, turns, unasked } from "./uses.ts";
 
 const ask = (want?: string) => ({ ask: "by-answers", ...(want === undefined ? {} : { want }) });
 const keep = (by: string[], clue: object, said: string) => ({ by, keep: clue, said });
@@ -202,11 +202,13 @@ test("by-answers agrees with every number and every crowd of liars tried", () =>
   ];
   const people = ["A", "B", "C"];
   for (let i = 0; i < 150; i++) {
-    const asked = Array.from({ length: next(1, 5) }, () => ({
-      by: Array.from({ length: next(1, 3) }, () => people[next(0, 2)]!),
-      clue: next(0, 5),
-      said: next(0, 1) === 1,
-    }));
+    const asked = once(
+      Array.from({ length: next(1, 5) }, () => ({
+        by: Array.from({ length: next(1, 3) }, () => people[next(0, 2)]!),
+        clue: next(0, 5),
+        said: next(0, 1) === 1,
+      })),
+    );
     if (asked.every((a) => a.clue === 5)) continue;
     const liars = next(0, 4);
     const right: { n: number; crowd: string[] }[] = [];
@@ -334,4 +336,12 @@ test("by-answers refuses what it cannot ask, and a scene that shows more", () =>
       'givens.answers[1]: must hold by and one of keep and liar, as {"by": ["Ida"], "keep": {"more-than": 5}, "said": "yes"}',
     ],
   );
+});
+
+test("by-answers refuses an answer told twice", () => {
+  const more = { by: ["Ida"], keep: { "more-than": 5 }, said: "yes" };
+  const givens = { people: ["Ida"], liars: 0, from: 1, to: 6, answers: [more, more] };
+  assert.deepEqual(unasked({ ask: "by-answers" }, givens), [
+    "givens.answers[1]: tells what givens.answers[0] tells already",
+  ]);
 });

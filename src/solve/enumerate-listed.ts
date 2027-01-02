@@ -3,7 +3,7 @@
 // the ways, for the questions of how many that count by a rule.
 
 import { int, largestNumber, oneOf, type Problems } from "../read.ts";
-import { keeps, keptOf, type NumberClue, type Tried } from "./clues.ts";
+import { eachOf, keptOf, type NumberClue, type Tried } from "./clues.ts";
 import type { EnumerateGivens, EnumerateQuestion } from "./enumerate.ts";
 import { chosen } from "./enumerate-asks.ts";
 import { gcd } from "./equal-lines.ts";
@@ -76,44 +76,22 @@ export type Counted = { tried: Tried; clues: readonly NumberClue[]; match: Match
 export const countOf = ({ tried, clues, match }: Counted): number =>
   keptOf(tried, clues, (kept) => matches(match, kept)).count;
 
-/** numbersOf gives the numbers tried from the smallest up: a range whole, of cards only what they make. */
-function* numbersOf({ from, to, digits, cards }: Tried): Generator<number> {
-  if (!cards) {
-    for (let n = from; n <= to; n++) yield n;
-    return;
-  }
-  const of = cards.of.toSorted((a, b) => a - b);
-  function* lay(n: number, left: number, used: readonly number[]): Generator<number> {
-    if (left === 0) {
-      yield n;
-      return;
-    }
-    for (const d of of)
-      if ((n > 0 || d > 0) && (cards!.repeat || !used.includes(d)))
-        yield* lay(10 * n + d, left - 1, [...used, d]);
-  }
-  yield* lay(0, digits!, []);
-}
-
-/** listed gives the numbers counted from the smallest up. */
-function* listed({ tried, clues, match }: Counted): Generator<number> {
-  for (const n of numbersOf(tried))
-    if (
-      matches(
-        match,
-        clues.map((c) => keeps(c, n)),
-      )
-    )
-      yield n;
+/** listed gives the numbers counted from the smallest up, until take tells that it has enough. */
+function listed({ tried, clues, match }: Counted, take: (n: number) => boolean): void {
+  eachOf(tried, clues, match === "all", (n, kept) => matches(match, kept) && take(n));
 }
 
 const digitSum = (n: number) => [...String(n)].reduce((sum, d) => sum + Number(d), 0);
 
-/** added adds up the numbers counted, or their digits. */
-function added(counted: Counted, of: "digits" | undefined): number {
+/** added adds up the numbers counted, or their digits, until there are more of them than are added. */
+function added(counted: Counted, of: "digits" | undefined): { count: number; sum: number } {
+  let count = 0;
   let sum = 0;
-  for (const n of listed(counted)) sum += of ? digitSum(n) : n;
-  return sum;
+  listed(counted, (n) => {
+    sum += of ? digitSum(n) : n;
+    return ++count > largestNumber;
+  });
+  return { count, sum };
 }
 
 /** checkListed checks what a question of the list adds to how-many-numbers, whose own checks passed. */
@@ -131,14 +109,13 @@ export function checkListed(
   }
   if (q.of !== undefined) oneOf(q.of, ["digits"], "question.of", problems);
   if (problems.length > before) return;
-  const count = countOf(counted());
+  const { count, sum } = added(counted(), q.of as "digits" | undefined);
   if (count > largestNumber) {
     problems.push(
-      `question.ask: ${count} numbers are counted; sum-of-numbers adds at most ${largestNumber}`,
+      `question.ask: ${countOf(counted())} numbers are counted; sum-of-numbers adds at most ${largestNumber}`,
     );
     return;
   }
-  const sum = added(counted(), q.of as "digits" | undefined);
   if (sum > sumMost) problems.push(`question.ask: the sum is above ${sumMost}; count fewer`);
 }
 
@@ -150,11 +127,17 @@ export function solveListed(
   reads: string[],
 ): Proof {
   if (question.ask === "sum-of-numbers") {
-    if (countOf(counted) === 0) return unsolved("no number is counted, so there is no sum", reads);
-    return solved({ number: added(counted, question.of) }, reads);
+    const { count, sum } = added(counted, question.of);
+    if (count === 0) return unsolved("no number is counted, so there is no sum", reads);
+    return solved({ number: sum }, reads);
   }
   let place = 0;
-  for (const number of listed(counted)) if (++place === at) return solved({ number }, reads);
+  let number: number | undefined;
+  listed(counted, (n) => {
+    if (++place === at) number = n;
+    return place === at;
+  });
+  if (number !== undefined) return solved({ number }, reads);
   return unsolved(`${place} numbers are counted, so none stands at place ${at}`, reads);
 }
 

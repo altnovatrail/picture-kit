@@ -364,3 +364,19 @@ test("unknown-card refuses a row without its card and givens that do not go toge
     ],
   );
 });
+
+test("unknown-card refuses an answer that its own end alone gives", () => {
+  const end =
+    "givens.to: a number above 10000 fits too, and the answer is another with it; tell the most that the number may be";
+  // Of 2, 6, x and x the middle is 1 above the mean for every x from 6 on.
+  const family = { numbers: [2, 6], copies: 2, gap: 1 };
+  assert.deepEqual(unasked(card("ways"), family), [end]);
+  assert.deepEqual(unasked(card("sum"), { numbers: [3, 8] }), [end]);
+  assert.equal(found(card("ways"), { ...family, to: 20 }), 15);
+  // The numbers that fit go on and on, but the middle stays one of these.
+  assert.equal(found(card("middles"), { numbers: [3, 8, 9] }), 3);
+  assert.deepEqual(unasked(card("number"), { numbers: [3, 8], mean: 5, from: null, to: null }), [
+    "givens.from: must be a whole number",
+    "givens.to: must be a whole number",
+  ]);
+});

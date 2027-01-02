@@ -4,6 +4,7 @@
 import type { NumberlineScene } from "../kinds/numberline.ts";
 import { readNum } from "../kinds/numberline-parts.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { notTwice } from "./enumerate-scenes.ts";
 import { type Proof, solved, unsolved } from "./proof.ts";
 import { settle } from "./settle.ts";
 
@@ -33,12 +34,13 @@ export type EitherSideGivens = { facts?: SideFact[]; at?: Record<string, number>
  * - {"sum": [["X", "P"], ["X", "Q"]], "is": 14}, the two distances make 14, 0 to 1000;
  * - {"of": ["X", "P"], "times": 2, "as": ["X", "Q"]}, X is twice as far from P as from Q, 2 to 9 times;
  *
- * and `at`, {"P": -4, "Q": 6}, where points stand, for letters the scene does not show. The scene may
- * be left out; or it is a number line whose points all have a letter and stand at whole numbers, and
- * show where they stand. Refused: a scene with jumps or with a "?", a point of the question that the
- * facts do not name, and one whose place, or two whose places, are told. Each point after those told
- * must be tied to points already placed by a fact in which it alone is not yet placed, and is refused
- * where none does. With no point placed at all only a distance is asked.
+ * and `at`, {"P": -4, "Q": 6}, where points stand, for letters the scene does not show. The scene
+ * may be left out; or it is a number line whose points all have a letter and stand at whole
+ * numbers, and show where they stand. Refused: a fact told twice, a scene with jumps or with a "?",
+ * a point of the question that the facts do not name, and one whose place, or two whose places, are
+ * told. Each point after those told must be tied to points already placed by a fact in which it
+ * alone is not yet placed, and is refused where none does. With no point placed at all only a
+ * distance is asked.
  *
  * P at -4, Q at 6, A 5 from P, B 4 from A, C 3 from B and 6 from Q: B stands at -3. Steps of 6 and then
  * 2 from 0 end at 4 places. Not proved where placings differ and tell is left out, the ten smallest
@@ -174,6 +176,7 @@ export function checkEitherSide(
   }
   if (problems.length > 0) return;
   const facts = givens.facts as SideFact[];
+  notTwice(facts, "givens.facts", problems);
   const placed = placedBy(scene, at as Record<string, number> | undefined);
   const named = new Set(facts.flatMap(lettersOf));
   for (const letter of isObj(at) ? Object.keys(at) : [])
@@ -191,6 +194,38 @@ export function checkEitherSide(
     problems.push(
       `givens.facts: no fact ties ${letter} to points placed before it, it alone not yet placed`,
     );
+}
+
+/**
+ * triesOf are the places where a fact can let the one new point of it stand, the others placed: each
+ * is still to be held to the fact. Two distances that make just the gap between two points let it
+ * stand anywhere between them.
+ */
+function triesOf(by: SideFact, letter: string, at: ReadonlyMap<string, number>): Iterable<number> {
+  /** From what a pair's distance is measured, where the new point is in it, or how long it is. */
+  const ofPair = (pair: PointPair): { from: number } | { long: number } => {
+    const others = pair.filter((l) => l !== letter).map((l) => at.get(l)!);
+    return others.length === 1 ? { from: others[0]! } : { long: Math.abs(others[0]! - others[1]!) };
+  };
+  const around = (from: number, far: number) => [from - far, from + far];
+  const [a, b] = pairsOf(by).map(ofPair) as [ReturnType<typeof ofPair>, ReturnType<typeof ofPair>];
+  let tries: number[];
+  if ("sum" in by) {
+    if ("from" in a && "from" in b) {
+      const [low, high] = [Math.min(a.from, b.from), Math.max(a.from, b.from)];
+      if (high - low === by.is) return Array.from({ length: by.is + 1 }, (_, i) => low + i);
+      tries = around((low + high) / 2, by.is / 2);
+    } else {
+      const [one, other] = "from" in a ? [a, b] : [b, a];
+      tries = around((one as { from: number }).from, by.is - (other as { long: number }).long);
+    }
+  } else if ("times" in by) {
+    if ("long" in a) tries = around((b as { from: number }).from, a.long / by.times);
+    else if ("long" in b) tries = around(a.from, by.times * b.long);
+    // So many times as far from the first as from the second: between the two, or past the second.
+    else tries = [1, -1].map((side) => (a.from + side * by.times * b.from) / (1 + side * by.times));
+  } else tries = around((a as { from: number }).from, by.is);
+  return new Set(tries.filter(Number.isInteger));
 }
 
 /** solveEitherSide places the points one by one, each wherever the facts let it stand. */
@@ -214,9 +249,6 @@ export function solveEitherSide(
     if ("sum" in f) return first! + second! === f.is;
     return "times" in f ? first === f.times * second! : first === f.is;
   };
-  // Points that hang on none placed may stand anywhere, so long as all of them stay on the line.
-  const reach = free ? 2 * edge : edge;
-  const line = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach);
   let placings: ReadonlyMap<string, number>[] = [start];
   const done = new Set(start.keys());
   for (const { letter, by } of order) {
@@ -226,10 +258,9 @@ export function solveEitherSide(
     );
     const next: ReadonlyMap<string, number>[] = [];
     for (const at of placings) {
-      const other = "is" in by && "of" in by ? at.get(by.of.find((l) => l !== letter)!)! : 0;
-      const tries = "is" in by && "of" in by ? new Set([other - by.is, other + by.is]) : line;
-      for (const v of tries) {
+      for (const v of triesOf(by, letter, at)) {
         const here = new Map(at).set(letter, v);
+        // Points that hang on none placed may stand anywhere, so long as all stay on the line.
         const all = free ? [...here.values()] : [v];
         const wide = free ? Math.max(...all) - Math.min(...all) > 2 * edge : Math.abs(v) > edge;
         if (!wide && now.every((f) => holds(f, here))) next.push(here);

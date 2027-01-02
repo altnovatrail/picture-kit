@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SceneError } from "../src/render.ts";
 import { keeps, type NumberClue } from "../src/solve/clues.ts";
+import { enumerateSolver } from "../src/solve/enumerate.ts";
 import { allWays, checkShare, shareText } from "../src/solve/enumerate-listed.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { turns } from "./uses.ts";
+import { enumerated, spent, turns } from "./uses.ts";
 
 type Obj = Record<string, unknown>;
 type Ask = string | Obj;
@@ -521,4 +522,37 @@ test("the part that the ways counted are of all the ways", () => {
   const problems: string[] = [];
   checkShare("how-many-chosen", { numbers: [1, 7], size: 2, sum: { parity: "odd" } }, problems);
   assert.deepEqual(problems, []);
+});
+
+test("the numbers of a long list are not tried one by one", () => {
+  // No number with a digit-sum above 3 is gone into, as soon as its first digits tell it.
+  const keep = [{ "digit-sum": 3 }, { leaves: { by: 97, left: 3 } }, { parity: "odd" }];
+  const time = spent(() => {
+    for (const at of [1, 2, 3, 9000, 10_000])
+      enumerateSolver.solve(
+        undefined,
+        { ask: "number-at" },
+        { from: 1, to: 1_000_000, keep: keep as never, at },
+      );
+  });
+  assert.ok(time < 1500, `${time} ms`);
+});
+
+test("the numbers of a long list are those that keep the clues", () => {
+  for (const match of ["all", "any", "one", "none"]) {
+    const keep = [{ different: true }, { leaves: { by: 7, left: 2 } }];
+    const kept: number[] = [];
+    for (let n = 9_500; n <= 12_345; n++) {
+      const held = [new Set(String(n)).size === String(n).length, n % 7 === 2];
+      const count = held.filter(Boolean).length;
+      if ({ all: count === 2, any: count > 0, one: count === 1, none: count === 0 }[match])
+        kept.push(n);
+    }
+    const givens = { from: 9_500, to: 12_345, keep, match };
+    assert.equal(
+      enumerated({ ask: "sum-of-numbers" }, givens),
+      kept.reduce((a, b) => a + b, 0),
+    );
+    assert.equal(enumerated({ ask: "number-at" }, { ...givens, at: 80 }), kept[79]);
+  }
 });

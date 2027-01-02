@@ -12,7 +12,7 @@ import {
   type Problems,
   text,
 } from "../read.ts";
-import { type Asking, ascending } from "./enumerate-scenes.ts";
+import { type Asking, ascending, notTwice } from "./enumerate-scenes.ts";
 import { type Proof, several, solved, unsolved } from "./proof.ts";
 import { flagOf } from "./question.ts";
 import { type Row, someWhole } from "./whole.ts";
@@ -49,8 +49,9 @@ export type AmountsGivens = {
  * pens and 9 pads for 150 are 14 things, 6 of them pens. It reads no scene. Every set is tried, the
  * facts narrowing each number as the others are set. Without which a list is not proved where sets
  * give it different values, the ten smallest at most its candidates; where no set fits it has no
- * answer. It refuses facts that leave a number free to pass 10 000, so a smallest one takes a most
- * too, and facts that leave more than 5 000 000 tries.
+ * answer. It refuses a fact told twice, facts that leave a number free to pass 10 000, so a
+ * smallest one takes a most too, and facts that leave more than 5 000 000 tries, where each
+ * narrowing of all the numbers counts as two.
  */
 export type AmountsQuestion = {
   ask: "amounts";
@@ -61,6 +62,8 @@ export type AmountsQuestion = {
 const factMost = 1000;
 const namesMost = 4;
 const triesMost = 5_000_000;
+/** How many tries of one set take as long as one narrowing of the numbers by all the facts. */
+const narrowing = 2;
 const says = ["is", "least", "most"] as const;
 
 /** Bound is a fact with both of its ends, either of them infinite. */
@@ -83,15 +86,20 @@ type Budget = { left: number };
 function narrow({ low, high }: Ends, facts: readonly Bound[], budget: Budget): boolean {
   for (let changed = true; changed; ) {
     changed = false;
-    if (--budget.left < 0) return false;
+    budget.left -= narrowing;
+    if (budget.left < 0) return false;
     for (const fact of facts) {
-      let [least, most] = [0, 0];
-      fact.times.forEach((t, i) => {
+      const { times } = fact;
+      let least = 0;
+      let most = 0;
+      for (let i = 0; i < times.length; i++) {
+        const t = times[i]!;
         least += t * (t > 0 ? low[i]! : high[i]!);
         most += t * (t > 0 ? high[i]! : low[i]!);
-      });
+      }
       if (least > fact.high || most < fact.low) return false;
-      for (const [i, t] of fact.times.entries()) {
+      for (let i = 0; i < times.length; i++) {
+        const t = times[i]!;
         if (t === 0) continue;
         // What the fact leaves for this number, with the others as small, or as large, as they go.
         const upper = fact.high - least + t * (t > 0 ? low[i]! : high[i]!);
@@ -138,7 +146,8 @@ function someFit(g: AmountsGivens, past?: number): boolean {
 /** setsOf gives every set of numbers that keeps the facts, each as the list it fills anew, until the tries run out. */
 function* setsOf(g: AmountsGivens, budget: Budget): Generator<readonly number[]> {
   const facts = boundsOf(g.facts!);
-  const allowed = (set: readonly number[]) => !g.different || new Set(set).size === set.length;
+  const allowed = (set: readonly number[]) =>
+    !g.different || set.every((n, i) => set.indexOf(n) === i);
   function* walk(ends: Ends): Generator<readonly number[]> {
     if (!narrow(ends, facts, budget)) return;
     const { low, high } = ends;
@@ -216,6 +225,8 @@ function check(q: Obj, g: Obj, _scene: unknown, problems: Problems): void {
   checkFacts(g.facts, names.length, problems);
   if (g.from !== undefined) int(g.from, "givens.from", problems, 0, 1);
   flagOf(g.different, "givens.different", problems);
+  if (problems.length > 0) return;
+  notTwice(g.facts as unknown[], "givens.facts", problems);
   if (problems.length > 0) return;
   const told = g as AmountsGivens;
   const past = told.names!.find((_, i) => someFit(told, i));

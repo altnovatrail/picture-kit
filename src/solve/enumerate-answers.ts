@@ -22,6 +22,7 @@ import {
   cardNumber,
   cardReads,
   checkCard,
+  notTwice,
   rowAlone,
 } from "./enumerate-scenes.ts";
 import { type Offered, type Proof, several, solved, unsolved } from "./proof.ts";
@@ -80,9 +81,9 @@ export type ByAnswersGivens = {
  * It reads, and then every one of them may be hidden, a scene of line, style row, or a grid with no
  * walls, path, fills or labels, of 4 to 12 different number cards from 0 to 10 000 or 4 to 12 different
  * coloured shapes with no label, a grid also of numbers written in its cells; or the givens alone. It
- * has no answer where nothing fits. A clue that all that may be hidden keep, or none, is allowed: its
- * answer is known beforehand and tells of the speaker; a goal is no such clue. It refuses a scene or a
- * range that no clue asks about.
+ * has no answer where nothing fits. A clue that all that may be hidden keep, or none, is allowed:
+ * its answer is known beforehand and tells of the speaker; a goal is no such clue. It refuses a
+ * scene or a range that no clue asks about, and an answer told twice.
  */
 export type ByAnswersQuestion = { ask: "by-answers"; want?: "hidden" | "who" | "question" };
 
@@ -325,6 +326,7 @@ function check(
   if (problems.length > 0) return;
   if (want === "hidden" && !clued)
     problems.push("givens.answers: none asks about what is hidden; give one with keep");
+  if (want !== "question") notTwice(asked, "givens.answers", problems);
   if (want !== "question") return;
   checkOffered(asked as { text: string }[], offered, problems);
   if (problems.length > 0) return;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkTask } from "../src/solve/index.ts";
-import { candidates, enumerated as found, rowOf, turns, unasked } from "./uses.ts";
+import { candidates, enumerated as found, once, rowOf, turns, unasked } from "./uses.ts";
 
 const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
 const product = (ns: readonly number[]) => ns.reduce((a, b) => a * b, 1);
@@ -335,7 +335,7 @@ test("amounts agrees with every set tried", () => {
       const value = next(-10, 60);
       return [is(value, ...times), least(value, ...times), most(value, ...times)][next(0, 2)]!;
     });
-    const facts = [...some, ...names.map((_, k) => most(15, ...one(k)))];
+    const facts = once([...some, ...names.map((_, k) => most(15, ...one(k)))]);
     const [from, different] = [next(0, 1), next(0, 1) === 1];
     let all: number[][] = [[]];
     for (const _ of names)
@@ -466,5 +466,24 @@ test("factors-of needs from below zero, and counts past six only of −1 and 1",
   ]);
   assert.deepEqual(unasked(factors("ways"), { count: 13, product: 1, from: -1, to: 1 }), [
     "givens.count: must be from 2 to 12",
+  ]);
+});
+
+test("amounts counts every narrowing among the tries, and refuses a fact told twice", () => {
+  const names = ["a", "b", "c", "d"];
+  const most = names.map((_, i) => ({ times: names.map((_n, j) => Number(i === j)), most: 250 }));
+  const ask = { ask: "amounts", want: "ways" };
+  // Few sets keep the sum, but to find them takes the numbers narrowed again and again.
+  assert.deepEqual(
+    unasked(ask, { names, facts: [{ times: [6, 10, 15, 30], is: 5001 }, ...most] }),
+    ["givens.facts: leave more than 5000000 sets of numbers to try; tell more of them"],
+  );
+  const facts = [
+    { times: [1, 1], is: 5 },
+    { times: [1, -1], is: 1 },
+    { times: [1, 1], is: 5 },
+  ];
+  assert.deepEqual(unasked(ask, { names: ["a", "b"], facts }), [
+    "givens.facts[2]: tells what givens.facts[0] tells already",
   ]);
 });
