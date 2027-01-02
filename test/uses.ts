@@ -327,6 +327,9 @@ export const texts: Readonly<Record<string, string>> = {
   cubes: "кубы",
   "1 to 100": "от 1 до 100",
   "shared by 11": "делится на 11",
+  Bicycle: "Велосипед",
+  Tram: "Трамвай",
+  Goal: "Цель",
 };
 
 /**

@@ -210,10 +210,13 @@ test("a task with no scene reaches its solver, which refuses a question that rea
       const told = problems.some((p) => p.startsWith(`scene: ${ask} reads `));
       // order, enumerate, parity and work answer some questions from the statement alone, and so
       // do a few questions of calendar, pattern, piles, balance, bits, graph, tournament, groups,
-      // pigeonhole and motion.
+      // pigeonhole, motion and axes.
       const alone =
         ["order", "enumerate", "parity", "work"].includes(solver.name) ||
         [
+          "halfway",
+          "turns-about",
+          "steps-apart",
           "first-weekday",
           "weekday-times",
           "member-from-sum",

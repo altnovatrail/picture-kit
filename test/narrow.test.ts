@@ -77,7 +77,7 @@ test("a sheet the package does not know is refused, and a wide one is the defaul
 /** The kinds that draw their pictures otherwise on a narrow sheet. */
 const drawnNarrow = [
   ...["balance", "choices", "clock", "commands", "containers", "cut", "growth", "line"],
-  ...["machine", "magic", "motion", "numberline", "signs", "timeline", "views"],
+  ...["axes", "machine", "magic", "motion", "numberline", "signs", "timeline", "views"],
 ];
 
 test("every example is drawn on a narrow sheet, its words no smaller there than on a wide one", () => {

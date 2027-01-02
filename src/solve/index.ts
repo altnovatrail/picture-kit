@@ -3,6 +3,7 @@ import { check as checkScene, SceneError } from "../render.ts";
 import { agesSolver } from "./ages.ts";
 import { anglesSolver } from "./angles.ts";
 import { automatonSolver } from "./automaton.ts";
+import { axesSolver } from "./axes.ts";
 import { balanceSolver } from "./balance.ts";
 import { barsSolver } from "./bars.ts";
 import { binsSolver } from "./bins.ts";
@@ -194,6 +195,7 @@ export const solvers: readonly Solver[] = [
   agesSolver,
   netSolver,
   workSolver,
+  axesSolver,
 ];
 
 /** within puts a problem of a scene at the path where the scene stands. */

@@ -1,6 +1,7 @@
 import type { Kind } from "../kind.ts";
 import { angles } from "./angles.ts";
 import { automaton } from "./automaton.ts";
+import { axes } from "./axes.ts";
 import { balance } from "./balance.ts";
 import { bars } from "./bars.ts";
 import { bins } from "./bins.ts";
@@ -182,4 +183,5 @@ export const kinds: readonly Kind[] = [
   rects,
   lines,
   states,
+  axes,
 ];
