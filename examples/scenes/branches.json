@@ -393,5 +393,87 @@
         { "label": "C", "children": [{ "label": "C" }, { "label": "D" }] }
       ]
     }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "5",
+      "children": [
+        {
+          "branch": "3/5",
+          "label": "A",
+          "children": [
+            {
+              "branch": "1/2",
+              "label": "AA"
+            },
+            {
+              "branch": "1/2",
+              "label": "AB"
+            }
+          ]
+        },
+        {
+          "branch": "2/5",
+          "label": "B",
+          "children": [
+            {
+              "branch": "3/4",
+              "label": "BA"
+            },
+            {
+              "branch": "1/4",
+              "label": "BB"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "branches",
+    "root": {
+      "label": "360",
+      "children": [
+        {
+          "label": "36",
+          "children": [
+            {
+              "label": "4",
+              "children": [
+                {
+                  "label": "2"
+                },
+                {
+                  "label": "2"
+                }
+              ]
+            },
+            {
+              "label": "9",
+              "children": [
+                {
+                  "label": "3"
+                },
+                {
+                  "label": "3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "10",
+          "children": [
+            {
+              "label": "2"
+            },
+            {
+              "label": "5"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

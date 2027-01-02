@@ -16,27 +16,27 @@
   {
     "grade": 6,
     "why": "steps and turns seen from the walker's own facing",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "follow turns through a loop, keeping track of facing",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "find the missing turn among relative steps and turns",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "a loop with a condition: jump over each rock",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "trace a loop whose condition turns the robot",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["coordinates"]
   },
   { "grade": 1, "why": "one missing arrow on a way of five", "skills": ["paths"] },
   { "grade": 1, "why": "four arrows on a small board, where it ends", "skills": ["paths"] },

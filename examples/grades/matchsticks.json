@@ -38,17 +38,17 @@
   {
     "grade": 6,
     "why": "count all triangles in a triangle of side three",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "two spokes gone: count the triangles and rhombi left",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "take the four red matches away: how many squares remain?",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   { "grade": 1, "why": "count the matches in a two-digit number", "skills": ["matchsticks"] },
   {
@@ -80,52 +80,52 @@
   {
     "grade": 6,
     "why": "the fewest matches to take so no square is left",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "move two matches so the sum is right",
-    "skills": ["triangles-and-matches"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "triangles of side one, two, three, matches for side ten",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "all these matches laid again as the largest number",
-    "skills": ["triangles-and-matches"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "move two matches in a sum of two-digit numbers",
-    "skills": ["triangles-and-matches"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "the fewest matches to take so no square of any size survives",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "the fewest matches to take so no triangle is left",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "all these matches laid again as the smallest number",
-    "skills": ["triangles-and-matches"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "take eight matches away, leave exactly two squares",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "move one match in a sum of three numbers",
-    "skills": ["triangles-and-matches"]
+    "skills": ["digits"]
   },
   { "grade": 3, "why": "a 1 with room for a match at its top", "skills": ["matchsticks"] },
   { "grade": 4, "why": "a match of the 9 makes a 1 into a 7", "skills": ["matchsticks"] }

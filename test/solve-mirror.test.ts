@@ -8,7 +8,7 @@ import type { Value } from "../src/solve/proof.ts";
 import { examples, turns } from "./uses.ts";
 
 const gallery = examples("angles") as AnglesScene[];
-const [posts, table] = gallery.slice(-2) as [AnglesScene, AnglesScene];
+const [posts, table] = gallery.slice(24, 26) as [AnglesScene, AnglesScene];
 /** A figure on squared paper of its points, and no more unless given. */
 const paper = (points: object, more: object = {}) => ({
   kind: "angles",

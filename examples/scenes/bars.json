@@ -1478,5 +1478,96 @@
     "total": { "bars": [0, 1], "label": 30 },
     "unit": "kg",
     "facts": { "values": [[12.5], [17.5]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "A",
+        "parts": [
+          {
+            "label": 14
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "parts": [
+          {
+            "label": 24
+          }
+        ]
+      },
+      {
+        "label": "A + B",
+        "parts": [
+          {
+            "label": 20
+          }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [[14], [24], [20]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "Ann",
+        "parts": [
+          {
+            "units": 3
+          }
+        ]
+      },
+      {
+        "label": "Ben",
+        "parts": [
+          {
+            "units": 4
+          }
+        ]
+      }
+    ],
+    "braces": [
+      {
+        "from": [0, 0],
+        "to": [0, 1],
+        "label": "?"
+      }
+    ],
+    "total": {
+      "bars": [0, 1],
+      "label": 35
+    },
+    "facts": {
+      "values": [[15], [20]]
+    }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      {
+        "label": "A",
+        "parts": [
+          {
+            "label": 12
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "parts": [
+          {
+            "label": 18
+          }
+        ]
+      }
+    ],
+    "facts": {
+      "values": [[12], [18]]
+    }
   }
 ]

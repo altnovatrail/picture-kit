@@ -40,7 +40,7 @@
   {
     "grade": 6,
     "why": "products as powers, 432 is 16 times a cube",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["primes-and-factors"]
   },
   { "grade": 1, "why": "a missing middle brick, sums within 10", "skills": ["number-puzzles"] },
   {
@@ -58,6 +58,11 @@
   {
     "grade": 6,
     "why": "bricks that hold expressions with a letter",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
+  },
+  {
+    "grade": 6,
+    "why": "the middle brick stands twice in the top one",
+    "skills": ["number-puzzles"]
   }
 ]

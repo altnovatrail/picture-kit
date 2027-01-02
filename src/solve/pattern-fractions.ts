@@ -30,7 +30,8 @@ export type FractionRowGivens = {
  *
  * With `lacks-to` of the givens, 1 to 1000, it asks in place of the sum how much the sum lacks to
  * that number; there is no answer where the sum is not below it. Nor is there where the answer would
- * take more than 40 characters, as an option's text may. Refused: two options that name one part.
+ * take more than 40 characters: an option's text may have 60, but so long a fraction is no answer to
+ * choose by. Refused: two options that name one part.
  */
 export type FractionRowQuestion = { ask: "fraction-row" };
 
@@ -42,7 +43,7 @@ const overMost = 100;
 const countMost = 1000;
 const lacksMost = 1000;
 const timesMost = 10;
-/** The longest text an option holds. */
+/** The longest answer in characters, shorter than an option's text may be. */
 const textMost = 40;
 
 /** Every given of fraction-row. */

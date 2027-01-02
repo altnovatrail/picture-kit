@@ -28,7 +28,7 @@
   {
     "grade": 6,
     "why": "classic cryptarithm, eight letters, carries reasoning",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 3,
@@ -88,32 +88,32 @@
   {
     "grade": 6,
     "why": "three equal words add up to a word, nine letters",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "two four-letter words make a five-letter one, nine letters",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "a word doubled is a word, eight different letters",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "a word times 6 is a word with shared letters",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "three-digit by two-digit multiplication, nearly every digit a star",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   {
     "grade": 6,
     "why": "a number plus its reverse: the largest four-digit sum",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["digits"]
   },
   { "grade": 2, "why": "a carry into the tens, the tens digit asked", "skills": ["digits"] },
   { "grade": 2, "why": "add two numbers in columns, the sum in boxes", "skills": ["digits"] },
@@ -147,5 +147,10 @@
     "grade": 5,
     "why": "a turned number is 36 less: the digits by the difference",
     "skills": ["digits"]
+  },
+  {
+    "grade": 6,
+    "why": "a number and its mirror: each place makes eight",
+    "skills": ["count-in-groups"]
   }
 ]

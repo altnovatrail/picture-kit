@@ -276,5 +276,54 @@
       [[3, 4], [3, 5]],
       [[4, 4], [4, 5]]
     ]
+  },
+  {
+    "kind": "trihex",
+    "lattice": "triangle",
+    "shape": {
+      "triangle": 4
+    },
+    "cells": [
+      {
+        "at": [1, 1],
+        "fill": "red"
+      },
+      {
+        "at": [2, 1],
+        "fill": "red"
+      },
+      {
+        "at": [2, 3],
+        "fill": "red"
+      },
+      {
+        "at": [3, 1],
+        "fill": "red"
+      },
+      {
+        "at": [3, 3],
+        "fill": "red"
+      },
+      {
+        "at": [3, 5],
+        "fill": "red"
+      },
+      {
+        "at": [4, 1],
+        "fill": "red"
+      },
+      {
+        "at": [4, 3],
+        "fill": "red"
+      },
+      {
+        "at": [4, 5],
+        "fill": "red"
+      },
+      {
+        "at": [4, 7],
+        "fill": "red"
+      }
+    ]
   }
 ]

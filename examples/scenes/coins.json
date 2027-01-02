@@ -219,5 +219,18 @@
       { "thing": "toy.basketball", "price": "45" },
       { "thing": "toy.basketball", "count": 3, "price": "110" }
     ]
+  },
+  {
+    "kind": "coins",
+    "goods": [
+      {
+        "thing": "food.juice",
+        "price": "35"
+      },
+      {
+        "thing": "food.croissant",
+        "price": "65"
+      }
+    ]
   }
 ]

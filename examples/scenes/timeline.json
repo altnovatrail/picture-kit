@@ -900,5 +900,32 @@
       { "label": "Boat", "thing": "transport.sailboat", "first": 0, "every": 10 },
       { "label": "Ferry", "thing": "transport.ship", "first": 0, "every": 25 }
     ]
+  },
+  {
+    "kind": "timeline",
+    "unit": "clock",
+    "from": "8:00",
+    "to": "9:00",
+    "step": 5,
+    "rows": [
+      {
+        "label": "1",
+        "bars": [
+          {
+            "start": "8:00",
+            "end": "8:40"
+          }
+        ]
+      },
+      {
+        "label": "2",
+        "bars": [
+          {
+            "start": "8:10",
+            "end": "8:35"
+          }
+        ]
+      }
+    ]
   }
 ]

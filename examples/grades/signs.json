@@ -93,37 +93,37 @@
   {
     "grade": 6,
     "why": "a ring of ten: at least one liar beside each",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "a ring of twelve: a knight and a liar beside",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "nine boxes with signs of place, one of them true",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "a grid of eight: all my neighbours are liars",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "an odd ring where both neighbours are liars",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "five animals, one lying, with signs of place: the pie",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 6,
     "why": "six doors, one sign about the sign beside it",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
   },
   {
     "grade": 2,
@@ -184,6 +184,11 @@
   {
     "grade": 6,
     "why": "the banner tells how many of three lie",
-    "skills": ["liars-and-statements"]
+    "skills": ["true-and-false"]
+  },
+  {
+    "grade": 6,
+    "why": "a crowd of twelve round a fire: a liar beside each",
+    "skills": ["true-and-false"]
   }
 ]

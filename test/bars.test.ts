@@ -179,7 +179,7 @@ test("the words say every bar, part, number, brace and move, and never the numbe
     const words = bars.describe(s);
     const b = s as BarsScene;
     for (const bar of [...b.bars, ...(b.after?.bars ?? [])]) {
-      if (bar.label) assert.match(words, new RegExp(`he bar ${bar.label}`), `scene ${i}`);
+      if (bar.label) assert.ok(words.includes(`he bar ${bar.label}`), `scene ${i}`);
       for (const part of bar.parts)
         if (typeof part.label === "number")
           assert.ok(words.includes(shown(part.label, b.unit)), `scene ${i}`);

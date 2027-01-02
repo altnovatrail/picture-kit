@@ -299,5 +299,12 @@
     "start": 10,
     "count": 5,
     "days": 31
+  },
+  {
+    "kind": "calendar",
+    "style": "month",
+    "first": "Wed",
+    "days": 30,
+    "month": "June"
   }
 ]

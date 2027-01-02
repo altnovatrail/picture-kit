@@ -1398,5 +1398,134 @@
       { "holder": "basket", "label": "B", "items": [] },
       { "holder": "basket", "label": "C", "items": [{ "thing": "fruit.pear", "count": 2 }] }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "jar",
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 4
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": {
+              "card": "1"
+            },
+            "count": 1
+          },
+          {
+            "thing": {
+              "card": "4"
+            },
+            "count": 1
+          },
+          {
+            "thing": {
+              "card": "7"
+            },
+            "count": 1
+          }
+        ],
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "items": [
+          {
+            "thing": "fruit.pear",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "holder": "basket",
+        "items": []
+      },
+      {
+        "holder": "basket",
+        "items": []
+      },
+      {
+        "holder": "basket",
+        "items": []
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": {
+              "ball": "red"
+            },
+            "count": 5
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 7
+          },
+          {
+            "thing": {
+              "ball": "yellow"
+            },
+            "count": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      {
+        "holder": "box",
+        "items": [
+          {
+            "thing": "thing.sock",
+            "count": 6
+          },
+          {
+            "thing": {
+              "ball": "green"
+            },
+            "count": 4
+          },
+          {
+            "thing": {
+              "ball": "blue"
+            },
+            "count": 3
+          }
+        ]
+      }
+    ]
   }
 ]

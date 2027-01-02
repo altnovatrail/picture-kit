@@ -89,6 +89,11 @@ export class Tongue {
     return out;
   }
 
+  /** gives tells whether the caller gave the words of a text. */
+  gives(text: string): boolean {
+    return Object.hasOwn(this.texts, text);
+  }
+
   /**
    * own gives a text that a scene writes of its own — a label, a title, a caption — in the
    * language: in English as the scene writes it, its numbers by numbersIn; in another language the
@@ -103,7 +108,7 @@ export class Tongue {
     if (this.lang === "en") return numbersIn(text, "en");
     const colour = this.colours && colourOf(text, this.colours.of, this.colours.many);
     if (colour !== undefined) return colour;
-    if (Object.hasOwn(this.texts, text)) return this.texts[text]!;
+    if (this.gives(text)) return this.texts[text]!;
     const name = nameOf(text);
     if (name) {
       const { nom } = name[this.lang];

@@ -46,12 +46,12 @@
   {
     "grade": 6,
     "why": "the angle between the hands, the hour hand moves too",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "a clock losing six minutes an hour, the real time",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   { "grade": 1, "why": "two times on the hour", "skills": ["clocks"] },
   { "grade": 1, "why": "a half hour on a clock face", "skills": ["clocks"] },
@@ -104,27 +104,27 @@
   {
     "grade": 6,
     "why": "the next right angle: the minute hand gains 5.5 degrees a minute",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "four clocks, the smallest angle between the hands, half degrees",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "hands in a straight line between two times, counted",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "a mirrored face with no numbers, then 25 minutes on",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "watches believed fast but slow: who waits, and how long",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["chases"]
   },
   { "grade": 2, "why": "a quarter to ten, then thirty minutes later", "skills": ["clocks"] },
   { "grade": 2, "why": "a lesson's start and end: how long it lasts", "skills": ["clocks"] },

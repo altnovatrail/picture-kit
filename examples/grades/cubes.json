@@ -62,12 +62,12 @@
   {
     "grade": 6,
     "why": "three tunnels cross at the centre, count the cubes left",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "which shape is the first one turned, not mirrored",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 1,
@@ -118,27 +118,27 @@
   {
     "grade": 6,
     "why": "painted all over but its base, cubes with one painted face",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "towers of different heights, the whole surface, base included",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "eight corner cubes taken away, does the surface shrink",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "which green piece completes the yellow to a two-by-two-by-three block",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "the fewest and the most glue drops holding eleven cubes together",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   { "grade": 1, "why": "a small building of four cubes, an option to choose", "skills": ["views"] },
   { "grade": 1, "why": "three towers in a row, an option to choose", "skills": ["views"] },

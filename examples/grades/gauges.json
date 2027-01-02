@@ -5,42 +5,42 @@
   {
     "grade": 6,
     "why": "length on a ruler broken at 5, subtraction",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "millimetre marks, a length in decimal centimetres",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "reading two scales and comparing kilograms",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "dial where each small mark is 50 grams",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "temperature rise, each small mark worth 2 degrees",
-    "skills": ["fractions-and-percents"]
+    "skills": ["below-zero"]
   },
   {
     "grade": 6,
     "why": "temperatures below zero and differences across zero",
-    "skills": ["fractions-and-percents"]
+    "skills": ["below-zero"]
   },
   {
     "grade": 6,
     "why": "measuring jug where each small mark is 100 ml",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "decimal litres, small marks of a tenth",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   { "grade": 2, "why": "a pencil on a broken ruler: gaps, not marks", "skills": ["lengths"] },
   { "grade": 2, "why": "two things on a piece of ruler past 20: longer by", "skills": ["lengths"] },

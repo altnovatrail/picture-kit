@@ -203,6 +203,10 @@ const tasks: [number, object, object | undefined, Value, Option[]][] = [
     text("9"),
     [text("3"), text("7"), text("1"), undecided],
   ],
+  [33, { ask: "count-places" }, undefined, number(8), [2, 6, 7, 9].map((n) => number(n))],
+  [34, { ask: "count-places" }, undefined, number(7), [5, 6, 8, 14].map((n) => number(n))],
+  [35, { ask: "count-places" }, undefined, number(8), [3, 5, 7, 9].map((n) => number(n))],
+  [36, { ask: "count-places" }, undefined, number(9), [3, 6, 8, 10].map((n) => number(n))],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

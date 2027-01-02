@@ -74,6 +74,13 @@ const asked: [number, GraphQuestion, unknown][] = [
   [23, { ask: "fewest-strokes" }, { number: 3 }],
   [24, { ask: "fewest-strokes" }, { number: 1 }],
   [25, { ask: "count-edges" }, { number: 6 }],
+  [26, { ask: "fewest-colours" }, { number: 3 }],
+  [27, { ask: "count-edges" }, { number: 12 }],
+  [28, { ask: "count-paths", from: "A", to: "F" }, { number: 3 }],
+  [29, { ask: "count-shortest", from: "A", to: "I" }, { number: 6 }],
+  [30, { ask: "count-paths", from: "A", to: "F" }, { number: 3 }],
+  [31, { ask: "reach-count", from: "A" }, { number: 4 }],
+  [32, { ask: "stroke-ends" }, { text: "A and E" }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

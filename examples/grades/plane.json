@@ -23,7 +23,7 @@
   {
     "grade": 6,
     "why": "third angle from the angle sum of a triangle",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["angles"]
   },
   {
     "grade": 4,
@@ -38,12 +38,12 @@
   {
     "grade": 6,
     "why": "base angles of an isosceles triangle from its apex angle",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["isosceles"]
   },
   {
     "grade": 6,
     "why": "an equilateral triangle’s angle plus a right angle",
-    "skills": ["angles-and-clock-hands"]
+    "skills": ["isosceles"]
   },
   {
     "grade": 4,

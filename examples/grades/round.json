@@ -72,17 +72,17 @@
   {
     "grade": 6,
     "why": "thirteen bears counted out in threes: who stays last",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,
     "why": "seats round a table: count them from two opposite",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "houses round a lake: one path from sums of two",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 5,
@@ -102,32 +102,32 @@
   {
     "grade": 6,
     "why": "counting out, some places gone already: who stays last",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,
     "why": "a ring of many places: its count from one line",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "paths between every other house: the missing one",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "a cut plate turned: by how many parts",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "seven guests round eight seats from a chain of clues",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "a hundred places in a ring: the one opposite",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 2,
@@ -151,5 +151,13 @@
     "grade": 5,
     "why": "the last digits of a product of threes go round",
     "skills": ["squares-and-powers"]
+  },
+  { "grade": 6, "why": "chairs taken in turn: answer across the table", "skills": ["games"] },
+  { "grade": 6, "why": "seven in a ring: neighbours one odd, one even", "skills": ["impossible"] },
+  { "grade": 6, "why": "two lamps side by side switched at once", "skills": ["invariants"] },
+  {
+    "grade": 6,
+    "why": "nine at a round table: every third speaks the truth",
+    "skills": ["true-and-false"]
   }
 ]

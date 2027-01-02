@@ -2,102 +2,107 @@
   {
     "grade": 6,
     "why": "count the red small triangles in a big triangle",
-    "skills": ["lattice-areas"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "how many triangles of every size hide in a big triangle?",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "add the two hexagons below to fill the top of the pyramid",
-    "skills": ["magic-stars-and-lines"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "count the hexagons that touch a bee",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "count the sides round a yellow figure of hexagons",
-    "skills": ["lattice-areas"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "work down a pyramid of sums from its top",
-    "skills": ["magic-stars-and-lines"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "the bee’s shortest flight to the sunflower round the drops",
-    "skills": ["street-distances"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "colour a pyramid of hexagons up from its bottom row",
-    "skills": ["rules-applied-step-by-step"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "are the four parts of the cut triangle the same?",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "count the triangles of every size in a hexagon",
-    "skills": ["triangles-and-matches"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "does a star hide under the question mark?",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "build a pyramid of differences up to its top",
-    "skills": ["magic-stars-and-lines"]
+    "skills": ["number-puzzles"]
   },
-  { "grade": 6, "why": "how many triangles are wholly red?", "skills": ["triangles-and-matches"] },
+  { "grade": 6, "why": "how many triangles are wholly red?", "skills": ["figure-counting"] },
   {
     "grade": 6,
     "why": "how many stars hide in the hexagon of hexagons?",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "the perimeter of a zigzag strip of small triangles",
-    "skills": ["lattice-areas"]
+    "skills": ["figure-counting"]
   },
   {
     "grade": 6,
     "why": "find a bottom colour from the top of the pyramid",
-    "skills": ["magic-stars-and-lines"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "find a hidden bottom number from the top and three more",
-    "skills": ["magic-stars-and-lines"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "are the two halves of the hexagon the same shape?",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "the number of stars decides the question mark",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "the bee’s shortest way round the thick walls",
-    "skills": ["street-distances"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "cut into four parts: are they all the same shape?",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
+  },
+  {
+    "grade": 6,
+    "why": "the triangles that point up, one more in each row",
+    "skills": ["colourings"]
   }
 ]

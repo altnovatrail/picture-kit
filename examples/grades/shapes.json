@@ -59,12 +59,12 @@
   {
     "grade": 6,
     "why": "two linear equations in two shapes, solve by substitution",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "a shape times itself, found by trial among whole numbers",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 1,
@@ -115,27 +115,27 @@
   {
     "grade": 6,
     "why": "three pair products: multiply all three, then take the root",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "add the two long sums: one of each shape at once",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "three circles equal two stars, each star five more than a circle",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "equal steps between three shapes: the middle one from the total",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "a shape squared, then squared again, makes 81",
-    "skills": ["letter-sums-and-shapes"]
+    "skills": ["name-the-unknown"]
   },
   { "grade": 2, "why": "three triangles make 30, then a circle", "skills": ["shape-sums"] },
   {

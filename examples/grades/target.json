@@ -22,17 +22,17 @@
   {
     "grade": 6,
     "why": "checking totals, finding a missing score",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "five darts, scores up to twenty, a total",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "which totals are possible: parity and combinations",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["impossible"]
   },
   {
     "grade": 1,
@@ -69,7 +69,7 @@
   {
     "grade": 6,
     "why": "how many different totals three hoops can make",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 5,
@@ -79,37 +79,37 @@
   {
     "grade": 6,
     "why": "a ring's score from one total three times another",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "fewest darts for exactly 50 with awkward scores",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "the largest score no number of darts can make",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["impossible"]
   },
   {
     "grade": 6,
     "why": "three unknown rings from three totals, then the fourth",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "pegs worth powers of two: one way to each total",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "which darts make exactly 100 from six awkward scores",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "every score a multiple of 3: which totals cannot be",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["impossible"]
   },
   { "grade": 2, "why": "four boards, which child scores the most", "skills": ["number-puzzles"] },
   { "grade": 2, "why": "four darts, two in one ring, add the points", "skills": ["coins"] },

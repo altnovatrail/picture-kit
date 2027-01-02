@@ -48,17 +48,17 @@
   {
     "grade": 6,
     "why": "jumps forward 70 and back 30, a pair gains 40",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 6,
     "why": "pieces in the ratio one to two to three",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "climbing by one or two steps, count the ways",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 1,
@@ -128,7 +128,7 @@
   {
     "grade": 6,
     "why": "a log in three pieces, each cut in four: all the cuts",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 5,
@@ -138,27 +138,27 @@
   {
     "grade": 6,
     "why": "by one or two steps, never on the rock: count the ways",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "the end pieces are a third and a quarter: the whole log",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "each gap one metre longer than the last: the first gap",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["averages"]
   },
   {
     "grade": 6,
     "why": "four spans of two gaps and the whole: find one gap",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "each gap twice the one before, 63 centimetres: how many holes",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["clever-counting"]
   },
   {
     "grade": 1,
@@ -298,5 +298,57 @@
     "why": "five behind a flag, the third in sight: who stands where",
     "skills": ["ordering"]
   },
-  { "grade": 5, "why": "a row that grows by 3, 5, 7: a far number", "skills": ["patterns"] }
+  { "grade": 5, "why": "a row that grows by 3, 5, 7: a far number", "skills": ["patterns"] },
+  {
+    "grade": 6,
+    "why": "an unknown card beside three: the middle and the mean alike",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 6,
+    "why": "five cards with signs: the largest product of two",
+    "skills": ["below-zero"]
+  },
+  { "grade": 6, "why": "an unfinished row that goes down through zero", "skills": ["below-zero"] },
+  {
+    "grade": 6,
+    "why": "five neighbours: five times the middle one",
+    "skills": ["clever-counting"]
+  },
+  { "grade": 6, "why": "five numbers: which of them round to 5", "skills": ["decimals"] },
+  { "grade": 6, "why": "cards taken from either end of a row", "skills": ["games"] },
+  {
+    "grade": 6,
+    "why": "plus or minus before each number: never an even sum",
+    "skills": ["impossible"]
+  },
+  {
+    "grade": 6,
+    "why": "any two cards swapped: how many stand out of order",
+    "skills": ["invariants"]
+  },
+  { "grade": 6, "why": "cards to lay so that neighbours share a divisor", "skills": ["paths"] },
+  { "grade": 6, "why": "four walkers and one lamp: the minutes of each", "skills": ["pouring"] },
+  {
+    "grade": 6,
+    "why": "which card keeps the product from being a square",
+    "skills": ["primes-and-factors"]
+  },
+  {
+    "grade": 6,
+    "why": "seven cards: a prime that stands on one alone",
+    "skills": ["primes-and-factors"]
+  },
+  {
+    "grade": 6,
+    "why": "the last digits of sevens multiplied go round in fours",
+    "skills": ["remainders"]
+  },
+  {
+    "grade": 6,
+    "why": "running totals of a row: two leave the same rest",
+    "skills": ["sure-to-get"]
+  },
+  { "grade": 6, "why": "four places for digits: the last one first", "skills": ["where-to-start"] },
+  { "grade": 6, "why": "three in a row: the last one sees two hats", "skills": ["who-knows-what"] }
 ]

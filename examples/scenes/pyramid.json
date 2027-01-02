@@ -255,5 +255,24 @@
     "rows": [[{ "ask": true }], ["5 + 2b", "b + 12"], ["5", "2b", "12 - b"]],
     "rule": "sum",
     "showRule": true
+  },
+  {
+    "kind": "pyramid",
+    "rows": [
+      [40],
+      [null, null],
+      [
+        7,
+        {
+          "ask": true
+        },
+        9
+      ]
+    ],
+    "rule": "sum",
+    "showRule": true,
+    "facts": {
+      "values": [[40], [19, 21], [7, 12, 9]]
+    }
   }
 ]

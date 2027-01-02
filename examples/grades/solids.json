@@ -5,38 +5,38 @@
   {
     "grade": 6,
     "why": "matching a tower to its view from above",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "counting edges and vertices of a hexagonal prism",
-    "skills": ["solids-and-sections"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "comparing faces and edges of a pyramid and a prism",
-    "skills": ["solids-and-sections"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "front, top and side views of a cuboid",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   { "grade": 2, "why": "which shadows a cone can and cannot cast", "skills": ["views"] },
   {
     "grade": 6,
     "why": "the view from the back of three towers",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "views of a house, finding the one that is not",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "top view of stacked cylinders and a lying log",
-    "skills": ["buildings-and-surfaces"]
+    "skills": ["views"]
   },
   { "grade": 2, "why": "a pyramid on a square base: its flat faces", "skills": ["views"] },
   { "grade": 2, "why": "a tower drawn by its front and top views alone", "skills": ["views"] },

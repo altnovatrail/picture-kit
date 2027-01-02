@@ -62,37 +62,37 @@
   {
     "grade": 6,
     "why": "four islands with odd bridges: no walk crosses each once",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "fewest watchers so that every path is watched",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["sure-to-get"]
   },
   {
     "grade": 6,
     "why": "colours forced one by one from the neighbours",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["colourings"]
   },
   {
     "grade": 6,
     "why": "count the shortest routes through a middle town",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "one reversed arrow leaves a town with no way out",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "list every route that never comes back",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "the shortest route along one-way roads with lengths",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 4,
@@ -102,12 +102,12 @@
   {
     "grade": 6,
     "why": "join eight farms with the least length of pipes",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "an odd wheel needs a fourth colour",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["colourings"]
   },
   {
     "grade": 4,
@@ -124,5 +124,24 @@
     "grade": 5,
     "why": "a line for each match played: how many are left",
     "skills": ["tournaments"]
-  }
+  },
+  {
+    "grade": 6,
+    "why": "a wall of fields to paint, neighbours never alike",
+    "skills": ["colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "each house has a way to each: pairs of six",
+    "skills": ["figure-counting"]
+  },
+  { "grade": 6, "why": "a stone moved along arrows: the places that lose", "skills": ["games"] },
+  {
+    "grade": 6,
+    "why": "houses in two colours: every step changes the colour",
+    "skills": ["invariants"]
+  },
+  { "grade": 6, "why": "five states and the moves between them", "skills": ["pouring"] },
+  { "grade": 6, "why": "who calls whom a liar: a ring of five", "skills": ["true-and-false"] },
+  { "grade": 6, "why": "five holes in a row: where a fox can still be", "skills": ["weighings"] }
 ]

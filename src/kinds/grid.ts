@@ -19,6 +19,7 @@ import {
 import { esc, n, type P, poly } from "../svg.ts";
 import { checkThing, drawThing, fitSize, roomyWidth, type Thing, wordOf } from "../things.ts";
 import { article, capital } from "../words.ts";
+import { weekdays } from "./calendar.ts";
 
 /**
  * A grid of square cells, up to 10 by 10, given row by row from the top: a
@@ -353,6 +354,25 @@ const weekdaysRu: Readonly<Record<string, string>> = {
   Su: "Вс",
 };
 
+/**
+ * daysOf writes the labels of a side that are days of three letters, "Mon" to "Sun", as the days
+ * of two, which the picture has words for. Two different days at least stand there: one alone, "Sun", may be
+ * another word. A label whose words the caller gave keeps them.
+ */
+function daysOf(labels: string[] | undefined, tongue: Tongue): string[] | undefined {
+  const isDay = (l: string) => (weekdays as readonly string[]).includes(l);
+  if (!labels || new Set(labels.filter(isDay)).size < 2) return labels;
+  return labels.map((l) => (isDay(l) && !tongue.gives(l) ? l.slice(0, 2) : l));
+}
+
+/** inRussian is a scene whose sides name their days by the two letters weekdaysRu knows. */
+function inRussian(g: GridScene, tongue: Tongue): GridScene {
+  if (tongue.lang !== "ru") return g;
+  const sides = ["rowLabels", "colLabels", "rightLabels", "bottomLabels"] as const;
+  const own = sides.flatMap((m) => (g[m] ? [[m, daysOf(g[m], tongue)]] : []));
+  return { ...g, ...Object.fromEntries(own) };
+}
+
 /** symbolOf gives a cell's text or a label in the language: a day of the week, or the scene's own. */
 function symbolOf(text: string, tongue: Tongue): string {
   return tongue.lang === "ru" && Object.hasOwn(weekdaysRu, text)
@@ -592,7 +612,7 @@ export const grid: Kind = {
     }
   },
   draw(scene: Obj, pen: Pen) {
-    const g = scene as unknown as GridScene;
+    const g = inRussian(scene as unknown as GridScene, pen.tongue);
     const say = (t: string) => symbolOf(t, pen.tongue);
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;
@@ -831,7 +851,8 @@ export const grid: Kind = {
     return { width: box.x1 - box.x0 + 2 * margin, height: box.y1 - box.y0 + 2 * margin };
   },
   describe(scene: Obj, tongue: Tongue = english) {
-    if (tongue.lang === "ru") return describeRu(scene as unknown as GridScene, tongue);
+    if (tongue.lang === "ru")
+      return describeRu(inRussian(scene as unknown as GridScene, tongue), tongue);
     const g = writtenOf(scene as unknown as GridScene);
     const rows = g.cells.length;
     const cols = g.cells[0]!.length;

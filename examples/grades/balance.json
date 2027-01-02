@@ -124,12 +124,12 @@
   {
     "grade": 6,
     "why": "two balances as a system, take one from the other",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "pair sums level and tipped, combine them to find the lightest",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["averages"]
   },
   {
     "grade": 5,
@@ -154,27 +154,27 @@
   {
     "grade": 6,
     "why": "two light coins among five, two weighings name both",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["weighings"]
   },
   {
     "grade": 6,
     "why": "two level balances with weights on both sides, solve both",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "tipped balances squeeze a whole number of grams to one value",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["whole-only"]
   },
   {
     "grade": 6,
     "why": "coins taken from three bags, one weighing names the fake bag",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["weighings"]
   },
   {
     "grade": 6,
     "why": "five weights 1 to 5 g, three balances fix them all",
-    "skills": ["balances-and-mobiles"]
+    "skills": ["weighings"]
   },
   {
     "grade": 2,

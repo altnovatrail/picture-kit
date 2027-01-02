@@ -120,9 +120,11 @@ test("times counts until less than a part of the juice is left", () => {
 test("the unknown amount is the one whole amount that fits", () => {
   assert.equal(pure(ask("unknown"), twice, tank), 20);
   const proof = prove("containers", tank, ask("unknown"), twice);
+  // The picture shows "?" in place of the capacity asked, so the capacity is not reported.
   assert.deepEqual(proof.reads, [
     "vessels[0]",
-    "vessels[1]",
+    "vessels[1].type",
+    "vessels[1].ask",
     "steps[0].levels[0]",
     "steps[0].levels[1]",
   ]);

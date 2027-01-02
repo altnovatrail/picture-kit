@@ -61,7 +61,7 @@ import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
  * agrees with them and that the one "?" is fixed by the numbers shown. Where
  * the bars are labelled by colours, "red" and "blue", colorsOf may say what the
  * colours are of, as {"thing": "thing.bulb", "many": true}: a language whose
- * adjectives agree with their noun then writes them so, and English as before.
+ * adjectives agree with their noun then writes them so, and English as the scene does.
  */
 export const members = [
   "kind",

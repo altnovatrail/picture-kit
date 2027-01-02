@@ -163,6 +163,24 @@ test("outcomes, chances and what is sure", () => {
   assert.equal(chanceText({ p: 1, q: 1 }), "1");
 });
 
+test("a spinner its kind refuses to draw proves nothing, and is proved once its angles are written", () => {
+  const scene = {
+    kind: "spinner",
+    spinners: [
+      {
+        sectors: [
+          { color: "red", angle: 24 },
+          { color: "blue", angle: 336 },
+        ],
+      },
+    ],
+  };
+  for (const question of [{ ask: "most-likely" }, { ask: "chance", of: { text: "red" } }]) {
+    assert.match(refused(scene, question).join(" "), /degrees/);
+    assert.equal(prove("spinner", { ...scene, degrees: true }, question).proved, true);
+  }
+});
+
 test("questions the scene cannot answer are refused with their paths", () => {
   const plain: SpinnerScene = {
     kind: "spinner",

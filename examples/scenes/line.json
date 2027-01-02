@@ -804,5 +804,346 @@
       { "card": "18" },
       { "card": "27" }
     ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "4"
+      },
+      {
+        "card": "7"
+      },
+      {
+        "card": "15"
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "-7"
+      },
+      {
+        "card": "-4"
+      },
+      {
+        "card": "-1"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "5"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "7.5"
+      },
+      {
+        "card": "4"
+      },
+      {
+        "card": "0.5"
+      },
+      {
+        "card": "-3"
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "998"
+      },
+      {
+        "card": "999"
+      },
+      {
+        "card": "1000"
+      },
+      {
+        "card": "1001"
+      },
+      {
+        "card": "1002"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "4.49"
+      },
+      {
+        "card": "4.5"
+      },
+      {
+        "card": "4.95"
+      },
+      {
+        "card": "5.4"
+      },
+      {
+        "card": "5.5"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "3"
+      },
+      {
+        "card": "8"
+      },
+      {
+        "card": "5"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "9"
+      },
+      {
+        "card": "4"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "1"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "3"
+      },
+      {
+        "card": "4"
+      },
+      {
+        "card": "5"
+      },
+      {
+        "card": "6"
+      },
+      {
+        "card": "7"
+      },
+      {
+        "card": "8"
+      },
+      {
+        "card": "9"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "3"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "card": "5"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "4"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "6"
+      },
+      {
+        "card": "10"
+      },
+      {
+        "card": "15"
+      },
+      {
+        "card": "14"
+      },
+      {
+        "card": "21"
+      },
+      {
+        "card": "35"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "1"
+      },
+      {
+        "card": "2"
+      },
+      {
+        "card": "6"
+      },
+      {
+        "card": "9"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "14"
+      },
+      {
+        "card": "15"
+      },
+      {
+        "card": "21"
+      },
+      {
+        "card": "35"
+      },
+      {
+        "card": "45"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "4"
+      },
+      {
+        "card": "6"
+      },
+      {
+        "card": "9"
+      },
+      {
+        "card": "11"
+      },
+      {
+        "card": "12"
+      },
+      {
+        "card": "18"
+      },
+      {
+        "card": "24"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "7"
+      },
+      {
+        "card": "9"
+      },
+      {
+        "card": "3"
+      },
+      {
+        "card": "1"
+      },
+      {
+        "card": "7"
+      },
+      {
+        "card": "9"
+      },
+      {
+        "ask": true
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "card": "3"
+      },
+      {
+        "card": "5"
+      },
+      {
+        "card": "11"
+      },
+      {
+        "card": "18"
+      },
+      {
+        "card": "22"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": [
+      {
+        "empty": true
+      },
+      {
+        "empty": true
+      },
+      {
+        "empty": true
+      },
+      {
+        "card": "5"
+      }
+    ]
+  },
+  {
+    "kind": "line",
+    "style": "row",
+    "things": ["person.boy", "person.girl", "person.child"]
   }
 ]

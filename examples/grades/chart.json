@@ -12,46 +12,46 @@
   {
     "grade": 6,
     "why": "reading bars against a scale of ones",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "reading lying bars, a missing bar from a hint",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "one picture stands for two, half pictures",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "a scale in fives, differences between bars",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "finding the key's unit from a known row",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "a missing bar from the total, scale in twos",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "twelve bars with half steps, months above a level",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "one picture stands for ten, totals with halves",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "a scale in fifties with half steps, sums and means",
-    "skills": ["fractions-and-percents"]
+    "skills": ["averages"]
   }
 ]

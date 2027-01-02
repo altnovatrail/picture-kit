@@ -428,5 +428,18 @@
     "rows": 7,
     "shapes": [{ "corners": [[1, 1], [5, 1], [5, 3], [3, 3], [3, 5], [1, 5]], "color": "yellow" }]
   },
-  { "kind": "dotgrid", "lattice": "square", "look": "board", "columns": 4, "rows": 4 }
+  { "kind": "dotgrid", "lattice": "square", "look": "board", "columns": 4, "rows": 4 },
+  {
+    "kind": "dotgrid",
+    "lattice": "square",
+    "columns": 5,
+    "rows": 4,
+    "shapes": [
+      {
+        "corners": [[1, 0], [4, 0], [4, 2], [1, 2]],
+        "color": "blue",
+        "style": "band"
+      }
+    ]
+  }
 ]

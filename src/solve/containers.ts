@@ -278,10 +278,20 @@ function check(
   return problems;
 }
 
-/** The facts of containers are each vessel and its level in the first row, and every row after it. */
+/**
+ * The facts of containers are each vessel and its level in the first row, and every row after it. Of
+ * a vessel whose capacity is asked every member but the capacity is one: the picture hides the
+ * number, and only the drawing reads it.
+ */
 function facts(s: ContainersScene): string[] {
   return [
-    ...s.vessels.map((_, i) => `vessels[${i}]`),
+    ...s.vessels.flatMap((v, i) =>
+      v.ask
+        ? Object.keys(v)
+            .filter((m) => m !== "capacity")
+            .map((m) => `vessels[${i}].${m}`)
+        : [`vessels[${i}]`],
+    ),
     ...s.steps[0]!.levels.map((_, i) => `steps[0].levels[${i}]`),
     ...s.steps.slice(1).map((_, k) => `steps[${k + 1}]`),
   ];

@@ -464,7 +464,7 @@ test("the examples pass, keep to the width and give the same bytes each time", (
   const scenes = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/scenes/containers.json"), "utf8"),
   ) as Obj[];
-  assert.equal(scenes.length, 33);
+  assert.equal(scenes.length, 35);
   for (const s of scenes) assert.equal(drawn(s), drawn(structuredClone(s)));
 });
 

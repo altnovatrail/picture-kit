@@ -34,17 +34,17 @@
   {
     "grade": 6,
     "why": "family relations across three generations, upward tree",
-    "skills": ["liars-and-statements"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "binary search tree: which number fits the place",
-    "skills": ["totals-weights-and-binary"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "decode Morse code by walking dots and dashes",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 2,
@@ -78,5 +78,11 @@
     "grade": 5,
     "why": "a knock-out of four teams: one match fewer than teams",
     "skills": ["tournaments"]
-  }
+  },
+  {
+    "grade": 6,
+    "why": "two balls taken one after another, a part on each branch",
+    "skills": ["chance"]
+  },
+  { "grade": 6, "why": "360 taken apart into its primes", "skills": ["primes-and-factors"] }
 ]

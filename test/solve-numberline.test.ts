@@ -50,6 +50,7 @@ const tasks: [number, object, Value, Option[]][] = [
   [12, { ask: "point", at: "-1 1/4" }, text("B"), texts("A", "C", "D", "none")],
   [13, { ask: "distance", of: ["K", "M"] }, number(3.5), numbers(0.5, 3, 4, -3.5)],
   [14, { ask: "after", count: 9 }, text("-5 1/2"), texts("-4 1/2", "-6", "-5", "-13 1/2")],
+  [15, { ask: "distance", of: ["A", "B"] }, number(15), numbers(5, 14, 16, 30)],
 ];
 
 test("the task of every gallery scene is proved, and the gate holds its key among five options in every order", () => {

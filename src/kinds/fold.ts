@@ -3,7 +3,16 @@ import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
-import { type Adjective, adjective, agree, colorsRu, counted, formOf, noun } from "../ru.ts";
+import {
+  type Adjective,
+  adjective,
+  agree,
+  colorsRu,
+  counted,
+  formOf,
+  noun,
+  numberRu,
+} from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { shapePath } from "../things.ts";
@@ -740,7 +749,8 @@ function shapeRu(atoms: readonly Atom[]): string {
   const box = boxOf(atoms);
   const w = box.x1 - box.x0;
   const h = box.y1 - box.y0;
-  const size = `${counted(w, squareRu)} в ширину и ${h} в высоту`;
+  // A height of half squares keeps its point: the words of released pictures hold it.
+  const size = `${numberRu(w)} ${formOf(squareRu, w)} в ширину и ${numberRu(h)} в высоту`;
   const loops = loopsOf(atoms);
   const pts = loops[0]!;
   if (loops.length === 1 && pts.length === 4)

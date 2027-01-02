@@ -27,7 +27,7 @@
   {
     "grade": 6,
     "why": "a flip then a quarter turn, a cat to track",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 2,
@@ -47,17 +47,17 @@
   {
     "grade": 6,
     "why": "a flip, a quarter turn back and two swaps, in order",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "a flip and a half turn equal one other move",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "nine parts and marks through a flip, a turn, two swaps",
-    "skills": ["rings-and-turning-discs"]
+    "skills": ["symmetry"]
   },
   { "grade": 1, "why": "a half-red card in a mirror", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "a half turn puts the top at the bottom", "skills": ["mirror-and-turn"] },

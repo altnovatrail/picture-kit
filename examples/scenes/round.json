@@ -1001,5 +1001,166 @@
     ],
     "start": 1,
     "way": "clockwise"
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl"
+      },
+      {
+        "at": 5,
+        "thing": "person.boy"
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 7,
+    "places": [
+      {
+        "at": 1,
+        "thing": {
+          "card": "1"
+        }
+      },
+      {
+        "at": 2,
+        "thing": {
+          "card": "2"
+        }
+      },
+      {
+        "at": 3,
+        "thing": {
+          "card": "3"
+        }
+      },
+      {
+        "at": 4,
+        "thing": {
+          "card": "4"
+        }
+      },
+      {
+        "at": 5,
+        "thing": {
+          "card": "5"
+        }
+      },
+      {
+        "at": 6,
+        "thing": {
+          "card": "6"
+        }
+      },
+      {
+        "at": 7,
+        "thing": {
+          "card": "7"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 8,
+    "look": "lake",
+    "places": [
+      {
+        "at": 1,
+        "thing": {
+          "ball": "yellow"
+        }
+      },
+      {
+        "at": 2,
+        "thing": {
+          "ball": "yellow"
+        }
+      },
+      {
+        "at": 3,
+        "thing": {
+          "ball": "white"
+        }
+      },
+      {
+        "at": 4,
+        "thing": {
+          "ball": "yellow"
+        }
+      },
+      {
+        "at": 5,
+        "thing": {
+          "ball": "white"
+        }
+      },
+      {
+        "at": 6,
+        "thing": {
+          "ball": "white"
+        }
+      },
+      {
+        "at": 7,
+        "thing": {
+          "ball": "white"
+        }
+      },
+      {
+        "at": 8,
+        "thing": {
+          "ball": "white"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "round",
+    "count": 9,
+    "look": "table",
+    "places": [
+      {
+        "at": 1,
+        "thing": "person.girl"
+      },
+      {
+        "at": 2,
+        "thing": "person.boy"
+      },
+      {
+        "at": 3,
+        "thing": "person.boy"
+      },
+      {
+        "at": 4,
+        "thing": "person.girl"
+      },
+      {
+        "at": 5,
+        "thing": "person.boy"
+      },
+      {
+        "at": 6,
+        "thing": "person.boy"
+      },
+      {
+        "at": 7,
+        "thing": "person.girl"
+      },
+      {
+        "at": 8,
+        "thing": "person.boy"
+      },
+      {
+        "at": 9,
+        "thing": "person.boy"
+      }
+    ]
   }
 ]

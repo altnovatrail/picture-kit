@@ -61,8 +61,9 @@ const tasks: [number, object, Value, Option[]][] = [
   [21, { ask: "length" }, number(3), numbers(4, 5, 7, 8)],
   [22, { ask: "length" }, number(3), numbers(2, 4, 5, 6)],
   [23, { ask: "perimeter", of: ["A", "M", "N"] }, number(23), numbers(10, 13, 20, 26)],
+  [26, angle, number(90), numbers(45, 60, 80, 100)],
 ];
-/** The scenes at the end of the gallery that the solver mirror reads. */
+/** The scenes of the gallery that the solver mirror reads. */
 const mirrored = 2;
 
 /** gallery[0] with the 47° alone: the line, two segments, and nothing to fix the second. */

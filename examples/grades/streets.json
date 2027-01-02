@@ -78,7 +78,7 @@
   {
     "grade": 6,
     "why": "one-way streets; the most mushrooms on a shortest route",
-    "skills": ["street-distances"]
+    "skills": ["paths"]
   },
   {
     "grade": 5,
@@ -88,32 +88,32 @@
   {
     "grade": 6,
     "why": "crossings as far from one house as from the other",
-    "skills": ["street-distances"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "where a well should stand for three houses: the least total walk",
-    "skills": ["street-distances"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the longest walk from A to B that never repeats a crossing",
-    "skills": ["street-distances"]
+    "skills": ["colourings"]
   },
   {
     "grade": 6,
     "why": "walks through every crossing once, which a chessboard's colours forbid",
-    "skills": ["street-distances"]
+    "skills": ["colourings"]
   },
   {
     "grade": 6,
     "why": "shortest routes with one-way streets and a closed street",
-    "skills": ["street-distances"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "read a seven-letter word down a diamond of letters",
-    "skills": ["street-distances"]
+    "skills": ["where-to-start"]
   },
   { "grade": 2, "why": "a drawn route: count its sides of blocks", "skills": ["paths"] },
   {

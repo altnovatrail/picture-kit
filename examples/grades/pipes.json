@@ -2,40 +2,40 @@
   { "grade": 1, "why": "follow the open pipes to the one bucket", "skills": ["paths"] },
   { "grade": 2, "why": "five balls take turns at a switch", "skills": ["alternation"] },
   { "grade": 2, "why": "halving 8 litres twice", "skills": ["equal-groups"] },
-  { "grade": 6, "why": "halving 16 litres three times", "skills": ["machines-and-flowcharts"] },
+  { "grade": 6, "why": "halving 16 litres three times", "skills": ["percents"] },
   {
     "grade": 6,
     "why": "two funnels share a bucket: add the halves",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "water meets again at a junction: halves add up",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "splitting 27 litres into thirds, twice",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "fractions on pipes: a third, then halves",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "eleven balls through three alternating switches",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "percentages on pipes: 25 and 75, then 40 and 60",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "two funnels, a closed pipe and water meeting again",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["percents"]
   }
 ]

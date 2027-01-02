@@ -59,5 +59,6 @@
     "grade": 5,
     "why": "one ball or a pack of three: the least money",
     "skills": ["largest-smallest"]
-  }
+  },
+  { "grade": 6, "why": "two prices that end in five: one sum of both", "skills": ["whole-only"] }
 ]

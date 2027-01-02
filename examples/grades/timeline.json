@@ -22,7 +22,7 @@
   {
     "grade": 6,
     "why": "jobs side by side: the least time until dinner",
-    "skills": ["dates-and-timetables"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 5,
@@ -32,67 +32,67 @@
   {
     "grade": 6,
     "why": "three busy friends: the earliest hour all are free",
-    "skills": ["dates-and-timetables"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "lessons on a line of time: the most at once",
-    "skills": ["dates-and-timetables"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "two workers bake a cake: the least time",
-    "skills": ["dates-and-timetables"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 6,
     "why": "shows twice a day: choose sessions to see the most",
-    "skills": ["dates-and-timetables"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "three buses from different starts: when together again",
-    "skills": ["dates-and-timetables"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,
     "why": "two lines from 7:00 to 12:00: how often together",
-    "skills": ["dates-and-timetables"]
+    "skills": ["remainders"]
   },
   {
     "grade": 6,
     "why": "seven jobs and two workers: the least time",
-    "skills": ["dates-and-timetables"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 6,
     "why": "two chains of jobs before the show: how many orders",
-    "skills": ["dates-and-timetables"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "building a hut in days: the earliest roof",
-    "skills": ["dates-and-timetables"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 6,
     "why": "free times of three friends: the earliest film, a trap",
-    "skills": ["dates-and-timetables"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "three busy rooms: the longest time all are empty",
-    "skills": ["dates-and-timetables"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "eight jobs in hours: the most with no overlap",
-    "skills": ["dates-and-timetables"]
+    "skills": ["work-rate"]
   },
   {
     "grade": 6,
     "why": "a ferry every 25 min all day: how many trips",
-    "skills": ["dates-and-timetables"]
+    "skills": ["remainders"]
   },
   { "grade": 3, "why": "a bus every 35 minutes: the next one, the wait", "skills": ["clocks"] },
   { "grade": 4, "why": "two boats that leave together at first", "skills": ["remainders"] },
@@ -100,5 +100,10 @@
     "grade": 5,
     "why": "two boats every 10 and 25 minutes: next off together",
     "skills": ["gcd-lcm"]
+  },
+  {
+    "grade": 6,
+    "why": "today later and faster: where the minutes are gained",
+    "skills": ["motion"]
   }
 ]

@@ -50,7 +50,7 @@ test("the course names each grade once, with a module and skills of distinct ids
       [3, 33],
       [4, 36],
       [5, 36],
-      [6, 36],
+      [6, 40],
     ],
   );
 });

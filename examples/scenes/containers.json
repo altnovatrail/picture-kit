@@ -399,5 +399,54 @@
       { "type": "jug", "capacity": 3, "label": "C" }
     ],
     "steps": [{ "levels": [7, 0, 0] }]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "amounts": true,
+    "liquid": "orange",
+    "vessels": [
+      {
+        "type": "jug",
+        "capacity": 6,
+        "label": "A"
+      },
+      {
+        "type": "jug",
+        "capacity": 10,
+        "label": "B"
+      },
+      {
+        "type": "bucket",
+        "capacity": 16,
+        "label": "C"
+      }
+    ],
+    "steps": [
+      {
+        "levels": [4, 8, 0]
+      }
+    ]
+  },
+  {
+    "kind": "containers",
+    "unit": "l",
+    "liquid": "orange",
+    "vessels": [
+      {
+        "type": "tank",
+        "capacity": 80
+      },
+      {
+        "type": "jug",
+        "capacity": 20,
+        "ask": true
+      }
+    ],
+    "steps": [
+      {
+        "levels": [80, 0]
+      }
+    ]
   }
 ]

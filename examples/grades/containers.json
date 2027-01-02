@@ -33,12 +33,12 @@
   {
     "grade": 6,
     "why": "the 8, 5 and 3 pouring puzzle, steps ahead",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "tap, sink and two vessels, tracking amounts",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 2,
@@ -48,7 +48,7 @@
   {
     "grade": 6,
     "why": "marks every 20 litres, buckets of 15 to divide",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 3,
@@ -83,52 +83,52 @@
   {
     "grade": 6,
     "why": "a tap and a sink: fewest pours to measure 2 litres",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "working back from the last row to the first",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "share twelve litres in halves with jugs of 8 and 5",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "two jugfuls overfill the bucket by 2 l: the jug's size",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "halves of ten litres with jugs of 7 and 3: fewest pours",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "jugs of 6 l and 9 l: which amounts can be measured",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "twenty-four litres shared in three equal parts, fewest pours",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "each pour doubles the glass it fills: work back to the start",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "tap and sink: fewest pours for 4 litres in two jugs",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   {
     "grade": 6,
     "why": "fill a 100-litre tank exactly with 8 and 5 litre buckets",
-    "skills": ["jugs-tanks-and-volume"]
+    "skills": ["pouring"]
   },
   { "grade": 2, "why": "a full jug of 12 cups fills glasses of 2", "skills": ["compare-groups"] },
   {
@@ -147,5 +147,7 @@
     "skills": ["pouring"]
   },
   { "grade": 3, "why": "two empty jugs and a tap: the fewest moves", "skills": ["pouring"] },
-  { "grade": 3, "why": "a full bucket, two jugs and no tap", "skills": ["pouring"] }
+  { "grade": 3, "why": "a full bucket, two jugs and no tap", "skills": ["pouring"] },
+  { "grade": 6, "why": "two mixtures poured together into an empty jug", "skills": ["percents"] },
+  { "grade": 6, "why": "juice poured out and made up with water: how much", "skills": ["percents"] }
 ]

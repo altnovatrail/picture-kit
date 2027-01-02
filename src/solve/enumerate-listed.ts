@@ -7,7 +7,8 @@ import { eachOf, keptOf, type NumberClue, type Tried } from "./clues.ts";
 import type { EnumerateGivens, EnumerateQuestion } from "./enumerate.ts";
 import { chosen } from "./enumerate-asks.ts";
 import { gcd } from "./equal-lines.ts";
-import { type Proof, solved, unsolved } from "./proof.ts";
+import { type Offered, type Proof, solved, unsolved } from "./proof.ts";
+import { checkWritten } from "./written.ts";
 
 /**
  * The givens that only the questions of EnumerateListedQuestion take, beside those of
@@ -149,8 +150,17 @@ const shares = {
 } as const;
 export type ShareAsk = keyof typeof shares;
 
-/** checkShare refuses the part of all the ways where the givens count all of them. */
-export function checkShare(ask: ShareAsk, g: object, problems: Problems): void {
+/**
+ * checkShare refuses the part of all the ways where the givens count all of them, and two options
+ * that name one part.
+ */
+export function checkShare(
+  ask: ShareAsk,
+  g: object,
+  offered: Offered | undefined,
+  problems: Problems,
+): void {
+  checkWritten("part", offered, problems);
   const rules = shares[ask];
   if (!rules.some((m) => (g as Record<string, unknown>)[m] !== undefined))
     problems.push(

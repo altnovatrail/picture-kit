@@ -1,10 +1,15 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import { commas, listRu, noun } from "../ru.ts";
 import { colors, faint, ink, outline } from "../style.ts";
+import { wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
+import { ownShort } from "./spoken.ts";
 
 /**
  * Pairs: two columns of up to 6 cards each — people, things or labels —
@@ -303,9 +308,14 @@ const emojiSize = 34;
 const labelSize = 16;
 const titleSize = 16;
 const titleH = 30;
+/** The least a title keeps from the picture's edge. */
+const titleClear = 4;
 /** How wide the gap between the columns is, with lines across it and without. */
 const lineGap = 230;
 const countGap = 150;
+/** On a narrow sheet the gap gives way so that the picture is this wide, but never under its least. */
+const narrowWidth = 424;
+const leastGap = 110;
 const rankR = 11;
 /** How far from its card a count stands, clear of the card. */
 const countAt = 21;
@@ -334,15 +344,21 @@ type Plan = {
   height: number;
 };
 
-function planOf(s: PairsScene): Plan {
+function planOf(s: PairsScene, narrow: boolean): Plan {
   const wL = Math.max(...s.left.map((c) => cardW(c)));
   const wR = Math.max(...s.right.map((c) => cardW(c)));
+  // A title longer than its column and the margin beside it moves the column in, or makes room after it.
+  const [inL, inR] = [wL, wR].map((w, i) =>
+    Math.max(0, (textWidth(s.titles?.[i] ?? "", titleSize) - w) / 2 + titleClear - margin),
+  ) as [number, number];
   const top = margin + (s.titles ? titleH : 0);
   const rows = Math.max(s.left.length, s.right.length);
   const ys = (n: number) =>
     Array.from({ length: n }, (_, i) => top + cardH / 2 + ((rows - n) * pitch) / 2 + i * pitch);
-  const innerL = margin + wL;
-  const innerR = innerL + (counted(s) ? countGap : lineGap);
+  const innerL = margin + inL + wL;
+  const gap = counted(s) ? countGap : lineGap;
+  const room = narrowWidth - innerL - wR - inR - margin;
+  const innerR = innerL + (narrow ? Math.min(gap, Math.max(leastGap, room)) : gap);
   return {
     innerL,
     innerR,
@@ -351,7 +367,7 @@ function planOf(s: PairsScene): Plan {
     yL: ys(s.left.length),
     yR: ys(s.right.length),
     top,
-    width: innerR + wR + margin,
+    width: innerR + wR + inR + margin,
     height: top + (rows - 1) * pitch + cardH + margin,
   };
 }
@@ -384,10 +400,9 @@ function drawCard(pen: Pen, c: Card, x: number, cy: number, w: number): void {
   });
   const code = c.thing === undefined ? undefined : objects[c.thing]!.code;
   if (code !== undefined && c.label !== undefined) {
-    const inner = 10 + emojiSize + 8 + textWidth(c.label, labelSize);
-    const start = x + (w - inner) / 2;
-    pen.emoji(code, start + 10 + emojiSize / 2, cy, emojiSize);
-    pen.text(start + 10 + emojiSize + 8, cy, c.label, { size: labelSize, anchor: "start" });
+    const start = x + (w - emojiSize - 8 - textWidth(c.label, labelSize)) / 2;
+    pen.emoji(code, start + emojiSize / 2, cy, emojiSize);
+    pen.text(start + emojiSize + 8, cy, c.label, { size: labelSize, anchor: "start" });
   } else if (code !== undefined) pen.emoji(code, x + w / 2, cy, emojiSize + 4);
   else pen.text(x + w / 2, cy, c.label!, { size: labelSize });
   pen.add("</g>");
@@ -408,10 +423,10 @@ function drawCount(pen: Pen, count: number | "?", cx: number, cy: number): void 
 }
 
 function drawPairs(pen: Pen, s: PairsScene): { width: number; height: number } {
-  const plan = planOf(s);
+  const plan = planOf(s, pen.tongue.narrow);
   const p = pairsOf(s);
   if (s.titles) {
-    pen.text(margin + plan.wL / 2, margin + titleH / 2 - 4, s.titles[0], {
+    pen.text(plan.innerL - plan.wL / 2, margin + titleH / 2 - 4, s.titles[0], {
       size: titleSize,
       fill: colors.gray.dark,
     });
@@ -462,7 +477,8 @@ function drawPairs(pen: Pen, s: PairsScene): { width: number; height: number } {
     pen.text(cx, cy, String(k.rank), { size: 14 });
     pen.add("</g>");
   });
-  for (const [i, c] of s.left.entries()) drawCard(pen, c, margin, plan.yL[i]!, plan.wL);
+  for (const [i, c] of s.left.entries())
+    drawCard(pen, c, plan.innerL - plan.wL, plan.yL[i]!, plan.wL);
   for (const [i, c] of s.right.entries()) drawCard(pen, c, plan.innerR, plan.yR[i]!, plan.wR);
   s.left.forEach((c, i) => {
     if (c.count !== undefined) drawCount(pen, c.count, plan.innerL + countAt, plan.yL[i]!);
@@ -527,9 +543,97 @@ function describePairs(s: PairsScene): string {
   return `${columns} ${linkWords(s, p)}${chosenWords(s, p)}`;
 }
 
+// --- the words in Russian ----------------------------------------------------------------------
+
+const cardRu = noun("f", "карточка", "карточки", "карточек", "карточки");
+
+/** The most characters of a label in Russian, whose words are longer, and two columns of them still fit. */
+const mostLabelRu = 10;
+
+/**
+ * said is a scene in the words of a tongue: in Russian its titles and labels are translated, and
+ * one that its place has no room for is refused, as are two cards called alike.
+ */
+function said(s: PairsScene, tongue: Tongue): PairsScene {
+  if (tongue.lang === "en") return s;
+  const own = (words: string, most: number, path: string) => ownShort(tongue, words, most, path);
+  const called = new Set<string>();
+  const column = (side: "left" | "right") =>
+    s[side].map((c, i) => {
+      const path = `${side}[${i}]`;
+      const card =
+        c.label === undefined ? c : { ...c, label: own(c.label, mostLabelRu, `${path}.label`) };
+      const name = sayCardRu(card);
+      if (called.has(name))
+        throw new SceneError([
+          `${path}: "${name}" names another card already in ${tongue.lang}; give each card a name of its own`,
+        ]);
+      called.add(name);
+      return card;
+    });
+  const titles = s.titles?.map((t, i) => own(t, mostTitle, `titles[${i}]`));
+  const { links, chosen } = pairsOf(s);
+  // The lines name their cards by index, since a label is another word now.
+  return {
+    ...s,
+    ...(titles && { titles: titles as [string, string] }),
+    left: column("left"),
+    right: column("right"),
+    ...(s.links && { links: links.map(({ l, r, rank }): Link => (rank ? [l, r, rank] : [l, r])) }),
+    ...(s.chosen && { chosen: chosen.map(({ l, r }): [Ref, Ref] => [l, r]) }),
+  };
+}
+
+/** sayCardRu names a card in a sentence: its label, or its object's word. */
+function sayCardRu(card: Card): string {
+  return card.label ?? wordOf(card.thing!, 1, "ru");
+}
+
+function columnRu(cards: readonly Card[], title: string | undefined, where: string): string {
+  const words = cards.map((c) => {
+    const word = c.thing === undefined ? cardRu.one : wordOf(c.thing, 1, "ru");
+    return c.label === undefined ? word : `${word} «${c.label}»`;
+  });
+  return `${where}${title === undefined ? "" : `, под заголовком «${title}»`}: ${listRu(words)}`;
+}
+
+function linksRu(s: PairsScene, p: Pairs): string {
+  const ranked = p.links.some((k) => k.rank !== undefined);
+  const to = (k: Pairs["links"][number]) => sayCardRu(s.right[k.r]!);
+  const parts = s.left.map((c, l) => {
+    const mine = p.links.filter((k) => k.l === l);
+    const name = sayCardRu(c);
+    if (mine.length === 0) return `${name} — ни одной линии`;
+    if (mine[0]!.rank === undefined) return `${name} — ${listRu(mine.map(to))}`;
+    const second = mine.find((k) => k.rank === 2);
+    const first = `${name} — первый выбор ${to(mine.find((k) => k.rank === 1)!)}`;
+    return second ? `${first}, второй ${to(second)}` : first;
+  });
+  const how = ranked
+    ? "Линии соединяют возможные пары, отметка 1 на сплошной линии — первый выбор, отметка 2 на штриховой — второй"
+    : "Линии соединяют возможные пары";
+  return `${how}: ${parts.join("; ")}.`;
+}
+
+function describeRu(s: PairsScene): string {
+  const p = pairsOf(s);
+  const columns = `Два столбца карточек. ${columnRu(s.left, s.titles?.[0], "Слева")}; ${columnRu(s.right, s.titles?.[1], "справа")}.`;
+  if (counted(s)) {
+    const say = (c: Card) => `${sayCardRu(c)} — ${c.count === "?" ? "знак вопроса" : c.count}`;
+    const [left, right] = [s.left, s.right].map((cards) => commas(cards.map(say)));
+    return `${columns} Линии не нарисованы: число рядом с карточкой говорит, со сколькими карточками другого столбца она соединена: ${left}; ${right}.`;
+  }
+  if (p.links.length === 0) return columns;
+  const pairs = p.chosen.map((c) => `${sayCardRu(s.left[c.l]!)} — ${sayCardRu(s.right[c.r]!)}`);
+  const bold =
+    pairs.length === 0 ? "" : ` Жирными линиями показаны уже составленные пары: ${commas(pairs)}.`;
+  return `${columns} ${linksRu(s, p)}${bold}`;
+}
+
 export const pairs: Kind = {
   kind: "pairs",
   members: ["kind", "titles", "left", "right", "links", "chosen"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -550,9 +654,10 @@ export const pairs: Kind = {
     }
   },
   draw(scene: Obj, pen: Pen) {
-    return drawPairs(pen, scene as unknown as PairsScene);
+    return drawPairs(pen, said(scene as unknown as PairsScene, pen.tongue));
   },
-  describe(scene: Obj) {
-    return describePairs(scene as unknown as PairsScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as PairsScene;
+    return tongue.lang === "ru" ? describeRu(said(s, tongue)) : describePairs(s);
   },
 };

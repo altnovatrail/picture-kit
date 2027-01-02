@@ -87,42 +87,42 @@
   {
     "grade": 6,
     "why": "a fraction of the rest: the units cut again",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "ages: the difference stays the same as years go by",
-    "skills": ["fractions-and-percents"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "the total stays the same, so the units are the same",
-    "skills": ["fractions-and-percents"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "two ratios, before and after: units of two sizes",
-    "skills": ["fractions-and-percents"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "points on a road: three overlapping distances",
-    "skills": ["fractions-and-percents"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
     "why": "decimals: take the extras away, then share",
-    "skills": ["fractions-and-percents"]
+    "skills": ["decimals"]
   },
   {
     "grade": 6,
     "why": "units first, then the moves, then the difference",
-    "skills": ["fractions-and-percents"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "an overlap not shown: the strip's length cannot be told",
-    "skills": ["fractions-and-percents"]
+    "skills": ["name-the-unknown"]
   },
   { "grade": 3, "why": "a third of a ribbon is red, the rest is known", "skills": ["fractions"] },
   {
@@ -236,6 +236,17 @@
   {
     "grade": 6,
     "why": "bars named by colours, decimal masses and a total",
-    "skills": ["totals-weights-and-binary"]
-  }
+    "skills": ["decimals"]
+  },
+  {
+    "grade": 6,
+    "why": "two means and the mean of all: the sizes of the groups",
+    "skills": ["averages"]
+  },
+  {
+    "grade": 6,
+    "why": "three parts and four alike: a total shared by seven",
+    "skills": ["whole-only"]
+  },
+  { "grade": 6, "why": "a tyre lasts longer behind: when to swap them", "skills": ["work-rate"] }
 ]

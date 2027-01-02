@@ -33,12 +33,12 @@
   {
     "grade": 6,
     "why": "numbers count the hidden stars around them",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "number the path from 1 to 12 step by step",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
@@ -48,52 +48,52 @@
   {
     "grade": 6,
     "why": "a six by six sudoku with boxes of six",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "one coin in every two by two window: how many ways?",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "find the hidden stars from the counts and the total",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "a king walks the board, numbering each square it visits",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "the most ladybirds with no two touching",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["sure-to-get"]
   },
   {
     "grade": 6,
     "why": "a six by six square that keeps every sign",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "how many fillings keep every cage sum?",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "stars counted by row and column, none touching",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "a numbered path around four holes",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "towers seen from the sides fix a five by five square",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   { "grade": 1, "why": "each fruit once in every row and column", "skills": ["rows-and-columns"] },
   {

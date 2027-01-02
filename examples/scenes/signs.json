@@ -588,5 +588,64 @@
       { "label": "B", "says": { "is": "liar", "of": "A" } },
       { "label": "C", "says": { "is": "liar", "of": "A" } }
     ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "layout": "ring",
+    "rule": "knights-liars",
+    "all": {
+      "neighbours": "a-liar"
+    },
+    "items": [
+      {
+        "label": "1",
+        "thing": "person.boy"
+      },
+      {
+        "label": "2",
+        "thing": "person.girl"
+      },
+      {
+        "label": "3",
+        "thing": "person.boy"
+      },
+      {
+        "label": "4",
+        "thing": "person.girl"
+      },
+      {
+        "label": "5",
+        "thing": "person.boy"
+      },
+      {
+        "label": "6",
+        "thing": "person.girl"
+      },
+      {
+        "label": "7",
+        "thing": "person.boy"
+      },
+      {
+        "label": "8",
+        "thing": "person.girl"
+      },
+      {
+        "label": "9",
+        "thing": "person.boy"
+      },
+      {
+        "label": "10",
+        "thing": "person.girl"
+      },
+      {
+        "label": "11",
+        "thing": "person.boy"
+      },
+      {
+        "label": "12",
+        "thing": "person.girl"
+      }
+    ]
   }
 ]

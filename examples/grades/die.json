@@ -54,7 +54,7 @@
   {
     "grade": 6,
     "why": "standard die turned; only its handedness fixes the hidden face",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   { "grade": 1, "why": "which die shows the most pips", "skills": ["cubes-and-dice", "dominoes"] },
   { "grade": 1, "why": "counting the pips on three faces in sight", "skills": ["cubes-and-dice"] },
@@ -98,32 +98,32 @@
   {
     "grade": 6,
     "why": "a special die from three views; its handedness gives the question mark",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "three standard dice: the least total the question marks hide",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "a standard die rolled four times, every way: the last top",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "rolled right and away in turn: the top after 100 rolls",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "dice glued with equal touching faces: the last right face",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "four views of one special die: which two numbers are opposite",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 4,

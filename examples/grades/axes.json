@@ -2,76 +2,76 @@
   {
     "grade": 6,
     "why": "the centre of half a turn from a point and its image",
-    "skills": ["points-in-rows-and-lines"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "a card the same after half a turn: its fourth corner",
-    "skills": ["points-in-rows-and-lines"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "a figure and its image after half a turn",
-    "skills": ["points-in-rows-and-lines"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the steepest stretch of a walk is the way back",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "two walks: when they meet, when they are farthest apart",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "two lines of speed: when the tram catches up",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the way as the area under the line of speed",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the highest speed from the way told",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the gap of two people: one waits, one catches up",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "each of two people under the gap between them",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "towards each other, past each other, to the far ends",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "steps with a quarter turn after each, back to the start",
-    "skills": ["street-distances"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "the first steps of a robot, its start and its goal",
-    "skills": ["street-distances"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "half an hour's stop on a ride, in kilometres",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 6,
     "why": "three hops of a frog over stones",
-    "skills": ["points-in-rows-and-lines"]
+    "skills": ["coordinates"]
   }
 ]

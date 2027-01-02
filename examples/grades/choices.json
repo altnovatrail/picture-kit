@@ -40,7 +40,7 @@
   {
     "grade": 6,
     "why": "which die folds from the net: opposite faces and handedness",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   { "grade": 1, "why": "five times on the hour as answers", "skills": ["clocks"] },
   { "grade": 1, "why": "small counts of ways as answers", "skills": ["enumeration"] },
@@ -73,5 +73,6 @@
     "why": "the piece whose copies never cover a four by four square",
     "skills": ["cutting"]
   },
-  { "grade": 5, "why": "which of five figures goes in one stroke", "skills": ["paths"] }
+  { "grade": 5, "why": "which of five figures goes in one stroke", "skills": ["paths"] },
+  { "grade": 6, "why": "which outline can be turned but not mirrored", "skills": ["symmetry"] }
 ]

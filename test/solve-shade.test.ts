@@ -135,6 +135,22 @@ const tasks: [number, object, object | undefined, Option, Option[]][] = [
     numbers(157, 185.26, 270.04, 314),
   ],
   [31, { ask: "shaded" }, undefined, { number: 52 }, numbers(100, 16, 48, 40)],
+  [32, { ask: "area" }, undefined, { number: 30 }, numbers(60, 20, 24, 36)],
+  [33, { ask: "area" }, undefined, { number: 32 }, numbers(28, 30, 36, 48)],
+  [
+    34,
+    { ask: "compare", of: ["green", "orange"] },
+    undefined,
+    { text: "the same" },
+    [...texts("green", "orange"), undecided],
+  ],
+  [35, { ask: "area" }, undefined, { number: 36 }, numbers(9, 27, 54, 72)],
+  [36, { ask: "area" }, undefined, { number: 90 }, numbers(18, 24, 84, 96)],
+  [37, { ask: "length" }, undefined, { number: 13 }, numbers(5, 12, 14, 17)],
+  [38, { ask: "fraction" }, undefined, { text: "1/4" }, texts("1/2", "1/3", "1/9", "3/4")],
+  [39, { ask: "area" }, undefined, { number: 91 }, numbers(70, 97, 49, 100)],
+  [40, { ask: "fraction" }, undefined, { text: "1/2" }, texts("1/4", "1/3", "5/8", "3/4")],
+  [41, { ask: "length", of: ["A", "C"] }, undefined, { number: 15 }, numbers(13, 17, 21, 12)],
 ];
 
 /** said is how the words would give the key away: a colour compared is named in them anyway. */

@@ -75,32 +75,32 @@
   {
     "grade": 6,
     "why": "four shuffled words: pair them, then read a fifth",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "six glyphs with no gaps: count the readings",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "undo a four by five transposition",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "a smudge and no gaps: which word fits",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "bead codes of words, run together, prefix-free",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["enumeration"]
   },
   {
     "grade": 6,
     "why": "four-bit binary digits with one bit wrong",
-    "skills": ["codes-pixels-and-displays"]
+    "skills": ["weighings"]
   },
   { "grade": 1, "why": "four shapes stand for letters; read the note", "skills": ["ciphers"] },
   {

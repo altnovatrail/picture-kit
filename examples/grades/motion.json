@@ -57,47 +57,47 @@
   {
     "grade": 6,
     "why": "a log raft and a sailboat on a river: meeting time",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "a ship sails downstream in three hours: the speed of the current",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
     "why": "three animals round one ring: when all stand together",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "two runners meet at M both ways: the length round",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "two ride round opposite ways: how many meetings in time",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "two cyclists round three villages: the clock time they meet",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "both reach C together: when the car set off",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
     "why": "three vehicles one after another: when all three come together",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
     "why": "horse and ant round a tiny ring: meetings in a minute",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 3,
@@ -150,21 +150,21 @@
   {
     "grade": 6,
     "why": "there and back over hills nobody measures: how long is the path",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["motion"]
   },
   {
     "grade": 6,
     "why": "a ball drifts and a boat turns back for it",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "two runners on one ring, told by the times of a round",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["chases"]
   },
   {
     "grade": 6,
     "why": "today the bus meets its passenger on the road",
-    "skills": ["meetings-overtaking-and-rivers"]
+    "skills": ["motion"]
   }
 ]

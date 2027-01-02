@@ -113,6 +113,7 @@ const asked: [number, RectsQuestion, number, object?][] = [
   [28, { ask: "value" }, 6],
   // Two squares with as many ticks are equal, so each is half as wide as the one beside them.
   [29, { ask: "value" }, 16],
+  [30, { ask: "value" }, 2800],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

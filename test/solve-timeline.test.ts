@@ -54,6 +54,7 @@ const asked: [number, unknown, unknown][] = [
   [19, { ask: "first-after", of: "Bus", at: "8:40" }, { text: "9:05" }],
   [20, { ask: "next-together", after: 0 }, { number: 24 }],
   [21, { ask: "next-together", after: 0 }, { number: 50 }],
+  [22, { ask: "most-at-once" }, { number: 2 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

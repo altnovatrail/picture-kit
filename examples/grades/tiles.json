@@ -51,7 +51,7 @@
   {
     "grade": 6,
     "why": "three rules at once: dots by row, turn by column, colour",
-    "skills": ["liars-and-statements"]
+    "skills": ["number-puzzles"]
   },
   { "grade": 1, "why": "which quarter tile completes the middle square", "skills": ["pieces"] },
   { "grade": 2, "why": "a floor of grey tiles with a T-shaped hole", "skills": ["pieces"] },

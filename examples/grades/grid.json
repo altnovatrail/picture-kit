@@ -23,12 +23,12 @@
   {
     "grade": 6,
     "why": "twelve numbers up to twelve, sums along rows or paths",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "chessboard coordinates, moves between named squares",
-    "skills": ["chessboards-and-colourings"]
+    "skills": ["coordinates"]
   },
   {
     "grade": 1,
@@ -41,7 +41,7 @@
   {
     "grade": 6,
     "why": "each shape once per row and column, with gaps",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   { "grade": 2, "why": "area of a heart, sixteen cells to count", "skills": ["cutting"] },
   { "grade": 2, "why": "hundred square, jumps of thirty", "skills": ["patterns"] },
@@ -62,7 +62,7 @@
   {
     "grade": 6,
     "why": "best path right or down, adding two-digit numbers",
-    "skills": ["street-distances"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 5,
@@ -72,7 +72,7 @@
   {
     "grade": 6,
     "why": "numbers spiral out from the centre, find a far cell",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
@@ -82,22 +82,22 @@
   {
     "grade": 6,
     "why": "hidden factors of a multiplication table from its products",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "knight moves round rocks, the fewest to reach the carrot",
-    "skills": ["chessboards-and-colourings"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "count right-or-down paths round rocks, adding cell by cell",
-    "skills": ["street-distances"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "every door once: count the doors of each room",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   { "grade": 1, "why": "four small squares and one big, count all", "skills": ["figure-counting"] },
   {
@@ -118,7 +118,7 @@
   {
     "grade": 6,
     "why": "fewest coins to move so each line holds two",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["impossible"]
   },
   {
     "grade": 5,
@@ -143,22 +143,22 @@
   {
     "grade": 6,
     "why": "operations in the cells, right or down, the largest result",
-    "skills": ["street-distances"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "each number counts the coins round it, place six coins",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "fewest doors to lock between the gem and every way out",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "one to sixteen, each next beside the last, three given",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 5,
@@ -168,37 +168,37 @@
   {
     "grade": 6,
     "why": "a round robin of four, totals known, most results erased",
-    "skills": ["round-robin-tables"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "steps from the start through a hidden maze, rebuild its walls",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "four-digit codes, each key beside the last, count them all",
-    "skills": ["growing-rows-and-figures"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "a king numbers every cell in turn, five numbers given",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "most cars with no three in any row or column",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["sure-to-get"]
   },
   {
     "grade": 6,
     "why": "cross out any two rows and two columns, does a star survive",
-    "skills": ["grid-puzzles-and-placements"]
+    "skills": ["games"]
   },
   {
     "grade": 6,
     "why": "termites ate four cells, can dominoes still cover the board",
-    "skills": ["chessboards-and-colourings"]
+    "skills": ["colourings"]
   },
   { "grade": 1, "why": "a fruit two steps away: left, then down", "skills": ["positions"] },
   {
@@ -229,6 +229,45 @@
   {
     "grade": 6,
     "why": "expressions with a letter, a power, a minus and decimals",
-    "skills": ["growing-rows-and-figures"]
-  }
+    "skills": ["name-the-unknown"]
+  },
+  {
+    "grade": 6,
+    "why": "an unknown number tried in every place of the order",
+    "skills": ["averages"]
+  },
+  { "grade": 6, "why": "one cell of twelve is chosen: the coloured ones", "skills": ["chance"] },
+  {
+    "grade": 6,
+    "why": "a board less two corners, its colours out of step",
+    "skills": ["colourings"]
+  },
+  {
+    "grade": 6,
+    "why": "six numbers in two rows: each column adds up alike",
+    "skills": ["count-in-groups"]
+  },
+  {
+    "grade": 6,
+    "why": "an odd sum: three odd numbers, or one of them",
+    "skills": ["count-in-groups"]
+  },
+  { "grade": 6, "why": "the point moves: ten times and a hundred times", "skills": ["decimals"] },
+  {
+    "grade": 6,
+    "why": "the rectangles of a sheet that hold the grey cell",
+    "skills": ["figure-counting"]
+  },
+  {
+    "grade": 6,
+    "why": "two sandglasses told: the moments when each runs out",
+    "skills": ["pouring"]
+  },
+  { "grade": 6, "why": "the days on which two of them lie", "skills": ["true-and-false"] },
+  {
+    "grade": 6,
+    "why": "each thing its own row of answers to three tests",
+    "skills": ["weighings"]
+  },
+  { "grade": 6, "why": "hours of three workers at two jobs", "skills": ["work-rate"] }
 ]

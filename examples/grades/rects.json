@@ -17,7 +17,7 @@
   {
     "grade": 6,
     "why": "a strip folded twice; perimeters drop by twice the fold",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 5,
@@ -37,52 +37,52 @@
   {
     "grade": 6,
     "why": "five identical rectangles in a rectangle of known perimeter",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["into-a-product"]
   },
   {
     "grade": 6,
     "why": "a rectangle tiled by squares; its perimeter from one side",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a staircase of three squares; the last side from the perimeter",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["into-a-product"]
   },
   {
     "grade": 6,
     "why": "four identical rectangles round a square; one rectangle area",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["into-a-product"]
   },
   {
     "grade": 6,
     "why": "three identical overlapping squares; the area they cover",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["area-ratios"]
   },
   {
     "grade": 6,
     "why": "squares and strips with perimeters; perimeter of the whole",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a sheet folded right then left; the middle perimeter",
-    "skills": ["folds-strips-and-stacks", "rectangles-built-from-pieces"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "a strip folded twice; its length from two perimeters",
-    "skills": ["folds-strips-and-stacks", "rectangles-built-from-pieces"]
+    "skills": ["name-the-unknown"]
   },
   {
     "grade": 6,
     "why": "three equal areas; perimeter of the whole from one side",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "six rooms, two lengths; the last room by stages",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["area"]
   },
   { "grade": 3, "why": "five tiles make a plus: the way round it", "skills": ["lengths"] },
   { "grade": 3, "why": "two square mats side by side: the way round both", "skills": ["lengths"] },
@@ -131,6 +131,11 @@
   {
     "grade": 6,
     "why": "squares of two sizes, told apart by their ticks",
-    "skills": ["rectangles-built-from-pieces"]
+    "skills": ["into-a-product"]
+  },
+  {
+    "grade": 6,
+    "why": "two strips of one height: one product in place of two",
+    "skills": ["clever-counting"]
   }
 ]

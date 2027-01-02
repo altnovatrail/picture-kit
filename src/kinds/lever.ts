@@ -1,14 +1,25 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { listRu, plural } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
-import { checkThing, drawThing, sameThing, type Thing, thingKey, wordOf } from "../things.ts";
+import {
+  checkThing,
+  count,
+  drawThing,
+  sameThing,
+  type Thing,
+  thingKey,
+  wordOf,
+} from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import { groupThings } from "./balance.ts";
 import { smallText } from "./commands-parts.ts";
 import { frac, minus, over, plus, times } from "./round.ts";
+import { ownShort } from "./spoken.ts";
 
 /**
  * Lever: beams with hooks at equal steps on each side of their middle, and
@@ -308,6 +319,74 @@ function describe(s: LeverScene): string {
   return out.join(" ");
 }
 
+// --- words in Russian -------------------------------------------------------------------------
+
+/** thingsRu says what hangs on a hook: "гиря с числом 5, 2 яблока и гиря со знаком вопроса". */
+function thingsRu(things: readonly Thing[], tongue: Tongue): string {
+  return listRu(
+    groupThings(things).map(({ thing: t, count: k }) => {
+      if (typeof t !== "object" || !("weight" in t))
+        return k === 1 ? wordOf(t, 1, tongue) : count(t, k, tongue);
+      const written = tongue.own(t.weight);
+      const mark =
+        knownOf(t) !== undefined
+          ? `с числом ${written}`
+          : t.weight === "?"
+            ? "со знаком вопроса"
+            : `с меткой ${written}`;
+      return `${k === 1 ? "" : `${k} `}${plural(k, "гиря", "гири", "гирь")} ${mark}`;
+    }),
+  );
+}
+
+const tiltsRu: Readonly<Record<Tilt, string>> = {
+  level: "он в равновесии",
+  left: "он наклонён влево, его левый конец внизу",
+  right: "он наклонён вправо, его правый конец внизу",
+  ask: "он нарисован ровно, а над его серединой стоит знак вопроса: куда он наклонится, спрашивают",
+};
+
+/** beamRu says a beam in sentences, or, one that hangs from a hook, in one clause inside brackets. */
+function beamRu(beam: Beam, name: string, top: boolean, tongue: Tongue): string {
+  const side = (word: string, sign: number) => {
+    const loads = beam.loads.filter((l) => l.at * sign > 0).sort((a, b) => (a.at - b.at) * sign);
+    const said = loads.map((l) => {
+      const what = l.beam
+        ? beamRu(l.beam, "рычаг поменьше", false, tongue)
+        : thingsRu(l.things!, tongue);
+      return `на крючке ${Math.abs(l.at)} — ${what}`;
+    });
+    return `${word} ${said.length === 0 ? "ничего не висит" : said.join(", ")}`;
+  };
+  const held = !top
+    ? "подвешен за середину"
+    : (beam.support ?? "stand") === "stand"
+      ? "стоит на подставке под серединой"
+      : "висит на верёвке, привязанной к середине";
+  const numbered = beam.numbers === false ? "" : ", их номера идут от середины с 1";
+  const hooks = `с каждой стороны у него по ${beam.hooks} ${plural(beam.hooks, "крючку", "крючка", "крючков")}${numbered}`;
+  const parts = [
+    hooks,
+    `${side("слева", -1)}; ${side("справа", 1)}`,
+    tiltsRu[beam.tilt ?? "level"],
+  ];
+  return top
+    ? `${[`${name} ${held}`, ...parts].map(capital).join(". ")}.`
+    : `${name} (${[held, ...parts].join("; ")})`;
+}
+
+function describeRu(s: LeverScene, tongue: Tongue): string {
+  const many = s.beams.length > 1;
+  const out = s.beams.map((beam, i) => {
+    const bare = many ? `${["первый", "второй", "третий"][i]} рычаг` : "рычаг";
+    const label = beam.label && ownShort(tongue, beam.label, 3, `beams[${i}].label`);
+    return beamRu(beam, label === undefined ? bare : `рычаг ${label}`, true, tongue);
+  });
+  if (many && s.beams.some((b) => b.label === undefined))
+    out.unshift(`${s.beams.length === 2 ? "Два рычага" : "Три рычага"} рядом.`);
+  return out.join(" ");
+}
+
 // --- drawing ----------------------------------------------------------------------------------
 
 /**
@@ -451,37 +530,57 @@ function drawBeam(pen: Pen, beam: Beam, shape: Shape, string = false): void {
     });
 }
 
-type Placed = { beam: Beam; shape: Shape; x: number; top: number; width: number; height: number };
+/** Placed is a beam in the picture: where its middle is, and the top and the foot of its row. */
+type Placed = { beam: Beam; shape: Shape; x: number; top: number; from: number; foot: number };
+
+/** How wide the picture of several beams is on a narrow sheet at most, before they stand in rows. */
+const narrowWidth = 424;
 
 /**
- * layout puts the beams side by side, each with its stand or its string, their
- * tops on one line.
+ * layout puts the beams side by side, each with its stand or its string, their tops on one line; on
+ * a narrow sheet where their numbers would come out small so, one under another.
  */
-function layout(s: LeverScene): { placed: Placed[]; width: number; height: number } {
-  const shapes = s.beams.map((beam) => shapeOf(beam));
+function layout(
+  s: LeverScene,
+  narrow = false,
+): { placed: Placed[]; width: number; height: number } {
+  const one = rowOf(s.beams, margin);
+  if (!narrow || one.width <= narrowWidth) return one;
+  let height = margin;
+  let width = 0;
+  const placed = s.beams.flatMap((beam) => {
+    const row = rowOf([beam], height);
+    height = row.height - margin + gap;
+    width = Math.max(width, row.width);
+    return row.placed;
+  });
+  return { placed, width, height: height - gap + margin };
+}
+
+/** rowOf puts beams side by side below a line; height is the whole picture's if nothing follows. */
+function rowOf(
+  beams: readonly Beam[],
+  from: number,
+): { placed: Placed[]; width: number; height: number } {
+  const shapes = beams.map((beam) => shapeOf(beam));
   const isString = (beam: Beam) => (beam.support ?? "stand") === "string";
   // The middles of the beams stand on one line, under the tallest reach above one.
   const middle =
-    margin + Math.max(...s.beams.map((beam, i) => (isString(beam) ? 40 : 0) + shapes[i]!.up));
+    from + Math.max(...beams.map((beam, i) => (isString(beam) ? 40 : 0) + shapes[i]!.up));
   const placed: Placed[] = [];
   let x = margin;
-  s.beams.forEach((beam, i) => {
+  let deep = 0;
+  beams.forEach((beam, i) => {
     const shape = shapes[i]!;
     const below = isString(beam) ? shape.down : standOf(shape) + 10;
     const label = beam.label === undefined ? 0 : labelSize + 10;
-    placed.push({
-      beam,
-      shape,
-      x: x + shape.left,
-      top: middle,
-      width: shape.left + shape.right,
-      height: below + label,
-    });
+    deep = Math.max(deep, below + label);
+    placed.push({ beam, shape, x: x + shape.left, top: middle, from, foot: 0 });
     x += shape.left + shape.right + gap;
   });
   const width = x - gap + margin;
-  const height = middle + Math.max(...placed.map((p) => p.height)) + margin;
-  return { placed, width, height };
+  const foot = middle + deep;
+  return { placed: placed.map((p) => ({ ...p, foot })), width, height: foot + margin };
 }
 
 /**
@@ -678,26 +777,30 @@ function check(scene: Obj, problems: Problems): void {
 export const lever: Kind = {
   kind: "lever",
   members: ["kind", "beams", "facts"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     check(scene, problems);
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as LeverScene;
-    const { placed, width, height } = layout(s);
+    const { placed, width, height } = layout(s, pen.tongue.narrow);
     for (const p of placed) {
       const sub = pen.sub();
       const string = (p.beam.support ?? "stand") === "string";
-      if (string) drawString(sub, p.top - margin - 4);
+      if (string) drawString(sub, p.top - p.from - 4);
       else drawStand(sub, standOf(p.shape));
       drawBeam(sub, p.beam, p.shape, string);
       pen.place(sub, p.x, p.top);
       if (p.beam.label !== undefined)
-        pen.text(p.x, height - margin - labelSize / 2, p.beam.label, { size: labelSize });
+        pen.text(p.x, p.foot - labelSize / 2, pen.tongue.own(p.beam.label), {
+          size: labelSize,
+        });
     }
     return { width, height };
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as LeverScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as LeverScene;
+    return tongue.lang === "ru" ? describeRu(s, tongue) : describe(s);
   },
 };

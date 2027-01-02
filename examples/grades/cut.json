@@ -42,7 +42,7 @@
   {
     "grade": 6,
     "why": "count the parts of a map that border one part",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["colourings"]
   },
   {
     "grade": 5,
@@ -67,32 +67,32 @@
   {
     "grade": 6,
     "why": "ways to cut a square with a hole into four, alike once",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "whether the two steps of a rectangle make a square",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "ways to halve a square along the grid, alike ones once",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "four equal parts, each with a star and a strawberry",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   {
     "grade": 6,
     "why": "show that T pieces cannot cover a six by six square",
-    "skills": ["cutting-ways"]
+    "skills": ["colourings"]
   },
   {
     "grade": 6,
     "why": "two halves of a house are equal only turned over",
-    "skills": ["cutting-ways"]
+    "skills": ["symmetry"]
   },
   { "grade": 1, "why": "ten squares in steps; two equal parts", "skills": ["cutting"] },
   { "grade": 1, "why": "a cake of nine squares, a cherry in three", "skills": ["cutting"] },
@@ -118,5 +118,10 @@
   },
   { "grade": 3, "why": "three corners of four squares, turned to fit", "skills": ["cutting"] },
   { "grade": 3, "why": "a garden for four, one tree in each part", "skills": ["cutting"] },
-  { "grade": 3, "why": "one cut turns a long rug into a square", "skills": ["cutting"] }
+  { "grade": 3, "why": "one cut turns a long rug into a square", "skills": ["cutting"] },
+  {
+    "grade": 6,
+    "why": "a hidden strip of three: the fewest looks that find it",
+    "skills": ["weighings"]
+  }
 ]

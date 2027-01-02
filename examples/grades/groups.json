@@ -86,7 +86,7 @@
   {
     "grade": 6,
     "why": "move sweets between jars to make a ratio two to one",
-    "skills": ["fractions-and-percents"]
+    "skills": ["percents"]
   },
   { "grade": 1, "why": "one fruit and one drink, how many choices", "skills": ["enumeration"] },
   { "grade": 1, "why": "pairs of treats from four, listed in order", "skills": ["enumeration"] },
@@ -318,5 +318,18 @@
     "why": "seven baskets and apples: what one basket surely holds",
     "skills": ["sure-to-get"]
   },
-  { "grade": 6, "why": "an empty basket between two full ones", "skills": ["packing-and-sharing"] }
+  { "grade": 6, "why": "an empty basket between two full ones", "skills": ["enumeration"] },
+  { "grade": 6, "why": "a jar of two colours: two of one colour in a row", "skills": ["chance"] },
+  {
+    "grade": 6,
+    "why": "three digit cards: all their numbers in mirror pairs",
+    "skills": ["count-in-groups"]
+  },
+  {
+    "grade": 6,
+    "why": "alike pears among three baskets, some may stay empty",
+    "skills": ["enumeration"]
+  },
+  { "grade": 6, "why": "two balls of two colours turn into the third", "skills": ["invariants"] },
+  { "grade": 6, "why": "a box of socks: how many for a pair", "skills": ["sure-to-get"] }
 ]

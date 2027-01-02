@@ -332,7 +332,7 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
   const grades = JSON.parse(
     readFileSync(resolve(import.meta.dirname, "../examples/grades/branches.json"), "utf8"),
   ) as { grade: number; why: string }[];
-  assert.equal(scenes.length, 20);
+  assert.equal(scenes.length, 22);
   assert.equal(grades.length, scenes.length);
   for (const [i, scene] of scenes.entries()) {
     const a = drawn(scene);
@@ -521,8 +521,10 @@ test("every example of branches has its words in Russian, in the picture and in 
   const all = examples("branches");
   for (const [i, scene] of all.entries()) {
     const said = render(scene, noto, { lang: "ru", texts });
-    assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
-    assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
+    // The ends of a diagram of letters, both colours drawn in turn.
+    const ends = ["AA", "AB", "BA", "BB"];
+    assert.deepEqual(latin(said.alt, ends), [], `example ${i + 1}`);
+    assert.deepEqual(latin(drawnWords(said.svg).join(" "), ends), [], `example ${i + 1}`);
   }
   const ru = (i: number) => render(all[i], noto, { lang: "ru", texts }).alt;
   assert.match(ru(0), / Под узлом «Мама»: «Мия» \(девочка\) и «Лео» \(мальчик\)\./);

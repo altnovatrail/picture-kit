@@ -291,5 +291,11 @@
       "rests": ["24"]
     }
   },
-  { "kind": "column", "operator": "-", "operands": ["AB", "BA"], "result": "36" }
+  { "kind": "column", "operator": "-", "operands": ["AB", "BA"], "result": "36" },
+  {
+    "kind": "column",
+    "operator": "+",
+    "operands": ["147", "741"],
+    "result": "888"
+  }
 ]

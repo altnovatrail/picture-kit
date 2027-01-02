@@ -5,7 +5,7 @@ import { keeps, type NumberClue } from "../src/solve/clues.ts";
 import { enumerateSolver } from "../src/solve/enumerate.ts";
 import { allWays, checkShare, shareText } from "../src/solve/enumerate-listed.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
-import { enumerated, spent, turns } from "./uses.ts";
+import { enumerated, spent, turns, unasked } from "./uses.ts";
 
 type Obj = Record<string, unknown>;
 type Ask = string | Obj;
@@ -513,6 +513,16 @@ test("the part that the ways counted are of all the ways", () => {
   assert.deepEqual(no({ ask: "how-many-orders", share: 1 }, { things }), [
     "question.share: must be true or false",
   ]);
+  const offered = (...options: string[]) =>
+    unasked(
+      { ask: "how-many-numbers", share: true },
+      any,
+      undefined,
+      options.map((text) => ({ text })),
+    );
+  assert.deepEqual(offered("7/15", "1/2", "14/30"), [
+    "options[2]: 14/30 is the same part as options[0], 7/15",
+  ]);
   // Of number cards told by the first and the last, two of 1 to 7, or any number of 1 to 9.
   const none = () => assert.fail("no number is tried");
   const sets = (numbers: number[], size?: number) =>
@@ -520,7 +530,12 @@ test("the part that the ways counted are of all the ways", () => {
   assert.equal(shareText(12, sets([1, 7], 2)), "4/7");
   assert.equal(sets([1, 9]), 512);
   const problems: string[] = [];
-  checkShare("how-many-chosen", { numbers: [1, 7], size: 2, sum: { parity: "odd" } }, problems);
+  checkShare(
+    "how-many-chosen",
+    { numbers: [1, 7], size: 2, sum: { parity: "odd" } },
+    undefined,
+    problems,
+  );
   assert.deepEqual(problems, []);
 });
 

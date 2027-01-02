@@ -277,7 +277,7 @@ type OwnGivens = {
  * givens.rules, givens.sum or givens.product, or givens.keep and givens.match,
  * a text in lowest terms, "7/15", "0" or "1": from 1 to 30, the numbers that 3
  * or 5 goes into are 7/15 of all. share is refused where none of those givens
- * is there:
+ * is there, and where two options name one part, as 14/30 beside 7/15:
  *
  * - `how-many-pairs`: the ways to take one thing from each of two groups, a
  *   number; it reads the two groups of a scene of groups, each thing once,
@@ -1105,7 +1105,7 @@ function check(
     return problems;
   }
   flagOf(read.q.share, "question.share", problems);
-  if (read.q.share === true) checkShare(ask as ShareAsk, g, problems);
+  if (read.q.share === true) checkShare(ask as ShareAsk, g, offered, problems);
   switch (ask) {
     case "how-many-pairs":
       if (!scene) {

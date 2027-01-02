@@ -29,12 +29,12 @@
   {
     "grade": 6,
     "why": "teeth counts: turns of the small gear per big turn",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["wheels"]
   },
   {
     "grade": 6,
     "why": "three gears: turns compared through their teeth counts",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["wheels"]
   },
   {
     "grade": 4,
@@ -44,7 +44,7 @@
   {
     "grade": 6,
     "why": "gears, a gap and a crossed belt in one machine",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["wheels"]
   },
   { "grade": 1, "why": "four gears in a row, the turn takes turns", "skills": ["alternation"] },
   {

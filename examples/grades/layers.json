@@ -16,18 +16,18 @@
   {
     "grade": 6,
     "why": "strips laid in a lattice: their order",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   { "grade": 4, "why": "six labelled sheets: the whole order", "skills": ["mirror-and-turn"] },
   {
     "grade": 6,
     "why": "seven sheets: the order from the overlaps",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "eight circles: the whole order, step by step",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   { "grade": 4, "why": "eight shapes: which lies at the bottom", "skills": ["mirror-and-turn"] },
   { "grade": 1, "why": "two sheets, which lies on top", "skills": ["mirror-and-turn"] },
@@ -64,52 +64,52 @@
   {
     "grade": 6,
     "why": "seven hexagons in a honeycomb: the order they were laid",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "six sheets: the two whose order cannot be told",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "triangles pointing up and down in a band: their order",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "the red and blue sheets never touch: which came first",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "four arms under a middle square: how many orders are possible",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "eight strips crossing in a grid: the whole order",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "to take out the green sheet: how many to lift first",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "seven sheets, partly ordered: which could never come third",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "eight sheets of five shapes: the whole order",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   {
     "grade": 6,
     "why": "a ring of six discs, each on the next: the third one",
-    "skills": ["folds-strips-and-stacks"]
+    "skills": ["who-knows-what"]
   },
   { "grade": 2, "why": "five sheets dropped one by one: the last on top", "skills": ["layers"] },
   { "grade": 2, "why": "five shapes in a chain: which was put down second", "skills": ["layers"] },

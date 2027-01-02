@@ -43,12 +43,12 @@
   {
     "grade": 6,
     "why": "pentagon with slanted sides, by Pick’s rule or subtraction",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a twelve-cornered star and a hexagon in small triangles",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   { "grade": 1, "why": "two strips of squares, which has more", "skills": ["figure-counting"] },
   {
@@ -105,27 +105,27 @@
   {
     "grade": 6,
     "why": "a hexagon with slanted sides: Pick's rule or the box",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a square and a tilted square band cross: the shared area",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a slanted triangle on triangle paper: its area in small triangles",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   {
     "grade": 6,
     "why": "a tilted square in a six by six band: the fraction",
-    "skills": ["lattice-areas"]
+    "skills": ["area-ratios"]
   },
   {
     "grade": 6,
     "why": "an arrow with slanted sides: its area by cutting it up",
-    "skills": ["lattice-areas"]
+    "skills": ["area"]
   },
   {
     "grade": 2,
@@ -153,6 +153,11 @@
   {
     "grade": 5,
     "why": "squares on a board of pegs, slanting ones too",
+    "skills": ["figure-counting"]
+  },
+  {
+    "grade": 6,
+    "why": "frames on a board of dots: two lines across, two down",
     "skills": ["figure-counting"]
   }
 ]

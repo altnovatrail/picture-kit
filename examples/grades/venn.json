@@ -48,7 +48,7 @@
   {
     "grade": 6,
     "why": "nested sets, a missing count from a class total",
-    "skills": ["liars-and-statements"]
+    "skills": ["count-in-groups"]
   },
   {
     "grade": 3,
@@ -108,32 +108,32 @@
   {
     "grade": 6,
     "why": "numbers 1 to 7, equal circle totals: the greatest total",
-    "skills": ["liars-and-statements"]
+    "skills": ["number-puzzles"]
   },
   {
     "grade": 6,
     "why": "three totals, the middle and none: pupils in exactly two clubs",
-    "skills": ["liars-and-statements"]
+    "skills": ["count-in-groups"]
   },
   {
     "grade": 6,
     "why": "two percentages and the overlap: the number in the class",
-    "skills": ["liars-and-statements"]
+    "skills": ["percents"]
   },
   {
     "grade": 6,
     "why": "divisors of 24 and 36: the greatest one they share",
-    "skills": ["liars-and-statements"]
+    "skills": ["primes-and-factors"]
   },
   {
     "grade": 6,
     "why": "football and chess never meet: from the totals, pupils in none",
-    "skills": ["liars-and-statements"]
+    "skills": ["count-in-groups"]
   },
   {
     "grade": 6,
     "why": "three totals, some parts known: music alone through two steps",
-    "skills": ["liars-and-statements"]
+    "skills": ["count-in-groups"]
   },
   { "grade": 2, "why": "twelve swim, nine run, seventeen in all: both", "skills": ["attributes"] },
   { "grade": 2, "why": "numbers sorted by more than 50 and ends in 5", "skills": ["attributes"] },

@@ -50,7 +50,7 @@
   {
     "grade": 6,
     "why": "keep the shortest roads that still join every village",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 3,
@@ -80,32 +80,32 @@
   {
     "grade": 6,
     "why": "clear every road and come back, which roads twice",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "add roads so each of five villages has three roads",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "every house from the post, ending anywhere, the shortest walk",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "the cheapest trip to Far with at most one change",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["where-to-start"]
   },
   {
     "grade": 6,
     "why": "one pupil per village, where the school makes the least walking",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["paths"]
   },
   {
     "grade": 6,
     "why": "count the one-way routes, two diagonal shortcuts change the sums",
-    "skills": ["networks-doors-and-guards"]
+    "skills": ["where-to-start"]
   },
   { "grade": 2, "why": "two ways to the tent: the shorter sum of roads", "skills": ["lengths"] },
   { "grade": 2, "why": "a missing road from the length of the whole way", "skills": ["lengths"] }

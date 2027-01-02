@@ -4,47 +4,47 @@
   {
     "grade": 6,
     "why": "five lanes, seven rungs: who gets which toy",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "which colour comes out at the question mark",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "six lanes, ten rungs: letters to numbers",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "add one rung so each animal gets its food",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "compare and swap numbers through a sorting network",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "seven animals, twelve rungs: track each one carefully",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "five numbers through bars over distant lanes",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "eight lanes, eighteen rungs: undo the ladder backwards",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 6,
     "why": "six numbers through alternating rounds of comparators",
-    "skills": ["machines-and-flowcharts"]
+    "skills": ["invariants"]
   },
   {
     "grade": 1,

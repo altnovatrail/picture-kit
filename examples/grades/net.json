@@ -30,7 +30,7 @@
   {
     "grade": 6,
     "why": "three nets, which gives matching colours on opposite faces",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 4,
@@ -55,12 +55,12 @@
   {
     "grade": 6,
     "why": "a die net: which die folds from it, read the turn",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "three faces at a corner, the largest sum they make",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 3,
@@ -100,27 +100,32 @@
   {
     "grade": 6,
     "why": "a second net of the same die: place the hidden pips",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "three standard dice nets: which die is the mirror one",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "a three-and-three net, equal opposite sums give the question mark",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 6,
     "why": "numbered faces: the least sum of three at a corner",
-    "skills": ["dice-and-handedness"]
+    "skills": ["views"]
   },
   {
     "grade": 3,
     "why": "three shapes of six squares: which one folds into a cube",
     "skills": ["nets"]
   },
-  { "grade": 3, "why": "a net of pictures: what stands opposite the star", "skills": ["nets"] }
+  { "grade": 3, "why": "a net of pictures: what stands opposite the star", "skills": ["nets"] },
+  {
+    "grade": 6,
+    "why": "the corner products of a cube make one product",
+    "skills": ["into-a-product"]
+  }
 ]
