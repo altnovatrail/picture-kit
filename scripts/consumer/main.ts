@@ -2,11 +2,21 @@
 // it: never built, and never checked by the repository's own programs. The consumer has the types
 // of neither Node nor the DOM, so what it reads it exports rather than prints.
 import {
+  type AmountFact,
+  type AmountsGivens,
+  type AmountsQuestion,
   type Answer,
+  type AskedThrough,
   type BagsGivens,
   type BagsQuestion,
   type BalanceScene,
+  type BestChosenGivens,
+  type BestChosenQuestion,
+  type BestOfPlacesGivens,
+  type BestOfPlacesQuestion,
   type Bought,
+  type ByAnswersGivens,
+  type ByAnswersQuestion,
   balanceSolver,
   type CalendarGivens,
   type CalendarQuestion,
@@ -72,12 +82,22 @@ import {
   gearsSolver,
   gridSolver,
   groupsSolver,
+  type HiddenClue,
+  type HowManyRowsGivens,
+  type HowManyRowsQuestion,
+  type HowManySharesGivens,
+  type HowManySharesQuestion,
   isLang,
   type KindFact,
   type KindRef,
   kinds,
+  type LaidPiece,
   type Lang,
   type LayersGivens,
+  type LongBlock,
+  type LongDigitsGivens,
+  type LongDigitsQuestion,
+  type LongTerm,
   languages,
   layersSolver,
   type MagicGivens,
@@ -114,8 +134,12 @@ import {
   type PiecesScene,
   type PigeonholeGivens,
   type PigeonholeQuestion,
+  type PlaceSignsGivens,
+  type PlaceSignsQuestion,
   type PlainOrderClue,
   type Proof,
+  type PutAsideGivens,
+  type PutAsideQuestion,
   type PyramidGivens,
   type PyramidQuestion,
   type PyramidScene,
@@ -126,11 +150,13 @@ import {
   provesKey,
   pyramidSolver,
   type Rendered,
+  type RowKind,
   render,
   type SameRestGivens,
   type SameRestQuestion,
   type Say,
   SceneError,
+  type SetClue,
   type ShapeName,
   type ShapesQuestion,
   type ShapesScene,
@@ -151,12 +177,17 @@ import {
   type Task,
   type Thing,
   type TilesScene,
+  type TwoNumbersGivens,
+  type TwoNumbersQuestion,
+  type TwoNumbersTerm,
   targetSolver,
   trains,
   unitOf,
   unread,
   type Value,
   type Wanted,
+  type WaysToLayGivens,
+  type WaysToLayQuestion,
   type WorkedClue,
   wordOf,
 } from "@altnovatrail/picture-kit";
@@ -510,6 +541,71 @@ export const part715: Proof = enumerateSolver.solve(
   { ask: "how-many-numbers", share: true },
   { from: 1, to: 30, keep: [threes, fives], match: "any" },
 );
+const cardRow = {
+  kind: "line" as const,
+  style: "row" as const,
+  things: ["2", "3", "6"].map((card) => ({ card })),
+};
+const twoHeaps: PutAsideGivens = { heaps: [1, 1], does: "product", aside: 0 };
+const firstHeap: PutAsideQuestion = { ask: "put-aside", want: "first" };
+export const heap6: Proof = enumerateSolver.solve(cardRow, firstHeap, twoHeaps);
+const shipNumbers: BestOfPlacesGivens = {
+  digits: [2, 5, 7],
+  numbers: [
+    [1, 2],
+    [2, 3],
+  ],
+};
+const shipPlace: BestOfPlacesQuestion = { ask: "best-of-places", which: "most", at: 2 };
+export const middle5: Proof = enumerateSolver.solve(undefined, shipPlace, shipNumbers);
+const xAndY: TwoNumbersTerm = { times: 1, x: 1, y: 1 };
+const xOverY: TwoNumbersGivens = { terms: [xAndY], total: 6, order: "x-larger" };
+const leastSum: TwoNumbersQuestion = { ask: "two-numbers", want: "sum", which: "least" };
+export const least5: Proof = enumerateSolver.solve(undefined, leastSum, xOverY);
+const nines: LongBlock = { write: "9", times: 30 };
+const ninesBy46: LongTerm = [[nines], 46];
+const longProduct: LongDigitsGivens = { terms: [ninesBy46] };
+const nineOf: LongDigitsQuestion = { ask: "long-digits", want: "count", digit: 9 };
+export const nines28: Proof = enumerateSolver.solve(undefined, nineOf, longProduct);
+const paid150: AmountFact = { times: [13, 9], is: 150 };
+const shopFacts: AmountsGivens = { names: ["pens", "pads"], facts: [paid150] };
+const pensBought: AmountsQuestion = { ask: "amounts", want: ["pens"] };
+export const pens6: Proof = enumerateSolver.solve(undefined, pensBought, shopFacts);
+const placedSigns: PlaceSignsGivens = { upto: 6, total: 11, minuses: 1 };
+const taken5: PlaceSignsQuestion = { ask: "place-signs", want: "taken" };
+export const minused5: Proof = enumerateSolver.solve(undefined, taken5, placedSigns);
+const fewCards: BestChosenGivens = { numbers: [-7, -4, 2, 3], size: 2 };
+const mostProduct: BestChosenQuestion = { ask: "best-chosen", which: "most", does: "product" };
+export const chosen28: Proof = enumerateSolver.solve(undefined, mostProduct, fewCards);
+const oddSum: SetClue = { parity: "odd" };
+const handful: EnumerateToldGivens = { numbers: [1, 11], sum: oddSum };
+export const sets80: Proof = enumerateSolver.solve(
+  undefined,
+  { ask: "how-many-chosen" },
+  { ...handful, size: 3 },
+);
+const large5: HiddenClue = { "more-than": 4 };
+const askedLarge: AskedThrough = { by: ["Ida", "Jon"], keep: large5 };
+const saidNo: ByAnswersGivens = {
+  from: 1,
+  to: 5,
+  people: ["Ida", "Jon"],
+  liars: 1,
+  answers: [{ ...askedLarge, said: "no" }],
+};
+const hiddenAsked: ByAnswersQuestion = { ask: "by-answers" };
+export const hidden5: Proof = enumerateSolver.solve(undefined, hiddenAsked, saidNo);
+const songs: RowKind = { count: 4, different: true, apart: 1 };
+const concert: HowManyRowsGivens = { kinds: [songs, { count: 5 }] };
+const inRows: HowManyRowsQuestion = { ask: "how-many-rows" };
+export const rows360: Proof = enumerateSolver.solve(undefined, inRows, concert);
+const starsAmong: HowManySharesGivens = { things: 8, among: 3 };
+const shareOut: HowManySharesQuestion = { ask: "how-many-shares" };
+export const shares45: Proof = enumerateSolver.solve(undefined, shareOut, starsAmong);
+const slab: LaidPiece = { length: 1, kinds: 2 };
+const garden: WaysToLayGivens = { length: 6, pieces: [slab, { length: 2 }] };
+const layAsked: WaysToLayQuestion = { ask: "ways-to-lay" };
+export const lays169: Proof = enumerateSolver.solve(undefined, layAsked, garden);
 const jar: GroupsScene = {
   kind: "groups",
   groups: [{ holder: "jar", items: [{ thing: { ball: "red" }, count: 3 }] }],

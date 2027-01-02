@@ -178,7 +178,10 @@ export function checkShare(ask: ShareAsk, g: object, problems: Problems): void {
 /** allWays counts the ways of a question without the givens that leave some out. */
 export function allWays(ask: ShareAsk, g: EnumerateGivens, tried: () => Tried): number {
   if (ask === "how-many-numbers") return countOf({ tried: tried(), clues: [], match: "all" });
-  if (ask === "how-many-orders") return chosen(g.things!.length, g.things!.length, true);
+  if (ask === "how-many-orders") {
+    const { length } = g.things as string[];
+    return chosen(length, length, true);
+  }
   // Number cards, from the first to the last; with no size every set of them, none among them.
   const [first, last] = g.numbers as [number, number];
   const cards = last - first + 1;

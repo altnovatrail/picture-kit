@@ -1,4 +1,6 @@
+import type { GridScene } from "../kinds/grid.ts";
 import { type GroupsScene, isEmpty } from "../kinds/groups.ts";
+import type { LineScene } from "../kinds/line.ts";
 import type { MapScene } from "../kinds/map.ts";
 import {
   int,
@@ -27,6 +29,14 @@ import {
   type Tried,
   widest,
 } from "./clues.ts";
+import { type AmountsGivens, type AmountsQuestion, amounts } from "./enumerate-amounts.ts";
+import {
+  type ByAnswersGivens,
+  type ByAnswersQuestion,
+  byAnswers,
+  cellFacts,
+} from "./enumerate-answers.ts";
+import { type PutAsideGivens, type PutAsideQuestion, putAside } from "./enumerate-aside.ts";
 import {
   checkParts,
   checkTerms,
@@ -39,9 +49,17 @@ import {
   lastDigit,
   lastOfTerms,
   solveTold,
+  type ToldGivens,
   toldMembers,
   toldTakes,
 } from "./enumerate-asks.ts";
+import {
+  type BestChosenGivens,
+  type BestChosenQuestion,
+  bestChosen,
+  checkSets,
+  setsKept,
+} from "./enumerate-chosen.ts";
 import {
   checkDivisorCount,
   type DivisorCountGivens,
@@ -65,12 +83,33 @@ import {
   shareText,
   solveListed,
 } from "./enumerate-listed.ts";
+import { type LongDigitsGivens, type LongDigitsQuestion, longDigits } from "./enumerate-long.ts";
+import {
+  type BestOfPlacesGivens,
+  type BestOfPlacesQuestion,
+  bestOfPlaces,
+} from "./enumerate-places.ts";
 import {
   checkSameRest,
   type SameRestGivens,
   type SameRestQuestion,
   solveSameRest,
 } from "./enumerate-rest.ts";
+import {
+  type HowManyRowsGivens,
+  type HowManyRowsQuestion,
+  type HowManySharesGivens,
+  type HowManySharesQuestion,
+  howManyRows,
+  howManyShares,
+  type WaysToLayGivens,
+  type WaysToLayQuestion,
+  waysToLay,
+} from "./enumerate-rows.ts";
+import type { AskedScene, Asking } from "./enumerate-scenes.ts";
+import { type PlaceSignsGivens, type PlaceSignsQuestion, placeSigns } from "./enumerate-signs.ts";
+import { type TwoNumbersGivens, type TwoNumbersQuestion, twoNumbers } from "./enumerate-two.ts";
+import { lineFacts } from "./gaps.ts";
 import { permutations } from "./order.ts";
 import {
   letters,
@@ -82,7 +121,7 @@ import {
   solved,
   unsolved,
 } from "./proof.ts";
-import { askOf, flagOf, sceneless } from "./question.ts";
+import { askOf, flagOf, groupsFacts, sceneless } from "./question.ts";
 import { sumOf } from "./sum-text.ts";
 
 /**
@@ -95,16 +134,41 @@ export type ShelfRule =
   | { who: string; is: "next-to" | "not-next-to" | "left-of" | "right-of"; of: string };
 
 /** The givens that the files of the questions tell themselves. */
-type GivensOfFiles = EnumerateToldGivens &
-  EnumerateListedGivens &
-  Omit<SameRestGivens, "from" | "to"> &
-  DivisorCountGivens;
+type GivensOfFiles =
+  | EnumerateToldGivens
+  | EnumerateListedGivens
+  | SameRestGivens
+  | DivisorCountGivens
+  | BestOfPlacesGivens
+  | PutAsideGivens
+  | TwoNumbersGivens
+  | LongDigitsGivens
+  | AmountsGivens
+  | PlaceSignsGivens
+  | BestChosenGivens
+  | ByAnswersGivens
+  | HowManyRowsGivens
+  | HowManySharesGivens
+  | WaysToLayGivens;
+
+/** AnyOf holds every member of some types, each left out or as any one of them has it. */
+type AnyOf<T> = {
+  [K in T extends unknown ? keyof T : never]?: T extends unknown
+    ? K extends keyof T
+      ? Exclude<T[K], undefined>
+      : never
+    : never;
+};
 
 /**
  * The givens of enumerate, each question's own; those of the questions of EnumerateToldQuestion
  * are told at EnumerateToldGivens, those of `number-at` and `sum-of-numbers` at
- * EnumerateListedGivens, of `same-rest` at SameRestGivens and of `divisor-count` at
- * DivisorCountGivens:
+ * EnumerateListedGivens, of `same-rest` at SameRestGivens, of `divisor-count` at
+ * DivisorCountGivens, of `best-of-places` at BestOfPlacesGivens, of `put-aside` at PutAsideGivens,
+ * of `two-numbers` at TwoNumbersGivens, of `long-digits` at LongDigitsGivens, of `amounts` at
+ * AmountsGivens, of `place-signs` at PlaceSignsGivens, of `best-chosen` at BestChosenGivens, of
+ * `by-answers` at ByAnswersGivens, of `how-many-rows` at HowManyRowsGivens, of `how-many-shares` at
+ * HowManySharesGivens and of `ways-to-lay` at WaysToLayGivens:
  *
  * - `how-many-pairs`: counts, the number in each of two groups, 1 to 100, when
  *   the statement tells them and there is no scene; none when the groups are drawn.
@@ -121,7 +185,9 @@ type GivensOfFiles = EnumerateToldGivens &
  *   them are chosen, 1 to count, and ordered, true when the order they are
  *   chosen in tells two ways apart; or parts alone, in their place: two or
  *   three groups to choose from, each its count and size, as
- *   `[{"count": 6, "size": 2}, {"count": 4, "size": 1}]`.
+ *   `[{"count": 6, "size": 2}, {"count": 4, "size": 1}]`; or numbers, size and one
+ *   of sum and product, sets of number cards by what these keep, told at
+ *   EnumerateToldGivens.
  * - `how-many-picks`: counts, the number in each of two to six groups, 1 to
  *   100, when there is no scene; never, with a scene, one to three pairs of
  *   things of two different groups that no way takes together.
@@ -154,7 +220,10 @@ type GivensOfFiles = EnumerateToldGivens &
  * - `ways-to-pay`: coins, the two to four different values of the coins, and
  *   amount, what they pay, each 1 to 10 000.
  */
-export type EnumerateGivens = GivensOfFiles & {
+export type EnumerateGivens = AnyOf<GivensOfFiles | OwnGivens>;
+
+/** The givens of the questions that this file answers itself. */
+type OwnGivens = {
   counts?: number[];
   never?: [Thing, Thing][];
   from?: string | number;
@@ -185,7 +254,11 @@ export type EnumerateGivens = GivensOfFiles & {
  * way, or by a count that comes to the same; those of EnumerateToldQuestion
  * read the statement alone and are told there; `number-at` and
  * `sum-of-numbers` are told at EnumerateListedQuestion, `same-rest` at
- * SameRestQuestion and `divisor-count` at DivisorCountQuestion. With share, `how-many-orders`, `how-many-chosen` and `how-many-numbers` answer
+ * SameRestQuestion and `divisor-count` at DivisorCountQuestion, and each question that stands in a
+ * file of its own at its own type: BestOfPlacesQuestion, PutAsideQuestion, TwoNumbersQuestion,
+ * LongDigitsQuestion, AmountsQuestion, PlaceSignsQuestion, BestChosenQuestion, ByAnswersQuestion,
+ * HowManyRowsQuestion, HowManySharesQuestion and WaysToLayQuestion. With share, `how-many-orders`,
+ * `how-many-chosen` and `how-many-numbers` answer
  * the part that the ways counted are of all the ways there are without
  * givens.rules, givens.sum or givens.product, or givens.keep and givens.match,
  * a text in lowest terms, "7/15", "0" or "1": from 1 to 30, the numbers that 3
@@ -213,8 +286,11 @@ export type EnumerateGivens = GivensOfFiles & {
  *   rules, that keep every rule, a number; it reads no scene.
  * - `how-many-chosen`: the ways to choose givens.size of givens.count, a number:
  *   3 of 10 in 120 ways, or with ordered 720; with givens.parts the ways to
- *   choose from every part, multiplied: 2 of 6 and 1 of 4 in 60. It reads no
- *   scene and refuses more than 1 000 000 ways.
+ *   choose from every part, multiplied: 2 of 6 and 1 of 4 in 60; with
+ *   givens.numbers the sets of those cards, the order not counted, whose sum or
+ *   product keeps givens.sum or givens.product: 3 of the cards 1 to 11 with an
+ *   odd sum in 80. It reads no scene and refuses more than 1 000 000 ways, or
+ *   sets to try, and a clue that every set keeps.
  * - `how-many-picks`: the ways to take one thing from each of two to six
  *   groups, two to four of them drawn, a hat, a scarf and a bag, a number; it reads every group of a
  *   scene of groups, each thing once, or givens.counts with no scene. With
@@ -307,7 +383,48 @@ export type EnumerateQuestion =
   | EnumerateToldQuestion
   | EnumerateListedQuestion
   | SameRestQuestion
-  | DivisorCountQuestion;
+  | DivisorCountQuestion
+  | OwnFileQuestion;
+
+/** The questions that stand in files of their own, each told whole there. */
+type OwnFileQuestion =
+  | BestOfPlacesQuestion
+  | PutAsideQuestion
+  | TwoNumbersQuestion
+  | LongDigitsQuestion
+  | AmountsQuestion
+  | PlaceSignsQuestion
+  | BestChosenQuestion
+  | ByAnswersQuestion
+  | HowManyRowsQuestion
+  | HowManySharesQuestion
+  | WaysToLayQuestion;
+type FileAsk = OwnFileQuestion["ask"];
+
+const files: Record<FileAsk, Asking<never, never>> = {
+  "best-of-places": bestOfPlaces,
+  "put-aside": putAside,
+  "two-numbers": twoNumbers,
+  "long-digits": longDigits,
+  amounts,
+  "place-signs": placeSigns,
+  "best-chosen": bestChosen,
+  "by-answers": byAnswers,
+  "how-many-rows": howManyRows,
+  "how-many-shares": howManyShares,
+  "ways-to-lay": waysToLay,
+};
+
+/** ofFiles gathers one member of every question that stands in a file of its own. */
+const ofFiles = <T>(member: (asking: Asking<never, never>) => T) =>
+  Object.fromEntries(Object.entries(files).map(([ask, asking]) => [ask, member(asking)])) as Record<
+    FileAsk,
+    T
+  >;
+
+/** inFile tells whether a question stands in a file of its own. */
+const inFile = (question: { ask: string }): question is OwnFileQuestion =>
+  Object.hasOwn(files, question.ask);
 
 const members = {
   "how-many-pairs": [],
@@ -332,6 +449,7 @@ const members = {
   ...listedMembers,
   "same-rest": ["want"],
   "divisor-count": ["of"],
+  ...ofFiles((asking) => asking.members),
 } as const;
 
 /** The givens each question takes. */
@@ -342,7 +460,7 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "group-from-pairs": ["pairs", "eachWay"],
   "which-is-missing": ["kinds"],
   "how-many-orders": ["things", "rules"],
-  "how-many-chosen": ["count", "size", "ordered", "parts"],
+  "how-many-chosen": ["count", "size", "ordered", "parts", "numbers", "sum", "product"],
   "how-many-picks": ["counts", "never"],
   "how-many-numbers": ["digits", "places", "repeat", "from", "to", "keep", "match"],
   "largest-number": ["places", "from", "to", "keep"],
@@ -358,9 +476,10 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   ...listedTakes,
   "same-rest": ["numbers", "from", "to", "least", "times"],
   "divisor-count": ["terms"],
+  ...ofFiles((asking) => asking.takes),
 };
 
-/** The scene each question reads: groups or a map, or none. */
+/** The scene each question reads, of one kind or of either of two, or none. */
 const reading: Partial<Record<EnumerateQuestion["ask"], string | undefined>> = {
   "how-many-pairs": "groups",
   "how-many-routes": "map",
@@ -381,6 +500,7 @@ const reading: Partial<Record<EnumerateQuestion["ask"], string | undefined>> = {
   "last-digit": undefined,
   "times-written": undefined,
   "ways-to-pay": undefined,
+  ...ofFiles((asking) => asking.reads?.join(" or ")),
 };
 
 /** The most ways how-many-picks lists of groups drawn, before the pairs that never go together, and the most it counts. */
@@ -404,7 +524,7 @@ const orderMost = 7;
 const counting = ["", "one", "two", "three", "four", "five", "six"] as const;
 const freeOrderMost = 10;
 const shelfRules = ["at", "not-at", "next-to", "not-next-to", "left-of", "right-of"] as const;
-type Scene = GroupsScene | MapScene;
+type Scene = GroupsScene | MapScene | LineScene | GridScene;
 
 const sameSet = (a: readonly Thing[], b: readonly Thing[]) =>
   a.length === b.length &&
@@ -741,6 +861,10 @@ function patternDigits(number: string, clues: readonly NumberClue[]): number[] {
 }
 
 function checkChosen(g: Obj, problems: Problems): void {
+  if (g.numbers !== undefined || g.sum !== undefined || g.product !== undefined) {
+    checkSets(g, problems);
+    return;
+  }
   if (g.parts !== undefined) {
     checkParts(g, problems);
     return;
@@ -951,12 +1075,16 @@ function check(
   const g: Obj = givens ?? {};
   only(g, takes[ask], "givens", problems, `the givens of ${ask}`);
   const wants = reading[ask];
-  if (scene && scene.kind !== wants)
+  if (scene && !wants?.split(" or ").includes(scene.kind))
     problems.push(
       `scene.kind: ${ask} reads ${wants ? `a scene of ${wants}` : "no scene; the statement tells it all"}`,
     );
   if (problems.length > 0) return problems;
   if (isTold(read)) checkTold(read, g, problems);
+  if (inFile(read)) {
+    files[read.ask].check(read.q, g, scene as AskedScene | undefined, problems, offered);
+    return problems;
+  }
   flagOf(read.q.share, "question.share", problems);
   if (read.q.share === true) checkShare(ask as ShareAsk, g, problems);
   switch (ask) {
@@ -1124,7 +1252,13 @@ function solve(
   offered?: Offered,
 ): Proof {
   const g = givens ?? {};
-  if (isTold(question)) return solveTold(question, g);
+  if (isTold(question)) return solveTold(question, g as ToldGivens);
+  if (inFile(question))
+    return files[question.ask].solve(
+      question as never,
+      g as never,
+      scene as AskedScene | undefined,
+    );
   if (isListed(question)) {
     const cards = scene as GroupsScene | undefined;
     return solveListed(question, g.at, countedOf(cards, g), cards ? itemReads(cards) : []);
@@ -1134,7 +1268,7 @@ function solve(
     case "same-rest":
       return solveSameRest(question, g as SameRestGivens);
     case "divisor-count":
-      return solveDivisorCount(question, g);
+      return solveDivisorCount(question, g as DivisorCountGivens);
     case "how-many-pairs": {
       if (!scene) return solved({ number: g.counts![0]! * g.counts![1]! }, []);
       const groups = (scene as GroupsScene).groups;
@@ -1172,18 +1306,21 @@ function solve(
       if (digits.length === 0) return unsolved("no digit makes the number keep every clue", []);
       return several(digits, `${digits.length} digits fit`, []);
     }
-    case "how-many-chosen":
+    case "how-many-chosen": {
+      if (g.numbers) return solved({ number: setsKept(g as Parameters<typeof setsKept>[0]) }, []);
+      const number = g.parts ? chosenOfAll(g.parts) : chosen(g.count!, g.size!, !!g.ordered);
+      return solved({ number }, []);
+    }
+    case "last-digit":
       return solved(
-        { number: g.parts ? chosenOfAll(g.parts) : chosen(g.count!, g.size!, g.ordered === true) },
+        { number: g.terms ? lastOfTerms(g as ToldGivens) : lastDigit(g.factor!, g.count!) },
         [],
       );
-    case "last-digit":
-      return solved({ number: g.terms ? lastOfTerms(g) : lastDigit(g.factor!, g.count!) }, []);
     case "which-is-missing": {
       if (!scene) return noScene;
       const groups = scene as GroupsScene;
       const shown = groups.groups.map((gr) => gr.items.map((item) => item.thing));
-      const missing = waysOf(g.kinds!).filter((w) => !shown.some((s) => sameSet(s, w)));
+      const missing = waysOf(g.kinds as Thing[][]).filter((w) => !shown.some((s) => sameSet(s, w)));
       const reads = itemReads(groups);
       const hits = ((offered?.choices ?? []) as GroupsScene[]).flatMap((o, i) =>
         missing.some((w) => sameSet(w, wayOf(o))) ? [{ letter: letters[i]! }] : [],
@@ -1201,7 +1338,10 @@ function solve(
     case "how-many-picks": {
       if (!scene) return solved({ number: g.counts!.reduce((a, b) => a * b, 1) }, []);
       const things = (scene as GroupsScene).groups.map((gr) => gr.items.map((i) => i.thing));
-      return solved({ number: allowed(things, g.never ?? []) }, itemReads(scene as GroupsScene));
+      return solved(
+        { number: allowed(things, (g.never ?? []) as [Thing, Thing][]) },
+        itemReads(scene as GroupsScene),
+      );
     }
     case "how-many-numbers": {
       const cards = scene as GroupsScene | undefined;
@@ -1224,9 +1364,10 @@ function solve(
     case "ways-to-pay":
       return solved({ number: waysToPay(g.coins!, g.amount!) }, []);
     case "how-many-orders": {
-      if (!g.rules) return solved({ number: chosen(g.things!.length, g.things!.length, true) }, []);
+      const things = g.things as string[];
+      if (!g.rules) return solved({ number: chosen(things.length, things.length, true) }, []);
       let ways = 0;
-      for (const order of permutations(g.things!))
+      for (const order of permutations(things))
         if (g.rules.every((r) => keepsRule(order, r))) ways++;
       return solved({ number: ways }, []);
     }
@@ -1247,11 +1388,13 @@ function placeReads(map: MapScene): string[] {
 }
 
 /**
- * The facts of a scene of groups are its items; of a map, its places' names
- * and looks, its roads and its highlighted way.
+ * The facts of a scene of groups are its items and its empty holders; of a map, its places' names
+ * and looks, its roads and its highlighted way; of a line, all it shows; of a grid, its cells.
  */
 function facts(scene: Scene): string[] {
-  if (scene.kind === "groups") return itemReads(scene);
+  if (scene.kind === "groups") return groupsFacts(scene);
+  if (scene.kind === "line") return lineFacts(scene);
+  if (scene.kind === "grid") return cellFacts(scene);
   return [
     ...placeReads(scene),
     ...scene.roads.map((_, i) => `roads[${i}]`),
@@ -1270,7 +1413,7 @@ function facts(scene: Scene): string[] {
  */
 export const enumerateSolver: Solver<Scene, EnumerateQuestion, EnumerateGivens> = {
   name: "enumerate",
-  kinds: ["groups", "map"],
+  kinds: ["groups", "map", "line", "grid"],
   questions: Object.keys(members),
   check,
   facts,

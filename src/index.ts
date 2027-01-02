@@ -76,10 +76,42 @@ export {
   enumerateSolver,
   type ShelfRule,
 } from "./solve/enumerate.ts";
+export type { AmountFact, AmountsGivens, AmountsQuestion } from "./solve/enumerate-amounts.ts";
+export type {
+  AskedThrough,
+  ByAnswersGivens,
+  ByAnswersQuestion,
+  HiddenClue,
+} from "./solve/enumerate-answers.ts";
+export type { PutAsideGivens, PutAsideQuestion } from "./solve/enumerate-aside.ts";
 export type { EnumerateToldGivens, EnumerateToldQuestion } from "./solve/enumerate-asks.ts";
+export type { BestChosenGivens, BestChosenQuestion, SetClue } from "./solve/enumerate-chosen.ts";
 export type { DivisorCountGivens, DivisorCountQuestion } from "./solve/enumerate-divisors.ts";
 export type { EnumerateListedGivens, EnumerateListedQuestion } from "./solve/enumerate-listed.ts";
+export type {
+  LongBlock,
+  LongDigitsGivens,
+  LongDigitsQuestion,
+  LongTerm,
+} from "./solve/enumerate-long.ts";
+export type { BestOfPlacesGivens, BestOfPlacesQuestion } from "./solve/enumerate-places.ts";
 export type { SameRestGivens, SameRestQuestion } from "./solve/enumerate-rest.ts";
+export type {
+  HowManyRowsGivens,
+  HowManyRowsQuestion,
+  HowManySharesGivens,
+  HowManySharesQuestion,
+  LaidPiece,
+  RowKind,
+  WaysToLayGivens,
+  WaysToLayQuestion,
+} from "./solve/enumerate-rows.ts";
+export type { PlaceSignsGivens, PlaceSignsQuestion } from "./solve/enumerate-signs.ts";
+export type {
+  TwoNumbersGivens,
+  TwoNumbersQuestion,
+  TwoNumbersTerm,
+} from "./solve/enumerate-two.ts";
 export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
 export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
 export {

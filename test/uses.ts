@@ -1,9 +1,11 @@
 // A test file that another one imported would run its own tests a second time in that file's
 // process, so what the tests share lives here.
 
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Task, turned } from "../src/solve/index.ts";
+import { SceneError } from "../src/render.ts";
+import { prove, type Task, turned } from "../src/solve/index.ts";
 
 /** uses counts how many times a picture places an emoji. */
 export function uses(svg: string, code: string): number {
@@ -364,3 +366,38 @@ export function latin(text: string, expected: readonly string[] = []): string[] 
 export function drawnWords(svg: string): string[] {
   return [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]!);
 }
+
+/** enumerated is what the solver enumerate answers, bare — a number, a text, a truth or a thing —, or why it does not. */
+export function enumerated(question: object, givens: object, scene?: unknown): unknown {
+  const proof = prove("enumerate", scene, question, givens);
+  return proof.proved ? Object.values(proof.answer)[0] : proof.why;
+}
+
+/** candidates are what the solver enumerate could not tell apart, bare. */
+export function candidates(question: object, givens: object, scene?: unknown): unknown[] {
+  const proof = prove("enumerate", scene, question, givens);
+  return proof.proved ? assert.fail("proved") : proof.candidates.map((c) => Object.values(c)[0]);
+}
+
+/** unasked are the problems with which the solver enumerate refuses a question. */
+export function unasked(
+  question: object,
+  givens: object,
+  scene?: unknown,
+  options: readonly unknown[] = [],
+): string[] {
+  try {
+    prove("enumerate", scene, question, givens, { options });
+  } catch (error) {
+    assert.ok(error instanceof SceneError, String(error));
+    return [...error.problems];
+  }
+  return assert.fail("the question was not refused");
+}
+
+/** rowOf is a scene of things in a row, number cards where they are texts. */
+export const rowOf = (...things: (string | object)[]): object => ({
+  kind: "line",
+  style: "row",
+  things: things.map((t) => (typeof t === "string" ? { card: t } : t)),
+});

@@ -229,11 +229,15 @@ test("factors-of refuses what tells too little, and what it is told already", ()
   no(factors("sum"), { count: 2, product: 12, sum: 8 }, [
     "question.want: givens.sum tells the sum; ask for something else",
   ]);
-  no(factors("product"), { count: 6, product: 1, sum: 10_001 }, [
+  no(factors("product"), { count: 7, product: 0, sum: 10_001 }, [
     "question.want: givens.product tells the product; ask for something else",
-    "givens.count: must be from 2 to 5",
-    "givens.product: must be from 2 to 10000",
+    "givens.count: must be from 2 to 6",
+    "givens.product: must not be 0; a number that is 0 tells nothing of the others",
+    "givens.sum: must be from -10000 to 10000",
+  ]);
+  no(factors("smallest"), { count: 2, sum: 1, prime: true, from: 0 }, [
     "givens.sum: must be from 2 to 10000",
+    "givens.from: must be from 1 to 10000",
   ]);
   const row = { count: 2, product: 12, "in-a-row": true };
   no(factors("ways"), { ...row, different: true, prime: true }, [
@@ -245,7 +249,7 @@ test("factors-of refuses what tells too little, and what it is told already", ()
     "givens.prime: must be true or false",
   ]);
   no("factors-of", { count: 2, product: 12 }, [
-    "question.want: must be one of smallest, largest, sum, product, ways",
+    "question.want: must be one of smallest, largest, sum, product, ways, can",
   ]);
 });
 
