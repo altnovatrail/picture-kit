@@ -333,3 +333,13 @@ test("from-faces refuses faces that make no whole count or no closed solid", () 
     ],
   );
 });
+
+test("from-faces refuses one sort of faces told as two", () => {
+  const faces = [
+    { sides: 3, count: 4 },
+    { sides: 3, count: 4 },
+  ];
+  assert.deepEqual(refused(undefined, { ask: "from-faces", want: "edges" }, undefined, { faces }), [
+    "givens.faces[1].sides: faces[0] are of as many sides; tell one sort once",
+  ]);
+});

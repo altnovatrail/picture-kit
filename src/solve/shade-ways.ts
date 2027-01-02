@@ -93,6 +93,16 @@ export function pointAt(
 const keyOf = (d: number, pts: readonly Pt[]) =>
   pts.map((p) => `${fNumber(d, p.x)},${fNumber(d, p.y)}`).join(" ");
 
+/** lineKey is one text for a way of pieces, whichever names its points have and whichever end it is told from. */
+export const lineKey = (d: number, pieces: readonly Piece[]): string =>
+  pieces
+    .map(({ from, to, arc }) => {
+      const ends = [keyOf(d, [from]), keyOf(d, [to])].sort().join(" ");
+      return arc ? `${ends} round ${keyOf(d, [arc.o])} by ${Math.abs(arc.degrees)}` : ends;
+    })
+    .sort()
+    .join("; ");
+
 /** pathLength measures a way given in the question as a region's path is, closed or not. */
 export function pathLength(
   fig: Figure,
@@ -109,7 +119,7 @@ export function pathLength(
     );
     return undefined;
   }
-  return { of: "length", terms, key: `path ${JSON.stringify(value)}`, at: path };
+  return { of: "length", terms, key: `line ${lineKey(fig.d, way.pieces)}`, at: path };
 }
 
 // --- shapes of straight sides -----------------------------------------------------------------

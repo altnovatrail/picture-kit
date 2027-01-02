@@ -914,3 +914,51 @@ test("swept: a shape's own area and a part of a ring, as counted circle by circl
   // A second piece may be so small that the rule is wrong by next to nothing.
   assert.ok(close < wrong / 6, `${close} of ${wrong} refused where the rule nearly holds`);
 });
+
+test("a fact told twice, and a length that the picture or the statement already tells, are refused", () => {
+  const two = {
+    kind: "shade",
+    frame: { square: 8 },
+    regions: [{ path: ["A", "B", "C"] }, { path: ["A", "C", "D"], color: "white" }],
+  };
+  const length = (...of: string[]) => ({ ask: "length", of });
+  const way = (...path: string[]) => ({ ask: "path-length", path });
+  const labelled = { ...two, lengths: [{ from: "A", to: "B", label: 8 }] };
+  const shown = "lengths[0].label: shows what the question asks";
+  for (const question of [length("A", "B"), length("B", "A"), way("B", "A")])
+    refuses(labelled, question, undefined, shown);
+  assert.deepEqual(answer(labelled, length("B", "C")), { number: 8 });
+  const tells = (question: object, fact: object, is: number) =>
+    refuses(
+      two,
+      question,
+      { known: [{ ...fact, is }] },
+      "givens.known[0]: tells what the question asks",
+    );
+  tells(length("A", "B"), way("B", "A"), 8);
+  tells(way("A", "B"), length("A", "B"), 8);
+  tells(way("A", "B", "C"), way("C", "B", "A"), 16);
+  const known = (...facts: object[]) => ({ known: facts.map((fact) => ({ ...fact, is: 8 })) });
+  refuses(
+    two,
+    { ask: "area", of: 0 },
+    known(length("A", "B"), length("B", "A")),
+    "givens.known[1]: tells what known[0] does",
+  );
+  assert.deepEqual(answer(two, { ask: "area", of: 0 }, known(length("A", "B"), length("B", "C"))), {
+    number: 32,
+  });
+  // Two ways round one circle have the same ends, and are two ways.
+  const round = sheet(
+    20,
+    { P: [2, 10], Q: [18, 10], M: [10, 10] },
+    {
+      regions: [{ path: ["P", cw("M", "Q"), cw("M", "P")] }],
+    },
+  );
+  const half = (step: object) => ({ ask: "path-length", path: ["P", step] });
+  assert.deepEqual(
+    answer(round, half(cw("M", "Q")), { known: [{ ...length("P", "Q"), is: 10 }], ...pi }),
+    { number: 15.7 },
+  );
+});

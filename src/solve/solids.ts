@@ -52,8 +52,8 @@ export type SolidsQuestion =
 /**
  * The givens of `from-faces`; no other question of solids takes any.
  *
- * - `faces`: 1 to 3 sorts of faces, each `sides`, 3 to 12, and `count`, 1 to 200, how many there are;
- *   `count` is left out of exactly one sort for `want` "faces", and of none for the others.
+ * - `faces`: 1 to 3 sorts of faces, each `sides`, 3 to 12, no two with as many, and `count`,
+ *   1 to 200, how many there are; `count` is left out of exactly one sort for `want` "faces", and of none for the others.
  * - `meet`: how many faces meet at every corner, 3 to 5. Needed for `want` "corners" and beside
  *   `corners`; elsewhere it may be told, and then the corners must come out whole too.
  * - `edges`, `corners`: how many the solid has, 1 to 10 000; for `want` "faces" alone, one of the two.
@@ -128,6 +128,9 @@ function checkFromFaces(q: Obj, givens: unknown, scene: unknown, problems: Probl
     }
     only(f, ["sides", "count"], path, problems, "a sort of faces");
     int(f.sides, `${path}.sides`, problems, 3, 12);
+    const same = (givens.faces as unknown[]).findIndex((o) => isObj(o) && o.sides === f.sides);
+    if (same < i)
+      problems.push(`${path}.sides: faces[${same}] are of as many sides; tell one sort once`);
     if (f.count === undefined) open.push(i);
     else int(f.count, `${path}.count`, problems, 1, 200);
   });

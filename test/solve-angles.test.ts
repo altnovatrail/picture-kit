@@ -288,3 +288,42 @@ test("the reads cover every fact: each line, shape, group of segments and mark, 
   assert.deepEqual(ask(gallery[17], { ask: "ring" }).reads, ["shapes[0]", "shapes[1]"]);
   assert.deepEqual(ask(clocks[14], { ask: "hands", clock: 1 }).reads, ["clocks[1]"]);
 });
+
+test("a length or a way round that the picture or the statement tells itself is refused", () => {
+  const kite = {
+    kind: "angles",
+    points: { A: [0, 5], B: [6, 5], C: [3, 0] },
+    shapes: [{ corners: ["A", "B", "C"] }],
+    equal: [
+      [
+        ["A", "C"],
+        ["C", "B"],
+      ],
+    ],
+  };
+  const marked = { ...kite, lengths: [{ of: ["A", "B"], label: "6 cm" }] };
+  const length = (...of: string[]) => ({ ask: "length", of });
+  for (const corners of [
+    ["A", "B"],
+    ["B", "A"],
+  ])
+    refuses(
+      marked,
+      length(...corners),
+      undefined,
+      "lengths[0].label: tells what the question asks",
+    );
+  const round = { perimeter: 16 };
+  for (const corners of [
+    ["A", "B", "C"],
+    ["C", "B", "A"],
+  ])
+    refuses(
+      kite,
+      { ask: "perimeter", of: corners },
+      round,
+      "givens.perimeter: tells what the question",
+    );
+  const proof = ask(marked, length("A", "C"), round);
+  assert.deepEqual(proof.proved && proof.answer, number(5));
+});

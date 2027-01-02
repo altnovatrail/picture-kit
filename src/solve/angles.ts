@@ -58,8 +58,9 @@ type Scene = AnglesScene | ClockScene;
  *   right triangle is equally far from its three corners; and round a shape whose every angle is
  *   settled as a multiple of 60° the steps come back to the start. It takes givens.perimeter, the way
  *   round the scene's first shape, a whole number to 10 000, or none. Refused on squared paper, with
- *   neither a label with a number nor a perimeter, where the lengths contradict one another, and
- *   where the answer is no whole number. Left open, it is not proved and names no candidates.
+ *   neither a label with a number nor a perimeter, where one of them tells the answer itself, where
+ *   the lengths contradict one another, and where the answer is no whole number. Left open, it is
+ *   not proved and names no candidates.
  * - `perimeter`: the way round the corners `of`, 3 to 8 lettered points, each on a drawn line with
  *   the next and the last with the first, no three in turn on one line, a whole number; by the
  *   equalities, the givens and the refusals of `length`, and proved too where only the sum is settled.
@@ -185,6 +186,26 @@ function askedSum(s: AnglesScene, fig: Figure, q: { ask: string; of?: readonly s
   return sumOf(fig, (q.of ?? s.lengths![askedLength(s)]!.of) as Ref);
 }
 
+/** toldSums are the pieces of every length told, each with the member that tells it. */
+const toldSums = (s: AnglesScene, fig: Figure, perimeter: number | undefined): [string, Sum][] => [
+  ...(s.lengths ?? []).flatMap((m, i): [string, Sum][] =>
+    lengthOf(m.label) ? [[`lengths[${i}].label`, sumOf(fig, m.of)]] : [],
+  ),
+  ...(perimeter === undefined
+    ? []
+    : [["givens.perimeter", wayRound(fig, fig.shapes[0]!.names)] satisfies [string, Sum]]),
+];
+
+/** sameSum tells whether two sums are of the same pieces, in any order. */
+const sameSum = (a: Sum, b: Sum): boolean => {
+  const pieces = (sum: Sum) =>
+    sum
+      .map(([piece]) => piece)
+      .sort()
+      .join(" ");
+  return pieces(a) === pieces(b);
+};
+
 /** checkLengthQuestion reads a question of lengths, and refuses lengths that contradict one another and an answer that is no whole number. */
 function checkLengthQuestion(
   q: Obj,
@@ -211,12 +232,16 @@ function checkLengthQuestion(
       `question.ask: ${ask} needs a length to start from: a label in lengths, or givens.perimeter`,
     );
   if (problems.length > 0) return;
+  const asked = askedSum(s, fig, q as { ask: string });
+  for (const [path, told] of toldSums(s, fig, g.perimeter))
+    if (sameSum(asked, told)) problems.push(`${path}: tells what the question asks`);
+  if (problems.length > 0) return;
   const { lengths, broken } = measure(s, fig, g.perimeter);
   if (broken) {
     problems.push(`${broken.path}: ${broken.says}`);
     return;
   }
-  const v: Rat | undefined = fixedBy(lengths, askedSum(s, fig, q as { ask: string }));
+  const v: Rat | undefined = fixedBy(lengths, asked);
   if (v && v.d !== 1n) problems.push(`question.ask: the answer is ${sayRat(v)}, no whole number`);
 }
 

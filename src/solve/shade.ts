@@ -33,7 +33,7 @@ import {
   scaleBy,
   termsOf,
 } from "./shade-size.ts";
-import { pathLength, pointsOf, rolls, ropeArea, sweptArea } from "./shade-ways.ts";
+import { lineKey, pathLength, pointsOf, rolls, ropeArea, sweptArea } from "./shade-ways.ts";
 
 /** A region of a figure, by its index in regions or by the capital letter that labels it. */
 export type RegionRef = number | string;
@@ -60,7 +60,8 @@ export type PartRef = RegionRef | RegionRef[];
  * - `perimeter`: how long the boundary of a region is, chosen as for area,
  *   its holes' boundaries included.
  * - `length`: the length marked "?", or how far apart the two points of
- *   stand, which need no line between them in the picture.
+ *   stand, which need no line between them in the picture. Refused, as is
+ *   path-length, where a label of the picture tells it.
  * - `compare`: which of the two colours of covers more, its word, or "the
  *   same".
  * - `larger-by`: by how much a covers more than b. Refused where a is not the
@@ -153,9 +154,9 @@ export type ShadeFact = (
  *   length does: the figure is as many times larger than drawn as makes it
  *   hold, an area by is over the area drawn, a length by the root of that. A
  *   number of turns tells no size. Every other fact, and every one beside a
- *   label, must hold, else the givens are refused, as is a fact that tells
- *   what the question asks. An amount with π is read with pi; without it, such
- *   amounts tell only one another.
+ *   label, must hold, else the givens are refused, as are a fact told twice and
+ *   one that tells what the question asks. An amount with π is read with pi;
+ *   without it, such amounts tell only one another.
  * - `rope`: the rope of rope-area, a number or a fraction as is.
  * - `sides`: for rolls with no scene, 3 to 6 whole numbers: how often the
  *   wheel's edge goes into each side of a shape with no corner bent in, which
@@ -324,8 +325,9 @@ function measured(
       return area && { of: "area", area, key: `area ${k}` };
     }
     const region = fig.regions[k]!;
-    const terms = termsOf(d, [region.outer, ...region.holes].flat());
-    if (terms) return { of: "length", terms, key: `perimeter ${k}`, at: `regions[${k}]` };
+    const edge = [region.outer, ...region.holes].flat();
+    const terms = termsOf(d, edge);
+    if (terms) return { of: "length", terms, key: `line ${lineKey(d, edge)}`, at: `regions[${k}]` };
     problems.push(
       `${path}.ask: an arc of regions[${k}] turns by no whole number of steps of 30° or 45°, so the way round it is no amount`,
     );
@@ -346,8 +348,9 @@ function measured(
     const ends =
       q.of === undefined ? marked(s, fig, problems) : two && { ...two, at: `${path}.of` };
     if (!ends) return undefined;
-    const square = length2(d, ends.pts[0]!, ends.pts[1]!);
-    const key = `length ${[...ends.names].sort().join(" ")}`;
+    const [from, to] = ends.pts as [Pt, Pt];
+    const square = length2(d, from, to);
+    const key = `line ${lineKey(d, [{ from, to }])}`;
     return { of: "length", terms: [{ times: rat(1), square, round: false }], key, at: ends.at };
   }
   if (q.ask === "path-length") return pathLength(fig, q.path, `${path}.path`, problems);
@@ -356,20 +359,28 @@ function measured(
   return sweptArea(fig, q, problems);
 }
 
+/** checkShown refuses the length of a line which a label of the picture tells. */
+function checkShown(s: ShadeScene, fig: Figure, asked: string, problems: Problems): void {
+  fig.lengths.forEach(({ from, to }, k) => {
+    const label = s.lengths![k]!.label;
+    if (label !== undefined && label !== "?" && `line ${lineKey(fig.d, [{ from, to }])}` === asked)
+      problems.push(`lengths[${k}].label: shows what the question asks`);
+  });
+}
+
 /** marked are the ends of the length marked "?". */
 function marked(
   s: ShadeScene,
   fig: Figure,
   problems: Problems,
-): { names: string[]; pts: Pt[]; at: string } | undefined {
+): { pts: Pt[]; at: string } | undefined {
   const k = (s.lengths ?? []).findIndex((l) => l.label === "?");
   if (k < 0) {
     problems.push('lengths: no length is marked "?"; length answers one, or the two points of');
     return undefined;
   }
   const { from, to } = fig.lengths[k]!;
-  const { from: a, to: b } = s.lengths![k]!;
-  return { names: [a, b], pts: [from, to], at: `lengths[${k}]` };
+  return { pts: [from, to], at: `lengths[${k}]` };
 }
 
 /** sized is whether a label of the picture tells how large the figure is. */
@@ -394,6 +405,7 @@ function sizeOf(
   let scale: Scale | "open" = sized(s) ? asDrawn : "open";
   if (known === undefined) return scale;
   const before = problems.length;
+  const keys: (string | undefined)[] = [];
   const facts = list(known, "givens.known", problems, 1, 4).map((fact, i) => {
     const path = `givens.known[${i}]`;
     const start = problems.length;
@@ -408,6 +420,9 @@ function sizeOf(
     if (problems.length > start) return undefined;
     const m = measured(s, fig, fact, path, pi, problems);
     if (m && m.key === asked) problems.push(`${path}: tells what the question asks`);
+    const first = m ? keys.indexOf(m.key) : -1;
+    if (first >= 0) problems.push(`${path}: tells what known[${first}] does; tell a fact once`);
+    keys[i] = m?.key;
     return m && { m, is, path };
   });
   if (problems.length > before) return scale;
@@ -550,6 +565,7 @@ function answer(
   const plainly = sizeless.includes(ask);
   const m = plainly || rope ? undefined : measured(scene, fig, q, "question", pi, problems);
   const scale = sizeOf(scene, fig, g.known, m?.key, pi, problems);
+  if (m && (ask === "length" || ask === "path-length")) checkShown(scene, fig, m.key, problems);
   if (plainly) {
     const value =
       ask === "compare" ? compared(scene, fig, q, problems) : fractionOf(scene, fig, q, problems);

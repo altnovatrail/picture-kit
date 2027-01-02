@@ -73,6 +73,13 @@ function shapesRead(
   );
 }
 
+const sameNumber = (v: Rat | string, w: Rat | string): boolean =>
+  typeof v === "string" || typeof w === "string" ? v === w : same(v, w);
+const sameSpot = (p: Spot, q: Spot): boolean => sameNumber(p[0], q[0]) && sameNumber(p[1], q[1]);
+/** samePair tells whether two pairs are one, their points in either order. */
+const samePair = ([a, b]: readonly [Spot, Spot], [c, d]: readonly [Spot, Spot]): boolean =>
+  (sameSpot(a, c) && sameSpot(b, d)) || (sameSpot(a, d) && sameSpot(b, c));
+
 /** Every pair gives two equations: its two numbers across add up to one sum, and its two up to another. */
 export function halfway(asked: Asked): Found | undefined {
   const { q, givens, problems } = asked;
@@ -97,10 +104,13 @@ export function halfway(asked: Asked): Found | undefined {
   const wanted = unknowns.filter((u) => want.split(" + ").includes(u));
   for (const u of wanted)
     if (!written.includes(u)) problems.push(`givens.pairs: no number is ${u}, which is asked`);
-  const known = pairs.map(([a, b]) => [a, b].flat().every((v) => typeof v !== "string"));
   pairs.forEach(([a, b], i) => {
-    if (known[i] && samePlace(a as Known, b as Known))
+    if (a.every((v, k) => sameNumber(v, b[k]!)))
       problems.push(`givens.pairs[${i}]: its two points are one; half a turn carries a point away`);
+    const k = pairs.slice(0, i).findIndex((p) => samePair(p, [a, b]));
+    if (k >= 0) problems.push(`givens.pairs[${i}]: is pairs[${k}] again`);
+    if (of && [a, b].some((p) => p.every((v, j) => sameNumber(v, of[j]!))))
+      problems.push(`question.of: pairs[${i}] tells already where the half turn carries it`);
   });
   if (problems.length > before) return undefined;
 
@@ -118,6 +128,27 @@ export function halfway(asked: Asked): Found | undefined {
   const solved = reduce(equations, [...unknowns, "across", "up"]);
   if (solved.clash) {
     problems.push("givens.pairs: two pairs have two centres; one half turn carries every pair");
+    return undefined;
+  }
+  // An unknown may come out so that a pair is one point.
+  const still = (v: Rat | string, w: Rat | string): boolean => {
+    const ends = [
+      [v, one],
+      [w, neg(one)],
+    ] as const;
+    const letters = ends.filter((e): e is [string, Rat] => typeof e[0] === "string");
+    const rest = ends.reduce(
+      (sum, [e, c]) => (typeof e === "string" ? sum : add(sum, mul(e, c))),
+      zero,
+    );
+    const turned = fixedBy(solved, letters);
+    return turned !== undefined && isZero(add(turned, rest));
+  };
+  const stays = pairs.findIndex(([a, b]) => still(a[0], b[0]) && still(a[1], b[1]));
+  if (stays >= 0) {
+    problems.push(
+      `givens.pairs[${stays}]: its two points come out one; half a turn carries a point away`,
+    );
     return undefined;
   }
   const sums = ["across", "up"].map((s) => fixedBy(solved, [[s, one]]));
@@ -315,7 +346,12 @@ export function stepsApart(asked: Asked): Found | undefined {
     ? int(givens.steps, "givens.steps", problems, 1, mostSteps)
     : mostSteps;
   const reads = new Set<string>();
-  const start = knownOf(givens.start ?? [0, 0], "givens.start", asked, reads);
+  const start = knownOf(
+    givens.start === undefined ? [0, 0] : givens.start,
+    "givens.start",
+    asked,
+    reads,
+  );
   const at = takes.includes("at") ? knownOf(givens.at, "givens.at", asked, reads) : undefined;
   if (takes.includes("up")) int(givens.up, "givens.up", problems, -largestNumber, largestNumber);
   if (want === "end" && turns === "free")

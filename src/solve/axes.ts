@@ -33,8 +33,9 @@ export type PairPoint = string | [number | "x" | "y", number | "x" | "y"];
  *   the unknown or both added, a number. A(−6, 1) and B(2, 5) have the centre "(−2, 3)"; [[3, "y"],
  *   [−7, 4]] and [["x", −2], [1, 8]] make x + y −3. A figure of the scene is read where the
  *   question names one of its corners, or the half turn lays it on itself or on the other figure.
- *   Refused: pairs with two centres, a pair of one point twice, an unknown or a centre the pairs
- *   leave open, two figures the half turn does not lay on one another.
+ *   Refused: pairs with two centres, a pair of one point twice, one pair given twice, an `of` that
+ *   stands in a pair, an unknown or a centre the pairs leave open, two figures the half turn does
+ *   not lay on one another.
  * - `turns-about`: the givens' `start` makes `times` half turns, 1 to 10000, about the `centres`, 1
  *   to 4, one after another and then again from the first. The answer is where it comes, a text:
  *   (3, 1) over (0, 0), (2, 3) and (5, 1), 2027 times, "(7, 1)". `want` "home" is the fewest half

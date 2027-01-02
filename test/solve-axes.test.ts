@@ -844,3 +844,62 @@ test("the gate holds a task's options to the answer, and refuses a point written
     /^scene: points\[2\] is a fact the solver did/,
   );
 });
+
+test("halfway refuses a pair told twice, one that comes out one point, and a point a pair carries", () => {
+  const ask = (want: string, pairs: unknown[], more: object = {}) =>
+    refused({ ask: "halfway", want, ...more }, { pairs });
+  const [a, b] = [
+    [1, 2],
+    [5, 4],
+  ];
+  assert.match(
+    ask("centre", [
+      [a, b],
+      [a, b],
+    ]),
+    /^givens\.pairs\[1\]: is pairs\[0\] again/,
+  );
+  assert.match(
+    ask("centre", [
+      [a, b],
+      [b, a],
+    ]),
+    /^givens\.pairs\[1\]: is pairs\[0\] again/,
+  );
+  assert.match(
+    ask("y", [
+      [
+        [3, "y"],
+        [3, 3],
+      ],
+      [a, b],
+    ]),
+    /^givens\.pairs\[0\]: its two points come out one/,
+  );
+  assert.match(
+    ask("x", [
+      [
+        ["x", 2],
+        ["x", 2],
+      ],
+      [a, b],
+    ]),
+    /^givens\.pairs\[0\]: its two points are one/,
+  );
+  for (const point of [a, b])
+    assert.match(ask("image", [[a, b]], { of: point }), /^question\.of: pairs\[0\] tells already/);
+  assert.equal(
+    answer({ ask: "halfway", want: "image", of: [0, 0] }, { pairs: [[a, b]] }),
+    "(6, 6)",
+  );
+});
+
+test("steps-apart refuses a start that is null", () => {
+  assert.match(
+    refused(
+      { ask: "steps-apart", want: "end" },
+      { first: 1, add: 1, steps: 3, turns: "left", start: null },
+    ),
+    /^givens\.start: /,
+  );
+});
