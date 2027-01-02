@@ -78,5 +78,10 @@
     "grade": 6,
     "why": "two spinners multiplied: how many products of 6",
     "skills": ["chances-from-tables"]
+  },
+  {
+    "grade": 6,
+    "why": "two spinners' differences: how many of 1",
+    "skills": ["chances-from-tables"]
   }
 ]

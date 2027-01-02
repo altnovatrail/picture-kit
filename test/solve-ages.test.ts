@@ -454,3 +454,133 @@ test("an answer that only the limit of 100 years singles out is not proved", () 
   const sum = given(people, { sum: people, is: 110 });
   assert.deepEqual(answer({ ask: "sum-of-ages", of: people, in: 10 }, sum), { number: 130 });
 });
+
+test("a sum of ages long ago tells who was not born yet", () => {
+  const four = ["Mum", "Dad", "Ada", "Max"];
+  const sum = (people: string[], is: number, ago?: number, ...unborn: string[]) => ({
+    sum: people,
+    is,
+    ...(ago === undefined ? {} : { ago }),
+    ...(unborn.length > 0 ? { unborn } : {}),
+  });
+  const older = { who: "Max", older: "Ada", by: 4 };
+  assert.deepEqual(
+    answer(
+      { ask: "age", who: "Ada" },
+      given(four, sum(four, 95), sum(four, 53, 12, "Ada", "Max"), older),
+    ),
+    { number: 7 },
+  );
+  const three = ["Mum", "Dad", "Lea"];
+  assert.deepEqual(
+    answer({ ask: "age", who: "Lea" }, given(three, sum(three, 63), sum(three, 45, 8, "Lea"))),
+    { number: 2 },
+  );
+  // Two times in the past: 88 now tells nothing more of Mum.
+  const family = ["Mum", "Dad", "Tim", "Lea"];
+  const dad = (by: number) => ({ who: "Dad", older: "Mum", by });
+  const past = [sum(family, 70, 5, "Tim", "Lea"), sum(family, 51, 12, "Tim", "Lea"), dad(3)];
+  assert.deepEqual(answer({ ask: "age", who: "Mum" }, given(family, ...past)), { number: 36 });
+  assert.deepEqual(refused({ ask: "age", who: "Mum" }, given(family, sum(family, 88), ...past)), [
+    "givens.clues[0]: the answer holds without it; the task does not need it",
+  ]);
+  // Four clues, each needed.
+  assert.deepEqual(
+    answer(
+      { ask: "age", who: "Mum" },
+      given(
+        family,
+        sum(family, 90),
+        sum(family, 56, 9, "Tim", "Lea"),
+        { who: "Tim", times: 2, of: "Lea" },
+        dad(1),
+      ),
+    ),
+    { number: 34 },
+  );
+  // One child of 3 and the other of 5 or more fit, and two of 4 do too.
+  const open = prove(
+    "ages",
+    undefined,
+    { ask: "age", who: "Lea" },
+    given(family, sum(family, 78), sum(family, 60, 5, "Tim", "Lea")),
+  );
+  assert.ok(!open.proved);
+  assert.ok(open.candidates.length > 2);
+  // Born just then, Lea adds nothing: 30 and 32 now, 27 and 29 then, and Lea 3.
+  const just = given(
+    three,
+    age("Mum", 30),
+    age("Dad", 32),
+    sum(three, 65),
+    sum(three, 56, 3, "Lea"),
+  );
+  assert.deepEqual(refused({ ask: "age", who: "Lea" }, just), [
+    "givens.clues[3]: the answer holds without it; the task does not need it",
+  ]);
+  // Without unborn everyone was there, so nobody's ages fit.
+  assert.equal(
+    answer({ ask: "age", who: "Lea" }, given(three, sum(three, 63), sum(three, 45, 8))),
+    "no ages keep every clue",
+  );
+});
+
+test("a sum with someone unborn is proved as every set of ages tried one by one has it", () => {
+  const people = ["Mum", "Dad", "Lea"];
+  let proved = 0;
+  let open = 0;
+  for (let ago = 2; ago <= 9; ago++)
+    for (let gap = 0; gap <= 3 * ago + 1; gap++)
+      for (const unborn of [["Lea"], ["Dad", "Lea"]]) {
+        const now = 31;
+        const then = now - gap;
+        const found = new Set<number>();
+        const part = (name: string, years: number) =>
+          unborn.includes(name) ? Math.max(0, years - ago) : years - ago;
+        for (let mum = ago + 1; mum < now; mum++)
+          for (let dad = unborn.includes("Dad") ? 1 : ago + 1; dad < now - mum; dad++) {
+            const lea = now - mum - dad;
+            if (part("Mum", mum) + part("Dad", dad) + part("Lea", lea) === then) found.add(lea);
+          }
+        if (found.size === 0) continue;
+        const proof = prove(
+          "ages",
+          undefined,
+          { ask: "age", who: "Lea" },
+          given(people, { sum: people, is: now }, { sum: people, is: then, ago, unborn }),
+        );
+        const got = proof.proved ? [proof.answer] : proof.candidates;
+        assert.deepEqual(
+          got,
+          [...found].sort((a, b) => a - b).map((number) => ({ number })),
+          `${ago} ${gap} ${unborn}`,
+        );
+        if (proof.proved) proved++;
+        else open++;
+      }
+  assert.ok(proved > 10 && open > 10, `${proved} ${open}`);
+});
+
+test("who may not have been born is one or two people of a sum long ago, never all", () => {
+  const people = ["Mum", "Lea", "Tim"];
+  const then = (more: object) =>
+    refused(
+      { ask: "age", who: "Lea" },
+      given(people, { sum: people, is: 50 }, { sum: ["Mum", "Lea"], is: 30, ago: 9, ...more }),
+    );
+  assert.deepEqual(then({ unborn: ["Tim"] }), [
+    "givens.clues[1].unborn[0]: must be one of givens.clues[1].sum",
+  ]);
+  assert.deepEqual(then({ unborn: ["Mum", "Lea"] }), [
+    "givens.clues[1].unborn: names all of the sum; one of them at least was there",
+  ]);
+  assert.deepEqual(then({ unborn: [] }), ["givens.clues[1].unborn: must hold at least 1"]);
+  assert.deepEqual(then({ unborn: ["Lea", "Lea"] }), [
+    "givens.clues[1].unborn[1]: is named twice",
+    "givens.clues[1].unborn: names all of the sum; one of them at least was there",
+  ]);
+  assert.deepEqual(then({ ago: undefined, unborn: ["Lea"] }), [
+    "givens.clues[1].unborn: everyone is born by now; it goes with ago",
+  ]);
+  assert.deepEqual(then({ unborn: ["Lea"], is: 0 }), ["givens.clues[1].is: must be from 1 to 400"]);
+});

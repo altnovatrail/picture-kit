@@ -477,5 +477,47 @@
     "table": {
       "op": "×"
     }
+  },
+  {
+    "kind": "spinner",
+    "spinners": [
+      {
+        "sectors": [
+          {
+            "color": "red",
+            "text": "1"
+          },
+          {
+            "color": "yellow",
+            "text": "2"
+          },
+          {
+            "color": "blue",
+            "text": "3"
+          }
+        ],
+        "label": "A"
+      },
+      {
+        "sectors": [
+          {
+            "color": "green",
+            "text": "2"
+          },
+          {
+            "color": "orange",
+            "text": "4"
+          },
+          {
+            "color": "purple",
+            "text": "6"
+          }
+        ],
+        "label": "B"
+      }
+    ],
+    "table": {
+      "op": "difference"
+    }
   }
 ]

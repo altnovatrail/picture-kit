@@ -11,6 +11,7 @@ import {
 import { frac, minus, over, plus, times } from "../kinds/round.ts";
 import { int, isObj, list, only, type Problems, text } from "../read.ts";
 import { colors } from "../style.ts";
+import { checkJoined, type JoinedQuestion, solveJoined } from "./pie-joined.ts";
 import {
   letters,
   noScene,
@@ -51,6 +52,29 @@ import { askOf, flagOf, refOf, sceneless } from "./question.ts";
  * - `matching-chart`: the letter of the task's picture option, a bar chart
  *   or a picture chart, whose bars carry the names of the parts with values
  *   in the same proportion as their shares.
+ * - `joined`: of two to four charts of one story, how many there are, or what
+ *   percent of all they are where `as` is "percent", a whole number. The first
+ *   chart shows all there are; every other one has as its title the name of a
+ *   part of the first, each another one, and shows that part alone, in parts
+ *   with names of their own. `of` is the name of a part, of the first chart or
+ *   of the others, where it is counted in all of them together; with `in`, the
+ *   name of a part of the first chart, `of` is counted in that one alone, also
+ *   where it has no chart. Without `of` all there are are asked, a count. Where
+ *   the charts after the first all have the same names, a part with no chart is
+ *   made up of those too. It knows what is written on the parts and under the
+ *   charts as a number, and of the givens `total`, how many there are in all,
+ *   and `all`, of one name what part of all it is, {"girls": "50%"} or "1/2";
+ *   no other question takes `all`, and no chart takes `{"totals"}` here. The
+ *   parts are named, and `cells` is left out. Refused: a title that names no
+ *   part of the first chart; a name of a part in the first chart and another; a
+ *   chart with nothing written; a "?" on what is not asked; parts as they are
+ *   drawn that do not agree with the numbers; and a number, written or told, the
+ *   answer holds without — of a chart with a share written on every part, each
+ *   of which the others tell, one that the answer does not need together with
+ *   any other of them. Not proved: what the charts leave open, a part below 0,
+ *   an answer that is not whole; a step on the way that is not whole is not
+ *   looked at. Camp: boats 40%, climbing 35%, painting nothing; painting: 18
+ *   girls, 12 boys: 120 in all.
  *
  * Each answer is worked out exactly in fractions; a percent or degrees with
  * more than four decimal places, or a count that is not whole, has no proof.
@@ -67,13 +91,17 @@ export type PieQuestion =
     }
   | { ask: "most" | "least"; chart?: number }
   | { ask: "which-chart"; of: string; least?: boolean }
-  | { ask: "matching-chart"; chart?: number };
+  | { ask: "matching-chart"; chart?: number }
+  | JoinedQuestion;
 
 /** A part's name, or its index in its chart. */
 type PartRef = string | number;
 
-/** What the statement adds: the total of the one chart, or of every chart. */
-export type PieGivens = { total?: number; totals?: number[] };
+/**
+ * What the statement adds: the total of the one chart, or of every chart; of joined, how many there
+ * are in all, or of one name what part of all it is, {"all": {"girls": "50%"}}.
+ */
+export type PieGivens = { total?: number; totals?: number[]; all?: Record<string, string> };
 
 const members = {
   share: ["of", "chart", "as"],
@@ -84,6 +112,7 @@ const members = {
   least: ["chart"],
   "which-chart": ["of", "least"],
   "matching-chart": ["chart"],
+  joined: ["of", "in", "as"],
 } as const;
 
 const shareAs = ["percent", "fraction", "degrees"] as const;
@@ -199,6 +228,10 @@ function check(
   const { q, ask } = read;
   if (!scene) {
     sceneless(ask, "a scene of a chart of parts", problems);
+    return problems;
+  }
+  if (ask === "joined") {
+    checkJoined(scene, q, givens, problems);
     return problems;
   }
   checkGivens(givens, scene, problems);
@@ -327,8 +360,11 @@ function countValue(count: Num | undefined, what: string): Got {
   return { value: { number: count.p } };
 }
 
+/** A question of one chart. */
+type OfOne = Exclude<PieQuestion, JoinedQuestion>;
+
 /** answerOf answers a question of one chart from what is known of it. */
-function answerOf(s: PieScene, i: number, question: PieQuestion, k: Known): Got {
+function answerOf(s: PieScene, i: number, question: OfOne, k: Known): Got {
   const chart = s.charts[i]!;
   const q = question as { of?: PartRef | PartRef[]; as?: string };
   const at = (ref: PartRef | undefined): number =>
@@ -385,7 +421,7 @@ function readsOf(s: PieScene, i: number, useTotal: boolean): string[] {
 }
 
 /** oneChart answers from what the chart tells without its written total, or with it when needed. */
-function oneChart(s: PieScene, i: number, question: PieQuestion, givens?: PieGivens): Proof {
+function oneChart(s: PieScene, i: number, question: OfOne, givens?: PieGivens): Proof {
   const given = givenTotal(givens, i);
   if (question.ask === "total" && totalShown(s.charts[i]!) === "ask") {
     const got = answerOf(s, i, question, knownOf(s, i, given, false));
@@ -470,6 +506,7 @@ function solve(
   offered: Offered = nothing,
 ): Proof {
   if (!scene) return noScene;
+  if (question.ask === "joined") return solveJoined(scene, question, givens);
   if (question.ask === "which-chart") return whichChart(scene, question, givens);
   const i = question.chart ?? 0;
   if (question.ask === "matching-chart") return matchingChart(scene, i, offered, givens);

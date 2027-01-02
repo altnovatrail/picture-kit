@@ -377,7 +377,7 @@ test("every limit refuses with its path", () => {
       "scene: two spinners or jars share a label",
     ],
     [{ ...dice, table: 3 }, "table: must be an object with an op"],
-    [{ ...dice, table: { op: "-" } }, "table.op: must be one of +, ×"],
+    [{ ...dice, table: { op: "-" } }, "table.op: must be one of +, ×, difference"],
     [{ ...dice, table: { op: "+", blank: false } }, "table.blank: must be true, or left out"],
     [{ ...dice, table: { op: "+", rows: [1, 2] } }, "table.rows: must hold at least 6"],
     [

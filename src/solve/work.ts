@@ -1,4 +1,5 @@
 import type { BarsScene } from "../kinds/bars-parts.ts";
+import type { GridScene } from "../kinds/grid.ts";
 import {
   add,
   cmp,
@@ -14,33 +15,54 @@ import {
 } from "../kinds/motion-parts.ts";
 import { int, isObj, largestNumber, list, type Obj, only, type Problems } from "../read.ts";
 import { barsSolver } from "./bars.ts";
+import { gridSolver } from "./grid.ts";
 import { type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
 import { askOf } from "./question.ts";
+import { checkJobs, leastTime, timesOf } from "./work-jobs.ts";
+import { checkStore, type StoreQuestion, type Story, solveStore } from "./work-store.ts";
 import { checkWritten } from "./written.ts";
 
 /**
  * The questions of work: workers — taps, painters, printers — who do one job together, each at a
- * steady rate of its own. The first two answer a number, and neither proves one that is not whole.
+ * steady rate of its own; and a store that grows while it is used up. All but part-done answer a
+ * number, and none proves one that is not whole.
  *
  * - `work-time`: after how many units of time the job is done, counted from the start; no members.
  * - `work-alone`: of the one worker given as "?", how long it needs alone, or how much it does in a
  *   unit of time; proved only above 0; no members.
  * - `part-done`: what part of the job is done `at` units of time after the start, 1 to 1000; a text
  *   in lowest terms, "2/3".
+ * - `store`: a store grows, or shrinks by itself, by the same amount in each unit of time, and each
+ *   eater takes one portion out of it in that time; the two stories of the givens tell how. `want`
+ *   is "for-ever", the most eaters with whom it never runs out, the growth rounded down; "growth",
+ *   the portions that come in a unit of time, below 0 where the store shrinks; "start", the portions
+ *   at first; "time", after how long it is gone with `by` eaters, and with `later`, {after, more},
+ *   when so many more come after that time, counted from the start all the same; or "by", how many
+ *   eaters empty it in just the `time`. by, time, after and more are 1 to 1000. Refused: a by or a
+ *   time of one of the stories, but with later. Nothing is proved of stories by which the store held
+ *   nothing at first, of "for-ever" below 1, of a store that never runs out, nor of one that is gone
+ *   before the more come, or as they do. 5 eaters for 8 and 8 for 4: 2 for ever, 24 at first.
+ * - `share-jobs`: the least time in which all the jobs are done, when a job may be cut anywhere,
+ *   several may be at one job at once, each at their own speed, and no one is at two at once; no
+ *   members. 10 and 4 for one, 15 and 5 for the other: 8.
  */
 export type WorkQuestion =
-  { ask: "work-time" } | { ask: "work-alone" } | { ask: "part-done"; at: number };
+  | { ask: "work-time" }
+  | { ask: "work-alone" }
+  | { ask: "part-done"; at: number }
+  | StoreQuestion
+  | { ask: "share-jobs" };
 
 /**
- * The givens of work. They name the workers in exactly one of three ways: rates, a list of what
- * each does in one unit of time; times, a list of how many units of time each needs for the whole
- * job alone; or, with a scene of bars and only then, bars, "rates" or "times", what the bars show in
- * place of the list, one bar a worker in the order of the bars. A number is whole, 1 to 1000. In a
- * list, never in bars, a rate may be -1000 to -1, a drain, and so may a time but of work-alone, a
- * drain that empties a full tank in so many units; one worker at least does work.
- *
- * The scene is bars alone, each a bar of one part labelled with its whole number, 1 to 1000: no
- * braces, total, lines, mean, moves, offset or picture after. Every bar is read.
+ * The givens of work. Of the questions of one job — work-time, work-alone and part-done — they name
+ * the workers in exactly one of three ways: rates, a list of what each does in one unit of time;
+ * times, a list of how many units of time each needs for the whole job alone; or, with a scene of
+ * bars and only then, bars, "rates" or "times", what the bars show in place of the list, one bar a
+ * worker in the order of the bars. A number is whole, 1 to 1000. In a list, never in bars, a rate
+ * may be -1000 to -1, a drain, and so may a time but of work-alone, a drain that empties a full tank
+ * in so many units; one worker at least does work. Their scene is bars alone, each a bar of one part
+ * labelled with its whole number, 1 to 1000: no braces, total, lines, mean, moves, offset or picture
+ * after. Every bar is read.
  *
  * - Of work-time, two or three workers, none of them "?", named in any of the three ways. job, 1 to
  *   10000: with rates how much there is to do, and it must be given; with times how many like jobs
@@ -59,20 +81,35 @@ export type WorkQuestion =
  *   shows "times"; late and leave as in work-time, and no job, which is one. Refused: a job done by
  *   at, or of which nothing is done then; a late or a leave that is not before at; a drain that
  *   opens on nothing to drain; two options that name one part, as "2/4" beside "1/2".
+ * - Of store, with no scene, stories alone: two of {by, time}, by so many eaters the store is gone
+ *   after that time, each 1 to 1000 and different in both.
+ * - Of share-jobs, with no scene, times alone: a list for each of two or three people of how long
+ *   each of one to four jobs takes them alone, 1 to 1000, the jobs in one order. Or a scene of a
+ *   grid and no givens: a row for each of them, a column for each job, a whole number in every cell
+ *   and no walls, doors, path, or labels on the right or below.
  */
 export type WorkGivens = {
   rates?: (number | "?")[];
-  times?: (number | "?")[];
+  times?: (number | "?")[] | number[][];
   bars?: "rates" | "times";
   job?: number;
   late?: number[];
   leave?: (number | null)[];
   together?: number;
   time?: number;
+  stories?: Story[];
 };
 
-const members = { "work-time": [], "work-alone": [], "part-done": ["at"] } as const;
-type Ask = keyof typeof members;
+const members = {
+  "work-time": [],
+  "work-alone": [],
+  "part-done": ["at"],
+  store: ["want", "by", "time", "later"],
+  "share-jobs": [],
+} as const;
+/** The questions of one job, of which the bars or the givens name the workers. */
+type Ask = Exclude<keyof typeof members, "store" | "share-jobs">;
+type WorkScene = BarsScene | GridScene;
 type Way = "rates" | "times";
 
 const most = 1000;
@@ -203,13 +240,26 @@ function checkAt(at: number, crew: Crew, problems: Problems): void {
 function check(
   question: unknown,
   givens: unknown,
-  scene: BarsScene | undefined,
+  scene: WorkScene | undefined,
   offered?: Offered,
 ): string[] {
   const problems: Problems = [];
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q: asked, ask } = read;
+  if (ask === "store") {
+    checkStore(asked, givens, scene, problems);
+    return problems;
+  }
+  if (ask === "share-jobs") {
+    if (scene?.kind === "bars") problems.push("scene: share-jobs reads a table of times, a grid");
+    else checkJobs(givens, scene, problems);
+    return problems;
+  }
+  if (scene?.kind === "grid") {
+    problems.push(`scene: ${ask} reads bars; only share-jobs reads a grid`);
+    return problems;
+  }
   if (!isObj(givens)) {
     problems.push('givens: must name the workers, as {"rates": [40, 30], "job": 560}');
     return problems;
@@ -267,7 +317,8 @@ const wayNamed = (g: WorkGivens): Way => g.bars ?? (g.rates ? "rates" : "times")
 /** crewOf reads the workers known: a worker named by its time does one job in it. */
 function crewOf(scene: BarsScene | undefined, givens: WorkGivens): Crew {
   const way = wayNamed(givens);
-  const known = (scene ? barWorkers(scene) : givens[way]!).filter((w) => w !== "?");
+  const told = (givens[way] ?? []) as (number | "?")[];
+  const known = (scene ? barWorkers(scene) : told).filter((w) => w !== "?");
   return {
     rates: known.map((w) => (way === "times" ? q(1, w) : q(w))),
     late: givens.late ?? known.map(() => 0),
@@ -313,7 +364,24 @@ function doneBy(crew: Crew, at: number): Q | string {
   return done;
 }
 
-function solve(scene: BarsScene | undefined, question: WorkQuestion, givens: WorkGivens): Proof {
+function solve(
+  scene: WorkScene | undefined,
+  question: WorkQuestion,
+  givens: WorkGivens | undefined,
+): Proof {
+  if (question.ask === "store") return solveStore(question, givens!.stories as [Story, Story]);
+  if (question.ask === "share-jobs") {
+    const times = scene ? timesOf(scene as GridScene) : (givens!.times as number[][]);
+    return whole(leastTime(times), "the least time", scene ? ["cells"] : []);
+  }
+  return solveJob(scene as BarsScene | undefined, question, givens!);
+}
+
+function solveJob(
+  scene: BarsScene | undefined,
+  question: WorkQuestion & { ask: Ask },
+  givens: WorkGivens,
+): Proof {
   const way = wayNamed(givens);
   const reads = scene ? scene.bars.map((_, i) => `bars[${i}]`) : [];
   const crew = crewOf(scene, givens);
@@ -344,13 +412,13 @@ function solve(scene: BarsScene | undefined, question: WorkQuestion, givens: Wor
 
 /**
  * workSolver answers the questions of WorkQuestion from the statement alone, or from a scene of
- * bars, whose facts are those a bar model shows.
+ * bars, whose facts are those a bar model shows, or of a grid, a table of times.
  */
-export const workSolver: Solver<BarsScene, WorkQuestion, WorkGivens> = {
+export const workSolver: Solver<WorkScene, WorkQuestion, WorkGivens | undefined> = {
   name: "work",
-  kinds: ["bars"],
+  kinds: ["bars", "grid"],
   questions: Object.keys(members),
   check,
-  facts: (scene) => barsSolver.facts(scene),
+  facts: (scene) => (scene.kind === "grid" ? gridSolver.facts(scene) : barsSolver.facts(scene)),
   solve,
 };

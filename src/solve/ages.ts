@@ -8,18 +8,21 @@ import { askOf } from "./question.ts";
  *
  * - `{who, age}`: who is age at the time.
  * - `{who, older, by}`: who is by years older than older, at every time; by 0 for twins.
- * - `{sum, is}`: the ages of the people of sum add up to is at the time.
+ * - `{sum, is}`: the ages of the people of sum add up to is at the time. With ago a list unborn, one
+ *   or two of sum but not all, names those of whom the statement does not say that they were there:
+ *   one who was not born at that time, or just then, counts nothing in the sum, and one who was
+ *   counts their age; every other of sum is at least 1 year old then, as ever.
  * - `{who, as-old-as}`: who, at the time, is as old as as-old-as is now.
  * - `{who, times, of}`: who, at the time, is times times as old as of at that same time, times 2 to 9.
  */
 export type AgesClue =
   | { who: string; age: number; in?: number; ago?: number }
   | { who: string; older: string; by: number }
-  | { sum: string[]; is: number; in?: number; ago?: number }
+  | { sum: string[]; is: number; in?: number; ago?: number; unborn?: string[] }
   | { who: string; "as-old-as": string; in?: number; ago?: number }
   | { who: string; times: number; of: string; in?: number; ago?: number };
 
-/** The givens of ages: the people the statement names, and its clues. */
+/** The givens of ages: the people the statement names, 1 to 4, and its clues, 1 to 4. */
 export type AgesGivens = { people: string[]; clues: AgesClue[] };
 
 /** The time a question asks of: now, or in or ago so many years. */
@@ -28,7 +31,8 @@ type When = { in?: number; ago?: number };
 /**
  * The questions of ages, told in words, which no scene draws. A world gives every person a whole
  * age now from 1 to 100; the worlds that keep every clue, and in which every person a clue or the
- * question names is at least 1 year old at the time it names, are tried one by one, and an answer
+ * question names is at least 1 year old at the time it names, but for those of its unborn, are tried
+ * one by one, and an answer
  * is proved when every one of them gives it. People named by sums alone, and by the same ones, are
  * tried by what their ages add up to, as no answer tells them apart.
  *
@@ -80,7 +84,7 @@ const oldest = 100;
 const mostPeople = 4;
 /** The most the ages of all the people add up to. */
 const mostSum = mostPeople * oldest;
-const mostClues = 3;
+const mostClues = 4;
 const mostYears = 50;
 /** The most worlds tried before the search stops. */
 const tries = 200000;
@@ -124,16 +128,31 @@ function checkTimes(o: Obj, path: string, people: readonly string[], problems: P
   if (o.of !== undefined && o.of === o.who) problems.push(`${path}.of: is the same person as who`);
 }
 
+/** checkUnborn checks the people of a sum who may not have been born at its time. */
+function checkUnborn(c: Obj, path: string, problems: Problems): void {
+  const sum = Array.isArray(c.sum) ? c.sum : [];
+  const names = list(c.unborn, `${path}.unborn`, problems, 1, 2);
+  names.forEach((name, i) => {
+    if (!sum.includes(name)) problems.push(`${path}.unborn[${i}]: must be one of ${path}.sum`);
+    if (names.indexOf(name) < i) problems.push(`${path}.unborn[${i}]: is named twice`);
+  });
+  if (names.length > 0 && names.length >= sum.length)
+    problems.push(`${path}.unborn: names all of the sum; one of them at least was there`);
+  if (c.ago === undefined)
+    problems.push(`${path}.unborn: everyone is born by now; it goes with ago`);
+}
+
 function checkClue(c: unknown, path: string, people: readonly string[], problems: Problems): void {
   if (!isObj(c)) {
     problems.push(`${path}: must be a clue, as {"who": "Mila", "age": 8}`);
     return;
   }
   if (c.sum !== undefined) {
-    only(c, ["sum", "is", "in", "ago"], path, problems, "a clue of a sum");
+    only(c, ["sum", "is", "in", "ago", "unborn"], path, problems, "a clue of a sum");
     checkGroup(c.sum, `${path}.sum`, people, problems);
-    int(c.is, `${path}.is`, problems, 2, mostSum);
+    int(c.is, `${path}.is`, problems, c.unborn === undefined ? 2 : 1, mostSum);
     checkWhen(c, path, problems);
+    if (c.unborn !== undefined) checkUnborn(c, path, problems);
     return;
   }
   checkPerson(c.who, `${path}.who`, people, problems);
@@ -193,6 +212,13 @@ function checkAsk(q: Obj, ask: string, people: readonly string[], problems: Prob
 
 type World = Map<string, number>;
 
+type SumClue = Extract<AgesClue, { sum: string[] }>;
+/** maybe tells whether a clue of a sum leaves open if a person of it was born at its time. */
+const maybe = (c: SumClue, name: string): boolean => c.unborn?.includes(name) === true;
+/** partIn is what a person's age now adds to a clue of a sum: nothing where they may be and are not born. */
+const partIn = (c: SumClue, name: string, age: number): number =>
+  maybe(c, name) ? Math.max(0, age + shiftOf(c)) : age + shiftOf(c);
+
 /**
  * keeps tells whether a world keeps a clue, everyone it names at least 1 year old at its time; the
  * as-old-as person of a clue is named now, at any time of the clue.
@@ -202,21 +228,27 @@ function keeps(w: World, c: AgesClue): boolean {
   if ("older" in c) return w.get(c.who)! === w.get(c.older)! + c.by;
   const shift = shiftOf(c);
   if ("as-old-as" in c) return at(c.who, shift) === w.get(c["as-old-as"])!;
+  if ("sum" in c)
+    return (
+      c.sum.every((name) => maybe(c, name) || at(name, shift) >= 1) &&
+      c.sum.reduce((all, name) => all + partIn(c, name, w.get(name)!), 0) === c.is
+    );
   if (namesOf(c as Obj).some((name) => at(name, shift) < 1)) return false;
-  if ("sum" in c) return c.sum.reduce((all, name) => all + at(name, shift), 0) === c.is;
   if ("times" in c) return at(c.who, shift) === c.times * at(c.of, shift);
   return at(c.who, shift) === c.age;
 }
 
 /**
  * blocksOf lists, under each person's name, the people no clue and no question tells apart from them:
- * they are named in sums alone, and in the same ones. A person told apart from everyone has none.
+ * they are named in sums alone, and in the same ones. A person told apart from everyone has none,
+ * and so has one who may not have been born at the time of a sum: what they add to it is their own.
  */
 function blocksOf(g: AgesGivens, q: AgesQuestion): Map<string, string[]> {
   const sums: string[][] = [];
   const apart = new Set<string>();
   for (const o of [...g.clues, q] as unknown as Obj[]) {
     const sum = [o.sum, o.of].find((names) => Array.isArray(names)) as string[] | undefined;
+    for (const name of (o.unborn ?? []) as string[]) apart.add(name);
     if (sum) sums.push(sum);
     else for (const name of namesOf(o)) apart.add(name);
   }
@@ -260,22 +292,34 @@ function worldsOf(g: AgesGivens, q: AgesQuestion): { worlds: World[]; stopped: b
         // Who's age then that times does not share gives of no whole age: 0, which no world holds.
         return then % c.times === 0 ? then / c.times - shiftOf(c) : 0;
       }
-      if ("sum" in c && c.sum.includes(name) && c.sum.every((o) => o === name || w.has(o)))
-        return (
-          c.is - shiftOf(c) * c.sum.length - c.sum.reduce((all, o) => all + (w.get(o) ?? 0), 0)
+      if ("sum" in c && c.sum.includes(name) && c.sum.every((o) => o === name || w.has(o))) {
+        const then = c.sum.reduce(
+          (left, o) => (o === name ? left : left - partIn(c, o, w.get(o)!)),
+          c.is,
         );
+        // One who adds nothing to the sum was not born then, and the sum does not tell how old they are.
+        if (then !== 0 || !maybe(c, name)) return then - shiftOf(c);
+      }
     }
     return undefined;
   };
   /**
    * rangeOf bounds a person's age, or what the ages of people no one tells apart add up to, by every
-   * sum they are in: the others of the sum still free are 1 to 100 each.
+   * sum they are in: the others of the sum still free are 1 to 100 each. A sum with people who may
+   * not have been born bounds from above alone, them and the others.
    */
   const rangeOf = (names: readonly string[]): [number, number] => {
     let least = names.length;
     let most = names.length * oldest;
     for (const c of g.clues) {
       if (!("sum" in c) || !c.sum.includes(names[0]!)) continue;
+      if (c.unborn) {
+        const known = c.sum.filter((o) => w.has(o));
+        const then = known.reduce((left, o) => left - partIn(c, o, w.get(o)!), c.is);
+        const open = maybe(c, names[0]!) ? Math.max(0, then) : then;
+        most = Math.min(most, open - shiftOf(c) * names.length);
+        continue;
+      }
       const free = c.sum.filter((o) => !names.includes(o) && !w.has(o)).length;
       const left =
         c.is - shiftOf(c) * c.sum.length - c.sum.reduce((all, o) => all + (w.get(o) ?? 0), 0);

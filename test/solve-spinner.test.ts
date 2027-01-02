@@ -39,6 +39,7 @@ const asked: [number, unknown, unknown][] = [
   [13, { ask: "better", of: { text: "green" } }, { text: "A" }],
   [14, { ask: "sure-k-of", k: 2, of: "fruit.apple" }, { number: 7 }],
   [15, { ask: "count-result", result: 6 }, { number: 2 }],
+  [16, { ask: "count-result", result: 1 }, { number: 3 }],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {
@@ -172,7 +173,7 @@ test("questions the scene cannot answer are refused with their paths", () => {
     [
       gallery[0],
       { ask: "spin" },
-      "question.ask: must be one of most-likely, least-likely, chance, better, count-result, chance-result, likeliest-result, sure-k-of, sure-one-of-each",
+      "question.ask: must be one of most-likely, least-likely, chance, better, count-result, chance-result, likeliest-result, sure-k-of, sure-one-of-each, chance-steps, best-split",
     ],
     [
       undefined,

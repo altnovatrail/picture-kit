@@ -1,7 +1,10 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, listRu, ofPlaceRu, ordinalRu } from "../ru.ts";
 import { type ColorName, colors, ink, isColor, outline, soft, textOn } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { checkThing, count, drawThing, sameThing, type Thing, wordOf } from "../things.ts";
@@ -10,6 +13,7 @@ import { smallText } from "./commands-parts.ts";
 import { sectorPath } from "./fraction.ts";
 import { drawGroup } from "./groups.ts";
 import { arrowHead, frac, outside, plus, times } from "./round.ts";
+import { ownShort } from "./spoken.ts";
 
 /**
  * Spinner: the things of chance. A spinner is a circle cut into parts, from
@@ -18,8 +22,9 @@ import { arrowHead, frac, outside, plus, times } from "./round.ts";
  * whole degrees that add up to 360. An arrow spins on a pin in its middle,
  * or the spinner spins under a pointer on its rim. A jar, a box or a basket
  * holds things — balls of colours, say — counted exactly. A table lists the
- * outcomes of two spinners of equal parts, or of two dice, and adds or
- * multiplies them in its cells, or leaves its cells empty.
+ * outcomes of two spinners of equal parts, or of two dice, and in its cells
+ * adds them, multiplies them or, by the op "difference", takes the smaller
+ * from the larger, 0 where they are equal; or it leaves its cells empty.
  *
  * The chance of each outcome is exact: a part's angle over 360, a thing's
  * count over all the things, a pair's the chances of its two parts
@@ -35,7 +40,7 @@ export const bagHolders = ["jar", "box", "basket"] as const;
 export type BagHolder = (typeof bagHolders)[number];
 export type BagItem = { thing: Thing; count: number };
 export type Bag = { holder?: BagHolder; items: BagItem[]; label?: string };
-export const ops = ["+", "×"] as const;
+export const ops = ["+", "×", "difference"] as const;
 export type Op = (typeof ops)[number];
 export type OutcomeTable = { op: Op; rows?: number[]; cols?: number[]; blank?: boolean };
 export type SpinnerScene = {
@@ -114,6 +119,7 @@ export type Pair = { first: number; second: number; result: number; chance: Frac
 
 /** apply is what op makes of two numbers. */
 export function apply(op: Op, a: number, b: number): number {
+  if (op === "difference") return Math.abs(a - b);
   return op === "+" ? a + b : a * b;
 }
 
@@ -192,12 +198,20 @@ function sayBag(bag: Bag, name: string): string {
   return `${name} holds ${listOf(things)}.`;
 }
 
+/** How an op stands in the corner of a table, and what its cells hold, in English and in Russian, one and many. */
+const opWords: Record<Op, { sign: string; en: string; ru: string; ofRu: string }> = {
+  "+": { sign: "+", en: "sum", ru: "сумма", ofRu: "сумм" },
+  "×": { sign: "×", en: "product", ru: "произведение", ofRu: "произведений" },
+  difference: { sign: "−", en: "difference", ru: "разность", ofRu: "разностей" },
+};
+
 function sayTable(s: SpinnerScene): string {
   const t = s.table!;
-  const what = t.op === "+" ? "sum" : "product";
+  const what = opWords[t.op].en;
+  const less = t.op === "difference" ? ", the larger less the smaller" : "";
   const cells = t.blank
-    ? `; its cells are empty, for their ${what}s`
-    : `, and in each cell their ${what}`;
+    ? `; its cells are empty, for their ${what}s${less}`
+    : `, and in each cell their ${what}${less}`;
   const spinners = spinnersOf(s);
   if (spinners.length === 2) {
     const [a, b] = spinners.map((sp, i) =>
@@ -232,6 +246,116 @@ function describe(s: SpinnerScene): string {
     out.push(sayBag(bag, labelled(bag.label, bagName(bag)) ?? capital(article(bagName(bag)))));
   });
   if (s.table) out.push(sayTable(s));
+  return out.join(" ");
+}
+
+// --- words in Russian --------------------------------------------------------------------------
+
+const holdersRu: Record<BagHolder, string> = { jar: "банке", box: "коробке", basket: "корзинке" };
+const capitalRu = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}`;
+
+/** The most characters of a label in Russian: beside a table it stands in a narrow strip. */
+const labelRu = (s: SpinnerScene) => (s.table ? 3 : 6);
+
+/**
+ * said is a scene in the words of a tongue: in Russian the texts of its parts and its labels are
+ * translated, and one that its place has no room for is refused; in English it stands as it is.
+ */
+function said(s: SpinnerScene, tongue: Tongue): SpinnerScene {
+  if (tongue.lang === "en") return s;
+  const problems: Problems = [];
+  const labelled = <T extends Spinner | Bag>(o: T, path: string): T =>
+    o.label === undefined
+      ? o
+      : { ...o, label: ownShort(tongue, o.label, labelRu(s), `${path}.label`) };
+  const r = radius(spinnersOf(s).length, s.table !== undefined);
+  const spinners = spinnersOf(s).map((sp, i) => {
+    const path = `spinners[${i}]`;
+    const sectors = sp.sectors.map((x, j) =>
+      x.text === undefined
+        ? x
+        : { ...x, text: ownShort(tongue, x.text, 3, `${path}.sectors[${j}].text`) },
+    );
+    const out = labelled({ ...sp, sectors }, path);
+    checkRoom(out, path, r, problems);
+    return out;
+  });
+  if (problems.length > 0) throw new SceneError(problems);
+  const bags = bagsOf(s).map((bag, i) => labelled(bag, `bags[${i}]`));
+  return { ...s, ...(s.spinners && { spinners }), ...(s.bags && { bags }) };
+}
+
+/** calledRu is a noun with its label: a letter or a number stands bare, a name in quotes. */
+const calledRu = (word: string, label: string) =>
+  `${word} ${/\p{L}{2}/u.test(label) ? `«${label}»` : label}`;
+
+/** onRu says a part's colour after "на": "красной", "синей", that is, красной части. */
+const onRu = (color: ColorName) => colorsRu[color].f.replace(/ая$/, "ой").replace(/яя$/, "ей");
+
+function partWordsRu(x: Sector, tongue: Tongue): string {
+  if (x.text !== undefined) return `${x.text} на ${onRu(x.color)}`;
+  if (x.thing !== undefined) return `${wordOf(x.thing, 1, tongue)} на ${onRu(x.color)}`;
+  return colorsRu[x.color].f;
+}
+
+function saySpinnerRu(s: SpinnerScene, sp: Spinner, name: string, tongue: Tongue): string {
+  const k = sp.sectors.length;
+  // "Из" takes the genitive, the same for every number of parts from 2.
+  const sizes = isEqual(sp)
+    ? `из ${k} равных частей`
+    : `из ${k} частей с углами ${listRu(sp.sectors.map((_, j) => degreesOf(sp, j)))}`;
+  const written = s.degrees ? ", угол каждой части написан рядом с ней" : "";
+  const spin =
+    (sp.pointer ?? "arrow") === "arrow"
+      ? "в центре на оси вращается стрелка"
+      : "она вращается под указателем на краю";
+  return `${name} ${sizes}, сверху по часовой стрелке: ${listRu(sp.sectors.map((x) => partWordsRu(x, tongue)))}${written}; ${spin}.`;
+}
+
+function sayTableRu(s: SpinnerScene): string {
+  const t = s.table!;
+  const { ru, ofRu } = opWords[t.op];
+  const less = t.op === "difference" ? ", из большего числа вычитается меньшее" : "";
+  const cells = t.blank ? `клетки пустые, для ${ofRu}${less}` : `в каждой клетке их ${ru}${less}`;
+  const spinners = spinnersOf(s);
+  if (spinners.length === 2) {
+    const [a, b] = spinners.map((sp, i) =>
+      sp.label === undefined
+        ? `${i === 0 ? "первой" : "второй"} вертушки`
+        : calledRu("вертушки", sp.label),
+    );
+    return `Таблица для двух вертушек: сбоку числа ${a}, сверху числа ${b}; ${cells}.`;
+  }
+  const [rows, cols] = [t.rows, t.cols].map((side) =>
+    listRu((side ?? dieFaces).map((v) => String(v))),
+  );
+  return `Таблица для двух игральных кубиков: сбоку грани первого кубика, ${rows}, сверху грани второго, ${cols}; ${cells}.`;
+}
+
+/** describeRu says a scene in Russian, the same facts as the English words, in their order. */
+function describeRu(s: SpinnerScene, tongue: Tongue): string {
+  const out: string[] = [];
+  const spinners = spinnersOf(s);
+  if (spinners.length > 1 && spinners.some((sp) => sp.label === undefined))
+    out.push(spinners.length === 2 ? "Две вертушки." : "Три вертушки.");
+  spinners.forEach((sp, i) => {
+    const bare =
+      spinners.length === 1 ? "Вертушка" : `${capitalRu(ordinalRu(i + 1, "f"))} вертушка`;
+    out.push(
+      saySpinnerRu(s, sp, sp.label === undefined ? bare : calledRu("Вертушка", sp.label), tongue),
+    );
+  });
+  const bags = bagsOf(s);
+  const apart = bags.length > 1 && bags.every((bag) => bag.label === undefined);
+  bags.forEach((bag, i) => {
+    const word = holdersRu[bagName(bag)];
+    const place = apart ? `${ofPlaceRu(i + 1)} ${word}` : word;
+    const things = listRu(bag.items.map((item) => count(item.thing, item.count, tongue)));
+    out.push(
+      `${apart && i === 1 ? "Во" : "В"} ${bag.label === undefined ? place : calledRu(word, bag.label)} — ${things}.`,
+    );
+  });
+  if (s.table) out.push(sayTableRu(s));
   return out.join(" ");
 }
 
@@ -341,7 +465,7 @@ function drawTable(outer: Pen, s: SpinnerScene): { width: number; height: number
     stroke: ink,
     "stroke-width": outline,
   });
-  pen.text(cell / 2, cell / 2, t.op, { size: 20, fill: colors.red.dark });
+  pen.text(cell / 2, cell / 2, opWords[t.op].sign, { size: 20, fill: colors.red.dark });
   rows.forEach((words, i) => {
     pen.text(cell / 2, (i + 1.5) * cell, words, { size: textSize });
   });
@@ -665,12 +789,13 @@ function check(scene: Obj, problems: Problems): void {
 export const spinner: Kind = {
   kind: "spinner",
   members: ["kind", "spinners", "degrees", "bags", "table"],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     check(scene, problems);
   },
   draw(scene: Obj, pen: Pen) {
-    const s = scene as unknown as SpinnerScene;
+    const s = said(scene as unknown as SpinnerScene, pen.tongue);
     const { placed, width, height } = layout(s);
     for (const { block, x, y } of placed) {
       const sub = pen.sub();
@@ -683,7 +808,8 @@ export const spinner: Kind = {
     }
     return { width, height };
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as SpinnerScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = said(scene as unknown as SpinnerScene, tongue);
+    return tongue.lang === "ru" ? describeRu(s, tongue) : describe(s);
   },
 };
