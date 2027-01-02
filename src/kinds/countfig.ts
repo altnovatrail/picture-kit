@@ -236,6 +236,52 @@ export function countShapes(f: CountfigScene): Record<Countable, number> {
   return counts;
 }
 
+/** PointTriangles is what trianglesOfPoints finds: how many there are, and each point that stands too near a line, with the ends of that line. */
+export type PointTriangles = { count: number; close: { k: number; ends: [number, number] }[] };
+
+/**
+ * trianglesOfPoints counts the triangles with their corners at any three points of a figure, drawn
+ * or not. Three points make none where one of them is on the straight line of the other two, or as
+ * near to it as a rounded place may be. One farther off, but nearer than a point may stand to a
+ * line drawn, looks as if it were on that line: such points are close, and the count does not hold.
+ */
+export function trianglesOfPoints(f: CountfigScene): PointTriangles {
+  const { at } = figureOf(f);
+  const unit = unitOf(f.points);
+  const close = new Map<number, [number, number]>();
+  let count = 0;
+  for (let i = 0; i < at.length; i++)
+    for (let j = i + 1; j < at.length; j++)
+      for (let l = j + 1; l < at.length; l++) {
+        const tries: [number, number, number][] = [
+          [i, j, l],
+          [j, i, l],
+          [l, i, j],
+        ];
+        const offs = tries.map(([k, p, q]) => toSegment(at[k]!, at[p]!, at[q]!));
+        const least = Math.min(...offs);
+        if (least <= rounded + 1e-9) continue;
+        count++;
+        const [k, p, q] = tries[offs.indexOf(least)]!;
+        if (least * unit < off && !close.has(k)) close.set(k, [p, q]);
+      }
+  return { count, close: [...close].map(([k, ends]) => ({ k, ends })) };
+}
+
+/**
+ * unseenPoints are the points the picture does not show: with neither dots nor letters, those
+ * where a line only passes, with no end and no crossing there.
+ */
+export function unseenPoints(f: CountfigScene): number[] {
+  if (f.dots || f.letters) return [];
+  const fig = figureOf(f);
+  return fig.at.flatMap((_, k) => {
+    const [a, b, ...more] = directions(fig, k);
+    if (a === undefined || b === undefined || more.length > 0) return [];
+    return Math.cos(a - b) < Math.cos(((180 - narrowest) * Math.PI) / 180) ? [k] : [];
+  });
+}
+
 /** lines are the straight lines of the figure, each with the names of the points on it in order. */
 function lines(f: CountfigScene): string[][] {
   const fig = figureOf(f);

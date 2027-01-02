@@ -398,6 +398,8 @@ export const blocks: CountfigQuestion[] = [
   { ask: "count-rectangles", with: [2, 3], without: true },
   { ask: "count-of-size", size: [2, 3], turned: true },
   { ask: "count-on-dots", stand: "straight" },
+  { ask: "count-on-dots", shape: "right-triangle", stand: "straight" },
+  { ask: "count-by-points" },
 ];
 const posts: GapsQuestion = { ask: "gaps" };
 export const fence: Proof = prove("gaps", { kind: "line", style: "fence", count: 5 }, posts);

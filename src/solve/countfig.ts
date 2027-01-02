@@ -1,8 +1,15 @@
-import { type Countable, type CountfigScene, countShapes, lonePoints } from "../kinds/countfig.ts";
+import {
+  type Countable,
+  type CountfigScene,
+  countShapes,
+  lonePoints,
+  trianglesOfPoints,
+  unseenPoints,
+} from "../kinds/countfig.ts";
 import { cornersOf, type DotgridScene } from "../kinds/dotgrid.ts";
 import type { At, GridScene } from "../kinds/grid.ts";
 import { distance, dot, edgesOf, meet, overlap, sub } from "../kinds/plane-parts.ts";
-import { int, isObj, type Obj, type Problems } from "../read.ts";
+import { int, isObj, type Obj, oneOf, type Problems } from "../read.ts";
 import type { P } from "../svg.ts";
 import { holesOf } from "./holes.ts";
 import { noScene, type Proof, type Solver, solved } from "./proof.ts";
@@ -26,12 +33,32 @@ import { askOf, flagOf, noGivens, sceneless } from "./question.ts";
  *   true it may lie the other way too, [2, 3] as 3 rows of 2. In 5 rows of 7
  *   a block [2, 3] has 20 places, turned too 38. Refused: a scene of another
  *   kind, `turned` for a square block, a block that fits nowhere.
- * - `count-on-dots`: how many squares have their four corners on the points of
- *   dot paper or a geoboard that shows no shape, slanting squares too; with
- *   `stand` "straight", its only value, those alone whose sides run along the
- *   rows and columns. The scene is a dotgrid of lattice square, `columns` and
- *   `rows` 2 to 7 each, and both are read. 4 by 4 points give 20, straight 14.
- *   Refused: a field with shapes, a lattice of triangles, another kind.
+ * - `count-on-dots`: how many figures of the sort `shape` have their corners
+ *   on the points of dot paper or a geoboard that shows no shape. `shape` is
+ *   - "square", or left out: squares, slanting ones too, 4 by 4 points give
+ *     20; with `stand` "straight", its only value, those alone whose sides run
+ *     along the rows and columns, 14;
+ *   - "rectangle": rectangles, squares among them, slanting ones too, 44; with
+ *     `stand` "straight" none that slants, 36;
+ *   - "triangle": any three points not on one straight line, 516;
+ *   - "two-equal": the triangles with at least two sides equally long, 4
+ *     columns of 3 rows give 68;
+ *   - "right-triangle", only with `stand` "straight": the triangles with one
+ *     short side along a row and the other along a column, 3 by 3 points give
+ *     36; a right angle that slants is not counted, so the statement says how
+ *     the short sides run.
+ *   The scene is a dotgrid of lattice square, `columns` and `rows` 2 to 7
+ *   each, and both are read. Refused: a field with shapes, a lattice of
+ *   triangles, another kind, `stand` beside "triangle" or "two-equal".
+ * - `count-by-points`: how many triangles have their three corners at points of
+ *   a scene of countfig, whether their sides are drawn or not. Three points on
+ *   one straight line make none, drawn or not, and a place rounded by no more
+ *   than 0.02 of a unit is on its line. It reads every point, one on no line
+ *   too, and every segment; no members. The ten points of a five-pointed star
+ *   give 100. Refused: another kind; a point nearer than 9 pixels to the
+ *   straight line of two others and not on it, which looks as if it were; a
+ *   point the picture does not show, in the middle of a line with neither
+ *   `dots` nor `letters`; a shaded shape.
  *
  * For the other questions a figure is a scene of one of three kinds:
  *
@@ -62,7 +89,10 @@ export type CountfigQuestion =
   | { ask: "count-triangles" | "count-segments" }
   | { ask: "count-squares" | "count-rectangles"; with?: [number, number]; without?: true }
   | { ask: "count-of-size"; size: [number, number]; turned?: boolean }
-  | { ask: "count-on-dots"; stand?: "straight" };
+  | { ask: "count-on-dots"; shape?: "square" | "rectangle"; stand?: "straight" }
+  | { ask: "count-on-dots"; shape: "triangle" | "two-equal" }
+  | { ask: "count-on-dots"; shape: "right-triangle"; stand: "straight" }
+  | { ask: "count-by-points" };
 
 /** A figure is a scene the solver counts the shapes of. */
 export type Figure = CountfigScene | GridScene | DotgridScene;
@@ -70,7 +100,10 @@ export type Figure = CountfigScene | GridScene | DotgridScene;
 type Ask = CountfigQuestion["ask"];
 
 /** What each question that counts one sort of shape counts. */
-const sorts: Record<Exclude<Ask, "count-of-size" | "count-on-dots">, Countable> = {
+const sorts: Record<
+  Exclude<Ask, "count-of-size" | "count-on-dots" | "count-by-points">,
+  Countable
+> = {
   "count-triangles": "triangles",
   "count-squares": "squares",
   "count-rectangles": "rectangles",
@@ -83,8 +116,13 @@ const members = {
   "count-rectangles": ["with", "without"],
   "count-segments": [],
   "count-of-size": ["size", "turned"],
-  "count-on-dots": ["stand"],
+  "count-on-dots": ["shape", "stand"],
+  "count-by-points": [],
 } as const;
+
+/** The sorts of figures count-on-dots counts, squares first, which it counts when none is named. */
+const dotShapes = ["square", "rectangle", "triangle", "two-equal", "right-triangle"] as const;
+type DotShape = (typeof dotShapes)[number];
 
 /** The most rows and columns of a block of count-of-size, and of points of count-on-dots. */
 const mostSize = 8;
@@ -197,13 +235,44 @@ function checkDots(q: Obj, scene: Figure, problems: Problems): void {
     problems.push("scene.kind: count-on-dots reads a field of dots, a scene of dotgrid");
     return;
   }
-  if (q.stand !== undefined && q.stand !== "straight")
-    problems.push('question.stand: must be "straight", or left out where slanting squares count');
+  const shape =
+    q.shape === undefined ? "square" : oneOf(q.shape, dotShapes, "question.shape", problems);
+  if (shape === "triangle" || shape === "two-equal") {
+    if (q.stand !== undefined)
+      problems.push(`question.stand: ${shape} counts triangles however they stand; leave it out`);
+  } else if (shape === "right-triangle") {
+    if (q.stand !== "straight")
+      problems.push(
+        'question.stand: must be "straight"; right-triangle counts only those with a short side along a row and the other along a column',
+      );
+  } else if (q.stand !== undefined && q.stand !== "straight")
+    problems.push(
+      `question.stand: must be "straight", or left out where slanting ${shape === "rectangle" ? "rectangles" : "squares"} count`,
+    );
   if (scene.lattice !== "square")
     problems.push("lattice: count-on-dots reads dots in rows and columns, a square lattice");
   if ((scene.shapes ?? []).length > 0)
     problems.push("shapes: count-on-dots reads a bare field of dots; leave the shapes out");
   for (const m of ["columns", "rows"] as const) int(scene[m], m, problems, 2, mostDots);
+}
+
+/** checkPoints holds a figure to points each of which a child sees, and sees on or off a line. */
+function checkPoints(scene: Figure, problems: Problems): void {
+  if (scene.kind !== "countfig") {
+    problems.push("scene.kind: count-by-points reads the points of a figure, a scene of countfig");
+    return;
+  }
+  const name = (k: number) => scene.points[k]!.name;
+  for (const k of unseenPoints(scene))
+    problems.push(
+      `points[${k}]: a line only passes ${name(k)}, and nothing shows the point; set dots to true`,
+    );
+  if (scene.highlight)
+    problems.push("highlight: count-by-points counts triangles of the points alone; shade none");
+  for (const { k, ends } of trianglesOfPoints(scene).close)
+    problems.push(
+      `points[${k}]: ${name(k)} stands so near the straight line from ${name(ends[0])} to ${name(ends[1])} that the three look like one line; put it on that line or farther from it`,
+    );
 }
 
 /** touching names two shapes whose outlines meet, or one of which holds the other, if any do. */
@@ -248,6 +317,10 @@ function check(question: unknown, givens: unknown, scene: Figure | undefined): s
     checkDots(read.q, scene, problems);
     return problems;
   }
+  if (read.ask === "count-by-points") {
+    checkPoints(scene, problems);
+    return problems;
+  }
   const sort = sorts[read.ask];
   if (sort === "squares" || sort === "rectangles") checkWith(read.q, scene, problems);
   if (scene.kind === "grid") checkGrid(scene, sort, problems);
@@ -290,16 +363,97 @@ function gridCount(g: GridScene, squares: boolean, cell?: At, without = false): 
   return count;
 }
 
+/** pairsOf is how many pairs so many things make. */
+const pairsOf = (k: number) => (k * (k - 1)) / 2;
+
 /**
- * dotCount counts the squares with their corners on a field of points. A slanting square stands in
+ * squareCount counts the squares with their corners on a field of points. A slanting square stands in
  * the one upright square its corners touch, and an upright square of side k holds k of them, itself
  * among them: one for each place where a corner divides its side.
  */
-function dotCount(d: DotgridScene, straight: boolean): number {
+function squareCount(d: DotgridScene, straight: boolean): number {
   let count = 0;
   for (let k = 1; k < Math.min(d.columns, d.rows); k++)
     count += (straight ? 1 : k) * (d.columns - k) * (d.rows - k);
   return count;
+}
+
+/** pairsOn are every two points of a field: the steps between them, and the sum of their places, twice their middle. */
+function pairsOn(d: DotgridScene): { across: number; down: number; sum: string }[] {
+  const points = Array.from({ length: d.columns * d.rows }, (_, i) => ({
+    x: i % d.columns,
+    y: Math.floor(i / d.columns),
+  }));
+  return points.flatMap((p, i) =>
+    points.slice(i + 1).map((q) => ({
+      across: q.x - p.x,
+      down: q.y - p.y,
+      sum: `${p.x + q.x},${p.y + q.y}`,
+    })),
+  );
+}
+
+/** tally counts how many of the keys are alike. */
+function tally(keys: readonly string[]): number[] {
+  const out = new Map<string, number>();
+  for (const k of keys) out.set(k, (out.get(k) ?? 0) + 1);
+  return [...out.values()];
+}
+
+const total = (ns: readonly number[]) => ns.reduce((s, n) => s + n, 0);
+
+/**
+ * triangleCount counts the threes of points on a field but for those on one line: a three on a
+ * line has two ends, and a middle at one of the places that divide the steps between them.
+ */
+function triangleCount(d: DotgridScene): number {
+  const n = d.columns * d.rows;
+  const divisor = (a: number, b: number): number => (b === 0 ? Math.abs(a) : divisor(b, a % b));
+  const flat = total(pairsOn(d).map((p) => divisor(p.across, p.down) - 1));
+  return (n * (n - 1) * (n - 2)) / 6 - flat;
+}
+
+/**
+ * twoEqualCount counts the triangles with two equal sides by the point where these meet: any two
+ * points equally far from it, but for two on either side of it on one line. No triangle of a
+ * square lattice has three equal sides, so each is counted once.
+ */
+function twoEqualCount(d: DotgridScene): number {
+  let count = 0;
+  for (let x = 0; x < d.columns; x++)
+    for (let y = 0; y < d.rows; y++) {
+      const far: string[] = [];
+      let opposite = 0;
+      for (let u = 0; u < d.columns; u++)
+        for (let v = 0; v < d.rows; v++) {
+          if (u === x && v === y) continue;
+          far.push(String((u - x) ** 2 + (v - y) ** 2));
+          const [s, t] = [2 * x - u, 2 * y - v];
+          if (s >= 0 && s < d.columns && t >= 0 && t < d.rows) opposite++;
+        }
+      count += total(tally(far).map(pairsOf)) - opposite / 2;
+    }
+  return count;
+}
+
+/** dotCount counts the figures of a sort with their corners on a field of points. */
+function dotCount(d: DotgridScene, shape: DotShape, straight: boolean): number {
+  switch (shape) {
+    case "triangle":
+      return triangleCount(d);
+    case "two-equal":
+      return twoEqualCount(d);
+    case "right-triangle":
+      return d.columns * d.rows * (d.columns - 1) * (d.rows - 1);
+    case "rectangle":
+      if (straight) return pairsOf(d.columns) * pairsOf(d.rows);
+      // Two lines of one length with one middle are the diagonals of one rectangle.
+      return total(
+        tally(pairsOn(d).map((p) => `${p.sum},${p.across ** 2 + p.down ** 2}`)).map(pairsOf),
+      );
+    default:
+      return squareCount(d, straight);
+  }
 }
 
 /** sortOf says what a shape of dot paper is by its corners: a square is not a rectangle here. */
@@ -323,9 +477,12 @@ function solve(scene: Figure | undefined, question: CountfigQuestion): Proof {
     return solved({ number: n }, facts(scene));
   }
   if (question.ask === "count-on-dots") {
-    const n = dotCount(scene as DotgridScene, question.stand === "straight");
+    const { shape = "square", stand } = question as { shape?: DotShape; stand?: "straight" };
+    const n = dotCount(scene as DotgridScene, shape, stand === "straight");
     return solved({ number: n }, facts(scene));
   }
+  if (question.ask === "count-by-points")
+    return solved({ number: trianglesOfPoints(scene as CountfigScene).count }, facts(scene));
   const sort = sorts[question.ask];
   if (scene.kind === "grid") {
     const { with: cell, without } = question as { with?: At; without?: true };

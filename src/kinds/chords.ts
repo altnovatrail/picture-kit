@@ -1,9 +1,12 @@
+import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, list, type Obj, only, type Problems, text } from "../read.ts";
+import { colorsRu, coloured, counted, listRu, noun, plural } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
+import { checkThing, drawThing, nounOf, type Thing, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   type Chord,
@@ -15,6 +18,7 @@ import {
   regionsOf,
   spot,
 } from "./chords-parts.ts";
+import { ownShort } from "./spoken.ts";
 
 /**
  * Chords: points on a circle, clockwise from the top, joined by chords. The points stand evenly
@@ -65,6 +69,35 @@ export function stepsOf(s: ChordsScene): { m: number; at: number[] } {
 export function labelsOf(s: ChordsScene): string[] | undefined {
   if (s.labels === true) return [...letters.slice(0, s.points)];
   return Array.isArray(s.labels) ? s.labels : undefined;
+}
+
+/** labelsIn are the labels as a tongue writes them: in English as the scene does. */
+function labelsIn(s: ChordsScene, tongue: Tongue): string[] | undefined {
+  const labels = labelsOf(s);
+  if (tongue.lang === "en") return labels;
+  return labels?.map((l, i) => ownShort(tongue, l, 2, `labels[${i}]`));
+}
+
+/** evenly tells whether the points stand evenly spaced, by steps or without. */
+export function evenly(s: ChordsScene): boolean {
+  const { m, at } = stepsOf(s);
+  return new Set(at.map((k, i) => (at[(i + 1) % s.points]! - k + m) % m)).size === 1;
+}
+
+/**
+ * closedFigure gives the gaps, in points, between the corners of the one closed figure that the
+ * chords make, clockwise from its first corner, or nothing where they make none or cross: the
+ * corners of such a figure are joined each to the next round the circle.
+ */
+export function closedFigure(s: ChordsScene): number[] | undefined {
+  const drawn = chordsOf(s);
+  const corners = [...new Set(drawn.flat())].sort((a, b) => a - b);
+  const k = corners.length;
+  const joined = (a: number, b: number) =>
+    drawn.some((c) => c[0] === Math.min(a, b) && c[1] === Math.max(a, b));
+  if (k < 3 || drawn.length !== k) return undefined;
+  if (!corners.every((c, i) => joined(c, corners[(i + 1) % k]!))) return undefined;
+  return corners.map((c, i) => (corners[(i + 1) % k]! - c + s.points) % s.points);
 }
 
 /** chordsOf lists the chords as pairs of point indices, the smaller first, in the scene's order. */
@@ -216,9 +249,8 @@ function arcText(a: ArcMark): string {
   return a === "?" ? "?" : `${a}°`;
 }
 
-function layout(s: ChordsScene): Layout {
+function layout(s: ChordsScene, labels = labelsOf(s)): Layout {
   const { m, at } = stepsOf(s);
-  const labels = labelsOf(s);
   const things = s.things !== undefined;
   const reach = s.arcs?.some((a) => a !== null) ? 44 : labels ? 34 : things ? 22 : 10;
   const cx = margin + reach + radius;
@@ -252,6 +284,20 @@ function layout(s: ChordsScene): Layout {
   return { cx, cy, size: 2 * cx, labels: placed, arcs };
 }
 
+/** overlaps lists the labels and the degrees of arcs that would cover one another. */
+function overlaps(lay: Layout): string[] {
+  const placed = [
+    ...lay.labels.map((l, i) => ({ box: l.box, name: `labels[${i}]` })),
+    ...lay.arcs.map((a) => ({ box: a.box, name: `arcs[${a.i}]` })),
+  ];
+  return placed.flatMap((b, i) =>
+    placed
+      .slice(0, i)
+      .filter((a) => meets(b.box, a.box))
+      .map((a) => `${b.name}: overlaps ${a.name}; space the points out`),
+  );
+}
+
 function checkDrawing(s: ChordsScene, problems: Problems): void {
   const { m, at } = stepsOf(s);
   const f = figureOf(s);
@@ -282,17 +328,7 @@ function checkDrawing(s: ChordsScene, problems: Problems): void {
       if (2 * radius * Math.sin(Math.PI * gap) < 42)
         problems.push(`at[${i}]: things at neighbouring points this close overlap; space them out`);
     });
-  const lay = layout(s);
-  const boxes = [...lay.labels.map((l) => l.box), ...lay.arcs.map((a) => a.box)];
-  const names = [
-    ...lay.labels.map((_, i) => `labels[${i}]`),
-    ...lay.arcs.map((a) => `arcs[${a.i}]`),
-  ];
-  boxes.forEach((b, i) => {
-    for (let j = 0; j < i; j++)
-      if (meets(b, boxes[j]!))
-        problems.push(`${names[i]}: overlaps ${names[j]}; space the points out`);
-  });
+  problems.push(...overlaps(layout(s)));
   if (problems.length > 0 || s.numbers !== true) return;
   const regions = numbered(s);
   if (regions.length !== f.regions)
@@ -325,9 +361,7 @@ export function chordName(s: ChordsScene, [a, b]: Chord): string {
 
 function sayPoints(s: ChordsScene): string {
   const labels = labelsOf(s);
-  const { m, at } = stepsOf(s);
-  const gaps = new Set(at.map((k, i) => (at[(i + 1) % s.points]! - k + m) % m));
-  const even = gaps.size === 1 ? "evenly spaced" : "not evenly spaced";
+  const even = evenly(s) ? "evenly spaced" : "not evenly spaced";
   const head = `A circle with ${s.points} points on it, ${even}`;
   let named = "";
   if (s.labels === true)
@@ -397,6 +431,93 @@ function sayNumbers(s: ChordsScene, f: ChordsFigure): string {
   return ` The regions inside the circle are numbered from the top down, left to right where level: ${said.join("; ")}.`;
 }
 
+// --- the words in Russian -------------------------------------------------------------------------
+
+// The word хорда is not one a child of these tasks knows, so a chord is a segment here.
+const pointRu = noun("f", "точка", "точки", "точек", "точки");
+const segmentRu = noun("m", "отрезок", "отрезка", "отрезков", "отрезки");
+
+/** chordRu names a chord by its two ends: "AC", "A1–B2", or with no labels "от 1-й до 3-й". */
+function chordRu(labels: readonly string[] | undefined, [a, b]: Chord): string {
+  if (!labels) return `от ${a + 1}-й до ${b + 1}-й`;
+  const join = labels.every((l) => [...l].length === 1) ? "" : "–";
+  return `${labels[a]}${join}${labels[b]}`;
+}
+
+/** fromToRu says from which point to which: "от A до B", "от 1-й точки до 2-й". */
+function fromToRu(labels: readonly string[] | undefined, a: number, b: number): string {
+  return labels ? `от ${labels[a]} до ${labels[b]}` : `от ${a + 1}-й точки до ${b + 1}-й`;
+}
+
+function sayPointsRu(s: ChordsScene, labels: readonly string[] | undefined): string {
+  const even = evenly(s) ? "равны" : "не все равны";
+  const head = `Круг, на его границе ${counted(s.points, pointRu)}, промежутки между соседними ${even}`;
+  const from = "по часовой стрелке, начиная с верхней";
+  const named = !labels
+    ? "1-я точка — наверху, остальные — по часовой стрелке от неё"
+    : s.labels === true
+      ? `точки подписаны буквами от ${labels[0]} до ${labels[s.points - 1]} ${from}`
+      : `точки подписаны ${from}: ${listRu(labels)}`;
+  return `${head}; ${named}.`;
+}
+
+function sayChordsRu(
+  s: ChordsScene,
+  f: ChordsFigure,
+  labels: readonly string[] | undefined,
+): string {
+  const color = s.color ?? "blue";
+  const k = f.chords.length;
+  if (s.all)
+    return `Каждые две точки соединены отрезком; отрезки ${colorsRu[color].pl}, всего их ${k}.`;
+  if (k === 0) return "Отрезков между точками нет.";
+  const names = f.chords.map((c) => chordRu(labels, c));
+  return `${plural(k, "Проведён", "Проведены", "Проведено")} ${counted(k, coloured(color, segmentRu))}${labels ? "" : " между точками"}: ${listRu(names)}.`;
+}
+
+/** sayRegionRu says what bounds a region: its pieces of chords, then its arcs of the circle. */
+function sayRegionRu(r: Region, f: ChordsFigure, labels: readonly string[] | undefined): string {
+  const lines = r.sides
+    .flatMap((side) => ("chord" in side ? [chordRu(labels, f.chords[side.chord]!)] : []))
+    .sort((a, b) => a.localeCompare(b));
+  const arcs = r.sides.flatMap((side) => ("arc" in side ? [fromToRu(labels, ...side.arc)] : []));
+  const parts = [
+    ...(lines.length > 0
+      ? [`${lines.length === 1 ? "отрезком" : "отрезками"} ${listRu(lines)}`]
+      : []),
+    ...(arcs.length > 0 ? [`${arcs.length === 1 ? "дугой" : "дугами"} ${listRu(arcs)}`] : []),
+  ];
+  return parts.join(lines.length > 1 ? ", а также " : " и ");
+}
+
+function describeRu(s: ChordsScene, tongue: Tongue): string {
+  const f = figureOf(s);
+  const labels = labelsIn(s, tongue);
+  const out = [sayPointsRu(s, labels)];
+  if (s.things)
+    out.push(`В точках по порядку: ${s.things.map((t) => nounOf(t, tongue).one).join("; ")}.`);
+  out.push(sayChordsRu(s, f, labels));
+  for (const p of f.crossings.points)
+    if (p.length > 2)
+      out.push(
+        `Отрезки ${listRu(p.map((c) => chordRu(labels, f.chords[c]!)))} проходят через одну точку внутри круга.`,
+      );
+  const arcs = (s.arcs ?? []).flatMap((a, i) =>
+    a === null
+      ? []
+      : [`${fromToRu(labels, i, (i + 1) % s.points)} — ${a === "?" ? "знак вопроса" : arcText(a)}`],
+  );
+  if (arcs.length > 0)
+    out.push(`Подписаны дуги между соседними точками, по часовой стрелке: ${arcs.join("; ")}.`);
+  if (s.numbers)
+    out.push(
+      `Части круга пронумерованы сверху вниз, а на одном уровне слева направо: ${numbered(s)
+        .map((r, i) => `часть ${i + 1} ограничена ${sayRegionRu(r, f, labels)}`)
+        .join("; ")}.`,
+    );
+  return out.join(" ");
+}
+
 // --- the drawing ----------------------------------------------------------------------------------
 
 function drawTag(pen: Pen, x: number, y: number, w: number, words: string): void {
@@ -416,6 +537,7 @@ function drawTag(pen: Pen, x: number, y: number, w: number, words: string): void
 
 export const chords: Kind = {
   kind: "chords",
+  languages: ["en", "ru"],
   members: [
     "kind",
     "points",
@@ -461,7 +583,10 @@ export const chords: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as ChordsScene;
     const { m, at } = stepsOf(s);
-    const lay = layout(s);
+    const lay = layout(s, labelsIn(s, pen.tongue));
+    // A label in another language may be wider than the one the check measured.
+    const covered = overlaps(lay);
+    if (covered.length > 0) throw new SceneError(covered);
     const f = figureOf(s);
     const p = (k: number) => {
       const v = spot(m, k);
@@ -519,8 +644,9 @@ export const chords: Kind = {
     for (const a of lay.arcs) drawTag(pen, a.x, a.y, a.box.x1 - a.box.x0, a.text);
     return { width: lay.size, height: lay.size };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as ChordsScene;
+    if (tongue.lang === "ru") return describeRu(s, tongue);
     const f = figureOf(s);
     return `${sayPoints(s)} ${sayChords(s, f)}${sayMeet(s, f)}${sayArcs(s)}${sayNumbers(s, f)}`;
   },

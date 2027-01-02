@@ -112,7 +112,7 @@ test("a question the scene cannot answer is refused with its path", () => {
       { ask: "how-many" },
       undefined,
       [
-        "question.ask: must be one of regions, crossing-points, crossing-pairs, crossings-of, triangles, triangle-regions, region-sides, point-triangles, chords-missing, arc",
+        "question.ask: must be one of regions, crossing-points, crossing-pairs, crossings-of, triangles, triangle-regions, region-sides, point-triangles, chords-missing, arc, point-rectangles, different-shapes, same-shape",
       ],
     ],
     [
