@@ -208,3 +208,67 @@ test("a list is refused with what it does not go with, each at its path", () => 
     "facts: the statements and the rule do not allow them",
   ]);
 });
+
+const speakers = (liars?: unknown, more: object = {}): Obj => ({
+  kind: "signs",
+  look: "people",
+  rule: "knights-liars",
+  items: [
+    { label: "A", says: { is: "liar", of: "B" } },
+    { label: "B", says: { is: "liar", of: "C" } },
+    { label: "C", says: { is: "liar", of: "A" } },
+  ],
+  ...(liars === undefined ? {} : { liars }),
+  ...more,
+});
+
+test("the banner tells how many lie, and only the worlds with as many are left", () => {
+  const pair = speakers(1, {
+    items: [
+      { label: "A", says: { is: "liar", of: "B" } },
+      { label: "B", says: { is: "liar", of: "A" } },
+      { label: "C", says: { is: "knight", of: "me" } },
+    ],
+  });
+  assert.deepEqual(checked(pair), []);
+  const banner = (scene: Obj, lang: "en" | "ru") =>
+    drawnWords(render(scene, noto, { lang }).svg).join(" ");
+  assert.match(banner(pair, "en"), /Exactly one of them is a liar\./);
+  assert.match(banner(pair, "ru"), /Лжецов среди них ровно один\./);
+  const two = { ...pair, liars: 2 };
+  assert.match(banner(two, "en"), /Exactly 2 of them are liars\./);
+  assert.match(banner(two, "ru"), /Лжецов среди них ровно 2\./);
+  assert.deepEqual(answer(pair, { ask: "how-many", are: "knights" }), { number: 2 });
+  assert.deepEqual(answer(two, { ask: "how-many", are: "knights" }), { number: 1 });
+  const bare = { ...pair, liars: undefined };
+  assert.notDeepEqual(answer(bare, { ask: "how-many", are: "knights" }), { number: 2 });
+  assert.ok(prove("signs", pair, { ask: "how-many", are: "knights" }).reads.includes("liars"));
+});
+
+test("a list and a race tell how many lie in their own words", () => {
+  const told = { ...list({ liars: 1 }, { liars: 2 }, { liars: 3 }), liars: 2 };
+  assert.deepEqual(checked(told), []);
+  assert.match(signs.describe(told), / Exactly 2 of them are false\./);
+  const one = { ...list({ liars: 1 }, { is: "knight", of: "1" }, { liars: 2 }), liars: 1 };
+  const ru = new Tongue("ru");
+  assert.match(signs.describe(one), / Exactly one of them is false\./);
+  assert.match(signs.describe(one, ru), /Неверных предложений среди них ровно одно\./);
+  const race = speakers(2, { racers: ["Ann", "Ben", "Max"] });
+  assert.match(signs.describe(race), / Exactly 2 of the speakers are liars\./);
+  assert.match(signs.describe(race, ru), / Из тех, кто говорит, лжецов ровно 2\./);
+});
+
+test("the number of liars is of the rule knights-liars, and a statement does not tell it twice", () => {
+  assert.match(checked(speakers(0))[0]!, /^liars: must be from 1 to 3/);
+  assert.match(checked(speakers(4))[0]!, /^liars: must be from 1 to 3/);
+  assert.ok(
+    checked({ ...speakers(1), rule: "one-true" }).includes(
+      "liars: only the rule knights-liars has liars to count",
+    ),
+  );
+  const told = { ...list({ liars: 1 }, { liars: 2 }, { liars: 3 }), liars: 2 };
+  assert.throws(
+    () => answer(told, { ask: "how-many", are: "liars" }, { liars: 2 }),
+    /givens\.liars: the banner of the scene tells how many lie already/,
+  );
+});

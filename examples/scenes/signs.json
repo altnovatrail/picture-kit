@@ -577,5 +577,16 @@
         "says": { "and": [{ "is": "knight", "of": "3" }, { "is": "liar", "of": "4" }] }
       }
     ]
+  },
+  {
+    "kind": "signs",
+    "look": "people",
+    "rule": "knights-liars",
+    "liars": 1,
+    "items": [
+      { "label": "A", "says": { "is": "liar", "of": "B" } },
+      { "label": "B", "says": { "is": "liar", "of": "A" } },
+      { "label": "C", "says": { "is": "liar", "of": "A" } }
+    ]
   }
 ]

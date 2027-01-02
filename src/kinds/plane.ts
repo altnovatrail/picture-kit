@@ -986,7 +986,7 @@ const sidesRu: Readonly<Record<string, { nom: string; dat: string }>> = {
 };
 
 // Ticks and arcs number one to three, as the check allows.
-const ticksRu = ["", "одним штрихом", "двумя штрихами", "тремя штрихами"];
+const ticksRu = ["", "одной чёрточкой", "двумя чёрточками", "тремя чёрточками"];
 const arcsRu = ["", "одна дуга", "две дуги", "три дуги"];
 
 type Case = "nom" | "gen" | "dat";
@@ -1082,7 +1082,7 @@ function describeRu(s: PlaneScene, tongue: Tongue): string {
       );
   });
   if (s.shapes.some((sh) => sh.sides?.some((m) => m?.ticks)))
-    out.push("Стороны с одинаковым числом штрихов равны.");
+    out.push("Стороны с одинаковым числом чёрточек равны.");
   if (s.shapes.some((sh) => sh.angles?.some((m) => (m?.arcs ?? 1) > 1)))
     out.push("Углы с одинаковым числом дуг, если их две или больше, равны.");
   for (const t of touching(shapes)) {

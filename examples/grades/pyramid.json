@@ -54,5 +54,10 @@
     "grade": 5,
     "why": "five cards in the bottom row: the largest top",
     "skills": ["largest-smallest"]
+  },
+  {
+    "grade": 6,
+    "why": "bricks that hold expressions with a letter",
+    "skills": ["letter-sums-and-shapes"]
   }
 ]

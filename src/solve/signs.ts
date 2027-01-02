@@ -30,7 +30,8 @@ type Side = "knights" | "liars";
  *
  * A question that several worlds answer differently is not proved, and
  * names what they answer. givens.liars or givens.knights is a count the
- * statement tells, and keeps only the worlds with it.
+ * statement tells, and keeps only the worlds with it; a scene that tells its
+ * own count, in liars, takes none.
  */
 export type SignsQuestion =
   | { ask: "where" }
@@ -69,7 +70,11 @@ function check(question: unknown, givens: unknown, scene: SignsScene | undefined
     return problems;
   }
   for (const m of ["liars", "knights"] as const)
-    if (g[m] !== undefined) int(g[m], `givens.${m}`, problems, 0, scene.items.length);
+    if (g[m] !== undefined) {
+      int(g[m], `givens.${m}`, problems, 0, scene.items.length);
+      if (scene.liars !== undefined)
+        problems.push(`givens.${m}: the banner of the scene tells how many lie already`);
+    }
   if (scene.rule === "half-true") {
     if (ask !== "where" && ask !== "at-place")
       problems.push(
@@ -99,6 +104,7 @@ function facts(s: SignsScene): string[] {
     "rule",
     ...(s.prize !== undefined ? ["prize"] : []),
     ...(s.racers !== undefined ? ["racers"] : []),
+    ...(s.liars !== undefined ? ["liars"] : []),
     ...(s.all !== undefined ? ["all"] : []),
     ...s.items.map((_, i) => `items[${i}]`),
   ];

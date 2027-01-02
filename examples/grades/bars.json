@@ -232,5 +232,10 @@
     "grade": 5,
     "why": "what two do in an hour, and the things left to make",
     "skills": ["work-rate"]
+  },
+  {
+    "grade": 6,
+    "why": "bars named by colours, decimal masses and a total",
+    "skills": ["totals-weights-and-binary"]
   }
 ]

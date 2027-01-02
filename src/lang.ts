@@ -7,7 +7,8 @@
 
 import { SceneError } from "./error.ts";
 import { creatures, type Name, names } from "./names.ts";
-import { measuresRu } from "./ru.ts";
+import { isExpression, numbersIn } from "./numbers.ts";
+import { colourOf, measuresRu, type Noun } from "./ru.ts";
 
 /** The languages the package words a picture in, English first: a language tag of BCP 47. */
 export const languages = ["en", "ru"] as const;
@@ -45,7 +46,8 @@ export type Say = { lang?: Lang; texts?: Readonly<Record<string, string>>; sheet
 
 /**
  * A text of a scene needs words in another language when it holds a word: two Latin letters in a
- * row, one of them small. Capitals alone, as a point AB or a code XY, are letters, not words.
+ * row, one of them small. Capitals alone, as a point AB or a code XY, are letters, not words, and so
+ * are the letters of an expression, "12 - 3ab".
  */
 function wordy(text: string): boolean {
   return /\p{Script=Latin}{2}/u.test(text) && /(?=\p{Script=Latin})\p{Ll}/u.test(text);
@@ -62,6 +64,9 @@ export class Tongue {
   /** phone tells whether it is drawn for a phone's sheet, a narrow one too. */
   readonly phone: boolean;
   private readonly texts: Readonly<Record<string, string>>;
+  private readonly sheet: Sheet;
+  /** colours is what the labels that are a colour's name are said of, if the scene tells it. */
+  private colours: { of: Noun; many: boolean } | undefined;
   /** called holds each name said so far by its words, with the spelling the scene gave it. */
   private readonly called = new Map<string, string>();
 
@@ -74,19 +79,30 @@ export class Tongue {
     this.narrow = sheet !== "wide";
     this.phone = sheet === "phone";
     this.texts = texts;
+    this.sheet = sheet;
+  }
+
+  /** naming is this tongue where a label that is a colour's name agrees with what it is said of: "красная", not "красный". */
+  naming(of: Noun, many = false): Tongue {
+    const out = new Tongue(this.lang, this.texts, this.sheet);
+    out.colours = { of, many };
+    return out;
   }
 
   /**
    * own gives a text that a scene writes of its own — a label, a title, a caption — in the
-   * language: in English as the scene writes it; in another language the text the caller gave,
+   * language: in English as the scene writes it, its numbers by numbersIn; in another language the
+   * text the caller gave,
    * else a name of the table by its name there, else the text as it stands when it holds no word —
-   * a number, a letter, a sign —, its units after a number written in the language: "2 kg" is
-   * "2 кг". A text that holds a word and has none of these is refused, so a
+   * a number, a letter, a sign —, its numbers and the units after them written in the language:
+   * "2.5 kg" is "2,5 кг". A text that holds a word and has none of these is refused, so a
    * picture never mixes two languages; so are two spellings of one name in one picture, whose words
    * would call two people the same.
    */
   own(text: string): string {
-    if (this.lang === "en") return text;
+    if (this.lang === "en") return numbersIn(text, "en");
+    const colour = this.colours && colourOf(text, this.colours.of, this.colours.many);
+    if (colour !== undefined) return colour;
     if (Object.hasOwn(this.texts, text)) return this.texts[text]!;
     const name = nameOf(text);
     if (name) {
@@ -99,7 +115,9 @@ export class Tongue {
       this.called.set(nom, text);
       return nom;
     }
-    const measured = measuresRu(text);
+    // Before the units: the m of "5 + 2m" is a letter, not metres.
+    if (isExpression(text)) return numbersIn(text, this.lang);
+    const measured = numbersIn(measuresRu(text), this.lang);
     if (!wordy(measured)) return measured;
     throw new SceneError([
       `"${text}": no words in ${this.lang}; give them in the texts of the language`,

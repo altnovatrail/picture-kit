@@ -37,14 +37,18 @@ export const shapeNames = [
 ] as const;
 export type ShapeName = (typeof shapeNames)[number];
 
-/** isLong tells whether a card holds a number of four or five digits, which takes a wider card. */
+/** A number with a minus or a decimal point, of up to five characters: "-1.5", "0.25", "12.25". */
+const signedNumber = /^(?=.{4,5}$)(?:-?(?:0|[1-9]\d*)\.\d+|-[1-9]\d*)$/;
+
+/** isLong tells whether a card holds a number of four or five characters, which takes a wider card. */
 export function isLong(card: unknown): boolean {
-  return typeof card === "string" && card.length > 3 && wholeOf(card) !== undefined;
+  if (typeof card !== "string" || card.length <= 3) return false;
+  return wholeOf(card) !== undefined || signedNumber.test(card);
 }
 
 /**
  * checkThing records what is wrong with a thing at a path. A card holds up to three characters, or
- * a whole number up to 10 000.
+ * a number of up to five: a whole one up to 10 000, or one with a minus or a decimal point.
  */
 export function checkThing(value: unknown, path: string, problems: Problems): void {
   if (typeof value === "string") {
@@ -97,10 +101,10 @@ export function wordOf(thing: Thing, count = 1, lang: Lang | Tongue = "en"): str
     return entry ? (many ? entry.words : entry.word) : thing;
   }
   if ("ball" in thing)
-    return `${colors[thing.ball].word} ball${many ? "s" : ""}${thing.label ? ` ${thing.label}` : ""}`;
+    return `${colors[thing.ball].word} ball${many ? "s" : ""}${thing.label ? ` ${tongue.own(thing.label)}` : ""}`;
   if ("shape" in thing)
-    return `${colors[thing.color].word} ${thing.shape}${many ? "s" : ""}${thing.label ? ` ${thing.label}` : ""}`;
-  if ("card" in thing) return `card${many ? "s" : ""} "${thing.card}"`;
+    return `${colors[thing.color].word} ${thing.shape}${many ? "s" : ""}${thing.label ? ` ${tongue.own(thing.label)}` : ""}`;
+  if ("card" in thing) return `card${many ? "s" : ""} "${tongue.own(thing.card)}"`;
   if ("weight" in thing) return `weight${many ? "s" : ""} of ${thing.weight}`;
   if ("ask" in thing) return "question mark";
   return "empty place";
@@ -220,6 +224,11 @@ export function lettersWidth(words: string): number {
 /** roomyWidth is the width of bold words in ems by the larger of the two guesses, for a place with no room to spare. */
 export const roomyWidth = (words: string): number =>
   Math.max(textWidth(words, 1), lettersWidth(words));
+
+/** fitSize is the largest size, most at the largest, that keeps words within a width by both guesses of their width. */
+export function fitSize(words: string, most: number, width: number): number {
+  return Math.min(most, width / Math.max(roomyWidth(words), 0.1));
+}
 
 /** drawThing draws a thing centred at cx, cy, size pixels across. */
 export function drawThing(pen: Pen, thing: Thing, cx: number, cy: number, size: number): void {

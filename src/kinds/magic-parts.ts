@@ -1,3 +1,4 @@
+import { numbersIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { int, isObj, only, type Problems } from "../read.ts";
@@ -109,9 +110,12 @@ export function numberOf(entry: Entry): number | undefined {
   return text !== undefined && /^\d+$/.test(text) ? Number(text) : undefined;
 }
 
+/** A number as a picture writes it: with its minus and its decimal point or comma. */
+const number = /^−?\d+(?:[.,]\d+)?$/;
+
 /** sayText says a text: a number as it is, anything else in quotes. */
 export function sayText(text: string): string {
-  return /^\d+$/.test(text) ? text : `"${text}"`;
+  return number.test(text) ? text : `"${text}"`;
 }
 
 /** sayEntry says an entry for the words of a picture: "5", "\"A\"", "?", "empty", "pear on yellow". */
@@ -120,7 +124,7 @@ export function sayEntry(entry: Entry): string {
   const what = c.ask
     ? "?"
     : c.text !== undefined
-      ? sayText(c.text)
+      ? sayText(numbersIn(c.text, "en"))
       : c.thing !== undefined
         ? wordOf(c.thing)
         : undefined;
@@ -130,7 +134,7 @@ export function sayEntry(entry: Entry): string {
 
 /** sayTextRu says a text in Russian: a number as it is, anything else in Russian quotes. */
 export function sayTextRu(text: string): string {
-  return /^\d+$/.test(text) ? text : `«${text}»`;
+  return number.test(text) ? text : `«${text}»`;
 }
 
 /**
@@ -148,7 +152,7 @@ export function sayEntryRu(entry: Entry): string {
   const what = c.ask
     ? "?"
     : c.text !== undefined
-      ? sayTextRu(c.text)
+      ? sayTextRu(numbersIn(c.text, "ru"))
       : c.thing !== undefined
         ? wordOf(c.thing, 1, "ru")
         : undefined;
@@ -192,7 +196,7 @@ export function drawContent(
     return;
   }
   if (c.text !== undefined)
-    pen.text(cx, cy, c.text, {
+    pen.text(cx, cy, numbersIn(c.text, pen.tongue.lang), {
       size: options.text ?? textSize([...c.text].length, size),
       fill: textOn(fill),
     });

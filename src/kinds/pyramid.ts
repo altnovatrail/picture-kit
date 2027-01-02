@@ -3,8 +3,9 @@ import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
-import { colorsRu, counted, noun, ordinalRu } from "../ru.ts";
+import { colorsRu, commas, counted, noun, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline, soft } from "../style.ts";
+import { fitSize, roomyWidth } from "../things.ts";
 import {
   checkEntry,
   contentOf,
@@ -20,8 +21,8 @@ import {
  * Pyramid: a number pyramid, a wall of bricks. rows go from the top down,
  * each one brick longer than the row above it, so that every brick rests on
  * two bricks of the row below; the top row may hold more than one brick. A
- * brick holds an entry: a number, a short text, nothing, a thing, or the "?"
- * of the question. rule names how a brick comes from the two under it, sum
+ * brick holds an entry: a number, a short text or an expression with a
+ * letter, "5 + 2b", nothing, a thing, or the "?" of the question. rule names how a brick comes from the two under it, sum
  * or product; showRule draws a key with it at the top left. facts may give
  * every brick's value: the check then proves that the shown numbers agree and
  * that every brick above the bottom row follows the rule.
@@ -37,7 +38,9 @@ export type PyramidScene = {
   facts?: { values: number[][] };
 };
 
-const limits = { biggest: largestNumber, chars: 5 };
+const limits = { biggest: largestNumber, chars: 8 };
+/** The smallest an expression is written in a brick, and the room on its two sides. */
+const least = { size: 14, pad: 12 };
 const most = 8;
 const brickHeight = 46;
 const room = 640 - 2 * margin;
@@ -60,18 +63,31 @@ function layout(s: PyramidScene): Layout {
   const rows = s.rows.length;
   const bottom = s.rows[rows - 1]!.length;
   const top = s.rows[0]!.length;
-  for (let w = 80; ; w -= 2) {
+  const narrowest = Math.max(
+    50,
+    ...s.rows.flat().map((e) => {
+      const text = contentOf(e).text ?? "";
+      return isLong(text) ? least.size * roomyWidth(text) + least.pad : 0;
+    }),
+  );
+  for (let w = Math.max(80, narrowest); ; w -= 2) {
     let shift = 0;
     if (s.showRule)
       for (let i = 0; i < rows && i * brickHeight < keyHeight + 12; i++)
         shift = Math.max(shift, keyWidth + 14 - ((bottom - top - i) * w) / 2);
     const width = Math.max(shift + bottom * w, s.showRule ? keyWidth : 0);
-    if (width <= room || w <= 50) return { w, shift, width, height: rows * brickHeight };
+    if (width <= room || w - 2 < narrowest) return { w, shift, width, height: rows * brickHeight };
   }
+}
+
+/** isLong tells an expression from a number of up to five digits: its letters are measured one by one. */
+function isLong(text: string): boolean {
+  return [...text].length > 5;
 }
 
 /** textFor is the size of a brick's text: as big as the brick allows, at most 24. */
 function textFor(text: string, w: number): number {
+  if (isLong(text)) return fitSize(text, 24, w - least.pad);
   return Math.min(24, (w - 12) / (0.62 * Math.max(2, [...text].length)));
 }
 
@@ -118,7 +134,7 @@ function describeRu(s: PyramidScene): string {
   ];
   if (s.color && s.color !== "white") out.push(`Кирпичи ${colorsRu[s.color].pl}.`);
   for (let i = k - 1; i >= 0; i--) {
-    const words = s.rows[i]!.map(sayEntryRu).join(", ");
+    const words = commas(s.rows[i]!.map(sayEntryRu));
     const ordinal = ordinalRu(k - i);
     const name =
       i === k - 1

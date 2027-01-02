@@ -512,6 +512,7 @@ function sayStructure(st: Structure): string {
     const lines = Array.from({ length: rows }, (_, y) =>
       Array.from({ length: places }, (_, x) => {
         const s = stack(x, y);
+        if (hidesPlace(cubes, x + o.x, y + o.y)) return "out of sight";
         return one || s.length === 0
           ? String(s.length)
           : `${s.length} (${s.map(color).join(", ")})`;
@@ -623,15 +624,14 @@ function sayStructureRu(st: Structure): string {
     const lines = Array.from({ length: rows }, (_, y) =>
       Array.from({ length: places }, (_, x) => {
         const st_ = stack(x, y);
+        if (hidesPlace(cubes, x + o.x, y + o.y)) return "не видно";
         return one || st_.length === 0
           ? String(st_.length)
           : `${st_.length} (${st_.map(color).join(", ")})`;
       }).join(", "),
     );
     // Where a cube may stand out of sight, the count is of what shows, never of what stands there.
-    const hides = lines.some((_, y) =>
-      Array.from({ length: places }, (_, x) => x).some((x) => hidesPlace(cubes, x + o.x, y + o.y)),
-    );
+    const hides = lines.some((line) => line.includes("не видно"));
     const what = hides
       ? "какой высоты стопка видна на каждом месте, в кубиках"
       : "сколько кубиков стоит на каждом месте";

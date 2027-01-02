@@ -317,5 +317,6 @@
     "grade": 5,
     "why": "seven baskets and apples: what one basket surely holds",
     "skills": ["sure-to-get"]
-  }
+  },
+  { "grade": 6, "why": "an empty basket between two full ones", "skills": ["packing-and-sharing"] }
 ]

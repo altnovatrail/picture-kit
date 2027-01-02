@@ -132,5 +132,10 @@
   },
   { "grade": 2, "why": "the same date seven months later: which month", "skills": ["calendar"] },
   { "grade": 2, "why": "a month of 31 days from a Friday: its Sundays", "skills": ["calendar"] },
-  { "grade": 2, "why": "two weeks and three days after a marked date", "skills": ["calendar"] }
+  { "grade": 2, "why": "two weeks and three days after a marked date", "skills": ["calendar"] },
+  {
+    "grade": 6,
+    "why": "a strip from the 10th of a month that begins on Monday",
+    "skills": ["dates-and-timetables"]
+  }
 ]

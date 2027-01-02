@@ -120,7 +120,7 @@ test("the words give only the cubes in sight, and never a hidden cube's place or
   );
   assert.equal(
     cubes.describe(hidden),
-    "A structure of cubes: stacks of white cubes on 2 rows of 2 places; seen from above, from the back row to the front row and from left to right, how many cubes high each place shows: 0, 1; 1, 2.",
+    "A structure of cubes: stacks of white cubes on 2 rows of 2 places; seen from above, from the back row to the front row and from left to right, how many cubes high each place shows: out of sight, 1; 1, 2.",
   );
   const block = one({
     heights: [
@@ -414,7 +414,7 @@ test("the Russian words count what shows where a cube may stand out of sight, an
   const open = ru(one({ cubes: front }));
   assert.match(
     open,
-    /вид сверху — какой высоты стопка видна на каждом месте, в кубиках, от заднего ряда к переднему, слева направо: 0, 2; 1, 2\.$/,
+    /вид сверху — какой высоты стопка видна на каждом месте, в кубиках, от заднего ряда к переднему, слева направо: не видно, 2; 1, 2\.$/,
   );
   assert.equal(ru(one({ cubes: [[0, 0, 0], ...front] })), open);
   // An empty place at the front is seen to be empty, so there the cubes that stand are counted.

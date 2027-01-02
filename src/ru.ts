@@ -4,7 +4,7 @@
 // яблока; 5, 11, 12 яблок —, so a noun keeps all three, with its nominative plural for a list and
 // its gender for the words that agree with it. The words of the objects are src/ru-objects.ts.
 
-import type { ColorName } from "./style.ts";
+import { type ColorName, isColor } from "./style.ts";
 import type { ShapeName } from "./things.ts";
 
 export type Gender = "m" | "f" | "n";
@@ -93,10 +93,19 @@ export function described(word: Adjective, of: Noun, count?: number): string {
   return count === undefined ? both : `${count} ${both}`;
 }
 
-/** listRu says a list with commas and "и" before the last: "яблоки, груши и лимоны". */
+/**
+ * commas joins the items of a list, with a semicolon where one of them has a decimal comma, which a
+ * comma after it would run into: "0,5; 1".
+ */
+export function commas(items: readonly string[]): string {
+  return items.join(items.some((item) => /\d,\d/.test(item)) ? "; " : ", ");
+}
+
+/** listRu says a list with "и" before the last: "яблоки, груши и лимоны", "0,5; 1 и 1,5". */
 export function listRu(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} и ${items[items.length - 1]}`;
+  const sep = commas(items).includes("; ") ? "; " : ", ";
+  return `${items.slice(0, -1).join(sep)} и ${items[items.length - 1]}`;
 }
 
 /** The colours of the palette in Russian. */
@@ -113,6 +122,18 @@ export const colorsRu: Readonly<Record<ColorName, Adjective>> = {
   white: adjective("белый"),
   black: adjective("чёрный"),
 };
+
+/**
+ * colourOf writes a label that is a colour's name as an adjective of what it names: "red" of a
+ * змейка is "красная", of many of them "красные", and "Red" starts with a capital too. Any other
+ * label gives undefined.
+ */
+export function colourOf(label: string, of: Noun, many: boolean): string | undefined {
+  const name = `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+  if (!isColor(name)) return undefined;
+  const word = many ? colorsRu[name].pl : colorsRu[name][of.g];
+  return name === label ? word : `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+}
 
 const ordinals = [
   "первый",
@@ -148,6 +169,13 @@ export function ordinalRu(place: number, g: Gender = "m"): string {
   const formed = adjective(word.endsWith("ой") ? `${word.slice(0, -2)}ый` : word);
   if (g === "m") return word;
   return g === "f" ? formed.f : formed.n;
+}
+
+/** ofPlaceRu says a feminine place in every case but the nominative and the accusative, which Russian says alike: "второй", "третьей", "21-й". */
+export function ofPlaceRu(place: number): string {
+  const word = ordinalRu(place, "f");
+  if (word.endsWith("-я")) return `${place}-й`;
+  return word.endsWith("ья") ? `${word.slice(0, -1)}ей` : `${word.slice(0, -2)}ой`;
 }
 
 /** The shapes the picture draws in Russian. */
@@ -218,14 +246,19 @@ export function unitRu(unit: string): string | undefined {
   return Object.hasOwn(unitsRu, unit) ? unitsRu[unit] : undefined;
 }
 
-/** percentRu writes a percent, or a decimal, in Russian: "12.5%" → "12,5 %". */
+/**
+ * percentRu writes a percent, or a decimal, in Russian: "12.5%" → "12,5 %". Points that part more than
+ * one decimal, or follow a number that starts with nought, are of a date, "01.09", and stay.
+ */
 export function percentRu(text: string): string {
-  return text.replace(/(\d)\.(?=\d)/g, "$1,").replace(/(?<=[\d?])%/g, " %");
+  return text
+    .replace(/(?<![\d.])(0|[1-9]\d*)\.(?=\d+(?![\d.]*\d))/g, "$1,")
+    .replace(/(?<=[\d?])%/g, " %");
 }
 
-/** numberRu writes a number in Russian, with a decimal comma. */
+/** numberRu writes a number in Russian, with a decimal comma and a true minus sign. */
 export function numberRu(x: number): string {
-  return percentRu(String(x));
+  return percentRu(String(x).replace(/^-/, "−"));
 }
 
 const metresRu = { mm: "миллиметр", cm: "сантиметр", dm: "дециметр", m: "метр" } as const;

@@ -787,7 +787,7 @@ test("the words of rectangles in Russian say every part, square, mark, label and
   };
   assert.match(
     inRussian(lone),
-    /^Фигура из 1 части, нарисована .* сетку из 1 столбца и 1 ряда; .* Белый квадрат, столбец 1, ряд 1, площадь 9, периметр «\?»\. У квадрата на каждой стороне чёрточка: его стороны равны\. Скобкой отмечена длина: вдоль нижнего края ряда 1, столбец 1 — 3\.$/,
+    /^Один квадрат, нарисован не в масштабе, .* Белый квадрат, площадь 9, периметр «\?»\. У квадрата на каждой стороне чёрточка: его стороны равны\. Скобкой отмечена длина: вдоль нижней стороны — 3\.$/,
   );
 });
 
@@ -978,10 +978,10 @@ test("a square whole has a tick on each side, clear of its cuts, and is said ben
   const ru = new Tongue("ru");
   assert.match(
     rects.describe(squareWhole, ru),
-    /У всего прямоугольника на каждой стороне чёрточка: его стороны равны\. Внизу написано: все 4 прямоугольника одинаковы; весь прямоугольник — квадрат\.$/,
+    /У всей фигуры на каждой стороне чёрточка: её стороны равны\. Внизу написано: все 4 прямоугольника одинаковы; вся фигура — квадрат\.$/,
   );
   const words = drawnWords(render(squareWhole, noto, { lang: "ru" }).svg);
-  assert.ok(words.includes("Весь прямоугольник — квадрат."));
+  assert.ok(words.includes("Вся фигура — квадрат."));
 });
 
 test("a square whole that holds square parts has two ticks where their one stands clear", () => {
@@ -1005,7 +1005,7 @@ test("a square whole that holds square parts has two ticks where their one stand
   assert.match(rects.describe(nine), /The whole rectangle has two ticks on each side/);
   assert.match(
     rects.describe(nine, new Tongue("ru")),
-    /У всего прямоугольника на каждой стороне две чёрточки: его стороны равны\./,
+    /У всей фигуры на каждой стороне две чёрточки: её стороны равны\./,
   );
 });
 
@@ -1121,4 +1121,171 @@ test("the ticks beside an area that fills its square stand lower, in every squar
   const whole = down(four(36, { whole: { square: true } }));
   assert.deepEqual(whole.slice(0, 4), [[0.75], [0.75], [1.75], [1.75]]);
   assert.deepEqual(whole[4], [1.47, 1.53]);
+});
+
+/** A square of side 4 beside two of side 2, with the ticks given to the large one. */
+const sized = (ticks?: number, more: Obj = {}): Obj => ({
+  kind: "rects",
+  parts: [
+    { at: [0, 0, 4, 4], name: "A", square: true, area: 64, ...(ticks && { ticks }) },
+    { at: [4, 0, 2, 2], name: "B", square: true, ...more },
+    { at: [4, 2, 2, 2], name: "C", square: true },
+  ],
+  unit: "cm",
+  facts: { widths: [2, 2, 2, 2, 2, 2], heights: [2, 2, 2, 2] },
+});
+const ticksIn = (svg: string): number[] =>
+  [...svg.matchAll(/<path d="([^"]+)"[^>]*class="tick"/g)].map((m) => m[1]!.split("M").length - 1);
+
+test("squares of different sizes may have different numbers of ticks", () => {
+  assert.deepEqual(ticksIn(paint(sized()).svg), [4, 4, 4]);
+  assert.deepEqual(ticksIn(paint(sized(2)).svg), [8, 4, 4]);
+  assert.match(
+    rects.describe(sized(2)),
+    /two ticks on each side.* a tick on each side.*The ticks show that the sides of a square are equal, and squares with as many ticks on a side are equal too\./,
+  );
+  assert.match(
+    rects.describe(sized(2), new Tongue("ru")),
+    /на каждой стороне две чёрточки.* квадраты с одинаковым числом чёрточек на стороне равны\./,
+  );
+  // A square whole keeps one tick more than any of its parts.
+  const whole = {
+    kind: "rects",
+    frame: [6, 6],
+    parts: [
+      { at: [0, 0, 4, 4], square: true, ticks: 2 },
+      { at: [4, 0, 2, 2], square: true },
+      { at: [4, 2, 2, 2], square: true },
+      { at: [0, 4, 6, 2] },
+    ],
+    whole: { square: true },
+    facts: { widths: [1, 1, 1, 1, 1, 1], heights: [1, 1, 1, 1, 1, 1] },
+  };
+  assert.match(paint(whole).svg, /class="/);
+  assert.match(rects.describe(whole), /The whole rectangle has three ticks on each side/);
+  assert.match(
+    rects.describe(whole, new Tongue("ru")),
+    /У всей фигуры на каждой стороне три чёрточки/,
+  );
+});
+
+test("the ticks of the squares agree with the facts", () => {
+  assert.deepEqual(refuse(sized(2, { ticks: 2 })), [
+    "parts[1].ticks: as many as on parts[0], and the facts make the two squares different",
+    "parts[2].ticks: not as many as on parts[1], and the facts make the two squares equal",
+  ]);
+  assert.deepEqual(refuse(sized(1)), [
+    "parts[1].ticks: as many as on parts[0], and the facts make the two squares different",
+    "parts[2].ticks: as many as on parts[0], and the facts make the two squares different",
+  ]);
+  assert.match(refuse(sized(4))[0]!, /^parts\[0\]\.ticks: must be from 1 to 3/);
+  assert.deepEqual(refuse(sized(undefined, { square: undefined, ticks: 1 })).slice(0, 1), [
+    "parts[1].ticks: are on the sides of a square part",
+  ]);
+});
+
+test("squares with as many ticks are equal for the solver too", () => {
+  const apart = (ticks: object): Obj => ({
+    kind: "rects",
+    parts: [
+      { at: [0, 0, 2, 2], square: true, area: 9, ...ticks },
+      { at: [2, 0, 1, 1], name: "M" },
+      { at: [3, 0, 2, 2], name: "N", square: true, area: "?", ...ticks },
+    ],
+    facts: { widths: [1, 2, 1, 1, 2], heights: [1, 2] },
+  });
+  const { model, parts } = rectsOf(apart({ ticks: 2 }) as unknown as RectsScene);
+  const told =
+    model.equations.length - rectsOf(apart({}) as unknown as RectsScene).model.equations.length;
+  assert.equal(told, 1);
+  assert.equal(parts.length, 3);
+});
+
+test("a figure of one part is said as the rectangle it is, and a mark by the side it is along", () => {
+  const lone = (part: Obj, more: Obj = {}): Obj => ({
+    kind: "rects",
+    parts: [{ at: [0, 0, 6, 2], ...part }],
+    unit: "cm",
+    facts: { widths: [1, 1, 1, 2, 1, 1], heights: [1, 2] },
+    ...more,
+  });
+  const side = (from: number[], to: number[]) =>
+    lone({}, { marks: [{ from, to, length: from[1] === to[1] ? 7 : 3 }] });
+  const ru = new Tongue("ru");
+  for (const [from, to, en, russian] of [
+    [[0, 0], [6, 0], "top", "верхней"],
+    [[0, 2], [6, 2], "bottom", "нижней"],
+    [[0, 0], [0, 2], "left", "левой"],
+    [[6, 0], [6, 2], "right", "правой"],
+  ] as const) {
+    const scene = side([...from], [...to]);
+    assert.deepEqual(refuse(scene), []);
+    assert.match(
+      rects.describe(scene),
+      new RegExp(`^One rectangle, not drawn to scale.* along its ${en} side: `),
+    );
+    assert.match(
+      rects.describe(scene, ru),
+      new RegExp(`^Один прямоугольник, .* вдоль ${russian} стороны — `),
+    );
+  }
+  // A mark along a piece of a side cuts the figure, and only then are its columns told.
+  const cut = lone({ perimeter: 20 }, { marks: [{ from: [0, 0], to: [4, 0], length: 5 }] });
+  assert.match(rects.describe(cut), /^One rectangle, .* The marks along its sides make a grid of /);
+  assert.match(rects.describe(cut, ru), /Отметки на его сторонах образуют сетку из /);
+  assert.doesNotMatch(rects.describe(side([0, 0], [6, 0])), /grid|parts/);
+});
+
+test("the ticks of squares of two sizes keep apart on the side they share", () => {
+  const beside: Obj = {
+    kind: "rects",
+    parts: [
+      { at: [0, 0, 6, 6], square: true, ticks: 2 },
+      { at: [6, 0, 2, 2], square: true },
+      { at: [6, 2, 2, 2], square: true },
+      { at: [6, 4, 2, 2], square: true },
+    ],
+    facts: { widths: [1, 1, 1, 1, 1, 1, 1, 1], heights: [1, 1, 1, 1, 1, 1] },
+  };
+  const nested: Obj = {
+    kind: "rects",
+    parts: [
+      { at: [0, 0, 3, 3], square: true, ticks: 2 },
+      { at: [3, 0, 2, 2], square: true },
+      { at: [3, 2, 1, 1], square: true, ticks: 3 },
+      { at: [4, 2, 1, 1], square: true, ticks: 3 },
+    ],
+    facts: { widths: [1, 1, 1, 1, 1], heights: [1, 1, 1] },
+  };
+  // On a phone no one place suits these, so each square finds its own.
+  const long: Obj = {
+    kind: "rects",
+    parts: [
+      { at: [0, 0, 4, 4], square: true, ticks: 2 },
+      { at: [4, 0, 2, 2], square: true },
+      { at: [4, 2, 2, 2], square: true },
+      { at: [6, 0, 6, 4] },
+    ],
+    facts: { widths: Array.from({ length: 12 }, () => 1), heights: [1, 1, 1, 1] },
+  };
+  for (const scene of [beside, nested, long])
+    for (const sheet of ["wide", "phone"] as const) {
+      // The ticks down the left and the right of every square, a group for each side.
+      const groups = ends(render(scene, noto, { sheet }).svg).flatMap((marks) => {
+        const at = new Map<number, number[]>();
+        for (const [x, y] of marks) at.set(x!, [...(at.get(x!) ?? []), y!]);
+        return [...at].flatMap(([x, ys]) => {
+          const near = ys.every((y) => Math.abs(y - ys[0]!) <= 10);
+          return near ? [{ x, ys: ys.sort((a, b) => a - b) }] : [];
+        });
+      });
+      assert.equal(groups.length, scene === long ? 6 : 8);
+      for (const a of groups)
+        for (const b of groups)
+          if (a.x === b.x && a.ys.join() !== b.ys.join())
+            assert.ok(
+              a.ys.every((y) => b.ys.every((z) => Math.abs(y - z) >= 9)),
+              `${sheet}: ${a.ys} and ${b.ys}`,
+            );
+    }
 });

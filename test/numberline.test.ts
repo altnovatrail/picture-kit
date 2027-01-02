@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import {
   changeOf,
   numberedTicks,
@@ -13,15 +14,18 @@ import {
 import {
   compare,
   decimalOf,
+  numText,
   piecesOf,
   places,
   readNum,
   sameNum,
   sayNum,
 } from "../src/kinds/numberline-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -195,7 +199,8 @@ test("numbers are exact, as fractions, mixed numbers and decimals", () => {
     top: "1",
     bottom: "3",
   });
-  assert.equal(sayNum(readNum("-7/4")!, "mixed"), "-1 3/4");
+  assert.equal(sayNum(readNum("-7/4")!, "mixed"), "−1 3/4");
+  assert.equal(numText(readNum("-7/4")!, "mixed"), "-1 3/4");
   assert.equal(sayNum(readNum("7/4")!, "decimal", true), "+1.75");
   assert.equal(sayNum(readNum("3/4")!, "mixed"), "3/4");
   const s = scene(quarters);
@@ -223,7 +228,7 @@ test("the words say every tick by its place, the numbers written, the points and
   );
   assert.equal(
     numberline.describe(negatives),
-    "A number line going on both ways, with 13 equally spaced ticks. Under the ticks, from the left, stand the numbers -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5 and 3. On the line: a frog marked F at the 4th tick. A jump arrow goes from the 4th tick to the 9th, above the line, marked +2.5.",
+    "A number line going on both ways, with 13 equally spaced ticks. Under the ticks, from the left, stand the numbers −3, −2.5, −2, −1.5, −1, −0.5, 0, 0.5, 1, 1.5, 2, 2.5 and 3. On the line: a frog marked F at the 4th tick. A jump arrow goes from the 4th tick to the 9th, above the line, marked +2.5.",
   );
   // The number asked is never said.
   const asked = numberline.describe(examples("numberline")[1] as Obj);
@@ -413,4 +418,74 @@ test("every limit refuses with its path", () => {
       `expected "${problem}", got ${JSON.stringify(got)}`,
     );
   }
+});
+
+const ru = new Tongue("ru");
+
+test("the words in Russian say every number, point and jump of a line", () => {
+  assert.equal(
+    numberline.describe(
+      {
+        kind: "numberline",
+        from: "-1",
+        step: "0.5",
+        ticks: 5,
+        points: [
+          { at: "0", label: "F", thing: "animal.frog" },
+          { at: "0.5", label: "M", color: "blue" },
+        ],
+        jumps: [{ from: "0", to: "-0.5", write: "change" }],
+      },
+      ru,
+    ),
+    "Числовая прямая, которая продолжается в обе стороны; на ней 5 отметок на равных расстояниях. Под отметками слева направо стоят числа −1; −0,5; 0; 0,5 и 1. На прямой: лягушка с подписью F — на третьей отметке; синяя точка M — на четвёртой отметке. Прыжок показан стрелкой: от третьей отметки ко второй, под прямой, с подписью −0,5.",
+  );
+});
+
+test('the words in Russian say a "?", the numbers that stand alone and the jumps in their order', () => {
+  const line = {
+    kind: "numberline",
+    from: "0",
+    step: "1/4",
+    ticks: 9,
+    numbers: ["0", "1"],
+    points: [
+      { at: "3/4", ask: true },
+      { at: "1 1/2", label: "A", ask: true },
+    ],
+    jumps: [
+      { from: "0", to: "1/2", write: "none" },
+      { from: "1/2", to: "1", write: "ask", side: "below" },
+    ],
+  };
+  assert.deepEqual(refuse(line), []);
+  const words = numberline.describe(line, ru);
+  for (const part of [
+    "Числа стоят не под всеми отметками: под первой — 0; под пятой — 1.",
+    "под четвёртой отметкой знак вопроса",
+    "красная точка A — на седьмой отметке, под ней знак вопроса",
+    "Прыжки по порядку показаны стрелками: от первой отметки к третьей, над прямой, без подписи; от третьей отметки к пятой, под прямой, с вопросительным знаком.",
+  ])
+    assert.ok(words.includes(part), `${part}\n${words}`);
+});
+
+test("every example is said and drawn in Russian with no Latin word, a decimal comma in its numbers", () => {
+  for (const [i, scene] of examples("numberline").entries()) {
+    const { svg, alt } = render(scene, noto, { lang: "ru" });
+    assert.deepEqual(latin(alt), [], `example ${i + 1}`);
+    assert.doesNotMatch(`${alt} ${drawnWords(svg).join(" ")}`, /\d\.\d|-\d/, `example ${i + 1}`);
+  }
+});
+
+test("on a phone the letters of neighbouring points keep apart", () => {
+  const line = (...labels: string[]) => ({
+    kind: "numberline",
+    from: "0",
+    step: "1",
+    ticks: 11,
+    numbers: ["0", "10"],
+    points: labels.map((label, i) => ({ at: String(i + 3), label })),
+  });
+  const width = (scene: unknown) => render(scene, noto, { sheet: "phone" }).width;
+  assert.ok(width(line("ABC", "DEM", "MWM")) > width(line("A", "B", "C")));
 });

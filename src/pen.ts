@@ -3,6 +3,35 @@ import { english, type Tongue } from "./lang.ts";
 import { font, ink } from "./style.ts";
 import { type Attrs, el, esc, n } from "./svg.ts";
 
+/** The digits and signs of a power, each at the place of the one it raises. */
+const raised = "⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ⁻⁺";
+const plain = "0123456789n−+";
+/** A power the fonts that draw the pictures have no glyph of: they know ¹ ² ³ ⁴ alone. */
+const noGlyph = /[⁰⁵⁶⁷⁸⁹ⁿ⁻⁺]/u;
+/** How large a raised digit is, and how high it stands, beside the words it follows: as the glyph of ² is. */
+const raise = { size: 0.64, by: 0.36 };
+
+/**
+ * labelOf is the markup of a label's words. A power the fonts have no glyph of is drawn with plain
+ * digits, smaller and raised, and so is every other power of that label, to look the same.
+ */
+export function labelOf(words: string, size: number): string {
+  if (!noGlyph.test(words)) return esc(words);
+  let up = false;
+  return words
+    .split(new RegExp(`([${raised}]+)`, "u"))
+    .filter((run) => run !== "")
+    .map((run) => {
+      const power = raised.includes(run[0]!);
+      const dy = power === up ? 0 : (power ? -1 : 1) * raise.by * size;
+      up = power;
+      const text = power ? Array.from(run, (c) => plain[raised.indexOf(c)]).join("") : run;
+      if (!power && dy === 0) return esc(text);
+      return el("tspan", { dy, "font-size": power ? size * raise.size : undefined }, esc(text));
+    })
+    .join("");
+}
+
 /**
  * Pen collects the markup of one picture and the emoji it places. A kind draws
  * with it at the picture's own scale, origin at the top left; a nested picture,
@@ -65,7 +94,7 @@ export class Pen {
     const size = options.size ?? 18;
     this.least = Math.min(this.least, size);
     this.parts.push(
-      `<text x="${n(x)}" y="${n(y + size * 0.36)}" font-size="${n(size)}" font-weight="${options.weight ?? 700}" text-anchor="${options.anchor ?? "middle"}" fill="${options.fill ?? ink}" font-family="${esc(font)}">${esc(words)}</text>`,
+      `<text x="${n(x)}" y="${n(y + size * 0.36)}" font-size="${n(size)}" font-weight="${options.weight ?? 700}" text-anchor="${options.anchor ?? "middle"}" fill="${options.fill ?? ink}" font-family="${esc(font)}">${labelOf(words, size)}</text>`,
     );
   }
 
@@ -94,7 +123,9 @@ export function textWidth(words: string, size: number): number {
         ? 0.68
         : /[ .,:]/.test(c)
           ? 0.3
-          : 0.56;
+          : noGlyph.test(c)
+            ? 0.4
+            : 0.56;
   return width * size;
 }
 

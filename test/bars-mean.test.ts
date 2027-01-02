@@ -91,10 +91,11 @@ test("a dashed line stands at the mean, across every bar, and breaks off at a nu
       mean: { label: "?" },
     },
   );
-  assert.equal(line(render(crossed, noto).svg).split("M").length, 4);
+  // It leaves out the first bar too, which ends at the mean, and the line would hide its edge.
+  assert.equal(line(render(crossed, noto).svg).split("M").length, 5);
   const named = model([[[{ label: 8 }, 8]], [[{ label: 8 }, 8]]], { mean: { label: 8 } });
   (named.bars[0] as Part).points = ["A", "B"];
-  assert.equal(line(render(named, noto).svg).split("M").length, 3);
+  assert.equal(line(render(named, noto).svg).split("M").length, 5);
 });
 
 test("the words say the line at the mean in both languages, and never what is asked", () => {

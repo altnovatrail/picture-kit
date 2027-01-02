@@ -2,6 +2,8 @@
 // fractions and mixed numbers, negative or not, kept as fractions in lowest terms so that no
 // rounding ever enters what a picture says. The number line and the charts of parts share them.
 
+import type { Lang } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { ink } from "../style.ts";
 import { n } from "../svg.ts";
@@ -83,16 +85,16 @@ export type Pieces = { sign: string; whole: string; top: string; bottom: string 
 /**
  * piecesOf splits a number into what is written: a sign — "−" before a
  * negative number, and "+" before a positive one when signed —, a whole part
- * and a fraction, by the writing. A decimal that would need more than four
- * places is written as a fraction.
+ * and a fraction, by the writing, a decimal as the language writes it. A decimal that would need more
+ * than four places is written as a fraction.
  */
-export function piecesOf(a: Num, writing: Writing, signed = false): Pieces {
+export function piecesOf(a: Num, writing: Writing, signed = false, lang: Lang = "en"): Pieces {
   const sign = a.p < 0 ? "−" : signed && a.p > 0 ? "+" : "";
   const p = Math.abs(a.p);
   if (a.q === 1) return { sign, whole: String(p), top: "", bottom: "" };
   if (writing === "decimal") {
     const d = decimalOf({ p, q: a.q });
-    if (d !== undefined) return { sign, whole: d, top: "", bottom: "" };
+    if (d !== undefined) return { sign, whole: numbersIn(d, lang), top: "", bottom: "" };
   }
   if (writing === "mixed" && p > a.q)
     return {
@@ -104,12 +106,15 @@ export function piecesOf(a: Num, writing: Writing, signed = false): Pieces {
   return { sign, whole: "", top: String(p), bottom: String(a.q) };
 }
 
-/** sayNum writes a number for words: "-1 1/4", "5/4", "1.25", "+3/4" when signed. */
-export function sayNum(a: Num, writing: Writing, signed = false): string {
-  const p = piecesOf(a, writing, signed);
-  const sign = p.sign === "−" ? "-" : p.sign;
+/** numText writes a number as a scene and a solver's answer do, in every language: "-1 1/4", "1.25", "+3/4" when signed. */
+export const numText = (a: Num, writing: Writing, signed = false): string =>
+  sayNum(a, writing, signed).replace("−", "-");
+
+/** sayNum writes a number for words: "−1 1/4", "5/4", "1.25" or in Russian "1,25", "+3/4" when signed. */
+export function sayNum(a: Num, writing: Writing, signed = false, lang: Lang = "en"): string {
+  const p = piecesOf(a, writing, signed, lang);
   const fraction = p.top ? `${p.top}/${p.bottom}` : "";
-  return `${sign}${p.whole}${p.whole && fraction ? " " : ""}${fraction}`;
+  return `${p.sign}${p.whole}${p.whole && fraction ? " " : ""}${fraction}`;
 }
 
 /** The size of the digits of a fraction against the size of a whole number beside it. */

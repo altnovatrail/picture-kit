@@ -29,7 +29,8 @@ type When = { in?: number; ago?: number };
  * The questions of ages, told in words, which no scene draws. A world gives every person a whole
  * age now from 1 to 100; the worlds that keep every clue, and in which every person a clue or the
  * question names is at least 1 year old at the time it names, are tried one by one, and an answer
- * is proved when every one of them gives it.
+ * is proved when every one of them gives it. People named by sums alone, and by the same ones, are
+ * tried by what their ages add up to, as no answer tells them apart.
  *
  * - `age`: how old who is at the time, a number.
  * - `age-gap`: how many years older a is than b at the time, a number; a no older than b has no
@@ -43,8 +44,9 @@ type When = { in?: number; ago?: number };
  *   times as old as of, a number from 1, everyone it names at least 1 year old then.
  *
  * Nobody of a sum is over 100 at the time asked: when someone would be in every world, there is no
- * answer. Where someone would be in some of the worlds alone, their answers count too, for no
- * statement tells of that limit: an answer that only the limit singles out is not proved.
+ * answer; nor is there when in every world someone the question names was not yet 1 year old then.
+ * Where someone would be in some of the worlds alone, their answers count too, for no
+ * statement tells of those limits: an answer that only a limit singles out is not proved.
  */
 export type AgesQuestion =
   | ({ ask: "age"; who: string } & When)
@@ -207,10 +209,37 @@ function keeps(w: World, c: AgesClue): boolean {
 }
 
 /**
- * worldsOf lists the worlds that keep every clue: people are given ages one at a time, the one a
- * clue fixes first, and a clue is tried once everyone it names has an age.
+ * blocksOf lists, under each person's name, the people no clue and no question tells apart from them:
+ * they are named in sums alone, and in the same ones. A person told apart from everyone has none.
  */
-function worldsOf(g: AgesGivens): { worlds: World[]; stopped: boolean } {
+function blocksOf(g: AgesGivens, q: AgesQuestion): Map<string, string[]> {
+  const sums: string[][] = [];
+  const apart = new Set<string>();
+  for (const o of [...g.clues, q] as unknown as Obj[]) {
+    const sum = [o.sum, o.of].find((names) => Array.isArray(names)) as string[] | undefined;
+    if (sum) sums.push(sum);
+    else for (const name of namesOf(o)) apart.add(name);
+  }
+  const alike = new Map<string, string[]>();
+  for (const name of g.people.filter((p) => !apart.has(p))) {
+    const at = sums.flatMap((sum, i) => (sum.includes(name) ? [i] : [])).join(",");
+    alike.set(at, [...(alike.get(at) ?? []), name]);
+  }
+  return new Map(
+    [...alike.values()]
+      .filter((names) => names.length > 1)
+      .flatMap((names) => names.map((name): [string, string[]] => [name, names])),
+  );
+}
+
+/**
+ * worldsOf lists the worlds that keep every clue: people are given ages one at a time, the one a
+ * clue fixes first, and a clue is tried once everyone it names has an age. People no one tells apart
+ * get their ages together, one world for each sum of them: their ages as even as can be, so that no
+ * one is too young or too old at a time where they could all be neither.
+ */
+function worldsOf(g: AgesGivens, q: AgesQuestion): { worlds: World[]; stopped: boolean } {
+  const blocks = blocksOf(g, q);
   const out: World[] = [];
   let count = 0;
   const w: World = new Map();
@@ -238,13 +267,16 @@ function worldsOf(g: AgesGivens): { worlds: World[]; stopped: boolean } {
     }
     return undefined;
   };
-  /** rangeOf bounds a person's age by every sum it is in: the others of the sum still free are 1 to 100 each. */
-  const rangeOf = (name: string): [number, number] => {
-    let least = 1;
-    let most = oldest;
+  /**
+   * rangeOf bounds a person's age, or what the ages of people no one tells apart add up to, by every
+   * sum they are in: the others of the sum still free are 1 to 100 each.
+   */
+  const rangeOf = (names: readonly string[]): [number, number] => {
+    let least = names.length;
+    let most = names.length * oldest;
     for (const c of g.clues) {
-      if (!("sum" in c) || !c.sum.includes(name)) continue;
-      const free = c.sum.filter((o) => o !== name && !w.has(o)).length;
+      if (!("sum" in c) || !c.sum.includes(names[0]!)) continue;
+      const free = c.sum.filter((o) => !names.includes(o) && !w.has(o)).length;
       const left =
         c.is - shiftOf(c) * c.sum.length - c.sum.reduce((all, o) => all + (w.get(o) ?? 0), 0);
       least = Math.max(least, left - oldest * free);
@@ -252,16 +284,32 @@ function worldsOf(g: AgesGivens): { worlds: World[]; stopped: boolean } {
     }
     return [least, most];
   };
+  /** placeBlock gives people no one tells apart their ages, for every sum the ages may have. */
+  const placeBlock = (names: readonly string[]): boolean => {
+    const k = names.length;
+    const [least, most] = rangeOf(names);
+    for (let sum = least; sum <= most; sum++) {
+      if (++count > tries) return false;
+      names.forEach((name, i) => {
+        w.set(name, Math.floor((sum + i) / k));
+      });
+      if (g.clues.every((c) => !ready(c) || keeps(w, c)) && !place()) return false;
+    }
+    for (const name of names) w.delete(name);
+    return true;
+  };
   const place = (): boolean => {
     const left = g.people.filter((name) => !w.has(name));
     if (left.length === 0) {
       out.push(new Map(w));
       return true;
     }
-    const known = left.find((name) => fixed(name) !== undefined);
+    const known = left.find((name) => !blocks.has(name) && fixed(name) !== undefined);
+    const block = known === undefined ? blocks.get(left[0]!) : undefined;
+    if (block) return placeBlock(block);
     const name = known ?? left[0]!;
     const one = known === undefined ? undefined : fixed(known)!;
-    const [least, most] = one === undefined ? rangeOf(name) : [one, one];
+    const [least, most] = one === undefined ? rangeOf([name]) : [one, one];
     const ages = Array.from({ length: Math.max(0, most - least + 1) }, (_, k) => least + k);
     for (const age of ages) {
       if (age < 1 || age > oldest) continue;
@@ -285,7 +333,7 @@ function yearsTo(w: World, q: { ask: string } & Until): number | string {
   const until = q.ask === "years-until";
   if (!Number.isInteger(years) || (until ? years < 1 : years > -1))
     return `${q.who} is not ${times} times as old as ${q.of} a whole number of years ${until ? "from now" : "before now"}`;
-  if (of + years < 1) return "someone it names was not yet 1 year old then";
+  if (of + years < 1) return unborn;
   return tooOld(w, [q.who!], years) ?? Math.abs(years);
 }
 
@@ -296,11 +344,12 @@ function tooOld(w: World, names: readonly string[], years: number): string | und
   return `${name} would be ${w.get(name)! + years} then, more than ${oldest}`;
 }
 
-/** The answer of a world where someone of a sum would be over 100, with who. */
-type Old = { old: string; number: number };
+/** The answer of a world where someone it names would be too old, or too young, for it, and why. */
+type Off = { off: string; number: number };
+const unborn = "someone it names was not yet 1 year old then";
 
-/** answerIn is a world's answer to a question, with who would be too old for it, or why the world gives none. */
-function answerIn(w: World, q: AgesQuestion): number | string | Old {
+/** answerIn is a world's answer to a question, with who would be too old or too young for it, or why the world gives none. */
+function answerIn(w: World, q: AgesQuestion): number | string | Off {
   const at = (name: string, shift: number) => w.get(name)! + shift;
   if (q.ask === "years-until" || q.ask === "years-ago") {
     if (q.times !== undefined) return yearsTo(w, q);
@@ -311,10 +360,9 @@ function answerIn(w: World, q: AgesQuestion): number | string | Old {
     if (gap < 1 || gap % names.length !== 0)
       return `the ${q.who === undefined ? "sum" : "age"} is not reached in whole years ${q.ask === "years-until" ? "from now" : "before now"}`;
     const years = gap / names.length;
-    if (q.ask === "years-ago" && names.some((name) => at(name, -years) < 1))
-      return "someone it names was not yet 1 year old then";
-    const old = q.ask === "years-until" ? tooOld(w, names, years) : undefined;
-    return old === undefined ? years : { old, number: years };
+    const young = q.ask === "years-ago" && names.some((name) => at(name, -years) < 1);
+    const off = young ? unborn : q.ask === "years-until" ? tooOld(w, names, years) : undefined;
+    return off === undefined ? years : { off, number: years };
   }
   const shift = shiftOf(q);
   if (namesOf(q as unknown as Obj).some((name) => at(name, shift) < 1))
@@ -324,20 +372,20 @@ function answerIn(w: World, q: AgesQuestion): number | string | Old {
     const gap = w.get(q.a)! - w.get(q.b)!;
     return gap > 0 ? gap : `${q.a} is no older than ${q.b}`;
   }
-  const old = tooOld(w, q.of, shift);
+  const off = tooOld(w, q.of, shift);
   const sum = q.of.reduce((all, name) => all + at(name, shift), 0);
-  return old === undefined ? sum : { old, number: sum };
+  return off === undefined ? sum : { off, number: sum };
 }
 
 function prove(givens: AgesGivens, question: AgesQuestion): Proof {
-  const { worlds, stopped } = worldsOf(givens);
+  const { worlds, stopped } = worldsOf(givens, question);
   if (stopped) return unsolved(`the search stopped after ${tries} tries`, []);
   if (worlds.length === 0) return unsolved("no ages keep every clue", []);
   const all = worlds.map((w) => answerIn(w, question));
-  if (all.every((a) => typeof a === "object")) return unsolved(all[0]!.old, []);
+  if (all.every((a) => typeof a === "object")) return unsolved(all[0]!.off, []);
   const why = all.find((a) => typeof a === "string");
   if (why !== undefined) return unsolved(why, []);
-  const found = (all as (number | Old)[]).map((a) => (typeof a === "object" ? a.number : a));
+  const found = (all as (number | Off)[]).map((a) => (typeof a === "object" ? a.number : a));
   const distinct = [...new Set(found)].sort((a, b) => a - b);
   if (distinct.length === 1) return solved({ number: distinct[0]! }, []);
   return unsolved(

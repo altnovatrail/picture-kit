@@ -781,5 +781,15 @@
     "marks": [{ "from": [4, 0], "to": [7, 0], "length": "?" }],
     "whole": { "square": true, "area": 196 },
     "facts": { "widths": [2, 2, 2, 2, 2, 2, 2], "heights": [2, 2, 2, 2, 2, 2, 2] }
+  },
+  {
+    "kind": "rects",
+    "parts": [
+      { "at": [0, 0, 4, 4], "name": "A", "square": true, "ticks": 2, "area": 64 },
+      { "at": [4, 0, 2, 2], "name": "B", "square": true },
+      { "at": [4, 2, 2, 2], "name": "C", "square": true, "area": "?" }
+    ],
+    "unit": "cm",
+    "facts": { "widths": [2, 2, 2, 2, 2, 2], "heights": [2, 2, 2, 2] }
   }
 ]

@@ -180,5 +180,10 @@
     "grade": 5,
     "why": "five lines of a list, two sentences joined in some",
     "skills": ["true-and-false"]
+  },
+  {
+    "grade": 6,
+    "why": "the banner tells how many of three lie",
+    "skills": ["liars-and-statements"]
   }
 ]

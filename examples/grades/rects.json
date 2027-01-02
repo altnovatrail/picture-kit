@@ -127,5 +127,10 @@
     "grade": 5,
     "why": "a square in the corner of a larger square",
     "skills": ["squares-and-powers"]
+  },
+  {
+    "grade": 6,
+    "why": "squares of two sizes, told apart by their ticks",
+    "skills": ["rectangles-built-from-pieces"]
   }
 ]

@@ -641,22 +641,27 @@ test("the words count the empty holders, in English and in Russian", () => {
   ]);
 });
 
-test("empty holders are of one sort, 2 to 12, with one group of things beside them at most", () => {
+test("empty holders are of one sort, 2 to 12, and at most 6 groups hold them among things", () => {
   const refuses = (groups: unknown[], ...problems: string[]) =>
     assert.deepEqual(check(sceneOf(...groups)), problems);
-  refuses(empty(1), "groups: a scene holds 2 to 12 empty holders, and it has 1");
-  refuses(empty(13), "groups: a scene holds 2 to 12 empty holders, and it has 13");
+  refuses(
+    empty(1),
+    "groups: a scene holds 2 to 12 empty holders, or fewer beside groups of things, and it has 1",
+  );
+  refuses(
+    empty(13),
+    "groups: a scene holds 2 to 12 empty holders, or fewer beside groups of things, and it has 13",
+  );
   refuses(
     [...empty(2), ...empty(1, "jar")],
     "groups[2].holder: empty holders are of one sort, and groups[0] is a box",
   );
+  refuses([seventeen, ...empty(2), seventeen]);
+  refuses([...empty(1), seventeen, ...empty(1)]);
+  refuses([seventeen, ...empty(1)]);
   refuses(
-    [seventeen, ...empty(2), seventeen],
-    "groups: beside empty holders stands at most one group of things",
-  );
-  refuses(
-    [...empty(1), seventeen, ...empty(1)],
-    "groups[1]: must stand before the empty holders or after them",
+    [seventeen, ...empty(5), seventeen],
+    "groups: must hold at most 6, empty holders too, where they stand among groups of things",
   );
   refuses(
     [{ holder: "fence", items: [] }, ...empty(2)],
@@ -674,4 +679,27 @@ test("empty holders are of one sort, 2 to 12, with one group of things beside th
   refuses([{ items: [] }], "groups[0].items: must hold at least 1");
   refuses([{ holder: "pond", items: [] }], "groups[0].items: must hold at least 1");
   refuses(Array(7).fill(seventeen), "groups: must hold at most 6");
+});
+
+test("an empty holder stands among the other groups, each in its turn", () => {
+  const say = (scene: unknown) => [describe(scene), describe(scene, { lang: "ru" })];
+  const scene = sceneOf(
+    { holder: "basket", label: "A", items: [{ thing: "fruit.apple", count: 4 }] },
+    { holder: "basket", label: "B", items: [] },
+    { holder: "basket", label: "C", items: [{ thing: "fruit.pear", count: 2 }] },
+  );
+  assert.deepEqual(check(scene), []);
+  assert.deepEqual(say(scene), [
+    "3 groups, from left to right: basket A with 4 apples; empty basket B; basket C with 2 pears.",
+    "3 группы слева направо: корзинка A — 4 яблока; пустая корзинка B; корзинка C — 2 груши.",
+  ]);
+  const bare = sceneOf(
+    { items: [{ thing: "fruit.apple", count: 4 }] },
+    { holder: "jar", items: [] },
+  );
+  assert.deepEqual(check(bare), []);
+  assert.match(say(bare)[0]!, /an empty jar/);
+  assert.match(say(bare)[1]!, /пустая банка/);
+  // Two or more at one end still stand in a line of their own.
+  assert.match(say(sceneOf(seventeen, ...empty(2)))[0]!, /2 empty boxes/);
 });

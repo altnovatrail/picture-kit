@@ -1,5 +1,5 @@
 import { changeOf, type NumberlineScene, writingOf } from "../kinds/numberline.ts";
-import { compare, decimalOf, type Num, readNum, sayNum } from "../kinds/numberline-parts.ts";
+import { compare, decimalOf, type Num, numText, readNum } from "../kinds/numberline-parts.ts";
 import { frac, minus, over, plus, times } from "../kinds/round.ts";
 import { int, list, type Problems } from "../read.ts";
 import { noScene, type Proof, type Solver, solved, type Value } from "./proof.ts";
@@ -189,7 +189,7 @@ function answerOf(s: NumberlineScene, v: Num): Value {
   const writing = writingOf(s);
   if (v.q === 1) return { number: v.p };
   if (writing === "decimal" && decimalOf(v) !== undefined) return { number: v.p / v.q };
-  return { text: sayNum(v, writing === "decimal" ? "fraction" : writing) };
+  return { text: numText(v, writing === "decimal" ? "fraction" : writing) };
 }
 
 function pointAt(s: NumberlineScene, ref: Ref | undefined): number {

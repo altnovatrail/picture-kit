@@ -1,7 +1,18 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
+import {
+  coloured,
+  counted as countedRu,
+  listRu,
+  type Noun,
+  noun,
+  ofPlaceRu,
+  ordinalRu,
+} from "../ru.ts";
 import { type ColorName, colors, ink, outline, textOn } from "../style.ts";
 import { byCodeUnit, n, type P, poly } from "../svg.ts";
 import { article, capital, listOf } from "../words.ts";
@@ -398,7 +409,10 @@ function markAt(fig: Figure, px: Map<string, P>, [p, q]: Ref, at: number): { mid
   return { mid: lerp(best[0], best[1], at), d: unitVector(line.from, line.to) };
 }
 
-function layout(s: AnglesScene, fig: Figure): Layout {
+/** shownLabel is the label of an angle as the picture writes it: "x-20.5°" as "x−20.5°", in Russian "x−20,5°". */
+const shownLabel = (label: string, lang: Lang): string => numbersIn(label.replace("-", "−"), lang);
+
+function layout(s: AnglesScene, fig: Figure, lang: Lang = "en"): Layout {
   const all = [...fig.at.values()];
   const x0 = Math.min(...all.map((p) => p.x));
   const y0 = Math.min(...all.map((p) => p.y));
@@ -503,7 +517,7 @@ function layout(s: AnglesScene, fig: Figure): Layout {
   for (const i of bySize(fig, marks)) {
     const m = marks[i]!;
     if (m.label === undefined) continue;
-    const words = m.label.replace("-", "−");
+    const words = shownLabel(m.label, lang);
     const { o, one, two } = ways[i]!;
     const count = m.arcs ?? 1;
     const half = Math.acos(Math.max(-1, Math.min(1, one.u.x * two.u.x + one.u.y * two.u.y))) / 2;
@@ -638,49 +652,94 @@ function sayShape(sh: Figure["shapes"][number]): string {
   return `${head} with corners ${listOf([...named, `${counted[rest] ?? rest} more with no letter`])}, going round`;
 }
 
-/** sayShared says which shapes share a side: by its letters, where both ends have one. */
-function sayShared(fig: Figure): string | undefined {
+/** sharedSides lists the sides that two shapes share: the two shapes by their places, and the side's ends where both have a letter. */
+function sharedSides(fig: Figure): { i: number; j: number; side?: Ref }[] {
   const sides = fig.shapes.map(
     (sh) =>
       new Map(
         sh.names.map((a, k) => [
           [a, sh.names[(k + 1) % sh.names.length]!].sort((x, y) => byCodeUnit(x, y)).join("|"),
-          [a, sh.names[(k + 1) % sh.names.length]!],
+          [a, sh.names[(k + 1) % sh.names.length]!] as Ref,
         ]),
       ),
   );
-  const out: string[] = [];
+  const out: { i: number; j: number; side?: Ref }[] = [];
   for (let j = 1; j < sides.length; j++)
     for (let i = 0; i < j; i++)
       for (const [key, side] of sides[i]!)
-        if (sides[j]!.has(key)) {
-          const named = side.every((p) => lettered.test(p));
-          out.push(
-            `the ${ordinal(i + 1)} and the ${ordinal(j + 1)} share ${named ? `side ${side.join("")}` : "a side"}`,
-          );
-        }
-  return out.length === 0 ? undefined : `${capital(out.join("; "))}.`;
+        if (sides[j]!.has(key))
+          out.push({ i, j, ...(side.every((p) => lettered.test(p)) ? { side } : {}) });
+  return out;
 }
 
-/** sayRays names the rays from a point, going round clockwise, where three or more meet. */
-function sayRays(fig: Figure, name: string): string | undefined {
-  const rays: { way: number; to: string }[] = [];
+/** sayShared says which shapes share a side: by its letters, where both ends have one. */
+function sayShared(fig: Figure): string | undefined {
+  const each = sharedSides(fig).map(
+    ({ i, j, side }) =>
+      `the ${ordinal(i + 1)} and the ${ordinal(j + 1)} share ${side ? `side ${side.join("")}` : "a side"}`,
+  );
+  return each.length === 0 ? undefined : `${capital(each.join("; "))}.`;
+}
+
+/**
+ * raysFrom lists the rays from a point, going round clockwise from the top, where three or more meet:
+ * each by the nearest lettered point on it, undefined when it has none.
+ */
+function raysFrom(fig: Figure, name: string): (string | undefined)[] | undefined {
+  const rays: { way: number; to: string | undefined }[] = [];
   for (const line of fig.lines) {
     const k = line.points.indexOf(name);
     if (k < 0) continue;
     const ahead = line.points.slice(k + 1).find((p) => lettered.test(p));
     const behind = [...line.points.slice(0, k)].reverse().find((p) => lettered.test(p));
     const d = Math.atan2(line.to.y - line.from.y, line.to.x - line.from.x);
-    if (k < line.points.length - 1 || toEnd(fig, line, name, 1))
-      rays.push({ way: d, to: ahead ?? "an unlettered point" });
-    if (k > 0 || toEnd(fig, line, name, -1))
-      rays.push({ way: d + Math.PI, to: behind ?? "an unlettered point" });
+    if (k < line.points.length - 1 || toEnd(fig, line, name, 1)) rays.push({ way: d, to: ahead });
+    if (k > 0 || toEnd(fig, line, name, -1)) rays.push({ way: d + Math.PI, to: behind });
   }
   if (rays.length < 3) return undefined;
   const up = (w: number) => (((w + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
   rays.sort((a, b) => up(a.way) - up(b.way));
-  return `Round ${name}, going clockwise from the top, the rays point to ${listOf(rays.map((r) => r.to))}.`;
+  return rays.map((r) => r.to);
 }
+
+/** sayRays names the rays from a point where three or more meet. */
+function sayRays(fig: Figure, name: string): string | undefined {
+  const rays = raysFrom(fig, name);
+  return (
+    rays &&
+    `Round ${name}, going clockwise from the top, the rays point to ${listOf(rays.map((to) => to ?? "an unlettered point"))}.`
+  );
+}
+
+/**
+ * drawnLines is what the figure's lines are in words: the lettered points of each line with three or
+ * more of them, in order, and each segment between two lettered points that is no side of a shape.
+ */
+function drawnLines(s: AnglesScene, fig: Figure): { long: string[][]; segments: string[][] } {
+  const key = (a: string, b: string) => [a, b].sort((x, y) => byCodeUnit(x, y)).join("|");
+  const sides = new Set(
+    fig.shapes.flatMap((sh) =>
+      sh.names.map((a, k) => key(a, sh.names[(k + 1) % sh.names.length]!)),
+    ),
+  );
+  const long: string[][] = [];
+  const segments: string[][] = [];
+  for (const line of fig.lines) {
+    const named = line.points.filter((p) => lettered.test(p));
+    if (named.length >= 3) long.push(named);
+    if (named.length !== 2) continue;
+    if (line.points.length === 2 && sides.has(key(named[0]!, named[1]!))) continue;
+    const given = (s.lines ?? []).find(
+      (l) => l.length === 2 && named.includes(l[0]!) && named.includes(l[1]!),
+    );
+    segments.push(given ?? named);
+  }
+  return { long, segments };
+}
+
+/** letteredPoints lists the points of the figure that have a letter. */
+const letteredPoints = (fig: Figure): string[] =>
+  [...fig.at.keys()].filter((p) => lettered.test(p)).sort((a, b) => byCodeUnit(a, b));
 
 const marksOf = (s: AnglesScene): AngleMark[] => s.angles ?? [];
 const counted = [
@@ -710,7 +769,7 @@ function sayMark(m: AngleMark): string {
 
 function describe(s: AnglesScene, fig: Figure): string {
   const out: string[] = [];
-  const shown = [...fig.at.keys()].filter((p) => lettered.test(p)).sort((a, b) => byCodeUnit(a, b));
+  const shown = letteredPoints(fig);
   out.push(
     shown.length === 0
       ? "A figure of straight lines with no lettered point, drawn roughly to size."
@@ -725,28 +784,14 @@ function describe(s: AnglesScene, fig: Figure): string {
   if (shared) out.push(shared);
   if (fig.shapes.some((sh) => sh.regular !== undefined))
     out.push("A regular shape has all its sides equal and all its angles equal.");
-  const key = (a: string, b: string) => [a, b].sort((x, y) => byCodeUnit(x, y)).join("|");
-  const sides = new Set(
-    fig.shapes.flatMap((sh) =>
-      sh.names.map((a, k) => key(a, sh.names[(k + 1) % sh.names.length]!)),
-    ),
-  );
-  const long: string[] = [];
-  const segments: string[] = [];
-  for (const line of fig.lines) {
-    const named = line.points.filter((p) => lettered.test(p));
-    if (named.length >= 3) long.push(listOf(named));
-    if (named.length !== 2) continue;
-    if (line.points.length === 2 && sides.has(key(named[0]!, named[1]!))) continue;
-    const given = (s.lines ?? []).find(
-      (l) => l.length === 2 && named.includes(l[0]!) && named.includes(l[1]!),
+  const { long, segments } = drawnLines(s, fig);
+  if (long.length > 0)
+    out.push(
+      `Points on one straight line, in that order: ${long.map((l) => listOf(l)).join("; ")}.`,
     );
-    segments.push((given ?? named).join(""));
-  }
-  if (long.length > 0) out.push(`Points on one straight line, in that order: ${long.join("; ")}.`);
   if (segments.length > 0)
     out.push(
-      `${segments.length === 1 ? "Segment" : "Segments"} ${listOf(segments)} ${segments.length === 1 ? "is" : "are"} drawn.`,
+      `${segments.length === 1 ? "Segment" : "Segments"} ${listOf(segments.map((p) => p.join("")))} ${segments.length === 1 ? "is" : "are"} drawn.`,
     );
   const corners = new Set(marksOf(s).map((m) => m.at[1]));
   for (const name of shown) {
@@ -771,8 +816,114 @@ function describe(s: AnglesScene, fig: Figure): string {
   return out.join(" ");
 }
 
+// --- the words in Russian ----------------------------------------------------------------------
+
+// As in every kind with lettered points, a segment is named by its ends, "от A до B", and an angle by
+// its vertex and its rays, never "AB" or "AOB": a Russian screen reader reads Latin capitals in a row
+// as a word.
+
+const polygonRu = (name: string) => noun("m", name, `${name}а`, `${name}ов`, `${name}и`);
+const shapesRu: Record<number, Noun> = {
+  3: polygonRu("треугольник"),
+  4: polygonRu("четырёхугольник"),
+  5: polygonRu("пятиугольник"),
+  6: polygonRu("шестиугольник"),
+  7: polygonRu("семиугольник"),
+  8: polygonRu("восьмиугольник"),
+};
+const regularRu: Record<number, Noun> = {
+  3: polygonRu("равносторонний треугольник"),
+  4: noun("m", "квадрат", "квадрата", "квадратов", "квадраты"),
+  5: polygonRu("правильный пятиугольник"),
+  6: polygonRu("правильный шестиугольник"),
+  8: polygonRu("правильный восьмиугольник"),
+  9: polygonRu("правильный девятиугольник"),
+  10: polygonRu("правильный десятиугольник"),
+  12: polygonRu("правильный двенадцатиугольник"),
+};
+const figureRu = noun("f", "фигура", "фигуры", "фигур", "фигуры");
+const arrowRu = noun("f", "стрелка", "стрелки", "стрелок", "стрелки");
+const tickRu = noun("f", "чёрточка", "чёрточки", "чёрточек", "чёрточки");
+/** Arcs number one to three, as the check allows. */
+const byArcsRu = ["", "одной дугой", "двумя дугами", "тремя дугами"];
+
+const segmentRu = ([a, b]: readonly string[]) => `от ${a} до ${b}`;
+
+function sayShapeRu(sh: Figure["shapes"][number]): string {
+  const named = sh.names.filter((p) => lettered.test(p));
+  const k = sh.names.length;
+  const what =
+    sh.regular === undefined ? (shapesRu[k] ?? polygonRu(`${k}-угольник`)) : regularRu[sh.regular]!;
+  const head = (sh.color === undefined ? what : coloured(sh.color, what)).one;
+  const rest = k - named.length;
+  if (rest === 0) return `${head} с вершинами ${listRu(named)}`;
+  if (named.length === 0) return `${head}, у его вершин букв нет`;
+  return `${head}, по порядку обхода его вершины — ${listRu([...named, `ещё ${rest} без букв`])}`;
+}
+
+function sayMarkRu(m: AngleMark): string {
+  const [a, o, b] = m.at;
+  const name = `угол с вершиной ${o} между лучами к ${a} и к ${b}`;
+  if (m.right) return `${name} — прямой, отмечен квадратиком`;
+  const arcs = m.arcs ?? 1;
+  if (m.label === undefined) return `${name} отмечен ${byArcsRu[arcs]}`;
+  const said =
+    m.label === "?"
+      ? "знаком вопроса"
+      : shownLabel(m.label, "ru").replace("−", " − ").replace("+", " + ");
+  return `${name} подписан ${said}${arcs >= 2 ? ` и отмечен ${byArcsRu[arcs]}` : ""}`;
+}
+
+/** describeRu says the figure in Russian, as describe does in English. */
+function describeRu(s: AnglesScene, fig: Figure): string {
+  const shown = letteredPoints(fig);
+  const out = [
+    shown.length === 0
+      ? "Фигура из прямых линий, букв на ней нет; нарисована примерно в масштабе."
+      : `Фигура из прямых линий, на ней буквами отмечены точки ${listRu(shown)}; нарисована примерно в масштабе.`,
+  ];
+  if (fig.shapes.length === 1) out.push(`${capital(sayShapeRu(fig.shapes[0]!))}.`);
+  if (fig.shapes.length > 1)
+    out.push(
+      `${countedRu(fig.shapes.length, figureRu)}: ${fig.shapes.map((sh, i) => `${ordinalRu(i + 1, "f")} — ${sayShapeRu(sh)}`).join("; ")}.`,
+    );
+  const shared = sharedSides(fig).map(
+    ({ i, j, side }) =>
+      `у ${ofPlaceRu(i + 1)} и ${ofPlaceRu(j + 1)} фигур общая сторона${side ? ` ${segmentRu(side)}` : ""}`,
+  );
+  if (shared.length > 0) out.push(`${capital(shared.join("; "))}.`);
+  if (fig.shapes.some((sh) => sh.regular !== undefined))
+    out.push("У правильной фигуры все стороны равны и все углы равны.");
+  const { long, segments } = drawnLines(s, fig);
+  if (long.length > 0)
+    out.push(`Точки на одной прямой, по порядку: ${long.map((l) => listRu(l)).join("; ")}.`);
+  if (segments.length > 0)
+    out.push(
+      `${segments.length === 1 ? "Проведён отрезок" : "Проведены отрезки"} ${listRu(segments.map((p) => segmentRu(p)))}.`,
+    );
+  const marks = marksOf(s);
+  const corners = new Set(marks.map((m) => m.at[1]));
+  for (const name of shown) {
+    const rays = corners.has(name) ? raysFrom(fig, name) : undefined;
+    if (rays)
+      out.push(
+        `Вокруг ${name} по часовой стрелке, начиная сверху, лучи идут ${listRu(rays.map((to) => `к ${to ?? "точке без буквы"}`))}.`,
+      );
+  }
+  const group = (refs: readonly Ref[], how: string, k: number, mark: Noun) =>
+    `Отрезки ${listRu(refs.map((r) => segmentRu(r)))} отмечены как ${how}: на каждом ${countedRu(k, mark)}.`;
+  for (const [g, refs] of (s.parallel ?? []).entries())
+    out.push(group(refs, "параллельные", g + 1, arrowRu));
+  for (const [g, refs] of (s.equal ?? []).entries()) out.push(group(refs, "равные", g + 1, tickRu));
+  if (marks.length > 0) out.push(`${capital(marks.map((m) => sayMarkRu(m)).join("; "))}.`);
+  if (marks.some((m) => (m.arcs ?? 1) >= 2))
+    out.push("Углы с одинаковым числом дуг, если их две или больше, равны.");
+  return out.join(" ");
+}
+
 export const angles: Kind = {
   kind: "angles",
+  languages: ["en", "ru"],
   members: ["kind", "points", "lines", "shapes", "parallel", "equal", "angles"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -793,7 +944,7 @@ export const angles: Kind = {
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as AnglesScene;
     const fig = figureOf(scene, [])!;
-    const l = layout(s, fig);
+    const l = layout(s, fig, pen.tongue.lang);
     const dx = margin - l.box.x0;
     const dy = margin - l.box.y0;
     const at = (q: P): P => ({ x: q.x + dx, y: q.y + dy });
@@ -863,7 +1014,9 @@ export const angles: Kind = {
     }
     return { width: l.box.x1 - l.box.x0 + 2 * margin, height: l.box.y1 - l.box.y0 + 2 * margin };
   },
-  describe(scene: Obj) {
-    return describe(scene as unknown as AnglesScene, figureOf(scene, [])!);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as AnglesScene;
+    const fig = figureOf(scene, [])!;
+    return tongue.lang === "ru" ? describeRu(s, fig) : describe(s, fig);
   },
 };

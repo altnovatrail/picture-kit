@@ -383,14 +383,38 @@ test("each wrong question, givens or scene is refused with its path", () => {
   );
 });
 
-test("a search that grows too long stops and proves nothing", () => {
-  const p = prove(
-    "ages",
-    undefined,
-    { ask: "age", who: "A" },
-    given(["A", "B", "C", "D"], { sum: ["A", "B", "C", "D"], is: 200 }),
+test("four ages told by what they add up to alone are proved by their sum, whatever it is", () => {
+  const all = ["A", "B", "C", "D"];
+  const four = (is: number, when: object = {}) => given(all, { sum: all, is, ...when });
+  for (const is of [20, 90, 200, 380]) {
+    assert.deepEqual(answer({ ask: "sum-of-ages", of: all, in: 3 }, four(is)), { number: is + 12 });
+    assert.deepEqual(answer({ ask: "years-until", sum: all, is: is + 20 }, four(is)), {
+      number: 5,
+    });
+  }
+  assert.equal(
+    answer({ ask: "sum-of-ages", of: all, in: 10 }, four(380)),
+    "A would be 105 then, more than 100",
   );
-  assert.ok(!p.proved && p.why.startsWith("the search stopped"));
+  assert.equal(
+    answer({ ask: "age", who: "A" }, four(200)),
+    "the ages that keep every clue answer 1, 2, 3 and more",
+  );
+  // Two named apart from the other two, whose ages only add up.
+  assert.equal(answer({ ask: "age-gap", a: "A", b: "B" }, four(200)), "A is no older than B");
+  const two = given(all, { sum: all, is: 130 }, { who: "A", age: 40 }, { who: "B", age: 38 });
+  assert.deepEqual(answer({ ask: "sum-of-ages", of: ["C", "D"] }, two), { number: 52 });
+});
+
+test("how many years ago is told by one sum alone, some ages it allows being too young then", () => {
+  const ago = (is: number, now: number) =>
+    answer(
+      { ask: "years-ago", sum: ["A", "B", "C"], is },
+      given(["A", "B", "C"], { sum: ["A", "B", "C"], is: now }),
+    );
+  assert.deepEqual(ago(75, 90), { number: 5 });
+  assert.equal(ago(2, 17), "someone it names was not yet 1 year old then");
+  assert.equal(ago(74, 90), "the sum is not reached in whole years before now");
 });
 
 test("a family's ages add up to more than 100, but nobody in it is older than that", () => {

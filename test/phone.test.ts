@@ -36,7 +36,18 @@ const labels = (svg: string) =>
 /** The kinds that draw for a phone otherwise than for a narrow sheet. */
 const drawnForPhones = [
   ...["balance", "bars", "blocks", "chess", "cut", "graph", "groups", "growth", "map"],
-  ...["motion", "pie", "pieces", "plane", "pyramid", "rects", "shade", "signs", "tanks"],
+  ...[
+    "motion",
+    "numberline",
+    "pie",
+    "pieces",
+    "plane",
+    "pyramid",
+    "rects",
+    "shade",
+    "signs",
+    "tanks",
+  ],
   ...["timeline", "tournament"],
 ];
 
@@ -65,7 +76,17 @@ test("on a phone's sheet no small word gets smaller, and most kinds keep every w
       const least = Math.min(leastOf(scene, "narrow"), 8);
       assert.ok(leastOf(scene, "phone") >= least - 0.01, `${kind} ${i + 1}`);
     });
-  for (const kind of ["bars", "graph", "groups", "pie", "pieces", "plane", "pyramid", "tournament"])
+  for (const kind of [
+    "bars",
+    "graph",
+    "groups",
+    "numberline",
+    "pie",
+    "pieces",
+    "plane",
+    "pyramid",
+    "tournament",
+  ])
     examples(kind).forEach((scene, i) => {
       // One chart's own slices are too thin for larger numbers.
       if (kind === "pie" && i === 12) return;

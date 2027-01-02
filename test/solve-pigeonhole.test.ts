@@ -521,3 +521,16 @@ test("a sharing question refuses numbers that make nothing sure, and any other s
     "groups[2]",
   ]);
 });
+
+test("the boxes of a question are two or more, with one group of things", () => {
+  const things = { items: [{ thing: "fruit.apple", count: 5 }] };
+  const box = { holder: "box", items: [] };
+  const scene = (...groups: object[]) => ({ kind: "groups", groups });
+  const one = refused(scene(things, box), { ask: "sure-in-one" });
+  assert.match(one[0]!, /^groups: sure-in-one reads .*, and the scene has 1$/);
+  const two = refused(scene(things, box, things, box), { ask: "sure-in-one" });
+  assert.ok(
+    two.includes("groups[2]: sure-in-one reads one group of things beside the boxes"),
+    two.join("\n"),
+  );
+});

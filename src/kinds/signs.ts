@@ -58,6 +58,9 @@ import { article, capital, listOf } from "../words.ts";
  * such joined. A list has no prize, no racers, no all, no thing and no fill,
  * and no sentence of neighbours, of a place or of itself.
  *
+ * Under knights-liars a scene may tell in liars how many of its items lie, a
+ * number from 1, and the banner says it: "Exactly 2 of them are liars."
+ *
  * Left and right are as the picture shows them; "the one left of me" is the
  * next one in the row, "somewhere to the left" and "someone to the left of me"
  * any one before it in the row; above and below are the next one in the column;
@@ -129,6 +132,8 @@ export type SignsScene = {
   rule: Rule;
   prize?: Thing;
   racers?: string[];
+  /** How many lie, told on the banner under the rule knights-liars. */
+  liars?: number;
   facts?: { prize?: string; liars?: string[] };
 };
 
@@ -329,6 +334,7 @@ export function fits(s: SignsScene, w: World): boolean {
     if (second && holds(s, i, second, w) === w.truth[i]) return false;
   }
   const knights = w.truth.filter((v) => v).length;
+  if (s.liars !== undefined && k - knights !== s.liars) return false;
   if (s.rule === "one-true") return knights === 1;
   if (s.rule === "one-false") return knights === k - 1;
   if (s.rule === "all-false") return knights === 0;
@@ -688,14 +694,23 @@ function raceRule(rule: Rule): string {
   }
 }
 
+/** liarsWords words how many lie, where the scene tells it. */
+function liarsWords(s: SignsScene): string {
+  if (s.liars === undefined) return "";
+  const k = s.liars === 1 ? "one" : s.liars;
+  if (isList(s)) return ` Exactly ${k} of them ${s.liars === 1 ? "is" : "are"} false.`;
+  const who = s.racers ? "the speakers" : "them";
+  return ` Exactly ${k} of ${who} ${s.liars === 1 ? "is a liar" : "are liars"}.`;
+}
+
 /** ruleWords words the rule, and where the prize is hidden or who races. */
 function ruleWords(s: SignsScene): string {
   const people = lookOf(s) === "people";
-  if (isList(s)) return "Each sentence is true or false.";
+  if (isList(s)) return `Each sentence is true or false.${liarsWords(s)}`;
   if (s.racers) {
     const race = `${listOf(s.racers)} took places 1 to ${s.racers.length} in some order.`;
     const { racers: _, ...rest } = s;
-    return `${race} ${people ? raceRule(s.rule) : ruleWords(rest)}`;
+    return `${race} ${people ? `${raceRule(s.rule)}${liarsWords(s)}` : ruleWords(rest)}`;
   }
   const hide =
     s.prize === undefined
@@ -713,7 +728,7 @@ function ruleWords(s: SignsScene): string {
     case "all-false":
       return `${hide}${people ? "Every one of them is lying." : "Every sign is false."}`;
     case "knights-liars":
-      return `${hide}Each is a knight, who always tells the truth, or a liar, who always lies.`;
+      return `${hide}Each is a knight, who always tells the truth, or a liar, who always lies.${liarsWords(s)}`;
     case "half-true":
       return `${hide}Each ${people ? "one" : "sign"} says two things: one is true, one is false.`;
     default:
@@ -2122,14 +2137,23 @@ function raceRuleRu(rule: Rule): string {
   }
 }
 
+/** liarsRu words how many lie in Russian, where the scene tells it. */
+function liarsRu(s: SignsScene): string {
+  if (s.liars === undefined) return "";
+  const k = s.liars === 1 ? "один" : s.liars;
+  if (isList(s))
+    return ` Неверных предложений среди них ровно ${s.liars === 1 ? "одно" : s.liars}.`;
+  return s.racers ? ` Из тех, кто говорит, лжецов ровно ${k}.` : ` Лжецов среди них ровно ${k}.`;
+}
+
 function ruleRu(s: SignsScene, tongue: Tongue): string {
   const people = lookOf(s) === "people";
-  if (isList(s)) return "Каждое предложение верно или неверно.";
+  if (isList(s)) return `Каждое предложение верно или неверно.${liarsRu(s)}`;
   if (s.racers) {
     const { racers, ...rest } = s;
     const names = listRu(racers.map((name) => tongue.own(name)));
     const race = `${names} заняли места с 1 по ${racers.length} в каком-то порядке.`;
-    return `${race} ${people ? raceRuleRu(s.rule) : ruleRu(rest, tongue)}`;
+    return `${race} ${people ? `${raceRuleRu(s.rule)}${liarsRu(s)}` : ruleRu(rest, tongue)}`;
   }
   const p = prizeRuOf(s, tongue);
   const hide =
@@ -2146,7 +2170,7 @@ function ruleRu(s: SignsScene, tongue: Tongue): string {
     case "all-false":
       return `${hide}${people ? "Все они лгут." : "Все надписи неверны."}`;
     case "knights-liars":
-      return `${hide}Каждый из них — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт.`;
+      return `${hide}Каждый из них — рыцарь, который всегда говорит правду, или лжец, который всегда лжёт.${liarsRu(s)}`;
     case "half-true":
       return `${hide}${people ? "Каждый говорит две фразы" : "В каждой надписи две фразы"}: одна верна, другая нет.`;
     default:
@@ -2250,6 +2274,7 @@ export const signs: Kind = {
     "rule",
     "prize",
     "racers",
+    "liars",
     "facts",
   ],
   languages: ["en", "ru"],
@@ -2301,6 +2326,11 @@ export const signs: Kind = {
         );
     }
     if (s.racers !== undefined) checkRacers(scene, problems);
+    if (s.liars !== undefined) {
+      int(s.liars, "liars", problems, 1, k);
+      if (s.rule !== "knights-liars")
+        problems.push("liars: only the rule knights-liars has liars to count");
+    }
     if (s.rule === "half-true") {
       if (k > pairsMost)
         problems.push(

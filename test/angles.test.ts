@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { angles } from "../src/kinds/angles.ts";
 import {
   type AnglesScene,
@@ -14,9 +15,11 @@ import {
   System,
   wrap,
 } from "../src/kinds/angles-parts.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -648,4 +651,53 @@ test("every limit refuses with its path", () => {
       `expected "${problem}", got ${JSON.stringify(problems)}`,
     );
   }
+});
+
+const ru = new Tongue("ru");
+
+test("the words in Russian name a segment by its ends and an angle by its vertex and rays", () => {
+  assert.equal(
+    angles.describe(examples("angles")[0] as Obj, ru),
+    "Фигура из прямых линий, на ней буквами отмечены точки A, B, C, D и O; нарисована примерно в масштабе. Точки на одной прямой, по порядку: A, O и B. Проведены отрезки от O до C и от O до D. Вокруг O по часовой стрелке, начиная сверху, лучи идут к D, к B, к A и к C. Угол с вершиной O между лучами к A и к C подписан 47°; угол с вершиной O между лучами к D и к B подписан 68°; угол с вершиной O между лучами к C и к D подписан знаком вопроса.",
+  );
+});
+
+test("the words in Russian say what every example shows", () => {
+  const all = examples("angles").map((scene) => angles.describe(scene as Obj, ru));
+  all.forEach((words, i) => {
+    assert.deepEqual(latin(words, ["x", "2x"]), [], `example ${i + 1}`);
+    const scene = examples("angles")[i] as AnglesScene;
+    const marks = (scene.angles ?? []).length;
+    assert.ok(words.split(/угол с вершиной/i).length - 1 >= marks, `example ${i + 1}`);
+    if (scene.parallel) assert.match(words, /отмечены как параллельные: на каждом 1 стрелка\./);
+    if (scene.equal) assert.match(words, /отмечены как равные: на каждом 1 чёрточка\./);
+  });
+  const said = all.join("\n");
+  for (const part of [
+    "— прямой, отмечен квадратиком",
+    "правильн",
+    "общая сторона",
+    "Углы с одинаковым числом дуг",
+  ])
+    assert.ok(said.includes(part), part);
+});
+
+test("the label of an angle has the minus and the decimal mark of the language", () => {
+  const scene = {
+    kind: "angles",
+    points: { A: [1, 7], O: [7, 7], B: [13, 7], C: [7, 1] },
+    lines: [
+      ["A", "O", "B"],
+      ["O", "C"],
+    ],
+    angles: [
+      { at: ["A", "O", "C"], label: "x-20°" },
+      { at: ["C", "O", "B"], label: "89.5°" },
+    ],
+  };
+  if (refuse(scene).length > 0) assert.fail(refuse(scene).join("\n"));
+  const drawn = (lang: "en" | "ru") => drawnWords(render(scene, noto, { lang }).svg);
+  assert.ok(drawn("en").includes("89.5°") && drawn("en").includes("x−20°"));
+  assert.ok(drawn("ru").includes("89,5°") && drawn("ru").includes("x−20°"));
+  assert.match(angles.describe(scene, ru), /подписан x − 20°; .* подписан 89,5°/);
 });

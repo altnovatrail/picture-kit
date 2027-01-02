@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { bars, shown } from "../src/kinds/bars.ts";
 import { askedOf, type BarsScene } from "../src/kinds/bars-parts.ts";
 import {
@@ -24,8 +25,9 @@ import {
 import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
+import { render } from "../src/render.ts";
 import { prove } from "../src/solve/index.ts";
-import { examples } from "./uses.ts";
+import { drawnWords, examples } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -419,7 +421,7 @@ test("every limit refuses with its path", () => {
     }),
     "lines: must hold at most 4",
   );
-  refuses(two(3, 4, { unit: "centimetres" }), "unit: at most 4 characters");
+  refuses(two(3, 4, { unit: "centimetres" }), "unit: at most 8 characters");
   refuses(two(3, 4, { unit: "m2" }), "unit: must be a word or a sign");
   refuses(two(3, 4, { after: 5 }), "after: must be the picture after the moves");
   refuses(two(3, 4, { after: { bars: [], size: 1 } }), "after.size: not a member");
@@ -732,4 +734,50 @@ test("a line of some of the bars alone reaches further past them, but not over a
   });
   const line = /class="line"[^>]*stroke-dasharray="([^"]*)"/.exec(paint(every).svg)!;
   assert.equal(line[1], "6 5");
+});
+
+const bulbs = (colorsOf?: unknown): Obj =>
+  scene({
+    bars: [
+      { label: "red", parts: [{ units: 1, label: "x" }, { label: "2x + 5" }] },
+      { label: "yellow", parts: [{ label: 12.5 }] },
+    ],
+    ...(colorsOf === undefined ? {} : { colorsOf }),
+    unit: "litres",
+    facts: { values: [[8, 21], [12.5]] },
+  }) as Obj;
+
+test("the colours that label the bars agree in Russian with what they are of", () => {
+  const words = (of: unknown, lang: "en" | "ru") =>
+    drawnWords(
+      render(bulbs(of), noto, {
+        lang,
+        texts: { "12.5 litres": "12,5 литра", red: "красный", yellow: "жёлтый" },
+      }).svg,
+    );
+  assert.ok(words(undefined, "ru").includes("красный"));
+  assert.ok(words({ thing: "thing.bulb" }, "ru").includes("красная"));
+  assert.ok(words({ thing: "thing.bulb", many: true }, "ru").includes("жёлтые"));
+  assert.ok(words({ thing: "thing.bulb", many: true }, "ru").includes("12,5 литра"));
+  const said = bars.describe(
+    bulbs({ thing: "thing.bulb" }),
+    new Tongue("ru", { "12.5 litres": "12,5 литра" }),
+  );
+  assert.match(said, /красная/);
+  assert.deepEqual(words({ thing: "thing.bulb" }, "en"), words(undefined, "en"));
+  assert.ok(words(undefined, "en").includes("2x + 5"));
+  const less = two(4, 9, { bars: [{ parts: [{ label: "12 - 3b" }] }, { parts: [{ label: 9 }] }] });
+  assert.ok(drawnWords(render(less, noto).svg).includes("12 − 3b"));
+  assert.match(bars.describe(less), /12 − 3b/);
+});
+
+test("what the colours are of is an object, one or many", () => {
+  refuses(
+    bulbs("thing.bulb"),
+    'colorsOf: must be what the colours are of, as {"thing": "thing.bulb"}',
+  );
+  refuses(bulbs({ thing: 3 }), 'colorsOf.thing: must be an object id, as "thing.bulb"');
+  refuses(bulbs({ thing: "thing.nothing" }), "colorsOf.thing: ");
+  refuses(bulbs({ thing: "thing.bulb", many: false }), "colorsOf.many: must be true, or left out");
+  refuses(bulbs({ thing: "thing.bulb", one: true }), "colorsOf.one: not a member");
 });

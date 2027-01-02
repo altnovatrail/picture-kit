@@ -1,4 +1,4 @@
-import { compare, decimalOf, type Num, readNum, sayNum } from "../kinds/numberline-parts.ts";
+import { compare, decimalOf, type Num, numText, readNum } from "../kinds/numberline-parts.ts";
 import {
   cellsOf,
   type PieChart,
@@ -316,14 +316,14 @@ function sayPart(p: PiePart): string {
 type Got = { value: Value } | { why: string };
 
 function shareValue(share: Num, as: "percent" | "fraction" | "degrees"): Got {
-  if (as === "fraction") return { value: { text: sayNum(share, "fraction") } };
+  if (as === "fraction") return { value: { text: numText(share, "fraction") } };
   const v = asNumber(times(share, frac(as === "percent" ? 100 : 360)));
   return v ? { value: v } : { why: `the ${as} has no end to its decimal places` };
 }
 
 function countValue(count: Num | undefined, what: string): Got {
   if (!count) return { why: `the picture does not tell how many ${what} is` };
-  if (count.q !== 1) return { why: `${what} is ${sayNum(count, "mixed")}, not a whole number` };
+  if (count.q !== 1) return { why: `${what} is ${numText(count, "mixed")}, not a whole number` };
   return { value: { number: count.p } };
 }
 
@@ -361,7 +361,7 @@ function answerOf(s: PieScene, i: number, question: PieQuestion, k: Known): Got 
       if (!k.shares[a] || !k.shares[b])
         return { why: "the picture does not tell the shares of both parts" };
       const gap = minus(k.shares[a]!, k.shares[b]!);
-      if (question.as === "fraction") return { value: { text: sayNum(gap, "fraction") } };
+      if (question.as === "fraction") return { value: { text: numText(gap, "fraction") } };
       return shareValue(gap, "percent");
     }
     default: {

@@ -157,7 +157,7 @@ test("each limit refuses with its path", () => {
     ],
     [{ kind: "grid", cells: [row(11)] }, "cells[0]: must hold at most 10"],
     [{ kind: "grid", cells: [row(3), row(2)] }, "cells[1]: must hold 3 cells, as cells[0] does"],
-    [{ kind: "grid", cells: [["1000"]] }, "cells[0][0]: at most 3 characters"],
+    [{ kind: "grid", cells: [["123456789"]] }, "cells[0][0]: at most 8 characters"],
     [
       { kind: "grid", cells: [["?"]] },
       'cells[0][0]: write {"ask": true} for the place the question asks',
@@ -278,10 +278,10 @@ test("each limit refuses with its path", () => {
             [1, 2],
           ],
           style: "jumps",
-          labels: ["+1000"],
+          labels: ["+100000"],
         },
       },
-      "path.labels[0]: at most 4 characters",
+      "path.labels[0]: at most 6 characters",
     ],
     [
       {
@@ -299,8 +299,8 @@ test("each limit refuses with its path", () => {
     ],
     [{ kind: "grid", cells: [row(2)], rowLabels: ["A", "B"] }, "rowLabels: must hold at most 1"],
     [
-      { kind: "grid", cells: [row(2)], colLabels: ["a", "bbbb"] },
-      "colLabels[1]: at most 3 characters",
+      { kind: "grid", cells: [row(2)], colLabels: ["a", "bbbbbbb"] },
+      "colLabels[1]: at most 6 characters",
     ],
     [{ kind: "grid", cells: [row(2)], size: 3 }, "scene.size: not a member of this kind"],
   ];
@@ -387,8 +387,8 @@ test("the labels on the right and below hold one for each row and column", () =>
   assert.deepEqual(problems({ kind: "grid", cells, bottomLabels: ["1", "2", "3"] }), [
     "bottomLabels: must hold at most 2",
   ]);
-  assert.deepEqual(problems({ kind: "grid", cells, bottomLabels: ["1000", 2] }), [
-    "bottomLabels[0]: at most 3 characters",
+  assert.deepEqual(problems({ kind: "grid", cells, bottomLabels: ["1000000", 2] }), [
+    "bottomLabels[0]: at most 6 characters",
     "bottomLabels[1]: must be a text",
   ]);
   assert.deepEqual(problems({ kind: "grid", cells, sideLabels: ["1"] }), [

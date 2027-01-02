@@ -1,6 +1,7 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { agree, colorsRu, counted, listRu, measuresRu, type Noun, noun, ordinalRu } from "../ru.ts";
@@ -83,11 +84,8 @@ const guide = colors.gray.dark;
 const whole = (x: number) => Math.abs(x - Math.round(x)) < 1e-6;
 const clean = (v: number) => Math.round(v * 1e6) / 1e6;
 
-/** fmt writes a number as the picture shows it, a true minus sign before a negative one. */
-export function fmt(v: number): string {
-  const s = String(clean(v));
-  return s.startsWith("-") ? `−${s.slice(1)}` : s;
-}
+/** fmt writes a number as the picture shows it in the language. */
+export const fmt = (v: number, lang: Lang = "en"): string => numbersIn(clean(v), lang);
 
 /** say writes a number for the words. */
 function say(v: number): string {
@@ -424,7 +422,7 @@ function drawRuler(pen: Pen, g: Gauge, width: number): Box {
       "stroke-width": m.big ? 2.2 : 1.6,
       class: "mark",
     });
-    if (m.big) pen.text(x, top + 33, fmt(m.v), { size: 16 });
+    if (m.big) pen.text(x, top + 33, fmt(m.v, pen.tongue.lang), { size: 16 });
   }
   if (g.unit)
     pen.text(at(g.from) - 2, top + 52, unitIn(pen.tongue, g.unit), {
@@ -493,7 +491,8 @@ function drawThermometer(pen: Pen, g: Gauge): Box {
       "stroke-width": m.big ? 2.2 : 1.6,
       class: "mark",
     });
-    if (m.big) pen.text(tx + 32, yy, fmt(m.v), { size: labelSize, anchor: "start" });
+    if (m.big)
+      pen.text(tx + 32, yy, fmt(m.v, pen.tongue.lang), { size: labelSize, anchor: "start" });
   }
   return { width: bw, height: bulbY + 30 };
 }
@@ -578,7 +577,7 @@ function drawScale(pen: Pen, g: Gauge, R: number): Box {
     });
     if (m.big) {
       const t = polar(a, R - 30);
-      pen.text(t.x, t.y, fmt(m.v), { size: labelSize });
+      pen.text(t.x, t.y, fmt(m.v, pen.tongue.lang), { size: labelSize });
     }
   }
   if (g.unit) pen.text(cx, cy + R * 0.55, unitIn(pen.tongue, g.unit), { size: labelSize });
@@ -656,7 +655,8 @@ function drawJug(pen: Pen, g: Gauge): Box {
       "stroke-width": m.big ? 2.2 : 1.6,
       class: "mark",
     });
-    if (m.big) pen.text(x0 + 25, yy, fmt(m.v), { size: labelSize, anchor: "start" });
+    if (m.big)
+      pen.text(x0 + 25, yy, fmt(m.v, pen.tongue.lang), { size: labelSize, anchor: "start" });
   }
   if (g.unit)
     pen.text(x0 + 25, y(g.to) - 21, unitIn(pen.tongue, g.unit), {
@@ -932,8 +932,7 @@ const brokenRu: Record<(typeof breaks)[number], string> = {
 
 /** sayRu writes a number for the Russian words, with the decimal comma Russian takes. */
 function sayRu(v: number): string {
-  const s = String(clean(v)).replace(".", ",");
-  return s.startsWith("-") ? `минус ${s.slice(1)}` : s;
+  return fmt(v, "ru").replace("−", "минус ");
 }
 
 /** whereRu is where a reading stands after "до", in the genitive, or after "на", in the accusative. */

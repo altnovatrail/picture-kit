@@ -2,13 +2,13 @@ import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, phoneLooks, type Tongue } from "../lang.ts";
-import type { Pen } from "../pen.ts";
-import { textWidth } from "../pen.ts";
+import { numbersIn } from "../numbers.ts";
+import { Pen, textWidth } from "../pen.ts";
 import { isObj, type Obj, only, type Problems, text } from "../read.ts";
 import { percentRu } from "../ru.ts";
 import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n } from "../svg.ts";
-import { drawThing, roomyWidth, wordOf } from "../things.ts";
+import { drawThing, nounOf, roomyWidth, wordOf } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
 import {
   askedOf,
@@ -19,6 +19,7 @@ import {
   type BarsScene,
   type Brace,
   barNamed,
+  checkColorsOf,
   checkFacts,
   checkMean,
   checkMoves,
@@ -57,7 +58,10 @@ import { runsOf, sayRu, type ToldBar } from "./bars-ru.ts";
  * taken away or added —, written between the pictures. The facts hold the
  * true value of every part, before and after, and of every move: the
  * picture is drawn by them, and the check proves that every number shown
- * agrees with them and that the one "?" is fixed by the numbers shown.
+ * agrees with them and that the one "?" is fixed by the numbers shown. Where
+ * the bars are labelled by colours, "red" and "blue", colorsOf may say what the
+ * colours are of, as {"thing": "thing.bulb", "many": true}: a language whose
+ * adjectives agree with their noun then writes them so, and English as before.
  */
 export const members = [
   "kind",
@@ -69,6 +73,7 @@ export const members = [
   "after",
   "moves",
   "unit",
+  "colorsOf",
   "facts",
 ] as const;
 
@@ -134,6 +139,9 @@ const looks: readonly Look[] = phoneLooks.map(({ wide, size }) => ({
 /** The dotted lines from an end of a bar to its brace, drawn over the bars, so a little lighter than ink. */
 const guide = "#4a5263";
 
+/** The most characters of a unit: "litres", "minutes". */
+const unitMost = 8;
+
 export const barColors: readonly ColorName[] = ["blue", "orange", "green", "purple", "pink"];
 
 /** colorOf is the colour of a bar: its own, or the colour of its place; a bar after keeps the colour of the bar before. */
@@ -167,9 +175,9 @@ function labelText(
   tongue: Tongue,
   of: string | undefined = undefined,
 ): string {
-  const words = isNumber(l) ? shown(l, unit) : String(l);
+  const words = isNumber(l) ? shown(l, unit) : numbersIn(l, "en");
   if (tongue.lang === "en") return of === undefined ? words : `${words} of ${of}`;
-  const said = percentRu(tongue.own(words));
+  const said = percentRu(tongue.own(isNumber(l) ? words : l));
   return of === undefined ? said : `${said} от «${tongue.own(of)}»`;
 }
 
@@ -440,12 +448,13 @@ function check(scene: Obj, problems: Problems): void {
     }
   }
   if (scene.unit !== undefined) {
-    text(scene.unit, "unit", problems, 4);
+    text(scene.unit, "unit", problems, unitMost);
     if (typeof scene.unit === "string" && /\d/.test(scene.unit))
       problems.push('unit: must be a word or a sign, as "cm", "kg" or "£", with no digits');
   }
   if (problems.length > before) return;
   const s = scene as BarsScene;
+  checkColorsOf(scene, problems);
   checkNames(s, problems);
   checkMean(s, problems);
   checkMoves(s, problems);
@@ -609,7 +618,8 @@ function drawPanel(pen: Pen, s: BarsScene, pl: Layout, place: PanelPlace): void 
 
 /**
  * drawMean draws the line at the mean of all the bars, its label at its foot. The line stops above
- * each number it would cross and goes on below it, so that every number reads.
+ * each number it would cross or touch and goes on below it, so that every number reads, and leaves
+ * out the height of a bar with an end of a part at the mean.
  */
 function drawMean(pen: Pen, s: BarsScene, pl: Layout): void {
   const { rows, bottom } = pl.panels[0]!;
@@ -619,11 +629,13 @@ function drawMean(pen: Pen, s: BarsScene, pl: Layout): void {
   /** What stands where the line passes, from its top to its bottom. */
   const over: [number, number][] = [];
   const cross = (cx: number, cy: number, said: string, size = labelSize) => {
-    if (Math.abs(cx - mx) < textWidth(said, size) / 2 + 4) over.push([cy - 11, cy + 11]);
+    if (Math.abs(cx - mx) < textWidth(said, size) / 2 + 6) over.push([cy - 11, cy + 11]);
   };
   s.bars.forEach((bar, i) => {
     const top = rows[i]!;
     const x = (k: number) => pl.left + endOf(s, "bars", [i, k]) * pl.scale;
+    // An end of a part that stands at the mean is its own mark there: the line would hide it.
+    if (bar.parts.some((_, j) => Math.abs(x(j + 1) - mx) < 3)) over.push([top - 1, top + barH + 1]);
     bar.parts.forEach((part, j) => {
       if (part.label !== undefined)
         cross((x(j) + x(j + 1)) / 2, top + barH / 2, words(part.label, part.of));
@@ -742,8 +754,15 @@ function drawMoves(pen: Pen, pl: Layout): void {
   for (const m of pl.moves) pen.text(m.x, m.y, m.words, { size: pl.look.size, anchor: "start" });
 }
 
-function draw(scene: Obj, pen: Pen) {
+/** tongueFor is the tongue the labels of a scene are said in: its colours agree with what they are of. */
+function tongueFor(s: BarsScene, tongue: Tongue): Tongue {
+  if (!s.colorsOf) return tongue;
+  return tongue.naming(nounOf(s.colorsOf.thing), s.colorsOf.many);
+}
+
+function draw(scene: Obj, outer: Pen) {
   const s = scene as BarsScene;
+  const pen = s.colorsOf ? new Pen(outer.codes, tongueFor(s, outer.tongue)) : outer;
   const problems: Problems = [];
   const pl = layout(s, problems, pen.tongue);
   // The check laid the scene out in English; another language's words may need more room.
@@ -751,6 +770,7 @@ function draw(scene: Obj, pen: Pen) {
   for (const place of pl.panels) drawPanel(pen, s, pl, place);
   if (s.mean) drawMean(pen, s, pl);
   if (s.after) drawMoves(pen, pl);
+  if (pen !== outer) outer.place(pen, 0, 0);
   return { width: pl.width, height: pl.height };
 }
 
@@ -887,8 +907,9 @@ function sayMove(m: Move, unit: string | undefined): string {
   return `${v} is added to ${m.to}`;
 }
 
-function describe(scene: Obj, tongue: Tongue = english): string {
+function describe(scene: Obj, given: Tongue = english): string {
   const s = scene as BarsScene;
+  const tongue = tongueFor(s, given);
   if (tongue.lang === "ru")
     return sayRu(s, tongue, {
       label: (l, of) => labelText(l, s.unit, tongue, of),

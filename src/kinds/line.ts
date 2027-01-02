@@ -14,7 +14,7 @@ import {
   text,
   wholeOf,
 } from "../read.ts";
-import { colorsRu, counted, type Noun, noun } from "../ru.ts";
+import { colorsRu, commas, counted, type Noun, noun } from "../ru.ts";
 import { type ColorName, colors, faint, ink, isColor, outline, textOn } from "../style.ts";
 import { n, poly } from "../svg.ts";
 import { checkThing, drawThing, isLong, nounOf, type Thing, wordOf } from "../things.ts";
@@ -837,7 +837,6 @@ function sayTotal(s: LineScene, whole: string): string {
  * its jumps' labels —, the rest as it stands, so that the picture measures what it draws.
  */
 function ownTexts(s: LineScene, tongue: Tongue): LineScene {
-  if (tongue.lang === "en") return s;
   const own = (t: string) => (t === "" ? t : tongue.own(t));
   return {
     ...s,
@@ -882,11 +881,13 @@ function sayGapsRu(
   unseen?: number,
 ): string {
   if (!gaps?.some((g) => g !== "")) return "";
-  return ` ${what} слева направо: ${dotted(
-    gaps.map((g) => (g === "" ? "без подписи" : own(g))),
-    unseen,
-    true,
-  ).join(", ")}.`;
+  return ` ${what} слева направо: ${commas(
+    dotted(
+      gaps.map((g) => (g === "" ? "без подписи" : own(g))),
+      unseen,
+      true,
+    ),
+  )}.`;
 }
 
 function sayLabelsRu(
@@ -897,10 +898,12 @@ function sayLabelsRu(
   unseen?: number,
 ): string {
   if (!labels?.some((l) => l !== "")) return "";
-  return ` Подписи у ${of} ${way}: ${dotted(
-    labels.map((l) => (l === "" ? "без подписи" : own(l))),
-    unseen,
-  ).join(", ")}.`;
+  return ` Подписи у ${of} ${way}: ${commas(
+    dotted(
+      labels.map((l) => (l === "" ? "без подписи" : own(l))),
+      unseen,
+    ),
+  )}.`;
 }
 
 /** sayUnseenRu says that a line goes on unseen in its middle, and never how many points it holds. */
@@ -970,9 +973,7 @@ function describeRu(s: LineScene, tongue: Tongue): string {
           )}.`
         : "";
       const shown = changed.length
-        ? ` Написано: ${tickLabels(s)
-            .map((l) => (l ? own(l) : "пусто"))
-            .join(", ")}.`
+        ? ` Написано: ${commas(tickLabels(s).map((l) => (l ? own(l) : "пусто")))}.`
         : "";
       const jumps = (s.jumps ?? [])
         .map(
@@ -1207,8 +1208,8 @@ export const line: Kind = {
     }
   },
   describe(scene: Obj, tongue: Tongue = english) {
-    const s = scene as unknown as LineScene;
-    if (tongue.lang === "ru") return describeRu(s, tongue);
+    if (tongue.lang === "ru") return describeRu(scene as unknown as LineScene, tongue);
+    const s = ownTexts(scene as unknown as LineScene, tongue);
     const p = points(s);
     const color = (fallback: ColorName) => colors[s.color ?? fallback].word;
     switch (s.style) {

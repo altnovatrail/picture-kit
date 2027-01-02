@@ -249,5 +249,11 @@
       [null, null, null, null],
       [null, null, null, null, null]
     ]
+  },
+  {
+    "kind": "pyramid",
+    "rows": [[{ "ask": true }], ["5 + 2b", "b + 12"], ["5", "2b", "12 - b"]],
+    "rule": "sum",
+    "showRule": true
   }
 ]

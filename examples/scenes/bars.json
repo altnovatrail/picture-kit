@@ -1467,5 +1467,16 @@
     ],
     "braces": [{ "from": [0, 0], "to": [0, 3], "label": "?" }],
     "facts": { "values": [[15, 10, 35]] }
+  },
+  {
+    "kind": "bars",
+    "bars": [
+      { "label": "red", "color": "red", "parts": [{ "label": 12.5 }] },
+      { "label": "yellow", "color": "yellow", "parts": [{ "label": "?" }] }
+    ],
+    "colorsOf": { "thing": "thing.bulb", "many": true },
+    "total": { "bars": [0, 1], "label": 30 },
+    "unit": "kg",
+    "facts": { "values": [[12.5], [17.5]] }
   }
 ]

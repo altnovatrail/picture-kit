@@ -188,6 +188,8 @@ function checkBoxes(scene: GroupsScene, ask: "sure-in-one" | "things-for", probl
   const others = scene.groups.flatMap((g, i) => (isEmpty(g) ? [] : [i]));
   if (others.length === scene.groups.length)
     problems.push(`groups: ${ask} reads the boxes, ${boxes}, and the scene has none`);
+  if (scene.groups.length - others.length === 1)
+    problems.push(`groups: ${ask} reads ${boxes}, and the scene has 1`);
   if (ask === "things-for") {
     if (others.length > 0 && others.length < scene.groups.length)
       problems.push(`groups[${others[0]}]: things-for reads ${boxes} and nothing else`);
@@ -195,6 +197,8 @@ function checkBoxes(scene: GroupsScene, ask: "sure-in-one" | "things-for", probl
   }
   if (others.length === 0)
     problems.push("groups: sure-in-one reads the things too, a group with no holder");
+  if (others.length > 1)
+    problems.push(`groups[${others[1]}]: sure-in-one reads one group of things beside the boxes`);
   if (others.length !== 1) return;
   const { holder, items } = scene.groups[others[0]!]!;
   if ((holder ?? "none") !== "none")

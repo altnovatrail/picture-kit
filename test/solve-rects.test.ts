@@ -111,6 +111,8 @@ const asked: [number, RectsQuestion, number, object?][] = [
   [26, { ask: "largest-by-perimeter" }, 144, { perimeter: 48 }],
   [27, { ask: "value" }, 27],
   [28, { ask: "value" }, 6],
+  // Two squares with as many ticks are equal, so each is half as wide as the one beside them.
+  [29, { ask: "value" }, 16],
 ];
 
 test("every scene of the gallery proves the answer of its question, reading every fact", () => {

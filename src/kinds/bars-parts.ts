@@ -1,3 +1,4 @@
+import { isExpression } from "../numbers.ts";
 import { int, isObj, list, type Obj, only, type Problems, text } from "../read.ts";
 import { colorNames, isColor } from "../style.ts";
 import { checkThing } from "../things.ts";
@@ -31,7 +32,8 @@ import {
 /**
  * A label: a number shows a value, "?" asks for one, a text names. "20%" and "3/4" are shares: how
  * much of a whole the part, the brace or the move is, the whole being the bar it is on, or what the
- * label "100%" marks there; "?%" asks for a percent.
+ * label "100%" marks there; "?%" asks for a percent. A name may be a letter of the bar's own
+ * unknown, "x", or an expression with one, "2x + 5".
  */
 export type BarLabel = number | string;
 /**
@@ -69,12 +71,15 @@ export type BarMean = { label: number | "?" };
 export type Panel = { bars: Bar[]; braces?: Brace[]; total?: BarTotal; lines?: BarEnd[][] };
 export type Move = { from?: string; to?: string; label: BarLabel };
 export type BarsFacts = { values: number[][]; after?: number[][]; moves?: number[] };
+/** What the colours that label the bars are said of, an object of the list: one of it to a bar, or many. */
+export type ColorsOf = { thing: string; many?: true };
 export type BarsScene = Panel & {
   kind: "bars";
   mean?: BarMean;
   after?: Panel;
   moves?: Move[];
   unit?: string;
+  colorsOf?: ColorsOf;
   facts: BarsFacts;
 };
 
@@ -151,7 +156,7 @@ function checkLabel(
     problems.push(`${path}: must be a number or "?"`);
     return undefined;
   }
-  if (/^[\d.,£$]/.test(value))
+  if (/^[\d.,£$]/.test(value) && !isExpression(value))
     problems.push(`${path}: write a value as a number, as 12, not as text`);
   text(value, path, problems, nameMost);
   return value;
@@ -366,6 +371,22 @@ export function checkMean(s: BarsScene, problems: Problems): void {
     if (bar.parts.some((part) => part.dashed))
       problems.push(`bars[${i}].parts: none is dashed where the mean is drawn`);
   });
+}
+
+/** checkColorsOf reads what the colours that label the bars are said of. */
+export function checkColorsOf(s: Obj, problems: Problems): void {
+  const of = s.colorsOf;
+  if (of === undefined) return;
+  if (!isObj(of)) {
+    problems.push('colorsOf: must be what the colours are of, as {"thing": "thing.bulb"}');
+    return;
+  }
+  only(of, ["thing", "many"], "colorsOf", problems);
+  if (typeof of.thing !== "string")
+    problems.push('colorsOf.thing: must be an object id, as "thing.bulb"');
+  else checkThing(of.thing, "colorsOf.thing", problems);
+  if (of.many !== undefined && of.many !== true)
+    problems.push("colorsOf.many: must be true, or left out");
 }
 
 /** checkNames holds the labels of the bars: each its own in a picture, and every bar after named as a bar before. */

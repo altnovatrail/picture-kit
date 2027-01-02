@@ -26,8 +26,12 @@ import { article, capital } from "../words.ts";
  * coloured or carry a thing, a "?" may stand in place of a date, and an ink
  * blot may cover one. Dates are named by their number, weekdays by their
  * first three letters: "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun". A
- * month page may show "?" in place of the names of some weekdays above their
- * columns, as a torn-off sheet may in place of its weekday.
+ * month page's first is the weekday of the 1st, and a strip's the weekday of
+ * its first cell, the date start, not of the 1st; monthFirst, which the picture
+ * does not show, may give a strip the weekday of the 1st, and the check then
+ * holds the two against each other. A month page may show "?" in place of the
+ * names of some weekdays above their columns, as a torn-off sheet may in place
+ * of its weekday.
  */
 export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export type Weekday = (typeof weekdays)[number];
@@ -45,9 +49,12 @@ export type CalendarScene = {
   kind: "calendar";
   style?: CalendarStyle;
   month?: string;
+  /** The weekday of the 1st on a month page, and of the first cell, the date start, on a strip. */
   first?: Weekday;
   days?: number;
   weekStart?: "Mon" | "Sun";
+  /** On a strip alone: the weekday of the 1st of the month it starts in, for the check of first. */
+  monthFirst?: Weekday;
   start?: number;
   count?: number;
   marks?: Mark[];
@@ -71,7 +78,18 @@ export const dayWords: Record<Weekday, string> = {
 /** The members each style takes besides kind and style. */
 const styleMembers: Record<CalendarStyle, readonly string[]> = {
   month: ["month", "first", "days", "weekStart", "marks", "ask", "blots", "color", "askWeekdays"],
-  strip: ["month", "first", "days", "start", "count", "marks", "ask", "blots", "color"],
+  strip: [
+    "month",
+    "first",
+    "monthFirst",
+    "days",
+    "start",
+    "count",
+    "marks",
+    "ask",
+    "blots",
+    "color",
+  ],
   sheets: ["sheets", "color"],
 };
 
@@ -145,6 +163,20 @@ function checkDays(
   return out;
 }
 
+/** checkMonthFirst holds the weekday of a strip's first cell against that of the 1st of its month. */
+function checkMonthFirst(scene: Obj, start: number, problems: Problems): void {
+  const before = problems.length;
+  const monthFirst = oneOf(scene.monthFirst, weekdays, "monthFirst", problems);
+  if (scene.first === undefined)
+    problems.push("monthFirst: holds the weekday in first to account; give first");
+  if (problems.length > before) return;
+  const due = weekdayOf(monthFirst, start - 1);
+  if (scene.first !== due)
+    problems.push(
+      `first: the strip starts on the ${ordinal(start)}, a ${dayWords[due]} where the 1st is a ${dayWords[monthFirst]}, not a ${String(dayWords[scene.first as Weekday])}`,
+    );
+}
+
 function checkPage(scene: Obj, style: "month" | "strip", problems: Problems): void {
   const before = problems.length;
   if (scene.month !== undefined) text(scene.month, "month", problems, monthMost);
@@ -171,6 +203,7 @@ function checkPage(scene: Obj, style: "month" | "strip", problems: Problems): vo
     const start = int(scene.start, "start", problems, 1, 31);
     int(scene.count, "count", problems, 2, stripMost);
     if (start > days) problems.push(`start: a month of ${days} days has no date ${start}`);
+    else if (scene.monthFirst !== undefined) checkMonthFirst(scene, start, problems);
   }
   if (problems.length > before) return;
   const shown = datesOf(scene as unknown as CalendarScene);
@@ -684,6 +717,7 @@ export const calendar: Kind = {
     "style",
     "month",
     "first",
+    "monthFirst",
     "days",
     "weekStart",
     "start",

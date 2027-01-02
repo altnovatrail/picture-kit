@@ -780,9 +780,9 @@ test("parts-to-reach counts the things of one kind that bring the parts to a tar
       },
     ),
     [
-      "groups: a scene holds 2 to 12 empty holders, and it has 1",
       "givens.moves: parts-to-reach takes no moves",
-    ].slice(0, 1),
+      "groups[1].items: parts-to-reach reads the things of groups, and the holder is empty",
+    ],
   );
   assert.deepEqual(refused(dogAndFence, q(16, "animal.dog"), parts(dog())), [
     "groups[1].holder: a fence hides what stands behind it, and parts-to-reach counts what the picture shows",

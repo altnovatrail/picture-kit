@@ -116,8 +116,8 @@ test("each limit refuses with its path and what to write instead", () => {
       ["rows[2][1]: must be from 0 to 10000"],
     ],
     [
-      { ...base, rows: [[null], [null, null], [1, "ABCDEF", 3]] },
-      ["rows[2][1]: at most 5 characters"],
+      { ...base, rows: [[null], [null, null], [1, "ABCDEFGHI", 3]] },
+      ["rows[2][1]: at most 8 characters"],
     ],
     [
       { ...base, rows: [["?"], [null, null], [1, 2, 3]] },

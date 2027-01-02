@@ -110,6 +110,7 @@ const tasks: [number, object, Option, Option[]][] = [
   ],
   [52, { ask: "value" }, { number: 15 }, numbers(5, 20, 45, 12)],
   [53, { ask: "value" }, { number: 60 }, numbers(35, 70, 84, 45)],
+  [54, { ask: "value" }, { number: 17.5 }, numbers(12.5, 18.5, 42.5, 15)],
 ];
 
 test("the task of every gallery scene is proved, reading every fact, and its key holds among five options in every order", () => {

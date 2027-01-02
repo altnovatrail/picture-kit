@@ -1390,5 +1390,13 @@
       { "holder": "basket", "items": [] },
       { "holder": "basket", "items": [] }
     ]
+  },
+  {
+    "kind": "groups",
+    "groups": [
+      { "holder": "basket", "label": "A", "items": [{ "thing": "fruit.apple", "count": 4 }] },
+      { "holder": "basket", "label": "B", "items": [] },
+      { "holder": "basket", "label": "C", "items": [{ "thing": "fruit.pear", "count": 2 }] }
+    ]
   }
 ]

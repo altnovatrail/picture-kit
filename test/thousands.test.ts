@@ -139,8 +139,10 @@ test("a card holds a number to 10000 wider than its digits, and other words keep
     return Number(w);
   };
   assert.ok(size("1000") > size("100"));
+  for (const words of ["12.5", "-1.5", "0.25", "-120", "12.25"])
+    assert.equal(size(words), size("1000"), words);
   assert.equal(size("1000"), size("10000"));
-  for (const words of ["10001", "0123", "abcd", "12.5"])
+  for (const words of ["10001", "0123", "abcd", "00.5", "-012", "-12.55"])
     assert.deepEqual(check(row(card(words), card(1))), ["things[0].card: at most 3 characters"]);
   assert.deepEqual(check(row(weight("10000 g"), card(1))), []);
   assert.deepEqual(check(row(weight("100000 kg"), card(1))), [

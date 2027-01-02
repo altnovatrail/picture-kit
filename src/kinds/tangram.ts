@@ -1,6 +1,7 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colorsRu, counted, type Gender, noun, ordinalRu, plural } from "../ru.ts";
@@ -515,7 +516,7 @@ const downRu: Readonly<Record<string, string>> = { top: "вверху", bottom: 
 const partRu = noun("f", "часть", "части", "частей", "части");
 
 /** numberRu writes a number as Russian does, with a decimal comma: "1,41". */
-const numberRu = (v: number) => number(v).replace(".", ",");
+const numberRu = (v: number) => numbersIn(number(v), "ru");
 
 /** pieceRu names a piece with its colour: "красный большой треугольник". */
 function pieceRu(name: PieceName, color: ColorName): string {

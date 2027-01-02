@@ -64,15 +64,17 @@ import {
  *   over along lines across it in stages drawn left to right, each stage's perimeter beneath it.
  *
  * A part shows its name, a capital letter, in its corner, and inside it its area or perimeter or
- * both, a number or "?"; a square has a tick on each side; parts with the same twin are identical
- * rectangles, drawn alike. A mark is a bracket along the outline with a length. whole gives,
+ * both, a number or "?"; a square has a tick on each side, or as many as its ticks says, 1 to 3:
+ * once one square gives ticks, squares with as many are of one size and squares with other numbers
+ * are not, one that gives none having 1, and the prover knows the equal ones; parts with the same
+ * twin are identical rectangles, drawn alike. A mark is a bracket along the outline with a length. whole gives,
  * written beneath the picture, the area or perimeter of the whole — the frame, or with no frame the
  * figure the parts make together — and, of parts that overlap, the area they cover, the area of
  * their overlaps, covered twice or more, and the bare area of the floor. One part on a floor
  * overlaps nothing, so it takes no whole.overlap. whole.square, true or left out, says that the
  * frame — the whole rectangle, or the floor of overlap — is a square: the frame is drawn as many
- * squares across as down and the facts make it one. Each side of the outline has a tick, two ticks
- * where a part is a square too, so that the two are never taken for equal, and beneath stands "The
+ * squares across as down and the facts make it one. Each side of the outline has a tick, one more
+ * than any part where a part is a square too, so that the two are never taken for equal, and beneath stands "The
  * whole is a square." or "The floor is a square.". The prover then knows its width is its height.
  */
 export type Label = number | "?";
@@ -83,6 +85,7 @@ export type RectPart = {
   perimeter?: Label;
   fill?: ColorName;
   square?: true;
+  ticks?: number;
   twin?: string;
 };
 export type Mark = { from: [number, number]; to: [number, number]; length: Label };
@@ -132,6 +135,8 @@ const mostDown = 12;
 const mostParts = 12;
 const mostMarks = 8;
 const mostFolds = 3;
+/** The most ticks on a side of a square part. */
+const mostTicks = 3;
 const biggest = 99999;
 const largestFact = largestNumber;
 const labelSize = 18;
@@ -412,6 +417,14 @@ export function rectsOf(s: RectsScene): Rects {
       });
     return q;
   });
+  // Squares with as many ticks are equal, where the ticks tell sizes.
+  if (sizedTicks(s))
+    (s.parts ?? []).forEach((p, i) => {
+      const first = s.parts!.findIndex((q) => p.square && tickOf(q) === tickOf(p));
+      if (first < 0 || first === i) return;
+      const [a, b] = [parts[first]!.width.length, parts[i]!.width.length];
+      model.equations.push({ form: plus(a, b, Frac.of(-1)), c: Frac.of(0) });
+    });
   // Identical parts: each like the first of its twins, turned as it is drawn.
   const twins = new Map<string, number>();
   (s.parts ?? []).forEach((p, i) => {
@@ -564,7 +577,7 @@ function checkPart(value: unknown, path: string, problems: Problems): RectPart |
   }
   only(
     value,
-    ["at", "name", "area", "perimeter", "fill", "square", "twin"],
+    ["at", "name", "area", "perimeter", "fill", "square", "ticks", "twin"],
     path,
     problems,
     "a part",
@@ -578,6 +591,10 @@ function checkPart(value: unknown, path: string, problems: Problems): RectPart |
     problems.push(`${path}.fill: must be a colour`);
   if (value.square !== undefined && value.square !== true)
     problems.push(`${path}.square: must be true, or left out`);
+  if (value.ticks !== undefined) {
+    int(value.ticks, `${path}.ticks`, problems, 1, mostTicks);
+    if (value.square !== true) problems.push(`${path}.ticks: are on the sides of a square part`);
+  }
   if (value.twin !== undefined) text(value.twin, `${path}.twin`, problems, 2);
   if (at && value.square === true && at[2] !== at[3])
     problems.push(
@@ -585,6 +602,12 @@ function checkPart(value: unknown, path: string, problems: Problems): RectPart |
     );
   return at ? (value as RectPart) : undefined;
 }
+
+/** tickOf is how many ticks stand on each side of a part, none on a part that is no square. */
+const tickOf = (p: RectPart): number => (p.square ? (p.ticks ?? 1) : 0);
+
+/** sizedTicks tells whether the ticks of a picture tell its squares of one size from the others. */
+const sizedTicks = (s: RectsScene): boolean => (s.parts ?? []).some((p) => p.ticks !== undefined);
 
 /** checkCover holds the parts to their mode: tiling the frame, one figure, or lying on the floor. */
 function checkCover(s: RectsScene, mode: Mode, problems: Problems): void {
@@ -846,6 +869,22 @@ function sizeWords(r: Rects, i: number): string {
   return `${w} by ${h}`;
 }
 
+/** checkTicks holds ticks that tell sizes to the facts: as many on equal squares alone. */
+function checkTicks(s: RectsScene, r: Rects, problems: Problems): void {
+  if (!sizedTicks(s)) return;
+  const squares = s.parts!.flatMap((p, i) =>
+    p.square ? [{ i, ticks: tickOf(p), side: truthOf(r.model, r.parts[i]!.width) }] : [],
+  );
+  squares.forEach((b, k) => {
+    const a = squares.slice(0, k).find((q) => (q.ticks === b.ticks) !== q.side.eq(b.side));
+    if (!a) return;
+    const many = a.ticks === b.ticks;
+    problems.push(
+      `parts[${b.i}].ticks: ${many ? "as many as" : "not as many as"} on parts[${a.i}], and the facts make the two squares ${many ? "different" : "equal"}`,
+    );
+  });
+}
+
 /**
  * checkTruth holds the picture to the facts — each label, each square, the whole too, each twin
  * like the first of its twins, turned as drawn — and the "?" to what the other labels fix.
@@ -874,6 +913,7 @@ function checkTruth(s: RectsScene, problems: Problems): void {
         `parts[${i}].twin: the facts make it ${size()} and parts[${first}] ${sizeWords(r, first)}; twins are alike, turned as drawn`,
       );
   });
+  checkTicks(s, r, problems);
   for (const x of r.shown) {
     if (x.label === "?") continue;
     const truth = truthOf(r.model, x.of);
@@ -1282,12 +1322,13 @@ function twinWords(s: RectsScene, at: readonly number[]): string | undefined {
 /** wholeRu names the whole in Russian, in the genitive. */
 function wholeRu(s: RectsScene): string {
   if (!s.frame) return "фигуры";
-  return s.overlap ? baseWords[baseOf(s)].of : "всего прямоугольника";
+  if (s.overlap) return baseWords[baseOf(s)].of;
+  return s.whole?.square ? "всей фигуры" : "всего прямоугольника";
 }
 
 /** squareRuOf says in Russian that the whole is a square. */
 const squareRuOf = (s: RectsScene): string =>
-  `${s.overlap ? baseWords[baseOf(s)].ru : "весь прямоугольник"} — квадрат`;
+  `${s.overlap ? baseWords[baseOf(s)].ru : "вся фигура"} — квадрат`;
 
 /** squareLine writes that the whole is a square, as it stands beneath the picture. */
 function squareLine(s: RectsScene, lang: Lang): string {
@@ -1568,6 +1609,8 @@ const lowsOf = (full: readonly Full[]): number[] =>
 
 /** The least between two ticks on one line down the picture, so that they are not read as "=", two ticks of one side. */
 const tickApart = 20;
+/** How far apart the ticks of one side stand. */
+const tickStep = 5;
 
 /**
  * lowOn is lowOf on a phone's sheet, where parts are small: the first of the places off the areas at
@@ -1589,24 +1632,76 @@ function lowOn(s: RectsScene, u: number, full: readonly Full[]): number {
 }
 
 /**
- * drawTicks draws a tick across each side of a square part: in the middle of the top and the
- * bottom, and low of the way down the left and the right.
+ * lowsSized is lowOf where squares have ticks by their sizes, a place for each part: of the places off
+ * the areas, the first at which no ticks stand at the end of another part, whose side would read as
+ * one more of them, nor near the ticks of another square on a side the two share, whose count they
+ * would change. It is one place for every square, and where there is none, one that each square finds.
  */
-function drawTicks(pen: Pen, x: number, y: number, side: number, low: number): void {
+function lowsSized(s: RectsScene, u: number, full: readonly Full[]): number[] {
+  const parts = s.parts ?? [];
+  const placed: { x: number; y: number; ticks: number }[] = [];
+  const ticksOf = (p: RectPart, low: number) => {
+    const [x, y, side] = p.at;
+    return [x, x + side].map((at) => ({ x: at, y: (y + low * side) * u, ticks: tickOf(p) }));
+  };
+  const clear = (p: RectPart, low: number) =>
+    !p.square ||
+    ticksOf(p, low).every(
+      (t) =>
+        placed.every((o) => {
+          const d = Math.abs(o.y - t.y);
+          return o.x !== t.x || d >= tickApart || (d < 0.01 && o.ticks === t.ticks);
+        }) &&
+        parts.every(({ at: [a, b, w, h] }) => {
+          const meets = [b, b + h].some((end) => Math.abs(end * u - t.y) < tickStep * 2);
+          return !meets || t.x < a || t.x > a + w;
+        }),
+    );
+  const place = (p: RectPart, lows: readonly number[]): number | undefined => {
+    const low = lows.find((l) => clear(p, l));
+    if (low !== undefined && p.square) placed.push(...ticksOf(p, low));
+    return low;
+  };
+  const off = lowsOf(full);
+  for (const low of off) {
+    placed.length = 0;
+    if (parts.every((p) => place(p, [low]) !== undefined)) return parts.map(() => low);
+  }
+  placed.length = 0;
+  const more = [3 / 8, 5 / 8, 1 / 3, 2 / 3, 1 / 5, 4 / 5].filter((low) =>
+    full.every((f) => !beside(f.top + low * f.side, f)),
+  );
+  return parts.map((p) => place(p, [...off, ...more]) ?? lowOf(full));
+}
+
+/**
+ * drawTicks draws ticks, count of them, across each side of a square part: in the middle of the top
+ * and the bottom, and low of the way down the left and the right.
+ */
+function drawTicks(
+  pen: Pen,
+  [x, y, side]: readonly [number, number, number],
+  low: number,
+  count: number,
+): void {
   const t = 6;
-  const d = [
-    [x + side / 2, y - t, x + side / 2, y + t],
-    [x + side / 2, y + side - t, x + side / 2, y + side + t],
-    [x - t, y + side * low, x + t, y + side * low],
-    [x + side - t, y + side * low, x + side + t, y + side * low],
-  ]
+  const d = Array.from({ length: count }, (_, k) => (k - (count - 1) / 2) * tickStep)
+    .flatMap((off) => {
+      const [across, down] = [x + side / 2 + off, y + side * low + off];
+      return [
+        [across, y - t, across, y + t],
+        [across, y + side - t, across, y + side + t],
+        [x - t, down, x + t, down],
+        [x + side - t, down, x + side + t, down],
+      ];
+    })
     .map(([a, b, c, e]) => `M${n(a!)} ${n(b!)}L${n(c!)} ${n(e!)}`)
     .join("");
   pen.el("path", { d, stroke: ink, "stroke-width": 2, "stroke-linecap": "round", class: "tick" });
 }
 
-/** wholeTicks is how many ticks each side of a square whole has: more than a square part's one. */
-const wholeTicks = (s: RectsScene) => ((s.parts ?? []).some((p) => p.square) ? 2 : 1);
+/** wholeTicks is how many ticks each side of a square whole has: one more than any part has. */
+const wholeTicks = (s: RectsScene) => Math.max(0, ...(s.parts ?? []).map(tickOf)) + 1;
 
 /**
  * tickAt is where the ticks of a square whole stand along its top and bottom, axis 0, or its left
@@ -1654,7 +1749,7 @@ function drawWholeTicks(
   const t = 6;
   const d: string[] = [];
   for (let k = 0; k < count; k++) {
-    const off = (k - (count - 1) / 2) * 5;
+    const off = (k - (count - 1) / 2) * tickStep;
     const [x, y] = [dx + places[0]! + off, dy + places[1]! + off];
     for (const at of [0, side]) {
       d.push(`M${n(x)} ${n(dy + at - t)}L${n(x)} ${n(dy + at + t)}`);
@@ -1733,9 +1828,13 @@ function drawParts(pen: Pen, s: RectsScene): { width: number; height: number } {
     for (const p of s.parts ?? [])
       pen.el("rect", { ...rect(p), fill: "none", stroke: ink, "stroke-width": outline });
   const full = fullOf(s, layout);
+  const parts = s.parts ?? [];
   const low = phone ? lowOn(s, u, full) : lowOf(full);
-  for (const p of s.parts ?? [])
-    if (p.square) drawTicks(pen, dx + p.at[0] * u, dy + p.at[1] * u, p.at[2] * u, low);
+  const lows = sizedTicks(s) ? lowsSized(s, u, full) : parts.map(() => low);
+  parts.forEach((p, i) => {
+    const at = [dx + p.at[0] * u, dy + p.at[1] * u, p.at[2] * u] as const;
+    if (p.square) drawTicks(pen, at, lows[i]!, tickOf(p));
+  });
   if (!(overlap && s.frame))
     pen.el("path", {
       d: outlinePath(shapeOf(s), u, dx, dy),
@@ -1876,13 +1975,24 @@ function unitName(u: Unit, v: number): string {
   return v === 1 ? one : `${one}s`;
 }
 
+/** isLone tells a figure of one part that no mark cuts: a rectangle or a square alone. */
+const isLone = (s: RectsScene, c: Cuts): boolean =>
+  isSingle(s) && c.xs.length === 2 && c.ys.length === 2;
+/** isSingle tells a figure of one part, whatever its marks are. */
+const isSingle = (s: RectsScene): boolean => modeOf(s) === "figure" && s.parts!.length === 1;
+
+const ticksEn = (k: number): string =>
+  k === 1 ? "a tick" : `${["two", "three", "four"][k - 2]} ticks`;
+
 function sayPart(s: RectsScene, c: Cuts, p: RectPart, i: number): string {
   const fill = p.fill ?? (s.overlap ? overlapColors[i % overlapColors.length]! : "white");
   const what = p.square ? "square" : "rectangle";
   const who = p.name
     ? `${p.name}, ${article(`${colors[fill].word} ${what}`)}`
     : article(`${colors[fill].word} ${what}`);
-  return [`${who} at ${placeOf(regionOf(c, p.at))}`, ...sayLabels(s, p)].join(", ");
+  const at = isLone(s, c) ? "" : ` at ${placeOf(regionOf(c, p.at))}`;
+  const ticks = sizedTicks(s) && p.square ? [`${ticksEn(tickOf(p))} on each side`] : [];
+  return [`${who}${at}`, ...sayLabels(s, p), ...ticks].join(", ");
 }
 
 function sayMark(s: RectsScene, c: Cuts, m: Mark, shape: boolean[][]): string {
@@ -1891,11 +2001,13 @@ function sayMark(s: RectsScene, c: Cuts, m: Mark, shape: boolean[][]): string {
   const words = lengthWords(s, m.length);
   if (across) {
     const row = c.gy.get(m.from[1])!;
+    if (isLone(s, c)) return `along its ${facing === "up" ? "top" : "bottom"} side: ${words}`;
     const edge =
       facing === "up" ? `the top edge of row ${row + 1}` : `the bottom edge of row ${row}`;
     return `along ${edge}, over ${span(r[0], r[1], "column")}: ${words}`;
   }
   const col = c.gx.get(m.from[0])!;
+  if (isLone(s, c)) return `along its ${facing} side: ${words}`;
   const edge =
     facing === "left" ? `the left edge of column ${col + 1}` : `the right edge of column ${col}`;
   return `along ${edge}, over ${span(r[0], r[1], "row")}: ${words}`;
@@ -1926,16 +2038,19 @@ function describeParts(s: RectsScene): string {
   const mode = modeOf(s);
   const parts = s.parts!;
   const grid = `${cols} ${cols === 1 ? "column" : "columns"} and ${rows} ${rows === 1 ? "row" : "rows"}`;
-  const keeps =
-    "which keeps their order and where they touch, not their sizes; columns are counted from the left and rows from the top";
+  const counted = "columns are counted from the left and rows from the top";
+  const keeps = `which keeps their order and where they touch, not their sizes; ${counted}`;
   const base = baseOf(s);
   const { where } = baseWords[base];
   const lone = `A ${base} with 1 rectangle ${where} it, not drawn to scale. The sides of the rectangle and of the ${base} make a grid of ${grid}, ${keeps}; the ${base} covers the whole grid.`;
-  const opening =
-    mode === "split"
+  const single = `One ${parts[0]!.square ? "square" : "rectangle"}, not drawn to scale, its outline bold.`;
+  const marked = ` The marks along its sides make a grid of ${grid}, which keeps their order, not their sizes; ${counted}.`;
+  const opening = isSingle(s)
+    ? `${single}${isLone(s, c) ? "" : marked}`
+    : mode === "split"
       ? `A rectangle, not drawn to scale, cut into ${parts.length} parts. Its cuts make a grid of ${grid}, ${keeps}.`
       : mode === "figure"
-        ? `A figure of ${parts.length === 1 ? "1 part" : `${parts.length} parts`} that touch along their sides, not drawn to scale, its outline bold. Their sides make a grid of ${grid}, ${keeps}.`
+        ? `A figure of ${parts.length} parts that touch along their sides, not drawn to scale, its outline bold. Their sides make a grid of ${grid}, ${keeps}.`
         : parts.length === 1
           ? lone
           : `${s.frame ? `A ${base} with ` : ""}${parts.length} see-through rectangles that may lie over one another, not drawn to scale${s.frame ? `, ${where} the ${base}` : ""}. Their sides${s.frame ? ` and the ${base}'s` : ""} make a grid of ${grid}, ${keeps}${s.frame ? `; the ${base} covers the whole grid` : ""}.`;
@@ -1944,11 +2059,13 @@ function describeParts(s: RectsScene): string {
   const squares = parts.filter((p) => p.square).length;
   if (squares > 0)
     out.push(
-      `${squares === 1 ? "The square has" : "Each square has"} a tick on each side, to show its sides are equal.`,
+      sizedTicks(s)
+        ? "The ticks show that the sides of a square are equal, and squares with as many ticks on a side are equal too."
+        : `${squares === 1 ? "The square has" : "Each square has"} a tick on each side, to show its sides are equal.`,
     );
   if (s.whole?.square)
     out.push(
-      `${s.overlap ? `The ${base}` : "The whole rectangle"} has ${wholeTicks(s) === 1 ? "a tick" : "two ticks"} on each side, to show its sides are equal.`,
+      `${s.overlap ? `The ${base}` : "The whole rectangle"} has ${ticksEn(wholeTicks(s))} on each side, to show its sides are equal.`,
     );
   if (s.marks) {
     const shape = shapeOf(s);
@@ -2036,15 +2153,18 @@ function areaRu(s: RectsScene, v: Label): string {
   return `${v} ${agree(squaredRu, metre, v)} ${formRu(metre, v)}`;
 }
 
+const ticksRu = (k: number): string =>
+  k === 1 ? "чёрточка" : `${["две", "три", "четыре"][k - 2]} чёрточки`;
+
 function sayPartRu(s: RectsScene, c: Cuts, p: RectPart, i: number): string {
   const what = coloured(fillOf(s, p, i), p.square ? squareRu : rectangleRu).one;
   const r = regionOf(c, p.at);
   return [
     `${p.name ? `${p.name} — ` : ""}${what}`,
-    spanRu(r.xs, columnRu),
-    spanRu(r.ys, rowRu),
+    ...(isLone(s, c) ? [] : [spanRu(r.xs, columnRu), spanRu(r.ys, rowRu)]),
     ...(p.area === undefined ? [] : [`площадь ${areaRu(s, p.area)}`]),
     ...(p.perimeter === undefined ? [] : [`периметр ${lengthRu(s, p.perimeter)}`]),
+    ...(sizedTicks(s) && p.square ? [`на каждой стороне ${ticksRu(tickOf(p))}`] : []),
   ].join(", ");
 }
 
@@ -2062,6 +2182,8 @@ function sayMarksRu(s: RectsScene, c: Cuts, stage: string): string[] {
       left: `левого края столбца ${at + 1}`,
       right: `правого края столбца ${at}`,
     }[facing];
+    const side = { up: "верхней", down: "нижней", left: "левой", right: "правой" }[facing];
+    if (isLone(s, c)) return `вдоль ${side} стороны — ${lengthRu(s, m.length)}`;
     return `вдоль ${edge}, ${spanRu(r, across ? columnRu : rowRu)} — ${lengthRu(s, m.length)}`;
   });
   const how = each.length === 1 ? "Скобкой отмечена длина" : "Скобками отмечены длины";
@@ -2093,12 +2215,16 @@ function describePartsRu(s: RectsScene): string {
   const grid = `${ofRu(c.xs.length - 1, columnRu)} и ${ofRu(c.ys.length - 1, rowRu)}`;
   const keeps =
     "она сохраняет порядок частей и места, где они касаются, но не их размеры; столбцы считаются слева, ряды — сверху";
+  const marked = "она сохраняет их порядок, но не размеры; столбцы считаются слева, ряды — сверху";
   const partRu = noun("f", "часть", "части", "частей", "части");
   const base = baseWords[baseOf(s)];
   const carpets = `${k} полупрозрачных ${formRu(rectangleRu, k)}`;
   const opening = {
     split: `Прямоугольник, нарисованный не в масштабе, разрезан на ${counted(k, partRu)}. Линии разрезов образуют сетку из ${grid}; ${keeps}.`,
-    figure: `Фигура из ${ofRu(k, partRu)}${k === 1 ? "" : ", которые касаются сторонами"}, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из ${grid}; ${keeps}.`,
+    figure:
+      k === 1
+        ? `Один ${parts[0]!.square ? "квадрат" : "прямоугольник"}, нарисован не в масштабе, контур жирный.${isLone(s, c) ? "" : ` Отметки на его сторонах образуют сетку из ${grid}; ${marked}.`}`
+        : `Фигура из ${ofRu(k, partRu)}, которые касаются сторонами, нарисована не в масштабе, контур жирный. Стороны частей образуют сетку из ${grid}; ${keeps}.`,
     overlap: s.frame
       ? k === 1
         ? `${capital(base.ru)}, ${base.lies} 1 прямоугольник; рисунок не в масштабе. Стороны прямоугольника и ${base.of} образуют сетку из ${grid}; ${keeps}; ${base.ru} занимает всю сетку.`
@@ -2112,11 +2238,13 @@ function describePartsRu(s: RectsScene): string {
     ...(squares === 0
       ? []
       : [
-          `${squares === 1 ? "У квадрата" : "У каждого квадрата"} на каждой стороне чёрточка: его стороны равны.`,
+          sizedTicks(s)
+            ? "Чёрточки показывают, что стороны квадрата равны; квадраты с одинаковым числом чёрточек на стороне равны."
+            : `${squares === 1 ? "У квадрата" : "У каждого квадрата"} на каждой стороне чёрточка: его стороны равны.`,
         ]),
     ...(s.whole?.square
       ? [
-          `${s.overlap ? `У ${base.of}` : "У всего прямоугольника"} на каждой стороне ${wholeTicks(s) === 1 ? "чёрточка" : "две чёрточки"}: ${s.overlap ? base.its : "его"} стороны равны.`,
+          `${s.overlap ? `У ${base.of}` : "У всей фигуры"} на каждой стороне ${ticksRu(wholeTicks(s))}: ${s.overlap ? base.its : "её"} стороны равны.`,
         ]
       : []),
     ...sayMarksRu(s, c, ""),

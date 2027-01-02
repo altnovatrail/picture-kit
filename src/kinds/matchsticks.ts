@@ -1,6 +1,7 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, type Tongue } from "../lang.ts";
+import { pointIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { colorsRu, counted, noun, ordinalRu } from "../ru.ts";
@@ -379,7 +380,7 @@ function runs(sticks: Stick[], line: (s: Stick) => number, along: (s: Stick) => 
 
 function describeGrid(s: MatchsticksScene): string {
   const grid = s.grid ?? "square";
-  const say = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
+  const say = (p: [number, number]) => pointIn(p, "en");
   // Each stick from its upper end, or its left one, so that runs follow on.
   const ordered = (s.sticks ?? []).map((v) => {
     const { at, mark } = stickOf(v);
@@ -497,7 +498,7 @@ function ordinalGen(k: number): string {
 
 function describeGridRu(s: MatchsticksScene): string {
   const grid = s.grid ?? "square";
-  const say = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
+  const say = (p: [number, number]) => pointIn(p, "ru");
   const ordered = (s.sticks ?? []).map((v) => {
     const { at, mark } = stickOf(v);
     const [x1, y1, x2, y2] = at;

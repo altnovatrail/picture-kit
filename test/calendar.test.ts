@@ -351,7 +351,7 @@ test("a month page may ask the names of weekdays: a question mark heads their co
   assert.deepEqual(
     problems({ kind: "calendar", style: "strip", start: 1, count: 5, askWeekdays: ["Mon"] }),
     [
-      'askWeekdays: a calendar of style "strip" has no askWeekdays; it has month, first, days, start, count, marks, ask, blots, color',
+      'askWeekdays: a calendar of style "strip" has no askWeekdays; it has month, first, monthFirst, days, start, count, marks, ask, blots, color',
     ],
   );
 });
@@ -478,4 +478,26 @@ test("every example of calendars has its words in Russian, in the picture and in
     assert.deepEqual(latin(said.alt), [], `example ${i + 1}`);
     assert.deepEqual(latin(drawnWords(said.svg).join(" ")), [], `example ${i + 1}`);
   }
+});
+
+test("a strip may tell the weekday of the 1st, and its first cell is held to it", () => {
+  const strip = { kind: "calendar", style: "strip", start: 10, count: 5, days: 31 };
+  // The 10th is two weekdays after the 1st.
+  assert.deepEqual(problems({ ...strip, first: "Wed", monthFirst: "Mon" }), []);
+  assert.deepEqual(problems({ ...strip, first: "Mon", monthFirst: "Mon" }), [
+    "first: the strip starts on the 10th, a Wednesday where the 1st is a Monday, not a Monday",
+  ]);
+  assert.deepEqual(problems({ ...strip, monthFirst: "Mon" }), [
+    "monthFirst: holds the weekday in first to account; give first",
+  ]);
+  assert.match(
+    problems({ ...strip, first: "Wed", monthFirst: "Monday" })[0]!,
+    /^monthFirst: must be/,
+  );
+  assert.match(
+    problems({ kind: "calendar", style: "month", first: "Mon", days: 31, monthFirst: "Mon" })[0]!,
+    /^monthFirst: /,
+  );
+  const told = { ...strip, first: "Wed" };
+  assert.equal(draw({ ...told, monthFirst: "Mon" }).svg, draw(told).svg);
 });

@@ -1,5 +1,6 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { pointIn } from "../numbers.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
 import { type ColorName, colors, faint, ink, isColor, outline } from "../style.ts";
@@ -815,7 +816,7 @@ function drawTag(pen: Pen, box: Box, cut: Cut): void {
 
 // --- the words --------------------------------------------------------------------------------
 
-const said = (at: At) => `(${at[0]}, ${at[1]})`;
+const said = (at: At) => pointIn(at, "en");
 
 function sayCells(s: CutsScene): string {
   const rows = s.cells!.map((row, r) => {

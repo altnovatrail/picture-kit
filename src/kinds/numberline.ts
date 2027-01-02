@@ -1,11 +1,14 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, phoneLooks, type Tongue } from "../lang.ts";
+import { listNumbers } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
+import { colorsRu, counted, listRu, noun, ofPlaceRu, ordinalRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor } from "../style.ts";
 import { n } from "../svg.ts";
-import { checkThing, drawThing, type Thing, wordOf } from "../things.ts";
-import { article, listOf } from "../words.ts";
+import { checkThing, drawThing, roomyWidth, type Thing, wordOf } from "../things.ts";
+import { article, capital, listOf } from "../words.ts";
 import { arc, arcHeight, arrowHead, ordinal, tag } from "./line.ts";
 import {
   compare,
@@ -33,7 +36,8 @@ import { frac, minus, over, plus, times } from "./round.ts";
  * "+3/4", "−2" —, "?" or nothing. The words name every tick by its place
  * from the left and say the numbers written, the points and the jumps; the
  * number at a tick with no number written is never said, since a task asks
- * it, and the places of the ticks are said because the picture shows them.
+ * it, and the places of the ticks are said because the picture shows them. On a phone's sheet the line
+ * is drawn shorter, its numbers as large as their room lets them be.
  */
 export const jumpWritings = ["change", "ask", "none"] as const;
 export type JumpWriting = (typeof jumpWritings)[number];
@@ -64,11 +68,15 @@ const mostTicks = 31;
 const mostPoints = 8;
 const mostJumps = 10;
 const labelMost = 3;
-/** The longest the line between its first and its last tick may be, and the widest gap. */
-const span = 552;
+/**
+ * Look is what a line is drawn at: the longest it may be between its first and its last tick, and the
+ * size of its numbers; the jumps' marks are a little smaller and the letters of points a little larger.
+ */
+type Look = { span: number; size: number };
+const wideLook: Look = { span: 552, size: 17 };
 const widestGap = 76;
-const numberSize = 17;
-const jumpSize = 16;
+/** How far the line goes on past its first and its last tick, an arrow at each end. */
+const past = 30;
 const thingSize = 34;
 
 // --- the line's numbers ---------------------------------------------------------------------
@@ -135,6 +143,7 @@ function sideOf(j: NumberlineJump): Side {
 type Layout = {
   width: number;
   height: number;
+  look: Look;
   y: number;
   x: (tick: number) => number;
   /** The heights of the arcs, by jump. */
@@ -142,24 +151,52 @@ type Layout = {
   problem?: string;
 };
 
-function gapOf(s: NumberlineScene): number {
-  return Math.min(widestGap, span / (s.ticks - 1));
+function gapOf(s: NumberlineScene, look: Look): number {
+  return Math.min(widestGap, look.span / (s.ticks - 1));
 }
 
-function numberBox(s: NumberlineScene, tick: number): { w: number; h: number } {
-  return numBox(piecesOf(valueAt(s, tick), writingOf(s)), numberSize);
+function numberBox(s: NumberlineScene, tick: number, look: Look): { w: number; h: number } {
+  return numBox(piecesOf(valueAt(s, tick), writingOf(s)), look.size);
 }
 
-function jumpLabelBox(s: NumberlineScene, j: NumberlineJump): { w: number; h: number } {
+function jumpLabelBox(s: NumberlineScene, j: NumberlineJump, look: Look): { w: number; h: number } {
   const w = j.write ?? "change";
   if (w === "none") return { w: 0, h: 0 };
   if (w === "ask") return { w: 26, h: 26 };
-  const b = numBox(piecesOf(changeOf(j), writingOf(s), true), jumpSize);
+  const b = numBox(piecesOf(changeOf(j), writingOf(s), true), look.size - 1);
   return { w: b.w + 8, h: b.h + 4 };
 }
 
-function layoutOf(s: NumberlineScene): Layout {
-  const gap = gapOf(s);
+/**
+ * layoutFor lays a line out for a sheet: on a phone's in the look whose numbers are the largest on the
+ * screen of those in which everything has its room, elsewhere, and where none has, in the wide one.
+ */
+function layoutFor(s: NumberlineScene, tongue: Tongue): Layout {
+  const beside = 2 * (margin + past);
+  const looks = tongue.phone ? phoneLooks.filter((look) => look.size >= wideLook.size) : [];
+  for (const { wide, size } of looks) {
+    const lay = layoutOf(s, { span: wide - beside, size });
+    if (!lay.problem && lettersFit(s, lay, tongue)) return lay;
+  }
+  return layoutOf(s);
+}
+
+/** lettersFit tells whether the letters of neighbouring points keep apart at the size of a look. */
+function lettersFit(s: NumberlineScene, lay: Layout, tongue: Tongue): boolean {
+  const letters = (s.points ?? [])
+    .filter((p) => p.label !== undefined)
+    .map((p) => ({
+      x: lay.x(tickOf(s, readNum(p.at)!)),
+      half: (roomyWidth(tongue.own(p.label!)) * (lay.look.size + 1)) / 2,
+    }))
+    .sort((a, b) => a.x - b.x);
+  return letters.every(
+    (b, i) => i === 0 || b.x - letters[i - 1]!.x >= letters[i - 1]!.half + b.half + 4,
+  );
+}
+
+function layoutOf(s: NumberlineScene, look: Look = wideLook): Layout {
+  const gap = gapOf(s, look);
   const points = s.points ?? [];
   const jumps = s.jumps ?? [];
   const tickAt = (v: string) => tickOf(s, readNum(v)!);
@@ -183,30 +220,30 @@ function layoutOf(s: NumberlineScene): Layout {
     rise.push(h);
   });
   const above = jumps.map((j, i) =>
-    sideOf(j) === "above" ? rise[i]! + 8 + jumpLabelBox(s, j).h : 0,
+    sideOf(j) === "above" ? rise[i]! + 8 + jumpLabelBox(s, j, look).h : 0,
   );
   const below = jumps.map((j, i) =>
-    sideOf(j) === "below" ? rise[i]! + 8 + jumpLabelBox(s, j).h : 0,
+    sideOf(j) === "below" ? rise[i]! + 8 + jumpLabelBox(s, j, look).h : 0,
   );
   const top = Math.max(standing + 6, ...above);
   const tallest = Math.max(
     20,
-    ...numberedTicks(s).map((t) => numberBox(s, t).h),
+    ...numberedTicks(s).map((t) => numberBox(s, t, look).h),
     points.some((p) => p.ask) ? 28 : 0,
   );
   const numbersDown = 14 + tallest;
   const down = Math.max(numbersDown + 8, ...below.map((b) => (b > 0 ? b + 26 + tallest : 0)));
-  const left = margin + 30;
+  const left = margin + past;
   const y = margin + top + 6;
   const x = (tick: number) => left + tick * gap;
-  const width = x(s.ticks - 1) + 30 + margin;
+  const width = x(s.ticks - 1) + past + margin;
   const height = y + down + margin;
   let problem: string | undefined;
   // Numbers written under neighbouring ticks keep apart.
   const numbered = numberedTicks(s);
   const asked = points.flatMap((p) => (p.ask ? [tickAt(p.at)] : []));
   const under = [...numbered, ...asked].sort((a, b) => a - b);
-  const widthAt = (t: number) => (asked.includes(t) ? 28 : numberBox(s, t).w);
+  const widthAt = (t: number) => (asked.includes(t) ? 28 : numberBox(s, t, look).w);
   for (let k = 1; k < under.length && !problem; k++) {
     const a = under[k - 1]!;
     const b = under[k]!;
@@ -224,7 +261,7 @@ function layoutOf(s: NumberlineScene): Layout {
     const placed: { x0: number; x1: number; y: number; h: number; k: number }[] = [];
     jumps.forEach((j, k) => {
       if (sideOf(j) !== side || problem) return;
-      const b = jumpLabelBox(s, j);
+      const b = jumpLabelBox(s, j, look);
       if (b.w === 0) return;
       const mid = (x(tickAt(j.from)) + x(tickAt(j.to))) / 2;
       const one = { x0: mid - b.w / 2, x1: mid + b.w / 2, y: rise[k]!, h: b.h, k };
@@ -237,7 +274,7 @@ function layoutOf(s: NumberlineScene): Layout {
       placed.push(one);
     });
   }
-  return { width, height, y, x, rise, ...(problem ? { problem } : {}) };
+  return { width, height, look, y, x, rise, ...(problem ? { problem } : {}) };
 }
 
 // --- drawing ---------------------------------------------------------------------------------
@@ -268,18 +305,24 @@ function drawLine(pen: Pen, s: NumberlineScene, lay: Layout): void {
 }
 
 function drawNumbers(pen: Pen, s: NumberlineScene, lay: Layout): void {
-  const tallest = Math.max(20, ...numberedTicks(s).map((t) => numberBox(s, t).h));
+  const tallest = Math.max(20, ...numberedTicks(s).map((t) => numberBox(s, t, lay.look).h));
   const mid = lay.y + 16 + tallest / 2;
   pen.add('<g class="numbers">');
   for (const t of numberedTicks(s))
-    drawNum(pen, lay.x(t), mid, piecesOf(valueAt(s, t), writingOf(s)), numberSize);
+    drawNum(
+      pen,
+      lay.x(t),
+      mid,
+      piecesOf(valueAt(s, t), writingOf(s), false, pen.tongue.lang),
+      lay.look.size,
+    );
   pen.add("</g>");
   for (const p of s.points ?? [])
     if (p.ask) tag(pen, lay.x(tickOf(s, readNum(p.at)!)), mid, "?", 18);
 }
 
 function drawJumps(pen: Pen, s: NumberlineScene, lay: Layout): void {
-  const tallest = Math.max(20, ...numberedTicks(s).map((t) => numberBox(s, t).h));
+  const tallest = Math.max(20, ...numberedTicks(s).map((t) => numberBox(s, t, lay.look).h));
   (s.jumps ?? []).forEach((j, k) => {
     const a = lay.x(tickOf(s, readNum(j.from)!));
     const b = lay.x(tickOf(s, readNum(j.to)!));
@@ -290,10 +333,17 @@ function drawJumps(pen: Pen, s: NumberlineScene, lay: Layout): void {
     arc(pen, a + 3 * ahead, b - 3 * ahead, base, above ? h : -h);
     const write = j.write ?? "change";
     if (write === "none") return;
-    const box = jumpLabelBox(s, j);
+    const box = jumpLabelBox(s, j, lay.look);
     const my = above ? base - h - box.h / 2 - 2 : base + h + box.h / 2 + 2;
     if (write === "ask") tag(pen, (a + b) / 2, my, "?", 17);
-    else drawNum(pen, (a + b) / 2, my, piecesOf(changeOf(j), writingOf(s), true), jumpSize);
+    else
+      drawNum(
+        pen,
+        (a + b) / 2,
+        my,
+        piecesOf(changeOf(j), writingOf(s), true, pen.tongue.lang),
+        lay.look.size - 1,
+      );
   });
 }
 
@@ -315,7 +365,11 @@ function drawPoints(pen: Pen, s: NumberlineScene, lay: Layout): void {
         "stroke-width": 2,
       });
     pen.add("</g>");
-    if (p.label) pen.text(px, top - 16, p.label, { size: 18, fill: colors[p.color ?? "red"].dark });
+    if (p.label)
+      pen.text(px, top - 16, pen.tongue.own(p.label), {
+        size: lay.look.size + 1,
+        fill: colors[p.color ?? "red"].dark,
+      });
   }
 }
 
@@ -441,7 +495,10 @@ function numbersWords(s: NumberlineScene): string {
   const numbered = numberedTicks(s);
   const w = writingOf(s);
   if (numbered.length === s.ticks)
-    return `Under the ticks, from the left, stand the numbers ${listOf(numbered.map((t) => sayNum(valueAt(s, t), w)))}.`;
+    return `Under the ticks, from the left, stand the numbers ${listNumbers(
+      numbered.map((t) => sayNum(valueAt(s, t), w)),
+      "en",
+    )}.`;
   const each = numbered.map((t) => `${sayAt(t)} ${sayNum(valueAt(s, t), w)}`);
   return `Numbers stand under some ticks only: under ${listOf(each)}.`;
 }
@@ -496,8 +553,69 @@ function sceneWords(s: NumberlineScene): string {
   return out.join(" ");
 }
 
+// --- the words in Russian ---------------------------------------------------------------------
+
+const tickRu = noun("f", "отметка", "отметки", "отметок", "отметки");
+
+function numbersRu(s: NumberlineScene): string {
+  const numbered = numberedTicks(s);
+  const written = (t: number) => sayNum(valueAt(s, t), writingOf(s), false, "ru");
+  if (numbered.length === s.ticks)
+    return `Под отметками слева направо стоят числа ${listNumbers(numbered.map(written), "ru")}.`;
+  return `Числа стоят не под всеми отметками: ${numbered.map((t) => `под ${ofPlaceRu(t + 1)} — ${written(t)}`).join("; ")}.`;
+}
+
+function pointRu(s: NumberlineScene, p: NumberlinePoint, tongue: Tongue): string {
+  const place = ofPlaceRu(tickOf(s, readNum(p.at)!) + 1);
+  const label = p.label === undefined ? undefined : tongue.own(p.label);
+  const what =
+    p.thing !== undefined
+      ? `${wordOf(p.thing, 1, tongue)}${label ? ` с подписью ${label}` : ""}`
+      : label
+        ? `${colorsRu[p.color ?? "red"].f} точка ${label}`
+        : undefined;
+  return what === undefined
+    ? `под ${place} отметкой знак вопроса`
+    : `${what} — на ${place} отметке${p.ask ? ", под ней знак вопроса" : ""}`;
+}
+
+function jumpRu(s: NumberlineScene, j: NumberlineJump): string {
+  const [a, b] = [j.from, j.to].map((v) => ofPlaceRu(tickOf(s, readNum(v)!) + 1));
+  const write = j.write ?? "change";
+  const mark =
+    write === "ask"
+      ? "с вопросительным знаком"
+      : write === "none"
+        ? "без подписи"
+        : `с подписью ${sayNum(changeOf(j), writingOf(s), true, "ru")}`;
+  return `от ${a} отметки ${b === "второй" ? "ко" : "к"} ${b}, ${sideOf(j) === "above" ? "над прямой" : "под прямой"}, ${mark}`;
+}
+
+/** sceneRu says the line in Russian, as sceneWords does in English. */
+function sceneRu(s: NumberlineScene, tongue: Tongue): string {
+  const out = [
+    `Числовая прямая, которая продолжается в обе стороны; на ней ${counted(s.ticks, tickRu)} на равных расстояниях.`,
+    numbersRu(s),
+  ];
+  const long = longTicks(s);
+  if (long.length > 0 && long.length < s.ticks)
+    out.push(
+      `${capital(listRu(long.map((t) => ordinalRu(t + 1, "f"))))} ${long.length === 1 ? "отметка" : "отметки"} длиннее остальных.`,
+    );
+  const points = s.points ?? [];
+  if (points.length > 0)
+    out.push(`На прямой: ${points.map((p) => pointRu(s, p, tongue)).join("; ")}.`);
+  const jumps = (s.jumps ?? []).map((j) => jumpRu(s, j));
+  if (jumps.length > 0)
+    out.push(
+      `${jumps.length === 1 ? "Прыжок показан стрелкой" : "Прыжки по порядку показаны стрелками"}: ${jumps.join("; ")}.`,
+    );
+  return out.join(" ");
+}
+
 export const numberline: Kind = {
   kind: "numberline",
+  languages: ["en", "ru"],
   members: ["kind", "from", "step", "ticks", "numbers", "write", "long", "points", "jumps"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
@@ -535,14 +653,15 @@ export const numberline: Kind = {
   },
   draw(scene: Obj, pen: Pen) {
     const s = scene as unknown as NumberlineScene;
-    const lay = layoutOf(s);
+    const lay = layoutFor(s, pen.tongue);
     drawLine(pen, s, lay);
     drawNumbers(pen, s, lay);
     drawJumps(pen, s, lay);
     drawPoints(pen, s, lay);
     return { width: lay.width, height: lay.height };
   },
-  describe(scene: Obj) {
-    return sceneWords(scene as unknown as NumberlineScene);
+  describe(scene: Obj, tongue: Tongue = english) {
+    const s = scene as unknown as NumberlineScene;
+    return tongue.lang === "ru" ? sceneRu(s, tongue) : sceneWords(s);
   },
 };

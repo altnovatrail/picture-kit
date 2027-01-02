@@ -137,6 +137,8 @@ export const objects: Record<string, ObjectEntry> = {
   "nature.fire": o("1f525", "fire", "fires"),
   "nature.rock": o("1faa8", "rock"),
   "nature.wood": o("1fab5", "log"),
+  // The same picture for a log that lies, to jump over or to sit on: its Russian word is another.
+  "nature.log": o("1fab5", "log"),
   "nature.shell": o("1f41a", "shell"),
   "nature.snowman": o("26c4", "snowman", "snowmen"),
   // toys and play

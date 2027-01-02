@@ -3,7 +3,7 @@ import { margin } from "../kind.ts";
 import { english, type Lang, type Tongue } from "../lang.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems, text } from "../read.ts";
-import { colorsRu, counted, type Gender, noun, plural as pluralRu } from "../ru.ts";
+import { colorsRu, counted, type Gender, noun, numberRu, plural as pluralRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, faint, ink, isColor, outline } from "../style.ts";
 import { n, type P, poly } from "../svg.ts";
 import { article } from "../words.ts";
@@ -305,9 +305,7 @@ const num = (v: number): string => {
 };
 const numRu = (v: number): string => {
   const r = Math.round(v * 1e6) / 1e6;
-  return Number.isInteger(r)
-    ? String(r)
-    : `около ${String(Math.round(v * 10) / 10).replace(".", ",")}`;
+  return Number.isInteger(r) ? String(r) : `около ${numberRu(Math.round(v * 10) / 10)}`;
 };
 const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? "" : "s"}`;
 

@@ -290,5 +290,14 @@
     "days": 31,
     "color": "blue",
     "marks": [{ "day": 6, "thing": "toy.balloon" }]
+  },
+  {
+    "kind": "calendar",
+    "style": "strip",
+    "first": "Wed",
+    "monthFirst": "Mon",
+    "start": 10,
+    "count": 5,
+    "days": 31
   }
 ]

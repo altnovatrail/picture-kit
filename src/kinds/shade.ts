@@ -1,6 +1,7 @@
 import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
-import { english, type Tongue } from "../lang.ts";
+import { english, type Lang, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import type { Pen } from "../pen.ts";
 import { textWidth } from "../pen.ts";
 import { type Obj, only, type Problems, text } from "../read.ts";
@@ -73,10 +74,13 @@ const labelFont = 18;
 const letterFont = 18;
 const dot = 3.5;
 
-/** words is what a label shows: a number with the unit for a length, an amount with a true minus sign. */
-function words(label: number | string, unit: string | undefined): string {
+/**
+ * words is what a label shows in the language: a number with the unit for a length, an amount with a
+ * true minus sign.
+ */
+function words(label: number | string, unit: string | undefined, lang: Lang = "en"): string {
   if (label === "?") return "?";
-  const shown = onPage(String(label));
+  const shown = numbersIn(onPage(String(label)), lang);
   return unit === undefined || pointName.test(shown) ? shown : `${shown} ${unit}`;
 }
 
@@ -168,7 +172,7 @@ export function layout(
   const boxes: Box[] = [];
   const regions = s.regions.map((r, k): Placed | undefined => {
     if (r.label === undefined) return undefined;
-    const shown = words(r.label, undefined);
+    const shown = words(r.label, undefined, tongue.lang);
     const size = labelSize(shown, labelFont);
     const outer = polyline(d, fig.regions[k]!.outer).map((p) => px(p));
     const holes = fig.regions[k]!.holes.map((h) => polyline(d, h).map((p) => px(p)));
@@ -215,7 +219,7 @@ export function layout(
   let clearest = Number.POSITIVE_INFINITY;
   const lengths = (s.lengths ?? []).map((l, k): Placed | undefined => {
     if (l.label === undefined) return undefined;
-    const shown = words(l.label, unitIn(s.unit, tongue));
+    const shown = words(l.label, unitIn(s.unit, tongue), tongue.lang);
     const size = labelSize(shown, labelFont);
     if (tongue.phone && shown !== "?") size.w = roomyWidth(shown) * labelFont + 2;
     const a = px(floatOf(d, fig.lengths[k]!.from));
@@ -665,13 +669,13 @@ function sayPointRu(s: ShadeScene, k: number): string {
   if (p.meet)
     return `${p.name} — точка, где пересекаются прямая через ${listRu(p.meet[0])} и прямая через ${listRu(p.meet[1])}.`;
   if (p.xy) {
-    const [x, y] = p.xy.map((v) => String(v));
+    const [x, y] = p.xy.map((v) => numbersIn(String(v), "ru"));
     return `Точка ${p.name} отстоит от верхнего левого угла рамки на ${x} вправо и на ${y} вниз.`;
   }
   const circle = p.through
     ? `, проходящей через ${p.through}`
-    : ` радиусом ${words(p.radius!, undefined)}`;
-  return `${p.name} лежит на окружности с центром ${p.around}${circle}, на ${p.angle}° против часовой стрелки от луча, идущего из ${p.around} вправо.`;
+    : ` радиусом ${words(p.radius!, undefined, "ru")}`;
+  return `${p.name} лежит на окружности с центром ${p.around}${circle}, на ${numbersIn(p.angle!, "ru")}° против часовой стрелки от луча, идущего из ${p.around} вправо.`;
 }
 
 /** sayBoundaryRu says a boundary after "область": its corners, a circle, or the way round it. */
@@ -697,7 +701,7 @@ function sayLabelRu(label: number | string | undefined): string {
   if (label === undefined) return "";
   if (label === "?") return ", на ней знак вопроса";
   if (typeof label === "string" && pointName.test(label)) return `, она обозначена буквой ${label}`;
-  return `, на ней написано «${words(label, undefined)}»`;
+  return `, на ней написано «${words(label, undefined, "ru")}»`;
 }
 
 function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
@@ -719,7 +723,7 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
       );
     else if (c.circle)
       out.push(
-        `${c.dashed ? "Пунктирная окружность" : "Окружность"} с центром ${c.circle} ${c.through ? `проходит через ${c.through}` : `имеет радиус ${words(c.radius!, unit)}`}.`,
+        `${c.dashed ? "Пунктирная окружность" : "Окружность"} с центром ${c.circle} ${c.through ? `проходит через ${c.through}` : `имеет радиус ${words(c.radius!, unit, "ru")}`}.`,
       );
     else {
       const degrees = fig.curves[k]!.pieces[0]!.arc!.degrees;
@@ -746,7 +750,7 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
       out.push(`На отрезке от ${l.from} до ${l.to} ${ticks}.`);
       continue;
     }
-    const marked = l.label === "?" ? "знаком вопроса" : `«${words(l.label, unit)}»`;
+    const marked = l.label === "?" ? "знаком вопроса" : `«${words(l.label, unit, "ru")}»`;
     out.push(
       `Отрезок от ${l.from} до ${l.to} подписан ${marked}${ticks ? `, на нём ${ticks}` : ""}.`,
     );

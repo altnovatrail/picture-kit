@@ -2,6 +2,7 @@ import { SceneError } from "../error.ts";
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
 import { english, narrowWide, type Tongue } from "../lang.ts";
+import { numbersIn } from "../numbers.ts";
 import { isObject, objects } from "../objects.ts";
 import { type Pen, textWidth } from "../pen.ts";
 import {
@@ -325,10 +326,6 @@ const eachUnitRu = { h: "час", min: "минуту", s: "секунду" } as 
 const inRu = (tongue: Tongue): boolean => tongue.lang === "ru";
 const unitWord = (unit: DistanceUnit | TimeUnit, tongue: Tongue): string =>
   inRu(tongue) ? unitsRu[unit] : unit;
-/** numberWord writes a number as the language does: "1.5", in Russian "1,5". */
-const numberWord = (words: string, tongue: Tongue): string =>
-  inRu(tongue) ? words.replace(".", ",") : words;
-
 /**
  * timeText writes a time after the start of the scene as the picture does: a clock time when the
  * scene has a clock, else a number of its unit with at most two decimals; undefined when it
@@ -341,12 +338,12 @@ export function timeText(s: MotionScene, t: Q, tongue = english): string | undef
     return clockText(Number(minutes.n));
   }
   if (mul(t, q(100)).d !== 1n) return undefined;
-  return `${numberWord(write(t), tongue)} ${unitWord(perOf(s), tongue)}`;
+  return `${numbersIn(write(t), tongue.lang)} ${unitWord(perOf(s), tongue)}`;
 }
 
 /** speedText writes a speed with its units: "60 km/h", or with rate "each" "60 km each hour". */
 export function speedText(s: MotionScene, speed: number | "?", tongue = english): string {
-  const unit = `${numberWord(String(speed), tongue)} ${unitWord(unitOf(s), tongue)}`;
+  const unit = `${numbersIn(speed, tongue.lang)} ${unitWord(unitOf(s), tongue)}`;
   if (s.rate !== "each") return `${unit}/${unitWord(perOf(s), tongue)}`;
   return inRu(tongue) ? `${unit} в ${eachUnitRu[perOf(s)]}` : `${unit} each ${eachUnit[perOf(s)]}`;
 }
@@ -374,7 +371,7 @@ function markLabel(s: MotionScene, j: number, tongue: Tongue): string {
 
 function spanLabel(s: MotionScene, k: number, tongue: Tongue): string {
   if (isAsked(s, "span", k)) return "?";
-  return `${write(spanLength(s, k))} ${unitWord(unitOf(s), tongue)}`;
+  return `${numbersIn(write(spanLength(s, k)), tongue.lang)} ${unitWord(unitOf(s), tongue)}`;
 }
 
 /** trainLabel writes how long a train is, "?" where it is asked. */
@@ -794,6 +791,7 @@ const facingFront = new Set([
   "animal.crab",
   "animal.octopus",
   "nature.wood",
+  "nature.log",
   "transport.sailboat",
   "transport.ship",
   "toy.robot",
