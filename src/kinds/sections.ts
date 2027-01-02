@@ -1,7 +1,9 @@
 import type { Kind } from "../kind.ts";
 import { margin } from "../kind.ts";
+import { english, type Tongue } from "../lang.ts";
 import type { Pen } from "../pen.ts";
 import { int, isObj, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import { colorsRu, listRu } from "../ru.ts";
 import { type ColorName, colorNames, colors, ink, isColor, outline } from "../style.ts";
 import { poly } from "../svg.ts";
 import { article, capital, listOf } from "../words.ts";
@@ -13,6 +15,7 @@ import {
   clip,
   cornerPlane,
   countsOf,
+  facesWith,
   fraction,
   type Grid,
   holds,
@@ -34,6 +37,7 @@ import {
   shapeNames,
   sideOf,
   type V,
+  vsame,
 } from "./sections-parts.ts";
 import { q } from "./solids.ts";
 
@@ -46,17 +50,27 @@ import { q } from "./solids.ts";
  * cut face shaded. Or `corners` cuts corners off, each by the plane through the points a part of
  * the way along its edges, and the solid is drawn as what is left.
  *
+ * A cut `through` three points with `hidden` true is not drawn, so that a task may ask for it: the
+ * picture is the whole solid, as glass, with its points, and the words say the plane and that it is
+ * not drawn. `lines` are one to four pairs of letters, corners' or points', each a straight line
+ * drawn across the face that holds both, or along their edge, bold, and dashed where the face is out
+ * of sight; refused where no face holds both, and on a solid with its corners cut off.
+ *
  * The kind computes the cut exactly, on a grid of rational corners (see sections-parts.ts): the
  * corners of the cut face, the name of its shape, and the faces, edges and corners of the solid
  * and of each piece, which figureOf gives the solver. It refuses a plane that only touches the
  * solid or holds one of its faces, a cut face seen edge on, and corner cuts that would meet. The
- * words say the solid, its letters, its points and how it is cut, never a count or the cut's shape.
+ * words say the solid, its letters, its points, its lines and how it is cut, never a count, the
+ * cut's shape or an angle.
  */
 export const shapes = [...polyShapes, "cylinder", "cone"] as const;
 export type SectionsShape = (typeof shapes)[number];
 export type PointMark = { label: string; on: [string, string]; at?: string };
 export type SectionCut =
-  { through: [string, string, string] } | { level: string } | { upright: true } | { slant: true };
+  | { through: [string, string, string]; hidden?: true }
+  | { level: string }
+  | { upright: true }
+  | { slant: true };
 export type SectionsScene = {
   kind: "sections";
   shape: SectionsShape;
@@ -66,11 +80,13 @@ export type SectionsScene = {
   points?: PointMark[];
   corners?: { at: string; of?: string[] };
   cut?: SectionCut;
+  lines?: [string, string][];
   color?: ColorName;
 };
 
 const mostSize = 8;
 const mostPoints = 4;
+const mostLines = 4;
 const roomWide = 560;
 const roomHigh = 300;
 const biggest = 60;
@@ -80,6 +96,8 @@ const letterSize = 17;
 /** The least room between a letter's middle and a line, a dot or another letter. */
 const clearance = 7;
 const round = 72;
+/** How wide a line of `lines` is, so that one along an edge shows. */
+const bold = 5;
 
 const defaults: Record<string, number[]> = {
   cube: [4],
@@ -93,6 +111,10 @@ const defaults: Record<string, number[]> = {
   cylinder: [4, 5],
   cone: [4, 5],
 };
+
+/** cutHidden tells whether the cut of a scene is told and not drawn. */
+const cutHidden = (s: SectionsScene) =>
+  s.cut !== undefined && "through" in s.cut && s.cut.hidden === true;
 
 const isPoly = (s: SectionsScene) => (polyShapes as readonly string[]).includes(s.shape);
 
@@ -112,7 +134,7 @@ export function solidOf(s: SectionsScene): Solid {
 }
 
 /** pointAt is the point a reference names: a corner by its letter, or a point marked on an edge. */
-function pointAt(s: SectionsScene, solid: Solid, ref: string): V | undefined {
+export function pointAt(s: SectionsScene, solid: Solid, ref: string): V | undefined {
   const corner = solid.names.indexOf(ref);
   if (corner >= 0) return solid.points[corner];
   const mark = (s.points ?? []).find((m) => m.label === ref);
@@ -185,6 +207,15 @@ export function figureOf(s: SectionsScene): SectionsFigure {
     name: nameOf(solid.grid, face),
     names: shapeNames.filter((name) => holds(solid.grid, face, name)),
   };
+}
+
+/** linesOn lists the lines of a scene that lie in the plane of its cut, by their places. */
+export function linesOn(s: SectionsScene, f: SectionsFigure): number[] {
+  const { solid, plane } = f;
+  if (!solid || !plane) return [];
+  return (s.lines ?? []).flatMap((line, i) =>
+    line.every((ref) => sideOf(plane, pointAt(s, solid, ref)!) === 0) ? [i] : [],
+  );
 }
 
 /** planeOf is the plane of a cut of a solid with flat faces, undefined for three points in a line. */
@@ -263,7 +294,7 @@ function checkCut(s: Obj, shape: SectionsShape, refs: readonly string[], problem
     return;
   }
   const kinds = ["through", "level", "upright", "slant"].filter((k) => k in cut);
-  only(cut, ["through", "level", "upright", "slant"], "cut", problems, "a cut");
+  only(cut, ["through", "level", "upright", "slant", "hidden"], "cut", problems, "a cut");
   if (kinds.length !== 1) {
     problems.push("cut: must be one of through, level, upright and slant");
     return;
@@ -280,12 +311,43 @@ function checkCut(s: Obj, shape: SectionsShape, refs: readonly string[], problem
     )
       problems.push("cut.through: must be three different corners or points, by their letters");
   }
+  if (cut.hidden !== undefined && (cut.hidden !== true || how !== "through"))
+    problems.push("cut.hidden: true, for a cut through three points that is not drawn");
   if (how === "level" && !fraction(cut.level))
     problems.push('cut.level: must be a part of the height, as "1/2", below 1, at most twelfths');
   if (how === "upright" && (cut.upright !== true || (shape !== "cylinder" && shape !== "cone")))
     problems.push("cut.upright: true, for a cylinder or a cone, cut through its axis");
   if (how === "slant" && (cut.slant !== true || shape !== "cylinder"))
     problems.push("cut.slant: true, for a cylinder, cut by a slanting plane");
+}
+
+function checkLines(s: Obj, refs: readonly string[], problems: Problems): void {
+  const seen: string[] = [];
+  list(s.lines, "lines", problems, 1, mostLines).forEach((line, i) => {
+    const ends = Array.isArray(line) ? (line as unknown[]) : [];
+    if (ends.length !== 2 || ends[0] === ends[1] || ends.some((r) => !refs.includes(r as string))) {
+      problems.push(
+        `lines[${i}]: must be two different corners or points, by their letters, as ["A", "F"]`,
+      );
+      return;
+    }
+    const key = [...(ends as string[])].sort().join(" ");
+    if (seen.includes(key))
+      problems.push(`lines[${i}]: ${key.replace(" ", " to ")} is drawn already`);
+    seen.push(key);
+  });
+}
+
+/** checkSpans refuses a line that no one face of the solid carries. */
+function checkSpans(s: SectionsScene, solid: Solid, problems: Problems): void {
+  (s.lines ?? []).forEach(([a, b], i) => {
+    const [p, r] = [pointAt(s, solid, a)!, pointAt(s, solid, b)!];
+    if (vsame(p, r)) problems.push(`lines[${i}]: ${a} and ${b} are one point of the solid`);
+    else if (facesWith(solid, p, r).length === 0)
+      problems.push(
+        `lines[${i}]: no face holds both ${a} and ${b}; the line would run inside the solid`,
+      );
+  });
 }
 
 function checkCorners(s: Obj, names: readonly string[], problems: Problems): void {
@@ -333,7 +395,8 @@ function checkFigure(s: SectionsScene, problems: Problems): void {
     if (!isEdge(solid, a!, b!))
       problems.push(`points: ${k.label} is on ${k.on.join("")}, which is not an edge of the solid`);
   }
-  if (f.face && f.grid && isPoly(s)) {
+  if (f.solid && problems.length === 0) checkSpans(s, f.solid, problems);
+  if (f.face && f.grid && isPoly(s) && !cutHidden(s)) {
     const pts = f.face.map((p) => real(f.grid!, p));
     const [a, b, c] = [pts[0]!, pts[1]!, pts[2]!];
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -372,8 +435,10 @@ type Drawing = {
   edges: { a: number; b: number; shown: boolean }[];
   corners: Page[];
   centre: Page;
-  /** The cut face of a solid with flat faces, on the page. */
+  /** The cut face of a solid with flat faces, on the page; empty where it is not drawn. */
   section: Page[];
+  /** The lines drawn on its faces, each in sight or not. */
+  lines: { ends: [Page, Page]; shown: boolean }[];
   edgeOn: boolean;
   crowded?: string;
   scale: number;
@@ -435,6 +500,7 @@ function drawingOf(s: SectionsScene): Drawing {
     corners: [],
     centre: at([0, 0, 0]),
     section: [],
+    lines: [],
     edgeOn: false,
     scale,
   };
@@ -480,8 +546,15 @@ function drawingOf(s: SectionsScene): Drawing {
   });
   const corners = real3.map((p) => at(p));
   const centre = at(mid);
-  const cut = figure.pieces?.[0];
+  const cut = cutHidden(s) ? undefined : figure.pieces?.[0];
   const section = cut ? cut.face.map((i) => at(real(solid.grid, cut.piece.points[i]!))) : [];
+  const lines = (s.lines ?? []).map((line) => {
+    const [a, b] = line.map((ref) => pointAt(s, solid, ref)!) as [V, V];
+    return {
+      ends: [at(real(solid.grid, a)), at(real(solid.grid, b))] as [Page, Page],
+      shown: facesWith(solid, a, b).some((i) => faces[i]!.shown),
+    };
+  });
   const drawing = {
     ...base,
     faces,
@@ -489,6 +562,7 @@ function drawingOf(s: SectionsScene): Drawing {
     corners,
     centre,
     section,
+    lines,
     edgeOn,
   };
   const crowded = tagsOf(s, drawing).crowded;
@@ -527,6 +601,7 @@ function tagsOf(s: SectionsScene, d: Drawing): { tags: Tag[]; crowded?: string }
   d.section.forEach((p, k) => {
     lines.push([p, d.section[(k + 1) % d.section.length]!]);
   });
+  for (const line of d.lines) lines.push(line.ends);
   const wanted = [
     ...solid.names.flatMap((label, i) => (label ? [{ label, dot: d.corners[i]! }] : [])),
     ...marksOf(s, d),
@@ -561,14 +636,14 @@ const glassOf = (c: ColorName) => mix(colors[c].fill, "#ffffff", 0.86);
 const shadeOf = (c: ColorName, l: number) =>
   mix(colors[c].dark, mix(colors[c].fill, "#ffffff", 0.35), (l + 1) / 2);
 
-function dashed(pen: Pen, d: string): void {
+function dashed(pen: Pen, d: string, width = 1.8, dashes = "5 4"): void {
   pen.el("path", {
     class: "hidden",
     d,
     fill: "none",
     stroke: ink,
-    "stroke-width": 1.8,
-    "stroke-dasharray": "5 4",
+    "stroke-width": width,
+    "stroke-dasharray": dashes,
     "stroke-linecap": "round",
   });
 }
@@ -587,7 +662,7 @@ function solidLine(pen: Pen, d: string, width = outline): void {
 function drawPoly(pen: Pen, s: SectionsScene, d: Drawing): void {
   const color = s.color ?? "orange";
   const f = figureOf(s);
-  const glass = f.pieces !== undefined;
+  const glass = f.pieces !== undefined || d.lines.length > 0;
   for (const face of d.faces)
     if (face.shown)
       pen.el("path", {
@@ -600,7 +675,7 @@ function drawPoly(pen: Pen, s: SectionsScene, d: Drawing): void {
       });
   for (const e of d.edges)
     if (!e.shown) dashed(pen, poly([d.corners[e.a]!, d.corners[e.b]!], false));
-  if (glass) {
+  if (d.section.length > 0) {
     const cut = f.pieces![0];
     const pts = d.section;
     pen.el("path", {
@@ -616,9 +691,13 @@ function drawPoly(pen: Pen, s: SectionsScene, d: Drawing): void {
       if (shown) solidLine(pen, poly([p, r], false), 2.2);
       else dashed(pen, poly([p, r], false));
     });
+  }
+  if (glass)
     for (const e of d.edges)
       if (e.shown) solidLine(pen, poly([d.corners[e.a]!, d.corners[e.b]!], false));
-  }
+  for (const line of d.lines)
+    if (line.shown) solidLine(pen, poly(line.ends, false), bold);
+    else dashed(pen, poly(line.ends, false), bold, "7 10");
   drawLabels(pen, s, d);
 }
 
@@ -817,10 +896,20 @@ function sayCorners(s: SectionsScene): string {
   return ` Corners ${listOf(c.of)} are cut off, each by a plane through the points ${along} from it.`;
 }
 
+function sayLines(s: SectionsScene): string {
+  const lines = (s.lines ?? []).map(([a, b]) => `from ${a} to ${b}`);
+  if (lines.length === 0) return "";
+  return lines.length === 1
+    ? ` A straight line is drawn on it ${lines[0]}.`
+    : ` Straight lines are drawn on its faces: ${listOf(lines)}.`;
+}
+
 function sayCut(s: SectionsScene): string {
   const cut = s.cut;
   if (!cut) return "";
   const shaded = `the cut face is shaded ${colors[s.color ?? "orange"].word}, the solid drawn as glass`;
+  if (cutHidden(s))
+    return ` It is cut by a plane through ${listOf((cut as { through: string[] }).through)}, not drawn.`;
   if ("through" in cut) return ` A plane cuts it through ${listOf(cut.through)}; ${shaded}.`;
   if ("level" in cut) return ` A level plane cuts it ${partWords(cut.level)} up; ${shaded}.`;
   if ("upright" in cut)
@@ -828,9 +917,119 @@ function sayCut(s: SectionsScene): string {
   return ` A slanting plane cuts it through the middle of its axis, rising to the back, across the side all round and meeting neither base; ${shaded}.`;
 }
 
+// --- words in Russian ----------------------------------------------------------------------
+
+const basesRu = ["", "", "", "правильный треугольник", "квадрат", "", "правильный шестиугольник"];
+const feminine = (s: SectionsScene) => s.shape === "prism" || s.shape === "pyramid";
+
+/** partRu says a part of a way or a height, `of` in the genitive: "на трети пути". */
+function partRu(text: string, of: string): string {
+  const f = fraction(text)!;
+  const words: Record<string, string> = {
+    "1/2": "на половине",
+    "1/3": "на трети",
+    "2/3": "на двух третях",
+    "1/4": "на четверти",
+    "3/4": "на трёх четвертях",
+  };
+  const key = `${f.n}/${f.d}`;
+  return `${words[key] ?? `на ${key}`} ${of}`;
+}
+
+function sayShapeRu(s: SectionsScene): string {
+  const size = sizeOf(s);
+  const color = capital(colorsRu[s.color ?? "orange"][feminine(s) ? "f" : "m"]);
+  const base = `её основание — ${basesRu[sidesOf(s)]} со стороной ${size[0]}`;
+  switch (s.shape) {
+    case "cube":
+      return `${color} куб`;
+    case "cuboid":
+      return `${color} прямоугольный параллелепипед шириной ${size[0]}, глубиной ${size[1]} и высотой ${size[2]}`;
+    case "prism":
+      return `${color} призма высотой ${size[1]} стоит на основании; ${base}`;
+    case "pyramid":
+      return `${color} пирамида высотой ${size[1]}; ${base}, верхняя вершина — над его серединой`;
+    default:
+      return `${color} ${s.shape === "cone" ? "конус" : "цилиндр"} диаметром ${size[0]} и высотой ${size[1]} стоит на основании`;
+  }
+}
+
+function sayLettersRu(s: SectionsScene): string {
+  const names = [...solidOf(s).names];
+  const k = s.shape === "cube" || s.shape === "cuboid" ? 4 : sidesOf(s);
+  const low = s.shape === "pyramid" ? "Вершины основания" : "Нижние вершины";
+  const high =
+    s.shape === "pyramid"
+      ? `верхняя вершина — ${names[k]}`
+      : `над ними в том же порядке — ${listRu(names.slice(k))}`;
+  return ` ${low} обозначены ${listRu(names.slice(0, k))}: от передней левой против часовой стрелки, если смотреть сверху; ${high}.`;
+}
+
+function sayPointsRu(s: SectionsScene): string {
+  const marks = (s.points ?? []).map((m) => {
+    const edge = m.on.join("");
+    const at = m.at ?? "1/2";
+    return at === "1/2"
+      ? `${m.label} — середина ${edge}`
+      : `${m.label} — на ${edge}, ${partRu(at, "пути")} от ${m.on[0]}`;
+  });
+  return marks.length > 0 ? ` Точки на рёбрах: ${marks.join("; ")}.` : "";
+}
+
+function sayCornersRu(s: SectionsScene): string {
+  const c = s.corners;
+  if (!c) return "";
+  const where = `плоскостью через точки на её рёбрах, ${partRu(c.at, "пути")} от этой вершины`;
+  if (!c.of) return ` Каждая вершина отрезана ${where}.`;
+  if (c.of.length === 1) return ` Вершина ${c.of[0]} отрезана ${where}.`;
+  return ` Отрезаны вершины ${listRu(c.of)}, каждая — ${where}.`;
+}
+
+function sayLinesRu(s: SectionsScene): string {
+  const lines = (s.lines ?? []).map(([a, b]) => `от ${a} до ${b}`);
+  if (lines.length === 0) return "";
+  return lines.length === 1
+    ? ` На гранях проведён отрезок ${lines[0]}.`
+    : ` На гранях проведены отрезки: ${listRu(lines)}.`;
+}
+
+function sayCutRu(s: SectionsScene): string {
+  const cut = s.cut;
+  if (!cut) return "";
+  const it = feminine(s) ? "её" : "его";
+  if (cutHidden(s))
+    return ` ${capital(it)} разрезает плоскость через точки ${listRu((cut as { through: string[] }).through)}, она не нарисована.`;
+  const face = `срез закрашен, он ${colorsRu[s.color ?? "orange"].m}, а само тело прозрачное`;
+  if ("through" in cut)
+    return ` Плоскость разрезает ${it} через точки ${listRu(cut.through)}; ${face}.`;
+  if ("level" in cut)
+    return ` Горизонтальная плоскость разрезает ${it} ${partRu(cut.level, "высоты")}, считая снизу; ${face}.`;
+  if ("upright" in cut)
+    return ` Вертикальная плоскость разрезает ${it} через ось, параллельно передней стороне; ${face}.`;
+  return ` Наклонная плоскость разрезает ${it} через середину оси и поднимается назад, она пересекает боковую поверхность кругом и не задевает оснований; ${face}.`;
+}
+
+function describeRu(s: SectionsScene): string {
+  const lines = !isPoly(s) ? "линии" : s.lines ? "рёбра и отрезки" : "рёбра";
+  const letters = s.letters ? sayLettersRu(s) : "";
+  return `${sayShapeRu(s)}.${letters}${sayPointsRu(s)}${sayCornersRu(s)}${sayLinesRu(s)}${sayCutRu(s)} Невидимые ${lines} показаны пунктиром.`;
+}
+
 export const sections: Kind = {
   kind: "sections",
-  members: ["kind", "shape", "size", "sides", "letters", "points", "corners", "cut", "color"],
+  members: [
+    "kind",
+    "shape",
+    "size",
+    "sides",
+    "letters",
+    "points",
+    "corners",
+    "cut",
+    "lines",
+    "color",
+  ],
+  languages: ["en", "ru"],
   check(scene: Obj, problems: Problems) {
     only(scene, this.members, "scene", problems);
     const before = problems.length;
@@ -866,10 +1065,17 @@ export const sections: Kind = {
         problems.push("points: a solid with its corners cut off takes no points");
       if (isObj(scene.corners) && scene.corners.of !== undefined && !s.letters)
         problems.push("corners.of: names corners by their letters; set letters: true");
+      if (scene.lines !== undefined)
+        problems.push("lines: a solid with its corners cut off takes no lines");
     }
     const refs = [...names, ...(s.points ?? []).map((m) => m.label)];
     if (scene.cut !== undefined) checkCut(scene, shape, refs, problems);
     else if (!poly) problems.push(`cut: ${article(shape)} is here to be cut; give the cut`);
+    if (scene.lines !== undefined) {
+      if (names.length === 0)
+        problems.push("lines: a line joins lettered corners or points; set letters: true");
+      else if (!scene.corners) checkLines(scene, refs, problems);
+    }
     if (problems.length > before) return;
     checkFigure(s, problems);
   },
@@ -880,10 +1086,12 @@ export const sections: Kind = {
     else drawRound(pen, s, d);
     return { width: d.width, height: d.height };
   },
-  describe(scene: Obj) {
+  describe(scene: Obj, tongue: Tongue = english) {
     const s = scene as unknown as SectionsScene;
-    const hidden = isPoly(s) ? " Hidden edges are dashed." : " Hidden lines are dashed.";
+    if (tongue.lang === "ru") return describeRu(s);
+    const lines = !isPoly(s) ? "lines" : s.lines ? "edges and lines" : "edges";
+    const hidden = ` Hidden ${lines} are dashed.`;
     const letters = s.letters ? sayLetters(s) : "";
-    return `${sayShape(s)}.${letters}${sayPoints(s)}${sayCorners(s)}${sayCut(s)}${hidden}`;
+    return `${sayShape(s)}.${letters}${sayPoints(s)}${sayCorners(s)}${sayLines(s)}${sayCut(s)}${hidden}`;
   },
 };

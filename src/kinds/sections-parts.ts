@@ -286,6 +286,29 @@ export function cornerPlane(solid: Solid, corner: number, at: Q): Plane | undefi
 /** lengthOf is the square of a side's length, by the grid's measure. */
 const lengthOf = (grid: Grid, a: V, b: V) => measure(grid, vsub(b, a), vsub(b, a));
 
+/** The whole degrees of an angle that angleAt tells, by the square of its cosine. */
+const squares: readonly [number, Q][] = [
+  [30, rat(3, 4)],
+  [45, rat(1, 2)],
+  [60, rat(1, 4)],
+  [90, zero],
+];
+export const angles = [30, 45, 60, 90, 120, 135, 150] as const;
+
+/**
+ * angleAt is the angle at a point between the ways to two others, in degrees: exact where it is one
+ * of angles, by the squares of the three lengths, else undefined with about how large it is.
+ */
+export function angleAt(grid: Grid, at: V, a: V, b: V): { exact?: number; about: number } {
+  const [u, w] = [vsub(a, at), vsub(b, at)];
+  const product = measure(grid, u, w);
+  const square = div(mul(product, product), mul(measure(grid, u, u), measure(grid, w, w)));
+  const about = (Math.acos(Math.sign(num(product)) * Math.sqrt(num(square))) * 180) / Math.PI;
+  const sharp = squares.find(([, c]) => same(c, square))?.[0];
+  if (sharp === undefined) return { about };
+  return { exact: sign(product) < 0 ? 180 - sharp : sharp, about };
+}
+
 /** The names of the shape of a flat face, from the most particular; the first that holds names it. */
 export const shapeNames = [
   "equilateral triangle",
@@ -385,6 +408,15 @@ export function isEdge(solid: Solid, a: number, b: number): boolean {
       return (x === a && y === b) || (x === b && y === a);
     }),
   );
+}
+
+/** facesWith lists the faces of a solid that hold two points of its surface, by their places. */
+export function facesWith(solid: Solid, a: V, b: V): number[] {
+  return solid.faces.flatMap((cycle, i) => {
+    const [p, q, r] = cycle.map((c) => solid.points[c]!);
+    const plane = planeThrough(p!, q!, r!)!;
+    return sideOf(plane, a) === 0 && sideOf(plane, b) === 0 ? [i] : [];
+  });
 }
 
 /** onFace tells whether a plane holds a whole face of a solid. */

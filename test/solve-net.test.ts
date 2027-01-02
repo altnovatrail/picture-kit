@@ -521,3 +521,117 @@ test("corner-sum refuses a face with no number, a question mark and a shape that
   assert.match(refused(one(cross, whole), { ask: "corner-sum" })[0]!, /^question\.want: /);
   assert.ok(refused(one(cross, whole), ask, undefined, { sum: 3 }).length > 0);
 });
+
+test("corner-products adds the products at the eight corners, or finds the blank faces by them", () => {
+  const texts = (list: readonly (number | undefined)[]) =>
+    list.map((v) => (v === undefined ? {} : { text: String(v) }));
+  const ask = (want: string) => ({ ask: "corner-products", want });
+  const found = (scene: unknown, want: string, total?: number) => {
+    const p = prove("net", scene, ask(want), total === undefined ? undefined : { total });
+    return p.proved ? p.answer : p;
+  };
+  const told = one(cross, texts([4, 2, 6, undefined, undefined, undefined]));
+  assert.deepEqual(found(told, "hidden", 1001), { number: 19 });
+  assert.deepEqual(found(told, "all", 1001), { number: 31 });
+  assert.deepEqual(
+    unread(netSolver.facts(told as never), prove("net", told, ask("all"), { total: 1001 }).reads),
+    [],
+  );
+  // The eight corners of the net folded by hand, each met three times among its 24 turns.
+  for (const numbers of [
+    [1, 1, 1, 1, 1, 1],
+    [4, 2, 6, 9, 5, 3],
+    [12, 1, 7, 100, 3, 8],
+  ])
+    for (const rows of nets) {
+      const products = views(rows).reduce(
+        (sum, v) => sum + v.split(" ").reduce((all, j) => all * numbers[Number(j)]!, 1),
+        0,
+      );
+      assert.deepEqual(
+        found(one(rows, texts(numbers)), "total"),
+        { number: products / 3 },
+        rows.join(),
+      );
+    }
+  // Every filling of the blank faces, tried one by one: proved when all of them add up alike.
+  const opposite = [
+    [0, 5],
+    [1, 3],
+    [2, 4],
+  ];
+  let [proved, open] = [0, 0];
+  for (const shown of [
+    [4, 2, 6, undefined, undefined, undefined],
+    [1, undefined, 2, 3, undefined, 4],
+    [undefined, undefined, 2, 3, undefined, 4],
+    [undefined, undefined, undefined, undefined, undefined, undefined],
+  ])
+    for (const total of [60, 90, 210, 385, 64]) {
+      const sums = new Set<number>();
+      const fill = (at: number, faces: number[]): void => {
+        if (at === 6) {
+          const product = opposite.reduce((all, [a, b]) => all * (faces[a!]! + faces[b!]!), 1);
+          if (product === total) sums.add(faces.reduce((sum, v) => sum + v, 0));
+          return;
+        }
+        if (shown[at] !== undefined) fill(at + 1, [...faces, shown[at]!]);
+        else for (let v = 1; v <= (shown.includes(4) ? 40 : 12); v++) fill(at + 1, [...faces, v]);
+      };
+      const blanks = shown.filter((v) => v === undefined).length;
+      if (blanks > 4) continue;
+      fill(0, []);
+      const scene = one(cross, texts(shown));
+      if (sums.size === 0) {
+        assert.match(
+          refused(scene, ask("all"), undefined, { total })[0]!,
+          /^givens\.total: no whole numbers on the blank faces/,
+        );
+        continue;
+      }
+      const p = prove("net", scene, ask("all"), { total });
+      if (p.proved) proved++;
+      else open++;
+      const got = p.proved ? [p.answer] : p.candidates;
+      const want = [...sums].sort((a, b) => a - b).map((number) => ({ number }));
+      assert.deepEqual(got, want, `${shown} ${total}`);
+    }
+  assert.ok(proved > 0 && open > 0, `${proved} proved, ${open} open`);
+});
+
+test("corner-products refuses a face with no whole number, and givens that do not go with what it wants", () => {
+  const ask = (want: string) => ({ ask: "corner-products", want });
+  const faces = [5, 7, 2, 6, 3].map((v) => ({ text: String(v) }));
+  const whole = one(cross, [...faces, { text: "1" }]);
+  const blankOne = one(cross, [...faces, { color: "red" }]);
+  assert.deepEqual(refused(blankOne, ask("total")), [
+    "nets[0].faces: want total multiplies every face; fill the blank ones",
+  ]);
+  assert.deepEqual(refused(whole, ask("total"), undefined, { total: 60 }), [
+    "givens.total: not a member of the givens of corner-products, want total, which takes none",
+  ]);
+  assert.deepEqual(refused(whole, ask("hidden"), undefined, { total: 60 }), [
+    "nets[0].faces: want hidden finds blank faces, and every one holds a number",
+  ]);
+  assert.deepEqual(refused(blankOne, ask("all")), ["givens.total: must be a whole number"]);
+  assert.deepEqual(refused(blankOne, ask("all"), undefined, { total: 7, n: 1 }), [
+    "givens.n: not a member of the givens of corner-products, want all",
+    "givens.total: must be from 8 to 10000",
+  ]);
+  for (const [face, problem] of [
+    [{ text: "?" }, 'shows "?"; corner-products hides a number on a blank face'],
+    [{ ask: true }, 'shows "?"; corner-products hides a number on a blank face'],
+    [{ text: "0" }, "must be blank or carry a whole number from 1 for corner-products"],
+    [{ text: "A" }, "must be blank or carry a whole number from 1 for corner-products"],
+    [{ pips: 3 }, "must be blank or carry a whole number from 1 for corner-products"],
+  ] as const)
+    assert.equal(
+      refused(one(cross, [...faces, face]), ask("all"), undefined, { total: 60 })[0],
+      `nets[0].faces[5]: ${problem}`,
+    );
+  assert.match(
+    refused(whole, ask("sum"))[0]!,
+    /^question\.want: must be one of hidden, all, total/,
+  );
+  assert.ok(refused(shape(cross, faces.concat({ text: "1" })), ask("total")).length > 0);
+});

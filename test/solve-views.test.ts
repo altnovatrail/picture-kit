@@ -266,7 +266,7 @@ test("a question the scene cannot answer is refused with its path", () => {
       undefined,
       undefined,
       [
-        "question.ask: must be one of most-cubes, fewest-cubes, how-many-cubes, stack, which-view, side, spare, water, lakes, which-building",
+        "question.ask: must be one of most-cubes, fewest-cubes, how-many-cubes, stack, which-view, side, spare, water, lakes, which-building, surface",
       ],
     ],
     [
@@ -629,4 +629,99 @@ test("which-building reads views alone, each from its side, and one building an 
   assert.deepEqual(refused(undefined, { ask: "which-building" }, buildings), [
     "scene: which-building reads a scene of views, and the task has none",
   ]);
+});
+
+test("surface counts the squares of a building, its bottom or not, and those of its pits", () => {
+  const plan = (heights: unknown, more: object = {}) => ({
+    kind: "views",
+    plan: true,
+    heights,
+    ...more,
+  });
+  const surface = (heights: number[][], more: object = {}) =>
+    answer(plan(heights), { ask: "surface", ...more });
+  const pit = [
+    [3, 1, 3],
+    [1, 1, 1],
+  ];
+  assert.deepEqual(surface(pit), { number: 38 });
+  assert.deepEqual(surface(pit, { bottom: true }), { number: 38 });
+  assert.deepEqual(surface(pit, { bottom: false }), { number: 32 });
+  assert.deepEqual(surface(pit, { part: "pits" }), { number: 4 });
+  const low = [
+    [2, 2, 2],
+    [2, 1, 2],
+    [2, 2, 2],
+  ];
+  assert.deepEqual(surface(low), { number: 46 });
+  assert.deepEqual(
+    answer(
+      plan([
+        [2, 1],
+        [1, 0],
+      ]),
+      { ask: "surface" },
+    ),
+    { number: 18 },
+  );
+  const drawn = {
+    kind: "views",
+    heights: [
+      [2, 1],
+      [1, 0],
+    ],
+  };
+  assert.deepEqual(prove("views", drawn, { ask: "surface" }).reads, ["heights"]);
+
+  // Each square of each cube, looked at from the six sides, over many small buildings.
+  const ways = [
+    ...[
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+    ],
+    ...[
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ],
+  ] as [number, number, number][];
+  for (let code = 1; code < 3 ** 6; code += 2) {
+    const h = [0, 1].map((y) => [0, 1, 2].map((x) => Math.floor(code / 3 ** (3 * y + x)) % 3));
+    const full = (x: number, y: number, z: number) => z >= 0 && z < (h[y]?.[x] ?? 0);
+    let [whole, bottoms, unseen] = [0, 0, 0];
+    for (let y = 0; y < 2; y++)
+      for (let x = 0; x < 3; x++)
+        for (let z = 0; z < h[y]![x]!; z++)
+          for (const [dx, dy, dz] of ways) {
+            if (full(x + dx, y + dy, z + dz)) continue;
+            whole++;
+            if (dz < 0) bottoms++;
+            if ([2, 3].some((k) => full(x + k * dx, y + k * dy, z + k * dz))) unseen++;
+          }
+    assert.deepEqual(surface(h), { number: whole }, JSON.stringify(h));
+    assert.deepEqual(surface(h, { bottom: false }), { number: whole - bottoms });
+    assert.deepEqual(surface(h, { part: "pits" }), { number: unseen }, JSON.stringify(h));
+  }
+
+  const ask = { ask: "surface" };
+  assert.deepEqual(refused(plan([[2, "?"]], { views: [{ from: "front", shows: [2, 1] }] }), ask), [
+    "heights: surface reads a building told whole, every stack a number",
+  ]);
+  assert.deepEqual(refused(plan(pit), { ...ask, bottom: "no", part: "walls" }), [
+    "question.bottom: must be true or false",
+    "question.part: must be one of pits",
+    "question.bottom: a pit holds no bottom; leave bottom out with part",
+  ]);
+  // A view beside the building is a fact that the question does not need.
+  assert.deepEqual(
+    checkTask({
+      solver: "views",
+      scene: plan(pit, { views: [{ from: "front" }] }),
+      question: ask,
+      options: numbers(32, 38),
+      key: 1,
+    }),
+    ["scene: views[0] is a fact the solver did not read; the task does not need it"],
+  );
 });

@@ -27,6 +27,13 @@ export type CuboidsGivens = {
    */
   known?: { faces: number; count: number };
   alike?: [number, number];
+  /**
+   * shortest-surface: the two points, each [x, y, z] on the surface of the cuboid: x from its left
+   * side, 0 to its width, y from its back, 0 to its depth, z from its bottom, 0 to its height, in the
+   * scene's unit; numbers of at most two decimals. A corner is [0, 0, 0], the far one its size.
+   */
+  from?: [number, number, number];
+  to?: [number, number, number];
 };
 
 /**
@@ -61,13 +68,20 @@ export type CuboidsGivens = {
  *   each edge, multiplied, the most when each lies along the edges, as sawn from the cuboid or stacked
  *   in it, which the statement tells. Refused are a brick that is no cube and leaves room, and a cube
  *   longer than an edge.
+ * - `shortest-surface`: how long the shortest way over the outside of the cuboid is from the point
+ *   givens.from to the point givens.to, all six faces free, the bottom too; in the scene's unit. The
+ *   cuboid is laid flat along every row of faces that share edges, no face twice, and a straight line
+ *   counts where it crosses those edges themselves; the shortest of them all is the answer, so it is
+ *   the same whichever way the cuboid lies. Refused when the square of that length is no square of a
+ *   whole number or of a decimal, when a point is not on the surface, or when both are one point.
  */
 export type CuboidsQuestion =
   | { ask: "volume" | "surface"; of?: number | string }
   | { ask: "edge" }
   | { ask: "count-painted"; faces: number; of?: number | string }
   | { ask: "side-from-painted"; want: "side" | "cubes"; of?: number | string }
-  | { ask: "fit-count"; of: number | string; in: number | string };
+  | { ask: "fit-count"; of: number | string; in: number | string }
+  | { ask: "shortest-surface"; of?: number | string };
 
 const cuboidsMembers = {
   volume: ["of"],
@@ -76,6 +90,7 @@ const cuboidsMembers = {
   "count-painted": ["faces", "of"],
   "side-from-painted": ["want", "of"],
   "fit-count": ["of", "in"],
+  "shortest-surface": ["of"],
 } as const;
 type Ask = keyof typeof cuboidsMembers;
 
@@ -157,6 +172,88 @@ function edgeFrom(c: Cuboid, g: { volume?: number; surface?: number }): number {
 /** cubesInto is how many cubes of an edge go whole along each edge of a cuboid, multiplied. */
 const cubesInto = (edge: number, box: Xyz): number =>
   boxOf(box.map((v) => Math.floor(v / edge)) as Xyz);
+
+/** The parts of a unit in which a way is measured, so that two decimals are whole. */
+const parts = 100;
+
+/** Points of space: first the one the way leads to, then the middles of the six faces of a cuboid. */
+type Rolled = { points: Xyz[]; x: [number, number]; y: [number, number] };
+/** An edge rolled over: where it lies on the page, along which axis the cuboid went over it, and which way. */
+type Edge = { axis: 0 | 1; at: number; span: [number, number]; way: 1 | -1 };
+
+/** rolledAs reads from the middles of its faces where a cuboid stands on the page. */
+function rolledAs(points: Xyz[]): Rolled {
+  const along = (k: number) => points.slice(1).map((p) => p[k]!);
+  return {
+    points,
+    x: [Math.min(...along(0)), Math.max(...along(0))],
+    y: [Math.min(...along(1)), Math.max(...along(1))],
+  };
+}
+
+/** crosses tells whether the straight line from one point of the page to another goes over an edge itself. */
+function crosses(from: Xyz, to: Xyz, { axis, at, span, way }: Edge): boolean {
+  const run = (to[axis] - from[axis]) * way;
+  const gone = (at - from[axis]) * way;
+  if (run <= 0 || gone < 0 || gone > run) return false;
+  const other = axis === 0 ? 1 : 0;
+  const met = from[other] * run + (to[other] - from[other]) * gone;
+  return span[0] * run <= met && met <= span[1] * run;
+}
+
+/**
+ * shortestWay is the square of the shortest way over a cuboid from one point of its surface to
+ * another, in parts of a unit. The cuboid is rolled over the page from the face with from on it, over
+ * the edge between two faces each time, so each face lies flat where it touches the page; where the
+ * end touches it too, the straight line there from the start is a way over the surface if it crosses
+ * every edge rolled over. A shortest way crosses no face twice and passes no corner between its ends,
+ * so it is among those tried.
+ */
+function shortestWay(size: Xyz, from: Xyz, to: Xyz): number {
+  const inParts = (p: Xyz) => p.map((v) => 2 * Math.round(v * parts)) as Xyz;
+  const [box, start, end] = [inParts(size), inParts(from), inParts(to)];
+  const half = box.map((v) => v / 2);
+  const middles = [0, 1, 2].flatMap((k) =>
+    [0, box[k]!].map((side) => half.map((v, j) => (j === k ? side : v)) as Xyz),
+  );
+  let best = Number.POSITIVE_INFINITY;
+  const roll = (s: Xyz, now: Rolled, over: readonly Edge[], gone: readonly number[]): void => {
+    const there = now.points[0]!;
+    if (there[2] === 0 && over.every((e) => crosses(s, there, e)))
+      best = Math.min(best, (there[0] - s[0]) ** 2 + (there[1] - s[1]) ** 2);
+    for (const axis of [0, 1] as const)
+      for (const way of [1, -1] as const) {
+        const [span, across] = axis === 0 ? [now.x, now.y] : [now.y, now.x];
+        const at = way === 1 ? span[1] : span[0];
+        const next = now.points.map((p) => {
+          const q = [...p] as Xyz;
+          q[axis] = at + way * p[2];
+          q[2] = (at - p[axis]!) * way;
+          return q;
+        });
+        const face = next.slice(1).findIndex((p) => p[2] === 0);
+        if (gone.includes(face)) continue;
+        roll(s, rolledAs(next), [...over, { axis, at, span: across, way }], [...gone, face]);
+      }
+  };
+  middles.forEach((_, face) => {
+    // The cuboid is turned so that the face lies on the page: its own axis upright, the two others flat.
+    const k = Math.floor(face / 2);
+    const turned = (p: Xyz): Xyz => {
+      const up = face % 2 === 0 ? p[k]! : box[k]! - p[k]!;
+      return [p[(k + 1) % 3]!, p[(k + 2) % 3]!, up];
+    };
+    const s = turned(start);
+    if (s[2] === 0) roll(s, rolledAs([end, ...middles].map(turned)), [], [face]);
+  });
+  return best;
+}
+
+/** lengthOf is the length whose square shortestWay gives, when it is one of whole parts, else undefined. */
+function lengthOf(square: number): number | undefined {
+  const root = Math.round(Math.sqrt(square));
+  return root * root === square ? root / (2 * parts) : undefined;
+}
 
 // --- the check --------------------------------------------------------------------------------
 
@@ -341,6 +438,46 @@ function checkFit(q: Obj, s: CuboidsScene, problems: Problems): void {
     );
 }
 
+function checkPoint(p: unknown, name: string, size: Xyz, problems: Problems): boolean {
+  const ok =
+    Array.isArray(p) &&
+    p.length === 3 &&
+    p.every(
+      (v, k) =>
+        typeof v === "number" &&
+        v >= 0 &&
+        v <= size[k]! &&
+        Math.abs(v * parts - Math.round(v * parts)) < 1e-6,
+    );
+  if (!ok) {
+    problems.push(
+      `givens.${name}: must be [x, y, z], from 0 to ${size.join(", ")} from the left, the back and the bottom, with at most two decimals`,
+    );
+    return false;
+  }
+  if ((p as Xyz).some((v, k) => v === 0 || v === size[k])) return true;
+  problems.push(`givens.${name}: is inside the cuboid; give a point of its surface`);
+  return false;
+}
+
+function checkWay(q: Obj, givens: unknown, s: CuboidsScene, problems: Problems): void {
+  const g: Obj = isObj(givens) ? givens : {};
+  only(g, ["from", "to"], "givens", problems, "the givens of shortest-surface");
+  const i = ofOf(q, s, problems);
+  if (i === undefined) return;
+  measured(s, i, "shortest-surface", problems);
+  whole(s, i, "shortest-surface", problems);
+  const { size } = s.cuboids[i]!;
+  const [from, to] = (["from", "to"] as const).map((m) => checkPoint(g[m], m, size, problems));
+  if (!from || !to || problems.length > 0) return;
+  const square = shortestWay(size, g.from as Xyz, g.to as Xyz);
+  if (square === 0) problems.push("givens.to: is the point from; give two points");
+  else if (lengthOf(square) === undefined)
+    problems.push(
+      `givens: the square of the shortest way is ${square / (2 * parts) ** 2}, of no whole number or decimal`,
+    );
+}
+
 export function checkCuboidsQuestion(
   question: unknown,
   givens: unknown,
@@ -353,6 +490,7 @@ export function checkCuboidsQuestion(
   if (ask === "edge") checkEdge(givens, s, problems);
   else if (ask === "count-painted") checkPainted(q, givens, s, problems);
   else if (ask === "side-from-painted") checkSide(q, givens, s, problems);
+  else if (ask === "shortest-surface") checkWay(q, givens, s, problems);
   else {
     if (ask === "volume") checkTray(q, givens, s, problems);
     else noGivens(givens, problems);
@@ -439,6 +577,10 @@ export function solveCuboids(
   const c = s.cuboids[i]!;
   if (question.ask === "count-painted") return solvePainted(c, question.faces, givens!, read(i));
   if (question.ask === "side-from-painted") return solveSide(question.want, givens!, read(i));
+  if (question.ask === "shortest-surface") {
+    const way = lengthOf(shortestWay(c.size, givens!.from!, givens!.to!))!;
+    return solved({ number: way }, read(i));
+  }
   const number = question.ask === "volume" ? volumeOf(c) : surfaceOf(c);
   return solved({ number }, read(i));
 }

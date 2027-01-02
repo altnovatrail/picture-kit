@@ -11,9 +11,10 @@ import {
   viewKey,
   viewOf,
   views,
+  wholly,
   type Xyz,
 } from "../kinds/blocks-parts.ts";
-import { faces, openFaces } from "../kinds/cubes.ts";
+import { beside, faces, openFaces, type Place } from "../kinds/cubes.ts";
 import { real } from "../kinds/die.ts";
 import { int, type Obj, oneOf, type Problems } from "../read.ts";
 import {
@@ -25,7 +26,7 @@ import {
 } from "./blocks-cuboids.ts";
 import { alike, choicesOf, pick, shows } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved, unsolved } from "./proof.ts";
-import { askOf, noGivens, refOf, sceneless } from "./question.ts";
+import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
  * The questions about cuboid blocks: on a table, in a box or in the corner of
@@ -61,6 +62,14 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   is read. Refused are a block that is no die, a die beside the tower, a
  *   box, a room, and a tower whose top die is the mirror image of a standard
  *   die, which the kind draws all the same.
+ * - `dice-outside`: the largest or the smallest sum, as `want` says, "largest" or "smallest", of the
+ *   dots on the faces of glued dice that touch no other die, a number. The scene stands for the dice:
+ *   2 to 12 cubes of side 1 that hold together face to face, each a block with at least one face
+ *   whole in sight, or several in one larger block ruled into its `cubes` — so eight dice in a cube
+ *   are one block of size [2, 2, 2], since a cube out of sight is refused by the kind. Each cube is a
+ *   standard die with no dots drawn, whose opposite faces make 7, turned any of its 24 ways whatever
+ *   the others do. `table` true leaves out the faces that lie on the table. Refused are a `die`,
+ *   a painted block, a box and a room.
  *
  * fit-count tries the ways to lay the blocks, square by square of the box,
  * up to 2 000 000 steps, and stops at once when it lays as many as the room
@@ -78,7 +87,8 @@ type RuledQuestion =
     }
   | { ask: "count-painted"; faces: number }
   | { ask: "fit-count"; of: number | string }
-  | { ask: "view-count" | "view"; from: View };
+  | { ask: "view-count" | "view"; from: View }
+  | { ask: "dice-outside"; want: "largest" | "smallest"; table?: boolean };
 
 /** The givens are those of a scene of cuboids; a scene of blocks takes none. */
 export type BlocksGivens = CuboidsGivens | undefined;
@@ -94,8 +104,10 @@ const members = {
   "pips-seen": [],
   "pips-hidden": [],
   "stack-hidden": [],
+  "dice-outside": ["want", "table"],
   edge: [],
   "side-from-painted": [],
+  "shortest-surface": [],
 } as const;
 type Ask = keyof typeof members;
 
@@ -146,13 +158,58 @@ function checkTower(scene: BlocksScene, problems: Problems): void {
     );
 }
 
+/** The most dice whose dots outside are asked. */
+const mostDice = 12;
+
+/** checkGlued holds dice-outside to dice with no dots drawn, in sight and glued into one. */
+function checkGlued(scene: BlocksScene, problems: Problems): void {
+  for (const shell of ["box", "room"] as const)
+    if (scene[shell]) problems.push(`${shell}: dice-outside reads dice on a table; leave it out`);
+  const shown = shownOf(scene.blocks, pictureOfBlocks(scene.blocks));
+  scene.blocks.forEach((b, i) => {
+    const path = `blocks[${i}]`;
+    const one = sizeOf(b).every((v) => v === 1);
+    if (b.die) problems.push(`${path}.die: dice-outside turns each die itself; leave its dots out`);
+    if (b.painted) problems.push(`${path}.painted: dice-outside reads dice; leave the paint out`);
+    if (!one && !b.cubes)
+      problems.push(`${path}.cubes: dice-outside reads a larger block as dice; rule it into cubes`);
+    if (one ? !faces.some((f) => wholly(shown[i]!, f)) : !readable(shown[i]!))
+      problems.push(
+        `${path}: dice-outside reads it in the picture, and it shows ${one ? "no face" : "fewer than two of its faces"} whole`,
+      );
+  });
+  const cubes = scene.blocks.flatMap((b) => unitsOf(b));
+  if (cubes.length < 2 || cubes.length > mostDice)
+    problems.push(`blocks: dice-outside reads 2 to ${mostDice} dice, not ${cubes.length}`);
+  else if (!joined(cubes))
+    problems.push("blocks: the dice do not hold together; glue face to face");
+}
+
+/** joined tells whether cubes hold together face to face. */
+function joined(cubes: readonly Place[]): boolean {
+  const left = new Map(cubes.map((c) => [cellKey(c), c]));
+  const queue = [cubes[0]!];
+  left.delete(cellKey(cubes[0]!));
+  while (queue.length > 0) {
+    const { x, y, z } = queue.pop()!;
+    for (const [dx, dy, dz] of beside) {
+      const key = cellKey({ x: x + dx, y: y + dy, z: z + dz });
+      const next = left.get(key);
+      if (!next) continue;
+      left.delete(key);
+      queue.push(next);
+    }
+  }
+  return left.size === 0;
+}
+
 function checkScene(
   ask: Ask,
   q: Record<string, unknown>,
   scene: BlocksScene,
   problems: Problems,
 ): void {
-  if (ask === "edge" || ask === "side-from-painted") {
+  if (ask === "edge" || ask === "side-from-painted" || ask === "shortest-surface") {
     problems.push(
       `scene: ${ask} reads cuboids measured by their edges, and the scene draws blocks`,
     );
@@ -160,6 +217,12 @@ function checkScene(
   }
   if ((scene.show ?? "picture") !== "picture")
     problems.push(`show: ${ask} reads the picture of the blocks, not a view`);
+  if (ask === "dice-outside") {
+    oneOf(q.want, ["largest", "smallest"], "question.want", problems);
+    flagOf(q.table, "question.table", problems);
+    checkGlued(scene, problems);
+    return;
+  }
   const dice = scene.blocks.filter((b) => b.die).length;
   if (ask === "pips-seen" || ask === "pips-hidden" || ask === "stack-hidden") {
     scene.blocks.forEach((b, i) => {
@@ -240,6 +303,35 @@ function check(
 /** surfaceOf counts the faces of the cubes of side 1 that no other cube touches. */
 function surfaceOf(blocks: readonly Block[]): number {
   return openFaces(blocks.flatMap((b) => unitsOf(b))).reduce((sum, v) => sum + v, 0);
+}
+
+/** turnsOfDie are the 24 ways a standard die lies, its pips on the sides in the order of beside. */
+const turnsOfDie: readonly number[][] = (() => {
+  const all: number[][] = [];
+  const queue = [[3, 4, 2, 5, 1, 6]];
+  while (queue.length > 0) {
+    const [a, b, c, d, e, f] = queue.pop()! as [number, number, number, number, number, number];
+    if (all.some((t) => t[0] === a && t[2] === c)) continue;
+    all.push([a, b, c, d, e, f]);
+    // A quarter turn about the upright edge, and one about the edge from left to right.
+    queue.push([c, d, b, a, e, f], [a, b, e, f, d, c]);
+  }
+  return all;
+})();
+
+/** diceOutside is the best sum of the dots on the faces that glue does not cover, each die turned by itself. */
+function diceOutside(scene: BlocksScene, want: "largest" | "smallest", table: boolean): number {
+  const cubes = scene.blocks.flatMap((b) => unitsOf(b));
+  const taken = new Set(cubes.map((c) => cellKey(c)));
+  const best = want === "largest" ? Math.max : Math.min;
+  return cubes.reduce((sum, { x, y, z }) => {
+    const open = beside.map(
+      ([dx, dy, dz]) =>
+        !taken.has(cellKey({ x: x + dx, y: y + dy, z: z + dz })) && !(table && z + dz < 0),
+    );
+    const sums = turnsOfDie.map((t) => t.reduce((dots, v, k) => dots + (open[k] ? v : 0), 0));
+    return sum + best(...sums);
+  }, 0);
 }
 
 /** paintedOn counts how many painted faces each cube of side 1 of a painted block has. */
@@ -387,6 +479,8 @@ function solve(
   if (ask === "stack-hidden")
     return solved({ number: 7 * scene.blocks.length - topOf(scene).die!.top! }, reads);
   if (ask === "surface") return solved({ number: surfaceOf(scene.blocks) }, reads);
+  if (question.ask === "dice-outside")
+    return solved({ number: diceOutside(scene, question.want, question.table === true) }, reads);
   if (ask === "count-painted") {
     const k = (question as { faces: number }).faces;
     const count = scene.blocks.flatMap((b) => paintedOn(b)).filter((p) => p === k).length;

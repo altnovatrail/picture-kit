@@ -10,7 +10,7 @@ import {
   rolled,
   type Side,
 } from "../kinds/net.ts";
-import { oneOf, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, oneOf, only, type Problems } from "../read.ts";
 import { type ColorName, colors } from "../style.ts";
 import { thingKey, wordOf } from "../things.ts";
 import { alike, byCodeUnits, choicesOf } from "./choice-scenes.ts";
@@ -20,6 +20,7 @@ import {
   type Offered,
   type Proof,
   type Solver,
+  several,
   solved,
   unsolved,
 } from "./proof.ts";
@@ -42,7 +43,8 @@ const pageSides = ["top", "right", "bottom", "left"] as const;
 /**
  * The questions about a net folded into a cube with the side the page shows
  * outside: with the first square on top, the square below it on the page is
- * the front and the square to its right the right side. None takes givens.
+ * the front and the square to its right the right side. Only
+ * `corner-products` takes givens.
  *
  * - `opposite-face`: the face opposite the face `of`. The scene is one net.
  *   The answer is a text, that face's name, or, where every face has pips, a
@@ -66,13 +68,22 @@ const pageSides = ["top", "right", "bottom", "left"] as const;
  * - `corner-sum`: the sum of the numbers on the three faces that meet at a corner of the cube, with
  *   `want` "largest" or "smallest" over its eight corners, a number. The scene is one net, every face
  *   with a text that is a whole number, 1 to 99, or every face with pips; two faces may hold one number.
+ * - `corner-products`: at each of the eight corners of the cube the numbers of its three faces are
+ *   multiplied, and the eight products added. `want` "total" is that sum, a number; every face then
+ *   holds a number, and there are no givens. `want` "hidden" is what the blank faces add up to, and
+ *   "all" what all six do, from givens.total, the sum, 8 to 10 000; one face or more is then blank,
+ *   and a blank face holds a whole number from 1, which the picture does not show. The scene is one
+ *   net, each face with a text that is a whole number from 1, or blank, coloured or not. The sum is
+ *   the product of three sums, one of each pair of opposite faces, so every way to part the total
+ *   into three such factors is tried. Refused when none fits; when several do and the answer is not
+ *   the same in each, it is not proved.
  *
  * For `which-net` and `which-cube` a mirror image is another cube: the three
  * faces must go the same way round their corner.
  *
  * Refused: more than one net, and a net with `maybe`, in a scene; for
  * `corner-sum`, a "?" and a face with no number, one with pips where another
- * has none too; for `opposite-face` and `meets`, a "?", a face with no name — blank with no
+ * has none too; for `corner-products`, a "?" and a face with anything but a whole number or nothing; for `opposite-face` and `meets`, a "?", a face with no name — blank with no
  * colour, an empty place, or with pips where another has none — and two faces
  * of one name; for `which-net`, a mark on the drawn cube, a "?" on an option
  * and two options with the same squares and the same faces in the same places
@@ -86,7 +97,11 @@ export type NetQuestion =
   | { ask: "meets"; of: NetFaceRef; side: SquareSide }
   | { ask: "which-net" }
   | { ask: "which-cube" }
-  | { ask: "corner-sum"; want: "largest" | "smallest" };
+  | { ask: "corner-sum"; want: "largest" | "smallest" }
+  | { ask: "corner-products"; want: "hidden" | "all" | "total" };
+
+/** The givens of `corner-products` with `want` "hidden" or "all": the sum of the eight products, 8 to 10 000. */
+export type NetGivens = { total?: number };
 
 const members = {
   "opposite-face": ["of"],
@@ -94,6 +109,7 @@ const members = {
   "which-net": [],
   "which-cube": [],
   "corner-sum": ["want"],
+  "corner-products": ["want"],
 } as const;
 
 /** Where a side of a square on the page lies, as the kind's rolling names it. */
@@ -166,6 +182,8 @@ function paintOf(scene: CubesScene, path: string, problems: Problems): Painted |
     right: faces?.right ?? color,
   };
 }
+
+const marked = ["pips", "text", "thing", "ask"] as const;
 
 /** lookOf names what a face shows; a face painted and no more is the look of its colour. */
 const lookOf = (f: NetFace) =>
@@ -246,9 +264,61 @@ function checkNumbers(net: Net, problems: Problems): void {
   });
 }
 
+/** pairsOf are a net's three pairs of opposite faces, by their places among the squares. */
+function pairsOf(net: Net): [number, number][] {
+  const sides = fold(cellsOf(net.rows))!;
+  return (["U", "N", "E"] as const).map((s) => [sides.indexOf(s), sides.indexOf(opposite[s])]);
+}
+
+const blank = (f: NetFace) => marked.every((m) => f[m] === undefined);
+
+/**
+ * sumsOf are the sums of all six faces that the eight products allow, each once, the smallest first.
+ * A corner takes one face of each pair of opposite faces, in every way, so the products add up to the
+ * product of the pairs' sums; a pair with a blank face has any sum its number leaves room for.
+ */
+function sumsOf(net: Net, total: number): number[] {
+  const fits = pairsOf(net).map((pair) => {
+    const faces = pair.map((j) => net.faces[j]!);
+    const least = faces.reduce((sum, f) => sum + Number(f.text ?? 1), 0);
+    return (sum: number) => (faces.some(blank) ? sum >= least : sum === least);
+  });
+  const found = new Set<number>();
+  for (let a = 1; a <= total; a++) {
+    if (total % a !== 0 || !fits[0]!(a)) continue;
+    for (let b = 1; b <= total / a; b++)
+      if ((total / a) % b === 0 && fits[1]!(b) && fits[2]!(total / a / b))
+        found.add(a + b + total / a / b);
+  }
+  return [...found].sort((p, q) => p - q);
+}
+
+function checkProducts(want: string, givens: unknown, net: Net, problems: Problems): void {
+  net.faces.forEach((f, j) => {
+    if (asked(f))
+      problems.push(`${at(j)}: shows "?"; corner-products hides a number on a blank face`);
+    else if (!blank(f) && !/^[1-9]\d*$/.test(f.text ?? ""))
+      problems.push(`${at(j)}: must be blank or carry a whole number from 1 for corner-products`);
+  });
+  const hidden = net.faces.filter(blank).length;
+  if (want === "total") {
+    noGivens(givens, problems, "corner-products, want total");
+    if (hidden > 0)
+      problems.push("nets[0].faces: want total multiplies every face; fill the blank ones");
+    return;
+  }
+  const g = isObj(givens) ? givens : {};
+  only(g, ["total"], "givens", problems, `the givens of corner-products, want ${want}`);
+  const total = int(g.total, "givens.total", problems, 8, largestNumber);
+  if (hidden === 0)
+    problems.push(`nets[0].faces: want ${want} finds blank faces, and every one holds a number`);
+  if (problems.length === 0 && sumsOf(net, total).length === 0)
+    problems.push(`givens.total: no whole numbers on the blank faces make the products ${total}`);
+}
+
 function checkColours(net: Net, problems: Problems): void {
   net.faces.forEach((f, j) => {
-    const carried = (["pips", "text", "thing", "ask"] as const).find((m) => f[m] !== undefined);
+    const carried = marked.find((m) => f[m] !== undefined);
     const first = net.faces.findIndex((g) => g.color === f.color);
     if (carried)
       problems.push(`${at(j)}.${carried}: which-cube reads a net whose faces carry colours alone`);
@@ -317,12 +387,15 @@ function check(
   offered?: Offered,
 ): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  const products = isObj(question) && question.ask === "corner-products";
+  if (!products) noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
   if (ask === "meets") oneOf(q.side, pageSides, "question.side", problems);
   if (ask === "corner-sum") oneOf(q.want, ["largest", "smallest"], "question.want", problems);
+  if (ask === "corner-products")
+    oneOf(q.want, ["hidden", "all", "total"], "question.want", problems);
   const kind = ask === "which-net" ? "cubes" : "net";
   const what = kind === "net" ? "a scene of one net" : "a scene of one cube";
   if (!scene) sceneless(ask, what, problems);
@@ -339,6 +412,7 @@ function check(
       );
     else if (ask === "which-cube") checkColours(net!, problems);
     else if (ask === "corner-sum") checkNumbers(net!, problems);
+    else if (ask === "corner-products") checkProducts(q.want as string, givens, net!, problems);
     else checkOfNet(q, ask, net!, problems);
   }
   if (problems.length === 0 && (ask === "which-net" || ask === "which-cube"))
@@ -374,10 +448,27 @@ function cornerSum(net: Net, want: "largest" | "smallest"): number {
   }, 0);
 }
 
+function solveProducts(
+  net: Net,
+  want: "hidden" | "all" | "total",
+  givens: NetGivens | undefined,
+  reads: string[],
+): Proof {
+  const shown = net.faces.map((f) => Number(f.text ?? 0));
+  if (want === "total") {
+    const number = pairsOf(net).reduce((all, [a, b]) => all * (shown[a]! + shown[b]!), 1);
+    return solved({ number }, reads);
+  }
+  const less = want === "hidden" ? shown.reduce((sum, v) => sum + v, 0) : 0;
+  const sums = sumsOf(net, givens!.total!).map((sum) => sum - less);
+  if (sums.length === 1) return solved({ number: sums[0]! }, reads);
+  return several(sums, "the blank faces can be filled in ways that add up to", reads);
+}
+
 function solve(
   scene: NetScene | CubesScene | undefined,
   question: NetQuestion,
-  _givens: Record<string, never>,
+  givens: NetGivens | undefined,
   offered?: Offered,
 ): Proof {
   if (!scene) return noScene;
@@ -396,6 +487,7 @@ function solve(
   }
   if (question.ask === "corner-sum")
     return solved({ number: cornerSum(net, question.want) }, reads);
+  if (question.ask === "corner-products") return solveProducts(net, question.want, givens, reads);
   const { of, ask } = question as Extract<NetQuestion, { of: NetFaceRef }>;
   const names = namesOf(net);
   const lies = rolled(cellsOf(net.rows))!;
@@ -414,7 +506,7 @@ function facts(scene: NetScene | CubesScene): string[] {
 }
 
 /** netSolver folds nets into cubes: the questions of NetQuestion. */
-export const netSolver: Solver<NetScene | CubesScene, NetQuestion, Record<string, never>> = {
+export const netSolver: Solver<NetScene | CubesScene, NetQuestion, NetGivens | undefined> = {
   name: "net",
   kinds: ["net", "cubes"],
   questions: Object.keys(members),

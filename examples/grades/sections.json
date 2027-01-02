@@ -73,5 +73,15 @@
     "grade": 6,
     "why": "a hexagonal pyramid cut level; name the cut's shape",
     "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "a cut told and not drawn: how many sides it has",
+    "skills": ["solids-and-sections"]
+  },
+  {
+    "grade": 6,
+    "why": "two lines on two faces of a cube: the angle",
+    "skills": ["solids-and-sections"]
   }
 ]

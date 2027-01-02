@@ -18,7 +18,7 @@ import {
   viewOf,
   waterOf,
 } from "../kinds/views-parts.ts";
-import { isObj, type Problems } from "../read.ts";
+import { isObj, oneOf, type Problems } from "../read.ts";
 import { alike, choicesOf, pick } from "./choice-scenes.ts";
 import {
   letters,
@@ -29,7 +29,7 @@ import {
   solved,
   unsolved,
 } from "./proof.ts";
-import { askOf, noGivens, refOf, sceneless } from "./question.ts";
+import { askOf, flagOf, noGivens, refOf, sceneless } from "./question.ts";
 
 /**
  * The questions of a building of cubes and its views. The building is a height map; a view from
@@ -57,6 +57,13 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  *   scene of views of a building told whole and no view, or a scene of cubes of one structure
  *   whose cubes stand in stacks on the floor. A building and its views are read without the
  *   rows and places that hold no cube at the edges.
+ * - `surface`: how many unit squares cover the building, a number: of each stack its top, its bottom
+ *   and, to each side, as many squares as it is higher than the stack or the empty place beside it.
+ *   `bottom`, true when left out, says whether the squares beneath count; false leaves them out. With
+ *   `part` "pits", only the squares that none of the six views shows — from the front, the back,
+ *   both sides, above and below —, the walls of a pit: the whole surface less the six views; `bottom`
+ *   does not go with it. The building is told whole by `heights`, drawn or as a plan, and a stack
+ *   "?" is refused. It reads the building alone, so a view drawn beside it is a fact not needed.
  *
  * The most cubes stand where each place is as high as its column and its row let it; the fewest
  * pair the columns and the rows of the same height on one stack, a search of at most 5 columns
@@ -77,7 +84,8 @@ export type ViewsQuestion =
         | "which-building";
     }
   | { ask: "stack"; at?: [number, number] }
-  | { ask: "side"; view: number | string };
+  | { ask: "side"; view: number | string }
+  | { ask: "surface"; bottom?: boolean; part?: "pits" };
 
 const members = {
   "most-cubes": [],
@@ -90,6 +98,7 @@ const members = {
   water: [],
   lakes: [],
   "which-building": [],
+  surface: ["bottom", "part"],
 } as const;
 type Ask = keyof typeof members;
 
@@ -246,6 +255,27 @@ function checkBuilding(scene: ViewsScene, offered: Offered | undefined, problems
     problems.push("views: which-building reads views, each from a side it names");
 }
 
+/** surfaceOf counts the unit squares that cover a building: its tops, its walls and, if asked, its bottoms. */
+function surfaceOf(map: readonly (readonly number[])[], bottom: boolean): number {
+  const at = (y: number, x: number) => map[y]?.[x] ?? 0;
+  let squares = 0;
+  map.forEach((row, y) => {
+    row.forEach((h, x) => {
+      if (h > 0) squares += bottom ? 2 : 1;
+      for (const beside of [at(y - 1, x), at(y + 1, x), at(y, x - 1), at(y, x + 1)])
+        squares += Math.max(0, h - beside);
+    });
+  });
+  return squares;
+}
+
+/** pitsOf counts the squares of a building's surface that none of its six views shows. */
+function pitsOf(map: number[][]): number {
+  const flat = (side: Side) => (viewOf(map, side) as number[]).reduce((a, h) => a + h, 0);
+  const top = sum(viewOf(map, "top") as number[][]);
+  return surfaceOf(map, true) - 2 * (top + flat("front") + flat("left"));
+}
+
 function check(
   question: unknown,
   givens: unknown,
@@ -261,6 +291,12 @@ function check(
     const before = problems.length;
     const choices = choicesOf<ViewsScene>(offered, ask, "views", checkChoice, problems);
     if (problems.length === before) alike(choices, (c) => keyOf(c.views![0]!.shows!), problems);
+  }
+  if (ask === "surface") {
+    flagOf(q.bottom, "question.bottom", problems);
+    if (q.part !== undefined) oneOf(q.part, ["pits"], "question.part", problems);
+    if (q.part !== undefined && q.bottom !== undefined)
+      problems.push("question.bottom: a pit holds no bottom; leave bottom out with part");
   }
   if (!scene) {
     sceneless(ask, "a scene of views", problems);
@@ -399,7 +435,12 @@ function solve(
     }
     case "spare":
       return solved({ number: sum(map) - fewest(boundsOf(scene), map)! }, reads);
-    // Water stands on the building alone: the views carry nothing of it.
+    // Its surface, and the water on it, are of the building alone: the views carry nothing of them.
+    case "surface":
+      return solved(
+        { number: question.part ? pitsOf(map) : surfaceOf(map, question.bottom !== false) },
+        ["heights"],
+      );
     case "water":
       return solved({ number: sum(waterOf(map)) }, ["heights"]);
     default:

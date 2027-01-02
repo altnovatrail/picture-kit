@@ -135,7 +135,8 @@ export function onFace(corners: readonly P[]): string {
 /** A place of the building: x along a row, y the row from the back, z the height, from 0. */
 export type Place = { x: number; y: number; z: number };
 
-const beside = [
+/** The steps to the six places beside one: right, left, front, back, up and down. */
+export const beside = [
   [1, 0, 0],
   [-1, 0, 0],
   [0, 1, 0],

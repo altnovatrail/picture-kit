@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { build, clip, cornerPlane, countsOf, rat } from "../src/kinds/sections-parts.ts";
 import type { SolidsScene } from "../src/kinds/solids.ts";
 import { SceneError } from "../src/render.ts";
 import { checkTask, prove } from "../src/solve/index.ts";
@@ -209,4 +210,126 @@ test("a scene the question does not fit, or options that do not tell, are refuse
     "scene: flat-faces reads a scene of solids, and the task has none",
   ]);
   assert.equal(solidsSolver.solve(undefined, { ask: "flat-faces" }, {}).proved, false);
+});
+
+test("from-faces counts edges, corners and the faces left out of a solid told by its faces", () => {
+  const ask = (want: string, givens: object) => {
+    const proof = prove("solids", undefined, { ask: "from-faces", want }, givens);
+    return proof.proved ? proof.answer : proof;
+  };
+  const twenty = { faces: [{ sides: 3, count: 20 }] };
+  assert.deepEqual(ask("edges", twenty), { number: 30 });
+  assert.deepEqual(ask("edges", { ...twenty, meet: 5 }), { number: 30 });
+  assert.deepEqual(ask("corners", { ...twenty, meet: 5 }), { number: 12 });
+  assert.deepEqual(ask("faces", { faces: [{ sides: 5, count: 12 }, { sides: 3 }], edges: 60 }), {
+    number: 20,
+  });
+  assert.deepEqual(
+    ask("faces", { faces: [{ sides: 4, count: 6 }, { sides: 6 }], meet: 3, corners: 24 }),
+    { number: 8 },
+  );
+  assert.deepEqual(
+    ask("edges", {
+      faces: [
+        { sides: 8, count: 6 },
+        { sides: 3, count: 8 },
+      ],
+    }),
+    {
+      number: 36,
+    },
+  );
+  // Solids built and counted face by face agree, whole or with every corner cut off.
+  for (const [shape, sides] of [
+    ["cube", 4],
+    ["prism", 3],
+    ["prism", 6],
+    ["pyramid", 3],
+    ["pyramid", 4],
+  ] as const)
+    for (const at of [undefined, rat(1, 3)]) {
+      const whole = build(shape, sides, shape === "cube" ? [4] : [4, 4]);
+      let solid = whole;
+      if (at)
+        for (const plane of whole.points.map((_, i) => cornerPlane(whole, i, at)!))
+          solid = clip(solid, plane).piece;
+      const sorts = [...new Set(solid.faces.map((f) => f.length))];
+      if (sorts.length > 3) continue;
+      const faces = sorts.map((n) => ({
+        sides: n,
+        count: solid.faces.filter((f) => f.length === n).length,
+      }));
+      const { edges, corners } = countsOf(solid);
+      const meet = (2 * edges) / corners;
+      const even = Number.isInteger(meet) ? { meet } : {};
+      assert.deepEqual(ask("edges", { faces, ...even }), { number: edges });
+      if (even.meet) assert.deepEqual(ask("corners", { faces, meet }), { number: corners });
+      faces.forEach(({ count }, i) => {
+        const open = faces.map((f, j) => (i === j ? { sides: f.sides } : f));
+        assert.deepEqual(ask("faces", { faces: open, edges }), { number: count });
+        if (even.meet)
+          assert.deepEqual(ask("faces", { faces: open, meet, corners }), { number: count });
+      });
+    }
+});
+
+test("from-faces refuses faces that make no whole count or no closed solid", () => {
+  const no = (want: unknown, givens?: unknown, scene?: unknown) =>
+    refused(scene, { ask: "from-faces", want }, undefined, givens);
+  const cube = { faces: [{ sides: 4, count: 6 }] };
+  assert.deepEqual(no("edges", cube, towers[0]), [
+    "scene: from-faces reads no scene; the givens tell the faces",
+  ]);
+  assert.deepEqual(no("edges"), [
+    'givens: must tell the faces, as {"faces": [{"sides": 3, "count": 8}]}',
+  ]);
+  assert.match(no("sides", cube)[0]!, /^question\.want: must be one of edges, corners, faces$/);
+  assert.deepEqual(no("edges", { faces: [{ sides: 3, count: 7 }] }), [
+    "givens: the edges come out 10.5, and a solid has a whole number of them",
+  ]);
+  assert.deepEqual(no("corners", { faces: [{ sides: 3, count: 20 }], meet: 4.5 }), [
+    "givens.meet: must be a whole number",
+  ]);
+  assert.deepEqual(no("corners", { faces: [{ sides: 3, count: 8 }], meet: 5 }), [
+    "givens: the corners come out 4.8, and a solid has a whole number of them",
+  ]);
+  const open = [{ sides: 5, count: 12 }, { sides: 3 }];
+  assert.deepEqual(no("faces", { faces: open, edges: 61 }), [
+    "givens: the faces asked come out 20.67, and a solid has a whole number of them",
+  ]);
+  assert.match(no("faces", { faces: open, edges: 30 })[0]!, /the faces asked come out 0,/);
+  // Ten triangles, five at a corner: 15 edges and 6 corners, where a closed solid has 7.
+  assert.deepEqual(no("corners", { faces: [{ sides: 3, count: 10 }], meet: 5 }), [
+    "givens: 10 faces, 15 edges and 6 corners are of no closed solid; with so many faces and edges it has 7 corners",
+  ]);
+  assert.deepEqual(no("edges", { faces: [{ sides: 3, count: 2 }] }), [
+    "givens: no closed solid has 2 faces and 3 edges",
+  ]);
+  assert.deepEqual(no("corners", cube), [
+    "givens.meet: how many faces meet at every corner is needed for the corners",
+  ]);
+  assert.deepEqual(no("faces", { faces: open, corners: 20 }), [
+    "givens.meet: how many faces meet at every corner is needed for the corners",
+  ]);
+  assert.deepEqual(no("faces", { faces: open, meet: 3, edges: 30, corners: 20 }), [
+    "givens: give one of edges and corners",
+  ]);
+  assert.deepEqual(no("faces", { ...cube, edges: 12 }), [
+    "givens.faces: want faces asks the one count left out; leave out exactly one",
+  ]);
+  assert.deepEqual(no("edges", { faces: open, edges: 60 }), [
+    "givens.edges: not a member of the givens of from-faces, edges",
+    "givens.faces[1].count: want edges reads every count; give it",
+  ]);
+  assert.deepEqual(
+    no("edges", { faces: [7, { sides: 13, count: 201 }, { sides: 2, count: 0, n: 1 }] }),
+    [
+      'givens.faces[0]: must be a sort of faces, as {"sides": 3, "count": 8}',
+      "givens.faces[1].sides: must be from 3 to 12",
+      "givens.faces[1].count: must be from 1 to 200",
+      "givens.faces[2].n: not a member of a sort of faces",
+      "givens.faces[2].sides: must be from 3 to 12",
+      "givens.faces[2].count: must be from 1 to 200",
+    ],
+  );
 });

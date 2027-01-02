@@ -523,3 +523,119 @@ test("a length that the picture hides is no fact and no read, and each one shown
     );
   }
 });
+
+type P3 = [number, number, number];
+
+/** ways is the shortest way over a box from point to point, near enough, along faces between places on the edges. */
+function walked([w, d, h]: P3, from: P3, to: P3, step: number): number {
+  const box = [w, d, h];
+  const places: P3[] = [from, to];
+  for (const k of [0, 1, 2])
+    for (const a of [0, 1])
+      for (const b of [0, 1])
+        for (let i = 0; i <= box[k]! * step; i++) {
+          const p = [0, 0, 0];
+          p[k] = i / step;
+          p[(k + 1) % 3] = a * box[(k + 1) % 3]!;
+          p[(k + 2) % 3] = b * box[(k + 2) % 3]!;
+          places.push(p as P3);
+        }
+  const faced = (p: P3, r: P3) => p.some((v, k) => v === r[k] && (v === 0 || v === box[k]));
+  const far = places.map((_, i) => (i === 0 ? 0 : Number.POSITIVE_INFINITY));
+  const open = new Set(places.keys());
+  while (open.size > 0) {
+    let at = -1;
+    for (const i of open) if (at < 0 || far[i]! < far[at]!) at = i;
+    open.delete(at);
+    if (at === 1) break;
+    for (const i of open)
+      if (faced(places[at]!, places[i]!)) {
+        const gap = Math.hypot(...places[at]!.map((v, k) => v - places[i]![k]!));
+        far[i] = Math.min(far[i]!, far[at]! + gap);
+      }
+  }
+  return far[1]!;
+}
+
+test("shortest-surface is the shortest of the straight lines over the faces laid flat", () => {
+  const ask = { ask: "shortest-surface" };
+  const way = (size: P3, from: P3, to: P3) => answer(scene(box(size)), ask, { from, to });
+  assert.deepEqual(way([12, 5, 4], [0, 0, 0], [12, 5, 4]), { number: 15 });
+  for (const size of [
+    [3, 5, 15],
+    [15, 3, 5],
+    [5, 15, 3],
+  ] as P3[])
+    assert.deepEqual(way(size, [0, 0, 0], size), { number: 17 }, String(size));
+  assert.deepEqual(way([12, 5, 4], [12, 0, 4], [0, 5, 0]), { number: 15 });
+  // On one face the way is the line itself, and halves and decimals come out as they are.
+  assert.deepEqual(way([12, 5, 4], [0, 0, 4], [12, 5, 4]), { number: 13 });
+  assert.deepEqual(way([6, 4, 4], [1.5, 0, 0], [3, 2, 0]), { number: 2.5 });
+  assert.deepEqual(way([6, 4, 4], [0.1, 0, 0], [0.4, 0.4, 0]), { number: 0.5 });
+  // The well-known room: the way crosses five faces.
+  assert.deepEqual(way([30, 12, 12], [0, 6, 1], [30, 6, 11]), { number: 40 });
+
+  // Of many boxes and points, no way walked from edge to edge is shorter, and one is as short.
+  let seed = 7;
+  const next = (n: number) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % n;
+  };
+  for (let run = 0; run < 60; run++) {
+    const size = [1 + next(3), 1 + next(3), 1 + next(3)] as P3;
+    const point = () => {
+      const p = size.map((v) => next(2 * v + 1) / 2) as P3;
+      const k = next(3);
+      p[k] = next(2) * size[k]!;
+      return p;
+    };
+    const [from, to] = [point(), point()];
+    if (String(from) === String(to)) continue;
+    let square: number;
+    try {
+      const got = prove("blocks", scene(box(size)), ask, { from, to });
+      assert.ok(got.proved && "number" in got.answer);
+      square = got.answer.number ** 2;
+    } catch (error) {
+      square = Number(/shortest way is ([\d.]+),/.exec(String(error))![1]);
+    }
+    const near = walked(size, from, to, 8);
+    const at = `${size}: ${from} to ${to}`;
+    assert.ok(near >= Math.sqrt(square) - 1e-9, `${at}: ${near} is shorter than √${square}`);
+    assert.ok(near <= Math.sqrt(square) + 0.03, `${at}: ${near} is longer than √${square}`);
+  }
+});
+
+test("shortest-surface refuses points off the surface, a length with no root and a box not told", () => {
+  const ask = { ask: "shortest-surface" };
+  const plain = scene(box([12, 5, 4]));
+  const ends = { from: [0, 0, 0], to: [12, 5, 4] };
+  assert.deepEqual(refused(plain, ask, { from: [0, 0, 0], to: [12, 4, 4] }), [
+    "givens: the square of the shortest way is 208, of no whole number or decimal",
+  ]);
+  assert.deepEqual(refused(plain, ask, { from: [1, 1, 1], to: [12, 5] }), [
+    "givens.from: is inside the cuboid; give a point of its surface",
+    "givens.to: must be [x, y, z], from 0 to 12, 5, 4 from the left, the back and the bottom, with at most two decimals",
+  ]);
+  for (const to of [[12, 5, 5], [12, -1, 4], [0.123, 0, 0], ["12", 5, 4], undefined])
+    assert.match(refused(plain, ask, { from: [0, 0, 0], to })[0]!, /^givens\.to: must be/);
+  assert.deepEqual(refused(plain, ask, { from: [0, 0, 0], to: [0, 0, 0] }), [
+    "givens.to: is the point from; give two points",
+  ]);
+  assert.deepEqual(refused(plain, ask, { ...ends, by: 2 }), [
+    "givens.by: not a member of the givens of shortest-surface",
+  ]);
+  assert.deepEqual(refused(scene(box([12, 5, 4], { ask: "height" })), ask, ends), [
+    "cuboids[0]: shortest-surface reads all its lengths; leave ask out",
+  ]);
+  const holed = box([12, 5, 4], { hole: { through: "height", size: [4, 2] } });
+  assert.deepEqual(refused(scene(holed), ask, ends), [
+    "cuboids[0].hole: shortest-surface reads a cuboid with no hole; leave it out",
+  ]);
+  const two = scene(box([12, 5, 4], { label: "A" }), box([6, 5, 4], { label: "B" }));
+  assert.deepEqual(refused(two, ask, ends), [
+    "question.of: the scene has several cuboids; name one",
+  ]);
+  assert.deepEqual(answer(two, { ...ask, of: "A" }, ends), { number: 15 });
+  assert.deepEqual(prove("blocks", plain, ask, ends).reads, ["cuboids[0]"]);
+});

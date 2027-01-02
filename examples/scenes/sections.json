@@ -82,5 +82,25 @@
     "sides": 6,
     "cut": { "level": "1/3" },
     "color": "brown"
+  },
+  {
+    "kind": "sections",
+    "shape": "cube",
+    "letters": true,
+    "points": [{ "label": "P", "on": ["A", "B"] }, { "label": "Q", "on": ["B", "C"] }],
+    "cut": { "through": ["P", "Q", "H"], "hidden": true },
+    "color": "blue"
+  },
+  {
+    "kind": "sections",
+    "shape": "cube",
+    "letters": true,
+    "points": [
+      { "label": "M", "on": ["A", "B"] },
+      { "label": "N", "on": ["B", "C"] },
+      { "label": "K", "on": ["B", "F"] }
+    ],
+    "lines": [["M", "K"], ["K", "N"]],
+    "color": "green"
   }
 ]

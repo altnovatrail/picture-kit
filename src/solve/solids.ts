@@ -6,7 +6,7 @@ import {
   type SolidsScene,
   viewKey,
 } from "../kinds/solids.ts";
-import { oneOf, type Problems } from "../read.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { alike, choicesOf, pick } from "./choice-scenes.ts";
 import { noScene, type Offered, type Proof, type Solver, solved } from "./proof.ts";
 import { askOf, noGivens, refOf, sceneless } from "./question.ts";
@@ -30,21 +30,48 @@ import { askOf, noGivens, refOf, sceneless } from "./question.ts";
  * - `flat-faces`: how many flat faces the solid `of` has, or all the solids
  *   of the scene together, a number: a cube or a cuboid 6, a prism of a base
  *   of n sides n + 2, a pyramid n + 1, a cylinder 2, a cone 1, a sphere 0.
+ * - `from-faces`: of a closed solid told by its faces alone, with no scene, how many edges or
+ *   corners it has — `want` "edges" or "corners" —, or, `want` "faces", how many faces of the one
+ *   sort whose `count` is left out; a number. Every side of a face is glued to a side of one other
+ *   face, so the edges are half of all the sides, and with `meet` faces at every corner the corners
+ *   are all the corners of the faces divided by `meet`. Its givens are FromFacesGivens. Refused are
+ *   counts that come out not whole, and counts that no closed solid without a hole has: its corners
+ *   and faces are two more than its edges, and at least three edges end at each corner. That the
+ *   faces do close is not proved.
  *
- * Two options alike, and none or two that are right, are refused. The
- * solver takes no givens.
+ * Two options alike, and none or two that are right, are refused. Only
+ * `from-faces` takes givens.
  */
 export type SolidsQuestion =
   | { ask: "which-solid"; from: Direction; view?: number | string }
   | { ask: "which-view" }
   | { ask: "which-tower" }
-  | { ask: "flat-faces"; of?: number | string };
+  | { ask: "flat-faces"; of?: number | string }
+  | { ask: "from-faces"; want: "edges" | "corners" | "faces" };
+
+/**
+ * The givens of `from-faces`; no other question of solids takes any.
+ *
+ * - `faces`: 1 to 3 sorts of faces, each `sides`, 3 to 12, and `count`, 1 to 200, how many there are;
+ *   `count` is left out of exactly one sort for `want` "faces", and of none for the others.
+ * - `meet`: how many faces meet at every corner, 3 to 5. Needed for `want` "corners" and beside
+ *   `corners`; elsewhere it may be told, and then the corners must come out whole too.
+ * - `edges`, `corners`: how many the solid has, 1 to 10 000; for `want` "faces" alone, one of the two.
+ */
+export type FromFacesGivens = {
+  faces: { sides: number; count?: number }[];
+  meet?: number;
+  edges?: number;
+  corners?: number;
+};
+export type SolidsGivens = FromFacesGivens | Record<string, never> | undefined;
 
 const members = {
   "which-solid": ["from", "view"],
   "which-view": [],
   "which-tower": [],
   "flat-faces": ["of"],
+  "from-faces": ["want"],
 } as const;
 
 /** facesOf counts the flat faces of a solid. */
@@ -64,6 +91,83 @@ function facesOf(sol: Solid): number {
     default:
       return 0;
   }
+}
+
+/** The counts of a solid told by its faces: corners only where meet is told. */
+type Told = { edges: number; corners?: number; asked?: number };
+
+/** toldBy works out the counts of a solid from its faces, whole or not. */
+function toldBy(g: FromFacesGivens): Told {
+  const known = g.faces.reduce((all, f) => all + f.sides * (f.count ?? 0), 0);
+  const open = g.faces.find((f) => f.count === undefined);
+  const sides = !open ? known : g.edges === undefined ? g.corners! * g.meet! : 2 * g.edges;
+  return {
+    edges: sides / 2,
+    ...(g.meet === undefined ? {} : { corners: sides / g.meet }),
+    ...(open ? { asked: (sides - known) / open.sides } : {}),
+  };
+}
+
+/** checkFromFaces reads the givens of from-faces and holds them to a solid that can be. */
+function checkFromFaces(q: Obj, givens: unknown, scene: unknown, problems: Problems): void {
+  const want = oneOf(q.want, ["edges", "corners", "faces"], "question.want", problems);
+  if (scene) problems.push("scene: from-faces reads no scene; the givens tell the faces");
+  if (!isObj(givens)) {
+    problems.push('givens: must tell the faces, as {"faces": [{"sides": 3, "count": 8}]}');
+    return;
+  }
+  const more = want === "faces" ? ["edges", "corners"] : [];
+  only(givens, ["faces", "meet", ...more], "givens", problems, `the givens of from-faces, ${want}`);
+  const before = problems.length;
+  const open: number[] = [];
+  list(givens.faces, "givens.faces", problems, 1, 3).forEach((f, i) => {
+    const path = `givens.faces[${i}]`;
+    if (!isObj(f)) {
+      problems.push(`${path}: must be a sort of faces, as {"sides": 3, "count": 8}`);
+      return;
+    }
+    only(f, ["sides", "count"], path, problems, "a sort of faces");
+    int(f.sides, `${path}.sides`, problems, 3, 12);
+    if (f.count === undefined) open.push(i);
+    else int(f.count, `${path}.count`, problems, 1, 200);
+  });
+  if (want === "faces" && open.length !== 1)
+    problems.push("givens.faces: want faces asks the one count left out; leave out exactly one");
+  if (want !== "faces")
+    for (const i of open)
+      problems.push(`givens.faces[${i}].count: want ${want} reads every count; give it`);
+  if (givens.meet !== undefined) int(givens.meet, "givens.meet", problems, 3, 5);
+  else if (want === "corners" || (want === "faces" && givens.corners !== undefined))
+    problems.push("givens.meet: how many faces meet at every corner is needed for the corners");
+  if (want === "faces") {
+    for (const m of ["edges", "corners"] as const)
+      if (givens[m] !== undefined) int(givens[m], `givens.${m}`, problems, 1, largestNumber);
+    if ((givens.edges === undefined) === (givens.corners === undefined))
+      problems.push("givens: give one of edges and corners");
+  }
+  if (problems.length === before && !scene) checkTold(givens as FromFacesGivens, problems);
+}
+
+/** checkTold refuses faces whose counts come out not whole, or that no closed solid has. */
+function checkTold(g: FromFacesGivens, problems: Problems): void {
+  const { edges, corners, asked } = toldBy(g);
+  const short = (v: number) => String(Math.round(v * 100) / 100);
+  for (const [what, v] of [
+    ["the faces asked", asked],
+    ["the edges", edges],
+    ["the corners", corners],
+  ] as const)
+    if (v !== undefined && (!Number.isInteger(v) || v < 1))
+      problems.push(`givens: ${what} come out ${short(v)}, and a solid has a whole number of them`);
+  if (problems.length > 0) return;
+  const faces = g.faces.reduce((all, f) => all + (f.count ?? asked!), 0);
+  const round = edges + 2 - faces;
+  if (corners !== undefined && corners !== round)
+    problems.push(
+      `givens: ${faces} faces, ${edges} edges and ${corners} corners are of no closed solid; with so many faces and edges it has ${round} corners`,
+    );
+  else if (round < 4 || 3 * round > 2 * edges)
+    problems.push(`givens: no closed solid has ${faces} faces and ${edges} edges`);
 }
 
 /** matching lists the solids whose outline from a side is the panel's by name. */
@@ -166,10 +270,15 @@ function check(
   offered?: Offered,
 ): string[] {
   const problems: Problems = [];
-  noGivens(givens, problems);
+  const told = isObj(question) && question.ask === "from-faces";
+  if (!told) noGivens(givens, problems);
   const read = askOf(question, members, problems);
   if (!read) return problems;
   const { q, ask } = read;
+  if (ask === "from-faces") {
+    checkFromFaces(q, givens, scene, problems);
+    return problems;
+  }
   if (!scene) {
     sceneless(ask, "a scene of solids", problems);
     return problems;
@@ -203,9 +312,14 @@ function facts(scene: SolidsScene): string[] {
 function solve(
   scene: SolidsScene | undefined,
   question: SolidsQuestion,
-  _givens: unknown,
+  givens: SolidsGivens,
   offered?: Offered,
 ): Proof {
+  if (question.ask === "from-faces") {
+    const { edges, corners, asked } = toldBy(givens as FromFacesGivens);
+    const number = { edges, corners: corners!, faces: asked! }[question.want];
+    return solved({ number }, []);
+  }
   if (!scene) return noScene;
   const all = facts(scene);
   const choices = (offered?.choices ?? []) as SolidsScene[];
@@ -234,7 +348,7 @@ function solve(
 }
 
 /** solidsSolver reads solids, their views and their faces: the questions of SolidsQuestion. */
-export const solidsSolver: Solver<SolidsScene, SolidsQuestion, Record<string, never>> = {
+export const solidsSolver: Solver<SolidsScene, SolidsQuestion, SolidsGivens> = {
   name: "solids",
   kinds: ["solids"],
   questions: Object.keys(members),

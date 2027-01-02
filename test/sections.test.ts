@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noto } from "../src/emoji.ts";
 import { figureOf, type SectionsScene, sections } from "../src/kinds/sections.ts";
 import {
   build,
@@ -20,7 +21,8 @@ import {
 } from "../src/kinds/sections-parts.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
-import { examples } from "./uses.ts";
+import { describe, render } from "../src/render.ts";
+import { drawnWords, examples, latin } from "./uses.ts";
 
 function refuse(scene: Obj): string[] {
   const problems: string[] = [];
@@ -407,6 +409,52 @@ test("the check refuses each limit with its path", () => {
       { kind: "sections", shape: "cube", corners: { at: "1/3", of: ["A"] } },
       ["corners.of: names corners by their letters; set letters: true"],
     ],
+    [
+      { kind: "sections", shape: "cube", cut: { level: "1/2", hidden: true } },
+      ["cut.hidden: true, for a cut through three points that is not drawn"],
+    ],
+    [
+      {
+        kind: "sections",
+        shape: "cube",
+        letters: true,
+        cut: { through: ["A", "C", "F"], hidden: false },
+      },
+      ["cut.hidden: true, for a cut through three points that is not drawn"],
+    ],
+    [
+      { kind: "sections", shape: "cube", lines: [["A", "F"]] },
+      ["lines: a line joins lettered corners or points; set letters: true"],
+    ],
+    [
+      { kind: "sections", shape: "cone", cut: { upright: true }, lines: [["A", "B"]] },
+      ["lines: a line joins lettered corners or points; set letters: true"],
+    ],
+    [
+      {
+        kind: "sections",
+        shape: "cube",
+        letters: true,
+        corners: { at: "1/3", of: ["A"] },
+        lines: [["A", "F"]],
+      },
+      ["lines: a solid with its corners cut off takes no lines"],
+    ],
+    [
+      {
+        kind: "sections",
+        shape: "cube",
+        letters: true,
+        lines: [["A", "F"], "AF", ["F", "A"], ["A", "A"], ["A", "Z"]],
+      },
+      [
+        "lines: must hold at most 4",
+        'lines[1]: must be two different corners or points, by their letters, as ["A", "F"]',
+        "lines[2]: A to F is drawn already",
+        'lines[3]: must be two different corners or points, by their letters, as ["A", "F"]',
+        'lines[4]: must be two different corners or points, by their letters, as ["A", "F"]',
+      ],
+    ],
   ];
   for (const [scene, problems] of cases)
     assert.deepEqual(refuse(scene), problems, JSON.stringify(scene));
@@ -513,4 +561,161 @@ test("the words say the solid, its letters, points and cut, never a count or the
     const name = figureOf(gallery[i] as SectionsScene).name!;
     assert.ok(!words(gallery[i]!).includes(name.split(" ").pop()!), `${i}: ${name}`);
   }
+});
+
+const cube = (more: object): Obj => ({ kind: "sections", shape: "cube", letters: true, ...more });
+const [m, k] = [
+  { label: "M", on: ["A", "B"] },
+  { label: "K", on: ["B", "F"] },
+];
+
+test("a hidden cut draws the whole solid with its points, and the words say it is not drawn", () => {
+  const through = ["A", "C", "F"];
+  const shown = paint(cube({ cut: { through } }));
+  const hidden = paint(cube({ cut: { through, hidden: true } }));
+  assert.equal(drawn(shown.svg, "section"), 1);
+  assert.equal(drawn(hidden.svg, "section"), 0);
+  // The three hidden edges of a cube and no side of the cut.
+  assert.equal(drawn(hidden.svg, "hidden"), 3);
+  assert.deepEqual([hidden.width, hidden.height], [shown.width, shown.height]);
+  assert.match(
+    sections.describe(cube({ cut: { through, hidden: true } })),
+    / It is cut by a plane through A, C and F, not drawn\. Hidden edges are dashed\.$/,
+  );
+  // Seen edge on it would be a line, which matters to a cut that is drawn alone.
+  const edgeOn = ["A", "D", "G"];
+  assert.equal(refuse(cube({ cut: { through: edgeOn } })).length, 1);
+  assert.deepEqual(refuse(cube({ cut: { through: edgeOn, hidden: true } })), []);
+  assert.deepEqual(refuse(cube({ cut: { through: ["A", "B", "C"], hidden: true } })), [
+    "cut.through: the plane through A, B and C holds a face of the solid",
+  ]);
+});
+
+test("a line is drawn on the face that holds both its ends, dashed where the face is out of sight", () => {
+  const bold = (svg: string) => [...svg.matchAll(/<path[^>]*stroke-width="5"[^>]*>/g)].map(String);
+  const svg = paint(
+    cube({
+      points: [m, k],
+      lines: [
+        ["M", "K"],
+        ["A", "H"],
+        ["A", "B"],
+      ],
+    }),
+  ).svg;
+  const lines = bold(svg);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(
+    lines.map((l) => l.includes("stroke-dasharray")),
+    [false, true, false],
+  );
+  assert.equal(
+    sections.describe(cube({ lines: [["C", "F"]] })).split("same order. ")[1],
+    "A straight line is drawn on it from C to F. Hidden edges and lines are dashed.",
+  );
+  assert.match(
+    sections.describe(
+      cube({
+        lines: [
+          ["A", "F"],
+          ["F", "C"],
+        ],
+      }),
+    ),
+    / Straight lines are drawn on its faces: from A to F and from F to C\. /,
+  );
+  // A face holds two corners when it is a face of both: every other pair runs through the cube.
+  const inside: string[] = [];
+  const names = [..."ABCDEFGH"];
+  for (const a of names)
+    for (const b of names)
+      if (a < b && refuse(cube({ lines: [[a, b]] })).length > 0) inside.push(a + b);
+  assert.deepEqual(inside, ["AG", "BH", "CE", "DF"]);
+  assert.deepEqual(
+    refuse(
+      cube({
+        points: [m, k],
+        lines: [
+          ["M", "G"],
+          ["K", "D"],
+        ],
+      }),
+    ),
+    [
+      "lines[0]: no face holds both M and G; the line would run inside the solid",
+      "lines[1]: no face holds both K and D; the line would run inside the solid",
+    ],
+  );
+  const twice = [m, { label: "N", on: ["B", "A"] }];
+  assert.deepEqual(refuse(cube({ points: twice, lines: [["M", "N"]] })), [
+    "lines[0]: M and N are one point of the solid",
+  ]);
+});
+
+test("a section is said in Russian, and drawn with letters a phone shows", () => {
+  const ru = { lang: "ru" } as const;
+  const said = (scene: object) => describe({ kind: "sections", ...scene }, ru);
+  assert.equal(
+    said({
+      shape: "pyramid",
+      letters: true,
+      points: [{ label: "M", on: ["A", "E"], at: "2/3" }],
+      cut: { through: ["M", "B", "D"] },
+    }),
+    "Оранжевая пирамида высотой 4; её основание — квадрат со стороной 5, верхняя вершина — над его серединой. Вершины основания обозначены A, B, C и D: от передней левой против часовой стрелки, если смотреть сверху; верхняя вершина — E. Точки на рёбрах: M — на AE, на двух третях пути от A. Плоскость разрезает её через точки M, B и D; срез закрашен, он оранжевый, а само тело прозрачное. Невидимые рёбра показаны пунктиром.",
+  );
+  assert.equal(
+    said({
+      shape: "prism",
+      sides: 3,
+      letters: true,
+      corners: { at: "1/4", of: ["A", "B"] },
+      color: "green",
+    }),
+    "Зелёная призма высотой 5 стоит на основании; её основание — правильный треугольник со стороной 4. Нижние вершины обозначены A, B и C: от передней левой против часовой стрелки, если смотреть сверху; над ними в том же порядке — D, E и F. Отрезаны вершины A и B, каждая — плоскостью через точки на её рёбрах, на четверти пути от этой вершины. Невидимые рёбра показаны пунктиром.",
+  );
+  assert.equal(
+    said({
+      shape: "cube",
+      letters: true,
+      points: [m, k],
+      cut: { through: ["M", "K", "C"], hidden: true },
+      lines: [
+        ["M", "K"],
+        ["K", "C"],
+      ],
+      color: "blue",
+    }),
+    "Синий куб. Нижние вершины обозначены A, B, C и D: от передней левой против часовой стрелки, если смотреть сверху; над ними в том же порядке — E, F, G и H. Точки на рёбрах: M — середина AB; K — середина BF. На гранях проведены отрезки: от M до K и от K до C. Его разрезает плоскость через точки M, K и C, она не нарисована. Невидимые рёбра и отрезки показаны пунктиром.",
+  );
+  assert.match(
+    said({ shape: "cuboid", letters: true, corners: { at: "3/8", of: ["G"] } }),
+    /^Оранжевый прямоугольный параллелепипед шириной 6, глубиной 4 и высотой 3\. .* Вершина G отрезана плоскостью через точки на её рёбрах, на 3\/8 пути от этой вершины\./,
+  );
+  assert.match(
+    said({ shape: "cube", corners: { at: "1/2" } }),
+    / Каждая вершина отрезана плоскостью через точки на её рёбрах, на половине пути от этой вершины\./,
+  );
+  assert.match(
+    said({ shape: "cube", letters: true, lines: [["A", "F"]] }),
+    / На гранях проведён отрезок от A до F\. Невидимые рёбра и отрезки /,
+  );
+  assert.equal(
+    said({ shape: "cone", size: [4, 6], cut: { level: "3/4" }, color: "red" }),
+    "Красный конус диаметром 4 и высотой 6 стоит на основании. Горизонтальная плоскость разрезает его на трёх четвертях высоты, считая снизу; срез закрашен, он красный, а само тело прозрачное. Невидимые линии показаны пунктиром.",
+  );
+  assert.match(said({ shape: "cylinder", cut: { upright: true } }), / Вертикальная плоскость /);
+  assert.match(said({ shape: "cylinder", cut: { slant: true } }), / Наклонная плоскость /);
+  for (const [i, scene] of examples("sections").entries())
+    for (const sheet of ["wide", "narrow", "phone"] as const) {
+      const { svg, alt, width } = render(scene, noto, { ...ru, sheet });
+      assert.deepEqual(
+        latin(alt).filter((w) => !/^[A-H]{2}$/.test(w)),
+        [],
+        `${i}`,
+      );
+      assert.deepEqual(latin(drawnWords(svg).join(" ")), [], `${i}`);
+      const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map((t) => Number(t[1]));
+      assert.ok(Math.min(99, ...sizes) * Math.min(1, 358 / width) >= 9, `${i}: ${width} wide`);
+    }
 });

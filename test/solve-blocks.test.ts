@@ -379,3 +379,131 @@ test("stack-hidden is refused for anything but one tower of dice on a table, its
     "blocks[1].die: the top face is in sight; give its pips",
   ]);
 });
+
+test("dice-outside finds the largest and the smallest sum of dots that glue leaves outside", () => {
+  const dice = (...at: Xyz[]) => table(...at.map((a) => ({ at: a })));
+  const both = (scene: unknown, more: object = {}) =>
+    ["smallest", "largest"].map(
+      (want) =>
+        (answer(scene, { ask: "dice-outside", want, ...more }) as { number: number }).number,
+    );
+  const row = (n: number) => Array.from({ length: n }, (_, x): Xyz => [x, 0, 0]);
+  const cases: [string, BlocksScene, number[]][] = [
+    ["two", dice(...row(2)), [30, 40]],
+    ["three in an L", dice([0, 0, 0], [1, 0, 0], [0, 1, 0]), [40, 58]],
+    ["a square of four", dice([0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]), [40, 72]],
+    ["a row of four", dice(...row(4)), [58, 68]],
+    ["a letter T", dice(...row(3), [1, 1, 0]), [53, 73]],
+    ["eight in a cube", table({ at: [0, 0, 0], size: [2, 2, 2], cubes: true }), [48, 120]],
+    ["two rows of three", dice(...row(3), ...row(3).map(([x]): Xyz => [x, 1, 0])), [56, 98]],
+  ];
+  for (const [name, scene, want] of cases) assert.deepEqual(both(scene), want, name);
+  // On the table the bottoms do not count: two dice side by side hide 7 and 6, or 1 and 2, each at most.
+  assert.deepEqual(both(dice(...row(2)), { table: true }), [20, 36]);
+  assert.deepEqual(both(dice(...row(2)), { table: false }), [30, 40]);
+
+  // Every way to turn every die: the sides right, left, front, back, top, bottom of each.
+  const ways: number[][] = [];
+  for (const a of [1, 2, 3, 4, 5, 6])
+    for (const b of [1, 2, 3, 4, 5, 6])
+      if (a !== b && a + b !== 7) {
+        const c = [1, 2, 3].find((v) => ![a, 7 - a, b, 7 - b].includes(v))!;
+        // Which of the two comes on top is the die's own way round, and the two dice of a shop
+        // and its mirror image give the same sums, so both are tried.
+        for (const t of [c, 7 - c]) ways.push([a, 7 - a, b, 7 - b, t, 7 - t]);
+      }
+  const steps: Xyz[] = [
+    ...([
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+    ] as Xyz[]),
+    ...([
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ] as Xyz[]),
+  ];
+  for (const at of [
+    [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+    ],
+    [
+      [0, 0, 0],
+      [0, 0, 1],
+      [1, 0, 0],
+    ],
+    [
+      [0, 0, 0],
+      [0, 0, 1],
+      [0, 0, 2],
+    ],
+  ] as Xyz[][])
+    for (const onTable of [false, true]) {
+      const open = at.map((p) =>
+        steps.map((s) => {
+          const q = p.map((v, k) => v + s[k]!);
+          return !at.some((o) => String(o) === String(q)) && !(onTable && q[2]! < 0);
+        }),
+      );
+      const sums = open.map((o) => ways.map((w) => w.reduce((n, v, k) => n + (o[k] ? v : 0), 0)));
+      let [least, most] = [999, 0];
+      for (const a of sums[0]!)
+        for (const b of sums[1]!)
+          for (const c of sums[2]!) {
+            least = Math.min(least, a + b + c);
+            most = Math.max(most, a + b + c);
+          }
+      assert.deepEqual(both(dice(...at), { table: onTable }), [least, most], JSON.stringify(at));
+    }
+  const proof = prove("blocks", cases[1]![1], { ask: "dice-outside", want: "largest" });
+  assert.deepEqual(unread(blocksSolver.facts(cases[1]![1]), proof.reads), []);
+});
+
+test("dice-outside refuses what is no die, hides one or does not hold together", () => {
+  const ask = { ask: "dice-outside", want: "largest" };
+  const at = (...a: Xyz) => ({ at: a });
+  assert.deepEqual(refused(table(at(0, 0, 0)), ask), [
+    "blocks: dice-outside reads 2 to 12 dice, not 1",
+  ]);
+  assert.deepEqual(refused(table(at(0, 0, 0), at(2, 0, 0)), ask), [
+    "blocks: the dice do not hold together; glue face to face",
+  ]);
+  assert.deepEqual(refused(table(at(0, 0, 0), at(1, 1, 0)), ask), [
+    "blocks: the dice do not hold together; glue face to face",
+  ]);
+  assert.deepEqual(refused(table({ at: [0, 0, 0], size: [13, 1, 1] }), ask).length, 1);
+  assert.deepEqual(refused(table({ at: [0, 0, 0], size: [2, 1, 1] }), ask), [
+    "blocks[0].cubes: dice-outside reads a larger block as dice; rule it into cubes",
+  ]);
+  const marked = [
+    { at: [0, 0, 0], die: { top: 1, front: 2 } },
+    { at: [1, 0, 0], color: "red", painted: ["top"] },
+  ];
+  assert.deepEqual(refused(table(...marked), ask), [
+    "blocks[0].die: dice-outside turns each die itself; leave its dots out",
+    "blocks[1].painted: dice-outside reads dice; leave the paint out",
+  ]);
+  assert.deepEqual(refused({ ...table(at(0, 0, 0), at(1, 0, 0)), room: [3, 3, 3] }, ask), [
+    "room: dice-outside reads dice on a table; leave it out",
+  ]);
+  assert.deepEqual(refused(table(at(0, 0, 0), at(1, 0, 0)), { ask: "dice-outside", table: 1 }), [
+    "question.want: must be one of largest, smallest",
+    "question.table: must be true or false",
+  ]);
+  // A die behind the others that shows no face whole, and a larger block that shows one.
+  const behind = [at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(0, 1, 1)];
+  assert.deepEqual(refused(table(...behind), ask), [
+    "blocks[0]: dice-outside reads it in the picture, and it shows no face whole",
+  ]);
+  const wall = { at: [0, 0, 0], size: [2, 1, 1], cubes: true };
+  assert.deepEqual(refused(table(wall, at(0, 1, 0), at(1, 1, 0), at(2, 0, 0)), ask), [
+    "blocks[0]: dice-outside reads it in the picture, and it shows fewer than two of its faces whole",
+  ]);
+  assert.match(
+    refused(table(at(0, 0, 0), at(1, 0, 0)), { ask: "shortest-surface" })[0]!,
+    /^scene: shortest-surface reads cuboids measured by their edges/,
+  );
+});
