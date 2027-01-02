@@ -188,6 +188,23 @@ export const noNeighbours: Judge = {
   holds: () => true,
 };
 
+/** How the digits of a number stand from the first to the last; a hill rises to the middle one, then falls. */
+export type Row = "rising" | "falling" | "not-falling" | "hill";
+
+/** rowIs holds a number whose digits stand in a row: a state is its last digit. */
+export function rowIs(row: Row, length: number): Judge {
+  const middle = (length - 1) / 2;
+  const goesOn = (last: number, d: number, place: number) => {
+    if (row === "not-falling") return d >= last;
+    return row === "rising" || (row === "hill" && place >= middle) ? d > last : d < last;
+  };
+  return {
+    start: row === "falling" ? 10 : 0,
+    step: (last, d, place) => (goesOn(last, d, place) ? d : dead),
+    holds: () => true,
+  };
+}
+
 /** both holds a number that two judges hold; the states of the second are below 1000. */
 export function both(a: Judge, b: Judge): Judge {
   const size = 1000;

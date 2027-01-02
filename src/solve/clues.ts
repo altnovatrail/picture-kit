@@ -3,7 +3,15 @@
 // try, judged by their digits.
 
 import { int, isObj, largestNumber, list, oneOf, only, type Problems } from "../read.ts";
-import { checkForm, formJudge, formKeeps, formKeys, isForm } from "./clue-forms.ts";
+import {
+  checkForm,
+  type Ends,
+  formJudge,
+  formKeeps,
+  formKeys,
+  formOutside,
+  isForm,
+} from "./clue-forms.ts";
 import {
   type Digits,
   hasDigit,
@@ -13,6 +21,7 @@ import {
   noTwoAlike,
   ordered,
   placesAre,
+  type Row,
   sumIs,
   type Tally,
   tallied,
@@ -33,7 +42,8 @@ export type DigitPlace =
  * to 8999, 0 where it reads the same from both ends, which a number that ends
  * in 0 never keeps; or its digit at a place — is, the digit 0 to 9; times, so
  * many times the digit at the place of, 2 to 9, neither of the two 0; more, so
- * much more than the digit at the place of, 0 to 9. Or one of these:
+ * much more than the digit at the place of, 0 to 9; above, another place, whose
+ * digit is the smaller. Or one of these:
  *
  * - `digit-product`: its digits multiplied together make this, 0 to 531 441;
  *   with a digit 0 they make 0.
@@ -66,9 +76,29 @@ export type DigitPlace =
  *   the three told, 1 to 10 000, the number `times` so many, so much `plus` it,
  *   or it `less` so much is such a square: `{"plus": 361}` keeps 39, for 400 is
  *   20 times 20.
+ * - `cube`: as square, of a whole number from 1 on taken three times as a factor:
+ *   `{"times": 25}` keeps 5, for 125 is 5 × 5 × 5.
+ * - `two-squares`: true, it is the sum of two squares, each of a whole number from
+ *   1 on, which may be the same: 2029 is 45 × 45 + 2 × 2.
+ * - `with-next`: it times the next number can be shared by this, 2 to 10 000, with
+ *   nothing left: 675 keeps 324, for 324 × 325 is 675 × 156.
+ * - `moved`: `times` so many, 1 to 10, 1 when it is left out, with `add` added, −1000
+ *   to 1000, 0 when it is left out, or a list of two to six such, no two alike, the
+ *   number keeps `keeps`, and with a list so it does with each one added. `keeps` is one
+ *   of `{"prime": true}`, `{"square": true}`, `{"leaves": …}` and `{"divisors": …}`, and
+ *   what comes to less than 1 keeps none of them. It is refused where it is the number
+ *   itself. `{"times": 2, "add": 7, "keeps": {"prime": true}}` keeps 3, for 13 is a prime.
+ * - `written`: the number written `times` times in a row, 2 to 4, is a long number that
+ *   keeps `keeps`: one of `{"square": true}`, `{"cube": true}`, `{"leaves": …}` and
+ *   `{"in-a-row": 2}`, or 3, the product of so many whole numbers in a row, from 1 on:
+ *   474 twice is 474 474 = 77 × 78 × 79. Only where no number asked is above 999.
+ * - `row`: how its digits stand from the first to the last: "rising", each larger than
+ *   the one before; "falling", smaller; "not-falling", not smaller; or "hill", rising to
+ *   the middle digit and falling after it, asked only of numbers that all have three
+ *   digits, or all five. Refused where a number asked may have one digit.
  *
- * goes-into and turned, and the clues of the list from `times-digit-sum` on, read the whole
- * number, so they are asked only of numbers tried one by one, up to 10 000; every other clue is
+ * goes-into and turned, and the clues of the list from `times-digit-sum` on but for `row`, read the
+ * whole number, so they are asked only of numbers tried one by one, up to 10 000; every other clue is
  * judged by digits too, of numbers up to 1 000 000. Of the clues of the whole number only goes-into
  * and turned read a larger option of `which-keeps` or a larger number of `which-digit`.
  */
@@ -81,6 +111,7 @@ export type NumberClue =
   | { place: DigitPlace; is: number }
   | { place: DigitPlace; times: number; of: DigitPlace }
   | { place: DigitPlace; more: number; of: DigitPlace }
+  | { place: DigitPlace; above: DigitPlace }
   | { "digit-product": number }
   | { neighbours: "different" }
   | { shares: { by: number; each: number | "rest" } }
@@ -91,7 +122,33 @@ export type NumberClue =
   | { prime: true }
   | { divisors: number }
   | { "shares-with": { number: number; largest?: number; first?: number } }
-  | { square: true | { times: number } | { plus: number } | { less: number } };
+  | { square: true | { times: number } | { plus: number } | { less: number } }
+  | { cube: true | { times: number } | { plus: number } | { less: number } }
+  | { "two-squares": true }
+  | { "with-next": number }
+  | {
+      moved: {
+        times?: number;
+        add?: number | number[];
+        keeps: Exclude<WorkedClue, { cube: true } | { "in-a-row": 2 | 3 }>;
+      };
+    }
+  | {
+      written: {
+        times: number;
+        keeps: Exclude<WorkedClue, { prime: true } | { divisors: number }>;
+      };
+    }
+  | { row: Row };
+
+/** What a number worked from the one asked keeps, in the clues `moved` and `written` of NumberClue. */
+export type WorkedClue =
+  | { prime: true }
+  | { square: true }
+  | { cube: true }
+  | { leaves: { by: number; left: number } }
+  | { divisors: number }
+  | { "in-a-row": 2 | 3 };
 
 /** The places of a number, the ones first. */
 const places = [
@@ -154,6 +211,7 @@ export function keeps(clue: NumberClue, n: number): boolean {
   if ("place" in clue) {
     const digit = digitAt(n, clue.place);
     if ("is" in clue) return digit === clue.is;
+    if ("above" in clue) return digit > digitAt(n, clue.above);
     const of = digitAt(n, clue.of);
     return "times" in clue ? of > 0 && digit === clue.times * of : digit === clue.more + of;
   }
@@ -168,6 +226,8 @@ function judgeOf(clue: NumberClue, length: number): Judge | undefined {
   if ("place" in clue) {
     const at = places.indexOf(clue.place);
     if ("is" in clue) return placesAre([at], ([d]) => d === clue.is);
+    if ("above" in clue)
+      return placesAre([at, places.indexOf(clue.above)], ([d, other]) => d! > other!);
     const pair = [at, places.indexOf(clue.of)];
     if ("times" in clue) return placesAre(pair, ([d, of]) => of! > 0 && d === clue.times * of!);
     return placesAre(pair, ([d, of]) => d === clue.more + of!);
@@ -290,20 +350,26 @@ export function checkClue(
     return;
   }
   const clue = value;
-  const says = (["is", "times", "more"] as const).filter((m) => clue[m] !== undefined);
+  const says = (["is", "times", "more", "above"] as const).filter((m) => clue[m] !== undefined);
   if (says.length !== 1) {
-    problems.push(`${path}: a clue of a place holds one of is, times and more`);
+    problems.push(`${path}: a clue of a place holds one of is, times, more and above`);
     return;
   }
   const say = says[0]!;
-  only(clue, ["place", say, ...(say === "is" ? [] : ["of"])], path, problems, `a clue ${say}`);
-  const placed = (member: "place" | "of") => {
+  const alone = say === "is" || say === "above";
+  only(clue, ["place", say, ...(alone ? [] : ["of"])], path, problems, `a clue ${say}`);
+  const placed = (member: "place" | "of" | "above") => {
     const before = problems.length;
     const at = oneOf(clue[member], places, `${path}.${member}`, problems);
     if (problems.length === before && places.indexOf(at) >= digits)
       problems.push(`${path}.${member}: a ${sized(digits)} has no ${at}`);
   };
   placed("place");
+  if (say === "above") {
+    placed("above");
+    if (clue.above === clue.place) problems.push(`${path}.above: is the same as place`);
+    return;
+  }
   int(clue[say], `${path}.${say}`, problems, say === "times" ? 2 : 0, 9);
   if (say === "is") return;
   placed("of");
@@ -312,21 +378,24 @@ export function checkClue(
 
 /**
  * checkTogether records what is wrong with clues, each right by itself, for the numbers they are
- * asked of: a try at a code of other numbers than codes, and a clue of the whole number of one that
- * may be above largestNumber. places is how many digits each number has, left out where givens.places
- * does not tell; most, the largest number asked, left out where judged reads the clues after it.
+ * asked of: a try at a code of other numbers than codes, a clue that some number between the ends
+ * cannot be asked, and a clue of the whole number of one that may be above largestNumber. places is
+ * how many digits each number has, left out where givens.places does not tell; ends, the smallest and
+ * the largest number asked; tried, that judged reads the clues after it and tells what it cannot try.
  */
 export function checkTogether(
   clues: readonly NumberClue[],
-  asked: { places?: number | undefined; most?: number },
+  asked: { places?: number | undefined; ends: Ends; tried?: boolean },
   path: string,
   problems: Problems,
 ): void {
-  const { places, most = 0 } = asked;
+  const { places, ends, tried } = asked;
   clues.forEach((clue, i) => {
     if (!isForm(clue)) return;
     const at = `${path}[${i}]`;
-    if ("tried" in clue) {
+    const outside = formOutside(clue, ends);
+    if (outside) problems.push(`${at}: ${outside}`);
+    else if ("tried" in clue) {
       const size = clue.tried.number.length;
       if (places === undefined)
         problems.push(`${at}: a try is at a code of so many digits, givens.places 3 or 4`);
@@ -334,7 +403,7 @@ export function checkTogether(
         problems.push(`${at}.tried.number: has ${size} digits, and the number tried ${places}`);
       if (!clues.some((c) => "different" in c))
         problems.push(`${at}: a try is at a code of different digits; add {"different": true}`);
-    } else if (most > largestNumber && !formJudge(clue, 1))
+    } else if (!tried && ends[1] > largestNumber && !formJudge(clue, 1))
       problems.push(
         `${at}: is asked of numbers up to ${largestNumber}, and one here may be larger`,
       );
@@ -383,7 +452,8 @@ export function checkClues(
     checkClue(c, tried.digits, `${path}[${i}]`, problems);
   });
   const read = clues as NumberClue[];
-  if (problems.length === before) checkTogether(read, { places: tried.digits }, path, problems);
+  const asked = { places: tried.digits, ends: [tried.from, tried.to], tried: true } as const;
+  if (problems.length === before) checkTogether(read, asked, path, problems);
   if (problems.length > before) return;
   const tallies = judged(tried, read, path, problems);
   if (!tallies) return;

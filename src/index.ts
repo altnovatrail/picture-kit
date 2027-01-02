@@ -45,7 +45,7 @@ export {
   type DayRef,
 } from "./solve/calendar.ts";
 export { type ClockGivens, type ClockQuestion, type ClockRef, clockSolver } from "./solve/clock.ts";
-export type { DigitPlace, NumberClue } from "./solve/clues.ts";
+export type { DigitPlace, NumberClue, WorkedClue } from "./solve/clues.ts";
 export {
   type Bought,
   type CoinsQuestion,
@@ -77,6 +77,9 @@ export {
   type ShelfRule,
 } from "./solve/enumerate.ts";
 export type { EnumerateToldGivens, EnumerateToldQuestion } from "./solve/enumerate-asks.ts";
+export type { DivisorCountGivens, DivisorCountQuestion } from "./solve/enumerate-divisors.ts";
+export type { EnumerateListedGivens, EnumerateListedQuestion } from "./solve/enumerate-listed.ts";
+export type { SameRestGivens, SameRestQuestion } from "./solve/enumerate-rest.ts";
 export { type FigureQuestion, figureSolver } from "./solve/figure.ts";
 export { type FoldQuestion, foldSolver } from "./solve/fold.ts";
 export {

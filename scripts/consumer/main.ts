@@ -35,6 +35,8 @@ import {
   type DieFace,
   type DieQuestion,
   type DieScene,
+  type DivisorCountGivens,
+  type DivisorCountQuestion,
   type DominoGivens,
   type DominoQuestion,
   type DominoScene,
@@ -43,6 +45,8 @@ import {
   dominoSolver,
   type EmojiSource,
   type EnumerateGivens,
+  type EnumerateListedGivens,
+  type EnumerateListedQuestion,
   type EnumerateQuestion,
   type EnumerateToldGivens,
   type EnumerateToldQuestion,
@@ -123,6 +127,8 @@ import {
   pyramidSolver,
   type Rendered,
   render,
+  type SameRestGivens,
+  type SameRestQuestion,
   type Say,
   SceneError,
   type ShapeName,
@@ -151,6 +157,7 @@ import {
   unread,
   type Value,
   type Wanted,
+  type WorkedClue,
   wordOf,
 } from "@altnovatrail/picture-kit";
 
@@ -481,6 +488,28 @@ export const either: Proof = enumerateSolver.solve(undefined, ofRange, span);
 const ages: EnumerateToldGivens = { product: 2310, sum: 29 };
 const youngest: EnumerateToldQuestion = { ask: "factors-of", want: "smallest" };
 export const age: Proof = enumerateSolver.solve(undefined, youngest, { ...ages, count: 4 });
+const prime: WorkedClue = { prime: true };
+const shifted: NumberClue[] = [{ cube: { times: 25 } }, { moved: { add: [6, 12], keeps: prime } }];
+const some: EnumerateQuestion = { ask: "any-number" };
+export const none10: Proof = enumerateSolver.solve(undefined, some, {
+  from: 1,
+  to: 9,
+  keep: shifted,
+});
+const listedAt: EnumerateListedQuestion = { ask: "number-at" };
+const fiftieth: EnumerateListedGivens = { at: 50 };
+export const at50: Proof = enumerateSolver.solve(undefined, listedAt, { places: 3, ...fiftieth });
+const sameRest: SameRestQuestion = { ask: "same-rest", want: "divisor" };
+const lengths: SameRestGivens = { numbers: [260, 398, 651], from: 2, to: 260 };
+export const by23: Proof = enumerateSolver.solve(undefined, sameRest, lengths);
+const divisors: DivisorCountQuestion = { ask: "divisor-count", of: "square" };
+const powers: DivisorCountGivens = { terms: [{ factor: 18, count: 4 }] };
+export const squares15: Proof = enumerateSolver.solve(undefined, divisors, powers);
+export const part715: Proof = enumerateSolver.solve(
+  undefined,
+  { ask: "how-many-numbers", share: true },
+  { from: 1, to: 30, keep: [threes, fives], match: "any" },
+);
 const jar: GroupsScene = {
   kind: "groups",
   groups: [{ holder: "jar", items: [{ thing: { ball: "red" }, count: 3 }] }],

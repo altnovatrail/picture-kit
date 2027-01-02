@@ -2,10 +2,21 @@
 // each gets of it and by tries at a code: each form with how it is read from JSON, whether a number
 // keeps it, and how it is judged digit by digit where its digits alone tell.
 
-import { int, isObj, largestNumber, type Obj, oneOf, only, type Problems } from "../read.ts";
-import type { NumberClue } from "./clues.ts";
-import { both, type Judge, leftBy, noNeighbours, ordered, productIs } from "./digits.ts";
+import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
+import type { NumberClue, WorkedClue } from "./clues.ts";
+import {
+  both,
+  dead,
+  type Judge,
+  leftBy,
+  noNeighbours,
+  ordered,
+  productIs,
+  type Row,
+  rowIs,
+} from "./digits.ts";
 import { gcd } from "./equal-lines.ts";
+import { checkNumberTest } from "./sorting.ts";
 
 const keys = [
   "digit-product",
@@ -18,6 +29,12 @@ const keys = [
   "shares-with",
   "square",
   "shares",
+  "cube",
+  "two-squares",
+  "with-next",
+  "moved",
+  "written",
+  "row",
 ] as const;
 type FormKey = (typeof keys)[number];
 type ClueOf<K extends FormKey> = Extract<NumberClue, Record<K, unknown>>;
@@ -27,15 +44,19 @@ export type FormClue = { [K in FormKey]: ClueOf<K> }[FormKey];
 /** The members that name a clue of this file. */
 export const formKeys: readonly string[] = keys;
 
+/** Ends are the smallest and the largest of the numbers a clue is asked of. */
+export type Ends = readonly [number, number];
+
 /**
  * Form is one form of clue: check records what is wrong with it, keeps tells whether a number keeps
  * it, and judge, left out for a clue that reads the whole number, judges numbers of a length by
- * their digits.
+ * their digits. outside, of a clue that not every number can be asked, says why not these.
  */
 type Form<C> = {
   check(value: Obj, path: string, problems: Problems): void;
   keeps(clue: C, n: number): boolean;
   judge?(clue: C, length: number): Judge;
+  outside?(clue: C, ends: Ends): string | undefined;
 };
 
 const productMost = 9 ** 6;
@@ -46,6 +67,13 @@ const divisorsMost = 100;
 const sharersMost = 100;
 const tryLeast = 3;
 const tryMost = 4;
+const movedTimesMost = 10;
+const movedAddMost = 1000;
+const movedListMost = 6;
+/** The most times a number is written in a row, and the largest such number: 12 digits at the most. */
+const writtenTimesMost = 4;
+const writtenMost = 999;
+const rows = ["rising", "falling", "not-falling", "hill"] as const satisfies readonly Row[];
 
 const digitsOf = (n: number) => [...String(n)].map(Number);
 const sumOf = (n: number) => digitsOf(n).reduce((sum, d) => sum + d, 0);
@@ -71,6 +99,34 @@ function divisorsOf(n: number): number {
 }
 
 const isSquare = (n: number) => n >= 1 && Math.round(Math.sqrt(n)) ** 2 === n;
+const isCube = (n: number) => n >= 1 && Math.round(Math.cbrt(n)) ** 3 === n;
+
+/** isSquares tells whether a number is the sum of two squares, each of a number from 1 on. */
+function isSquares(n: number): boolean {
+  for (let a = 1; 2 * a * a <= n; a++) if (isSquare(n - a * a)) return true;
+  return false;
+}
+
+/** isRow tells whether a number is the product of two or three whole numbers in a row, from 1 on. */
+function isRow(n: number, count: 2 | 3): boolean {
+  if (count === 2) {
+    const a = Math.floor(Math.sqrt(n));
+    return a >= 1 && a * (a + 1) === n;
+  }
+  const middle = Math.round(Math.cbrt(n));
+  return middle >= 2 && (middle - 1) * middle * (middle + 1) === n;
+}
+
+/** workedKeeps tells whether what is worked from a number keeps a clue; nothing below 1 does. */
+function workedKeeps(clue: WorkedClue, n: number): boolean {
+  if (n < 1) return false;
+  if ("prime" in clue) return isPrime(n);
+  if ("square" in clue) return isSquare(n);
+  if ("cube" in clue) return isCube(n);
+  if ("divisors" in clue) return divisorsOf(n) === clue.divisors;
+  if ("leaves" in clue) return n % clue.leaves.by === clue.leaves.left;
+  return isRow(n, clue["in-a-row"]);
+}
 
 /** part reads the member a clue's name leads to, an object of the members named. */
 function part(
@@ -169,12 +225,74 @@ function checkStruck(value: Obj, path: string, problems: Problems): void {
   if (say === "times") int(s.times, `${at}.times`, problems, 2, struckTimesMost);
 }
 
-function checkSquare(value: Obj, path: string, problems: Problems): void {
-  if (value.square === true) return;
+/** checkPower reads a clue square or cube: the number itself is one, or what is worked from it. */
+function checkPower(key: "square" | "cube", value: Obj, path: string, problems: Problems): void {
+  if (value[key] === true) return;
   const says = ["times", "plus", "less"] as const;
-  const s = part(value, "square", says, 'true, or as {"plus": 361}', path, problems);
-  const say = s && justOne(s, says, `${path}.square`, problems);
-  if (say) int(s[say], `${path}.square.${say}`, problems, 1, largestNumber);
+  const s = part(value, key, says, 'true, or as {"plus": 361}', path, problems);
+  const say = s && justOne(s, says, `${path}.${key}`, problems);
+  if (say) int(s[say], `${path}.${key}.${say}`, problems, 1, largestNumber);
+}
+
+/** powered is what a clue square or cube works from a number. */
+function powered(how: true | { times: number } | { plus: number } | { less: number }, n: number) {
+  if (how === true) return n;
+  if ("times" in how) return n * how.times;
+  return "plus" in how ? n + how.plus : n - how.less;
+}
+
+type WorkedKey = "prime" | "square" | "cube" | "leaves" | "divisors" | "in-a-row";
+
+/** checkWorked reads the clue that what is worked from a number keeps, one of those named. */
+function checkWorked(
+  value: unknown,
+  of: readonly WorkedKey[],
+  path: string,
+  problems: Problems,
+): void {
+  const key = isObj(value) ? of.find((k) => k in value) : undefined;
+  if (!isObj(value) || !key) {
+    problems.push(`${path}: must be a clue, one of ${of.map((k) => `{"${k}"}`).join(", ")}`);
+    return;
+  }
+  if (key === "leaves") {
+    checkNumberTest(value, path, problems);
+    return;
+  }
+  only(value, [key], path, problems, `a clue ${key}`);
+  if (key === "divisors") int(value.divisors, `${path}.divisors`, problems, 1, divisorsMost);
+  else if (key === "in-a-row") int(value[key], `${path}.in-a-row`, problems, 2, 3);
+  else isTrue(value[key], `${path}.${key}`, problems);
+}
+
+/** addsOf are the numbers a clue moved adds, one where it has no list, 0 where it tells none. */
+const addsOf = (add: number | number[] | undefined) => (Array.isArray(add) ? add : [add ?? 0]);
+
+function checkMoved(value: Obj, path: string, problems: Problems): void {
+  const as = 'the number moved, as {"times": 2, "add": 7, "keeps": {"prime": true}}';
+  const m = part(value, "moved", ["times", "add", "keeps"], as, path, problems);
+  if (!m) return;
+  const at = `${path}.moved`;
+  const before = problems.length;
+  if (m.times !== undefined) int(m.times, `${at}.times`, problems, 1, movedTimesMost);
+  if (Array.isArray(m.add))
+    list(m.add, `${at}.add`, problems, 2, movedListMost).forEach((a, i, all) => {
+      int(a, `${at}.add[${i}]`, problems, -movedAddMost, movedAddMost);
+      if (all.indexOf(a) !== i) problems.push(`${at}.add[${i}]: ${a} is added twice`);
+    });
+  else if (m.add !== undefined) int(m.add, `${at}.add`, problems, -movedAddMost, movedAddMost);
+  if (problems.length === before && (m.times ?? 1) === 1 && (m.add ?? 0) === 0)
+    problems.push(`${at}: once the number with nothing added is the number; give times or add`);
+  checkWorked(m.keeps, ["prime", "square", "leaves", "divisors"], `${at}.keeps`, problems);
+}
+
+function checkWrittenRow(value: Obj, path: string, problems: Problems): void {
+  const as = 'the number written in a row, as {"times": 2, "keeps": {"square": true}}';
+  const w = part(value, "written", ["times", "keeps"], as, path, problems);
+  if (!w) return;
+  const at = `${path}.written`;
+  int(w.times, `${at}.times`, problems, 2, writtenTimesMost);
+  checkWorked(w.keeps, ["square", "cube", "leaves", "in-a-row"], `${at}.keeps`, problems);
 }
 
 const forms: { [K in FormKey]: Form<ClueOf<K>> } = {
@@ -243,11 +361,56 @@ const forms: { [K in FormKey]: Form<ClueOf<K>> } = {
     },
   },
   square: {
-    check: checkSquare,
-    keeps: ({ square }, n) => {
-      if (square === true) return isSquare(n);
-      if ("times" in square) return isSquare(n * square.times);
-      return isSquare("plus" in square ? n + square.plus : n - square.less);
+    check: (v, path, problems) => checkPower("square", v, path, problems),
+    keeps: ({ square }, n) => isSquare(powered(square, n)),
+  },
+  cube: {
+    check: (v, path, problems) => checkPower("cube", v, path, problems),
+    keeps: ({ cube }, n) => isCube(powered(cube, n)),
+  },
+  "two-squares": {
+    check: (v, path, problems) => isTrue(v["two-squares"], `${path}.two-squares`, problems),
+    keeps: (_, n) => isSquares(n),
+  },
+  "with-next": {
+    check: (v, path, problems) => {
+      int(v["with-next"], `${path}.with-next`, problems, 2, largestNumber);
+    },
+    keeps: (c, n) => (n * (n + 1)) % c["with-next"] === 0,
+  },
+  moved: {
+    check: checkMoved,
+    keeps: ({ moved: { times = 1, add, keeps } }, n) =>
+      addsOf(add).every((a) => workedKeeps(keeps, times * n + a)),
+  },
+  written: {
+    check: checkWrittenRow,
+    keeps: ({ written: { times, keeps } }, n) =>
+      workedKeeps(keeps, Number(String(n).repeat(times))),
+    outside: (_, [, to]) =>
+      to > writtenMost
+        ? `a number written several times in a row is asked of numbers up to ${writtenMost}, and one here may be larger`
+        : undefined,
+  },
+  row: {
+    check: (v, path, problems) => {
+      oneOf(v.row, rows, `${path}.row`, problems);
+    },
+    keeps: ({ row }, n) => {
+      const digits = digitsOf(n);
+      const judge = rowIs(row, digits.length);
+      let state = judge.start;
+      digits.forEach((d, i) => {
+        if (state !== dead) state = judge.step(state, d, digits.length - 1 - i);
+      });
+      return state !== dead && judge.holds(state);
+    },
+    judge: ({ row }, length) => rowIs(row, length),
+    outside: ({ row }, ends) => {
+      const [short, long] = ends.map((n) => String(n).length) as [number, number];
+      if (short < 2) return "the digits of a row are two or more, and a number here may have one";
+      if (row !== "hill" || (short === long && (short === 3 || short === 5))) return undefined;
+      return "a hill is of three digits, or of five, and the numbers here are not all so long";
     },
   },
   shares: {
@@ -305,6 +468,10 @@ export function checkForm(value: Obj, path: string, problems: Problems): boolean
 }
 
 export const formKeeps = (clue: FormClue, n: number): boolean => formOf(clue)!.keeps(clue, n);
+
+/** formOutside says why numbers between two ends cannot be asked a clue of this file, if they cannot. */
+export const formOutside = (clue: FormClue, ends: Ends): string | undefined =>
+  formOf(clue)!.outside?.(clue, ends);
 
 /** formJudge judges a clue of this file by digits; undefined for one that reads the whole number. */
 export const formJudge = (clue: FormClue, length: number): Judge | undefined =>

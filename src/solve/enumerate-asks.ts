@@ -200,14 +200,15 @@ function alone(g: Obj, given: string, others: readonly string[], problems: Probl
 }
 
 /** rowsOf reads a list of objects of the same two whole numbers, each from its least to its most. */
-function rowsOf(
+export function rowsOf(
   value: unknown,
   path: string,
   most: number,
   [a, b]: readonly [readonly [string, number, number], readonly [string, number, number]],
   problems: Problems,
+  least = 2,
 ): [number, number][] {
-  return list(value, path, problems, 2, most).map((row, i) => {
+  return list(value, path, problems, least, most).map((row, i) => {
     const at = `${path}[${i}]`;
     if (!isObj(row)) {
       problems.push(`${at}: must be an object, as {"${a[0]}": 6, "${b[0]}": 2}`);

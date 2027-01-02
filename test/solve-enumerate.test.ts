@@ -399,7 +399,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
     "scene.kind: how-many-pairs reads a scene of groups",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many" }), [
-    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, group-from-pairs, which-is-missing, how-many-orders, how-many-chosen, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, which-keeps, which-digit, last-digit, times-written, ways-to-pay, written-to, factors-of, largest-shared, first-shared, least-largest, most-smallest, most-largest, least-smallest, most-count, fewest-count, largest-product, smallest-sum, best-of-cards, rest-of",
+    "question.ask: must be one of how-many-pairs, how-many-routes, how-many-pairs-within, group-from-pairs, which-is-missing, how-many-orders, how-many-chosen, how-many-picks, how-many-numbers, largest-number, smallest-number, only-number, any-number, which-keeps, which-digit, last-digit, times-written, ways-to-pay, written-to, factors-of, largest-shared, first-shared, least-largest, most-smallest, most-largest, least-smallest, most-count, fewest-count, largest-product, smallest-sum, best-of-cards, rest-of, number-at, sum-of-numbers, same-rest, divisor-count",
   ]);
   assert.deepEqual(refused(snacks, { ask: "how-many-pairs" }, 3), ["givens: must be an object"]);
   assert.deepEqual(enumerateSolver.facts(snacks as never).length, 6);
@@ -408,7 +408,7 @@ test("a question of no scene, or of the wrong scene, is refused, and the facts a
   assert.deepEqual(facts.slice(0, 3), ["places[0].id", "places[0].look", "places[0].label"]);
   assert.equal(facts.length, 4 * 3 + 5);
   assert.ok(facts.every((f) => !f.endsWith(".at")));
-  assert.equal(enumerateSolver.questions.length, 31);
+  assert.equal(enumerateSolver.questions.length, 36);
 });
 
 test("a fence hides its things, so it is no group of choices", () => {
@@ -543,13 +543,13 @@ test("how-many-picks and how-many-numbers refuse what they cannot count", () => 
     refused(
       undefined,
       { ask: "how-many-numbers" },
-      { digits: [4, 4], keep: [{ color: "red" }, { odd: 1 }, {}] },
+      { digits: [4, 4], keep: [{ color: "red" }, { odd: 1 }, {}, { square: true }] },
     ),
     [
-      "givens.keep: must hold at most 2",
+      "givens.keep: must hold at most 3",
       "givens.keep[0]: a number is kept by a test of a number",
-      'givens.keep[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}',
-      'givens.keep[2]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}',
+      'givens.keep[1]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}, {"cube"}, {"two-squares"}, {"with-next"}, {"moved"}, {"written"}, {"row"}',
+      'givens.keep[2]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}, {"cube"}, {"two-squares"}, {"with-next"}, {"moved"}, {"written"}, {"row"}',
       "givens.digits[1]: the digit 4 stands twice",
     ],
   );
@@ -852,7 +852,7 @@ test("a clue that says nothing, says it twice or names no place of the number is
       "givens.keep[2].more: must be from 0 to 9",
       "givens.keep[2].of: is the same as place",
       "givens.keep[3].of: not a member of a clue is",
-      "givens.keep[4]: a clue of a place holds one of is, times and more",
+      "givens.keep[4]: a clue of a place holds one of is, times, more and above",
     ],
   );
   assert.deepEqual(
@@ -867,7 +867,7 @@ test("a clue that says nothing, says it twice or names no place of the number is
       "givens.keep[0].digit-sum: must be from 0 to 54",
       "givens.keep[1].different: must be true",
       "givens.keep[2]: a number is kept by a test of a number",
-      'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}',
+      'givens.keep[3]: must be a test, one of {"color"}, {"shape"}, {"more-than"}, {"less-than"}, {"ends-in"}, {"has-digit"}, {"parity"}, {"leaves"}, {"digit-sum"}, {"different"}, {"place"}, {"goes-into"}, {"turned"}, {"digit-product"}, {"times-digit-sum"}, {"struck"}, {"tried"}, {"neighbours"}, {"prime"}, {"divisors"}, {"shares-with"}, {"square"}, {"shares"}, {"cube"}, {"two-squares"}, {"with-next"}, {"moved"}, {"written"}, {"row"}',
       "givens.keep[4].place: must be one of ones, tens, hundreds, thousands, ten-thousands, hundred-thousands",
     ],
   );
@@ -1291,8 +1291,8 @@ test("how-many-numbers keeps clues of digits, of cards or of every number of so 
     "givens.repeat: with no cards and no givens.digits a digit stands as often as it likes; leave it out",
     "givens.keep[0]: every three-digit number keeps it, so it tells nothing",
   ]);
-  assert.deepEqual(no({ places: 3, keep: [2, 3, 5].map((by) => shared(by)) }), [
-    "givens.keep: must hold at most 2",
+  assert.deepEqual(no({ places: 3, keep: [2, 3, 5, 7].map((by) => shared(by)) }), [
+    "givens.keep: must hold at most 3",
   ]);
 });
 
