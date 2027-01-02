@@ -10,7 +10,7 @@ import { type ColorName, colors, ink, textOn } from "../style.ts";
 import { n, type P } from "../svg.ts";
 import { roomyWidth } from "../things.ts";
 import { article, capital, listOf } from "../words.ts";
-import { mul, type Rat, rat, toNumber } from "./exact.ts";
+import { type Rat, rat, toNumber } from "./exact.ts";
 import {
   around,
   type Box,
@@ -20,6 +20,7 @@ import {
   gap,
   inside,
   labelSize,
+  meet,
 } from "./plane-parts.ts";
 import {
   apexOf,
@@ -28,17 +29,33 @@ import {
   figureProblems,
   floatOf,
   fNumber,
+  length2,
   numOf,
   onPage,
   type Piece,
+  type PointDef,
   pointName,
   polyline,
   type RegionDef,
   type ShadeScene,
   type Step,
-  sayNumber,
   segmentsOf,
 } from "./shade-parts.ts";
+import {
+  apexTold,
+  asksLength,
+  bare,
+  nearerTo,
+  placesOf,
+  saidPoints,
+  sayingOf,
+  sayPlaces,
+  sayPlacesRu,
+  shownLetters,
+  throughOf,
+  toldPart,
+  usesCentre,
+} from "./shade-places.ts";
 
 /**
  * Shade: a figure drawn to scale — a square, a rectangle, a triangle, an
@@ -59,7 +76,8 @@ import {
  * of 3 or 2 kept too, and holds every label to it. Where its arcs turn by no
  * whole steps of 30° or 45°, and do not add up to some, its area is no amount
  * to write, so its label is "?", a name or none. Lengths may be marked along lines: a number, the
- * length written out, "?", or ticks that show equal lengths.
+ * length written out, "?", or ticks that show equal lengths. The words tell no number the picture
+ * does not show where a length may be asked: they say then in what order the points stand.
  */
 export const members = [
   "kind",
@@ -105,26 +123,8 @@ export function unitIn(unit: string | undefined, tongue: Tongue): string | undef
   return measured !== unit ? measured : tongue.own(unit);
 }
 
-/** centred is whether the words say where O is: a circle's do so themselves, and a polygon's O is a point like any other. */
-const centred = (fig: Figure) => fig.shape !== "circle" && fig.shape !== "polygon";
-
-/** usesCentre is whether the scene names the figure's centre O anywhere but in its letters. */
-function usesCentre(s: ShadeScene, fig: Figure): boolean {
-  return (
-    fig.shape !== "polygon" &&
-    fig.points.has("O") &&
-    JSON.stringify({ ...s, letters: undefined }).includes('"O"')
-  );
-}
-
-/** shownLetters lists the names the picture writes beside their points. */
-export function shownLetters(s: ShadeScene, fig: Figure): string[] {
-  if (Array.isArray(s.letters)) return s.letters;
-  if (s.letters !== true) return [];
-  const named = [...fig.corners, ...(s.points ?? []).map((p) => p.name)];
-  if (usesCentre(s, fig)) named.push("O");
-  return named;
-}
+/** centred is whether the words say that O is the centre: a circle's do so themselves, and the O of a sheet or a polygon is a point like any other. */
+const centred = (fig: Figure) => fig.shape !== "circle" && fig.shape !== "polygon" && !fig.sheet;
 
 // --- the layout -------------------------------------------------------------------------------
 
@@ -140,6 +140,8 @@ export type ShadeLayout = {
   letters: (Placed & { point: P })[];
   /** clear is how far the label of a length that stands nearest to a line, a label or an edge keeps from it. */
   clear: number;
+  /** settled is how many lengths stand in a place that is not the best: inside the side they mark, or with no unit. */
+  settled: number;
 };
 
 /** clearOf is how far a box keeps from every line, from boxes placed, and inside the picture. */
@@ -235,42 +237,83 @@ export function layout(
     return [{ at: placed.at, text: name, point }];
   });
   let clearest = Number.POSITIVE_INFINITY;
+  let settled = 0;
+  const filled = (fig.sheet ? fig.regions.map((r) => r.outer) : [fig.frame]).map((b) =>
+    polyline(d, b).map((p) => px(p)),
+  );
+  const open = (p: P) => !filled.some((shape) => inside(p, shape));
   const lengths = (s.lengths ?? []).map((l, k): Placed | undefined => {
     if (l.label === undefined) return undefined;
-    const shown = words(l.label, unitIn(s.unit, tongue), tongue.lang);
-    const size = labelSize(shown, labelFont);
-    if (tongue.phone && shown !== "?") size.w = roomyWidth(shown) * labelFont + 2;
     const a = px(floatOf(d, fig.lengths[k]!.from));
     const b = px(floatOf(d, fig.lengths[k]!.to));
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     let normal = Math.atan2(b.x - a.x, -(b.y - a.y));
     const out = { x: mid.x - middle.x, y: mid.y - middle.y };
-    if (Math.cos(normal) * out.x + Math.sin(normal) * out.y < 0) normal += Math.PI;
-    const placed = around(mid, size.w, size.h, normal, (box) =>
-      clearOf(box, segments, boxes, width, height),
-    );
-    if (placed.clear < 1) {
-      problems.push(`lengths[${k}].label: finds no room beside its line`);
-      return undefined;
+    const beside = (way: number, by: number): P => ({
+      x: mid.x + Math.cos(way) * by,
+      y: mid.y + Math.sin(way) * by,
+    });
+    // A side with the ground beyond it has its length there: inside, it reads as another line's.
+    const [there, back] = [open(beside(normal, 4)), open(beside(normal + Math.PI, 4))];
+    const edge = there !== back;
+    if (edge ? back : Math.cos(normal) * out.x + Math.sin(normal) * out.y < 0) normal += Math.PI;
+    const clear = (box: Box) => clearOf(box, segments, boxes, width, height);
+    const start = beside(normal, 4);
+    // Outside, with no other line between the label and its side.
+    const outside = (box: Box) => {
+      const at = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 };
+      const cut = segments.some(([p, q]) => meet(start, at, p, q, 0).how !== "apart");
+      return open(at) && !cut ? clear(box) : -1;
+    };
+    const sizeOf = (shown: string) => {
+      const size = labelSize(shown, labelFont);
+      if (tongue.phone && shown !== "?") size.w = roomyWidth(shown) * labelFont + 2;
+      return size;
+    };
+    const full = words(l.label, unitIn(s.unit, tongue), tongue.lang);
+    // Where the number fits and its unit does not, the number stands alone: the words say the unit.
+    for (const shown of new Set([full, words(l.label, undefined, tongue.lang)])) {
+      const size = sizeOf(shown);
+      for (const room of edge ? [outside, clear] : [clear]) {
+        const best = shown === full && (!edge || room === outside);
+        const placed = around(mid, size.w, size.h, normal, room);
+        if (placed.clear < 1) continue;
+        clearest = Math.min(clearest, placed.clear);
+        if (!best) settled++;
+        boxes.push(boxAt(placed.at, size.w, size.h));
+        return { at: placed.at, text: shown };
+      }
     }
-    clearest = Math.min(clearest, placed.clear);
-    boxes.push(boxAt(placed.at, size.w, size.h));
-    return { at: placed.at, text: shown };
+    problems.push(`lengths[${k}].label: finds no room beside its line`);
+    return undefined;
   });
-  return { width, height, px, scale, segments, regions, lengths, letters, clear: clearest };
+  return {
+    width,
+    height,
+    px,
+    scale,
+    segments,
+    regions,
+    lengths,
+    letters,
+    clear: clearest,
+    settled,
+  };
 }
 
 /**
- * laidOut lays out a scene in a tongue with the least pad that gives every label its room: the check
- * measured the English, and "60 см" is wider than "60 cm". A label that finds none is refused, never
- * left out.
+ * laidOut lays out a scene in a tongue with the least pad that gives every label its room, and the
+ * most of them their best place: the check measured the English, and "60 см" is wider than "60 cm". A
+ * label that finds none is refused, never left out.
  */
 function laidOut(s: ShadeScene, fig: Figure, tongue: Tongue): ShadeLayout {
   const lays = (fig.sheet ? sheetPads : pads).map((pad) => {
     const problems: Problems = [];
     return { problems, ...layout(s, fig, problems, tongue, pad) };
   });
-  const whole = lays.filter((l) => l.problems.length === 0);
+  const drawn = lays.filter((l) => l.problems.length === 0);
+  const least = Math.min(...drawn.map((l) => l.settled));
+  const whole = drawn.filter((l) => l.settled === least);
   const found = (tongue.phone && whole.find((l) => l.clear >= roomyClear)) || whole[0];
   if (!found)
     throw new SceneError(lays[0]!.problems.map((p) => `${p}, with its labels in ${tongue.lang}`));
@@ -314,27 +357,37 @@ function check(scene: Obj, problems: Problems): void {
 
 // --- the drawing ------------------------------------------------------------------------------
 
-/** pathOf writes a boundary as SVG path data, on the page. */
+/** hundredth writes a coordinate of a boundary with arcs: to a hundredth of a pixel, no "-0". */
+const hundredth = (value: number) => String(Math.round(value * 100) / 100 + 0);
+
+/**
+ * pathOf writes a boundary as SVG path data, on the page. An arc is drawn from its two ends and its
+ * radius, and a half turn told so is bent by far more than its numbers are rounded: a radius half a
+ * tenth too long shifts the middle of a large one by several pixels. So an arc goes in turns of 90° at
+ * most, its numbers to a hundredth, which keep every point of it within a tenth of a pixel.
+ */
 function pathOf(fig: Figure, pieces: readonly Piece[], px: (p: P) => P, scale: number): string {
   const at = (p: Piece["from"]) => px(floatOf(fig.d, p));
+  const write = pieces.some((piece) => piece.arc) ? hundredth : n;
   const start = at(pieces[0]!.from);
-  let out = `M${n(start.x)} ${n(start.y)}`;
+  let out = `M${write(start.x)} ${write(start.y)}`;
   for (const piece of pieces) {
     const to = at(piece.to);
     if (!piece.arc) {
-      out += `L${n(to.x)} ${n(to.y)}`;
+      out += `L${write(to.x)} ${write(to.y)}`;
       continue;
     }
+    const { degrees } = piece.arc;
     const r = Math.sqrt(fNumber(fig.d, piece.arc.r2)) * scale;
-    const sweep = piece.arc.degrees > 0 ? 1 : 0;
-    if (Math.abs(piece.arc.degrees) === 360) {
-      const o = at(piece.arc.o);
-      const far = { x: 2 * o.x - to.x, y: 2 * o.y - to.y };
-      out += `A${n(r)} ${n(r)} 0 0 ${sweep} ${n(far.x)} ${n(far.y)}A${n(r)} ${n(r)} 0 0 ${sweep} ${n(to.x)} ${n(to.y)}`;
-      continue;
+    const o = at(piece.arc.o);
+    const from = at(piece.from);
+    const first = Math.atan2(from.y - o.y, from.x - o.x);
+    const turns = Math.ceil(Math.abs(degrees) / 90 - 1e-9);
+    for (let k = 1; k <= turns; k++) {
+      const a = first + (((degrees * Math.PI) / 180) * k) / turns;
+      const end = k === turns ? to : { x: o.x + r * Math.cos(a), y: o.y + r * Math.sin(a) };
+      out += `A${write(r)} ${write(r)} 0 0 ${degrees > 0 ? 1 : 0} ${write(end.x)} ${write(end.y)}`;
     }
-    const large = Math.abs(piece.arc.degrees) > 180 ? 1 : 0;
-    out += `A${n(r)} ${n(r)} 0 ${large} ${sweep} ${n(to.x)} ${n(to.y)}`;
   }
   const closed = pieces.length > 1 || Math.abs(pieces[0]!.arc?.degrees ?? 0) === 360;
   return closed ? `${out}Z` : out;
@@ -458,22 +511,6 @@ const sayPair = (a: string, b: string) => `${a}${b}`;
 /** The numbers of straight sides a polygon has, in words. */
 const sidesSaid = ["three", "four", "five", "six", "seven", "eight"];
 
-/** placesOf are the corners of a polygon, as its words tell them: how far across and down each stands. */
-const placesOf = (s: ShadeScene, fig: Figure, lang: Lang) =>
-  (s.frame as { polygon: (number | string)[][] }).polygon.map((place, i) => ({
-    name: fig.corners[i]!,
-    x: numbersIn(String(place[0]), lang),
-    y: numbersIn(String(place[1]), lang),
-  }));
-
-/** middleOf is how far across and down the centre of a sheet stands. */
-function middleOf(s: ShadeScene, lang: Lang): [string, string] {
-  const frame = s.frame as Obj;
-  const sides = frame.square === undefined ? (frame.rectangle as unknown[]) : [frame.square];
-  const half = (v: unknown) => numbersIn(sayNumber(mul(numOf(v, "frame", []), rat(1, 2))), lang);
-  return [half(sides[0]), half(sides.at(-1))];
-}
-
 function sayFrame(s: ShadeScene, fig: Figure): string {
   const shape = fig.shape;
   const corners = fig.corners.join("");
@@ -482,14 +519,8 @@ function sayFrame(s: ShadeScene, fig: Figure): string {
   const where3 = "A at the top, B at the bottom right and C at the bottom left";
   const frame = s.frame as Obj;
   if (fig.sheet) return "A drawing on a sheet of paper.";
-  if (shape === "polygon") {
-    const places = placesOf(s, fig, "en").map((c, i) =>
-      i === 0
-        ? `${c.name} stands ${c.x} across and ${c.y} down`
-        : `${c.name} ${c.x} across and ${c.y} down`,
-    );
-    return `A shape with ${sidesSaid[fig.corners.length - 3]} straight sides, ${corners}. From the top left corner of the smallest upright rectangle round it, ${listOf(places)}.`;
-  }
+  if (shape === "polygon")
+    return `A shape with ${sidesSaid[fig.corners.length - 3]} straight sides, ${corners}.`;
   if (shape === "square") return `A square ${corners}: ${where4}.`;
   if (shape === "rectangle") {
     const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
@@ -513,7 +544,9 @@ function sayFrame(s: ShadeScene, fig: Figure): string {
           ? ", with a right angle at B"
           : apex.n * 2n === apex.d
             ? ", its top straight above the middle of CB"
-            : `, its top above the point ${sayFraction(apex)} of the way from C to B`;
+            : !apexTold(s, fig)
+              ? `, its top above CB, ${nearer(apex, "C", "B")}`
+              : `, its top above the point ${sayFraction(apex)} of the way from C to B`;
     return `A triangle ${corners}${top}: ${where3}.`;
   }
   if (shape === "equilateral") return `An equilateral triangle ${corners}: ${where3}.`;
@@ -522,26 +555,49 @@ function sayFrame(s: ShadeScene, fig: Figure): string {
   return "A circle, its centre O.";
 }
 
-function sayPoint(s: ShadeScene, fig: Figure, k: number): string {
-  const p = s.points![k]!;
+/** nearer says which end of the way from a to b a fraction of it that is not told stands nearer to. */
+function nearer(t: Rat, a: string, b: string): string {
+  const end = nearerTo(t, a, b);
+  return end === undefined ? "about halfway" : `nearer to ${end}`;
+}
+
+/** sayPoint says a point by its own definition, one among the points the words name. */
+function sayPoint(s: ShadeScene, fig: Figure, p: PointDef): string {
   if (p.on) {
     const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
+    if (p.at !== undefined && !toldPart(s, fig, t, p.on, p.name))
+      return `${p.name} lies on ${sayPair(...p.on)}, ${nearer(t, ...p.on)}.`;
     if (t.n * 2n === t.d) return `${p.name} is the midpoint of ${sayPair(p.on[0], p.on[1])}.`;
     return `${p.name} is ${sayFraction(t)} of the way from ${p.on[0]} to ${p.on[1]}.`;
   }
   if (p.meet)
     return `${p.name} is where the lines ${sayPair(...p.meet[0])} and ${sayPair(...p.meet[1])} cross.`;
-  if (p.xy) {
-    const [x, y] = p.xy.map((v) => String(v));
-    const corner = fig.sheet
-      ? "the top left corner of the sheet"
-      : fig.shape === "polygon"
-        ? "the top left corner of that rectangle"
-        : "the top left corner of the frame";
-    return `${p.name} stands ${x} across and ${y} down from ${corner}.`;
-  }
-  const circle = p.through ? `through ${p.through}` : `of radius ${p.radius}`;
-  return `${p.name} lies on the circle centred at ${p.around} ${circle}, ${p.angle}° anticlockwise from the right of ${p.around}.`;
+  if (p.xy)
+    return `${p.name} stands ${p.xy[0]} across and ${p.xy[1]} down from the top left corner of the frame.`;
+  const through = p.through ?? roundOf(s, fig, p);
+  const circle =
+    through === undefined
+      ? `a circle centred at ${p.around}`
+      : `the circle centred at ${p.around} through ${through}`;
+  return `${p.name} lies on ${circle}, ${p.angle}° anticlockwise from the right of ${p.around}.`;
+}
+
+/** roundOf is a point told before that the circle a point stands on passes through. */
+function roundOf(s: ShadeScene, fig: Figure, p: PointDef): string | undefined {
+  const o = fig.points.get(p.around!)!;
+  return throughOf(s, fig, o, length2(fig.d, o, fig.points.get(p.name)!), p.name);
+}
+
+/** ownPoints are the points the words say by their own definitions. */
+function ownPoints(s: ShadeScene, fig: Figure): PointDef[] {
+  const said = new Set(saidPoints(s, fig));
+  return (s.points ?? []).filter((p) => said.has(p.name) && sayingOf(s, fig, p, said) === "own");
+}
+
+/** circleThrough is the point a circle whose radius is not told is said to pass through, if the words name one. */
+function circleThrough(s: ShadeScene, fig: Figure, k: number): string | undefined {
+  const { o, r2 } = fig.curves[k]!.pieces[0]!.arc!;
+  return throughOf(s, fig, o, r2);
 }
 
 /** sayBoundary says a boundary: its corners when it is straight, else the way round it, step by step. */
@@ -578,30 +634,31 @@ function describe(scene: Obj, tongue: Tongue = english): string {
   const out = [`${sayFrame(s, fig)} The figure is drawn to scale.`];
   const letters = shownLetters(s, fig);
   // The words name O even where the picture writes no letters, so they say where O is.
-  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig)))
-    out.push(
-      fig.sheet
-        ? `O is the centre of the sheet, ${middleOf(s, "en").join(" across and ")} down from its top left corner.`
-        : "O is its centre.",
-    );
-  (s.points ?? []).forEach((_, k) => {
-    out.push(sayPoint(s, fig, k));
-  });
+  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig))) out.push("O is its centre.");
+  for (const p of ownPoints(s, fig)) out.push(sayPoint(s, fig, p));
+  const places = placesOf(s, fig);
+  if (places) out.push(...sayPlaces(places));
   if (letters.length === 0) out.push("The picture writes no letters; they name the points here.");
-  for (const c of s.curves ?? []) {
+  const unlettered = bare(s, fig);
+  if (unlettered.length > 0)
+    out.push(
+      `${listOf(unlettered)} ${unlettered.length === 1 ? "has no letter" : "have no letters"} in the picture.`,
+    );
+  (s.curves ?? []).forEach((c, k) => {
     const dashed = c.dashed ? "dashed " : "";
     if (c.line)
       out.push(capital(`${article(`${dashed}line`)} joins ${c.line[0]} and ${c.line[1]}.`));
     else if (c.polygon)
       out.push(capital(`${dashed}lines join ${listOf(c.polygon)}, and back to ${c.polygon[0]}.`));
-    else if (c.circle)
-      out.push(
-        capital(
-          `${article(`${dashed}circle`)} centred at ${c.circle} ${c.through ? `passes through ${c.through}` : `has radius ${words(c.radius!, s.unit)}`}.`,
-        ),
-      );
-    else {
-      const k = (s.curves ?? []).indexOf(c);
+    else if (c.circle) {
+      const through = c.through ?? (asksLength(s) ? circleThrough(s, fig, k) : undefined);
+      const how = through
+        ? `passes through ${through}`
+        : asksLength(s)
+          ? "is drawn"
+          : `has radius ${words(c.radius!, s.unit)}`;
+      out.push(capital(`${article(`${dashed}circle`)} centred at ${c.circle} ${how}.`));
+    } else {
       const arc = fig.curves[k]!.pieces[0]!.arc!;
       const way = arc.degrees > 0 ? "clockwise" : "anticlockwise";
       out.push(
@@ -610,7 +667,7 @@ function describe(scene: Obj, tongue: Tongue = english): string {
         ),
       );
     }
-  }
+  });
   s.regions.forEach((r, k) => {
     const color = colors[colorOf(r)].word;
     const region = fig.regions[k]!;
@@ -702,14 +759,8 @@ function sayFrameRu(s: ShadeScene, fig: Figure): string {
   const where3 = "A вверху, B внизу справа и C внизу слева";
   const frame = s.frame as Obj;
   if (fig.sheet) return "Рисунок на листе бумаги.";
-  if (shape === "polygon") {
-    const places = placesOf(s, fig, "ru").map((c, i) =>
-      i === 0
-        ? `${c.name} — на ${c.x} вправо и на ${c.y} вниз`
-        : `${c.name} — на ${c.x} и на ${c.y}`,
-    );
-    return `Фигура с ${sidesRu[fig.corners.length - 3]} прямыми сторонами и вершинами ${listRu(fig.corners)}. Если заключить её в прямоугольник, от его верхнего левого угла вершины отстоят так: ${places.join("; ")}.`;
-  }
+  if (shape === "polygon")
+    return `Фигура с ${sidesRu[fig.corners.length - 3]} прямыми сторонами и вершинами ${listRu(fig.corners)}.`;
   if (shape === "square") return `Квадрат: ${where4}.`;
   if (shape === "rectangle") {
     const [w, h] = (frame.rectangle as unknown[]).map((v) => toNumber(numOf(v, "", []))) as [
@@ -729,7 +780,9 @@ function sayFrameRu(s: ShadeScene, fig: Figure): string {
           ? " с прямым углом при вершине B"
           : apex.n * 2n === apex.d
             ? `, вершина A точно над серединой ${segmentRu("C", "B")}`
-            : `, вершина A над точкой ${segmentRu("C", "B")}, и от C до этой точки — ${sayFractionRu(apex)} отрезка`;
+            : !apexTold(s, fig)
+              ? `, вершина A над отрезком от C до B, ${nearerRu(apex, "C", "B")}`
+              : `, вершина A над точкой ${segmentRu("C", "B")}, и от C до этой точки — ${sayFractionRu(apex)} отрезка`;
     return `Треугольник${top}: ${where3}.`;
   }
   if (shape === "equilateral") return `Равносторонний треугольник: ${where3}.`;
@@ -738,11 +791,17 @@ function sayFrameRu(s: ShadeScene, fig: Figure): string {
   return "Круг с центром O.";
 }
 
-function sayPointRu(s: ShadeScene, fig: Figure, k: number): string {
-  const p = s.points![k]!;
+function nearerRu(t: Rat, a: string, b: string): string {
+  const end = nearerTo(t, a, b);
+  return end === undefined ? "примерно посередине" : `ближе к ${end}`;
+}
+
+function sayPointRu(s: ShadeScene, fig: Figure, p: PointDef): string {
   if (p.on) {
     const t = p.at === undefined ? rat(1, 2) : numOf(p.at, "", []);
     const [a, b] = p.on;
+    if (p.at !== undefined && !toldPart(s, fig, t, p.on, p.name))
+      return `${p.name} лежит на отрезке от ${a} до ${b}, ${nearerRu(t, a, b)}.`;
     if (t.n * 2n === t.d) return `${p.name} — середина ${segmentRu(a, b)}.`;
     return `${p.name} лежит на отрезке от ${a} до ${b}, и от ${a} до ${p.name} — ${sayFractionRu(t)} отрезка.`;
   }
@@ -750,12 +809,10 @@ function sayPointRu(s: ShadeScene, fig: Figure, k: number): string {
     return `${p.name} — точка, где пересекаются прямая через ${listRu(p.meet[0])} и прямая через ${listRu(p.meet[1])}.`;
   if (p.xy) {
     const [x, y] = p.xy.map((v) => numbersIn(String(v), "ru"));
-    const corner = fig.sheet ? "листа" : fig.shape === "polygon" ? "этого прямоугольника" : "рамки";
-    return `Точка ${p.name} отстоит от верхнего левого угла ${corner} на ${x} вправо и на ${y} вниз.`;
+    return `Точка ${p.name} отстоит от верхнего левого угла рамки на ${x} вправо и на ${y} вниз.`;
   }
-  const circle = p.through
-    ? `, проходящей через ${p.through}`
-    : ` радиусом ${words(p.radius!, undefined, "ru")}`;
+  const through = p.through ?? roundOf(s, fig, p);
+  const circle = through === undefined ? "" : `, проходящей через ${through}`;
   return `${p.name} лежит на окружности с центром ${p.around}${circle}, на ${numbersIn(p.angle!, "ru")}° против часовой стрелки от луча, идущего из ${p.around} вправо.`;
 }
 
@@ -790,16 +847,18 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
   const unit = unitIn(s.unit, tongue);
   const out = [`${sayFrameRu(s, fig)} Фигура нарисована в масштабе.`];
   const letters = shownLetters(s, fig);
-  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig)))
-    out.push(
-      fig.sheet
-        ? `O — центр листа: на ${middleOf(s, "ru").join(" вправо и на ")} вниз от его верхнего левого угла.`
-        : "O — её центр.",
-    );
-  (s.points ?? []).forEach((_, k) => {
-    out.push(sayPointRu(s, fig, k));
-  });
+  if (centred(fig) && (letters.includes("O") || usesCentre(s, fig))) out.push("O — её центр.");
+  for (const p of ownPoints(s, fig)) out.push(sayPointRu(s, fig, p));
+  const places = placesOf(s, fig);
+  if (places) out.push(...sayPlacesRu(places));
   if (letters.length === 0) out.push("Буквы на картинке не написаны, здесь ими названы точки.");
+  const unlettered = bare(s, fig);
+  if (unlettered.length > 0)
+    out.push(
+      unlettered.length === 1
+        ? `У точки ${unlettered[0]} на картинке буквы нет.`
+        : `У точек ${listRu(unlettered)} на картинке букв нет.`,
+    );
   (s.curves ?? []).forEach((c, k) => {
     if (c.line)
       out.push(`${c.dashed ? "Пунктирная линия" : "Линия"} соединяет ${c.line[0]} и ${c.line[1]}.`);
@@ -807,11 +866,18 @@ function describeRu(s: ShadeScene, fig: Figure, tongue: Tongue): string {
       out.push(
         `${c.dashed ? "Пунктирные линии" : "Линии"} соединяют ${listRu(c.polygon)} и возвращаются к ${c.polygon[0]}.`,
       );
-    else if (c.circle)
+    else if (c.circle) {
+      const through = c.through ?? (asksLength(s) ? circleThrough(s, fig, k) : undefined);
+      const circle = `${c.dashed ? "пунктирная окружность" : "окружность"} с центром ${c.circle}`;
+      const how = through
+        ? `проходит через ${through}`
+        : `имеет радиус ${words(c.radius!, unit, "ru")}`;
       out.push(
-        `${c.dashed ? "Пунктирная окружность" : "Окружность"} с центром ${c.circle} ${c.through ? `проходит через ${c.through}` : `имеет радиус ${words(c.radius!, unit, "ru")}`}.`,
+        through === undefined && asksLength(s)
+          ? `Нарисована ${circle}.`
+          : `${capital(circle)} ${how}.`,
       );
-    else {
+    } else {
       const { degrees, loose } = fig.curves[k]!.pieces[0]!.arc!;
       const arc = loose ? "дуга" : arcWordsRu(degrees);
       out.push(

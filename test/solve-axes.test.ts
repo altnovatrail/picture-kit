@@ -836,13 +836,76 @@ test("the gate holds a task's options to the answer, and refuses a point written
   for (const turned of turns(task)) assert.deepEqual(checkTask(turned), []);
   const hyphen = { ...task, options: options.with(1, { text: "(-2; 3)" }) };
   assert.deepEqual(checkTask(hyphen), ["options[1].text: a point is written (−2, 3)"]);
-  // A point the question does not need distracts.
-  const more = { ...(task.scene as { points: object[] }) };
-  more.points = [...more.points, { at: [0, 6], label: "C" }];
+  // A point the question does not name may stand in the picture, but not where the answer is.
+  const drawn = task.scene as { points: object[] };
+  const more = (at: P) => ({ ...drawn, points: [...drawn.points, { at, label: "C" }] });
+  assert.deepEqual(checkTask({ ...task, scene: more([0, 6]) }), []);
   assert.match(
-    checkTask({ ...task, scene: more })[0]!,
+    checkTask({ ...task, scene: more([-2, 3]) })[0]!,
     /^scene: points\[2\] is a fact the solver did/,
   );
+});
+
+test("halfway reads what else the figure draws, unless it shows the answer", () => {
+  // A fence of six posts that half a turn lays on itself: A, C and D stand, and the piece from C to D.
+  const fence = (points: Record<string, P>, lines: P[][] = []) => ({
+    kind: "axes",
+    across: { from: -7, to: 8, step: 1 },
+    up: { from: -7, to: 7, step: 1 },
+    points: Object.entries(points).map(([label, at]) => ({ at, label })),
+    ...(lines.length > 0 ? { lines: lines.map((p) => ({ points: p })) } : {}),
+  });
+  const posts: Record<string, P> = { A: [-4, 1], C: [4, 3], D: [6, -3] };
+  const image = { ask: "halfway", want: "image", of: "C" };
+  const pairs = { pairs: [["A", "D"]] };
+  const all = ["points[0]", "points[1]", "points[2]"];
+  const reads = (scene: unknown, question: object = image, givens: object = pairs) =>
+    [...proofOf(question, givens, scene).reads].sort();
+  assert.deepEqual(reads(fence(posts, [[posts.C!, posts.D!]])), ["lines[0]", ...all]);
+  assert.deepEqual(reads(fence({ ...posts, B: [0, 4] })), [...all, "points[3]"]);
+  // The place of F is the answer, and so is a line that leads there.
+  assert.deepEqual(reads(fence({ ...posts, F: [-2, -5] }, [[posts.C!, [-2, -5]]])), all);
+  // Two lines that cross at the centre show it, where it is asked; one does not, nor do they where F is.
+  const square: Record<string, P> = { ...posts, F: [-2, -5] };
+  const centre = { ask: "halfway", want: "centre" };
+  const both = {
+    pairs: [
+      ["A", "D"],
+      ["C", "F"],
+    ],
+  };
+  const ways: P[][] = [
+    [posts.A!, posts.D!],
+    [posts.C!, [-2, -5]],
+  ];
+  assert.deepEqual(reads(fence(square, ways), centre, both), [...all, "points[3]"]);
+  assert.deepEqual(reads(fence(square, ways.slice(0, 1)), centre, both), [
+    "lines[0]",
+    ...all,
+    "points[3]",
+  ]);
+  assert.deepEqual(
+    reads(
+      fence({ ...posts, B: [0, 4] }, [
+        ways[0]!,
+        [
+          [4, 3],
+          [0, 4],
+        ],
+      ]),
+    ),
+    ["lines[0]", "lines[1]", ...all, "points[3]"],
+  );
+  // The unknown number of a pair would be seen in a point at its place.
+  const unknown = {
+    pairs: [
+      ["A", "D"],
+      ["C", [-2, "y"]],
+    ],
+  };
+  const y = { ask: "halfway", want: "y" };
+  assert.deepEqual(reads(fence({ ...posts, F: [-2, -5] }), y, unknown), all);
+  assert.deepEqual(reads(fence({ ...posts, E: [2, -6] }), y, unknown), [...all, "points[3]"]);
 });
 
 test("halfway refuses a pair told twice, one that comes out one point, and a point a pair carries", () => {

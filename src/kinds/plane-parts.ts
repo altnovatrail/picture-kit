@@ -117,9 +117,13 @@ export const edgesOf = (polygon: readonly P[]): [P, P][] =>
 
 /**
  * crossing finds two sides of a polygon that cross or touch, other than
- * neighbours at their common corner, as [i, j]; undefined when it is simple.
+ * neighbours at their common corner and two sides that may, as [i, j]; undefined when it is simple.
  */
-export function crossing(polygon: readonly P[], near: number): [number, number] | undefined {
+export function crossing(
+  polygon: readonly P[],
+  near: number,
+  may: (i: number, j: number) => boolean = () => false,
+): [number, number] | undefined {
   const edges = edgesOf(polygon);
   const k = edges.length;
   for (let i = 0; i < k; i++)
@@ -129,7 +133,7 @@ export function crossing(polygon: readonly P[], near: number): [number, number] 
       const m = meet(a, b, c, d, near);
       if (m.how === "apart") continue;
       const neighbours = j === i + 1 || (i === 0 && j === k - 1);
-      if (neighbours && m.how === "point") continue;
+      if ((neighbours && m.how === "point") || may(i, j)) continue;
       return [i, j];
     }
   return undefined;

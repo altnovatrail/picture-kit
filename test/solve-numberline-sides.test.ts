@@ -64,6 +64,12 @@ test("either-side reads the points of a line, and those alone that the facts nam
   const more = line(["P", -4], ["Z", 0]);
   const read = ask(more, place("B"), { facts: chain, at: { Q: 6 } });
   assert.deepEqual(unread(numberlineSolver.facts(more as never), read.reads), ["points[1]"]);
+  // How far a point is from one shown of which no fact tells.
+  const far = ask(more, apart("B", "Z"), { facts: chain, at: { Q: 6 } });
+  assert.deepEqual(far.proved && far.answer, { number: 3 });
+  assert.deepEqual(unread(numberlineSolver.facts(more as never), far.reads), []);
+  assert.deepEqual(answer(scene, apart("B", "Z"), { facts: chain, at: { Z: 10 } }), { number: 13 });
+  assert.match(refused(scene, apart("B", "Z"), { facts: chain }), /no fact names Z/);
 });
 
 test("either-side agrees with trying every place", () => {

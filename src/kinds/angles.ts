@@ -38,6 +38,7 @@ import {
   degrees,
   type Figure,
   figureOf,
+  type LengthMark,
   lettered,
   lettersOf,
   lineOf,
@@ -52,6 +53,7 @@ import {
   type Box,
   boxAt,
   boxToSegment,
+  distance,
   label as drawLabel,
   gap,
   inside,
@@ -85,9 +87,10 @@ import {
  * is two lettered points on one drawn line, `label` a whole number from 1 to 1000, all with the same
  * unit — mm, cm, dm, m, km — or none with any, or "?", once at most and in place of a "?" on an
  * angle. A label stands beside its segment; a segment with points between its ends gets a line of
- * its own beside it, from end to end. The check refuses lengths that contradict one another or the
- * other marks, and draws them to scale: each within a tenth of one measure. It does not ask that they
- * settle the "?", for a statement may give the way round too.
+ * its own beside it, from end to end, and one that `equal` names with a lettered point between its
+ * ends has its ticks there, or is refused where the line has no room. The check refuses lengths that
+ * contradict one another or the other marks, and draws them to scale: each within a tenth of one
+ * measure. It does not ask that they settle the "?", for a statement may give the way round too.
  *
  * `grid`, `true`, puts the figure on squared paper, a square a unit: every point stands at whole
  * coordinates, 0 to 16 across and 0 to 12 down, counted from the left and the top edge of the paper,
@@ -461,29 +464,43 @@ function arcsOf(
   return { d, bits };
 }
 
+/** runOf lists the points of a segment from one end of it to the other, but for the corners with no name. */
+function runOf(fig: Figure, [p, q]: Ref): string[] {
+  const { points } = fig.lines[lineOf(fig, p, q)]!;
+  const [i, j] = [points.indexOf(p), points.indexOf(q)].sort((x, y) => x - y) as [number, number];
+  return points.slice(i, j + 1).filter((name) => !name.startsWith("#"));
+}
+
+/** keyOf names a segment whichever end comes first. */
+const keyOf = (r: readonly string[]) => [...r].sort((a, b) => byCodeUnit(a, b)).join("|");
+
 /**
  * markAt is where a tick or an arrow goes on a segment: in the middle of its longest stretch
  * between points, so that it keeps clear of the marks at those points, or a little to one side
- * when the segment carries both.
+ * when the segment carries both, or the stretch its length. A stretch with no length of its own is
+ * taken first.
  */
-function markAt(fig: Figure, px: Map<string, P>, [p, q]: Ref, at: number): { mid: P; d: P } {
-  const line = fig.lines[lineOf(fig, p, q)]!;
-  const [i, j] = [line.points.indexOf(p), line.points.indexOf(q)].sort((x, y) => x - y) as [
-    number,
-    number,
-  ];
-  const run = line.points.slice(i, j + 1).filter((name) => !name.startsWith("#"));
-  let best: [P, P] = [px.get(run[0]!)!, px.get(run[1]!)!];
-  for (let k = 1; k + 1 < run.length; k++) {
-    const a = px.get(run[k]!)!;
-    const b = px.get(run[k + 1]!)!;
-    if (
-      Math.hypot(b.x - a.x, b.y - a.y) >
-      Math.hypot(best[1].x - best[0].x, best[1].y - best[0].y) + 1e-6
-    )
-      best = [a, b];
-  }
-  return { mid: lerp(best[0], best[1], at), d: unitVector(line.from, line.to) };
+function markAt(
+  fig: Figure,
+  px: Map<string, P>,
+  ref: Ref,
+  at: number,
+  measured: ReadonlySet<string> = new Set(),
+): { mid: P; d: P } {
+  const line = fig.lines[lineOf(fig, ...ref)]!;
+  const run = runOf(fig, ref);
+  const stretches = run.slice(1).map((b, k) => {
+    const ends: [P, P] = [px.get(run[k]!)!, px.get(b)!];
+    return { ends, long: distance(...ends), held: measured.has(keyOf([run[k]!, b])) };
+  });
+  // A stretch too short for the mark is none, free or not.
+  const free = stretches.filter((s) => !s.held && s.long >= 40);
+  const [best] = (free.length > 0 ? free : stretches).reduce(
+    ([a], b) => (b.long > a!.long + 1e-6 ? [b] : [a!]),
+    [(free.length > 0 ? free : stretches)[0]!],
+  );
+  const where = best!.held && at === 0.5 ? 0.72 : at;
+  return { mid: lerp(...best!.ends, where), d: unitVector(line.from, line.to) };
 }
 
 /** shownLabel is the label of an angle as the picture writes it: "x-20.5°" as "x−20.5°", in Russian "x−20,5°". */
@@ -522,27 +539,33 @@ function layout(s: AnglesScene, fig: Figure, lang: Lang = "en"): Layout {
       ...out.dots.map((d) => toBox(d, box) - dotSize),
       ...taken.map((t) => gap(box, t)),
     );
-  const keyOf = (r: readonly string[]) => [...r].sort((a, b) => byCodeUnit(a, b)).join("|");
-  const ticked = new Set((s.equal ?? []).flat().map((r) => keyOf(r)));
+  // A tick between two lettered points would read as a mark of that piece alone.
+  const whole = (ref: Ref) => runOf(fig, ref).filter((name) => lettered.test(name)).length === 2;
+  const onSide = (s.equal ?? []).flat().filter((ref) => whole(ref));
+  const ticked = new Set(onSide.map((r) => keyOf(r)));
   const arrowed = new Set((s.parallel ?? []).flat().map((r) => keyOf(r)));
+  const measured = new Set((s.lengths ?? []).map((m) => keyOf(m.of)));
+  const strokesAt = ({ mid, d }: { mid: P; d: P }, g: number) =>
+    Array.from({ length: g + 1 }, (_, k): [P, P] => {
+      const t = (k - g / 2) * 5;
+      const at = { x: mid.x + d.x * t, y: mid.y + d.y * t };
+      return [
+        { x: at.x - d.y * tickHalf, y: at.y + d.x * tickHalf },
+        { x: at.x + d.y * tickHalf, y: at.y - d.x * tickHalf },
+      ];
+    });
+  const tick = (strokes: readonly [P, P][]) => {
+    out.ticks.push(...strokes);
+    bits.push(...strokes);
+  };
   (s.equal ?? []).forEach((group, g) => {
-    for (const ref of group) {
-      const { mid, d } = markAt(fig, px, ref, arrowed.has(keyOf(ref)) ? 0.65 : 0.5);
-      for (let k = 0; k <= g; k++) {
-        const t = (k - g / 2) * 5;
-        const at = { x: mid.x + d.x * t, y: mid.y + d.y * t };
-        const tick: [P, P] = [
-          { x: at.x - d.y * tickHalf, y: at.y + d.x * tickHalf },
-          { x: at.x + d.y * tickHalf, y: at.y - d.x * tickHalf },
-        ];
-        out.ticks.push(tick);
-        bits.push(tick);
-      }
-    }
+    for (const ref of group)
+      if (whole(ref))
+        tick(strokesAt(markAt(fig, px, ref, arrowed.has(keyOf(ref)) ? 0.65 : 0.5), g));
   });
   (s.parallel ?? []).forEach((group, g) => {
     for (const ref of group) {
-      const { mid, d } = markAt(fig, px, ref, ticked.has(keyOf(ref)) ? 0.35 : 0.5);
+      const { mid, d } = markAt(fig, px, ref, ticked.has(keyOf(ref)) ? 0.35 : 0.5, measured);
       for (let k = 0; k <= g; k++) {
         const t = (k - g / 2) * 7;
         const tip = { x: mid.x + d.x * (t + 4), y: mid.y + d.y * (t + 4) };
@@ -614,9 +637,17 @@ function layout(s: AnglesScene, fig: Figure, lang: Lang = "en"): Layout {
         if (d + reach > room) continue;
         const spot = { x: o.x + b.x * (d + reach), y: o.y + b.y * (d + reach) };
         if (clear(boxAt(spot, w, h)) < 4 || crosses(m.at[1], o, spot)) continue;
-        const r = Math.max(radius[i]!, d - 4 - (count - 1) * arcStep);
-        const arc = arcsOf(o, one.u, two.u, r, count);
-        if (arc.bits.some(([a, c]) => taken.some((t) => boxToSegment(t, a, c) < 1.5))) continue;
+        // The arcs stand as far out as the label lets them: beside its middle, or a corner of it.
+        const own = boxAt(spot, w, h);
+        const beyond = (count - 1) * arcStep;
+        const r = [d - 4 - beyond, toBox(o, own) - 3 - beyond]
+          .map((far) => Math.max(radius[i]!, far))
+          .find((far) =>
+            arcsOf(o, one.u, two.u, far, count).bits.every(([a, c]) =>
+              [...taken, own].every((t) => boxToSegment(t, a, c) >= 1.5),
+            ),
+          );
+        if (r === undefined) continue;
         found = { at: spot, r };
         break;
       }
@@ -648,43 +679,120 @@ function layout(s: AnglesScene, fig: Figure, lang: Lang = "en"): Layout {
     const cut: [boolean, boolean] = [joins(i, one.u), joins(i, two.u)];
     out.arcs.push(...arcsOf(o, one.u, two.u, radius[i]!, m.arcs ?? 1, cut).d);
   });
-  (s.lengths ?? []).forEach((m, i) => {
+  // The line beside a side with points between its ends carries the ticks of the side and its length.
+  const beside = new Map<string, Beside>();
+  const draw = (ref: Ref, line: Beside) => {
+    if (beside.has(keyOf(ref))) return;
+    beside.set(keyOf(ref), line);
+    out.measures.push(...line.strokes);
+    bits.push(...line.strokes);
+  };
+  /** tickPlaces are the lines beside a segment with a place for its ticks where no other line hides them. */
+  const tickPlaces = (ref: Ref, g: number) =>
+    linesBeside(px, ref, out, clear).flatMap((line) => {
+      const [from, to] = line.strokes[0]!;
+      const strokes = along
+        .map((at) => strokesAt({ mid: lerp(from, to, at), d: unitVector(from, to) }, g))
+        .find((ticks) =>
+          ticks.every(([a, b]) =>
+            [0, 0.25, 0.5, 0.75, 1].every((v) => clear(boxAt(lerp(a, b, v), 2, 2)) >= 2.5),
+          ),
+        );
+      return strokes ? [{ line, strokes }] : [];
+    });
+  const putTicks = (skip: number) => {
+    (s.equal ?? []).forEach((group, g) => {
+      group.forEach((ref, k) => {
+        if (whole(ref)) return;
+        const places = tickPlaces(ref, g);
+        const place = places[Math.min(skip, places.length - 1)];
+        if (!place) {
+          out.problems.push(
+            `equal[${g}][${k}]: no room beside ${ref.join("")} for a line with its ticks, which between the points on it would mark a piece alone; move the marks near it`,
+          );
+          return;
+        }
+        draw(ref, place.line);
+        tick(place.strokes);
+      });
+    });
+  };
+  const putLength = (m: LengthMark, i: number) => {
     const words =
       m.label === "?" ? "?" : numbersIn(lang === "ru" ? measuresRu(m.label) : m.label, lang);
-    const place = besideOf(fig, px, m.of, labelSize(words, angleSize), out, clear);
-    if (place?.line) {
-      out.measures.push(...place.line);
-      bits.push(...place.line);
-    }
+    const place = besideOf(
+      fig,
+      px,
+      m.of,
+      labelSize(words, angleSize),
+      out,
+      clear,
+      beside.get(keyOf(m.of)),
+    );
+    if (place?.line) draw(m.of, place.line);
     put(
       `lengths[${i}].label: no room for "${m.label}" beside its segment; make it longer or move the marks near it`,
       words,
       place?.at,
       angleSize,
     );
-  });
-  for (const [name, c] of px) {
-    if (!lettered.test(name)) continue;
-    const ways: number[] = [];
-    for (const line of fig.lines) {
-      const k = line.points.indexOf(name);
-      if (k < 0) continue;
-      const d = Math.atan2(line.to.y - line.from.y, line.to.x - line.from.x);
-      if (k < line.points.length - 1 || toEnd(fig, line, name, 1)) ways.push(d);
-      if (k > 0 || toEnd(fig, line, name, -1)) ways.push(d + Math.PI);
+  };
+  const putLetters = () => {
+    for (const [name, c] of px) {
+      if (!lettered.test(name)) continue;
+      const ways: number[] = [];
+      for (const line of fig.lines) {
+        const k = line.points.indexOf(name);
+        if (k < 0) continue;
+        const d = Math.atan2(line.to.y - line.from.y, line.to.x - line.from.x);
+        if (k < line.points.length - 1 || toEnd(fig, line, name, 1)) ways.push(d);
+        if (k > 0 || toEnd(fig, line, name, -1)) ways.push(d + Math.PI);
+      }
+      const prefer = widest(ways, -Math.PI / 2);
+      const lw = labelSize(name, letterSize).w;
+      const lh = letterSize * 0.78;
+      let spot = around(c, lw, lh, prefer, clear, 5, [4, 7, 11]);
+      if (spot.clear < 3) spot = around(c, lw, lh, prefer, clear, 4, [15, 20, 26]);
+      put(
+        `points.${name}: no room for the letter beside its point; move the marks near it`,
+        name,
+        spot.clear >= 2 ? spot.at : undefined,
+        letterSize,
+      );
     }
-    const prefer = widest(ways, -Math.PI / 2);
-    const lw = labelSize(name, letterSize).w;
-    const lh = letterSize * 0.78;
-    let spot = around(c, lw, lh, prefer, clear, 5, [4, 7, 11]);
-    if (spot.clear < 3) spot = around(c, lw, lh, prefer, clear, 4, [15, 20, 26]);
-    put(
-      `points.${name}: no room for the letter beside its point; move the marks near it`,
-      name,
-      spot.clear >= 2 ? spot.at : undefined,
-      letterSize,
-    );
-  }
+  };
+  const divided = (s.equal ?? []).flat().filter((ref) => !whole(ref));
+  const lined = new Set(divided.map((ref) => keyOf(ref)));
+  /** rest puts the lines with ticks, the lengths and the letters, the lengths of other segments first or last. */
+  const rest = (skip: number, linesFirst: boolean) => {
+    const lengths = (own: boolean) => {
+      (s.lengths ?? []).forEach((m, i) => {
+        if (lined.has(keyOf(m.of)) === own) putLength(m, i);
+      });
+    };
+    if (!linesFirst) lengths(false);
+    putTicks(skip);
+    if (linesFirst) lengths(false);
+    lengths(true);
+    putLetters();
+  };
+  // A line with ticks may take the one place of a label or of a letter, so others are tried for it.
+  const grown = [out.measures, out.ticks, out.labels, out.problems, bits, taken];
+  const before = grown.map((list) => list.length);
+  const tries: [number, boolean][] = [0, 1, 2, 3, 5, 8].flatMap((skip): [number, boolean][] => [
+    [skip, true],
+    [skip, false],
+  ]);
+  const again = ([skip, linesFirst]: [number, boolean]) => {
+    grown.forEach((list, n) => {
+      list.length = before[n]!;
+    });
+    beside.clear();
+    rest(skip, linesFirst);
+    return out.problems.length === before[3];
+  };
+  if (divided.length === 0) rest(0, true);
+  else if (!tries.some((way) => again(way))) again(tries[0]!);
   const ends = [
     ...[out.lines, out.measures, out.paper].flatMap((of) => of.flat()),
     ...out.shapes.flatMap((sh) => sh.pts),
@@ -724,25 +832,19 @@ function paperLines({ paper }: Figure): [P, P][] {
   ];
 }
 
-/**
- * besideOf finds the place of a length's label beside its segment, outside the shapes first. A
- * segment with points between its ends gets a line beside it, from end to end, so that the label is
- * not read of one of its parts: with a short line across each end, clear of every mark, and of every
- * line of the figure where that can be.
- */
-function besideOf(
-  fig: Figure,
-  px: Map<string, P>,
-  [a, b]: Ref,
-  { w, h }: { w: number; h: number },
-  out: Layout,
-  clear: (box: Box, over?: boolean) => number,
-): { at: P; line?: [P, P][] } | undefined {
+/** A line beside a segment from end to end, a stroke across each end: how far off it stands, and to which side. */
+type Beside = { off: number; side: number; strokes: [P, P][] };
+
+/** The places along a line for the middle of what stands on it, the best first. */
+const along = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74] as const;
+
+/** movedOff is a point moved square to the way from p to q. */
+const movedOff = (d: P, v: P, by: number): P => ({ x: v.x - d.y * by, y: v.y + d.x * by });
+
+/** sidesOf are the two sides of a segment, the one for its marks first: outside the shapes, or where fewer points lie. */
+function sidesOf(px: Map<string, P>, [a, b]: Ref, out: Layout): number[] {
   const [p, q] = [px.get(a)!, px.get(b)!];
   const d = unitVector(p, q);
-  const on = fig.lines[lineOf(fig, a, b)]!.points;
-  const parts = Math.abs(on.indexOf(a) - on.indexOf(b)) > 1;
-  const reach = (Math.abs(d.y) * w + Math.abs(d.x) * h) / 2;
   const middle = lerp(p, q, 0.5);
   const within = (k: number) =>
     out.shapes.some((sh) => inside({ x: middle.x - d.y * k, y: middle.y + d.x * k }, sh.pts));
@@ -750,33 +852,69 @@ function besideOf(
   // How far the other points lie to the side of + 1: the label goes to the emptier side.
   const weight = all.reduce((sum, v) => sum + (v.y - p.y) * d.x - (v.x - p.x) * d.y, 0);
   const full = within(6) === within(-6) ? weight > 0 : within(6);
-  const sides = full ? [-1, 1] : [1, -1];
-  const moved = (v: P, by: number): P => ({ x: v.x - d.y * by, y: v.y + d.x * by });
-  const along = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
-  const tries = (parts ? [false, true] : [false]).flatMap((over) =>
-    (parts ? [15, 20, 26, 32] : [0]).flatMap((off) => sides.map((side) => ({ over, off, side }))),
+  return full ? [-1, 1] : [1, -1];
+}
+
+/**
+ * linesBeside lists the lines there is room for beside a segment, the best first: clear of every
+ * mark, and of every line of the figure where that can be.
+ */
+function linesBeside(
+  px: Map<string, P>,
+  ref: Ref,
+  out: Layout,
+  clear: (box: Box, over?: boolean) => number,
+): Beside[] {
+  const [p, q] = [px.get(ref[0])!, px.get(ref[1])!];
+  const d = unitVector(p, q);
+  return [false, true].flatMap((over) =>
+    [15, 20, 26, 32].flatMap((off) =>
+      sidesOf(px, ref, out).flatMap((side): Beside[] => {
+        const [from, to] = [movedOff(d, p, side * off), movedOff(d, q, side * off)];
+        // The line is drawn clear of every label and mark, in pieces short enough to stand for it.
+        const pieces = Array.from({ length: 24 }, (_, k) => lerp(from, to, (k + 0.5) / 24));
+        if (pieces.some((v) => clear(boxAt(v, 2, 2), over) < 2.5)) return [];
+        const strokes: [P, P][] = [
+          [from, to],
+          [movedOff(d, from, -5), movedOff(d, from, 5)],
+          [movedOff(d, to, -5), movedOff(d, to, 5)],
+        ];
+        return [{ off, side, strokes }];
+      }),
+    ),
   );
-  for (const { over, off, side } of tries) {
-    let line: [P, P][] | undefined;
-    if (parts) {
-      const [from, to] = [moved(p, side * off), moved(q, side * off)];
-      line = [
-        [from, to],
-        [moved(from, -5), moved(from, 5)],
-        [moved(to, -5), moved(to, 5)],
-      ];
-      // The line is drawn clear of every label and mark, in pieces short enough to stand for it.
-      const pieces = Array.from({ length: 24 }, (_, k) => lerp(from, to, (k + 0.5) / 24));
-      if (pieces.some((v) => clear(boxAt(v, 2, 2), over) < 2.5)) continue;
-    }
+}
+
+/**
+ * besideOf finds the place of a length's label beside its segment, outside the shapes first. A
+ * segment with points between its ends gets a line beside it, from end to end, so that the label is
+ * not read of one of its parts: the line that carries its ticks, where there is one.
+ */
+function besideOf(
+  fig: Figure,
+  px: Map<string, P>,
+  ref: Ref,
+  { w, h }: { w: number; h: number },
+  out: Layout,
+  clear: (box: Box, over?: boolean) => number,
+  drawn?: Beside,
+): { at: P; line?: Beside } | undefined {
+  const [p, q] = [px.get(ref[0])!, px.get(ref[1])!];
+  const d = unitVector(p, q);
+  const on = fig.lines[lineOf(fig, ...ref)]!.points;
+  const parts = Math.abs(on.indexOf(ref[0]) - on.indexOf(ref[1])) > 1;
+  const reach = (Math.abs(d.y) * w + Math.abs(d.x) * h) / 2;
+  const lines = drawn ? [drawn] : linesBeside(px, ref, out, clear);
+  const tries: { off: number; side: number; line?: Beside }[] = parts
+    ? lines.map((line) => ({ off: line.off, side: line.side, line }))
+    : sidesOf(px, ref, out).map((side) => ({ off: 0, side }));
+  for (const { off, side, line } of tries)
     for (const beyond of [5, 8, 12])
       for (const t of along) {
-        const at = moved(lerp(p, q, t), side * (off + beyond + reach));
-        const box = boxAt(at, w, h);
-        if (clear(box) < 3) continue;
+        const at = movedOff(d, lerp(p, q, t), side * (off + beyond + reach));
+        if (clear(boxAt(at, w, h)) < 3) continue;
         return line ? { at, line } : { at };
       }
-  }
   return undefined;
 }
 

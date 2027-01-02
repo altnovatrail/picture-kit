@@ -328,3 +328,39 @@ test("the facts are the frame and every point, curve, region and length", () => 
     "regions[0]",
   ]);
 });
+
+test("the facts leave out what the picture shows no number of: a coordinate, a radius, the side asked", () => {
+  const scene = {
+    kind: "shade",
+    frame: { rectangle: [20, 12] },
+    points: [
+      { name: "P", xy: [5, 12] },
+      { name: "Q", around: "P", radius: 4, angle: 90 },
+      { name: "R", on: ["A", "B"], at: "7/20" },
+      { name: "S", xy: [1, 1] },
+    ],
+    curves: [{ line: ["P", "Q"] }, { line: ["Q", "R"] }],
+    regions: [{ path: ["A", "B", "C"] }],
+    lengths: [{ from: "B", to: "C", label: 12 }],
+    letters: ["P", "Q", "R"],
+  } as ShadeScene;
+  const shared = ["curves[0]", "curves[1]", "regions[0]", "lengths[0]"];
+  assert.deepEqual(shadeSolver.facts(scene), [
+    "frame",
+    "points[0].name",
+    ...["name", "around", "angle"].map((member) => `points[1].${member}`),
+    ...["name", "on"].map((member) => `points[2].${member}`),
+    ...shared,
+  ]);
+  const asked = { ...scene, lengths: [{ from: "B", to: "C", label: "?" }] } as ShadeScene;
+  assert.deepEqual(shadeSolver.facts(asked).slice(0, 3), [
+    "frame.rectangle[0]",
+    "points[0].name",
+    "points[1].name",
+  ]);
+  const sheet = { ...scene, sheet: true, points: [...scene.points!.slice(0, 2)] } as ShadeScene;
+  sheet.regions = [{ path: ["P", "Q", "O"] }];
+  sheet.curves = [{ line: ["P", "Q"] }];
+  sheet.lengths = [{ from: "P", to: "Q", label: 4 }];
+  assert.ok(!shadeSolver.facts(sheet).some((fact) => fact.startsWith("frame")));
+});

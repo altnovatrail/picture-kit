@@ -30,6 +30,7 @@ test("a number is written with a true minus, and in Russian with a decimal comma
     ["2, -3", "2, −3", "2, −3"],
     ["1.5 kg", "1.5 kg", "1,5 kg"],
     ["2⁵", "2⁵", "2⁵"],
+    ["-", "−", "−"],
     ["", "", ""],
   ];
   for (const [value, en, ru] of written) {

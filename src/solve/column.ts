@@ -10,7 +10,7 @@ import { askOf, noGivens, sceneless } from "./question.ts";
  * own; a letter is one digit wherever it stands and different letters are different digits, though
  * a letter may equal a digit shown; "?" is the digit asked; a row of two cells or more never
  * starts with 0. A filling gives every hidden cell and letter a digit, and holds when the operands
- * add up to the result, the first less the second is the result, or the two multiply to it, each
+ * add up to the result, the first less all the others is the result, or the two multiply to it, each
  * partial the first operand times one digit of the second. A division holds when the answer times
  * the divisor is the number shared, and its partials and rests are what the division by hand
  * writes. The column is filled from the ones, as it is worked by hand: a digit of the operands is
@@ -199,10 +199,13 @@ function worked(
     };
   }
   if (s.operator === "-") {
-    const left = at(0) - at(1) - carries[0]!;
+    const left =
+      s.operands.reduce<number>((all, _, r) => (r === 0 ? all : all - at(r)), at(0)) - carries[0]!;
+    // Tens are borrowed from the next column, one for each time the numbers taken away go below 0.
+    const borrowed = Math.ceil(Math.max(0, -left) / 10);
     return {
-      due: [{ row: result, place: column, digit: (left + 10) % 10 }],
-      carries: [left < 0 ? 1 : 0],
+      due: [{ row: result, place: column, digit: left + 10 * borrowed }],
+      carries: [borrowed],
     };
   }
   const { by, into } = factorsOf(s);

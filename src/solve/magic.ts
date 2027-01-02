@@ -81,10 +81,10 @@ import { askOf, sceneless } from "./question.ts";
  * pool, a product told or a line of numbers alone, line-sum needs a pool, and both answer from every
  * filling, line-sum with at most 9 open places in any figure. The places take whole numbers from 1 to
  * 10 000; every line's product is at most 1 000 000, and where the cards could make every line one
- * larger product, nothing is proved. Refused too: cards so large that a line of them could multiply
- * past 9 007 199 254 740 991. The cross of arm 1 with the middle asked, the cards 2, 3, 4, 6, 12 and
- * givens.sum 72 gives 3; the triangle of perSide 3 with the cards 1, 2, 3, 4, 6, 12 gives largest-sum
- * 72, and with "least" 24.
+ * larger product, nothing is proved but the least product, where the cards make one that is no larger.
+ * Refused too: cards so large that a line of them could multiply past 9 007 199 254 740 991. The cross
+ * of arm 1 with the middle asked, the cards 2, 3, 4, 6, 12 and givens.sum 72 gives 3; the triangle of
+ * perSide 3 with the cards 1, 2, 3, 4, 6, 12 gives largest-sum 72, and with "least" 24.
  */
 export type MagicQuestion =
   | { ask: "slot" }
@@ -670,8 +670,10 @@ function solveCards(
     { order: [...order], tries: equalTries, bySum: true },
   );
   if (found.stopped) return unsolved(`the search stopped after ${equalTries} tries`, reads);
-  if (found.over) return unsolved(overMost, reads);
   const sums = kept(scene, found);
+  // A product above the most is larger than every one kept, so the smallest of these is the least of all.
+  const least = question.ask === "largest-sum" && question.which === "least" && sums.length > 0;
+  if (found.over && !least) return unsolved(overMost, reads);
   if (sums.length === 0) return unsolved(none, reads);
   if (question.ask === "largest-sum")
     return solved({ number: question.which === "most" ? sums.at(-1)! : sums[0]! }, reads);

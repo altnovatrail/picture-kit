@@ -33,6 +33,9 @@ export type PairPoint = string | [number | "x" | "y", number | "x" | "y"];
  *   the unknown or both added, a number. A(−6, 1) and B(2, 5) have the centre "(−2, 3)"; [[3, "y"],
  *   [−7, 4]] and [["x", −2], [1, 8]] make x + y −3. A figure of the scene is read where the
  *   question names one of its corners, or the half turn lays it on itself or on the other figure.
+ *   A lettered point the question does not name is read as one more point of the figure, and so is
+ *   a line from one point read to another; one that stands where the answer is stays unread, and so
+ *   do two lines that cross there.
  *   Refused: pairs with two centres, a pair of one point twice, one pair given twice, an `of` that
  *   stands in a pair, an unknown or a centre the pairs leave open, two figures the half turn does
  *   not lay on one another.

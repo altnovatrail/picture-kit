@@ -521,7 +521,8 @@ export const shapes = [
 export type Shape = (typeof shapes)[number];
 export const ways = ["clockwise", "anticlockwise"] as const;
 
-export const mostPoints = 16;
+/** The most named points: a mesh of 5 by 5 takes the corners, 16 on its sides and some inside. */
+export const mostPoints = 24;
 export const mostCurves = 10;
 export const mostRegions = 10;
 export const mostLengths = 8;
@@ -1202,6 +1203,38 @@ function readCurve(
 
 // --- the checks on the whole figure -------------------------------------------------------------
 
+/** lineAt is the way a piece runs at an end of it, forward or back: along a side, or square to the radius. */
+function lineAt(piece: Piece, end: Pt): Pt {
+  if (!piece.arc) return ptSub(piece.to, piece.from);
+  const radius = ptSub(end, piece.arc.o);
+  return ptOf(fScale(radius.y, rat(-1)), radius.x);
+}
+
+/**
+ * touch tells whether two pieces in a row touch at their common end, as the sides of a cusp do, and
+ * so meet nowhere else: a circle and a line, or two circles, that touch have one point in common.
+ */
+function touch(d: number, one: Piece, two: Piece): boolean {
+  if (!one.arc && !two.arc) return false;
+  if (one.arc && two.arc && ptSame(one.arc.o, two.arc.o)) return false;
+  return fIsZero(cross(d, lineAt(one, one.to), lineAt(two, two.from)));
+}
+
+/**
+ * crosses tells whether a boundary crosses or touches itself. Its arcs are taken as short straight
+ * sides, which cross near a cusp though the arcs do not, so sides of two pieces that touch there are
+ * not held against each other.
+ */
+function crosses(d: number, pieces: readonly Piece[], named: readonly Pt[]): boolean {
+  const ways = pieces.map((piece) => polyline(d, [piece], named));
+  const of = ways.flatMap((way, i) => way.map(() => i));
+  const last = pieces.length - 1;
+  const cusp = (i: number, j: number) =>
+    (j === i + 1 && touch(d, pieces[i]!, pieces[j]!)) ||
+    (i === 0 && j === last && j > 0 && touch(d, pieces[j]!, pieces[i]!));
+  return crossing(ways.flat(), near, (i, j) => cusp(of[i]!, of[j]!)) !== undefined;
+}
+
 /**
  * figureProblems holds the figure to what a picture can show: each region
  * a simple boundary inside the frame, its holes inside it, no two regions
@@ -1218,11 +1251,12 @@ export function figureProblems(s: ShadeScene, fig: Figure, problems: Problems): 
   }));
   shapes.forEach((r, k) => {
     const path = `regions[${k}]`;
-    for (const [poly, at] of [
-      [r.outer, `${path}.path`],
-      ...r.holes.map((h, j) => [h, `${path}.holes[${j}]`] as const),
+    const { outer, holes } = fig.regions[k]!;
+    for (const [poly, pieces, at] of [
+      [r.outer, outer, `${path}.path`],
+      ...r.holes.map((h, j) => [h, holes[j]!, `${path}.holes[${j}]`] as const),
     ] as const) {
-      if (crossing(poly, near)) problems.push(`${at}: the boundary crosses or touches itself`);
+      if (crosses(d, pieces, named)) problems.push(`${at}: the boundary crosses or touches itself`);
       if (
         !poly.every((p) => onOrInside(p, frame)) ||
         (fig.shape === "polygon" && edgesOf(poly).some(([p, q]) => leaves(p, q, frame)))

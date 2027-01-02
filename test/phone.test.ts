@@ -226,14 +226,21 @@ test("a length keeps its label in every language and on every sheet", () => {
     }
 });
 
-test("a length whose label finds no room in a language is refused there, never left out", () => {
+test("a length whose unit finds no room in a language stands as its number, and the words say the unit", () => {
   const scene = { ...pane, unit: "el" };
   const texts = { el: "очень длинная старинная пядь" };
-  assert.deepEqual(check(scene), []);
-  const problems = check(scene, { lang: "ru", texts });
-  assert.equal(problems.length, 1);
-  assert.match(problems[0]!, /^lengths\[1\]\.label: finds no room beside its line, .* in ru$/);
-  assert.throws(() => render(scene, noto, { lang: "ru", texts }), /finds no room/);
+  assert.deepEqual(check(scene, { lang: "ru", texts }), []);
+  const { svg, alt } = render(scene, noto, { lang: "ru", texts });
+  const written = [...svg.matchAll(/<text[^>]*>([^<]*)/g)].map((m) => m[1]!);
+  for (const { label } of scene.lengths) {
+    const number = String(label);
+    assert.ok(
+      written.some((t) => t === number || t === `${number} ${texts.el}`),
+      number,
+    );
+    assert.match(alt, new RegExp(`«${number} ${texts.el}»`));
+  }
+  assert.ok(written.some((t) => /^\d+$/.test(t)));
 });
 
 /** A cloth of 7 by 4 squares with a hole of three, and one whose gap opens at its edge. */

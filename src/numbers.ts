@@ -6,8 +6,11 @@ import { commas, listRu, percentRu } from "./ru.ts";
 
 /** A hyphen before a number, a letter or a bracket that nothing it could join stands right before: a minus. */
 const before = /(?<![\p{L}\p{N}.,)\]°%?²³-])-(?=\d|\?|\(|\p{L}(?!\p{L}))/gu;
-/** A hyphen with a space after it, and one before it or nothing: a minus between two terms, or before the first. */
-const between = /(?<=^|\S )-(?= \S)/gu;
+/**
+ * A hyphen with a space after it, and one before it or nothing: a minus between two terms, or before
+ * the first. A hyphen that is the whole text is the sign on a card.
+ */
+const between = /(?<=^|\S )-(?= \S)|^-$/gu;
 /** A unit after a number, in either language, is no word. */
 const units = /(?<=\d ?)(?:kg|km|cm|mm|dm|ml|min|кг|км|см|мм|дм|мл|мин)(?![\p{L}\p{N}])/gu;
 /**
@@ -20,7 +23,7 @@ const parting = /(?<=[\d?%]), (?=[−(]?[\d?])/g;
 
 /**
  * numbersIn writes a number, or every number of a text, as a picture in the language does: "-3" as
- * "−3", "5 - 2b" as "5 − 2b", and in Russian "1.5" as "1,5", "12.5%" as "12,5 %" and "1.5, 2" as
+ * "−3", "5 - 2b" as "5 − 2b", "-" alone as "−", and in Russian "1.5" as "1,5", "12.5%" as "12,5 %" and "1.5, 2" as
  * "1,5; 2". A hyphen that joins — "A-3", "3-4", "x-ray" — stays one, so a difference is written with
  * spaces.
  */

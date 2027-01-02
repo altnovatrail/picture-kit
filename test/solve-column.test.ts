@@ -50,6 +50,25 @@ test("digit, letter and number find the hidden digits of a sum or a difference, 
   assert.deepEqual(answer(sum([90, "_"], "?3", "-"), { ask: "digit" }), { number: 8 });
 });
 
+test("a difference takes several numbers away, borrowing more than one ten", () => {
+  const scene = (top: string | number, result: string | number) => sum([top, 89, 95], result, "-");
+  assert.deepEqual(answer(scene(348, "___"), { ask: "number", row: "result" }), { number: 164 });
+  assert.deepEqual(answer(scene("3_8", 164), { ask: "number", row: 0 }), { number: 348 });
+  // Two tens borrowed for the ones: 40 − 19 − 19 is 2, and 40 − 9 − 9 − 9 is 13.
+  assert.deepEqual(answer(sum([40, 19, 19], "?", "-"), { ask: "digit" }), { number: 2 });
+  assert.deepEqual(answer(sum([40, "_", "_", "_"], 13, "-"), { ask: "hidden-sum" }), {
+    number: 27,
+  });
+  const many = answer(sum(["A0", "B", "B"], "1C", "-"), { ask: "fillings" }) as { number: number };
+  let held = 0;
+  for (let a = 1; a <= 9; a++)
+    for (let b = 0; b <= 9; b++) {
+      const left = 10 * a - 2 * b;
+      if (a !== b && left >= 10 && left < 20 && ![a, b].includes(left % 10)) held++;
+    }
+  assert.deepEqual(many, { number: held });
+});
+
 test("hidden-sum adds the digits of the empty boxes and stars, and fillings counts what holds", () => {
   assert.deepEqual(answer(gallery[35], { ask: "hidden-sum" }), { number: 11 });
   assert.deepEqual(answer(sum(["*", "_"], 12), { ask: "fillings" }), { number: 7 });

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { column } from "../src/kinds/column.ts";
+import { Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
 import { colors } from "../src/style.ts";
@@ -137,7 +138,21 @@ test("each limit refuses with its path and what to write instead", () => {
     [{ ...base, operands: "1_" }, ["operands: must be a list"]],
     [{ ...base, operands: ["1_"] }, ["operands: must hold at least 2"]],
     [{ ...base, operands: Array(5).fill(1) }, ["operands: must hold at most 4"]],
-    [{ ...base, operator: "-", operands: [9, 1, 1] }, ["operands: a difference has 2 numbers"]],
+    [{ ...base, operator: "-", operands: [9, 1, 1, 1], result: 6 }, []],
+    [
+      {
+        ...base,
+        operator: "-",
+        operands: [348, 89, 95],
+        result: "_6_",
+        facts: { operands: [348, 89, 95], result: 163 },
+      },
+      ["facts: 348 − 89 − 95 is 164, not 163"],
+    ],
+    [
+      { ...base, operator: "÷", operands: [90, 3, 3], result: 10 },
+      ["operands: a quotient has 2 numbers"],
+    ],
     [{ ...base, operator: "×", operands: [9, 1, 1] }, ["operands: a product has 2 numbers"]],
     [
       { ...base, operands: [-5, 1] },
@@ -355,4 +370,22 @@ test("every example passes, keeps to its width and draws the same bytes twice", 
     assert.ok(Number.isInteger(g.grade) && g.grade >= 1 && g.grade <= 6, `example ${i + 1}`);
     assert.ok(g.why.split(" ").length <= 12, `example ${i + 1}: ${g.why}`);
   }
+});
+
+test("a difference of several numbers has a minus before each number taken away, and the words count them", () => {
+  const scene = { kind: "column", operator: "-", operands: [348, 89, 95], result: "___" };
+  const signs = (operands: number[]) =>
+    [
+      ...drawn({ ...scene, operands }).svg.matchAll(/class="sign" d="M[\d.]+ ([\d.]+)H[\d.]+"/g),
+    ].map((m) => Number(m[1]));
+  const [between] = signs([348, 89]);
+  assert.deepEqual(signs([348, 89, 95]), [between, between! + 52]);
+  assert.equal(
+    column.describe(scene),
+    "A subtraction in columns, the units lined up on the right: 3 numbers one under another with a minus sign at the left of each but the top one, a line, and the difference under it. The number on top: 3, 4, 8. The 1st number taken away: 8, 9. The 2nd number taken away: 9, 5. The difference: an empty box, an empty box, an empty box.",
+  );
+  assert.equal(
+    column.describe(scene, new Tongue("ru")),
+    "Вычитание в столбик, единицы под единицами: 3 числа одно под другим, слева перед каждым, кроме верхнего, знак минус, черта, под ней разность. Уменьшаемое: 3, 4, 8. Первое вычитаемое: 8, 9. Второе вычитаемое: 9, 5. Разность: пустое окошко, пустое окошко, пустое окошко.",
+  );
 });

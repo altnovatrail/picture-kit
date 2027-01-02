@@ -320,6 +320,38 @@ test("whether some number keeps every clue", () => {
     assert.deepEqual(checkTask(t), []);
 });
 
+test("the largest, the smallest, the one or any number that cards make and that keeps clues", () => {
+  const cards4 = { digits: [1, 4, 6, 9], places: 4 };
+  const square: NumberClue = { square: true };
+  assert.equal(found("any-number", { ...cards4, keep: [square] }), false);
+  assert.equal(found("any-number", { digits: [1, 2, 6, 9], places: 4, keep: [square] }), true);
+  const odd = { digits: [1, 4, 6, 9], places: 3, keep: [{ parity: "odd" }] };
+  assert.equal(found("largest-number", odd), 961);
+  assert.equal(found("smallest-number", odd), 149);
+  assert.equal(found("largest-number", { ...odd, repeat: true }), 999);
+  assert.equal(
+    found("only-number", { digits: [1, 2, 6, 9], places: 3, keep: [square, { "less-than": 190 }] }),
+    169,
+  );
+  assert.deepEqual(no("any-number", { digits: [1, 4], keep: [square] }), [
+    "givens.places: must be a whole number",
+  ]);
+  assert.deepEqual(no("any-number", cards4), ["givens.keep: must be a list"]);
+  assert.deepEqual(no("any-number", { places: 4, repeat: true, keep: [square] }), [
+    "givens.repeat: goes with givens.digits, the digits of cards; leave it out",
+  ]);
+  assert.deepEqual(no("any-number", { ...range(1, 9, square), digits: [1, 4] }), [
+    "givens.digits: from and to tell the numbers tried; leave it out",
+  ]);
+  assert.deepEqual(no("largest-number", { ...odd, digits: [1, 3, 5, 7] }), [
+    "givens.keep[0]: every three-digit number of these cards keeps it, so it tells nothing",
+  ]);
+  assert.match(
+    no("largest-number", { ...odd, digits: [1, 4] }).join(),
+    /two cards make no number of three/,
+  );
+});
+
 test("the number at a place of the list", () => {
   const at = (place: number, givens: Obj) => found("number-at", { ...givens, at: place });
   const five = { digits: [1, 2, 3, 4, 5], places: 5 };

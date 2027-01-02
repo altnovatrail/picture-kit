@@ -1,7 +1,7 @@
 // The questions of axes about points: half a turn about a centre, half turns one after another, and
 // steps with a quarter turn after each. All three work across and up apart.
 
-import type { AxesScene, Place } from "../kinds/axes-parts.ts";
+import type { AxesLine, AxesScene, Place } from "../kinds/axes-parts.ts";
 import {
   add,
   type Equation,
@@ -71,6 +71,51 @@ function shapesRead(
   return shapes.flatMap((f, i) =>
     carried[i] || f.some((p) => named.some((q) => samePlace(p, q))) ? [`shapes[${i}]`] : [],
   );
+}
+
+/** onWay is whether a place lies on the straight way from one to another, its ends included. */
+function onWay(a: Known, b: Known, p: Known): boolean {
+  const [along, off] = [
+    [sub(b[0], a[0]), sub(b[1], a[1])],
+    [sub(p[0], a[0]), sub(p[1], a[1])],
+  ] as const;
+  const turn = sub(mul(along[0], off[1]), mul(along[1], off[0]));
+  const back = add(mul(off[0], sub(p[0], b[0])), mul(off[1], sub(p[1], b[1])));
+  return isZero(turn) && sign(back) <= 0;
+}
+
+/**
+ * alsoDrawn gives the lettered points that the question does not name, and the lines from one point
+ * read to another: they belong to the figure that turns. A point that stands where the answer or a
+ * number asked would be seen stays unread, and so do two lines that cross there: they give it away.
+ */
+function alsoDrawn(
+  { scene }: Asked,
+  reads: ReadonlySet<string>,
+  hidden: readonly (Known | undefined)[],
+): string[] {
+  const at = (p: Place): Known => [rat(2 * p[0], 2), rat(2 * p[1], 2)];
+  const shown = (scene?.points ?? []).map(
+    (p, i) =>
+      reads.has(`points[${i}]`) ||
+      (p.label !== undefined && !hidden.some((h) => h !== undefined && samePlace(h, at(p.at)))),
+  );
+  const ends = (scene?.points ?? []).filter((_, i) => shown[i]).map((p) => at(p.at));
+  const through = (l: AxesLine, h: Known) =>
+    l.points.slice(1).some((p, i) => onWay(at(l.points[i]!), at(p), h));
+  const lines = scene?.lines ?? [];
+  const crossed = hidden.filter(
+    (h): h is Known => h !== undefined && lines.filter((l) => through(l, h)).length > 1,
+  );
+  return [
+    ...shown.flatMap((read, i) => (read ? [`points[${i}]`] : [])),
+    ...lines.flatMap((l, i) =>
+      l.points.every((p) => ends.some((e) => samePlace(e, at(p)))) &&
+      !crossed.some((h) => through(l, h))
+        ? [`lines[${i}]`]
+        : [],
+    ),
+  ];
 }
 
 const sameNumber = (v: Rat | string, w: Rat | string): boolean =>
@@ -160,6 +205,19 @@ export function halfway(asked: Asked): Found | undefined {
   ];
   for (const s of shapesRead(asked, named, centre)) reads.add(s);
   if (problems.length > before) return undefined;
+  /** found is a point of a pair once its unknown numbers are. */
+  const found = (p: Spot): Known | undefined => {
+    const [x, y] = p.map((v) => (typeof v === "string" ? fixedBy(solved, [[v, one]]) : v));
+    return x && y ? [x, y] : undefined;
+  };
+  const hidden =
+    wanted.length > 0
+      ? pairs
+          .flat()
+          .filter((p) => p.some((v) => typeof v === "string"))
+          .map(found)
+      : [want === "image" ? of && centre && over(of, centre) : centre];
+  for (const s of alsoDrawn(asked, reads, hidden)) reads.add(s);
   if (wanted.length > 0) {
     const value = fixedBy(
       solved,

@@ -92,6 +92,13 @@ test("cards that can pass the largest product prove nothing, and cards past reck
     answer(by("triangle", none(6), { pool }), most),
     "the cards can make every line multiply to more than 1000000",
   );
+  // The least product is told by the layings that keep to the limit, whatever the others make.
+  const powers = by("triangle", none(9), { perSide: 4, pool: [1, 2, 4, 8, 16, 64, 128, 256, 512] });
+  const past = "the cards can make every line multiply to more than 1000000";
+  assert.deepEqual(answer(powers, least), { number: 32_768 });
+  assert.equal(answer(powers, most), past);
+  assert.equal(answer(powers, lineSum), past);
+  assert.equal(answer(by("triangle", none(6), { pool }), least), past);
   const over = by("cross", [null, null, asked, null, null], { pool: [200, 300, 400, 600, 1200] });
   assert.equal(answer(over, slot), "the cards can make every line multiply to more than 1000000");
   const large = by("star", [asked, ...none(9)], {

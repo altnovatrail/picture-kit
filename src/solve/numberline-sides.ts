@@ -37,8 +37,8 @@ export type EitherSideGivens = { facts?: SideFact[]; at?: Record<string, number>
  * and `at`, {"P": -4, "Q": 6}, where points stand, for letters the scene does not show. The scene
  * may be left out; or it is a number line whose points all have a letter and stand at whole
  * numbers, and show where they stand. Refused: a fact told twice, a scene with jumps or with a "?",
- * a point of the question that the facts do not name, and one whose place, or two whose places, are
- * told. Each point after those told must be tied to points already placed by a fact in which it
+ * a point of the question that the facts do not name and no place is told of, and one whose place, or
+ * two whose places, are told. Each point after those told must be tied to points already placed by a fact in which it
  * alone is not yet placed, and is refused where none does. With no point placed at all only a
  * distance is asked.
  *
@@ -179,11 +179,14 @@ export function checkEitherSide(
   notTwice(facts, "givens.facts", problems);
   const placed = placedBy(scene, at as Record<string, number> | undefined);
   const named = new Set(facts.flatMap(lettersOf));
-  for (const letter of isObj(at) ? Object.keys(at) : [])
-    if (!named.has(letter)) problems.push(`givens.at.${letter}: no fact names ${letter}`);
   const of = [q.of].flat() as string[];
+  for (const letter of isObj(at) ? Object.keys(at) : [])
+    if (!named.has(letter) && !of.includes(letter))
+      problems.push(`givens.at.${letter}: no fact names ${letter}`);
+  // A distance may be asked to a point whose place is told and of which nothing else is.
   for (const letter of of)
-    if (!named.has(letter)) problems.push(`question.of: no fact names ${letter}`);
+    if (!named.has(letter) && !placed.has(letter))
+      problems.push(`question.of: no fact names ${letter}`);
   if (of.every((letter) => placed.has(letter)))
     problems.push("question.of: the places told give the answer already");
   if (want === "place" && placed.size === 0)
@@ -236,7 +239,7 @@ export function solveEitherSide(
 ): Proof {
   const facts = g.facts!;
   const placed = placedBy(scene, g.at);
-  const named = new Set(facts.flatMap(lettersOf));
+  const named = new Set([...facts.flatMap(lettersOf), ...[of].flat()]);
   const reads = (scene?.points ?? []).flatMap((p, i) =>
     named.has(p.label!) ? [`points[${i}]`] : [],
   );

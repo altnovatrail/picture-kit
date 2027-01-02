@@ -220,7 +220,9 @@ type AnyOf<T> = {
  * - `largest-number`, `smallest-number`, `only-number` and `any-number`: places, how many
  *   digits the number has, 1 to 6, or in its place from and to, as
  *   how-many-numbers takes them; keep, one to five clues (NumberClue) it
- *   keeps, with from and to none of a digit's place.
+ *   keeps, with from and to none of a digit's place. With digits, and repeat
+ *   or without it, the numbers are those the cards of these digits make, as
+ *   how-many-numbers has them: places is then 2 to 6, and keep one to three.
  * - `which-keeps`: keep, one to three clues (NumberClue), none of a digit's place
  *   when the options are sums or differences.
  * - `which-digit`: number, a text of digits with "?" at one place or more, up to
@@ -481,10 +483,10 @@ const takes: Record<EnumerateQuestion["ask"], readonly string[]> = {
   "how-many-chosen": ["count", "size", "ordered", "parts", "numbers", "sum", "product"],
   "how-many-picks": ["counts", "never"],
   "how-many-numbers": ["digits", "places", "repeat", "from", "to", "keep", "match"],
-  "largest-number": ["places", "from", "to", "keep"],
-  "smallest-number": ["places", "from", "to", "keep"],
-  "only-number": ["places", "from", "to", "keep"],
-  "any-number": ["places", "from", "to", "keep"],
+  "largest-number": ["digits", "places", "repeat", "from", "to", "keep"],
+  "smallest-number": ["digits", "places", "repeat", "from", "to", "keep"],
+  "only-number": ["digits", "places", "repeat", "from", "to", "keep"],
+  "any-number": ["digits", "places", "repeat", "from", "to", "keep"],
   "which-keeps": ["keep"],
   "which-digit": ["number", "keep"],
   "last-digit": ["factor", "count", "terms", "does"],
@@ -983,10 +985,21 @@ function checkNumbers(
 /** checkClued reads the numbers tried and the clues of largest-number, smallest-number, only-number and any-number. */
 function checkClued(g: Obj, problems: Problems): void {
   if (inRange(g)) {
-    checkRange(g, ["places"], 5, problems);
+    checkRange(g, ["digits", "places", "repeat"], 5, problems);
     return;
   }
   const before = problems.length;
+  if (g.digits !== undefined) {
+    int(g.places, "givens.places", problems, 2, placesMost);
+    checkNumbers("how-many-numbers", { ...g, keep: undefined }, undefined, problems);
+    if (problems.length > before) return;
+    const cards = ofCards(g.digits as number[], g);
+    const one = `${cards.one} of these cards`;
+    checkClues(g.keep, { ...cards, one }, "givens.keep", problems, rangeCluesMost);
+    return;
+  }
+  if (g.repeat !== undefined)
+    problems.push("givens.repeat: goes with givens.digits, the digits of cards; leave it out");
   const digits = int(g.places, "givens.places", problems, 1, placesMost);
   if (problems.length === before) checkClues(g.keep, numbersWith(digits), "givens.keep", problems);
 }
@@ -1371,7 +1384,7 @@ function solve(
     case "smallest-number":
     case "only-number":
     case "any-number": {
-      const tried = triedOf(g);
+      const { tried } = countedOf(undefined, g);
       const { count, low, high } = keptOf(tried, g.keep!);
       if (question.ask === "any-number") return solved({ truth: count > 0 }, []);
       if (count === 0) return unsolved(`no ${tried.one} keeps every clue`, []);

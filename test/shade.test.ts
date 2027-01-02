@@ -38,6 +38,7 @@ import {
   turnOf,
   wholeTurn,
 } from "../src/kinds/shade-parts.ts";
+import { untold } from "../src/kinds/shade-places.ts";
 import { english, Tongue } from "../src/lang.ts";
 import { Pen } from "../src/pen.ts";
 import type { Obj } from "../src/read.ts";
@@ -154,7 +155,12 @@ test("the words say the frame, every point, line, arc, region and length, and ne
   assert.match(shade.describe(gallery[1]!), /M is the midpoint of AB\./);
   assert.match(
     shade.describe(gallery[3]!),
-    /E stands 7 across and 0 down from the top left corner/,
+    /The figure is drawn to scale\. E stands 7 across and 0 down from the top left corner of the frame\./,
+  );
+  // With letters on it, a statement may ask how far one is from another.
+  assert.match(
+    shade.describe({ ...gallery[3], letters: ["E", "F"] } as Obj),
+    /The figure is drawn to scale\. From left to right the points stand in this order: A and D, one straight above the other; E and F, one straight above the other; B, G and C, straight above one another\. From top to bottom: A, E and B, level with one another; F and G, level with one another; D and C, level with one another\. E lies on AB\. G lies on BC\./,
   );
   assert.match(
     shade.describe(gallery[3]!),
@@ -172,7 +178,7 @@ test("the words say the frame, every point, line, arc, region and length, and ne
   assert.match(shade.describe(gallery[14]!), /^A circle, its centre O\./);
   assert.match(
     shade.describe(gallery[14]!),
-    /P lies on the circle centred at O of radius 6, 45° anticlockwise/,
+    /P lies on a circle centred at O, 45° anticlockwise from the right of O\. Q lies on the circle centred at O through P, 135° anticlockwise/,
   );
   assert.match(
     shade.describe(gallery[14]!),
@@ -223,10 +229,7 @@ test("the words say the frame, every point, line, arc, region and length, and ne
   assert.match(said, /its top above the point a third of the way from C to B/);
   assert.match(said, /M is the midpoint of CB\./);
   assert.match(said, /X is where the lines AM and CN cross\./);
-  assert.match(
-    said,
-    /P lies on the circle centred at C of radius 2, 45° anticlockwise from the right of C\./,
-  );
+  assert.doesNotMatch(said, /\bP\b/, "nothing drawn goes through P, and it has no letter");
   assert.match(said, /Dashed lines join A, M and C, and back to A\./);
   assert.match(said, /A circle centred at X has radius 1\/2\./);
   assert.match(said, /A semicircle centred at M, dashed, runs clockwise from C to B\./);
@@ -430,9 +433,9 @@ test("every limit refuses with its path", () => {
   refuses(square({ curves: [{ circle: "A", radius: 20 }] }), "curves[0]: reaches beyond the frame");
   refuses(
     square({
-      points: Array.from({ length: 17 }, (_, k) => ({ name: `P${k % 10}`, on: ["A", "B"] })),
+      points: Array.from({ length: 25 }, (_, k) => ({ name: `P${k % 10}`, on: ["A", "B"] })),
     }),
-    "points: must hold at most 16",
+    "points: must hold at most 24",
   );
   const curve = (c: unknown) => square({ curves: [c] });
   refuses(curve(3), "curves[0]: must be a curve");
@@ -654,7 +657,7 @@ test("the words of a shaded figure in Russian say the frame, every point, line, 
   });
   assert.equal(
     shade.describe(more.scene, ru),
-    "Треугольник, вершина A над точкой отрезка от C до B, и от C до этой точки — треть отрезка: A вверху, B внизу справа и C внизу слева. Фигура нарисована в масштабе. M — середина отрезка от C до B. N лежит на отрезке от A до B, и от A до N — две пятых отрезка. X — точка, где пересекаются прямая через A и M и прямая через C и N. P лежит на окружности с центром C радиусом 2, на 45° против часовой стрелки от луча, идущего из C вправо. Буквы на картинке не написаны, здесь ими названы точки. Пунктирные линии соединяют A, M и C и возвращаются к A. Окружность с центром X имеет радиус 1/2. Полуокружность с центром M идёт пунктиром по часовой стрелке от C к B. Серая область с вершинами A, N и X, она обозначена буквой Q. Отрезок от C до M подписан «3», на нём 1 чёрточка. Отрезки с одинаковым числом чёрточек равны.",
+    "Треугольник, вершина A над точкой отрезка от C до B, и от C до этой точки — треть отрезка: A вверху, B внизу справа и C внизу слева. Фигура нарисована в масштабе. M — середина отрезка от C до B. N лежит на отрезке от A до B, и от A до N — две пятых отрезка. X — точка, где пересекаются прямая через A и M и прямая через C и N. Буквы на картинке не написаны, здесь ими названы точки. Пунктирные линии соединяют A, M и C и возвращаются к A. Окружность с центром X имеет радиус 1/2. Полуокружность с центром M идёт пунктиром по часовой стрелке от C к B. Серая область с вершинами A, N и X, она обозначена буквой Q. Отрезок от C до M подписан «3», на нём 1 чёрточка. Отрезки с одинаковым числом чёрточек равны.",
   );
   const arcs = paint(
     square({
@@ -681,6 +684,10 @@ test("the words of a shaded figure in Russian say the frame, every point, line, 
     /Точка E отстоит от верхнего левого угла рамки на 7 вправо и на 0 вниз\./,
   );
   assert.match(
+    shade.describe({ ...gallery[3], letters: ["E", "F"] } as Obj, ru),
+    /Слева направо точки стоят в таком порядке: A и D, одна точно над другой; E и F, одна точно над другой; B, G и C, точно друг над другом\. Сверху вниз: A, E и B, на одной высоте; F и G, на одной высоте; D и C, на одной высоте\. E лежит на отрезке от A до B\. G лежит на отрезке от B до C\./,
+  );
+  assert.match(
     shade.describe(gallery[10]!, ru),
     /^Правильный шестиугольник с вершинами A, B, C, D, E и F, названными по часовой стрелке/,
   );
@@ -701,6 +708,7 @@ test("the words of a shaded figure in Russian say the frame, every point, line, 
       { name: "P", around: "O", through: "Q", angle: 90 },
     ],
     regions: [{ path: ["Q", { arc: "O", to: "Q", way: "clockwise" }] }],
+    letters: true,
   });
   assert.match(
     shade.describe(through.scene, ru),
@@ -790,7 +798,7 @@ test("a polygon as frame: its corners in order, its area, and a corner that bend
   for (const letter of ["A", "B", "C", "D", "O"]) assert.equal(texts(whole.svg, letter), 1, letter);
   assert.equal(
     shade.describe(whole.scene),
-    "A shape with four straight sides, ABCD. From the top left corner of the smallest upright rectangle round it, A stands 0 across and 6 down, B 4 across and 0 down, C 10 across and 4 down, and D 6 across and 10 down. The figure is drawn to scale. O stands 4 across and 6 down from the top left corner of that rectangle. A line joins A and O. A grey region with corners A, B, C and D, marked with a question mark. The line from A to O is marked 4.",
+    "A shape with four straight sides, ABCD. The figure is drawn to scale. From left to right the points stand in this order: A; B and O, one straight above the other; D; C. From top to bottom: B; C; A and O, level with one another; D. A line joins A and O. A grey region with corners A, B, C and D, marked with a question mark. The line from A to O is marked 4.",
   );
   // The corners may run the other way round, and the shape may bend in.
   assert.deepEqual(refuse(shape([...tilted].reverse())), []);
@@ -800,7 +808,7 @@ test("a polygon as frame: its corners in order, its area, and a corner that bend
   assert.deepEqual(refuse(hook), []);
   assert.match(
     shade.describe(hook, new Tongue("ru")),
-    /^Фигура с шестью прямыми сторонами и вершинами A, B, C, D, E и F\. Если заключить её в прямоугольник, от его верхнего левого угла вершины отстоят так: A — на 0 вправо и на 0 вниз; B — на 8 и на 0; /,
+    /^Фигура с шестью прямыми сторонами и вершинами A, B, C, D, E и F\. Фигура нарисована в масштабе\. Слева направо точки стоят в таком порядке: A и F, одна точно над другой; /,
   );
   refuses(
     shape(bent, { regions: [{ path: ["A", "C", "E"] }] }),
@@ -879,15 +887,16 @@ test("a sheet of paper as frame is not drawn, names no corner, and the words say
   for (const corner of ["C", "D"]) assert.equal(texts(plain.svg, corner), 0);
   assert.equal(
     shade.describe(plain.scene),
-    "A drawing on a sheet of paper. The figure is drawn to scale. O is the centre of the sheet, 4.5 across and 3.5 down from its top left corner. A stands 2 across and 2 down from the top left corner of the sheet. B stands 7 across and 2 down from the top left corner of the sheet. A grey region with corners A, B and O.",
+    "A drawing on a sheet of paper. The figure is drawn to scale. From left to right the points stand in this order: A; O; B. From top to bottom: A and B, level with one another; O. A grey region with corners A, B and O.",
   );
   const ru = shade.describe(plain.scene, new Tongue("ru"));
   assert.match(
     ru,
-    /^Рисунок на листе бумаги\. Фигура нарисована в масштабе\. O — центр листа: на 4,5 вправо и на 3,5 вниз от его верхнего левого угла\./,
+    /^Рисунок на листе бумаги\. Фигура нарисована в масштабе\. Слева направо точки стоят в таком порядке: A; O; B\. Сверху вниз: A и B, на одной высоте; O\./,
   );
-  assert.match(ru, /Точка A отстоит от верхнего левого угла листа на 2 вправо и на 2 вниз\./);
-  assert.match(shade.describe(sheet({ frame: { square: 9 } })), /sheet, 4\.5 across and 4\.5 down/);
+  const hidden = sheet({ regions: [{ path: ["A", "B", "P"] }] });
+  (hidden.points as Obj[]).push({ name: "P", xy: [4, 6] });
+  assert.doesNotMatch(shade.describe(hidden), /\bO\b/, "nothing drawn goes through O");
   // Round a sheet less ground is left than round a frame, so the figure is larger on a phone.
   const free: Obj = {
     kind: "shade",
@@ -1071,4 +1080,343 @@ test("a region with arcs of any turn is drawn, said, and carries no number", () 
   assert.equal(turnOf(3, pt(0, 0), pt(7, 1), pt(3, 4), "clockwise"), 45, "no root needed");
   assert.equal(wholeTurn(3, pt(1, 0), pt(1, 1), 45), 45, "45° with the root of 3 in the field");
   assert.equal(wholeTurn(3, pt(1, 0), pt(4, 3), 36.87), undefined);
+});
+
+/** A tray on a sheet, the length of its long wall asked. */
+const tray = (more: Obj = {}): Obj => ({
+  kind: "shade",
+  frame: { rectangle: [94, 46] },
+  sheet: true,
+  points: [
+    { name: "A", xy: [3, 3] },
+    { name: "B", xy: [91, 3] },
+    { name: "C", xy: [91, 43] },
+    { name: "D", xy: [3, 43] },
+  ],
+  regions: [{ path: ["A", "B", "C", "D"] }],
+  lengths: [
+    { from: "A", to: "D", label: 40 },
+    { from: "D", to: "C", label: "?" },
+  ],
+  letters: ["A", "D"],
+  ...more,
+});
+
+test("the words tell no number the picture does not show", () => {
+  for (const [lang, bare] of [
+    ["en", /B and C have no letters in the picture\./],
+    ["ru", /У точек B и C на картинке букв нет\./],
+  ] as const) {
+    const said = shade.describe(paint(tray()).scene, new Tongue(lang));
+    assert.deepEqual(said.match(/\d+/g), ["40"], said);
+    assert.match(said, bare);
+    const one = shade.describe(paint(tray({ letters: ["A", "B", "C"] })).scene, new Tongue(lang));
+    assert.match(one, lang === "en" ? /D has no letter in/ : /У точки D на картинке буквы нет\./);
+  }
+  // A point that only builds another, and one that only the question names, are not in the picture.
+  const built = tray({
+    points: [
+      ...(tray().points as Obj[]),
+      { name: "K", xy: [20, 3] },
+      { name: "L", xy: [20, 43] },
+      {
+        name: "M",
+        meet: [
+          ["K", "L"],
+          ["A", "C"],
+        ],
+      },
+      { name: "N", on: ["K", "C"], at: "1/3" },
+      { name: "P", on: ["D", "C"], at: "1/4" },
+    ],
+    curves: [{ line: ["A", "M"] }, { line: ["M", "N"] }, { line: ["P", "M"] }],
+  });
+  const words = shade.describe(paint(built).scene);
+  assert.doesNotMatch(words, /\b[KL]\b/);
+  assert.match(words, /P lies on DC, nearer to D\./, "a fraction of a line is a number too");
+  assert.match(words, /order: A and D, one straight above the other; M; P; N; B and C,/);
+  assert.match(
+    shade.describe(paint(built).scene, new Tongue("ru")),
+    /P лежит на отрезке от D до C, ближе к D\./,
+  );
+  assert.deepEqual(untold(built as ShadeScene, figureOf(built as ShadeScene, [])!), [
+    "frame",
+    ...["A", "B", "C", "D"].map((_, k) => `points[${k}].xy`),
+    "points[4]",
+    "points[5]",
+    "points[6].meet",
+    "points[7].on",
+    "points[7].at",
+    "points[8].at",
+  ]);
+});
+
+test("a fraction that comes of lengths is told as the end it is nearer to, a plain one as it is", () => {
+  const roof = (apex: string, at: string, more: Obj = {}) =>
+    paint({
+      kind: "shade",
+      frame: { triangle: [40, 30], apex },
+      points: [{ name: "P", on: ["C", "B"], at }],
+      curves: [{ line: ["A", "P"] }],
+      regions: [{ path: ["A", "B", "C"] }],
+      ...more,
+    }).scene;
+  const asked = {
+    lengths: [
+      { from: "C", to: "B", label: "?" },
+      { from: "A", to: "C", label: 34 },
+    ],
+  };
+  const plain = shade.describe(roof("2/5", "3/7"));
+  assert.match(plain, /its top above the point two fifths of the way from C to B/);
+  assert.match(plain, /P is 3\/7 of the way from C to B\./);
+  const scene = roof("7/20", "19/20", { letters: ["P"] });
+  const near = shade.describe(scene);
+  assert.match(near, /its top above CB, nearer to C: /);
+  assert.match(near, /P lies on CB, nearer to B\./);
+  assert.deepEqual(untold(scene as ShadeScene, figureOf(scene as ShadeScene, [])!), [
+    "frame.apex",
+    "points[0].at",
+  ]);
+  // Where neither a letter nor a "?" lets a length be asked, no fraction helps to find one.
+  assert.match(shade.describe(roof("7/20", "19/20")), /P is 19\/20 of the way from C to B\./);
+  assert.match(shade.describe(roof("2/5", "1/2", asked)), /P is the midpoint of CB\./);
+  const half = shade.describe(roof("2/5", "12/25", asked));
+  assert.match(half, /its top above CB, nearer to C: .* P lies on CB, about halfway\./);
+  const ru = new Tongue("ru");
+  assert.match(
+    shade.describe(roof("2/5", "12/25", asked), ru),
+    /вершина A над отрезком от C до B, ближе к C: .* P лежит на отрезке от C до B, примерно посередине\./,
+  );
+});
+
+test("a radius is told where no length is asked, and else a point the circle passes through", () => {
+  const rink = (asked: boolean, circle: Obj) =>
+    paint(
+      square({
+        points: [{ name: "M", on: ["A", "B"] }],
+        curves: [{ line: ["A", "M"] }, circle],
+        lengths: [{ from: "A", to: "B", label: asked ? "?" : 8 }],
+      }),
+    ).scene;
+  const ru = new Tongue("ru");
+  const around = { circle: "O", radius: 4 };
+  assert.match(shade.describe(rink(false, around)), /A circle centred at O has radius 4\./);
+  assert.match(shade.describe(rink(true, around)), /A circle centred at O passes through M\./);
+  assert.match(shade.describe(rink(true, around), ru), /Окружность с центром O проходит через M\./);
+  const small = { circle: "O", radius: 1, dashed: true };
+  const scene = rink(true, small);
+  assert.match(shade.describe(scene), /A dashed circle centred at O is drawn\./);
+  assert.match(shade.describe(scene, ru), /Нарисована пунктирная окружность с центром O\./);
+  assert.deepEqual(untold(scene as ShadeScene, figureOf(scene as ShadeScene, [])!), [
+    "frame.square",
+    "curves[1].radius",
+  ]);
+  // Of a rectangle or a triangle the side asked alone is left out.
+  const asks = (frame: Obj, from: string, to: string) => {
+    const s = { kind: "shade", frame, regions: [{ path: ["A", "B", "C"] }] } as Obj;
+    s.lengths = [{ from, to, label: "?" }];
+    return untold(s as ShadeScene, figureOf(s as ShadeScene, [])!);
+  };
+  assert.deepEqual(asks({ rectangle: [6, 4] }, "B", "A"), ["frame.rectangle[0]"]);
+  assert.deepEqual(asks({ rectangle: [6, 4] }, "B", "C"), ["frame.rectangle[1]"]);
+  assert.deepEqual(asks({ triangle: [3, 4], apex: 0 }, "A", "B"), []);
+  assert.deepEqual(asks({ rectangle: [3, 4] }, "A", "C"), []);
+});
+
+/** bend is how far the arcs of a path, as its numbers write them, leave a circle round a point of the page. */
+function bend(d: string, o: { x: number; y: number }, radius: number): number {
+  let from = [0, 0];
+  let most = 0;
+  for (const [, letter, rest] of d.matchAll(/([MLA])([^MLAZ]*)/g)) {
+    const numbers = rest!.trim().split(" ").map(Number);
+    const to = numbers.slice(-2);
+    if (letter === "A") {
+      const [half, r] = [Math.hypot(to[0]! - from[0]!, to[1]! - from[1]!) / 2, numbers[0]!];
+      const [x, y] = [(from[0]! + to[0]!) / 2, (from[1]! + to[1]!) / 2];
+      // The middle of the arc, out from the centre through the middle of its chord.
+      const out = Math.hypot(x - o.x, y - o.y);
+      const rise = r - Math.sqrt(Math.max(0, r * r - half * half));
+      assert.ok(out > 1, "no arc of half a turn or more is written in one");
+      most = Math.max(most, Math.abs(out + rise - radius));
+      most = Math.max(most, Math.abs(Math.hypot(to[0]! - o.x, to[1]! - o.y) - radius));
+    }
+    from = to;
+  }
+  return most;
+}
+
+test("no arc is bent by a tenth of a pixel, whatever its turn and its size", () => {
+  for (const radius of [7, 9.3, 11, 12.7, 13.13]) {
+    const size = 2 * radius;
+    const { svg, width } = paint({
+      kind: "shade",
+      frame: { square: size },
+      regions: [{ path: ["A", "B", "C"] }],
+      curves: [
+        { circle: "O", radius },
+        { arc: "A", from: "B", to: "D", way: "clockwise" },
+      ],
+    });
+    const [whole, quarter] = [
+      ...svg.matchAll(/class="curve" d="([^"]*)"|d="([^"]*)"[^>]*class="curve"/g),
+    ].map((m) => m[1] ?? m[2]!);
+    const at = width / 2;
+    assert.equal(whole!.split("A").length - 1, 4);
+    assert.ok(bend(whole!, { x: at, y: at }, 150) < 0.1, `${radius}`);
+    assert.ok(bend(quarter!, { x: at - 150, y: at - 150 }, 300) < 0.1, `${radius}`);
+  }
+});
+
+test("two arcs, or an arc and a side, may meet in a cusp; a boundary that crosses itself is refused", () => {
+  // A quarter of a circle less two half circles on its straight sides: they touch its ends from inside.
+  const fan = (path: unknown[]): Obj => ({
+    kind: "shade",
+    frame: { square: 20 },
+    points: [
+      { name: "E", on: ["D", "C"] },
+      { name: "F", on: ["A", "D"] },
+      { name: "X", xy: [10, 10] },
+    ],
+    regions: [{ path }],
+  });
+  const blue = [
+    "A",
+    { arc: "D", to: "C", way: "clockwise" },
+    { arc: "E", to: "X", way: "anticlockwise" },
+    { arc: "F", to: "A", way: "anticlockwise" },
+  ];
+  assert.deepEqual(refuse(fan(blue)), []);
+  // The same way round, begun at the other cusp.
+  assert.deepEqual(refuse(fan(["C", ...blue.slice(2), blue[1]])), []);
+  // A side that touches a circle where it begins.
+  assert.deepEqual(refuse(fan(["A", "B", "C", { arc: "D", to: "A", way: "anticlockwise" }])), []);
+  // Back along the same circle there is no cusp: the way runs over itself.
+  refuses(
+    fan(["A", { arc: "D", to: "C" }, { arc: "D", to: "A" }]),
+    "regions[0].path: the boundary crosses or touches itself",
+  );
+  refuses(fan(["A", "C", "B", "D"]), "regions[0].path: the boundary crosses or touches itself");
+});
+
+test("a side's length stands outside it, and with no unit where that alone finds room", () => {
+  const places = (scene: Obj) => {
+    const { svg } = render(scene, noto, { sheet: "phone" });
+    return new Map(
+      [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)/g)].map((m) => [
+        m[3]!,
+        { x: Number(m[1]), y: Number(m[2]) },
+      ]),
+    );
+  };
+  const sheet = (path: string[], points: Obj[], lengths: Obj[]) => ({
+    kind: "shade",
+    frame: { rectangle: [25, 17] },
+    sheet: true,
+    points,
+    regions: [{ path, color: "blue" }],
+    lengths,
+    unit: "cm",
+  });
+  const corners = [
+    { name: "F", xy: [0, 4] },
+    { name: "G", xy: [25, 4] },
+    { name: "H", xy: [25, 17] },
+    { name: "I", xy: [0, 17] },
+  ];
+  const pond = places(
+    sheet(["F", "G", "H", "I"], corners, [
+      { from: "F", to: "G", label: 25 },
+      { from: "I", to: "F", label: 13 },
+    ]),
+  );
+  assert.ok(pond.get("13 cm")!.x < pond.get("25 cm")!.x - 190, "left of the left side");
+  assert.ok(pond.get("25 cm")!.y < pond.get("13 cm")!.y - 90, "above the upper side");
+  // The number alone fits between two lines where the number with its unit does not.
+  const narrow = places({
+    kind: "shade",
+    frame: { square: 20 },
+    points: [
+      { name: "K", on: ["A", "B"], at: "9/20" },
+      { name: "L", on: ["D", "C"], at: "9/20" },
+      { name: "M", on: ["A", "B"], at: "11/20" },
+      { name: "N", on: ["D", "C"], at: "11/20" },
+      { name: "P", on: ["A", "B"] },
+      { name: "Q", on: ["D", "C"] },
+      { name: "R", on: ["A", "B"], at: "7/20" },
+      { name: "S", on: ["D", "C"], at: "7/20" },
+      { name: "T", on: ["A", "B"], at: "13/20" },
+      { name: "U", on: ["D", "C"], at: "13/20" },
+    ],
+    curves: ["KL", "MN", "RS", "TU"].map((ends) => ({ line: ends.split("") })),
+    regions: [{ path: ["A", "B", "C", "D"] }],
+    lengths: [
+      { from: "K", to: "L", label: 20 },
+      { from: "D", to: "C", label: 20 },
+    ],
+    unit: "cm",
+  });
+  assert.ok(narrow.has("20") && narrow.has("20 cm"));
+});
+
+test("a square carries its whole mesh of 5 by 5, and a figure on the corners of its cells", () => {
+  const names = [..."EFGHIJKLMNPQRSTU"];
+  const along = [1, 2, 3, 4].map((v) => 2 * v);
+  const places = [
+    ...along.map((v) => [v, 10]),
+    ...along.map((v) => [10, v]),
+    ...along.map((v) => [v, 0]),
+    ...along.map((v) => [0, v]),
+  ];
+  const scene = square({
+    frame: { square: 10 },
+    letters: false,
+    points: [...places.map((xy, k) => ({ name: names[k], xy })), { name: "V", xy: [4, 6] }],
+    curves: [0, 1, 2, 3].flatMap((k) => [
+      { line: [names[k], names[k + 8]], dashed: true },
+      { line: [names[k + 4], names[k + 12]], dashed: true },
+    ]),
+    regions: [{ path: ["V", "B", "C"], label: "?" }],
+  });
+  assert.equal(drawn(paint(scene).svg, "curve"), 8);
+});
+
+test("a fraction of the length asked is told where nothing in the picture measures a part of it", () => {
+  const mountain = (more: Obj = {}, curves: Obj[] = [{ line: ["A", "H"] }]) =>
+    shade.describe(
+      paint({
+        kind: "shade",
+        frame: { triangle: [24, 9], apex: "1/3" },
+        points: [{ name: "H", on: ["C", "B"], at: "1/3" }],
+        curves,
+        regions: [{ path: ["A", "B", "C"], label: 108 }],
+        lengths: [
+          { from: "A", to: "H", label: 9 },
+          { from: "C", to: "B", label: "?" },
+        ],
+        ...more,
+      }).scene,
+    );
+  const told = /its top above the point a third of .* H is a third of the way from C to B\./;
+  const hidden = /H lies on CB, nearer to C\./;
+  assert.match(mountain(), told);
+  // A part of the side with a number, a region up to the point, or a slanted line from it gives the side away.
+  const part = { from: "C", to: "H", label: 8 };
+  assert.match(mountain({ lengths: [part, { from: "C", to: "B", label: "?" }] }), hidden);
+  assert.match(mountain({ regions: [{ path: ["A", "H", "C"], label: 36 }] }), hidden);
+  const on = [
+    { name: "H", on: ["C", "B"], at: "1/3" },
+    { name: "K", on: ["A", "B"], at: "1/2" },
+  ];
+  assert.match(mountain({ points: on }, [{ line: ["A", "H"] }, { line: ["H", "K"] }]), hidden);
+  assert.match(mountain({ points: on }, [{ line: ["A", "H"] }, { line: ["C", "K"] }]), told);
+  assert.match(
+    mountain({
+      lengths: [
+        { from: "A", to: "H", label: "?" },
+        { from: "C", to: "B", label: 24 },
+      ],
+    }),
+    hidden,
+  );
 });

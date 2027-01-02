@@ -7,7 +7,7 @@ import { counted, listRu, noun, ordinalRu } from "../ru.ts";
 import { colors, ink, outline } from "../style.ts";
 import { n } from "../svg.ts";
 import { checkThing, drawThing, nounOf, sameThing, type Thing, wordOf } from "../things.ts";
-import { article } from "../words.ts";
+import { article, capital } from "../words.ts";
 import { ordinal, plural, sayList } from "./magic-parts.ts";
 
 /**
@@ -16,7 +16,8 @@ import { ordinal, plural, sayList } from "./magic-parts.ts";
  * whole number): a digit; a letter, drawn as itself or, when masks names it,
  * as the thing masks gives it; "_" an empty box; "*" a star; "?" the digit
  * the question asks. operands are the numbers above the line, the top one
- * first: 2 to 4 for "+", 2 for "-", "×" and "÷"; result is the number under it.
+ * first: 2 to 4 for "+" and for "-", which takes every number but the top one away from that one, a
+ * minus sign before each; 2 for "×" and "÷"; result is the number under it.
  * An operand holds at most 8 cells, the result and a partial at most 9, and
  * all the rows together take at most 9 columns. A product by a number of two
  * or more digits may show partials: one for each digit of the second operand
@@ -251,7 +252,7 @@ function checkFacts(s: ColumnScene, facts: unknown, problems: Problems): void {
     s.operator === "+"
       ? ops.reduce((a, b) => a + b, 0n)
       : s.operator === "-"
-        ? ops[0]! - ops[1]!
+        ? ops.reduce((a, b) => a - b)
         : ops[0]! * ops[1]!;
   if (want !== result)
     problems.push(`facts: ${ops.join(` ${shownOp} `)} is ${want}, not ${result}`);
@@ -465,10 +466,13 @@ function describeRu(s: ColumnScene, tongue: Tongue): string {
   if (s.operator === "÷") return describeDivisionRu(s, say);
   const k = s.operands.length;
   const out = [
-    `${name.what} в столбик, единицы под единицами: ${counted(k, numberRu)} одно под другим, слева ${name.sign}, черта, под ней ${name.result}.`,
+    `${name.what} в столбик, единицы под единицами: ${counted(k, numberRu)} одно под другим, слева ${k > 2 && s.operator === "-" ? "перед каждым, кроме верхнего, " : ""}${name.sign}, черта, под ней ${name.result}.`,
   ];
   if (s.operator === "-")
-    out.push(`Уменьшаемое: ${say(s.operands[0]!)}.`, `Вычитаемое: ${say(s.operands[1]!)}.`);
+    s.operands.forEach((r, i) => {
+      const taken = k > 2 ? `${capital(ordinalRu(i, "n"))} вычитаемое` : "Вычитаемое";
+      out.push(`${i === 0 ? "Уменьшаемое" : taken}: ${say(r)}.`);
+    });
   else
     s.operands.forEach((r, i) => {
       const place = ordinalRu(i + 1, "n");
@@ -604,7 +608,7 @@ export const column: Kind = {
     const before = problems.length;
     const operator = oneOf(scene.operator, operators, "operator", problems);
     const operands = list(scene.operands, "operands", problems, 2, 4);
-    if (operator !== "+" && operands.length > 2)
+    if (operator !== "+" && operator !== "-" && operands.length > 2)
       problems.push(`operands: ${names[operator].result.replace("the ", "a ")} has 2 numbers`);
     if (operator !== "÷" && scene.rests !== undefined)
       problems.push("rests: only a division has rests");
@@ -717,7 +721,11 @@ export const column: Kind = {
       drawSign(pen, sign, margin + col / 2, (from + to) / 2);
     const top = y;
     for (const r of s.operands) row(r, 0);
-    signAt(s.operator, top + rowHeight / 2, y - rowHeight / 2);
+    // A sign in the middle of the numbers adds them all; a minus takes away the one number after it.
+    if (s.operator === "-")
+      for (let i = 1; i < s.operands.length; i++)
+        signAt("-", top + (i - 0.5) * rowHeight, top + (i + 0.5) * rowHeight);
+    else signAt(s.operator, top + rowHeight / 2, y - rowHeight / 2);
     rule();
     if (s.partials) {
       const first = y;
@@ -741,13 +749,13 @@ export const column: Kind = {
     if (s.operator === "÷") return describeDivision(s, say);
     const k = s.operands.length;
     const out = [
-      `${name.what} in columns, the units lined up on the right: ${plural(k, "number")} one under another with ${name.sign} at the left, a line, and ${name.result} under it.`,
+      `${name.what} in columns, the units lined up on the right: ${plural(k, "number")} one under another with ${name.sign} at the left${k > 2 && s.operator === "-" ? " of each but the top one" : ""}, a line, and ${name.result} under it.`,
     ];
     if (s.operator === "-")
-      out.push(
-        `The number on top: ${say(s.operands[0]!)}.`,
-        `The number taken away: ${say(s.operands[1]!)}.`,
-      );
+      s.operands.forEach((r, i) => {
+        const taken = k > 2 ? `The ${ordinal(i)} number taken away` : "The number taken away";
+        out.push(`${i === 0 ? "The number on top" : taken}: ${say(r)}.`);
+      });
     else
       s.operands.forEach((r, i) => {
         out.push(`The ${ordinal(i + 1)} number: ${say(r)}.`);

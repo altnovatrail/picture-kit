@@ -18,6 +18,7 @@ import {
   settled,
   sweepOf,
 } from "../kinds/shade-parts.ts";
+import { toldFacts, untold } from "../kinds/shade-places.ts";
 import { int, isObj, largestNumber, list, type Obj, oneOf, only, type Problems } from "../read.ts";
 import { colorNames, colors, isColor } from "../style.ts";
 import { noScene, type Proof, type Solver, solved, unsolved, type Value } from "./proof.ts";
@@ -608,12 +609,16 @@ function check(question: unknown, givens: unknown, scene: ShadeScene | undefined
   return problems;
 }
 
-/** facts are the figure: its frame, every point, curve, region and length, which the answer reads whole. */
+/**
+ * facts are the figure the learner has: its frame, every point, curve, region and length, but for
+ * what the picture shows no number of and its words leave out, as the coordinates that build it.
+ */
 function facts(scene: ShadeScene): string[] {
+  const left = untold(scene, figureOf(scene, [])!);
   return [
-    "frame",
-    ...(scene.points ?? []).map((_, k) => `points[${k}]`),
-    ...(scene.curves ?? []).map((_, k) => `curves[${k}]`),
+    ...toldFacts(scene.frame, "frame", left),
+    ...(scene.points ?? []).flatMap((p, k) => toldFacts(p, `points[${k}]`, left)),
+    ...(scene.curves ?? []).flatMap((c, k) => toldFacts(c, `curves[${k}]`, left)),
     ...scene.regions.map((_, k) => `regions[${k}]`),
     ...(scene.lengths ?? []).map((_, k) => `lengths[${k}]`),
   ];
